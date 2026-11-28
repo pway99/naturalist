@@ -82,18 +82,18 @@ class InsectFactory {
     Optional<Insect> buildByName(InsectRankName name) {
         MethodObserver methodObserver = observer.forMethod("buildByName");
         methodObserver.arguments(i -> i.identifier(name, "name")).throwWhenInvalid();
-        // Each rank read is observed before its upward FK is followed.
+        // Each rank read is observed at WARN and handed on; an upward FK is followed only when present.
         return switch (name) {
             case InsectSpeciesName sn -> speciesQuery.getByName(sn).map(species -> {
-                methodObserver.state(s -> s.observable(species, "species")).throwWhenInvalid();
-                Optional<InsectGenusInfo> genus = genusQuery.getByName(species.genusName());
+                methodObserver.state(s -> s.observable(species, "species")).observe(Level.WARN);
+                Optional<InsectGenusInfo> genus = Optional.ofNullable(species.genusName()).flatMap(genusQuery::getByName);
                 Optional<InsectFamilyInfo> family = genus.flatMap(g -> {
-                    methodObserver.state(s -> s.observable(g, "genus")).throwWhenInvalid();
-                    return familyQuery.getByName(g.familyName());
+                    methodObserver.state(s -> s.observable(g, "genus")).observe(Level.WARN);
+                    return Optional.ofNullable(g.familyName()).flatMap(familyQuery::getByName);
                 });
                 Optional<InsectOrderInfo> order = family.flatMap(f -> {
-                    methodObserver.state(s -> s.observable(f, "family")).throwWhenInvalid();
-                    return orderQuery.getByName(f.orderName());
+                    methodObserver.state(s -> s.observable(f, "family")).observe(Level.WARN);
+                    return Optional.ofNullable(f.orderName()).flatMap(orderQuery::getByName);
                 });
                 Set<InsectRankName> ancestry = lineage(sn,
                         genus.map(InsectGenusInfo::name), family.map(InsectFamilyInfo::name), order.map(InsectOrderInfo::name));
@@ -107,11 +107,11 @@ class InsectFactory {
                         genus.orElse(null), family.orElse(null), order.orElse(null))));
             });
             case InsectGenusName gn -> genusQuery.getByName(gn).map(genus -> {
-                methodObserver.state(s -> s.observable(genus, "genus")).throwWhenInvalid();
-                Optional<InsectFamilyInfo> family = familyQuery.getByName(genus.familyName());
+                methodObserver.state(s -> s.observable(genus, "genus")).observe(Level.WARN);
+                Optional<InsectFamilyInfo> family = Optional.ofNullable(genus.familyName()).flatMap(familyQuery::getByName);
                 Optional<InsectOrderInfo> order = family.flatMap(f -> {
-                    methodObserver.state(s -> s.observable(f, "family")).throwWhenInvalid();
-                    return orderQuery.getByName(f.orderName());
+                    methodObserver.state(s -> s.observable(f, "family")).observe(Level.WARN);
+                    return Optional.ofNullable(f.orderName()).flatMap(orderQuery::getByName);
                 });
                 Set<InsectRankName> ancestry = lineage(gn,
                         family.map(InsectFamilyInfo::name), order.map(InsectOrderInfo::name));
@@ -123,8 +123,8 @@ class InsectFactory {
                 return observe(methodObserver, withOrderedStages(insect, InsectLifeStages.stagesOf(genus)));
             });
             case InsectFamilyName fn -> familyQuery.getByName(fn).map(family -> {
-                methodObserver.state(s -> s.observable(family, "family")).throwWhenInvalid();
-                Optional<InsectOrderInfo> order = orderQuery.getByName(family.orderName());
+                methodObserver.state(s -> s.observable(family, "family")).observe(Level.WARN);
+                Optional<InsectOrderInfo> order = Optional.ofNullable(family.orderName()).flatMap(orderQuery::getByName);
                 Set<InsectRankName> ancestry = lineage(fn, order.map(InsectOrderInfo::name));
                 Insect insect = base(fn, ancestry)
                         .withFamily(InsectFamily.of(family))

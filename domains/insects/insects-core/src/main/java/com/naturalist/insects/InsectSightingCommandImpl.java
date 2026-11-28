@@ -63,9 +63,9 @@ class InsectSightingCommandImpl implements InsectCommand.SightingCommand {
             return;
         }
         OrganismObservation<InsectObservationId, InsectRankName> observation = found.get();
-        methodObserver.state(s -> s.namedEntity(observation, "observation")).throwWhenInvalid();
+        methodObserver.state(s -> s.namedEntity(observation, "observation")).observe(Level.WARN);
         InvariantObservation ownership = methodObserver
-                .state(s -> s.isTrue(observation.observedBy().equals(viewer), "observedByViewer"))
+                .state(s -> s.isTrue(viewer.equals(observation.observedBy()), "observedByViewer"))
                 .observe(Level.WARN);
         if (ownership.isNotValid()) {
             return;

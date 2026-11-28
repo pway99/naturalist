@@ -77,12 +77,11 @@ class InsectsControllerBusyTest {
         Metrics.removeRegistry(meters);
     }
 
-    /** The endpoint counted the full bulkhead once, as a failure it answered rather than threw. */
+    /** The endpoint counted the full bulkhead once, as a refusal it answered rather than threw. */
     private void assertBusyCounted() {
         Counter busy = meters.find("naturalist.invariant.check")
-                .tag("name", "InsectsController.serve.read")
-                .tag("kind", "caught")
-                .tag("handling", "swallowed")
+                .tag("name", "InsectsController.serve.notBusy")
+                .tag("outcome", "violated")
                 .counter();
         assertThat(busy).as("busy count").isNotNull();
         assertThat(busy.count()).as("busy count").isEqualTo(1.0);

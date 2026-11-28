@@ -512,7 +512,9 @@ public class InsectsController {
                 capturedInstant = Instant.parse(capturedAt);
             } catch (DateTimeParseException unparsable) {
                 // an unreadable capture time is caller input we carry on without: counted, identified with none
-                methodObserver.noticeError("instantParse", unparsable, Handling.SWALLOWED);
+                methodObserver.arguments(i -> i
+                        .isTrue(false, "capturedAt"))
+                        .observe(Level.INFO);
             }
         }
 
@@ -1186,7 +1188,9 @@ public class InsectsController {
             found = imageStore.read(space, filename, variant);
         } catch (BulkheadFullException busy) {
             // the store's read cap is full: the browser retries this one photo
-            methodObserver.noticeError("read", busy, Handling.SWALLOWED);
+            methodObserver.state(i -> i
+                    .isTrue(false, "notBusy"))
+                    .observe(Level.WARN);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .header(HttpHeaders.RETRY_AFTER, "1")
                     .cacheControl(CacheControl.noStore())
