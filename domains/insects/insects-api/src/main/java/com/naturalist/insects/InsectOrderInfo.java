@@ -50,7 +50,7 @@ public record InsectOrderInfo(
                 .entityName(name, "name")
                 .namedValue(order, "order")
                 .valueObject(description, "description")
-                .notNull(commonNames, "commonNames");
+                .valueObjectCollection(commonNames, "commonNames");
     }
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */

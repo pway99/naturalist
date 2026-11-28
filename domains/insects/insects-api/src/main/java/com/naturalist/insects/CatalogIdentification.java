@@ -38,12 +38,16 @@ public record CatalogIdentification(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notNull(identifiedEntity, "identifiedEntity")
+                .whenNotNull(identifiedEntity, c -> c
+                        .namedEntity(identifiedEntity.info(), "identifiedEntity.info"))
                 .valueObject(taxonomy, "taxonomy")
                 .namedEntity(image, "image")
                 .namedEntity(observation, "observation")
-                .notNull(newFeatures, "newFeatures")
-                .notNull(featureAssignments, "featureAssignments")
+                .observableCollection(newFeatures, "newFeatures")
+                .observableCollection(featureAssignments, "featureAssignments")
                 .notNull(parentDescriptions, "parentDescriptions")
+                .whenNotNull(parentDescriptions, c -> c
+                        .valueObjectCollection(parentDescriptions.values(), "parentDescriptions"))
                 .isTrue(imageParentMatchesIdentifiedRank(),
                         "imageParentMatchesIdentifiedRank")
                 .isTrue(observationSubjectMatchesIdentifiedRank(),
@@ -54,12 +58,12 @@ public record CatalogIdentification(
 
     private boolean imageParentMatchesIdentifiedRank() {
         return identifiedEntity == null || image == null
-                || image.parentName().equals(identifiedEntity.rankName());
+                || Objects.equals(image.parentName(), identifiedEntity.rankName());
     }
 
     private boolean observationSubjectMatchesIdentifiedRank() {
         return identifiedEntity == null || observation == null
-                || observation.subject().equals(identifiedEntity.rankName());
+                || Objects.equals(observation.subject(), identifiedEntity.rankName());
     }
 
     private boolean imageObservationIdMatchesObservation() {

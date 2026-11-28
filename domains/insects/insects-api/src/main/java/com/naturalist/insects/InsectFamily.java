@@ -26,12 +26,12 @@ public record InsectFamily(
 
     @Override
     public InsectFamilyName name() {
-        return info.name();
+        return info == null ? null : info.name();
     }
 
     /** The order this family belongs to, exposed as a typed FK delegate. */
     public InsectOrderName orderName() {
-        return info.orderName();
+        return info == null ? null : info.orderName();
     }
 
     /**
@@ -43,7 +43,8 @@ public record InsectFamily(
      * violation.
      */
     public boolean belongsToOrder(@Nullable InsectOrder order) {
-        return order == null || info.belongsToOrder(order.name());
+        return order == null || info == null || order.info() == null
+                || info.belongsToOrder(order.name());
     }
 
     @Override

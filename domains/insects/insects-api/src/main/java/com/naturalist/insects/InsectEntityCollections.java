@@ -2,6 +2,9 @@ package com.naturalist.insects;
 
 import com.naturalist.ddd.BehavioralCollection;
 import com.naturalist.ddd.BehavioralMap;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 
 import java.util.Collection;
 import java.util.Comparator;
@@ -34,11 +37,14 @@ public interface InsectEntityCollections {
 
     final class SpeciesCollection extends BehavioralCollection<InsectSpeciesInfo> {
 
+        private static final Observer observer = Observer.forClass(SpeciesCollection.class);
+
         SpeciesCollection(Collection<InsectSpeciesInfo> species) {
             super(species);
         }
 
         public static SpeciesCollection of(Collection<InsectSpeciesInfo> species) {
+            observer.arguments("of", i -> i.notNull(species, "species")).throwWhenInvalid();
             return new SpeciesCollection(species);
         }
 
@@ -49,11 +55,14 @@ public interface InsectEntityCollections {
 
     final class ImageCollection extends BehavioralCollection<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> {
 
+        private static final Observer observer = Observer.forClass(ImageCollection.class);
+
         ImageCollection(Collection<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> images) {
             super(images);
         }
 
         public static ImageCollection of(Collection<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> images) {
+            observer.arguments("of", i -> i.notNull(images, "images")).throwWhenInvalid();
             return new ImageCollection(images);
         }
 
@@ -64,11 +73,14 @@ public interface InsectEntityCollections {
 
     final class ObservationCollection extends BehavioralCollection<OrganismObservation<InsectObservationId, InsectRankName>> {
 
+        private static final Observer observer = Observer.forClass(ObservationCollection.class);
+
         ObservationCollection(Collection<OrganismObservation<InsectObservationId, InsectRankName>> observations) {
             super(observations);
         }
 
         public static ObservationCollection of(Collection<OrganismObservation<InsectObservationId, InsectRankName>> observations) {
+            observer.arguments("of", i -> i.notNull(observations, "observations")).throwWhenInvalid();
             return new ObservationCollection(observations);
         }
 
@@ -78,6 +90,8 @@ public interface InsectEntityCollections {
     }
 
     final class ImageGallery extends BehavioralMap<InsectRankName, OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> {
+
+        private static final Observer observer = Observer.forClass(ImageGallery.class);
 
         ImageGallery(Collection<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> images) {
             super(images, OrganismImage::parentName);
@@ -92,7 +106,14 @@ public interface InsectEntityCollections {
          * Use when the card entity matches the image parent rank (e.g. species cards).
          */
         public static ImageGallery of(Collection<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> images) {
-            return new ImageGallery(images);
+            MethodObserver methodObserver = observer.forMethod("of");
+            methodObserver.arguments(i -> i.notNull(images, "images")).throwWhenInvalid();
+            List<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> parented = images.stream()
+                    .filter(image -> image != null && image.parentName() != null)
+                    .toList();
+            methodObserver.state(i -> i.isTrue(parented.size() == images.size(), "everyImageHasParent"))
+                    .observe(Level.WARN);
+            return new ImageGallery(parented);
         }
 
         /**
@@ -101,6 +122,7 @@ public interface InsectEntityCollections {
          * cards showing descendant species images).
          */
         public static ImageGallery grouped(Map<InsectRankName, ? extends Collection<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>>> groups) {
+            observer.arguments("grouped", i -> i.notNull(groups, "groups")).throwWhenInvalid();
             return new ImageGallery(groups);
         }
 
@@ -119,11 +141,14 @@ public interface InsectEntityCollections {
 
     final class FamilyCollection extends BehavioralCollection<InsectFamilyInfo> {
 
+        private static final Observer observer = Observer.forClass(FamilyCollection.class);
+
         FamilyCollection(Collection<InsectFamilyInfo> families) {
             super(families);
         }
 
         public static FamilyCollection of(Collection<InsectFamilyInfo> families) {
+            observer.arguments("of", i -> i.notNull(families, "families")).throwWhenInvalid();
             return new FamilyCollection(families);
         }
 
@@ -134,11 +159,14 @@ public interface InsectEntityCollections {
 
     final class GenusCollection extends BehavioralCollection<InsectGenusInfo> {
 
+        private static final Observer observer = Observer.forClass(GenusCollection.class);
+
         GenusCollection(Collection<InsectGenusInfo> genera) {
             super(genera);
         }
 
         public static GenusCollection of(Collection<InsectGenusInfo> genera) {
+            observer.arguments("of", i -> i.notNull(genera, "genera")).throwWhenInvalid();
             return new GenusCollection(genera);
         }
 
@@ -149,11 +177,14 @@ public interface InsectEntityCollections {
 
     final class FunctionalRoleCollection extends BehavioralCollection<InsectFunctionalRole> {
 
+        private static final Observer observer = Observer.forClass(FunctionalRoleCollection.class);
+
         FunctionalRoleCollection(Collection<InsectFunctionalRole> roles) {
             super(roles);
         }
 
         public static FunctionalRoleCollection of(Collection<InsectFunctionalRole> roles) {
+            observer.arguments("of", i -> i.notNull(roles, "roles")).throwWhenInvalid();
             return new FunctionalRoleCollection(roles);
         }
 
@@ -164,18 +195,22 @@ public interface InsectEntityCollections {
         /** A new collection ordered by the parent rank's slug. */
         public FunctionalRoleCollection sortedByParentName() {
             return new FunctionalRoleCollection(stream()
-                    .sorted(Comparator.comparing((InsectFunctionalRole role) -> role.parentName().value()))
+                    .sorted(Comparator.comparing(InsectFunctionalRole::parentName,
+                            Comparator.nullsLast(Comparator.comparing(InsectRankName::value))))
                     .toList());
         }
     }
 
     final class OrderCollection extends BehavioralCollection<InsectOrderInfo> {
 
+        private static final Observer observer = Observer.forClass(OrderCollection.class);
+
         OrderCollection(Collection<InsectOrderInfo> orders) {
             super(orders);
         }
 
         public static OrderCollection of(Collection<InsectOrderInfo> orders) {
+            observer.arguments("of", i -> i.notNull(orders, "orders")).throwWhenInvalid();
             return new OrderCollection(orders);
         }
 

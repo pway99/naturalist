@@ -8,6 +8,7 @@ import com.naturalist.clades.Trait;
 import com.naturalist.insects.lifestage.Hemimetabolous;
 import com.naturalist.insects.lifestage.Holometabolous;
 import com.naturalist.insects.lifestage.MetabolyTrait;
+import com.naturalist.observability.Observer;
 
 import java.util.Set;
 
@@ -28,10 +29,13 @@ import java.util.Set;
  */
 public final class InsectClades {
 
+    private static final Observer observer = Observer.forClass(InsectClades.class);
+
     private InsectClades() {
     }
 
     public static Set<Trait> traitsFor(Clade clade) {
+        observer.arguments("traitsFor", i -> i.notNull(clade, "clade")).throwWhenInvalid();
         return switch (clade) {
             case Holometabola _ -> Set.of(new MetabolyTrait(new Holometabolous()));
             case Hemiptera _ -> Set.of(new MetabolyTrait(new Hemimetabolous()));

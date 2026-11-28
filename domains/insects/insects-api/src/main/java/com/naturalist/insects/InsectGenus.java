@@ -26,12 +26,12 @@ public record InsectGenus(
 
     @Override
     public InsectGenusName name() {
-        return info.name();
+        return info == null ? null : info.name();
     }
 
     /** The family this genus belongs to, exposed as a typed FK delegate. */
     public InsectFamilyName familyName() {
-        return info.familyName();
+        return info == null ? null : info.familyName();
     }
 
     /**
@@ -43,7 +43,8 @@ public record InsectGenus(
      * {@code .genus:family} violation).
      */
     public boolean belongsToFamily(@Nullable InsectFamily family) {
-        return family == null || info.belongsToFamily(family.name());
+        return family == null || info == null || family.info() == null
+                || info.belongsToFamily(family.name());
     }
 
     @Override

@@ -62,7 +62,7 @@ public record InsectFunctionalRole(
         })
         InsectRankName parentName,
         Set<FunctionalGuild> guilds,
-        boolean beneficial
+        Boolean beneficial
 ) implements Entity<InsectFunctionalRoleId> {
 
     @Override
@@ -70,6 +70,7 @@ public record InsectFunctionalRole(
         return i -> i
                 .entityId(id, "id")
                 .identifier(parentName, "parentName")
-                .notEmpty(guilds, "guilds");
+                .notEmpty(guilds, "guilds")
+                .notNull(beneficial, "beneficial");
     }
 }

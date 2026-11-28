@@ -10,6 +10,7 @@ import com.naturalist.taxonomy.TaxonomicGenus;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -47,7 +48,7 @@ public record InsectGenusInfo(
 
     /** True iff this genus's family FK equals the given family name. */
     public boolean belongsToFamily(InsectFamilyName familyName) {
-        return this.familyName.equals(familyName);
+        return Objects.equals(this.familyName, familyName);
     }
 
     @Override
@@ -57,7 +58,7 @@ public record InsectGenusInfo(
                 .entityName(familyName, "familyName")
                 .namedValue(genus, "genus")
                 .valueObject(description, "description")
-                .notNull(commonNames, "commonNames");
+                .valueObjectCollection(commonNames, "commonNames");
     }
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */

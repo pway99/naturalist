@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -107,7 +108,7 @@ public record InsectSpeciesInfo(
 
     /** True iff this species's genus FK equals the given genus name. */
     public boolean belongsToGenus(InsectGenusName genusName) {
-        return this.genusName.equals(genusName);
+        return Objects.equals(this.genusName, genusName);
     }
 
     @Override
@@ -117,7 +118,7 @@ public record InsectSpeciesInfo(
                 .entityName(genusName, "genusName")
                 .namedValue(epithet, "epithet")
                 .valueObject(description, "description")
-                .notNull(commonNames, "commonNames")
+                .valueObjectCollection(commonNames, "commonNames")
                 .valueObjectOrNull(chemicalDefense, "chemicalDefense")
                 .valueObjectOrNull(voltinism, "voltinism")
                 .valueObjectOrNull(habitatProfile, "habitatProfile")

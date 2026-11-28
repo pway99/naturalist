@@ -18,7 +18,7 @@ public record InsectCitations(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .identifier(subject, "subject")
-                .notNull(citations, "citations");
+                .valueObjectCollection(citations, "citations");
     }
 
     public record RankedCitation(

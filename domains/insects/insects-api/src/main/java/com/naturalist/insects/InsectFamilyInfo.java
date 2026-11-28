@@ -10,6 +10,7 @@ import com.naturalist.taxonomy.TaxonomicFamily;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -50,7 +51,7 @@ public record InsectFamilyInfo(
 
     /** True iff this family's order FK equals the given order name. */
     public boolean belongsToOrder(InsectOrderName orderName) {
-        return this.orderName.equals(orderName);
+        return Objects.equals(this.orderName, orderName);
     }
 
     @Override
@@ -60,7 +61,7 @@ public record InsectFamilyInfo(
                 .entityName(orderName, "orderName")
                 .namedValue(family, "family")
                 .valueObject(description, "description")
-                .notNull(commonNames, "commonNames");
+                .valueObjectCollection(commonNames, "commonNames");
     }
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */

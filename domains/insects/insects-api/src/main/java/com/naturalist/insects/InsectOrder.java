@@ -25,7 +25,7 @@ public record InsectOrder(
 
     @Override
     public InsectOrderName name() {
-        return info.name();
+        return info == null ? null : info.name();
     }
 
     @Override

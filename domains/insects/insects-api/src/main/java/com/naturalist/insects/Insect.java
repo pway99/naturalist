@@ -247,7 +247,7 @@ public record Insect(
                 .readModelOrNull(citations, "citations")
                 .readModelOrNull(features, "features")
                 .namedEntityOrNull(role, "role")
-                .notNull(children, "children")
+                .observableCollection(children, "children")
         ;
     }
 
