@@ -471,6 +471,39 @@ class InsectIdentificationCommandImplTest {
     }
 
     @Test
+    void identify_countsANonNumericRunnerUpConfidenceAndKeepsTheRunnerUp() {
+        String jsonWithAlternatives = SAMPLE_RESULT_JSON.replace(
+                "\"alternatives\": null",
+                "\"alternatives\": \"[{\\\"name\\\": \\\"Oncopeltus fasciatus\\\", \\\"confidence\\\": \\\"high\\\"}]\"");
+        VisionService withAlternatives = (image, tool, prompt) ->
+                fixedExchange("propose_insect_species", jsonWithAlternatives);
+        InsectCommand.IdentificationCommand cmd = buildCommand(withAlternatives);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            InsectRankName rankName = cmd.identify(
+                    ImageUpload.of(JPEG), new ImageMetadata(null, null),
+                    NaturalistName.of("pat"), null, null);
+
+            Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
+                    .tag("name", "InsectIdentificationCommandImpl.parseAlternatives.confidenceNumeric").counter();
+            assertThat(counter).isNotNull();
+            assertThat(counter.count()).isEqualTo(1.0);
+
+            Page<OrganismObservation<InsectObservationId, InsectRankName>> obs = query.observations().findPage(PageRequest.console(0));
+            Optional<OrganismObservation<InsectObservationId, InsectRankName>> withId = obs.content().stream()
+                    .filter(o -> o.subject().equals(rankName)
+                            && o.identification() != null)
+                    .findFirst();
+            assertThat(withId).isPresent();
+            assertThat(withId.get().identification().alternatives()).hasSize(1);
+            assertThat(withId.get().identification().alternatives().getFirst().confidence()).isNull();
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+    }
+
+    @Test
     void identify_includesLocationInPrompt() {
         String[] promptCapture = new String[1];
         VisionService capturing = (image, tool, prompt) -> {
