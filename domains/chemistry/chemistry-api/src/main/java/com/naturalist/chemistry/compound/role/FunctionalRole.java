@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
 
@@ -61,15 +62,21 @@ public sealed interface FunctionalRole extends ValueObject {
         };
     }
 
-    /** Reconstructs a role from its {@link #kind()} discriminator. Inverse of {@code kind()}. */
-    static FunctionalRole ofKind(String kind) {
+    /**
+     * Reconstructs a role from its {@link #kind()} discriminator. Inverse of {@code kind()}; null for a
+     * null or unrecognised kind, which the caller observes (a stored row's invariants check it).
+     */
+    static @Nullable FunctionalRole ofKind(@Nullable String kind) {
+        if (kind == null) {
+            return null;
+        }
         return switch (kind) {
             case "CHELATOR" -> new Chelator();
             case "FUMIGANT" -> new Fumigant();
             case "BIOLOGICAL_CATALYST" -> new BiologicalCatalyst();
             case "FERTILIZER" -> new Fertilizer();
             case "ACARICIDE" -> new Acaricide();
-            default -> throw new IllegalArgumentException("Unknown FunctionalRole kind: " + kind);
+            default -> null;
         };
     }
 

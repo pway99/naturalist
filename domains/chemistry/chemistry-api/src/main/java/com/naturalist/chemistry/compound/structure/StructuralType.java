@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.naturalist.chemistry.compound.CompoundCategory;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
 
@@ -215,8 +216,14 @@ public sealed interface StructuralType extends ValueObject {
         };
     }
 
-    /** Reconstructs a permit from its {@link #kind()} discriminator. Inverse of {@code kind()}. */
-    static StructuralType ofKind(String kind) {
+    /**
+     * Reconstructs a permit from its {@link #kind()} discriminator. Inverse of {@code kind()}; null for a
+     * null or unrecognised kind, which the caller observes (a stored row's invariants check it).
+     */
+    static @Nullable StructuralType ofKind(@Nullable String kind) {
+        if (kind == null) {
+            return null;
+        }
         return switch (kind) {
             case "ELEMENT" -> new Element();
             case "INORGANIC" -> new Inorganic();
@@ -245,7 +252,7 @@ public sealed interface StructuralType extends ValueObject {
             case "FATTY_ACID_LIPID" -> new FattyAcidLipid();
             case "POLYSACCHARIDE" -> new Polysaccharide();
             case "OTHER_ORGANIC" -> new OtherOrganic();
-            default -> throw new IllegalArgumentException("Unknown StructuralType kind: " + kind);
+            default -> null;
         };
     }
 

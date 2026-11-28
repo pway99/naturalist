@@ -23,24 +23,7 @@ import java.util.Optional;
  * only the namespace (ADR-020).
  */
 class CompoundRepository {
-    final CompoundEntityRepository compoundRepository;
-    final DepictionRepository depictionRepository;
-
-    private CompoundRepository(CompoundEntityRepository compoundRepository, DepictionRepository depictionRepository) {
-        this.compoundRepository = compoundRepository;
-        this.depictionRepository = depictionRepository;
-    }
-
-    static CompoundRepository create(CompoundEntityRepository compoundRepository, DepictionRepository depictionRepository) {
-        return new CompoundRepository(compoundRepository, depictionRepository);
-    }
-
-    CompoundEntityRepository compoundRepository() {
-        return compoundRepository;
-    }
-
-    DepictionRepository depictionRepository() {
-        return depictionRepository;
+    private CompoundRepository() {
     }
 
     protected interface CompoundEntityRepository
