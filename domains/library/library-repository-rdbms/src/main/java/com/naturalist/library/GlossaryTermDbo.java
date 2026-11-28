@@ -1,6 +1,7 @@
 package com.naturalist.library;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -15,6 +16,8 @@ import java.util.function.Consumer;
  */
 @DboSchema(table = "glossary_term", primaryKey = "id", unique = {"name"}, entity = GlossaryTerm.class)
 final class GlossaryTermDbo implements Dbo {
+    private static final Observer observer = Observer.forClass(GlossaryTermDbo.class);
+
     Long id;              // numeric identity anchor (BIGINT IDENTITY); null before insert.
     String name;
     String term;
@@ -22,18 +25,19 @@ final class GlossaryTermDbo implements Dbo {
     String example;       // nullable — not every term carries a usage example
 
     static GlossaryTermDbo from(GlossaryTerm t) {
+        observer.arguments("from", i -> i
+                .namedEntity(t, "term"))
+                .throwWhenInvalid();
         GlossaryTermDbo d = new GlossaryTermDbo();
         d.name = t.name().value();
         d.term = t.term();
         d.definition = t.definition();
         d.example = t.example();
-        Observer.forClass(GlossaryTermDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     GlossaryTerm toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new GlossaryTerm(
                 GlossaryTermName.of(name),
                 term,
@@ -44,8 +48,10 @@ final class GlossaryTermDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notBlank(term, "term").maxLength(term, 128, "term")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .notBlank(term, "term")
+                .maxLength(term, 128, "term")
                 .notBlank(definition, "definition");
     }
 }

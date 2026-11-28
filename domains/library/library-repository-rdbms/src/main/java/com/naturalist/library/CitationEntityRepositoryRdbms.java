@@ -8,6 +8,10 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
@@ -28,6 +32,7 @@ class CitationEntityRepositoryRdbms
     private final CitationMapper mapper;
 
     CitationEntityRepositoryRdbms(CitationMapper mapper) {
+        observer().arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
         this.mapper = mapper;
     }
 
@@ -65,11 +70,16 @@ class CitationEntityRepositoryRdbms
 
     @Override
     protected void doInsert(Citation entity) {
+        MethodObserver methodObserver = observer().forMethod("doInsert");
         CitationDbo dbo = CitationDbo.from(entity);   // validates + throws before the DB
         try {
             mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
     }
@@ -77,7 +87,11 @@ class CitationEntityRepositoryRdbms
     @Override
     protected void doUpdate(Citation entity) {
         CitationDbo dbo = CitationDbo.from(entity);
-        if (mapper.updateByName(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateByName(dbo);
+        InvariantObservation rowUpdated = observer()
+                .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
 
     @Override

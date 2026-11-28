@@ -2,6 +2,7 @@ package com.naturalist.library;
 
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -17,6 +18,8 @@ import java.util.function.Consumer;
  */
 @DboSchema(table = "concept", primaryKey = "id", unique = {"name"}, entity = Concept.class)
 final class ConceptDbo implements Dbo {
+    private static final Observer observer = Observer.forClass(ConceptDbo.class);
+
     Long id;              // numeric identity anchor (BIGINT IDENTITY); null before insert.
     String name;
     String title;
@@ -26,6 +29,9 @@ final class ConceptDbo implements Dbo {
     String descriptionUniversity;
 
     static ConceptDbo from(Concept c) {
+        observer.arguments("from", i -> i
+                .namedEntity(c, "concept"))
+                .throwWhenInvalid();
         ConceptDbo d = new ConceptDbo();
         d.name = c.name().value();
         d.title = c.title();
@@ -34,13 +40,11 @@ final class ConceptDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
-        Observer.forClass(ConceptDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     Concept toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new Concept(
                 ConceptName.of(name),
                 title,
@@ -54,7 +58,8 @@ final class ConceptDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
                 .notBlank(title, "title")
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")

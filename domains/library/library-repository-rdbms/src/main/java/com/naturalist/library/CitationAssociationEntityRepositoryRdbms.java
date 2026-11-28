@@ -8,6 +8,10 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
@@ -31,6 +35,10 @@ class CitationAssociationEntityRepositoryRdbms
     private final EntityRefResolver resolver;
 
     CitationAssociationEntityRepositoryRdbms(CitationAssociationMapper mapper, EntityRefResolver resolver) {
+        observer().arguments("constructor", i -> i
+                .notNull(mapper, "mapper")
+                .notNull(resolver, "resolver"))
+                .throwWhenInvalid();
         this.mapper = mapper;
         this.resolver = resolver;
     }
@@ -70,21 +78,34 @@ class CitationAssociationEntityRepositoryRdbms
 
     @Override
     protected void doInsert(CitationAssociation entity) {
+        MethodObserver methodObserver = observer().forMethod("doInsert");
         CitationAssociationDbo dbo = CitationAssociationDbo.from(entity, resolver);   // validates + throws
-        int inserted;
+        Integer inserted;
         try {
             inserted = mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
-        if (inserted == 0) throw new EntityNotFoundException(entity);   // referenced citation absent
+        // the insert selects the citation's id by name: no row means the referenced citation is absent
+        InvariantObservation citationExists = methodObserver
+                .state(i -> i.atLeast(inserted, 1, "citationExists"))
+                .observe(Level.WARN);
+        if (!citationExists.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
 
     @Override
     protected void doUpdate(CitationAssociation entity) {
         CitationAssociationDbo dbo = CitationAssociationDbo.from(entity, resolver);
-        if (mapper.updateById(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateById(dbo);
+        InvariantObservation rowUpdated = observer()
+                .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
 
     @Override
@@ -113,7 +134,7 @@ class CitationAssociationEntityRepositoryRdbms
 
     @Override
     public List<CitationAssociation> getBySubjects(Set<EntityRef> subjects) {
-        observer().arguments("getBySubjects", i -> i.observableCollection(subjects, "subjects"))
+        observer().arguments("getBySubjects", i -> i.valueObjectCollection(subjects, "subjects"))
                 .throwWhenInvalid();
         if (subjects.isEmpty()) return List.of();
         List<CitationSubjectKey> keys = subjects.stream()

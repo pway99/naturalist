@@ -1,13 +1,15 @@
 package com.naturalist.library;
 
 import com.naturalist.authority.CitationName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
 
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -28,6 +30,8 @@ import java.util.function.Consumer;
         foreignKeys = @Fk(columns = "citation_id", references = "citation(id)"),
         entity = CitationAssociation.class)
 final class CitationAssociationDbo implements Dbo {
+    private static final Observer observer = Observer.forClass(CitationAssociationDbo.class);
+
     String id;             // the CitationAssociationId's UUID as text; the mapper casts it (::uuid)
     String citationName;   // JOIN projection (read) / nested-select key (write); not a stored column
     String subjectDomain;
@@ -36,6 +40,10 @@ final class CitationAssociationDbo implements Dbo {
     String note;           // nullable
 
     static CitationAssociationDbo from(CitationAssociation a, EntityRefResolver resolver) {
+        observer.arguments("from", i -> i
+                .namedEntity(a, "association")
+                .notNull(resolver, "resolver"))
+                .throwWhenInvalid();
         CitationAssociationDbo d = new CitationAssociationDbo();
         d.id = a.id().value().toString();
         d.citationName = a.citationName().value();
@@ -43,15 +51,18 @@ final class CitationAssociationDbo implements Dbo {
         d.subjectName = a.subject().name().value();
         d.subjectRank = resolver.rankOf(a.subject());
         d.note = a.note();
-        Observer.forClass(CitationAssociationDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     CitationAssociation toEntity(EntityRefResolver resolver) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(s -> s
+                .notNull(resolver, "resolver"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new CitationAssociation(
-                CitationAssociationId.of(UUID.fromString(id)),
+                // text that is not a UUID reads as null: the association is invalid and its consumer decides
+                NamedValues.read(CitationAssociationId.class, id),
                 CitationName.of(citationName),
                 resolver.resolve(subjectDomain, subjectRank, subjectName),
                 note);
@@ -61,10 +72,13 @@ final class CitationAssociationDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notNull(citationName, "citationName").kebabFormat(citationName, "citationName")
+                .kebabFormat(citationName, "citationName")
                 .maxLength(citationName, 200, "citationName")
-                .notBlank(subjectDomain, "subjectDomain").maxLength(subjectDomain, 64, "subjectDomain")
-                .notBlank(subjectRank, "subjectRank").maxLength(subjectRank, 32, "subjectRank")
-                .notBlank(subjectName, "subjectName").maxLength(subjectName, 128, "subjectName");
+                .notBlank(subjectDomain, "subjectDomain")
+                .maxLength(subjectDomain, 64, "subjectDomain")
+                .notBlank(subjectRank, "subjectRank")
+                .maxLength(subjectRank, 32, "subjectRank")
+                .notBlank(subjectName, "subjectName")
+                .maxLength(subjectName, 128, "subjectName");
     }
 }
