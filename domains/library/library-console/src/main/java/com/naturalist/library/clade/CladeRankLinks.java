@@ -2,6 +2,7 @@ package com.naturalist.library.clade;
 
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
 
 /**
@@ -27,10 +28,18 @@ import com.naturalist.taxonomy.LinealRank;
  */
 public final class CladeRankLinks {
 
+    private static final Observer observer = Observer.forClass(CladeRankLinks.class);
+
     private CladeRankLinks() {
     }
 
     public static String forStep(Catalog catalog, EntityRefLinker linker, String slug, LinealRank rank) {
+        observer.arguments("forStep", i -> i
+                .notNull(catalog, "catalog")
+                .notNull(linker, "linker")
+                .kebabFormat(slug, "slug")
+                .notNull(rank, "rank"))
+                .throwWhenInvalid();
         if ("insecta".equals(slug)) {
             return "/insects/orders";
         }

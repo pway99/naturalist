@@ -1,5 +1,7 @@
 package com.naturalist.library.clade;
 
+import com.naturalist.observability.Observer;
+
 /**
  * Maps a clade slug to its tree-of-life page URL — the phylogenetic axis of
  * clade navigation.
@@ -15,10 +17,13 @@ package com.naturalist.library.clade;
  */
 public final class CladeUrls {
 
+    private static final Observer observer = Observer.forClass(CladeUrls.class);
+
     private CladeUrls() {
     }
 
     public static String of(String slug) {
+        observer.arguments("of", i -> i.kebabFormat(slug, "slug")).throwWhenInvalid();
         return "/clades/" + slug;
     }
 }

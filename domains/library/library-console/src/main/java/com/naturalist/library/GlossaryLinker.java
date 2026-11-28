@@ -1,5 +1,8 @@
 package com.naturalist.library;
 
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.springframework.web.util.HtmlUtils;
 
 import java.util.ArrayList;
@@ -40,6 +43,8 @@ public final class GlossaryLinker {
     private record Entry(String term, String slug, String definition, String example) {
     }
 
+    private static final Observer observer = Observer.forClass(GlossaryLinker.class);
+
     private static final GlossaryLinker NONE = new GlossaryLinker(List.of());
 
     private final List<Entry> entries;
@@ -56,13 +61,19 @@ public final class GlossaryLinker {
     }
 
     public static GlossaryLinker of(Iterable<GlossaryTerm> terms) {
+        MethodObserver methodObserver = observer.forMethod("of");
+        methodObserver.arguments(i -> i.notNull(terms, "terms")).throwWhenInvalid();
         ArrayList<GlossaryLinker.Entry> list = new ArrayList<Entry>();
         for (GlossaryTerm term : terms) {
-            if (StringUtils.isNotBlank(term.term())) {
-                String definition = term.definition() == null ? "" : term.definition();
-                String example = term.example() == null ? "" : term.example();
-                list.add(new Entry(term.term().strip(), term.name().value(), definition, example));
+            // an invalid stored term is counted and left out, so the rest still link
+            if (methodObserver.state(i -> i
+                    .observable(term, "term"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
             }
+            String example = term.example() == null ? "" : term.example();
+            list.add(new Entry(term.term().strip(), term.name().value(), term.definition(), example));
         }
         // Longest term first so a multi-word term wins over the words inside it.
         list.sort(Comparator.comparingInt((Entry e) -> e.term().length()).reversed());
@@ -87,6 +98,7 @@ public final class GlossaryLinker {
      * generated popover ids do not collide.
      */
     public String linkHtml(String text, String idSeed) {
+        observer.arguments("linkHtml", i -> i.notBlank(idSeed, "idSeed")).throwWhenInvalid();
         if (StringUtils.isEmpty(text)) {
             return "";
         }
