@@ -5,6 +5,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 
 import java.util.List;
+import java.util.Locale;
 
 interface GlossaryTermEntityRepositoryTest
         extends EntityRepositoryTest<GlossaryTermName, GlossaryTerm> {
@@ -32,18 +33,21 @@ interface GlossaryTermEntityRepositoryTest
 
     @Override
     default GlossaryTerm newEntity() {
+        // a random string is already lowercase and dashed, so it is its own slug (nameIsSlugOfTerm)
+        String slug = RandomValue.string();
         return new GlossaryTerm(
-                GlossaryTermName.of(RandomValue.string()),
-                RandomValue.string(),
+                GlossaryTermName.of(slug),
+                slug,
                 RandomValue.string(),
                 RandomValue.string());
     }
 
     @Override
     default GlossaryTerm ghostEntity() {
+        String slug = RandomValue.string();
         return new GlossaryTerm(
-                GlossaryTermName.of(RandomValue.string()),
-                RandomValue.string(),
+                GlossaryTermName.of(slug),
+                slug,
                 RandomValue.string(),
                 RandomValue.string());
     }
@@ -52,7 +56,8 @@ interface GlossaryTermEntityRepositoryTest
     default GlossaryTerm modifiedEntity(GlossaryTerm original) {
         return new GlossaryTerm(
                 original.name(),
-                RandomValue.string(),
+                // a different term with the same slug, since the name is immutable (nameIsSlugOfTerm)
+                original.name().value().replace('-', ' ').toUpperCase(Locale.ROOT),
                 RandomValue.string(),
                 RandomValue.string());
     }

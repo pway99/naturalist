@@ -52,4 +52,33 @@ class GlossaryTermTest {
                         ".glossaryTerm.term",
                         ".glossaryTerm.definition");
     }
+
+    @Test
+    void nameThatIsTheSlugOfAMultiWordTermIsValid() {
+        MethodObserver mo = observer.forMethod("nameThatIsTheSlugOfAMultiWordTermIsValid");
+        GlossaryTerm term = new GlossaryTerm(
+                GlossaryTermName.of("field-mark"),
+                "Field mark",
+                "A visible feature that tells one species from another.",
+                null);
+
+        InvariantObservation result = mo.namedEntity(term, "glossaryTerm");
+
+        assertThat(result.violations()).isEmpty();
+    }
+
+    @Test
+    void nameThatIsNotTheSlugOfTheTermIsReported() {
+        MethodObserver mo = observer.forMethod("nameThatIsNotTheSlugOfTheTermIsReported");
+        GlossaryTerm term = new GlossaryTerm(
+                GlossaryTermName.of("electrical-conductivity"),
+                "EC",
+                "How readily soil water carries an electric current.",
+                null);
+
+        InvariantObservation result = mo.namedEntity(term, "glossaryTerm");
+
+        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+                .containsExactly(".glossaryTerm.nameIsSlugOfTerm");
+    }
 }

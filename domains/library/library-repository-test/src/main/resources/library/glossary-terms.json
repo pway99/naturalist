@@ -120,7 +120,7 @@
     "example": "Box 1's CEC (44.9) sits higher than the backyard's (34.2), so their tomato targets differ."
   },
   {
-    "name": "electrical-conductivity",
+    "name": "ec",
     "term": "EC",
     "definition": "Electrical conductivity: the salt concentration of the soil solution, in dS/m — the soil-salinity reading. Too high and osmotic stress pulls water out of roots instead of in, so it caps how much gypsum or fertiliser salt to add at once.",
     "example": "Keeping EC under about 2.0 dS/m limits each gypsum application."

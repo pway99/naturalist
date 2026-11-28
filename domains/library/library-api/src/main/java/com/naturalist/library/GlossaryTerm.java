@@ -4,6 +4,7 @@ import com.naturalist.ddd.NamedEntity;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
@@ -15,7 +16,8 @@ import java.util.function.Consumer;
  * The two never interact.
  *
  * <p>{@code term} is the display form ("Field mark"); {@code name} is its slug
- * ("field-mark"). {@code example} is an optional usage sentence.
+ * ("field-mark"), and {@link #invariants()} holds it to that. {@code example} is an optional
+ * usage sentence.
  */
 public record GlossaryTerm(
         GlossaryTermName name,
@@ -29,6 +31,22 @@ public record GlossaryTerm(
         return i -> i
                 .entityName(name, "name")
                 .notBlank(term, "term")
-                .notBlank(definition, "definition");
+                .notBlank(definition, "definition")
+                .isTrue(nameIsSlugOfTerm(), "nameIsSlugOfTerm");
+    }
+
+    /**
+     * Whether {@code name} is the slug of {@code term}: lowercased, each run of characters outside
+     * {@code [a-z0-9]} turned into one {@code -}, with leading and trailing dashes trimmed ("Field
+     * mark" → "field-mark"). True when either is null, which their own checks count.
+     */
+    private boolean nameIsSlugOfTerm() {
+        if (name == null || term == null) {
+            return true;
+        }
+        String slug = term.toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+|-+$", "");
+        return slug.equals(name.value());
     }
 }

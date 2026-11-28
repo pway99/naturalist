@@ -141,7 +141,7 @@ class SoilConsoleTemplateTest {
         assertThat(html).contains("class=\"glossary-link\"");
         assertThat(html).contains(">CEC</button>");
         assertThat(html).contains("/glossary/cec");
-        assertThat(html).contains("/glossary/electrical-conductivity");
+        assertThat(html).contains("/glossary/ec");
         // The one-time fraction legend links exchangeable and soluble once each.
         assertThat(html).contains(">exchangeable</button>");
         assertThat(html).contains(">soluble</button>");
