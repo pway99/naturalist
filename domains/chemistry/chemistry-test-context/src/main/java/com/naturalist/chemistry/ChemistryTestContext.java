@@ -4,6 +4,7 @@ import com.naturalist.chemistry.compound.CompoundQuery;
 import com.naturalist.chemistry.element.ElementQuery;
 import com.naturalist.chemistry.product.ProductQuery;
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.observability.Observer;
 import com.naturalist.test.context.TestGraph;
 
 /**
@@ -23,6 +24,8 @@ import com.naturalist.test.context.TestGraph;
  */
 public class ChemistryTestContext {
 
+    private static final Observer observer = Observer.forClass(ChemistryTestContext.class);
+
     private final TestGraph graph;
 
     private ChemistryTestContext(NaturalistDatabase db) {
@@ -30,6 +33,9 @@ public class ChemistryTestContext {
     }
 
     public static ChemistryTestContext create(NaturalistDatabase db) {
+        observer.arguments("create", i -> i
+                .notNull(db, "db"))
+                .throwWhenInvalid();
         return new ChemistryTestContext(db);
     }
 

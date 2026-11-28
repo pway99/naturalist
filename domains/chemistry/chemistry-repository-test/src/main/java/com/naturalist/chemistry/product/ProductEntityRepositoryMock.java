@@ -22,7 +22,7 @@ class ProductEntityRepositoryMock
                 .identifier(compoundName, "compoundName"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(product -> product.compounds().contains(compoundName))
+                .filter(product -> product.compounds() != null && product.compounds().contains(compoundName))
                 .toList();
     }
 }

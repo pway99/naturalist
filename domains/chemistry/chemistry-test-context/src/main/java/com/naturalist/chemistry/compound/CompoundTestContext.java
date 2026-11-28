@@ -1,6 +1,7 @@
 package com.naturalist.chemistry.compound;
 
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.observability.Observer;
 import com.naturalist.test.context.TestGraph;
 
 /**
@@ -10,10 +11,15 @@ import com.naturalist.test.context.TestGraph;
  */
 public final class CompoundTestContext {
 
+    private static final Observer observer = Observer.forClass(CompoundTestContext.class);
+
     private CompoundTestContext() {
     }
 
     public static CompoundQuery createQuery(NaturalistDatabase db) {
+        observer.arguments("createQuery", i -> i
+                .notNull(db, "db"))
+                .throwWhenInvalid();
         return TestGraph.create(db).get(CompoundQuery.class);
     }
 }

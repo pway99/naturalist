@@ -22,7 +22,7 @@ class DepictionEntityRepositoryMock
                 .identifier(compoundName, "compoundName"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(depiction -> depiction.compoundName().equals(compoundName))
+                .filter(depiction -> compoundName.equals(depiction.compoundName()))
                 .findFirst();
     }
 
