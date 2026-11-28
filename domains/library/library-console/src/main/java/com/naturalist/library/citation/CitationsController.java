@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 @Controller
 class CitationsController {
@@ -20,8 +21,7 @@ class CitationsController {
     private final CitationQuery citationQuery;
 
     CitationsController(CitationQuery citationQuery) {
-        observer.arguments("constructor", i -> i.notNull(citationQuery, "citationQuery")).throwWhenInvalid();
-        this.citationQuery = citationQuery;
+        this.citationQuery = Objects.requireNonNull(citationQuery, "citationQuery");
     }
 
     @GetMapping("/citations")

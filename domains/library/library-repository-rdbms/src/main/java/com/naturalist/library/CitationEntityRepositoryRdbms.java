@@ -15,6 +15,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -32,8 +33,7 @@ class CitationEntityRepositoryRdbms
     private final CitationMapper mapper;
 
     CitationEntityRepositoryRdbms(CitationMapper mapper) {
-        observer().arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
-        this.mapper = mapper;
+        this.mapper = Objects.requireNonNull(mapper, "mapper");
     }
 
     @Override

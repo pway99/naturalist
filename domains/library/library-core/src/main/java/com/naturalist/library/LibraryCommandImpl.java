@@ -1,12 +1,11 @@
 package com.naturalist.library;
 
 import com.naturalist.infrastructure.DomainService;
-import com.naturalist.observability.Observer;
+
+import java.util.Objects;
 
 @DomainService
 class LibraryCommandImpl implements LibraryCommand {
-
-    private static final Observer observer = Observer.forClass(LibraryCommandImpl.class);
 
     private final CitationCommand citationCommand;
     private final CitationAssociationCommand citationAssociationCommand;
@@ -15,14 +14,9 @@ class LibraryCommandImpl implements LibraryCommand {
     LibraryCommandImpl(CitationCommand citationCommand,
                        CitationAssociationCommand citationAssociationCommand,
                        CitationAttributionTransaction citationAttributionTransaction) {
-        observer.arguments("constructor", i -> i
-                .notNull(citationCommand, "citationCommand")
-                .notNull(citationAssociationCommand, "citationAssociationCommand")
-                .notNull(citationAttributionTransaction, "citationAttributionTransaction"))
-                .throwWhenInvalid();
-        this.citationCommand = citationCommand;
-        this.citationAssociationCommand = citationAssociationCommand;
-        this.citationAttributionTransaction = citationAttributionTransaction;
+        this.citationCommand = Objects.requireNonNull(citationCommand, "citationCommand");
+        this.citationAssociationCommand = Objects.requireNonNull(citationAssociationCommand, "citationAssociationCommand");
+        this.citationAttributionTransaction = Objects.requireNonNull(citationAttributionTransaction, "citationAttributionTransaction");
     }
 
     @Override

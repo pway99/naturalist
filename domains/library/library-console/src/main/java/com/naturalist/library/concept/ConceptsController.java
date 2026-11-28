@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Controller
@@ -29,8 +30,7 @@ class ConceptsController {
     private final DescriptionRenderer descriptionRenderer = new DescriptionRenderer(List.of());
 
     ConceptsController(ConceptQuery conceptQuery) {
-        observer.arguments("constructor", i -> i.notNull(conceptQuery, "conceptQuery")).throwWhenInvalid();
-        this.conceptQuery = conceptQuery;
+        this.conceptQuery = Objects.requireNonNull(conceptQuery, "conceptQuery");
     }
 
     @GetMapping("/concepts")

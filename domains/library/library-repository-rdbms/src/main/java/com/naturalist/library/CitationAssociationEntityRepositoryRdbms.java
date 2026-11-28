@@ -15,6 +15,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -35,12 +36,8 @@ class CitationAssociationEntityRepositoryRdbms
     private final EntityRefResolver resolver;
 
     CitationAssociationEntityRepositoryRdbms(CitationAssociationMapper mapper, EntityRefResolver resolver) {
-        observer().arguments("constructor", i -> i
-                .notNull(mapper, "mapper")
-                .notNull(resolver, "resolver"))
-                .throwWhenInvalid();
-        this.mapper = mapper;
-        this.resolver = resolver;
+        this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.resolver = Objects.requireNonNull(resolver, "resolver");
     }
 
     @Override

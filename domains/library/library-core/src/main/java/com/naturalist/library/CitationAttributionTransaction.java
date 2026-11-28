@@ -4,6 +4,8 @@ import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.MethodObserver;
 
+import java.util.Objects;
+
 /**
  * Persists a {@link CitationAttribution} atomically — the citation and its
  * association to the subject.
@@ -50,14 +52,9 @@ class CitationAttributionTransaction extends Transaction<CitationAttribution> {
     CitationAttributionTransaction(CitationRepository citationRepository,
                                    LibraryCommand.CitationCommand citationCommand,
                                    LibraryCommand.CitationAssociationCommand citationAssociationCommand) {
-        observer().arguments("constructor", i -> i
-                .notNull(citationRepository, "citationRepository")
-                .notNull(citationCommand, "citationCommand")
-                .notNull(citationAssociationCommand, "citationAssociationCommand"))
-                .throwWhenInvalid();
-        this.citationRepository = citationRepository;
-        this.citationCommand = citationCommand;
-        this.citationAssociationCommand = citationAssociationCommand;
+        this.citationRepository = Objects.requireNonNull(citationRepository, "citationRepository");
+        this.citationCommand = Objects.requireNonNull(citationCommand, "citationCommand");
+        this.citationAssociationCommand = Objects.requireNonNull(citationAssociationCommand, "citationAssociationCommand");
     }
 
     @Override

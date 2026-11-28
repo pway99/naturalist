@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Controller
@@ -26,8 +27,7 @@ class GlossaryController {
     private final GlossaryTermQuery glossaryTermQuery;
 
     GlossaryController(GlossaryTermQuery glossaryTermQuery) {
-        observer.arguments("constructor", i -> i.notNull(glossaryTermQuery, "glossaryTermQuery")).throwWhenInvalid();
-        this.glossaryTermQuery = glossaryTermQuery;
+        this.glossaryTermQuery = Objects.requireNonNull(glossaryTermQuery, "glossaryTermQuery");
     }
 
     @GetMapping("/glossary")
