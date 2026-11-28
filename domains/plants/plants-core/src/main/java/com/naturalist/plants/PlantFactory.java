@@ -1,6 +1,8 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.Named;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.plants.cultivar.CultivarQuery;
 import com.naturalist.plants.management.PlantProgramQuery;
@@ -24,7 +26,7 @@ import java.util.Set;
  */
 class PlantFactory {
 
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(PlantFactory.class);
     private final PlantQuery.SpeciesQuery speciesQuery;
     private final PlantQuery.GenusQuery genusQuery;
     private final PlantQuery.FamilyQuery familyQuery;
@@ -71,12 +73,19 @@ class PlantFactory {
     }
 
     Optional<Plant> buildByName(PlantRankName name) {
-        observer.arguments("buildByName", i -> i.identifier(name, "name")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("buildByName");
+        methodObserver.arguments(i -> i.identifier(name, "name")).throwWhenInvalid();
         return switch (name) {
             case PlantSpeciesName sn -> speciesQuery.getByName(sn).map(species -> {
-                Optional<PlantGenus> genus = genusQuery.getByName(species.genusName());
-                Optional<PlantFamily> family = genus.flatMap(g -> familyQuery.getByName(g.familyName()));
-                Optional<PlantOrder> order = family.flatMap(f -> orderQuery.getByName(f.orderName()));
+                Optional<PlantGenus> genus = followable(methodObserver, species, "species")
+                        ? genusQuery.getByName(species.genusName())
+                        : Optional.empty();
+                Optional<PlantFamily> family = genus
+                        .filter(g -> followable(methodObserver, g, "genus"))
+                        .flatMap(g -> familyQuery.getByName(g.familyName()));
+                Optional<PlantOrder> order = family
+                        .filter(f -> followable(methodObserver, f, "family"))
+                        .flatMap(f -> orderQuery.getByName(f.orderName()));
                 Set<PlantRankName> ancestry = lineage(sn,
                         genus.map(PlantGenus::name), family.map(PlantFamily::name), order.map(PlantOrder::name));
                 Plant plant = base(sn, ancestry)
@@ -88,11 +97,15 @@ class PlantFactory {
                 if (genus.isPresent()) plant = plant.withGenus(PlantTaxonView.GenusView.of(genus.get()));
                 if (family.isPresent()) plant = plant.withFamily(PlantTaxonView.FamilyView.of(family.get()));
                 if (order.isPresent()) plant = plant.withOrder(PlantTaxonView.OrderView.of(order.get()));
-                return observe(plant);
+                return observe(methodObserver, plant);
             });
             case PlantGenusName gn -> genusQuery.getByName(gn).map(genus -> {
-                Optional<PlantFamily> family = familyQuery.getByName(genus.familyName());
-                Optional<PlantOrder> order = family.flatMap(f -> orderQuery.getByName(f.orderName()));
+                Optional<PlantFamily> family = followable(methodObserver, genus, "genus")
+                        ? familyQuery.getByName(genus.familyName())
+                        : Optional.empty();
+                Optional<PlantOrder> order = family
+                        .filter(f -> followable(methodObserver, f, "family"))
+                        .flatMap(f -> orderQuery.getByName(f.orderName()));
                 Set<PlantRankName> ancestry = lineage(gn,
                         family.map(PlantFamily::name), order.map(PlantOrder::name));
                 Plant plant = base(gn, ancestry)
@@ -100,18 +113,20 @@ class PlantFactory {
                         .withChildren(speciesChildren(gn));
                 if (family.isPresent()) plant = plant.withFamily(PlantTaxonView.FamilyView.of(family.get()));
                 if (order.isPresent()) plant = plant.withOrder(PlantTaxonView.OrderView.of(order.get()));
-                return observe(plant);
+                return observe(methodObserver, plant);
             });
             case PlantFamilyName fn -> familyQuery.getByName(fn).map(family -> {
-                Optional<PlantOrder> order = orderQuery.getByName(family.orderName());
+                Optional<PlantOrder> order = followable(methodObserver, family, "family")
+                        ? orderQuery.getByName(family.orderName())
+                        : Optional.empty();
                 Set<PlantRankName> ancestry = lineage(fn, order.map(PlantOrder::name));
                 Plant plant = base(fn, ancestry)
                         .withFamily(PlantTaxonView.FamilyView.of(family))
                         .withChildren(genusChildren(fn));
                 if (order.isPresent()) plant = plant.withOrder(PlantTaxonView.OrderView.of(order.get()));
-                return observe(plant);
+                return observe(methodObserver, plant);
             });
-            case PlantOrderName on -> orderQuery.getByName(on).map(order -> observe(
+            case PlantOrderName on -> orderQuery.getByName(on).map(order -> observe(methodObserver,
                     base(on, lineage(on)).withOrder(PlantTaxonView.OrderView.of(order)).withChildren(familyChildren(on))));
         };
     }
@@ -164,8 +179,18 @@ class PlantFactory {
                 .toList();
     }
 
-    private Plant observe(Plant plant) {
-        observer.observable(plant, "plant").observe(Level.WARN);
+    /**
+     * Whether a stored rank record read on the way up is valid enough to follow its parent FK. An
+     * invalid one is counted at WARN under the caller's method, and the walk stops there.
+     */
+    private static boolean followable(MethodObserver methodObserver, Named<?> rank, String label) {
+        return !methodObserver.state(i -> i.namedEntity(rank, label))
+                .observe(Level.WARN)
+                .isNotValid();
+    }
+
+    private static Plant observe(MethodObserver methodObserver, Plant plant) {
+        methodObserver.state(i -> i.readModel(plant, "plant")).observe(Level.WARN);
         return plant;
     }
 }

@@ -2,9 +2,10 @@ package com.naturalist.plants;
 
 import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.plants.PlantEntityCollections.SpeciesCollection;
 
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -18,7 +19,8 @@ class PlantSpeciesQueryImpl
     PlantSpeciesQueryImpl(PlantRepository.SpeciesRepository repository,
                           PlantQuery.GenusQuery genusQuery) {
         super(repository);
-        this.genusQuery = Objects.requireNonNull(genusQuery, "genusQuery");
+        observer().arguments("constructor", i -> i.notNull(genusQuery, "genusQuery")).throwWhenInvalid();
+        this.genusQuery = genusQuery;
     }
 
     @Override
@@ -38,9 +40,14 @@ class PlantSpeciesQueryImpl
 
     @Override
     public SpeciesCollection forFamilyName(PlantFamilyName familyName) {
-        observer().arguments("forFamilyName", i -> i.entityName(familyName, "familyName"))
+        MethodObserver methodObserver = observer().forMethod("forFamilyName");
+        methodObserver.arguments(i -> i.entityName(familyName, "familyName"))
                 .throwWhenInvalid();
+        // a list request answers what it can: a stored genus that fails its invariants is counted and left out
         Set<PlantGenusName> genusNames = genusQuery.forFamilyName(familyName).stream()
+                .filter(genus -> !methodObserver.state(i -> i.namedEntity(genus, "genus"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(PlantGenus::name)
                 .collect(Collectors.toSet());
         return forGenusNames(genusNames);

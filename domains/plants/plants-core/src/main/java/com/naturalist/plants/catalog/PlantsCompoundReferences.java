@@ -6,6 +6,8 @@ import com.naturalist.catalog.EntityReferences;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.PlantsDomain;
@@ -66,14 +68,14 @@ import java.util.stream.Stream;
 @Resilient(name = "catalog.fanout")
 public class PlantsCompoundReferences implements EntityReferences<CompoundName> {
 
+    private static final Observer observer = Observer.forClass(PlantsCompoundReferences.class);
+
     private static final DomainId DOMAIN = new PlantsDomain();
 
     private final PhytochemicalConstituentQuery constituents;
 
     public PlantsCompoundReferences(PhytochemicalConstituentQuery constituents) {
-        Observer.forClass(PlantsCompoundReferences.class)
-                .arguments("constructor", i -> i.notNull(constituents, "constituents"))
-                .throwWhenInvalid();
+        observer.arguments("constructor", i -> i.notNull(constituents, "constituents")).throwWhenInvalid();
         this.constituents = constituents;
     }
 
@@ -94,9 +96,16 @@ public class PlantsCompoundReferences implements EntityReferences<CompoundName> 
         }
         PhytochemicalConstituentCollection matches = constituents.forCompoundName(target);
 
+        MethodObserver methodObserver = observer.forMethod("referencesTo");
         Set<PlantRankName> seenPlants = new LinkedHashSet<>();
         Stream.Builder<EntityRef> refs = Stream.builder();
         matches.stream().forEach(constituent -> {
+            // a stored constituent that fails its invariants is counted and left out, so no ref carries a null name
+            if (methodObserver.state(i -> i.namedEntity(constituent, "constituent"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return;
+            }
             if (seenPlants.add(constituent.plantName())) {
                 // EntityRef takes an EntityName; PlantRankName is a sibling interface, so
                 // the cast is unavoidable. Every permit extends EntityName, making it safe.

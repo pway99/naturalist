@@ -55,6 +55,8 @@ import org.apache.commons.lang3.StringUtils;
 @DomainService
 public class PlantsCatalogContribution implements CatalogContribution {
 
+    private static final Observer observer = Observer.forClass(PlantsCatalogContribution.class);
+
     private static final DomainId DOMAIN = new PlantsDomain();
 
     /**
@@ -73,12 +75,11 @@ public class PlantsCatalogContribution implements CatalogContribution {
                                      PlantQuery.OrderQuery orders,
                                      PlantQuery.FamilyQuery families,
                                      PlantQuery.GenusQuery genera) {
-        Observer.forClass(PlantsCatalogContribution.class)
-                .arguments("constructor", i -> i
-                        .notNull(plants, "plants")
-                        .notNull(orders, "orders")
-                        .notNull(families, "families")
-                        .notNull(genera, "genera"))
+        observer.arguments("constructor", i -> i
+                .notNull(plants, "plants")
+                .notNull(orders, "orders")
+                .notNull(families, "families")
+                .notNull(genera, "genera"))
                 .throwWhenInvalid();
         this.plants = plants;
         this.orders = orders;

@@ -39,7 +39,7 @@ class PlantQueryImpl implements PlantQuery {
                    CultivarQuery cultivarQuery,
                    PlantProgramQuery programQuery,
                    PhytochemicalConstituentQuery constituentQuery) {
-        Observer.forClass(PlantQueryImpl.class).arguments("constructor", i -> i
+        observer.arguments("constructor", i -> i
                 .notNull(plantEntityQuery, "plantEntityQuery")
                 .notNull(plantOrderEntityQuery, "plantOrderEntityQuery")
                 .notNull(plantFamilyEntityQuery, "plantFamilyEntityQuery")
@@ -110,6 +110,7 @@ class PlantQueryImpl implements PlantQuery {
 
     @Override
     public Optional<Plant> getByName(PlantRankName name) {
+        observer.arguments("getByName", i -> i.identifier(name, "name")).throwWhenInvalid();
         return plantFactory.buildByName(name);
     }
 

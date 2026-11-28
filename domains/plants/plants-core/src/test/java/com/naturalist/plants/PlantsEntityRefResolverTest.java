@@ -77,8 +77,8 @@ class PlantsEntityRefResolverTest {
     @Test
     void resolveRejectsAnotherDomainsSlug() {
         assertThatThrownBy(() -> resolver.resolve("insects", "ORDER", "lepidoptera"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Unknown citation subject domain: insects");
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("[PlantsEntityRefResolver.resolve.isPlantsDomain]");
     }
 
     @Test
@@ -86,8 +86,8 @@ class PlantsEntityRefResolverTest {
         EntityRef insectRef = new EntityRef(new PlantsDomain(), InsectOrderName.of("lepidoptera"));
 
         assertThatThrownBy(() -> resolver.rankOf(insectRef))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Unsupported citation subject name type");
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("[PlantsEntityRefResolver.rankOf.isPlantRankName]");
     }
 
     private static EntityRef refTo(PlantRankName name) {

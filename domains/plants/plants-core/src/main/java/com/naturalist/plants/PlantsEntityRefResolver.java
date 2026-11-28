@@ -3,8 +3,10 @@ package com.naturalist.plants;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.Enums;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.EntityRefResolver;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
 
 /**
@@ -37,6 +39,8 @@ import com.naturalist.taxonomy.LinealRank;
 @DomainService
 public final class PlantsEntityRefResolver implements EntityRefResolver {
 
+    private static final Observer observer = Observer.forClass(PlantsEntityRefResolver.class);
+
     private static final PlantsDomain PLANTS = new PlantsDomain();
 
     @Override
@@ -46,22 +50,24 @@ public final class PlantsEntityRefResolver implements EntityRefResolver {
 
     @Override
     public String rankOf(EntityRef subject) {
-        EntityName name = subject.name();
-        if (name instanceof PlantRankName rankName) {
-            return rankName.rank().name();
-        }
-        throw new IllegalArgumentException(
-                "Unsupported citation subject name type: "
-                        + (name == null ? "null" : name.getClass().getName()));
+        observer.arguments("rankOf", i -> i
+                .notNull(subject, "subject")
+                .isTrue(subject, s -> s.name() instanceof PlantRankName, "isPlantRankName"))
+                .throwWhenInvalid();
+        PlantRankName rankName = (PlantRankName) subject.name();
+        return rankName.rank().name();
     }
 
     @Override
     public EntityRef resolve(String domain, String rank, String name) {
-        if (!PLANTS.value().equals(domain)) {
-            throw new IllegalArgumentException("Unknown citation subject domain: " + domain);
-        }
+        observer.arguments("resolve", i -> i
+                .isTrue(PLANTS.value().equals(domain), "isPlantsDomain")
+                .notBlank(rank, "rank")
+                .enumValue(rank, LinealRank.class, "rank")
+                .kebabFormat(name, "name"))
+                .throwWhenInvalid();
         // PlantRankName is a sealed interface whose permits separately implement EntityName —
         // the conversion needs an explicit cast rather than a plain return.
-        return new EntityRef(PLANTS, (EntityName) PlantRankName.of(name, LinealRank.valueOf(rank)));
+        return new EntityRef(PLANTS, (EntityName) PlantRankName.of(name, Enums.named(LinealRank.class, rank)));
     }
 }

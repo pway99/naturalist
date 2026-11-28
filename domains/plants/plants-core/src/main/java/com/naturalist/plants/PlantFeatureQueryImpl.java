@@ -2,6 +2,7 @@ package com.naturalist.plants;
 
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.FeatureViewAssembler;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
@@ -24,7 +25,7 @@ import java.util.stream.Collectors;
 @DomainService
 class PlantFeatureQueryImpl implements PlantQuery.FeatureQuery {
 
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(PlantFeatureQueryImpl.class);
     private final PlantRepository.FeatureRepository featureRepository;
     private final PlantRepository.FeatureAssignmentRepository assignmentRepository;
     private final PlantAncestryResolver ancestryResolver;
@@ -55,7 +56,8 @@ class PlantFeatureQueryImpl implements PlantQuery.FeatureQuery {
      * costs a single ancestry walk; {@link #findByRankName} supplies the walk for direct callers.
      */
     OrganismFeatureView<PlantRankName, PlantFeature> findByAncestry(PlantRankName subject, Set<PlantRankName> ancestry) {
-        observer.arguments("findByAncestry", i -> i
+        MethodObserver methodObserver = observer.forMethod("findByAncestry");
+        methodObserver.arguments(i -> i
                 .identifier(subject, "subject")
                 .observableCollection(ancestry, "ancestry"))
                 .throwWhenInvalid();
@@ -74,7 +76,7 @@ class PlantFeatureQueryImpl implements PlantQuery.FeatureQuery {
 
         OrganismFeatureView<PlantRankName, PlantFeature> view =
                 FeatureViewAssembler.assemble(subject, ancestry, assignments, resolved);
-        observer.observable(view, "featureView").observe(Level.WARN);
+        methodObserver.state(i -> i.readModel(view, "featureView")).observe(Level.WARN);
         return view;
     }
 
