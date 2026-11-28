@@ -2,10 +2,14 @@ package com.naturalist.naturalist;
 
 import com.naturalist.account.AccountName;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -23,9 +27,7 @@ class NaturalistCommandImpl implements NaturalistCommand {
     private final NaturalistRepository.NaturalistEntityRepository naturalists;
 
     NaturalistCommandImpl(NaturalistRepository.NaturalistEntityRepository naturalists) {
-        observer.arguments("constructor", i -> i.notNull(naturalists, "naturalists"))
-                .throwWhenInvalid();
-        this.naturalists = naturalists;
+        this.naturalists = Objects.requireNonNull(naturalists, "naturalists");
     }
 
     @Override
@@ -36,7 +38,8 @@ class NaturalistCommandImpl implements NaturalistCommand {
                                  NaturalistRole role,
                                  EcologicalStage stage,
                                  @Nullable String notes) {
-        observer.arguments("create", i -> i
+        MethodObserver methodObserver = observer.forMethod("create");
+        methodObserver.arguments(i -> i
                 .entityName(account, "account")
                 .notBlank(publicHandle, "publicHandle")
                 .notBlank(givenName, "givenName")
@@ -45,20 +48,29 @@ class NaturalistCommandImpl implements NaturalistCommand {
                 .throwWhenInvalid();
 
         NaturalistName name = NaturalistName.create();
-        naturalists.insert(new Naturalist(
-                name, account, publicHandle, givenName, familyName, role, stage, notes));
+        Naturalist naturalist = new Naturalist(
+                name, account, publicHandle, givenName, familyName, role, stage, notes);
+        methodObserver.state(i -> i.namedEntity(naturalist, "naturalist"))
+                .throwWhenInvalid();
+        naturalists.insert(naturalist);
         return name;
     }
 
     @Override
     public void rename(NaturalistName name, String newPublicHandle) {
-        observer.arguments("rename", i -> i
+        MethodObserver methodObserver = observer.forMethod("rename");
+        methodObserver.arguments(i -> i
                 .entityName(name, "name")
                 .notBlank(newPublicHandle, "newPublicHandle"))
                 .throwWhenInvalid();
 
-        Naturalist existing = naturalists.getByName(name).orElseThrow();
-        naturalists.update(existing.withPublicHandle(newPublicHandle));
+        Optional<Naturalist> existing = naturalists.getByName(name);
+        methodObserver.state(i -> i.isTrue(existing.isPresent(), "naturalistExists"))
+                .observe(Level.WARN);
+        Naturalist renamed = existing.orElseThrow().withPublicHandle(newPublicHandle);
+        methodObserver.state(i -> i.namedEntity(renamed, "renamed"))
+                .throwWhenInvalid();
+        naturalists.update(renamed);
     }
 
     @Override
