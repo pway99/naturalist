@@ -1,7 +1,9 @@
 package com.naturalist.ddd;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observable;
+import com.naturalist.observability.Observer;
 
 import java.util.Collection;
 import java.util.List;
@@ -23,8 +25,8 @@ import java.util.stream.Stream;
  * {@link Observable}, so a {@code BehavioralCollection} can hold any of them while
  * retaining access to {@code invariants()} on each member.
  * <p>
- * <b>Immutability.</b> The backing list is sealed by {@link List#copyOf} in this
- * constructor and nowhere else. Every code path that produces a concrete collection —
+ * <b>Immutability.</b> The backing list is sealed (an unmodifiable copy, nulls left out)
+ * in this constructor and nowhere else. Every code path that produces a concrete collection —
  * {@code of(...)}, {@code empty()}, and all {@code with*} transformation methods on
  * subclasses — flows through {@code super(...)}, so the invariant is structural, not
  * documented and hoped for.
@@ -47,9 +49,34 @@ import java.util.stream.Stream;
 public abstract class BehavioralCollection<T extends Observable> implements Observable {
 
     private final List<T> elements;
+    private final Observer observer = Observer.forClass(getClass());
 
+    /**
+     * Never throws on its input. A null collection builds an empty collection, and null
+     * elements are left out. Both are counted at {@code WARN} under the concrete subclass
+     * ({@code elements}, {@code containsNull}). Elements that are present are kept whether
+     * or not their own invariants hold: the consumer observes them and decides whether
+     * that matters to it (ADR-017, producer vs. consumer).
+     */
     protected BehavioralCollection(Collection<T> elements) {
-        this.elements = List.copyOf(elements);
+        observer.arguments("constructor", i -> i
+                .notNull(elements, "elements")
+                .isFalse(containsNull(elements), "containsNull"))
+                .observe(Level.WARN);
+        this.elements = elements == null
+                ? List.of()
+                : elements.stream().filter(Objects::nonNull).toList();
+    }
+
+    /**
+     * The Observer of the concrete collection class, for subclasses to observe through (M8).
+     */
+    protected Observer observer() {
+        return observer;
+    }
+
+    private static boolean containsNull(Collection<?> elements) {
+        return elements != null && elements.stream().anyMatch(Objects::isNull);
     }
 
     /**
@@ -69,7 +96,7 @@ public abstract class BehavioralCollection<T extends Observable> implements Obse
 
     @Override
     public Consumer<? extends Constraints> invariants() {
-        return i -> i.notNull(this, c -> ((BehavioralCollection<?>) c).elements, "elements");
+        return i -> i.observableCollection(elements, "elements");
     }
 
     @Override

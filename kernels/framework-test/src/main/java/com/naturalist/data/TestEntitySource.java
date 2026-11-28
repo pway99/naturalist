@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Objects;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -76,7 +77,7 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
     private int reads;
 
     protected TestEntitySource(NaturalistDatabase database) {
-        this.database = database;
+        this.database = Objects.requireNonNull(database, "database");
     }
 
     protected List<UniqueConstraint<ENTITY>> uniqueConstraints() {

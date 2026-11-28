@@ -4,6 +4,7 @@ import com.naturalist.ddd.Named;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.util.Objects;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -28,7 +29,7 @@ public abstract class AbstractTestEntityRepository<
     final Class<NTS> nts;
 
     protected AbstractTestEntityRepository(NaturalistDatabase naturalistDatabase) {
-        this.naturalistDatabase = naturalistDatabase;
+        this.naturalistDatabase = Objects.requireNonNull(naturalistDatabase, "naturalistDatabase");
         this.nts = ntsClass();
     }
 

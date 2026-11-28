@@ -441,7 +441,9 @@ Behavioral collections are `final class`, not records. They extend
 `BehavioralCollection<T extends Observable>` from `kernels/framework` and live in the
 owning `<domain>-api`. Constructor is package-private;
 `public static of(...)` and `public static empty()` are the only external instantiation
-paths. `List.copyOf` defensive copy is inherited from the base class constructor.
+paths. The defensive copy is inherited from the base class constructor, which never throws: a null
+collection becomes empty and null elements are left out, each counted at `WARN`, so a
+domain `of(...)` adds no null check of its own.
 Domain-specific filtering methods return new instances via the package-private constructor.
 See ADR-011 and ADR-012. Reference implementation: `InsectEntityCollections` in `insects-api`.
 

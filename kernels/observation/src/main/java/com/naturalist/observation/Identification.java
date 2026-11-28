@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  * never bleeds into the naturalist's own {@link OrganismObservation#notes()}.
  */
 public record Identification(
-        double confidence,
+        Double confidence,
         String evidence,
         List<Candidate> alternatives
 ) implements ValueObject {
@@ -43,7 +43,7 @@ public record Identification(
     public record Candidate(
             String scientificName,
             @Nullable String commonName,
-            double confidence
+            Double confidence
     ) implements ValueObject {
 
         @Override

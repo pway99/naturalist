@@ -139,6 +139,10 @@ Each tool's blind spots are in its `cannotSee` field. A finding that rests on on
 Each rule has a statement, a **test**, real examples from the repo, and its kind. Examples are
 shown with the standard variable names (M13), even where the repo code doesn't use them yet.
 
+The rules hold for every class under `src/main`, test-support code included: `framework-test`,
+the `*-repository-test` mocks and seed DTOs, the `*-test-context` facades and doubles, and the
+contract tests' default methods. Code under `src/test` is out of scope. Decided 2026-11-27.
+
 ### Judgment rules
 
 These rules are where review time goes.
@@ -393,7 +397,11 @@ before calling `doGetByName`). A constructor is covered by M5.
 `Constraints` builder methods (`notBlank`, `enumValue`, ...), which are the observation machinery
 and cannot check themselves without recursing, and `Enums.named`, a hot-path lookup whose `type` is
 always a class literal at the call site. Both take a null only from a caller that passes one on
-purpose.
+purpose. A third: the arguments a web framework supplies to a handler method itself (`Model`,
+`HttpServletRequest`, `HttpServletResponse`, `RedirectAttributes`, `Principal`, `BindingResult`,
+...) are not checked. Spring never passes them null, and if it did, the request would already have
+failed inside the framework. Arguments bound from the request (path variables, request
+parameters, bodies, headers) are the caller's input and are still checked. Decided 2026-11-27.
 
 **A missing value must be able to arrive as null.** A parameter or record component typed as a
 primitive (`int`, `long`, `boolean`) cannot say "missing": an absent JSON field or unset column
@@ -543,11 +551,11 @@ reviewer checks it.
 
 | ID | Rule |
 |---|---|
-| M1 | `arguments(...)` always ends in `throwWhenInvalid()` (a Dbo's mapping to the entity checks its arguments only with `notNull`: J4), except at an edge that answers a refusal instead of throwing, which ends its check (`arguments(...)` or `state(...)`) in `observe(Level.INFO)` for the caller's input and its lookup, or `observe(Level.WARN)` for a value our own code handed the edge (B1). When the edge's framework takes that answer as an exception (a Spring Security `UserDetailsService` answers "not found" with `UsernameNotFoundException`), the check ends in `throwWhenInvalid(level, () -> refusal)` instead, at the level `observe` would use: the throw is the framework's control flow, not a failure. Example: `NaturalistUserDetailsService.loadUserByUsername`. |
+| M1 | `arguments(...)` always ends in `throwWhenInvalid()` (a Dbo's mapping to the entity checks its arguments only with `notNull`: J4), except at an edge that answers a refusal instead of throwing, which ends its check (`arguments(...)` or `state(...)`) in `observe(Level.INFO)` for the caller's input and its lookup, or `observe(Level.WARN)` for a value our own code handed the edge (B1). When the edge's framework takes that answer as an exception (a Spring Security `UserDetailsService` answers "not found" with `UsernameNotFoundException`), the check ends in `throwWhenInvalid(level, () -> refusal)` instead, at the level `observe` would use: the throw is the framework's control flow, not a failure. Example: `NaturalistUserDetailsService.loadUserByUsername`. A container's constructor or lookup, or a read-side assembler, that can carry on with what it was given ends its argument check in `observe(Level.WARN)` and does not throw: it leaves out what it cannot hold or use, and keeps the rest, valid or not, for the consumer to observe (J4). Examples: the `BehavioralCollection` constructor (a null collection becomes empty, null elements are left out), `BehavioralMap.elementsForKey`, `FeatureViewAssembler.assemble` (an assignment without an ordinal sorts last). |
 | M2 | An `arguments(...)` lambda references only the method's parameters (or elements of them). Anything the method acquired goes through `state(...)`, and so does anything it calculated, even from its parameters alone (a map lookup, a `putIfAbsent` result, a value object built from several parameters such as `GridCell.of(lat, lon)`): observing a calculated value as an argument would be misleading. This holds when the check is a refusal too: where the value came from decides the kind, not what the check does with it (`state(i -> i.isTrue(spaceWithinRoot(space), "spaceWithinRoot")).throwWhenInvalid()`). |
 | M3 | Checks made at the same point are one chained call, one constraint per line. Split only when a later check needs a value the earlier one guarantees. |
 | M4 | A method that observes once calls `observer.arguments("method", ...)` / `observer.state("method", ...)` / `observer.noticeError("method", ...)` directly. A method that observes two or more times gets one `MethodObserver methodObserver = observer.forMethod("method")` and routes everything through it. A helper that observes on its own behalf uses its own method name. A helper shared to avoid duplication (DRY) may instead take the caller's `MethodObserver` as a parameter, so each observation is tagged with the caller's name; it never takes a method-name string. |
-| M5 | No `Objects.requireNonNull` or hand-written null check that throws. Constructors validate through `observer.arguments("constructor", ...)`. |
+| M5 | No `Objects.requireNonNull` or hand-written null check that throws. Constructors validate through `observer.arguments("constructor", ...)`. Exception: an object the application context builds (a bean: an `@DomainService`, a Spring component, a `*QueryImpl` / `*CommandImpl` / `*Transaction` / factory / controller that the composition root or the test graph wires) checks its injected constructor dependencies with a plain `Objects.requireNonNull` and no Observer. A null there stops the context from loading, so the metric would never reach the actuator or be scraped. Example: `AbstractEntityCommand`. The same plain check covers a `TestEntitySource` constructor: `NaturalistDatabase.getNamed` is its only builder (no other code may construct one), and it builds the source lazily, by reflection, passing itself, so the database is never null unless that rule is broken. Decided 2026-11-27. |
 | M6 | No logging in domain or kernel code. The maintainer does not read logs, so a log line informs nobody. |
 | M7 | Only `com.naturalist.observability.Metric` touches `io.micrometer`. |
 | M8 | `Observer` fields are `static final`. Checked on every class the change touches. An interface cannot hold a private field, so an interface's static method may build its Observer inline: `Observer.forClass(Clade.class).forMethod("of")`. An abstract base class whose observations must be tagged with the concrete subclass holds an instance field, `private final Observer observer = Observer.forClass(getClass());`, and hands it to subclasses through a `protected observer()` accessor; its subclasses use `observer()` and declare no Observer of their own (`AbstractEntityRepository`). |
@@ -558,7 +566,7 @@ reviewer checks it.
 | M13 | The class's `Observer` field is named `observer` (not `OBSERVER`). A method's `MethodObserver` local is named `methodObserver` (not `m`, and not the method's name). A helper's `MethodObserver` parameter is named `methodObserver` too. |
 | M14 | A value of a framework kind is observed with its kind's constraint, which checks null and the type's `invariants()`: `valueObject`, `identifier`, `entityName`, `entityId`, `namedValue`, `observable`, `aggregate`, `readModel` (and their `OrNull` / collection forms). A `NamedValue` (`FileName`, `EmailAddress`) is one of these kinds: `namedValue(name, "name")` checks null and `isValid()`. Not a bare `notNull`, and never a hand-written `== null` check that skips or returns. Example: `DomainId` is a `ValueObject`, so `recordSlug` observes `valueObject(domain, "domain")` instead of `if (domain == null) return;`. |
 | M15 | A `catch` calls `noticeError` at most once, and never pairs it with a constraint observation for the same exception (P2). Judged inside the one handler; layers elsewhere do not matter. |
-| M16 | Parameters and record components use `java.lang` wrapper types (`Integer`, `Long`, `Boolean`, ...), not primitives, so a missing value arrives as null and the argument observation counts it (J7). |
+| M16 | Parameters and record components use `java.lang` wrapper types (`Integer`, `Long`, `Boolean`, ...), not primitives, so a missing value arrives as null and the argument observation counts it (J7). Exception: a bodiless adapter interface (a MyBatis mapper method) has no body to observe in and keeps primitives; its only caller checks the values first (a repository method taking a checked `PageRequest`). Decided 2026-11-27. |
 | M17 | No `notNull` on a value that another constraint in the same check already fails on null: `kebabFormat`, `notBlank`, `email`, `atLeast` / `atMost` / `inRange` / `greaterThan`, `isPresent`, and every M14 kind constraint. `maxLength` and the `OrNull` forms pass null, so pair them with `notNull` (or `notBlank`) when the value is required. |
 
 ## Known gaps today

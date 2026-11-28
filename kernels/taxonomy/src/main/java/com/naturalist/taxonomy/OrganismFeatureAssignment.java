@@ -25,11 +25,11 @@ public record OrganismFeatureAssignment<ID extends EntityId, FID extends EntityI
         @JsonSerialize(using = RankNameSerializer.class)
         @JsonDeserialize(using = RankNameDeserializer.class)
         RANK rankName,
-        int ordinal
+        Integer ordinal
 ) implements Entity<ID> {
 
     public static <ID extends EntityId, FID extends EntityId, RANK extends RankName>
-            OrganismFeatureAssignment<ID, FID, RANK> of(ID id, FID featureId, RANK rankName, int ordinal) {
+            OrganismFeatureAssignment<ID, FID, RANK> of(ID id, FID featureId, RANK rankName, Integer ordinal) {
         return new OrganismFeatureAssignment<>(id, featureId, rankName, ordinal);
     }
 
@@ -38,6 +38,7 @@ public record OrganismFeatureAssignment<ID extends EntityId, FID extends EntityI
         return i -> i
                 .entityId(id, "id")
                 .entityId(featureId, "featureId")
-                .identifier(rankName, "rankName");
+                .identifier(rankName, "rankName")
+                .atLeast(ordinal, 0, "ordinal");
     }
 }

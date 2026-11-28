@@ -115,3 +115,27 @@ The standards doc is the rubric; this file records when and why each rule was de
 - The `observable` kind tag is retired: `namedEntity(...)` / `observable(...)` on an `Observer` or
   `MethodObserver` tag `kind=state`, the same as the check written inside `state(...)`, so one check is
   one kind whichever entry point makes it. Pat, 2026-11-27.
+- A container's constructor or lookup, or a read-side assembler, never throws on its input: it
+  counts what it cannot use at WARN, leaves it out, and keeps the rest, valid or not, for the
+  consumer (M1). The `BehavioralCollection` constructor turns a null collection into an empty
+  one and drops null elements; `BehavioralMap` and `FeatureViewAssembler.assemble` follow.
+  Throwing there "makes a resilient code path fragile". Pat, 2026-11-27.
+- A collection's `invariants()` walks each element (`observableCollection`), replacing a
+  `notNull` that could not fail (J5). Pat, 2026-11-27.
+- Bean constructors check injected dependencies with a plain `Objects.requireNonNull`, no
+  Observer: a null stops the context loading, so the metric could never be scraped (M5).
+  `TestEntitySource` gets the same plain check, since `NaturalistDatabase.getNamed` is its only
+  builder and passes itself. Supersedes the 2026-11-03 conversion of adapter constructors to the
+  Observer. Pat, 2026-11-27.
+- `Identification.confidence`, `Identification.Candidate.confidence` and
+  `OrganismFeatureAssignment.ordinal` are wrappers, so a missing value is handed on as null and
+  counted, not read as 0 (M16, J4). Pat, 2026-11-27.
+- Bodiless MyBatis mapper methods keep primitive parameters; their caller checks the values
+  (M16). Pat, 2026-11-27.
+- The rules hold for every class under `src/main`, test-support code included; `src/test` is out
+  of scope. Rewrite conflicts on kernel sources from this work are expected and fixed in the
+  recipe by hand. Pat, 2026-11-27.
+- Arguments a web framework supplies to a handler (`Model`, `HttpServletResponse`, ...) are
+  exempt from J7; request-bound arguments are not. Pat, 2026-11-27.
+- A test that compares elapsed time asserts a range the behaviour proves (answered before the
+  hang ends), never a tight bound that measures machine load. Pat, 2026-11-27.
