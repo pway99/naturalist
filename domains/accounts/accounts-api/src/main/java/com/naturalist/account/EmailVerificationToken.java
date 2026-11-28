@@ -2,6 +2,8 @@ package com.naturalist.account;
 
 import com.naturalist.ddd.Entity;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
@@ -25,6 +27,8 @@ public record EmailVerificationToken(
         Instant expiresAt,
         @Nullable Instant consumedAt
 ) implements Entity<EmailVerificationTokenId> {
+
+    private static final Observer observer = Observer.forClass(EmailVerificationToken.class);
 
     /** The redeemed copy — stamps {@code consumedAt} so the token cannot be reused. */
     public EmailVerificationToken withConsumedAt(Instant consumedAt) {
@@ -50,6 +54,9 @@ public record EmailVerificationToken(
     }
 
     public boolean isExpired(Instant now) {
+        MethodObserver methodObserver = observer.forMethod("isExpired");
+        methodObserver.arguments(i -> i.notNull(now, "now")).throwWhenInvalid();
+        methodObserver.state(i -> i.notNull(expiresAt, "expiresAt")).throwWhenInvalid();
         return now.isAfter(expiresAt);
     }
 }

@@ -12,6 +12,7 @@ import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -65,18 +66,11 @@ class AccountCommandImpl implements AccountCommand {
                        SecureTokens secureTokens,
                        Clock clock,
                        AccountPolicy policy) {
-        observer.forMethod("constructor").arguments(i -> i
-                .notNull(accounts, "accounts")
-                .notNull(tokens, "tokens")
-                .notNull(secureTokens, "secureTokens")
-                .notNull(clock, "clock")
-                .notNull(policy, "policy"))
-                .throwWhenInvalid();
-        this.accounts = accounts;
-        this.tokens = tokens;
-        this.secureTokens = secureTokens;
-        this.clock = clock;
-        this.policy = policy;
+        this.accounts = Objects.requireNonNull(accounts, "accounts");
+        this.tokens = Objects.requireNonNull(tokens, "tokens");
+        this.secureTokens = Objects.requireNonNull(secureTokens, "secureTokens");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.policy = Objects.requireNonNull(policy, "policy");
     }
 
     @Override
