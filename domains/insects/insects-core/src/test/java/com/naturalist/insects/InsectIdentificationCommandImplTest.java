@@ -82,7 +82,6 @@ class InsectIdentificationCommandImplTest {
 
     static final String SAMPLE_RESULT_JSON = """
             {
-              "name": "testus-fabricatus",
               "identifiedRank": "SPECIES",
               "order": "Diptera",
               "family": "Syrphidae",
@@ -206,6 +205,51 @@ class InsectIdentificationCommandImplTest {
         assertThat(images.stream().toList()).hasSize(1);
         assertThat(store.read(InsectIdentificationCommandImpl.SPACE,
                 images.stream().toList().getFirst().resourceName())).isPresent();
+    }
+
+    @Test
+    void identify_namesTheSpeciesFromItsTaxonomy_ignoringAnySlugTheModelWrites() {
+        String withAStraySlug = SAMPLE_RESULT_JSON.replace(
+                "\"identifiedRank\": \"SPECIES\",", "\"name\": \"not-this-name\", \"identifiedRank\": \"SPECIES\",");
+        VisionService vision = (image, tool, prompt) -> fixedExchange("propose_insect_species", withAStraySlug);
+
+        InsectRankName rankName = buildCommand(vision).identify(
+                ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null),
+                NaturalistName.of("pat"), null, null);
+
+        assertThat(rankName.value()).isEqualTo("testus-fabricatus");
+        assertThat(query.species().getByName(InsectSpeciesName.of("testus-fabricatus"))).isPresent();
+        assertThat(query.species().getByName(InsectSpeciesName.of("not-this-name"))).isEmpty();
+    }
+
+    @Test
+    void identify_namesAGenusFromItsTaxonomy() {
+        String genusAnswer = SAMPLE_RESULT_JSON
+                .replace("\"identifiedRank\": \"SPECIES\",", "\"identifiedRank\": \"GENUS\",")
+                .replace("\"species\": \"fabricatus\",", "\"species\": null,");
+        VisionService vision = (image, tool, prompt) -> fixedExchange("propose_insect_species", genusAnswer);
+
+        InsectRankName rankName = buildCommand(vision).identify(
+                ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null),
+                NaturalistName.of("pat"), null, null);
+
+        assertThat(rankName).isEqualTo(InsectGenusName.of("testus"));
+        assertThat(query.genera().getByName(InsectGenusName.of("testus"))).isPresent();
+    }
+
+    @Test
+    void identify_aSpeciesAnswerMissingItsEpithet_isRefusedAndStoresNothing() throws IOException {
+        String noEpithet = SAMPLE_RESULT_JSON.replace("\"species\": \"fabricatus\",", "\"species\": null,");
+        VisionService vision = (image, tool, prompt) -> fixedExchange("propose_insect_species", noEpithet);
+        InsectCommand.IdentificationCommand cmd = buildCommand(vision);
+
+        assertThatThrownBy(() -> cmd.identify(
+                ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null), NaturalistName.of("pat"), null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Failed to parse vision identification result");
+
+        assertThat(query.genera().getByName(InsectGenusName.of("testus"))).isEmpty();
+        assertThat(filesUnder(imageRoot)).isEmpty();
     }
 
     /**

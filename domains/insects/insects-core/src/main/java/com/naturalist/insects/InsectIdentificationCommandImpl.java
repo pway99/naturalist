@@ -34,6 +34,10 @@ import com.naturalist.usage.IdentificationBudget;
 import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.taxonomy.LinnaeanFamily;
+import com.naturalist.taxonomy.LinnaeanGenus;
+import com.naturalist.taxonomy.LinnaeanOrder;
+import com.naturalist.taxonomy.LinnaeanSpecies;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.TaxonomicClassification;
 import com.naturalist.taxonomy.TaxonomicFamily;
@@ -702,12 +706,11 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         String schema = """
                 {
                   "type": "object",
-                  "required": ["name", "identifiedRank", "order", "family", "commonName",
+                  "required": ["identifiedRank", "order", "family", "commonName",
                                "descriptionPreschool", "descriptionElementary",
                                "descriptionSecondary", "descriptionUniversity",
                                "guilds", "beneficial", "confidence", "evidence", "features"],
                   "properties": {
-                    "name":                    { "type": "string", "description": "Kebab-case slug for the identified rank, e.g. battus-philenor for species, syrphidae for family" },
                     "identifiedRank":          { "type": "string", "enum": ["ORDER", "FAMILY", "GENUS", "SPECIES"], "description": "The most specific Linnaean rank you can confidently identify" },
                     "order":                   { "type": "string", "description": "Taxonomic order, e.g. Lepidoptera" },
                     "family":                  { "type": "string", "description": "Taxonomic family, e.g. Papilionidae. Required for FAMILY, GENUS, and SPECIES ranks." },
@@ -782,8 +785,6 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                    referenceUrl. Only include URLs you are confident are correct — do
                    not guess numeric page IDs.
 
-                Generate the kebab-case slug name from the identified rank's name
-                (e.g. battus-philenor for a species, syrphidae for a family).
                 Use the propose_insect_species tool to return your identification.
                 """;
         if (StringUtils.isNotBlank(location)) {
@@ -797,7 +798,6 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         try {
             JsonNode node = MAPPER.readTree(result.argumentsJson());
             String identifiedRank = node.get("identifiedRank").asText();
-            String slug = node.get("name").asText();
             Description description = new Description(
                     node.get("descriptionPreschool").asText(),
                     node.get("descriptionElementary").asText(),
@@ -818,7 +818,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                     taxonomicOrder, taxonomicFamily, taxonomicGenus, taxonomicSpecies);
 
             IdentifiedRankEntity identifiedEntity = buildIdentifiedEntity(
-                    identifiedRank, slug, description, commonName, sightingNotes, taxonomy);
+                    identifiedRank, description, commonName, sightingNotes, taxonomy);
 
             ArrayList<String> features = new ArrayList<String>();
             if (node.hasNonNull("features") && node.get("features").isArray()) {
@@ -853,49 +853,101 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         }
     }
 
+    /**
+     * The catalog entity for the rank the model identified, named from the returned taxonomy rather than from a
+     * slug the model writes, so its name rules ({@code nameIsGenusAndEpithet}, {@code nameIsSlugOf<Rank>}) always
+     * hold. A taxonomy missing a part the rank's name needs is refused before the name is built.
+     */
     private IdentifiedRankEntity buildIdentifiedEntity(
-            String rank, String slug, Description description, String commonName,
+            String rank, Description description, String commonName,
             @Nullable String sightingNotes, TaxonomicClassification taxonomy) {
-        // A model reply, not caller input: an unknown rank reaches the default throw, which parseResult's
-        // catch notices as a WRAPPED jsonParse.
+        // A model reply, not caller input: an unknown rank or a missing taxonomy part throws, and parseResult's
+        // catch notices it as a WRAPPED jsonParse.
         MethodObserver methodObserver = observer.forMethod("buildIdentifiedEntity");
+        TaxonomySlugs slugs = new TaxonomySlugs(taxonomy);
         return switch (rank) {
             case "SPECIES" -> {
-                InsectSpeciesName speciesName = InsectSpeciesName.of(slug);
-                methodObserver.state(s -> s.namedValue(taxonomy.genus(), "genus")).throwWhenInvalid();
-                InsectGenusName genusName = InsectGenusName.of(
-                        taxonomy.genus().value().toLowerCase(Locale.ROOT));
+                methodObserver.state(s -> s
+                        .namedValue(taxonomy.genus(), "genus")
+                        .namedValue(taxonomy.species(), "species"))
+                        .throwWhenInvalid();
                 yield new IdentifiedRankEntity.Species(new InsectSpeciesInfo(
-                        speciesName, genusName, taxonomy.species(), description,
+                        InsectSpeciesName.of(slugs.binomialSlug()), slugs.genusName(), taxonomy.species(), description,
                         Set.of(CommonName.of(commonName)), sightingNotes,
                         null, null, null, null, null, null, null, null));
             }
             case "GENUS" -> {
-                InsectGenusName genusName = InsectGenusName.of(slug);
-                methodObserver.state(s -> s.namedValue(taxonomy.family(), "family")).throwWhenInvalid();
-                InsectFamilyName familyName = InsectFamilyName.of(
-                        taxonomy.family().value().toLowerCase(Locale.ROOT));
+                methodObserver.state(s -> s
+                        .namedValue(taxonomy.genus(), "genus")
+                        .namedValue(taxonomy.family(), "family"))
+                        .throwWhenInvalid();
                 yield new IdentifiedRankEntity.Genus(new InsectGenusInfo(
-                        genusName, familyName, taxonomy.genus(), description,
+                        slugs.genusName(), slugs.familyName(), taxonomy.genus(), description,
                         Set.of(CommonName.of(commonName)), null));
             }
             case "FAMILY" -> {
-                InsectFamilyName familyName = InsectFamilyName.of(slug);
-                methodObserver.state(s -> s.namedValue(taxonomy.order(), "order")).throwWhenInvalid();
-                InsectOrderName orderName = InsectOrderName.of(
-                        taxonomy.order().value().toLowerCase(Locale.ROOT));
+                methodObserver.state(s -> s
+                        .namedValue(taxonomy.family(), "family")
+                        .namedValue(taxonomy.order(), "order"))
+                        .throwWhenInvalid();
                 yield new IdentifiedRankEntity.Family(new InsectFamilyInfo(
-                        familyName, orderName, taxonomy.family(), description,
+                        slugs.familyName(), slugs.orderName(), taxonomy.family(), description,
                         Set.of(CommonName.of(commonName)), null));
             }
             case "ORDER" -> {
-                InsectOrderName orderName = InsectOrderName.of(slug);
+                methodObserver.state(s -> s
+                        .namedValue(taxonomy.order(), "order"))
+                        .throwWhenInvalid();
                 yield new IdentifiedRankEntity.Order(new InsectOrderInfo(
-                        orderName, taxonomy.order(), description,
+                        slugs.orderName(), taxonomy.order(), description,
                         Set.of(CommonName.of(commonName)), null));
             }
             default -> throw new IllegalStateException("unreachable: " + rank);
         };
+    }
+
+    /**
+     * The returned taxonomy seen through the taxonomy kernel's Linnaean contracts, so each rank's name is that
+     * kernel's slug of it: the same slugs the catalog records' name rules check against.
+     */
+    private record TaxonomySlugs(TaxonomicClassification taxonomy)
+            implements LinnaeanOrder, LinnaeanFamily<InsectOrderName>, LinnaeanGenus<InsectFamilyName>,
+            LinnaeanSpecies<InsectGenusName> {
+
+        @Override
+        public TaxonomicOrder order() {
+            return taxonomy.order();
+        }
+
+        @Override
+        public TaxonomicFamily family() {
+            return taxonomy.family();
+        }
+
+        @Override
+        public TaxonomicGenus genus() {
+            return taxonomy.genus();
+        }
+
+        @Override
+        public TaxonomicSpecies species() {
+            return taxonomy.species();
+        }
+
+        @Override
+        public InsectOrderName orderName() {
+            return InsectOrderName.of(orderSlug());
+        }
+
+        @Override
+        public InsectFamilyName familyName() {
+            return InsectFamilyName.of(familySlug());
+        }
+
+        @Override
+        public InsectGenusName genusName() {
+            return InsectGenusName.of(genusSlug());
+        }
     }
 
     private List<Identification.Candidate> parseAlternatives(JsonNode node) {
@@ -963,6 +1015,10 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         try {
             return catalogue(upload, metadata, naturalist, notes, area, storedFileName);
         } catch (RuntimeException e) {
+            // one catch, whose job is to clean up after the store: what reaches it is a vision failure or a
+            // catalog-transaction failure (the best-effort stages count their own), and the counter's
+            // exception tag tells the two apart
+
             methodObserver.noticeError("catalogue", e, Handling.RETHROWN);
             throw discardStored(methodObserver, storedFileName, e);
         }
