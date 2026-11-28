@@ -50,15 +50,22 @@ public class UsageController {
     String usage(@RequestParam(name = "error", required = false) String error, Model model) {
         MethodObserver methodObserver = observer.forMethod("usage");
         UsageSnapshot snapshot = usageQuery.snapshot();
-        methodObserver.state(s -> s.readModel(snapshot, "snapshot")).observe(Level.WARN);
         int warning = warningPercent.value();
 
-        model.addAttribute("snapshot", snapshot);
         model.addAttribute("alerts", validAlerts(methodObserver));
-        model.addAttribute("gauges", List.of(
-                gauge("Daily", snapshot.dailyUsed(), snapshot.dailyLimit(), warning),
-                gauge("Monthly", snapshot.monthlyUsed(), snapshot.monthlyLimit(), warning)
-        ));
+        if (methodObserver.state(s -> s.readModel(snapshot, "snapshot"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // Nothing of a snapshot that does not hold is shown: no gauges, no per-user rows.
+            model.addAttribute("snapshot", new UsageSnapshot(0, 0, 0, 0, List.of()));
+            model.addAttribute("gauges", List.of());
+        } else {
+            model.addAttribute("snapshot", snapshot);
+            model.addAttribute("gauges", List.of(
+                    gauge("Daily", snapshot.dailyUsed(), snapshot.dailyLimit(), warning),
+                    gauge("Monthly", snapshot.monthlyUsed(), snapshot.monthlyLimit(), warning)
+            ));
+        }
         model.addAttribute("notAcknowledged", NOT_ACKNOWLEDGED.equals(error));
         return "admin/usage";
     }
@@ -80,7 +87,7 @@ public class UsageController {
     @PostMapping("/admin/usage/alerts/{id}/ack")
     String acknowledge(@PathVariable String id) {
         UsageAlertId alertId = NamedValues.read(UsageAlertId.class, id);
-        if (observer.state("acknowledge", s -> s.notNull(alertId, "id"))
+        if (observer.state("acknowledge", s -> s.entityId(alertId, "id"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return "redirect:/admin/usage?error=" + NOT_ACKNOWLEDGED;
@@ -102,7 +109,7 @@ public class UsageController {
                 .toList();
     }
 
-    private static Gauge gauge(String label, int used, int limit, int warningPercent) {
+    private static Gauge gauge(String label, Integer used, Integer limit, Integer warningPercent) {
         String state;
         if (used >= limit) {
             state = "red";
@@ -114,7 +121,7 @@ public class UsageController {
         return new Gauge(label, used, limit, state);
     }
 
-    public record Gauge(String label, int used, int limit, String state) {
+    public record Gauge(String label, Integer used, Integer limit, String state) {
     }
 
     public record UsageReport(UsageSnapshot usage, List<UsageAlert> alerts) {

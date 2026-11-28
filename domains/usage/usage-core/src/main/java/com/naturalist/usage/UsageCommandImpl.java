@@ -111,7 +111,7 @@ class UsageCommandImpl implements UsageCommand {
      * Records the alert once per period. An alert that does not build valid is counted and not stored: the alert is a
      * side effect of the reservation, so it never replaces the budget refusal or blocks a permitted reservation.
      */
-    private void recordAlert(AlertKind kind, UsageCounter rule, int used, Instant now) {
+    private void recordAlert(AlertKind kind, UsageCounter rule, Integer used, Instant now) {
         AlertScope scope = UsageWindows.alertScope(rule);
         String period = UsageWindows.alertPeriod(rule, now);
         if (alerts.findDedupKey(COUNTER, scope, kind, period).isEmpty()) {
