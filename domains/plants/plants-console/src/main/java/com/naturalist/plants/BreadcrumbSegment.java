@@ -10,7 +10,7 @@ package com.naturalist.plants;
  * both consoles. {@code rank} is the Linnaean-rank label shown above the segment
  * name (e.g. "Order", "Species"); null when no rank label applies.
  */
-public record BreadcrumbSegment(String label, String url, boolean currentPage, String rank) {
+public record BreadcrumbSegment(String label, String url, Boolean currentPage, String rank) {
 
     public static BreadcrumbSegment link(String label, String url) {
         return new BreadcrumbSegment(label, url, false, null);

@@ -5,6 +5,7 @@ import com.naturalist.clades.Clade;
 import com.naturalist.clades.CladeCatalog;
 import com.naturalist.clades.CladeTraversal;
 import com.naturalist.clades.Plantae;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 
@@ -17,11 +18,14 @@ import java.util.List;
  */
 public final class PlantCladeTree {
 
+    private static final Observer observer = Observer.forClass(PlantCladeTree.class);
+
     private PlantCladeTree() {
     }
 
     /** Direct child clades — the narrower branches to drill into. */
     public static List<Clade> narrower(Clade clade) {
+        observer.arguments("narrower", i -> i.notNull(clade, "clade")).throwWhenInvalid();
         return CladeCatalog.childrenOf(clade);
     }
 
@@ -32,16 +36,19 @@ public final class PlantCladeTree {
      * root's page, showing its own organisms and offering the other kingdom as a child).
      */
     public static String pageUrl(Clade clade) {
+        observer.arguments("pageUrl", i -> i.notNull(clade, "clade")).throwWhenInvalid();
         return isAnimal(clade) ? "/insects/clades/" + clade.slug() : "/plants/clades/" + clade.slug();
     }
 
     /** A clade belongs to the plant catalog iff its lineage passes through Plantae. */
     public static boolean isPlant(Clade clade) {
+        observer.arguments("isPlant", i -> i.notNull(clade, "clade")).throwWhenInvalid();
         return CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Plantae);
     }
 
     /** A clade belongs to the animal kingdom iff its lineage passes through Animalia. */
     public static boolean isAnimal(Clade clade) {
+        observer.arguments("isAnimal", i -> i.notNull(clade, "clade")).throwWhenInvalid();
         return CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Animalia);
     }
 }

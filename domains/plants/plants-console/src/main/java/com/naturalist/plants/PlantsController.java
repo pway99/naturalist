@@ -80,6 +80,15 @@ public class PlantsController {
                      PhytochemicalConstituentQuery phytochemicalConstituentQuery,
                      CladeQuery cladeQuery,
                      ImageStore imageStore) {
+        observer.arguments("constructor", i -> i
+                .notNull(plantQuery, "plantQuery")
+                .notNull(cultivarQuery, "cultivarQuery")
+                .notNull(seedLineageQuery, "seedLineageQuery")
+                .notNull(plantProgramQuery, "plantProgramQuery")
+                .notNull(phytochemicalConstituentQuery, "phytochemicalConstituentQuery")
+                .notNull(cladeQuery, "cladeQuery")
+                .notNull(imageStore, "imageStore"))
+                .throwWhenInvalid();
         this.plantQuery = plantQuery;
         this.cultivarQuery = cultivarQuery;
         this.seedLineageQuery = seedLineageQuery;
@@ -102,12 +111,18 @@ public class PlantsController {
     }
 
     @GetMapping("/species")
-    String species(@RequestParam(defaultValue = "0") int page, Model model) {
-        Page<PlantSpecies> plantsPage = plantQuery.species().findPage(PageRequest.console(Math.max(0, page)));
+    String species(@RequestParam(defaultValue = "0") Integer page, Model model) {
+        MethodObserver methodObserver = observer.forMethod("species");
+        Page<PlantSpecies> plantsPage =
+                plantQuery.species().findPage(PageRequest.console(pageOrFirst(methodObserver, page)));
         model.addAttribute("plantsPage", plantsPage);
         // Roles are a separate cross-rank record, so the badges need a lookup rather than
         // an accessor. Keyed by slug because the template holds a PlantSpecies, not a rank name.
+        // A list answers what it can: a stored role that fails its invariants is counted and left out.
         model.addAttribute("ecologicalRoles", Pages.stream(1000, plantQuery.ecologicalRoles()::findPage)
+                .filter(role -> !methodObserver.state(i -> i.namedEntity(role, "role"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .collect(Collectors.toMap(r -> r.plantName().value(), r -> r, (a, b) -> a)));
         model.addAttribute("breadcrumb", plantaeRoot());
         model.addAttribute("cladeTrail", catalogCladeRoot());
@@ -324,9 +339,9 @@ public class PlantsController {
     // ── Rank pages ────────────────────────────────────────────────────────
 
     @GetMapping("/orders")
-    String orderList(@RequestParam(defaultValue = "0") int page, Model model) {
-        Page<PlantOrder> ordersPage =
-                plantQuery.orders().findPage(PageRequest.console(Math.max(0, page)));
+    String orderList(@RequestParam(defaultValue = "0") Integer page, Model model) {
+        int requested = pageOrFirst(observer.forMethod("orderList"), page);
+        Page<PlantOrder> ordersPage = plantQuery.orders().findPage(PageRequest.console(requested));
         model.addAttribute("ordersPage", ordersPage);
         model.addAttribute("breadcrumb", plantaeRoot());
         model.addAttribute("cladeTrail", catalogCladeRoot());
@@ -410,16 +425,21 @@ public class PlantsController {
      * reached through the breadcrumb dropdowns.
      */
     private List<PlantOrder> ordersPlacedAt(Clade clade) {
+        MethodObserver methodObserver = observer.forMethod("ordersPlacedAt");
+        // a list answers what it can: a stored order that fails its invariants is counted and left out
         return Pages.stream(1000, plantQuery.orders()::findPage)
+                .filter(order -> !methodObserver.state(i -> i.namedEntity(order, "order"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .filter(order -> clade.equals(order.placedIn()))
                 .sorted(Comparator.comparing((PlantOrder order) -> order.name().value()))
                 .toList();
     }
 
     @GetMapping("/families")
-    String familyList(@RequestParam(defaultValue = "0") int page, Model model) {
-        Page<PlantFamily> familiesPage =
-                plantQuery.families().findPage(PageRequest.console(Math.max(0, page)));
+    String familyList(@RequestParam(defaultValue = "0") Integer page, Model model) {
+        int requested = pageOrFirst(observer.forMethod("familyList"), page);
+        Page<PlantFamily> familiesPage = plantQuery.families().findPage(PageRequest.console(requested));
         model.addAttribute("familiesPage", familiesPage);
         model.addAttribute("breadcrumb", plantaeRoot());
         model.addAttribute("cladeTrail", catalogCladeRoot());
@@ -545,14 +565,19 @@ public class PlantsController {
 
     private String cultivarPage(CultivarName cultivarName, Cultivar cultivar,
                                 Model model, HttpServletResponse response) {
-        if (observer.arguments("cultivarPage", c -> c
+        MethodObserver methodObserver = observer.forMethod("cultivarPage");
+        if (methodObserver.arguments(c -> c
                 .namedEntity(cultivar, "cultivar"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             // the catalog holds it, but the stored record is invalid: counted to fix, answered as not found
             return notInCatalog(response, model, cultivarName, "/plants/species");
         }
+        // a list answers what it can: a stored lineage that fails its invariants is counted and left out
         List<SeedLineage> lineages = seedLineageQuery.forCultivarName(cultivar.name()).stream()
+                .filter(lineage -> !methodObserver.state(c -> c.namedEntity(lineage, "lineage"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .sorted(Comparator.comparing((SeedLineage s) -> s.name().value()))
                 .toList();
         model.addAttribute("cultivar", cultivar);
@@ -629,9 +654,10 @@ public class PlantsController {
     // ── Phytochemistry ───────────────────────────────────────────────────
 
     @GetMapping("/phytochemistry")
-    String phytochemistryList(@RequestParam(defaultValue = "0") int page, Model model) {
-        Page<PhytochemicalConstituent> constituentsPage = phytochemicalConstituentQuery
-                .findPage(PageRequest.console(Math.max(0, page)));
+    String phytochemistryList(@RequestParam(defaultValue = "0") Integer page, Model model) {
+        int requested = pageOrFirst(observer.forMethod("phytochemistryList"), page);
+        Page<PhytochemicalConstituent> constituentsPage =
+                phytochemicalConstituentQuery.findPage(PageRequest.console(requested));
         model.addAttribute("constituentsPage", constituentsPage);
         return "plants/phytochemistry/list";
     }
@@ -702,7 +728,7 @@ public class PlantsController {
         // A name with a directory part names no stored photo: answered here, before the store refuses it.
         if (methodObserver.arguments(i -> i
                 .namedValue(filename, "filename"))
-                .observe(Level.WARN)
+                .observe(Level.INFO)
                 .isNotValid()) {
             return notFound();
         }
@@ -711,20 +737,27 @@ public class PlantsController {
             found = imageStore.read(space, filename, variant);
         } catch (BulkheadFullException busy) {
             // the store's read cap is full: the browser retries this one photo
-            methodObserver.noticeError("read", busy, Handling.SWALLOWED);
+            methodObserver.noticeError("imageStoreRead", busy, Handling.SWALLOWED);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .header(HttpHeaders.RETRY_AFTER, "1")
                     .cacheControl(CacheControl.noStore())
                     .build();
         }
         // a broken link of ours, or someone probing names: the caller is told, and the miss is counted
-        if (!methodObserver.state(i -> i
-                .isTrue(found.isPresent(), "found"))
-                .observe(Level.WARN)
-                .violations().isEmpty()) {
+        if (methodObserver.state(i -> i
+                .isPresent(found, "found"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             return notFound();
         }
         StoredImage stored = found.orElseThrow();
+        // the store sniffed the media type itself: a stored image without one is ours to fix, answered as not found
+        if (methodObserver.state(i -> i
+                .notBlank(stored.mediaType(), "mediaType"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return notFound();
+        }
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(stored.mediaType()))
                 .contentLength(stored.size())
@@ -734,7 +767,7 @@ public class PlantsController {
                         return stored.content().open();
                     } catch (IOException opened) {
                         // the photo went between the lookup and the stream: counted before Spring answers 500
-                        methodObserver.noticeError("opened", opened, Handling.RETHROWN);
+                        methodObserver.noticeError("contentOpen", opened, Handling.RETHROWN);
                         throw opened;
                     }
                 }));
@@ -754,6 +787,19 @@ public class PlantsController {
         model.addAttribute("name", name);
         model.addAttribute("back", back);
         return "plants/not-found";
+    }
+
+    /**
+     * The page a list endpoint asked for, or the first page when it asked for a negative one. The
+     * refusal is the caller's input, so it is counted at INFO under the endpoint's method.
+     */
+    private static int pageOrFirst(MethodObserver methodObserver, Integer page) {
+        return methodObserver.arguments(i -> i
+                .atLeast(page, 0, "page"))
+                .observe(Level.INFO)
+                .isNotValid()
+                ? 0
+                : page;
     }
 
     /** An uncached 404: the photo may be written later, so the miss must not be remembered. */
