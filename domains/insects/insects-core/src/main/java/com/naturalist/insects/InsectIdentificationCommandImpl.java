@@ -249,6 +249,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         TaxonomicClassification taxonomy = visionResult.taxonomy();
         methodObserver.state(s -> s
                 .valueObject(taxonomy, "taxonomy")
+                .valueObject(visionResult.identification(), "identification")
                 .notNull(identifiedEntity, "identifiedEntity"))
                 .throwWhenInvalid();
         InsectRankName rankName = identifiedEntity.rankName();
@@ -828,7 +829,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                 }
             }
 
-            // A missing or non-numeric confidence is handed on as null; the identification's own invariants count it.
+            // A missing or non-numeric confidence is handed on as null; catalogue refuses it before any side effect.
             Double confidence = node.hasNonNull("confidence") && node.get("confidence").isNumber()
                     ? node.get("confidence").asDouble() : null;
             String evidence = node.get("evidence").asText();
@@ -924,12 +925,15 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                 continue;
             }
             String candidateCommonName = candidate.hasNonNull("commonName") ? candidate.get("commonName").asText() : null;
-            // A candidate with no confidence is kept with none, and counted.
+            // A runner-up with no confidence is counted and left out, as an unnamed one is: Candidate requires one.
             boolean confidencePresent = candidate.hasNonNull("confidence") && candidate.get("confidence").isNumber();
-            methodObserver.state(s -> s.isTrue(confidencePresent, "confidencePresent"))
-                    .observe(Level.WARN);
-            Double candidateConfidence = confidencePresent ? candidate.get("confidence").asDouble() : null;
-            candidates.add(new Identification.Candidate(scientificName, candidateCommonName, candidateConfidence));
+            if (methodObserver.state(s -> s.isTrue(confidencePresent, "confidencePresent"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
+            }
+            candidates.add(new Identification.Candidate(scientificName, candidateCommonName,
+                    candidate.get("confidence").asDouble()));
         }
         return List.copyOf(candidates);
     }
