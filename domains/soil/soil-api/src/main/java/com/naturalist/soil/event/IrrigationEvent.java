@@ -35,7 +35,7 @@ public record IrrigationEvent(
         @Nullable SubZoneName subZoneName,
         BigDecimal volumeGallons,
         LocalDate appliedDate,
-        boolean leachingIrrigation,
+        Boolean leachingIrrigation,
         @Nullable String notes
 ) implements Entity<IrrigationEventId> {
 
@@ -45,7 +45,8 @@ public record IrrigationEvent(
                 .entityId(id, "id")
                 .entityName(zoneName, "zoneName")
                 .entityNameOrNull(subZoneName, "subZoneName")
-                .notNull(volumeGallons, "volumeGallons")
-                .notNull(appliedDate, "appliedDate");
+                .greaterThan(volumeGallons, BigDecimal.ZERO, "volumeGallons")
+                .notNull(appliedDate, "appliedDate")
+                .notNull(leachingIrrigation, "leachingIrrigation");
     }
 }

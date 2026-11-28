@@ -3,6 +3,7 @@ package com.naturalist.soil.event;
 import com.naturalist.ddd.Entity;
 import com.naturalist.measurements.PrecipitationInches;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import com.naturalist.weather.PrecipitationEventId;
 import com.naturalist.zone.ZoneName;
 import com.naturalist.zone.subzone.SubZoneName;
@@ -62,6 +63,8 @@ public record PrecipitationEvent(
     /**
      * 1 inch of rain over 1 square foot ≈ 0.623 US gallons.
      */
+    private static final Observer observer = Observer.forClass(PrecipitationEvent.class);
+
     private static final BigDecimal GALLONS_PER_INCH_PER_SQFT = new BigDecimal("0.623");
     private static final BigDecimal LEACHING_THRESHOLD_INCHES = new BigDecimal("0.5");
     private static final BigDecimal LEACHING_MAX_INTENSITY = new BigDecimal("0.3");
@@ -93,6 +96,9 @@ public record PrecipitationEvent(
      * @return approximate gallons delivered
      */
     public BigDecimal estimatedVolumeGallons(BigDecimal targetAreaSqft) {
+        observer.arguments("estimatedVolumeGallons", i -> i
+                .atLeast(targetAreaSqft, BigDecimal.ZERO, "targetAreaSqft"))
+                .throwWhenInvalid();
         return totalInches.value()
                 .multiply(targetAreaSqft)
                 .multiply(GALLONS_PER_INCH_PER_SQFT)
@@ -128,8 +134,9 @@ public record PrecipitationEvent(
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(startDate, "startDate")
                 .notNull(endDate, "endDate")
+                .whenNotNull(startDate, c -> c.atLeastOrNull(endDate, startDate, "endNotBeforeStart"))
                 .namedValue(totalInches, "totalInches")
                 .notNull(totalDuration, "totalDuration")
-                .notNull(peakIntensityInchesPerHour, "peakIntensityInchesPerHour");
+                .atLeast(peakIntensityInchesPerHour, BigDecimal.ZERO, "peakIntensityInchesPerHour");
     }
 }
