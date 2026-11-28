@@ -1106,10 +1106,10 @@ public class InsectsController {
         if (notesTooLong(methodObserver, notes)) {
             return "redirect:" + destination + (destination.contains("?") ? "&" : "?") + "error=notes";
         }
-        if (!methodObserver.arguments(i -> i
+        if (methodObserver.arguments(i -> i
                 .entityId(observationId, "observationId"))
                 .observe(Level.INFO)
-                .violations().isEmpty()) {
+                .isNotValid()) {
             // a missing, malformed or non-v7 observationId (Spring hands an unreadable one on as null). It names no
             // observation, so saying so leaks nothing about who owns one (a non-owner's edit is answered "not saved" below).
             return "redirect:" + destination + (destination.contains("?") ? "&" : "?") + "error=observation";
