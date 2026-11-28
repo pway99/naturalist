@@ -1,9 +1,12 @@
 package com.naturalist.plants;
 
 import com.naturalist.biogeography.Bioregion;
+import com.naturalist.ddd.Enums;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -36,7 +39,12 @@ final class PlantSpeciesDbo implements Dbo {
     String descriptionSecondary;
     String descriptionUniversity;
 
+    private static final Observer observer = Observer.forClass(PlantSpeciesDbo.class);
+
     static PlantSpeciesDbo from(PlantSpecies s) {
+        observer.arguments("from", i -> i
+                .namedEntity(s, "s"))
+                .throwWhenInvalid();
         PlantSpeciesDbo d = new PlantSpeciesDbo();
         d.name = s.name().value();
         d.genusName = s.genusName().value();
@@ -48,13 +56,16 @@ final class PlantSpeciesDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
-        Observer.forClass(PlantSpeciesDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     PlantSpecies toEntity(Set<Bioregion> nativeBioregions, Set<CommonName> commonNames) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(s -> s
+                .notNull(nativeBioregions, "nativeBioregions")
+                .notNull(commonNames, "commonNames"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantSpecies(
                 PlantSpeciesName.of(name),
                 PlantGenusName.of(genusName),
@@ -64,8 +75,8 @@ final class PlantSpeciesDbo implements Dbo {
                         descriptionElementary,
                         descriptionSecondary,
                         descriptionUniversity),
-                GrowthHabit.valueOf(growthHabit),
-                LifeCycle.valueOf(lifeCycle),
+                Enums.named(GrowthHabit.class, growthHabit),
+                Enums.named(LifeCycle.class, lifeCycle),
                 nativeBioregions,
                 commonNames);
     }
@@ -73,11 +84,17 @@ final class PlantSpeciesDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notNull(genusName, "genusName").kebabFormat(genusName, "genusName")
-                .notBlank(epithet, "epithet").maxLength(epithet, 128, "epithet")
-                .notBlank(growthHabit, "growthHabit").maxLength(growthHabit, 32, "growthHabit")
-                .notBlank(lifeCycle, "lifeCycle").maxLength(lifeCycle, 32, "lifeCycle")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .kebabFormat(genusName, "genusName")
+                .notBlank(epithet, "epithet")
+                .maxLength(epithet, 128, "epithet")
+                .notBlank(growthHabit, "growthHabit")
+                .maxLength(growthHabit, 32, "growthHabit")
+                .enumValue(growthHabit, GrowthHabit.class, "growthHabit")
+                .notBlank(lifeCycle, "lifeCycle")
+                .maxLength(lifeCycle, 32, "lifeCycle")
+                .enumValue(lifeCycle, LifeCycle.class, "lifeCycle")
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")

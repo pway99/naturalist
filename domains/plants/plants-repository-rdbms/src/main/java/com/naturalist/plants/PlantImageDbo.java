@@ -1,7 +1,9 @@
 package com.naturalist.plants;
 
 import com.naturalist.data.FileName;
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.persistence.Dbo;
@@ -9,7 +11,6 @@ import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
 import com.naturalist.taxonomy.LinealRank;
 
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -31,7 +32,12 @@ final class PlantImageDbo implements Dbo {
     String resourceName;   // FileName value (filename only)
     String observationId;  // nullable FK to plant_observation(id)
 
+    private static final Observer observer = Observer.forClass(PlantImageDbo.class);
+
     static PlantImageDbo from(OrganismImage<PlantImageId, PlantObservationId, PlantRankName> img) {
+        observer.arguments("from", i -> i
+                .namedEntity(img, "img"))
+                .throwWhenInvalid();
         PlantImageDbo d = new PlantImageDbo();
         d.id = img.id().value().toString();
         d.parentRank = img.parentName().rank().name();
@@ -39,29 +45,49 @@ final class PlantImageDbo implements Dbo {
         d.dateAdded = img.dateAdded();
         d.resourceName = img.resourceName().value();
         d.observationId = img.observationId() == null ? null : img.observationId().value().toString();
-        Observer.forClass(PlantImageDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     OrganismImage<PlantImageId, PlantObservationId, PlantRankName> toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new OrganismImage<>(
-                PlantImageId.of(UUID.fromString(id)),
-                PlantRankName.of(parentName, LinealRank.valueOf(parentRank)),
+                PlantImageId.of(StoredUuids.parseOrNull(id)),
+                parentRankName(),
                 dateAdded,
                 FileName.of(resourceName),
-                observationId == null ? null : PlantObservationId.of(UUID.fromString(observationId)));
+                observationId == null ? null : PlantObservationId.of(StoredUuids.parseOrNull(observationId)));
+    }
+
+    /**
+     * The pictured taxon's typed name, or null when {@code parentRank} names no rank {@link PlantRankName}
+     * accepts. Never throws: an invalid slug is handed on inside the name for the consumer to observe.
+     */
+    private PlantRankName parentRankName() {
+        LinealRank rank = Enums.named(LinealRank.class, parentRank);
+        if (rank == null) return null;
+        return switch (rank) {
+            case ORDER -> PlantOrderName.of(parentName);
+            case FAMILY -> PlantFamilyName.of(parentName);
+            case GENUS -> PlantGenusName.of(parentName);
+            case SPECIES -> PlantSpeciesName.of(parentName);
+            case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
+        };
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notBlank(id, "id")
-                .notBlank(parentRank, "parentRank").maxLength(parentRank, 16, "parentRank")
-                .notNull(parentName, "parentName").kebabFormat(parentName, "parentName")
+                .isTrue(StoredUuids.parseOrNull(id) != null, "id")
+                .notBlank(parentRank, "parentRank")
+                .maxLength(parentRank, 16, "parentRank")
+                .enumValue(parentRank, LinealRank.class, "parentRank")
+                .isTrue(PlantRankName.isPlantRank(Enums.named(LinealRank.class, parentRank)), "isPlantRank")
+                .kebabFormat(parentName, "parentName")
                 .maxLength(parentName, 64, "parentName")
                 .notNull(dateAdded, "dateAdded")
-                .notBlank(resourceName, "resourceName").maxLength(resourceName, 255, "resourceName");
+                .notBlank(resourceName, "resourceName")
+                .maxLength(resourceName, 255, "resourceName")
+                .whenNotNull(observationId, o -> o
+                        .isTrue(StoredUuids.parseOrNull(observationId) != null, "observationId"));
     }
 }

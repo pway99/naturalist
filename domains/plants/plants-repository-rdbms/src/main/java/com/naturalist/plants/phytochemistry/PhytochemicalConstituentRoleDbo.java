@@ -1,6 +1,7 @@
 package com.naturalist.plants.phytochemistry;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -24,24 +25,29 @@ final class PhytochemicalConstituentRoleDbo implements Dbo {
     String constituentName;  // JOIN projection (read) / nested-select key (write); not a stored column
     String roleKind;
 
+    private static final Observer observer = Observer.forClass(PhytochemicalConstituentRoleDbo.class);
+
     static PhytochemicalConstituentRoleDbo from(PhytochemicalConstituentName constituentName, PhytochemicalRole role) {
+        observer.arguments("from", i -> i
+                .entityName(constituentName, "constituentName")
+                .valueObject(role, "role"))
+                .throwWhenInvalid();
         PhytochemicalConstituentRoleDbo d = new PhytochemicalConstituentRoleDbo();
         d.constituentName = constituentName.value();
         d.roleKind = role.kind();
-        Observer.forClass(PhytochemicalConstituentRoleDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     PhytochemicalRole toRole() {
+        observer.state("toRole", s -> s.observable(this, "row")).observe(Level.WARN);
         return PhytochemicalRole.ofKind(roleKind);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(constituentName, "constituentName").kebabFormat(constituentName, "constituentName")
-                .notBlank(roleKind, "roleKind").maxLength(roleKind, 48, "roleKind");
+                .kebabFormat(constituentName, "constituentName")
+                .notBlank(roleKind, "roleKind")
+                .maxLength(roleKind, 48, "roleKind");
     }
 }

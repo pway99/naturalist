@@ -1,6 +1,8 @@
 package com.naturalist.plants;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.OrganismObservation;
@@ -21,25 +23,34 @@ import java.util.function.Consumer;
         entity = OrganismObservation.class)
 final class PlantObservationCandidateDbo implements Dbo {
     String observationId;  // parent UUID as text; mapper casts it (::uuid)
-    int ordinal;
+    Integer ordinal;
     String scientificName;
     String commonName;     // nullable
-    double confidence;
+    Double confidence;
 
-    static PlantObservationCandidateDbo from(String observationId, int ordinal, Identification.Candidate c) {
+    private static final Observer observer = Observer.forClass(PlantObservationCandidateDbo.class);
+
+    static PlantObservationCandidateDbo from(String observationId, Integer ordinal, Identification.Candidate c) {
+        observer.arguments("from", i -> i
+                .notBlank(observationId, "observationId")
+                .notNull(ordinal, "ordinal")
+                .valueObject(c, "c"))
+                .throwWhenInvalid();
         PlantObservationCandidateDbo d = new PlantObservationCandidateDbo();
         d.observationId = observationId;
         d.ordinal = ordinal;
         d.scientificName = c.scientificName();
         d.commonName = c.commonName();
         d.confidence = c.confidence();
-        Observer.forClass(PlantObservationCandidateDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     Identification.Candidate toCandidate() {
+        MethodObserver methodObserver = observer.forMethod("toCandidate");
+        methodObserver.state(s -> s
+                .notNull(confidence, "confidence"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new Identification.Candidate(scientificName, commonName, confidence);
     }
 
@@ -47,6 +58,8 @@ final class PlantObservationCandidateDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(observationId, "observationId")
-                .notBlank(scientificName, "scientificName");
+                .notNull(ordinal, "ordinal")
+                .notBlank(scientificName, "scientificName")
+                .notNull(confidence, "confidence");
     }
 }

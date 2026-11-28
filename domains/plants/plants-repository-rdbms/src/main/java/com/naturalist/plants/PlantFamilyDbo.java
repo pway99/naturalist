@@ -3,6 +3,8 @@ package com.naturalist.plants;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -36,7 +38,12 @@ final class PlantFamilyDbo implements Dbo {
     String descriptionSecondary;
     String descriptionUniversity;
 
+    private static final Observer observer = Observer.forClass(PlantFamilyDbo.class);
+
     static PlantFamilyDbo from(PlantFamily f) {
+        observer.arguments("from", i -> i
+                .namedEntity(f, "f"))
+                .throwWhenInvalid();
         PlantFamilyDbo d = new PlantFamilyDbo();
         d.name = f.name().value();
         d.orderName = f.orderName().value();
@@ -46,13 +53,15 @@ final class PlantFamilyDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
-        Observer.forClass(PlantFamilyDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     PlantFamily toEntity(Set<CommonName> commonNames) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(s -> s
+                .notNull(commonNames, "commonNames"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantFamily(
                 PlantFamilyName.of(name),
                 PlantOrderName.of(orderName),
@@ -68,9 +77,11 @@ final class PlantFamilyDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notNull(orderName, "orderName").kebabFormat(orderName, "orderName")
-                .notBlank(taxonomicFamily, "taxonomicFamily").maxLength(taxonomicFamily, 128, "taxonomicFamily")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .kebabFormat(orderName, "orderName")
+                .notBlank(taxonomicFamily, "taxonomicFamily")
+                .maxLength(taxonomicFamily, 128, "taxonomicFamily")
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")

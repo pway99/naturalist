@@ -1,20 +1,22 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.taxonomy.LinealRank;
 
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
  * Parent row of {@link PlantEcologicalRole} — a surrogate-UUID {@code Entity} keyed by
  * {@link PlantEcologicalRoleId}. The polymorphic {@link PlantRankName} it describes splits into a
  * {@code plant_rank} discriminator plus a {@code plant_name} slug (no FK — it spans four rank
- * tables), rebuilt in-module via {@link PlantRankName#of(String, LinealRank)}. The non-empty
+ * tables), rebuilt in-module as the permit its rank names (null for a rank that names none). The non-empty
  * {@code Set<PlantRole>} becomes the {@link PlantEcologicalRoleRoleDbo} child table, loaded in one
  * batched query and passed to {@link #toEntity(Set)}.
  *
@@ -27,29 +29,57 @@ final class PlantEcologicalRoleDbo implements Dbo {
     String plantRank;  // ORDER|FAMILY|GENUS|SPECIES — plantName.rank().name()
     String plantName;  // rank-name slug (polymorphic, no FK) — plantName.value()
 
+    private static final Observer observer = Observer.forClass(PlantEcologicalRoleDbo.class);
+
     static PlantEcologicalRoleDbo from(PlantEcologicalRole role) {
+        observer.arguments("from", i -> i
+                .namedEntity(role, "role"))
+                .throwWhenInvalid();
         PlantEcologicalRoleDbo d = new PlantEcologicalRoleDbo();
         d.id = role.id().value().toString();
         d.plantRank = role.plantName().rank().name();
         d.plantName = role.plantName().value();
-        Observer.forClass(PlantEcologicalRoleDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     PlantEcologicalRole toEntity(Set<PlantRole> roles) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(s -> s
+                .notNull(roles, "roles"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantEcologicalRole(
-                PlantEcologicalRoleId.of(UUID.fromString(id)),
-                PlantRankName.of(plantName, LinealRank.valueOf(plantRank)),
+                PlantEcologicalRoleId.of(StoredUuids.parseOrNull(id)),
+                plantRankName(),
                 roles);
+    }
+
+    /**
+     * The described taxon's typed name, or null when {@code plantRank} names no rank
+     * {@link PlantRankName} accepts. Never throws: an invalid slug is handed on inside the name for
+     * the consumer to observe.
+     */
+    private PlantRankName plantRankName() {
+        LinealRank rank = Enums.named(LinealRank.class, plantRank);
+        if (rank == null) return null;
+        return switch (rank) {
+            case ORDER -> PlantOrderName.of(plantName);
+            case FAMILY -> PlantFamilyName.of(plantName);
+            case GENUS -> PlantGenusName.of(plantName);
+            case SPECIES -> PlantSpeciesName.of(plantName);
+            case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
+        };
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notBlank(id, "id")
-                .notBlank(plantRank, "plantRank").maxLength(plantRank, 16, "plantRank")
-                .notNull(plantName, "plantName").kebabFormat(plantName, "plantName").maxLength(plantName, 64, "plantName");
+                .isTrue(StoredUuids.parseOrNull(id) != null, "id")
+                .notBlank(plantRank, "plantRank")
+                .maxLength(plantRank, 16, "plantRank")
+                .enumValue(plantRank, LinealRank.class, "plantRank")
+                .isTrue(PlantRankName.isPlantRank(Enums.named(LinealRank.class, plantRank)), "isPlantRank")
+                .kebabFormat(plantName, "plantName")
+                .maxLength(plantName, 64, "plantName");
     }
 }

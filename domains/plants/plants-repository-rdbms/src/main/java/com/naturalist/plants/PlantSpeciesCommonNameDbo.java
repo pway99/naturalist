@@ -2,6 +2,7 @@ package com.naturalist.plants;
 
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -24,26 +25,32 @@ final class PlantSpeciesCommonNameDbo implements Dbo {
     String label;
     String locale;
 
+    private static final Observer observer = Observer.forClass(PlantSpeciesCommonNameDbo.class);
+
     static PlantSpeciesCommonNameDbo from(PlantSpeciesName speciesName, CommonName commonName) {
+        observer.arguments("from", i -> i
+                .entityName(speciesName, "speciesName")
+                .valueObject(commonName, "commonName"))
+                .throwWhenInvalid();
         PlantSpeciesCommonNameDbo d = new PlantSpeciesCommonNameDbo();
         d.speciesName = speciesName.value();
         d.label = commonName.label();
         d.locale = commonName.locale().toLanguageTag();
-        Observer.forClass(PlantSpeciesCommonNameDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     CommonName toCommonName() {
-        return CommonName.of(label, Locale.forLanguageTag(locale));
+        observer.state("toCommonName", s -> s.observable(this, "row")).observe(Level.WARN);
+        return CommonName.of(label, locale == null ? null : Locale.forLanguageTag(locale));
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(speciesName, "speciesName").kebabFormat(speciesName, "speciesName")
-                .notBlank(label, "label").maxLength(label, 128, "label")
-                .notBlank(locale, "locale").maxLength(locale, 35, "locale");
+                .kebabFormat(speciesName, "speciesName")
+                .notBlank(label, "label")
+                .maxLength(label, 128, "label")
+                .notBlank(locale, "locale")
+                .maxLength(locale, 35, "locale");
     }
 }

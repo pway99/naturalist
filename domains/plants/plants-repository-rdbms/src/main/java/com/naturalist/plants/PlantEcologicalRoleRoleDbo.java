@@ -1,6 +1,8 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -21,24 +23,30 @@ final class PlantEcologicalRoleRoleDbo implements Dbo {
     String roleId;  // the owning ecological-role's own UUID as text; mapper casts it (::uuid)
     String role;    // PlantRole enum constant name
 
+    private static final Observer observer = Observer.forClass(PlantEcologicalRoleRoleDbo.class);
+
     static PlantEcologicalRoleRoleDbo from(String roleId, PlantRole role) {
+        observer.arguments("from", i -> i
+                .notBlank(roleId, "roleId")
+                .notNull(role, "role"))
+                .throwWhenInvalid();
         PlantEcologicalRoleRoleDbo d = new PlantEcologicalRoleRoleDbo();
         d.roleId = roleId;
         d.role = role.name();
-        Observer.forClass(PlantEcologicalRoleRoleDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     PlantRole toRole() {
-        return PlantRole.valueOf(role);
+        observer.state("toRole", s -> s.observable(this, "row")).observe(Level.WARN);
+        return Enums.named(PlantRole.class, role);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(roleId, "roleId")
-                .notBlank(role, "role").maxLength(role, 48, "role");
+                .notBlank(role, "role")
+                .maxLength(role, 48, "role")
+                .enumValue(role, PlantRole.class, "role");
     }
 }

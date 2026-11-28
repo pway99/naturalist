@@ -4,6 +4,8 @@ import com.naturalist.clades.Clade;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -35,7 +37,12 @@ final class PlantOrderDbo implements Dbo {
     String descriptionSecondary;
     String descriptionUniversity;
 
+    private static final Observer observer = Observer.forClass(PlantOrderDbo.class);
+
     static PlantOrderDbo from(PlantOrder o) {
+        observer.arguments("from", i -> i
+                .namedEntity(o, "o"))
+                .throwWhenInvalid();
         PlantOrderDbo d = new PlantOrderDbo();
         d.name = o.name().value();
         d.taxonomicOrder = o.order().value();
@@ -45,13 +52,15 @@ final class PlantOrderDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
-        Observer.forClass(PlantOrderDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     PlantOrder toEntity(Set<CommonName> commonNames) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(s -> s
+                .notNull(commonNames, "commonNames"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantOrder(
                 PlantOrderName.of(name),
                 TaxonomicOrder.of(taxonomicOrder),
@@ -61,14 +70,17 @@ final class PlantOrderDbo implements Dbo {
                         descriptionSecondary,
                         descriptionUniversity),
                 commonNames,
-                placedIn == null ? null : Clade.of(placedIn));
+                Clade.find(placedIn).orElse(null));
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notBlank(taxonomicOrder, "taxonomicOrder").maxLength(taxonomicOrder, 128, "taxonomicOrder")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .notBlank(taxonomicOrder, "taxonomicOrder")
+                .maxLength(taxonomicOrder, 128, "taxonomicOrder")
+                .whenNotNull(placedIn, p -> p.isTrue(Clade.find(placedIn).isPresent(), "isClade"))
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")

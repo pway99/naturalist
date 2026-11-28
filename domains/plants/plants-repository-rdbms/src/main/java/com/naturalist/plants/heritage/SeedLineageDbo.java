@@ -2,6 +2,7 @@ package com.naturalist.plants.heritage;
 
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -29,19 +30,24 @@ final class SeedLineageDbo implements Dbo {
     Long id;              // numeric identity anchor (BIGINT IDENTITY); null before insert.
     String name;
     String cultivarName;  // referenced Cultivar slug: JOIN projection (read) / nested-select key (write)
-    int adaptationStartYear;
+    Integer adaptationStartYear;
     String selectionCriteria;   // nullable
     String notes;               // nullable
     String provenanceOriginator;
     String provenanceOriginLocation;
-    int provenanceEstimatedGenerations;
+    Integer provenanceEstimatedGenerations;
     String provenanceSourceNotes;   // nullable
     String descriptionPreschool;
     String descriptionElementary;
     String descriptionSecondary;
     String descriptionUniversity;
 
+    private static final Observer observer = Observer.forClass(SeedLineageDbo.class);
+
     static SeedLineageDbo from(SeedLineage s) {
+        observer.arguments("from", i -> i
+                .namedEntity(s, "s"))
+                .throwWhenInvalid();
         SeedLineageDbo d = new SeedLineageDbo();
         d.name = s.name().value();
         d.cultivarName = s.cultivarName().value();
@@ -58,13 +64,11 @@ final class SeedLineageDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
-        Observer.forClass(SeedLineageDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     SeedLineage toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new SeedLineage(
                 SeedLineageName.of(name),
                 CultivarName.of(cultivarName),
@@ -86,12 +90,15 @@ final class SeedLineageDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notNull(cultivarName, "cultivarName").kebabFormat(cultivarName, "cultivarName")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .kebabFormat(cultivarName, "cultivarName")
+                .notNull(adaptationStartYear, "adaptationStartYear")
                 .notBlank(provenanceOriginator, "provenanceOriginator")
                 .maxLength(provenanceOriginator, 128, "provenanceOriginator")
                 .notBlank(provenanceOriginLocation, "provenanceOriginLocation")
                 .maxLength(provenanceOriginLocation, 128, "provenanceOriginLocation")
+                .notNull(provenanceEstimatedGenerations, "provenanceEstimatedGenerations")
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")

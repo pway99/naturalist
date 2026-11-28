@@ -1,6 +1,8 @@
 package com.naturalist.plants.phytochemistry;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -21,24 +23,30 @@ final class PhytochemicalConstituentTissueDbo implements Dbo {
     String constituentName;  // JOIN projection (read) / nested-select key (write); not a stored column
     String tissue;
 
+    private static final Observer observer = Observer.forClass(PhytochemicalConstituentTissueDbo.class);
+
     static PhytochemicalConstituentTissueDbo from(PhytochemicalConstituentName constituentName, PlantTissue tissue) {
+        observer.arguments("from", i -> i
+                .entityName(constituentName, "constituentName")
+                .notNull(tissue, "tissue"))
+                .throwWhenInvalid();
         PhytochemicalConstituentTissueDbo d = new PhytochemicalConstituentTissueDbo();
         d.constituentName = constituentName.value();
         d.tissue = tissue.name();
-        Observer.forClass(PhytochemicalConstituentTissueDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     PlantTissue toTissue() {
-        return PlantTissue.valueOf(tissue);
+        observer.state("toTissue", s -> s.observable(this, "row")).observe(Level.WARN);
+        return Enums.named(PlantTissue.class, tissue);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(constituentName, "constituentName").kebabFormat(constituentName, "constituentName")
-                .notBlank(tissue, "tissue").maxLength(tissue, 32, "tissue");
+                .kebabFormat(constituentName, "constituentName")
+                .notBlank(tissue, "tissue")
+                .maxLength(tissue, 32, "tissue")
+                .enumValue(tissue, PlantTissue.class, "tissue");
     }
 }

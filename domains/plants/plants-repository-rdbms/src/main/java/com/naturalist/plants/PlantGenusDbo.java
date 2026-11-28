@@ -3,6 +3,8 @@ package com.naturalist.plants;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -36,7 +38,12 @@ final class PlantGenusDbo implements Dbo {
     String descriptionSecondary;
     String descriptionUniversity;
 
+    private static final Observer observer = Observer.forClass(PlantGenusDbo.class);
+
     static PlantGenusDbo from(PlantGenus g) {
+        observer.arguments("from", i -> i
+                .namedEntity(g, "g"))
+                .throwWhenInvalid();
         PlantGenusDbo d = new PlantGenusDbo();
         d.name = g.name().value();
         d.familyName = g.familyName().value();
@@ -47,13 +54,15 @@ final class PlantGenusDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
-        Observer.forClass(PlantGenusDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     PlantGenus toEntity(Set<CommonName> commonNames) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(s -> s
+                .notNull(commonNames, "commonNames"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantGenus(
                 PlantGenusName.of(name),
                 PlantFamilyName.of(familyName),
@@ -70,10 +79,13 @@ final class PlantGenusDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notNull(familyName, "familyName").kebabFormat(familyName, "familyName")
-                .notBlank(taxonomicFamily, "taxonomicFamily").maxLength(taxonomicFamily, 128, "taxonomicFamily")
-                .notBlank(taxonomicGenus, "taxonomicGenus").maxLength(taxonomicGenus, 128, "taxonomicGenus")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .kebabFormat(familyName, "familyName")
+                .notBlank(taxonomicFamily, "taxonomicFamily")
+                .maxLength(taxonomicFamily, 128, "taxonomicFamily")
+                .notBlank(taxonomicGenus, "taxonomicGenus")
+                .maxLength(taxonomicGenus, 128, "taxonomicGenus")
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")

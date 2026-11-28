@@ -1,7 +1,9 @@
 package com.naturalist.plants.cultivar;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -17,8 +19,8 @@ import java.util.function.Consumer;
  * {@code docs/rdbms-key-management.md}: this DBO holds the referenced {@code PlantSpecies} slug in
  * {@link #plantName}, the mapper JOINs {@code plant_species} to project it on read, and
  * nested-selects the numeric {@code plant_species_id} from the slug on write. The three enums
- * store via {@code .name()} and reconstruct via {@code valueOf}; the nullable {@code fruit_type}
- * maps null↔null.
+ * store via {@code .name()} and reconstruct via {@code Enums.named}, which maps null and any
+ * unrecognised name to null.
  *
  * <p>Fields are camelCase; MyBatis translates the snake_case columns across on read
  * ({@code common_name} → {@code commonName}); the projected {@code plant_name} alias maps to
@@ -42,7 +44,12 @@ final class CultivarDbo implements Dbo {
     String descriptionSecondary;
     String descriptionUniversity;
 
+    private static final Observer observer = Observer.forClass(CultivarDbo.class);
+
     static CultivarDbo from(Cultivar c) {
+        observer.arguments("from", i -> i
+                .namedEntity(c, "c"))
+                .throwWhenInvalid();
         CultivarDbo d = new CultivarDbo();
         d.name = c.name().value();
         d.plantName = c.plantName().value();
@@ -57,13 +64,11 @@ final class CultivarDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
-        Observer.forClass(CultivarDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     Cultivar toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new Cultivar(
                 CultivarName.of(name),
                 PlantSpeciesName.of(plantName),
@@ -73,9 +78,9 @@ final class CultivarDbo implements Dbo {
                         descriptionElementary,
                         descriptionSecondary,
                         descriptionUniversity),
-                VarietyType.valueOf(varietyType),
-                fruitType == null ? null : FruitType.valueOf(fruitType),
-                SeedSavingPolicy.valueOf(seedSavingPolicy),
+                Enums.named(VarietyType.class, varietyType),
+                Enums.named(FruitType.class, fruitType),
+                Enums.named(SeedSavingPolicy.class, seedSavingPolicy),
                 seedSource,
                 gardenNotes);
     }
@@ -83,11 +88,18 @@ final class CultivarDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notNull(plantName, "plantName").kebabFormat(plantName, "plantName")
-                .notBlank(commonName, "commonName").maxLength(commonName, 128, "commonName")
-                .notBlank(varietyType, "varietyType").maxLength(varietyType, 32, "varietyType")
-                .notBlank(seedSavingPolicy, "seedSavingPolicy").maxLength(seedSavingPolicy, 32, "seedSavingPolicy")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .kebabFormat(plantName, "plantName")
+                .notBlank(commonName, "commonName")
+                .maxLength(commonName, 128, "commonName")
+                .notBlank(varietyType, "varietyType")
+                .maxLength(varietyType, 32, "varietyType")
+                .enumValue(varietyType, VarietyType.class, "varietyType")
+                .enumValue(fruitType, FruitType.class, "fruitType")
+                .notBlank(seedSavingPolicy, "seedSavingPolicy")
+                .maxLength(seedSavingPolicy, 32, "seedSavingPolicy")
+                .enumValue(seedSavingPolicy, SeedSavingPolicy.class, "seedSavingPolicy")
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
