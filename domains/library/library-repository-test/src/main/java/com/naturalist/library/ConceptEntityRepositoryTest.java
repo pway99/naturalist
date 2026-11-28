@@ -4,11 +4,14 @@ import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 
 interface ConceptEntityRepositoryTest
         extends EntityRepositoryTest<ConceptName, Concept> {
+
+    Observer observer = Observer.forClass(ConceptEntityRepositoryTest.class);
 
     @Override
     ConceptRepository repository();
@@ -49,6 +52,9 @@ interface ConceptEntityRepositoryTest
 
     @Override
     default Concept modifiedEntity(Concept original) {
+        observer.arguments("modifiedEntity", i -> i
+                .namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new Concept(
                 original.name(),
                 RandomValue.string(),

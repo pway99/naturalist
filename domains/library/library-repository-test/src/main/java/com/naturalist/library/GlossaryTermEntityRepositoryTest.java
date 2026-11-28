@@ -3,12 +3,15 @@ package com.naturalist.library;
 import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.Locale;
 
 interface GlossaryTermEntityRepositoryTest
         extends EntityRepositoryTest<GlossaryTermName, GlossaryTerm> {
+
+    Observer observer = Observer.forClass(GlossaryTermEntityRepositoryTest.class);
 
     @Override
     GlossaryTermRepository repository();
@@ -54,6 +57,9 @@ interface GlossaryTermEntityRepositoryTest
 
     @Override
     default GlossaryTerm modifiedEntity(GlossaryTerm original) {
+        observer.arguments("modifiedEntity", i -> i
+                .namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new GlossaryTerm(
                 original.name(),
                 // a different term with the same slug, since the name is immutable (nameIsSlugOfTerm)

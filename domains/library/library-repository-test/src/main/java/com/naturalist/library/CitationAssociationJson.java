@@ -5,8 +5,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.CitationName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -14,6 +17,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * On-disk shape of {@link CitationAssociation} in
@@ -45,6 +49,10 @@ import java.util.List;
  * {@link CitationAssociationTestEntitySource} can register this shape as its
  * flush form via {@code TestEntitySource.writable(...)} — without that, console-
  * driven inserts round-trip to a shape the loader cannot read back.
+ *
+ * <p>Like a Dbo, it is a row: {@link #toEntity} observes it at WARN against {@link #invariants()}
+ * and maps it permissively, so a bad catalog line is counted and handed on for the source to
+ * refuse; {@link #fromEntity} observes the entity it was given.
  */
 record CitationAssociationJson(
         String id,
@@ -53,7 +61,7 @@ record CitationAssociationJson(
         String subjectRank,
         String subjectName,
         @Nullable String note
-) {
+) implements Observable {
 
     private static final Observer observer = Observer.forClass(CitationAssociationJson.class);
 
@@ -69,8 +77,19 @@ record CitationAssociationJson(
             List<CitationAssociationJson> dtos =
                     MAPPER.readValue(json, new TypeReference<>() {
                     });
+            // a file holding "null" reads as no list: the catalog cannot be loaded at all
+            methodObserver.state(i -> i
+                    .notNull(dtos, "dtos"))
+                    .throwWhenInvalid();
             List<CitationAssociation> entities = new ArrayList<>(dtos.size());
             for (CitationAssociationJson dto : dtos) {
+                // a null line is counted and left out; the rest of the catalog still loads
+                if (methodObserver.state(i -> i
+                        .notNull(dto, "dto"))
+                        .observe(Level.WARN)
+                        .isNotValid()) {
+                    continue;
+                }
                 entities.add(dto.toEntity(resolver));
             }
             return entities;
@@ -98,14 +117,46 @@ record CitationAssociationJson(
     }
 
     CitationAssociation toEntity(EntityRefResolver resolver) {
-        observer.arguments("toEntity", i -> i
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(i -> i
                 .notNull(resolver, "resolver"))
                 .throwWhenInvalid();
+        methodObserver.state(i -> i
+                .observable(this, "row"))
+                .observe(Level.WARN);
         return new CitationAssociation(
                 // text that is not a UUID reads as null: the association is invalid and the source refuses it
                 NamedValues.read(CitationAssociationId.class, id),
                 CitationName.of(citationName),
-                resolver.resolve(subjectDomain, subjectRank, subjectName),
+                // a blank subject column reads as no subject: the association is invalid and the source refuses it
+                hasSubjectColumns() ? resolver.resolve(subjectDomain, subjectRank, subjectName) : null,
                 note);
+    }
+
+    private boolean hasSubjectColumns() {
+        return subjectDomain != null && !subjectDomain.isBlank()
+                && subjectRank != null && !subjectRank.isBlank()
+                && subjectName != null && !subjectName.isBlank();
+    }
+
+    /**
+     * Whether {@code id} reads as a {@link CitationAssociationId}, the way {@link #toEntity} reads it.
+     * True when it is null, which {@code notBlank} counts.
+     */
+    private boolean idIsUuid() {
+        return id == null || NamedValues.read(CitationAssociationId.class, id) != null;
+    }
+
+    @Override
+    public Consumer<? extends Constraints> invariants() {
+        return i -> i
+                .notBlank(id, "id")
+                .isTrue(idIsUuid(), "idIsUuid")
+                .kebabFormat(citationName, "citationName")
+                // CitationName.maxLength()
+                .maxLength(citationName, 200, "citationName")
+                .kebabFormat(subjectDomain, "subjectDomain")
+                .notBlank(subjectRank, "subjectRank")
+                .kebabFormat(subjectName, "subjectName");
     }
 }

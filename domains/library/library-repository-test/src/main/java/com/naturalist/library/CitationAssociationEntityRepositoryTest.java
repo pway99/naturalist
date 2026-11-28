@@ -9,6 +9,7 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectsDomain;
+import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 interface CitationAssociationEntityRepositoryTest
         extends EntityRepositoryTest<CitationAssociationId, CitationAssociation> {
+
+    Observer observer = Observer.forClass(CitationAssociationEntityRepositoryTest.class);
 
     @Override
     CitationAssociationRepository repository();
@@ -60,6 +63,9 @@ interface CitationAssociationEntityRepositoryTest
 
     @Override
     default CitationAssociation modifiedEntity(CitationAssociation original) {
+        observer.arguments("modifiedEntity", i -> i
+                .namedEntity(original, "original"))
+                .throwWhenInvalid();
         return original.withNote(RandomValue.string());
     }
 

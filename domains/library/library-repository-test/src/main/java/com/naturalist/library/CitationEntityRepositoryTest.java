@@ -8,12 +8,15 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.observability.Observer;
 
 import java.net.URI;
 import java.util.List;
 
 interface CitationEntityRepositoryTest
         extends EntityRepositoryTest<CitationName, Citation> {
+
+    Observer observer = Observer.forClass(CitationEntityRepositoryTest.class);
 
     @Override
     CitationRepository repository();
@@ -62,6 +65,9 @@ interface CitationEntityRepositoryTest
 
     @Override
     default Citation modifiedEntity(Citation original) {
+        observer.arguments("modifiedEntity", i -> i
+                .namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new OnlineSource(
                 original.name(),
                 new AuthorityReference(
