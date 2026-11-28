@@ -19,6 +19,9 @@ import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicOrder;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.jspecify.annotations.Nullable;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -209,5 +212,33 @@ class InsectLifeStagesTest {
         return new Description(
                 RandomValue.string(), RandomValue.string(),
                 RandomValue.string(), RandomValue.string());
+    }
+
+    // ----- a null subject answers empty and is counted -----
+
+    @Test
+    void stagesOf_aNullSubject_answersEmptyWithoutThrowing_andIsCounted() {
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThat(InsectLifeStages.stagesOf((InsectSpeciesInfo) null)).isEmpty();
+            assertThat(InsectLifeStages.stagesOf((InsectGenusInfo) null)).isEmpty();
+            assertThat(InsectLifeStages.stagesOf((InsectFamilyInfo) null)).isEmpty();
+            assertThat(InsectLifeStages.stagesOf(null, null, null, null)).isEmpty();
+
+            assertThat(violations(meters, "species")).isEqualTo(2.0);
+            assertThat(violations(meters, "genus")).isEqualTo(1.0);
+            assertThat(violations(meters, "family")).isEqualTo(1.0);
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+    }
+
+    private static double violations(SimpleMeterRegistry meters, String argument) {
+        Counter counter = meters.find("naturalist.invariant.check")
+                .tag("name", "InsectLifeStages.stagesOf." + argument)
+                .tag("outcome", "violated")
+                .counter();
+        return counter == null ? 0.0 : counter.count();
     }
 }

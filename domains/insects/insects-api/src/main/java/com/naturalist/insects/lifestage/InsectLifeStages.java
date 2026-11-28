@@ -8,6 +8,7 @@ import com.naturalist.insects.InsectGenusInfo;
 import com.naturalist.insects.InsectOrderInfo;
 import com.naturalist.insects.InsectSpeciesInfo;
 import com.naturalist.insects.LifeStageKind;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -33,7 +34,8 @@ import java.util.List;
  * <p>An unplaced organism — or one placed in a clade with no
  * {@code MetabolyTrait} declaration anywhere up the chain — resolves to
  * an empty list. There is no exception path: "no resolvable stages" is
- * a legitimate state for in-progress catalog entries.
+ * a legitimate state for in-progress catalog entries. A null subject also
+ * answers an empty list, and is counted at WARN.
  *
  * <p>Mirrors the {@link InsectClades} static-utility shape: pure
  * function from input record to output list, no state, no DI.
@@ -50,17 +52,23 @@ public final class InsectLifeStages {
     }
 
     public static List<LifeStageKind> stagesOf(InsectSpeciesInfo species) {
-        observer.arguments("stagesOf", i -> i.notNull(species, "species")).throwWhenInvalid();
+        if (observer.arguments("stagesOf", i -> i.notNull(species, "species")).observe(Level.WARN).isNotValid()) {
+            return List.of();
+        }
         return resolve(species.placedIn());
     }
 
     public static List<LifeStageKind> stagesOf(InsectGenusInfo genus) {
-        observer.arguments("stagesOf", i -> i.notNull(genus, "genus")).throwWhenInvalid();
+        if (observer.arguments("stagesOf", i -> i.notNull(genus, "genus")).observe(Level.WARN).isNotValid()) {
+            return List.of();
+        }
         return resolve(genus.placedIn());
     }
 
     public static List<LifeStageKind> stagesOf(InsectFamilyInfo family) {
-        observer.arguments("stagesOf", i -> i.notNull(family, "family")).throwWhenInvalid();
+        if (observer.arguments("stagesOf", i -> i.notNull(family, "family")).observe(Level.WARN).isNotValid()) {
+            return List.of();
+        }
         return resolve(family.placedIn());
     }
 
@@ -70,8 +78,8 @@ public final class InsectLifeStages {
      * walking species → genus → family → order, then runs the clade-DAG
      * traversal from there.
      *
-     * <p>The {@code species} parameter is non-null — it is the subject of the
-     * query. The three parent ranks are nullable to accommodate partial
+     * <p>The {@code species} parameter is the subject of the query: a null one
+     * answers an empty list and is counted at WARN. The three parent ranks are nullable to accommodate partial
      * inputs (controller short-circuits, test fixtures where the chain is not
      * fully assembled). When the entire chain has no placement, the resolver
      * returns an empty list — the same "no exception path" contract the
@@ -88,7 +96,9 @@ public final class InsectLifeStages {
             @Nullable InsectGenusInfo genus,
             @Nullable InsectFamilyInfo family,
             @Nullable InsectOrderInfo order) {
-        observer.arguments("stagesOf", i -> i.notNull(species, "species")).throwWhenInvalid();
+        if (observer.arguments("stagesOf", i -> i.notNull(species, "species")).observe(Level.WARN).isNotValid()) {
+            return List.of();
+        }
         Clade placement = firstNonNull(
                 species.placedIn(),
                 genus != null ? genus.placedIn() : null,
