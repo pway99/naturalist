@@ -28,6 +28,9 @@ public record EmailVerificationToken(
         @Nullable Instant consumedAt
 ) implements Entity<EmailVerificationTokenId> {
 
+    /** The widest token hash the store holds (the {@code email_verification_token.token_hash} column). */
+    public static final Integer MAX_TOKEN_HASH_LENGTH = 128;
+
     private static final Observer observer = Observer.forClass(EmailVerificationToken.class);
 
     /** The redeemed copy — stamps {@code consumedAt} so the token cannot be reused. */
@@ -41,6 +44,7 @@ public record EmailVerificationToken(
                 .entityId(id, "id")
                 .entityName(account, "account")
                 .notBlank(tokenHash, "tokenHash")
+                .maxLength(tokenHash, MAX_TOKEN_HASH_LENGTH, "tokenHash")
                 .notNull(purpose, "purpose")
                 .notNull(expiresAt, "expiresAt");
     }

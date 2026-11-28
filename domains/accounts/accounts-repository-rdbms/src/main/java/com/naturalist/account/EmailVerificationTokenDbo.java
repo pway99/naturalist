@@ -67,9 +67,9 @@ final class EmailVerificationTokenDbo implements Dbo {
                 .notBlank(id, "id")
                 .kebabFormat(account, "account")
                 .notBlank(tokenHash, "tokenHash")
-                .maxLength(tokenHash, 128, "tokenHash")
-                .notNull(purpose, "purpose")
-                .maxLength(purpose, 32, "purpose")
+                .maxLength(tokenHash, EmailVerificationToken.MAX_TOKEN_HASH_LENGTH, "tokenHash")
+                .notBlank(purpose, "purpose")
+                .enumValue(purpose, TokenPurpose.class, "purpose")
                 .notNull(expiresAt, "expiresAt");
     }
 }

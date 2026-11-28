@@ -23,6 +23,9 @@ public record Account(
         AccountStatus status
 ) implements NamedEntity<AccountName> {
 
+    /** The widest password hash the store holds (the {@code account.password_hash} column). */
+    public static final Integer MAX_PASSWORD_HASH_LENGTH = 80;
+
     public Account withEmailVerified(boolean emailVerified) {
         return new Account(name, email, passwordHash, emailVerified, access, status);
     }
@@ -49,6 +52,7 @@ public record Account(
                 .entityName(name, "name")
                 .email(email, "email")
                 .notBlank(passwordHash, "passwordHash")
+                .maxLength(passwordHash, MAX_PASSWORD_HASH_LENGTH, "passwordHash")
                 .notNull(access, "access")
                 .notNull(status, "status");
     }

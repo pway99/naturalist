@@ -84,11 +84,10 @@ class EmailVerificationTokenRepositoryRdbms
             methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
-        // Zero rows means the nested select found no account to reference.
-        InvariantObservation rowInserted = methodObserver
-                .state(i -> i.atLeast(inserted, 1, "rowInserted"))
+        InvariantObservation accountKnown = methodObserver
+                .state(i -> i.atLeast(inserted, 1, "accountKnown"))
                 .observe(Level.WARN);
-        if (!rowInserted.violations().isEmpty()) {
+        if (!accountKnown.violations().isEmpty()) {
             throw new EntityNotFoundException(entity);
         }
     }

@@ -53,10 +53,10 @@ final class AccountDbo implements Dbo {
                 .notBlank(email, "email")
                 .maxLength(email, 255, "email")
                 .notBlank(passwordHash, "passwordHash")
-                .maxLength(passwordHash, 80, "passwordHash")
-                .notNull(access, "access")
-                .maxLength(access, 32, "access")
-                .notNull(status, "status")
-                .maxLength(status, 32, "status");
+                .maxLength(passwordHash, Account.MAX_PASSWORD_HASH_LENGTH, "passwordHash")
+                .notBlank(access, "access")
+                .enumValue(access, AccessLevel.class, "access")
+                .notBlank(status, "status")
+                .enumValue(status, AccountStatus.class, "status");
     }
 }
