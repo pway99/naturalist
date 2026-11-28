@@ -105,14 +105,14 @@ class PlantingEntityRepositoryRdbms
 
     @Override
     public List<Planting> getByZoneName(ZoneName zoneName) {
-        observer().arguments("getByZoneName", i -> i.identifier(zoneName, "zoneName"))
+        observer().arguments("getByZoneName", i -> i.entityName(zoneName, "zoneName"))
                 .throwWhenInvalid();
         return mapper.selectByZoneName(zoneName.value()).stream().map(PlantingDbo::toEntity).toList();
     }
 
     @Override
     public List<Planting> getBySubZoneName(SubZoneName subZoneName) {
-        observer().arguments("getBySubZoneName", i -> i.identifier(subZoneName, "subZoneName"))
+        observer().arguments("getBySubZoneName", i -> i.entityName(subZoneName, "subZoneName"))
                 .throwWhenInvalid();
         return mapper.selectBySubZoneName(subZoneName.value()).stream().map(PlantingDbo::toEntity).toList();
     }

@@ -67,7 +67,7 @@ public class GardenController {
                 .distinct()
                 .map(plantedZoneQuery::getByZoneName)
                 .filter(found -> !methodObserver.state(i -> i
-                        .isPresent(found, "plantedZone"))
+                        .isPresent(found, "plantedZoneFound"))
                         .observe(Level.WARN)
                         .isNotValid())
                 .map(Optional::get)
@@ -84,13 +84,14 @@ public class GardenController {
     @GetMapping("/planted-zones/{zone}")
     String plantedZone(@PathVariable String zone, Model model, HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("plantedZone");
-        if (methodObserver.arguments(c -> c
-                .kebabFormat(zone, "zone"))
+        ZoneName zoneName = ZoneName.of(zone);
+        if (methodObserver.state(c -> c
+                .entityName(zoneName, "zone"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notFound(response, model, zone, "/garden/planted-zones");
         }
-        Optional<PlantedZone> planted = plantedZoneQuery.getByZoneName(ZoneName.of(zone));
+        Optional<PlantedZone> planted = plantedZoneQuery.getByZoneName(zoneName);
         return methodObserver.state(c -> c
                 .isPresent(planted, "plantedZone"))
                 .observe(Level.INFO)
@@ -103,16 +104,18 @@ public class GardenController {
     @GetMapping("/planted-zones/{zone}/{row}")
     String row(@PathVariable String zone, @PathVariable String row, Model model, HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("row");
-        if (methodObserver.arguments(c -> c
-                .kebabFormat(zone, "zone")
-                .kebabFormat(row, "row"))
+        ZoneName zoneName = ZoneName.of(zone);
+        SubZoneName subZoneName = SubZoneName.of(row);
+        if (methodObserver.state(c -> c
+                .entityName(zoneName, "zone")
+                .entityName(subZoneName, "row"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notFound(response, model, row, "/garden/planted-zones");
         }
         // zone is a validated slug, which is why plain concatenation is safe
         String back = "/garden/planted-zones/" + zone;
-        Optional<PlantedZone> planted = plantedZoneQuery.getBySubZoneName(ZoneName.of(zone), SubZoneName.of(row));
+        Optional<PlantedZone> planted = plantedZoneQuery.getBySubZoneName(zoneName, subZoneName);
         return methodObserver.state(c -> c
                 .isPresent(planted, "plantedZone"))
                 .observe(Level.INFO)

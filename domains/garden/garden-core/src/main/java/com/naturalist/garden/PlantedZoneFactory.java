@@ -43,7 +43,11 @@ class PlantedZoneFactory {
                 .entityName(zoneName, "zoneName")
                 .entityName(subZoneName, "subZoneName"))
                 .throwWhenInvalid();
-        return assemble(methodObserver, zoneName, subZoneName, plantingQuery.forSubZoneName(subZoneName));
+        // a row is read by its slug alone; the zone is matched here, so a row asked for under the wrong zone is a miss
+        PlantingCollection inZone = PlantingCollection.of(plantingQuery.forSubZoneName(subZoneName).stream()
+                .filter(planting -> zoneName.equals(planting.zoneName()))
+                .toList());
+        return assemble(methodObserver, zoneName, subZoneName, inZone);
     }
 
     /**

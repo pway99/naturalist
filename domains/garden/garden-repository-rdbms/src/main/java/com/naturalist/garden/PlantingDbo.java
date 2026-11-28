@@ -43,23 +43,23 @@ final class PlantingDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(PlantingDbo.class);
 
-    static PlantingDbo from(Planting p) {
+    static PlantingDbo from(Planting planting) {
         observer.arguments("from", i -> i
-                .namedEntity(p, "planting"))
+                .namedEntity(planting, "planting"))
                 .throwWhenInvalid();
         PlantingDbo d = new PlantingDbo();
-        d.id = p.id().value().toString();
-        if (p.plantName() != null) {
-            d.plantRank = p.plantName().rank().name();
-            d.plantName = p.plantName().value();
+        d.id = planting.id().value().toString();
+        if (planting.plantName() != null) {
+            d.plantRank = planting.plantName().rank().name();
+            d.plantName = planting.plantName().value();
         }
-        d.cultivarName = p.cultivarName() == null ? null : p.cultivarName().value();
-        d.zoneName = p.zoneName().value();
-        d.subZoneName = p.subZoneName() == null ? null : p.subZoneName().value();
-        d.plantCount = p.plantCount();
-        d.plantedDate = p.plantedDate();
-        d.removedDate = p.removedDate();
-        d.notes = p.notes();
+        d.cultivarName = planting.cultivarName() == null ? null : planting.cultivarName().value();
+        d.zoneName = planting.zoneName().value();
+        d.subZoneName = planting.subZoneName() == null ? null : planting.subZoneName().value();
+        d.plantCount = planting.plantCount();
+        d.plantedDate = planting.plantedDate();
+        d.removedDate = planting.removedDate();
+        d.notes = planting.notes();
         return d;
     }
 
@@ -104,9 +104,11 @@ final class PlantingDbo implements Dbo {
                 .isTrue((plantRank == null) == (plantName == null), "plantRankWithPlantName")
                 .whenNotNull(plantName, n -> n.kebabFormat(plantName, "plantName"))
                 .maxLength(plantName, 64, "plantName")
+                .whenNotNull(cultivarName, n -> n.kebabFormat(cultivarName, "cultivarName"))
                 .maxLength(cultivarName, 64, "cultivarName")
                 .kebabFormat(zoneName, "zoneName")
                 .maxLength(zoneName, 64, "zoneName")
+                .whenNotNull(subZoneName, n -> n.kebabFormat(subZoneName, "subZoneName"))
                 .maxLength(subZoneName, 64, "subZoneName")
                 .notNull(plantedDate, "plantedDate");
     }

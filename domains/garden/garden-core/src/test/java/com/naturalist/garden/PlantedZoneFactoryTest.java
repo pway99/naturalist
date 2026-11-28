@@ -3,6 +3,7 @@ package com.naturalist.garden;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
+import com.naturalist.zone.ZoneName;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -67,6 +68,12 @@ class PlantedZoneFactoryTest {
         // ...and the row is still mixed: tomatoes and an eggplant share it.
         assertThat(southRow.plants()).containsExactlyInAnyOrder(
                 TestGardenIdentifiers.Plants.tomato, TestGardenIdentifiers.Plants.eggplant);
+    }
+
+    /** A row asked for under a zone it does not belong to is a miss, not a mislabelled record. */
+    @Test
+    void getBySubZoneName_rowOfAnotherZone_returnsEmpty() {
+        assertThat(query.getBySubZoneName(ZoneName.of("front-garden"), SOUTH_ROW)).isEmpty();
     }
 
     @Test
