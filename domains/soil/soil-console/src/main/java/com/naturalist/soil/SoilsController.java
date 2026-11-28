@@ -65,9 +65,14 @@ public class SoilsController {
     @GetMapping("/profiles")
     String profiles(Model model) {
         MethodObserver methodObserver = observer.forMethod("profiles");
-        // a list answers what it can: a profile that does not assemble, or assembles invalid, is counted and left out
+        // a list answers what it can: an invalid stored info, or a profile that does not assemble or assembles invalid,
+        // is counted and left out
         List<SoilProfile> profiles = soilProfileInfoQuery
                 .findPage(PageRequest.console(0)).content().stream()
+                .filter(info -> !methodObserver.state(i -> i
+                        .namedEntity(info, "info"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(info -> soilProfileQuery.getBySoilProfileName(info.name()))
                 .filter(found -> !methodObserver.state(i -> i
                         .isPresent(found, "soilProfileAssembled"))
@@ -87,7 +92,7 @@ public class SoilsController {
     String profileDetail(@PathVariable String name, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("profileDetail");
         if (methodObserver.arguments(i -> i
-                .kebabFormat(name, "name"))
+                .entityName(SoilProfileName.of(name), "name"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notFound(response, model, name);

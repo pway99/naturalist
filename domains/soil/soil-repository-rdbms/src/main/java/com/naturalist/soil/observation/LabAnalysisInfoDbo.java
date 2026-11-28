@@ -110,6 +110,8 @@ final class LabAnalysisInfoDbo implements Dbo {
                 .isTrue(NamedValues.read(LabAnalysisId.class, id) != null, "idIsUuid")
                 .whenNotNull(samplingTool, s -> s
                         .notNull(samplingSubsampleCount, "samplingSubsampleCount")
+                        .notBlank(samplingTool, "samplingTool")
+                        .notBlank(samplingCompositingMethod, "samplingCompositingMethod")
                         .enumValue(samplingTool, SamplingProtocol.SamplingTool.class, "samplingTool")
                         .enumValue(samplingCompositingMethod, SamplingProtocol.CompositingMethod.class, "samplingCompositingMethod"));
     }

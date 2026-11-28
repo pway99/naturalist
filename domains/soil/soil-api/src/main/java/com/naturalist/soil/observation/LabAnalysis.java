@@ -69,6 +69,13 @@ public record LabAnalysis(
         observer.arguments("nutrientLines", i -> i
                 .notNull(category, "category"))
                 .throwWhenInvalid();
+        // the page carries on: an analysis with no panel is counted and has no lines to show
+        if (observer.state("nutrientLines", i -> i
+                .notNull(nutrients, "nutrients"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
         return Nutrients.of(category).stream()
                 .map(name -> NutrientLine.of(
                         name, nutrients.forNutrient(name), reportedOptima.forNutrient(name)))
