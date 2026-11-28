@@ -89,15 +89,15 @@ public class SoilsController {
     }
 
     @GetMapping("/profiles/{name}")
-    String profileDetail(@PathVariable String name, HttpServletResponse response, Model model) {
+    String profileDetail(@PathVariable("name") SoilProfileName name, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("profileDetail");
         if (methodObserver.arguments(i -> i
-                .entityName(SoilProfileName.of(name), "name"))
+                .entityName(name, "name"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notFound(response, model, name);
         }
-        Optional<SoilProfile> profile = soilProfileQuery.getBySoilProfileName(SoilProfileName.of(name));
+        Optional<SoilProfile> profile = soilProfileQuery.getBySoilProfileName(name);
         if (methodObserver.state(i -> i
                 .isPresent(profile, "knownSoilProfile"))
                 .observe(Level.INFO)
@@ -119,10 +119,10 @@ public class SoilsController {
      * Answers a request for a profile the soil records do not hold with the not-found page and a 404. The caller
      * has already observed why (invalid slug or unknown name).
      */
-    private static String notFound(HttpServletResponse response, Model model, String name) {
+    private static String notFound(HttpServletResponse response, Model model, SoilProfileName name) {
         response.setStatus(HttpServletResponse.SC_NOT_FOUND);
         model.addAttribute("kind", "soil profile");
-        model.addAttribute("name", name);
+        model.addAttribute("name", name.value());
         return "soil/not-found";
     }
 }

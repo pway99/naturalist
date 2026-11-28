@@ -3,6 +3,7 @@ package com.naturalist.soil.observation;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.List;
@@ -66,12 +67,13 @@ public record LabAnalysis(
      * see {@link NutrientLine}.
      */
     public List<NutrientLine> nutrientLines(NutrientCategory category) {
-        observer.arguments("nutrientLines", i -> i
+        MethodObserver methodObserver = observer.forMethod("nutrientLines");
+        methodObserver.arguments(i -> i
                 .notNull(category, "category"))
                 .throwWhenInvalid();
-        // the page carries on: an analysis with no panel is counted and has no lines to show
-        if (observer.state("nutrientLines", i -> i
-                .notNull(nutrients, "nutrients"))
+        // the page carries on: an analysis whose panel is missing or invalid is counted and has no lines to show
+        if (methodObserver.state(i -> i
+                .readModel(nutrients, "nutrients"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return List.of();
