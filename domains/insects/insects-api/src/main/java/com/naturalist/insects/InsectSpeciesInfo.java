@@ -190,8 +190,7 @@ public record InsectSpeciesInfo(
             return i -> i
                     .notBlank(mechanism, "mechanism")
                     .notEmpty(protectedStages, "protectedStages")
-                    .isTrue(protectedStages == null || protectedStages.stream().noneMatch(Objects::isNull),
-                            "protectedStagesRecognised");
+                    .noNullElements(protectedStages, "protectedStagesRecognised");
         }
     }
 

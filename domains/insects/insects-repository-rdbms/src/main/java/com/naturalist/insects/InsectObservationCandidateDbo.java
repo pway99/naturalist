@@ -54,6 +54,6 @@ final class InsectObservationCandidateDbo implements Dbo {
                 .notBlank(observationId, "observationId")
                 .notBlank(scientificName, "scientificName")
                 .atLeast(ordinal, 0, "ordinal")
-                .inRange(confidence, 0.0, 1.0, "confidence");
+                .inRangeOrNull(confidence, 0.0, 1.0, "confidence");
     }
 }

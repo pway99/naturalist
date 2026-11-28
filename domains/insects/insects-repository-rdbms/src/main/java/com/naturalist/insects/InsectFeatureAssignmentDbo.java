@@ -1,7 +1,6 @@
 package com.naturalist.insects;
 
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -61,25 +60,8 @@ final class InsectFeatureAssignmentDbo implements Dbo {
         return OrganismFeatureAssignment.of(
                 NamedValues.read(InsectFeatureAssignmentId.class, id),
                 NamedValues.read(InsectFeatureId.class, featureId),
-                insectRankName(),
+                InsectRankName.read(rank, rankName),
                 ordinal);
-    }
-
-    /**
-     * The assigned rank's typed name, or null when {@code rank} names no rank {@link InsectRankName}
-     * accepts. Never throws: an invalid slug is handed on inside the name for the consumer to observe.
-     */
-    private InsectRankName insectRankName() {
-        LinealRank linealRank = Enums.named(LinealRank.class, rank);
-        if (linealRank == null) return null;
-        return switch (linealRank) {
-            case ORDER -> InsectOrderName.of(rankName);
-            case FAMILY -> InsectFamilyName.of(rankName);
-            case GENUS -> InsectGenusName.of(rankName);
-            case SPECIES -> InsectSpeciesName.of(rankName);
-            case SUBSPECIES -> InsectSubspeciesName.of(rankName);
-            case KINGDOM, PHYLUM, CLASS -> null;
-        };
     }
 
     @Override
@@ -89,16 +71,11 @@ final class InsectFeatureAssignmentDbo implements Dbo {
                 .notBlank(featureId, "featureId")
                 .notBlank(rank, "rank")
                 .maxLength(rank, 16, "rank")
-                .isTrue(isInsectRank(rank), "isInsectRank")
+                .isTrue(InsectRankName.read(rank, rankName) != null, "isInsectRank")
                 .kebabFormat(rankName, "rankName")
                 .maxLength(rankName, 96, "rankName")
                 .atLeast(ordinal, 0, "ordinal")
                 .isTrue(NamedValues.read(InsectFeatureAssignmentId.class, id) != null, "idIsUuid")
                 .isTrue(NamedValues.read(InsectFeatureId.class, featureId) != null, "featureIdIsUuid");
-    }
-
-    /** Whether {@code value} names one of the five ranks {@link InsectRankName} accepts; null does not. */
-    private static boolean isInsectRank(String value) {
-        return InsectRankName.isInsectRank(Enums.named(LinealRank.class, value));
     }
 }

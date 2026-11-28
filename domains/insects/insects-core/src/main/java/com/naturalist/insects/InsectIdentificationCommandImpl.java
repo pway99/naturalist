@@ -975,15 +975,10 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                 continue;
             }
             String candidateCommonName = candidate.hasNonNull("commonName") ? candidate.get("commonName").asText() : null;
-            // A runner-up with no confidence is counted and left out, as an unnamed one is: Candidate requires one.
-            boolean confidencePresent = candidate.hasNonNull("confidence") && candidate.get("confidence").isNumber();
-            if (methodObserver.state(s -> s.isTrue(confidencePresent, "confidencePresent"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
-                continue;
-            }
-            candidates.add(new Identification.Candidate(scientificName, candidateCommonName,
-                    candidate.get("confidence").asDouble()));
+            // A runner-up's confidence is optional: a missing or non-numeric one is handed on as null.
+            Double candidateConfidence = candidate.hasNonNull("confidence") && candidate.get("confidence").isNumber()
+                    ? candidate.get("confidence").asDouble() : null;
+            candidates.add(new Identification.Candidate(scientificName, candidateCommonName, candidateConfidence));
         }
         return List.copyOf(candidates);
     }

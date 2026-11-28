@@ -198,7 +198,7 @@ CREATE TABLE insect_observation_candidate (
     ordinal         INTEGER          NOT NULL,
     scientific_name TEXT             NOT NULL,
     common_name     TEXT,
-    confidence      DOUBLE PRECISION NOT NULL,
+    confidence      DOUBLE PRECISION,
     PRIMARY KEY (observation_id, ordinal)
 );
 

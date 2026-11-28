@@ -5,12 +5,8 @@ import com.naturalist.habitat.HabitatProfile;
 import com.naturalist.habitat.LightRegime;
 import com.naturalist.habitat.MoistureRegime;
 import com.naturalist.habitat.VerticalLayer;
-import com.naturalist.insects.InsectFamilyName;
-import com.naturalist.insects.InsectGenusName;
-import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectRankName;
 import com.naturalist.insects.InsectSpeciesName;
-import com.naturalist.insects.InsectSubspeciesName;
 import com.naturalist.insects.LifeStageName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
@@ -20,7 +16,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.plants.PlantSpeciesName;
-import com.naturalist.taxonomy.LinealRank;
 
 import java.util.List;
 import java.util.Set;
@@ -170,7 +165,7 @@ final class InsectLifeStageDbo implements Dbo {
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
 
         LifeStageName lsName = LifeStageName.of(name);
-        InsectRankName parent = parentRankName();
+        InsectRankName parent = InsectRankName.read(parentRank, parentName);
         StagePhenology phenology = new StagePhenology(windows, phenologyNotes);
         HabitatProfile profile = new HabitatProfile(
                 zones,
@@ -195,23 +190,6 @@ final class InsectLifeStageDbo implements Dbo {
                     Enums.named(AdultStage.FeedingHabit.class, adultFeedingHabit),
                     nectarSources, adultEcologicalRole, adultLifespan);
             default -> throw new IllegalStateException("unreachable: " + stageKind);
-        };
-    }
-
-    /**
-     * The parent's typed name, or null when {@code parentRank} names no rank {@link InsectRankName} accepts.
-     * Never throws: an invalid slug is handed on inside the name for the consumer to observe.
-     */
-    private InsectRankName parentRankName() {
-        LinealRank rank = Enums.named(LinealRank.class, parentRank);
-        if (rank == null) return null;
-        return switch (rank) {
-            case ORDER -> InsectOrderName.of(parentName);
-            case FAMILY -> InsectFamilyName.of(parentName);
-            case GENUS -> InsectGenusName.of(parentName);
-            case SPECIES -> InsectSpeciesName.of(parentName);
-            case SUBSPECIES -> InsectSubspeciesName.of(parentName);
-            case KINGDOM, PHYLUM, CLASS -> null;
         };
     }
 
@@ -240,7 +218,7 @@ final class InsectLifeStageDbo implements Dbo {
                 .whenNotNull(diapauseKind, k -> k.isTrue(isDiapauseKind(diapauseKind), "isDiapauseKind"))
                 .notBlank(parentRank, "parentRank")
                 .maxLength(parentRank, 16, "parentRank")
-                .isTrue(isInsectRank(parentRank), "isInsectRank")
+                .isTrue(InsectRankName.read(parentRank, parentName) != null, "isInsectRank")
                 .enumValue(habitatMoisture, MoistureRegime.class, "habitatMoisture")
                 .enumValue(habitatLight, LightRegime.class, "habitatLight")
                 .enumValue(chemistryRole, StageChemistryRole.Role.class, "chemistryRole")
@@ -268,11 +246,6 @@ final class InsectLifeStageDbo implements Dbo {
             case "PHOTOPERIOD", "FOOD_WATER", "TEMPERATURE", "NON_DIAPAUSING" -> true;
             default -> false;
         };
-    }
-
-    /** Whether {@code value} names one of the five ranks {@link InsectRankName} accepts; null does not. */
-    private static boolean isInsectRank(String value) {
-        return InsectRankName.isInsectRank(Enums.named(LinealRank.class, value));
     }
 
     /**
@@ -315,6 +288,4 @@ final class InsectLifeStageDbo implements Dbo {
         }
         return false;
     }
-
-
 }

@@ -20,6 +20,7 @@ import com.naturalist.library.LibraryCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observation.GridCell;
+import com.naturalist.observation.Identification;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.StoredImage;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -443,6 +444,30 @@ class InsectIdentificationCommandImplTest {
         assertThat(withId.get().identification().alternatives()).hasSize(1);
         assertThat(withId.get().identification().alternatives().getFirst().scientificName())
                 .isEqualTo("Oncopeltus fasciatus");
+    }
+
+    @Test
+    void identify_keepsARunnerUpWithNoConfidence() {
+        String jsonWithAlternatives = SAMPLE_RESULT_JSON.replace(
+                "\"alternatives\": null",
+                "\"alternatives\": \"[{\\\"name\\\": \\\"Oncopeltus fasciatus\\\"}]\"");
+        VisionService withAlternatives = (image, tool, prompt) ->
+                fixedExchange("propose_insect_species", jsonWithAlternatives);
+        InsectCommand.IdentificationCommand cmd = buildCommand(withAlternatives);
+        InsectRankName rankName = cmd.identify(
+                ImageUpload.of(JPEG), new ImageMetadata(null, null),
+                NaturalistName.of("pat"), null, null);
+
+        Page<OrganismObservation<InsectObservationId, InsectRankName>> obs = query.observations().findPage(PageRequest.console(0));
+        Optional<OrganismObservation<InsectObservationId, InsectRankName>> withId = obs.content().stream()
+                .filter(o -> o.subject().equals(rankName)
+                        && o.identification() != null)
+                .findFirst();
+        assertThat(withId).isPresent();
+        assertThat(withId.get().identification().alternatives()).hasSize(1);
+        Identification.Candidate runnerUp = withId.get().identification().alternatives().getFirst();
+        assertThat(runnerUp.scientificName()).isEqualTo("Oncopeltus fasciatus");
+        assertThat(runnerUp.confidence()).isNull();
     }
 
     @Test

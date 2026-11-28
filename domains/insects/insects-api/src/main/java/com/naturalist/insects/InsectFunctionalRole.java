@@ -10,7 +10,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 import com.naturalist.ddd.Entity;
 import com.naturalist.observability.Constraints;
 
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -72,7 +71,7 @@ public record InsectFunctionalRole(
                 .entityId(id, "id")
                 .identifier(parentName, "parentName")
                 .notEmpty(guilds, "guilds")
-                .isTrue(guilds == null || guilds.stream().noneMatch(Objects::isNull), "guildsRecognised")
+                .noNullElements(guilds, "guildsRecognised")
                 .notNull(beneficial, "beneficial");
     }
 }

@@ -1,7 +1,6 @@
 package com.naturalist.insects;
 
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.ddd.Enums;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -12,7 +11,6 @@ import com.naturalist.observation.Identification;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
-import com.naturalist.taxonomy.LinealRank;
 
 import java.time.Instant;
 import java.util.List;
@@ -79,29 +77,12 @@ final class InsectObservationDbo implements Dbo {
         return new OrganismObservation<>(
                 NamedValues.read(InsectObservationId.class, id),
                 NaturalistName.of(observedBy),
-                subjectRankName(),
+                InsectRankName.read(subjectRank, subject),
                 observedOn,
                 notes,
                 location,
                 areaLat == null || areaLon == null ? null : GridCell.of(areaLat, areaLon),
                 identification);
-    }
-
-    /**
-     * The subject's typed name, or null when {@code subjectRank} names no rank {@link InsectRankName}
-     * accepts. Never throws: an invalid slug is handed on inside the name for the consumer to observe.
-     */
-    private InsectRankName subjectRankName() {
-        LinealRank rank = Enums.named(LinealRank.class, subjectRank);
-        if (rank == null) return null;
-        return switch (rank) {
-            case ORDER -> InsectOrderName.of(subject);
-            case FAMILY -> InsectFamilyName.of(subject);
-            case GENUS -> InsectGenusName.of(subject);
-            case SPECIES -> InsectSpeciesName.of(subject);
-            case SUBSPECIES -> InsectSubspeciesName.of(subject);
-            case KINGDOM, PHYLUM, CLASS -> null;
-        };
     }
 
     @Override
@@ -112,17 +93,12 @@ final class InsectObservationDbo implements Dbo {
                 .maxLength(observedBy, 64, "observedBy")
                 .notBlank(subjectRank, "subjectRank")
                 .maxLength(subjectRank, 16, "subjectRank")
-                .isTrue(isInsectRank(subjectRank), "isInsectRank")
+                .isTrue(InsectRankName.read(subjectRank, subject) != null, "isInsectRank")
                 .kebabFormat(subject, "subject")
                 .maxLength(subject, 96, "subject")
                 .notNull(observedOn, "observedOn")
                 .isTrue((areaLat == null) == (areaLon == null), "areaLatAndLonTogether")
                 .isTrue(NamedValues.read(InsectObservationId.class, id) != null, "idIsUuid")
                 .isTrue(identificationEvidence == null || identificationConfidence != null, "evidenceHasConfidence");
-    }
-
-    /** Whether {@code value} names one of the five ranks {@link InsectRankName} accepts; null does not. */
-    private static boolean isInsectRank(String value) {
-        return InsectRankName.isInsectRank(Enums.named(LinealRank.class, value));
     }
 }

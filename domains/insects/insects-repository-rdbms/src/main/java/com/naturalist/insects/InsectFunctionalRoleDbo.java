@@ -1,14 +1,12 @@
 package com.naturalist.insects;
 
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
-import com.naturalist.taxonomy.LinealRank;
 
 import java.util.Set;
 import java.util.function.Consumer;
@@ -56,26 +54,9 @@ final class InsectFunctionalRoleDbo implements Dbo {
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new InsectFunctionalRole(
                 NamedValues.read(InsectFunctionalRoleId.class, id),
-                parentRankName(),
+                InsectRankName.read(parentRank, parentName),
                 guilds,
                 beneficial);
-    }
-
-    /**
-     * The parent's typed name, or null when {@code parentRank} names no rank {@link InsectRankName}
-     * accepts. Never throws: an invalid slug is handed on inside the name for the consumer to observe.
-     */
-    private InsectRankName parentRankName() {
-        LinealRank rank = Enums.named(LinealRank.class, parentRank);
-        if (rank == null) return null;
-        return switch (rank) {
-            case ORDER -> InsectOrderName.of(parentName);
-            case FAMILY -> InsectFamilyName.of(parentName);
-            case GENUS -> InsectGenusName.of(parentName);
-            case SPECIES -> InsectSpeciesName.of(parentName);
-            case SUBSPECIES -> InsectSubspeciesName.of(parentName);
-            case KINGDOM, PHYLUM, CLASS -> null;
-        };
     }
 
     @Override
@@ -84,15 +65,10 @@ final class InsectFunctionalRoleDbo implements Dbo {
                 .notBlank(id, "id")
                 .notBlank(parentRank, "parentRank")
                 .maxLength(parentRank, 16, "parentRank")
-                .isTrue(isInsectRank(parentRank), "isInsectRank")
+                .isTrue(InsectRankName.read(parentRank, parentName) != null, "isInsectRank")
                 .kebabFormat(parentName, "parentName")
                 .maxLength(parentName, 96, "parentName")
                 .isTrue(NamedValues.read(InsectFunctionalRoleId.class, id) != null, "idIsUuid")
                 .notNull(beneficial, "beneficial");
-    }
-
-    /** Whether {@code value} names one of the five ranks {@link InsectRankName} accepts; null does not. */
-    private static boolean isInsectRank(String value) {
-        return InsectRankName.isInsectRank(Enums.named(LinealRank.class, value));
     }
 }
