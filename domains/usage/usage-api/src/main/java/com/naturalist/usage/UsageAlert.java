@@ -20,15 +20,18 @@ public record UsageAlert(
         String period,
         String message,
         Instant at,
-        boolean emailed,
-        boolean acknowledged
+        Boolean emailed,
+        Boolean acknowledged
 ) implements Entity<UsageAlertId> {
 
-    public UsageAlert withEmailed(boolean newEmailed) {
+    /** The longest period slug the store holds. */
+    public static final int MAX_PERIOD_LENGTH = 64;
+
+    public UsageAlert withEmailed(Boolean newEmailed) {
         return new UsageAlert(id, counter, scope, kind, period, message, at, newEmailed, acknowledged);
     }
 
-    public UsageAlert withAcknowledged(boolean newAcknowledged) {
+    public UsageAlert withAcknowledged(Boolean newAcknowledged) {
         return new UsageAlert(id, counter, scope, kind, period, message, at, emailed, newAcknowledged);
     }
 
@@ -40,7 +43,10 @@ public record UsageAlert(
                 .notNull(scope, "scope")
                 .notNull(kind, "kind")
                 .notBlank(period, "period")
+                .maxLength(period, MAX_PERIOD_LENGTH, "period")
                 .notBlank(message, "message")
-                .notNull(at, "at");
+                .notNull(at, "at")
+                .notNull(emailed, "emailed")
+                .notNull(acknowledged, "acknowledged");
     }
 }

@@ -1,5 +1,10 @@
 package com.naturalist.usage;
 
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
+
+import java.util.function.Consumer;
+
 /**
  * The percentage of a {@link UsageCounter}'s limit at which a
  * {@link AlertKind#WARNING} alert fires (see {@link UsagePolicy#warningThreshold}).
@@ -15,5 +20,10 @@ package com.naturalist.usage;
  * raw. The app's {@code UsageConfiguration} supplies the single {@code
  * @Bean} instance, sourced from {@code UsageProperties.warningPercent()}.
  */
-public record WarningPercent(int value) {
+public record WarningPercent(Integer value) implements ValueObject {
+
+    @Override
+    public Consumer<? extends Constraints> invariants() {
+        return i -> i.inRange(value, 0, 100, "value");
+    }
 }

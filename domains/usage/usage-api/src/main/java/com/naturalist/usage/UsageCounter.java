@@ -16,14 +16,14 @@ import java.util.function.Consumer;
  * {@code (counterName, scope, windowKind)} is unique.
  */
 public record UsageCounter(UsageCounterId id, UsageCounterName counterName, UsageScope scope,
-                           WindowKind windowKind, @Nullable Instant since, int limit,
-                           boolean active) implements Entity<UsageCounterId> {
+                           WindowKind windowKind, @Nullable Instant since, Integer limit,
+                           Boolean active) implements Entity<UsageCounterId> {
 
-    public UsageCounter withLimit(int newLimit) {
+    public UsageCounter withLimit(Integer newLimit) {
         return new UsageCounter(id, counterName, scope, windowKind, since, newLimit, active);
     }
 
-    public UsageCounter withActive(boolean newActive) {
+    public UsageCounter withActive(Boolean newActive) {
         return new UsageCounter(id, counterName, scope, windowKind, since, limit, newActive);
     }
 
@@ -39,6 +39,7 @@ public record UsageCounter(UsageCounterId id, UsageCounterName counterName, Usag
                 .notNull(scope, "scope")
                 .notNull(windowKind, "windowKind")
                 .atLeast(limit, 0, "limit")
-                .isTrue(windowKind != WindowKind.SINCE || since != null, "since");
+                .notNull(active, "active")
+                .isTrue(windowKind != WindowKind.SINCE || since != null, "sinceWindowHasStart");
     }
 }

@@ -62,7 +62,7 @@ class UsageCounterTest {
         InvariantObservation result = mo.namedEntity(counter, "counter");
 
         assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
-                .containsExactlyInAnyOrder(".counter.since");
+                .containsExactlyInAnyOrder(".counter.sinceWindowHasStart");
     }
 
     @Test

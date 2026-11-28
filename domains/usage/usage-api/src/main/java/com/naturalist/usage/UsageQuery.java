@@ -49,12 +49,12 @@ public interface UsageQuery {
     }
 
     /** One rule paired with how many events currently count against it. */
-    record CounterUsage(UsageCounter rule, int used) implements ReadModel {
+    record CounterUsage(UsageCounter rule, Integer used) implements ReadModel {
 
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
-                    .notNull(rule, "rule")
+                    .observable(rule, "rule")
                     .atLeast(used, 0, "used");
         }
     }
