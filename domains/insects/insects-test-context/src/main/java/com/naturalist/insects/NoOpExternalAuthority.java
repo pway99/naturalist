@@ -5,6 +5,7 @@ import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.observability.Observer;
 import com.naturalist.resilience.ResilienceExempt;
 
 import java.util.Set;
@@ -16,7 +17,8 @@ import java.util.Set;
  */
 @ResilienceExempt(reason = "in-memory test double; performs no I/O")
 final class NoOpExternalAuthority implements ExternalAuthority {
-    private static final AuthoritySource SOURCE = new com.naturalist.authority.AuthoritySource("test", "Test Authority");
+    private static final Observer observer = Observer.forClass(NoOpExternalAuthority.class);
+    private static final AuthoritySource SOURCE = new AuthoritySource("test", "Test Authority");
 
     @Override
     public AuthoritySource source() {
@@ -30,6 +32,10 @@ final class NoOpExternalAuthority implements ExternalAuthority {
 
     @Override
     public AuthorityContent fetchContent(AuthorityReference ref) {
+        // This authority issues no references, so any reference reaching here is refused, counted.
+        observer.state("fetchContent", s -> s
+                .isTrue(false, "issuedByThisAuthority"))
+                .throwWhenInvalid();
         throw new UnsupportedOperationException(
                 "NoOpExternalAuthority confirms nothing, so no reference of its own reaches fetchContent: " + ref);
     }

@@ -50,4 +50,14 @@ class InsectsLinkerTest {
         assertThat(link(InsectSpeciesName.of("battus-philenor")))
                 .isEqualTo("/insects/battus-philenor");
     }
+
+    @Test
+    void answersNullForAMissingRef() {
+        assertThat(linker.linkFor(null)).isNull();
+    }
+
+    @Test
+    void answersNullForARefWithNoName() {
+        assertThat(link(null)).isNull();
+    }
 }

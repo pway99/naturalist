@@ -7,6 +7,7 @@ import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectGenusName;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectSpeciesName;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
 /**
@@ -21,9 +22,13 @@ public class InsectsLinker implements EntityRefLinker {
 
     @Override
     public String linkFor(EntityRef ref) {
-        observer.arguments("linkFor", i -> i
+        // An invalid ref is counted and answered unlinked, so its row renders and the search carries on.
+        if (observer.arguments("linkFor", i -> i
                 .valueObject(ref, "ref"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
         return switch (ref.name()) {
             case InsectSpeciesName n -> "/insects/" + n.value();
             case InsectGenusName n -> "/insects/genera/" + n.value();
