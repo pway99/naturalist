@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 public record Provenance(
         String originator,
         String originLocation,
-        int estimatedGenerations,
+        Integer estimatedGenerations,
         @Nullable String sourceNotes
 ) implements ValueObject {
 
@@ -29,6 +29,7 @@ public record Provenance(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notBlank(originator, "originator")
-                .notBlank(originLocation, "originLocation");
+                .notBlank(originLocation, "originLocation")
+                .atLeast(estimatedGenerations, 0, "estimatedGenerations");
     }
 }

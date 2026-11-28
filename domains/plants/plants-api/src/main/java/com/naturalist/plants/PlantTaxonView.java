@@ -46,9 +46,19 @@ public sealed interface PlantTaxonView extends ReadModel {
             return species.genusName();
         }
 
-        /** True iff this species's genus FK equals the given genus's name, OR the genus is null. */
+        /**
+         * True iff this species's genus FK equals the given genus's name, OR the genus is null.
+         * False, never an NPE, when this view's species, its genus FK or the given view's genus
+         * is missing, so {@link Plant#invariants()} counts an invalid read model.
+         */
         public boolean belongsToGenus(@Nullable GenusView genus) {
-            return genus == null || species.genusName().equals(genus.name());
+            if (genus == null) {
+                return true;
+            }
+            return species != null
+                    && species.genusName() != null
+                    && genus.genus() != null
+                    && species.genusName().equals(genus.name());
         }
 
         @Override
@@ -78,9 +88,19 @@ public sealed interface PlantTaxonView extends ReadModel {
             return genus.familyName();
         }
 
-        /** True iff this genus's family FK equals the given family's name, OR the family is null. */
+        /**
+         * True iff this genus's family FK equals the given family's name, OR the family is null.
+         * False, never an NPE, when this view's genus, its family FK or the given view's family
+         * is missing, so {@link Plant#invariants()} counts an invalid read model.
+         */
         public boolean belongsToFamily(@Nullable FamilyView family) {
-            return family == null || genus.familyName().equals(family.name());
+            if (family == null) {
+                return true;
+            }
+            return genus != null
+                    && genus.familyName() != null
+                    && family.family() != null
+                    && genus.familyName().equals(family.name());
         }
 
         @Override
@@ -110,9 +130,19 @@ public sealed interface PlantTaxonView extends ReadModel {
             return family.orderName();
         }
 
-        /** True iff this family's order FK equals the given order's name, OR the order is null. */
+        /**
+         * True iff this family's order FK equals the given order's name, OR the order is null.
+         * False, never an NPE, when this view's family, its order FK or the given view's order
+         * is missing, so {@link Plant#invariants()} counts an invalid read model.
+         */
         public boolean belongsToOrder(@Nullable OrderView order) {
-            return order == null || family.orderName().equals(order.name());
+            if (order == null) {
+                return true;
+            }
+            return family != null
+                    && family.orderName() != null
+                    && order.order() != null
+                    && family.orderName().equals(order.name());
         }
 
         @Override

@@ -37,7 +37,7 @@ public record SeedLineage(
         CultivarName cultivarName,
         Provenance provenance,
         Description description,
-        int adaptationStartYear,
+        Integer adaptationStartYear,
         @Nullable String selectionCriteria,
         @Nullable String notes
 ) implements NamedEntity<SeedLineageName> {
@@ -47,7 +47,7 @@ public record SeedLineage(
      * seed each season for performance in the current growing environment.
      */
     public boolean hasActiveAdaptationProgram() {
-        return adaptationStartYear > 0;
+        return adaptationStartYear != null && adaptationStartYear > 0;
     }
 
     @Override
@@ -56,6 +56,7 @@ public record SeedLineage(
                 .entityName(name, "name")
                 .entityName(cultivarName, "cultivarName")
                 .valueObject(provenance, "provenance")
-                .valueObject(description, "description");
+                .valueObject(description, "description")
+                .atLeast(adaptationStartYear, 0, "adaptationStartYear");
     }
 }

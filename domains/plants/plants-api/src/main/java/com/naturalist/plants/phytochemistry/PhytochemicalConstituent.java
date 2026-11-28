@@ -9,6 +9,7 @@ import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantFamilyName;
 import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantOrderName;
@@ -105,12 +106,15 @@ public record PhytochemicalConstituent(
         @Nullable String notes
 ) implements NamedEntity<PhytochemicalConstituentName> {
 
+    private static final Observer observer = Observer.forClass(PhytochemicalConstituent.class);
+
     // ── Role queries ────────────────────────────────────────────────────
 
     /**
      * Whether the compound plays the given role in this plant.
      */
     public boolean playsRole(PhytochemicalRole role) {
+        observer.arguments("playsRole", i -> i.valueObject(role, "role")).throwWhenInvalid();
         return roles.contains(role);
     }
 
@@ -194,6 +198,7 @@ public record PhytochemicalConstituent(
      * Whether this constituent is recorded as present in the given tissue.
      */
     public boolean isPresentIn(PlantTissue tissue) {
+        observer.arguments("isPresentIn", i -> i.notNull(tissue, "tissue")).throwWhenInvalid();
         return tissues.contains(tissue);
     }
 
@@ -220,7 +225,7 @@ public record PhytochemicalConstituent(
                 .valueObject(description, "description")
                 .notNull(category, "category")
                 .notEmpty(roles, "roles")
-                .valueObjectCollection(this, PhytochemicalConstituent::roles, "roles")
+                .valueObjectCollection(roles, "roles")
                 .notEmpty(tissues, "tissues")
                 .notNull(induction, "induction");
     }

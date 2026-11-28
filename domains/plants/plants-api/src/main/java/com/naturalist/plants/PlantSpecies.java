@@ -5,6 +5,7 @@ import com.naturalist.ddd.NamedEntity;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 
 import java.util.Set;
@@ -59,11 +60,13 @@ public record PlantSpecies(
         Set<CommonName> commonNames
 ) implements NamedEntity<PlantSpeciesName> {
 
+    private static final Observer observer = Observer.forClass(PlantSpecies.class);
 
     /**
      * Whether this species is recorded as native to the given bioregion.
      */
     public boolean isNativeTo(Bioregion bioregion) {
+        observer.arguments("isNativeTo", i -> i.notNull(bioregion, "bioregion")).throwWhenInvalid();
         return nativeBioregions.contains(bioregion);
     }
 

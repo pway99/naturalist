@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo.As;
 import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 import com.naturalist.ddd.Entity;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 
 import java.util.Set;
 import java.util.function.Consumer;
@@ -46,6 +47,8 @@ public record PlantEcologicalRole(
         Set<PlantRole> roles
 ) implements Entity<PlantEcologicalRoleId> {
 
+    private static final Observer observer = Observer.forClass(PlantEcologicalRole.class);
+
     /**
      * Whether this taxon is a confirmed keystone host — an obligate larval food plant for
      * a keystone insect species in the garden. Keystone hosts carry zero-pesticide
@@ -74,6 +77,7 @@ public record PlantEcologicalRole(
 
     /** Generic membership check, for callers with a role that has no named predicate. */
     public boolean playsRole(PlantRole role) {
+        observer.arguments("playsRole", i -> i.notNull(role, "role")).throwWhenInvalid();
         return roles.contains(role);
     }
 

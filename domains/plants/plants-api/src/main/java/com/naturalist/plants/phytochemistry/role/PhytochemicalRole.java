@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
 
@@ -123,8 +124,15 @@ public sealed interface PhytochemicalRole extends ValueObject {
         };
     }
 
-    /** Inverse of {@link #kind()} — reconstructs the stateless permit from its discriminator. */
-    static PhytochemicalRole ofKind(String kind) {
+    /**
+     * Inverse of {@link #kind()} — reconstructs the stateless permit from its discriminator.
+     * Answers null for a null, blank or unrecognised kind (C1): the caller observes the null
+     * and decides.
+     */
+    static @Nullable PhytochemicalRole ofKind(@Nullable String kind) {
+        if (kind == null) {
+            return null;
+        }
         return switch (kind) {
             case "HERBIVORE_DETERRENT" -> new HerbivoreDeterrent();
             case "INSECT_DETERRENT" -> new InsectDeterrent();
@@ -148,7 +156,7 @@ public sealed interface PhytochemicalRole extends ValueObject {
             case "INDUSTRIAL_FEEDSTOCK" -> new IndustrialFeedstock();
             case "HUMAN_TOXIN" -> new HumanToxin();
             case "LIVESTOCK_TOXIN" -> new LivestockToxin();
-            default -> throw new IllegalArgumentException("Unknown phytochemical role kind: " + kind);
+            default -> null;
         };
     }
 
