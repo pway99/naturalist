@@ -8,6 +8,7 @@ import com.naturalist.taxonomy.RankAncestry;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -28,11 +29,9 @@ class PlantAncestryResolver {
     PlantAncestryResolver(PlantQuery.SpeciesQuery speciesQuery,
                           PlantQuery.GenusQuery genusQuery,
                           PlantQuery.FamilyQuery familyQuery) {
-        observer.arguments("constructor", i -> i
-                .notNull(speciesQuery, "speciesQuery")
-                .notNull(genusQuery, "genusQuery")
-                .notNull(familyQuery, "familyQuery"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(speciesQuery, "speciesQuery");
+        Objects.requireNonNull(genusQuery, "genusQuery");
+        Objects.requireNonNull(familyQuery, "familyQuery");
         this.speciesQuery = speciesQuery;
         this.genusQuery = genusQuery;
         this.familyQuery = familyQuery;

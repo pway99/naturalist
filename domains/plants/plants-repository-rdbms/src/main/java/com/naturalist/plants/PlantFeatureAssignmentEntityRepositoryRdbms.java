@@ -14,6 +14,7 @@ import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -35,7 +36,7 @@ class PlantFeatureAssignmentEntityRepositoryRdbms
     private final PlantFeatureAssignmentMapper mapper;
 
     PlantFeatureAssignmentEntityRepositoryRdbms(PlantFeatureAssignmentMapper mapper) {
-        observer().arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
+        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

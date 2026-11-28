@@ -11,6 +11,7 @@ import com.naturalist.taxonomy.OrganismFeatureView;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -33,11 +34,9 @@ class PlantFeatureQueryImpl implements PlantQuery.FeatureQuery {
     PlantFeatureQueryImpl(PlantRepository.FeatureRepository featureRepository,
                           PlantRepository.FeatureAssignmentRepository assignmentRepository,
                           PlantAncestryResolver ancestryResolver) {
-        observer.arguments("constructor", i -> i
-                .notNull(featureRepository, "featureRepository")
-                .notNull(assignmentRepository, "assignmentRepository")
-                .notNull(ancestryResolver, "ancestryResolver"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(featureRepository, "featureRepository");
+        Objects.requireNonNull(assignmentRepository, "assignmentRepository");
+        Objects.requireNonNull(ancestryResolver, "ancestryResolver");
         this.featureRepository = featureRepository;
         this.assignmentRepository = assignmentRepository;
         this.ancestryResolver = ancestryResolver;

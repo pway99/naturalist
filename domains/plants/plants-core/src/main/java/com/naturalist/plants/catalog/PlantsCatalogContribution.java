@@ -6,7 +6,6 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.Pages;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.infrastructure.DomainService;
-import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantFamily;
 import com.naturalist.plants.PlantGenus;
 import com.naturalist.plants.PlantOrder;
@@ -16,6 +15,7 @@ import com.naturalist.plants.PlantsDomain;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
@@ -55,8 +55,6 @@ import org.apache.commons.lang3.StringUtils;
 @DomainService
 public class PlantsCatalogContribution implements CatalogContribution {
 
-    private static final Observer observer = Observer.forClass(PlantsCatalogContribution.class);
-
     private static final DomainId DOMAIN = new PlantsDomain();
 
     /**
@@ -75,12 +73,10 @@ public class PlantsCatalogContribution implements CatalogContribution {
                                      PlantQuery.OrderQuery orders,
                                      PlantQuery.FamilyQuery families,
                                      PlantQuery.GenusQuery genera) {
-        observer.arguments("constructor", i -> i
-                .notNull(plants, "plants")
-                .notNull(orders, "orders")
-                .notNull(families, "families")
-                .notNull(genera, "genera"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(plants, "plants");
+        Objects.requireNonNull(orders, "orders");
+        Objects.requireNonNull(families, "families");
+        Objects.requireNonNull(genera, "genera");
         this.plants = plants;
         this.orders = orders;
         this.families = families;

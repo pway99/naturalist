@@ -12,6 +12,8 @@ import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.plants.phytochemistry.role.PhytochemicalRole;
 import jakarta.transaction.Transactional;
 
+import java.util.Objects;
+
 /**
  * The multi-statement writes of {@link PhytochemicalConstituentEntityRepositoryRdbms}, each run as
  * one transaction: the parent row and its child rows commit or roll back together, so a failed
@@ -34,7 +36,7 @@ class PhytochemicalConstituentTransaction {
     private final PhytochemicalConstituentMapper mapper;
 
     PhytochemicalConstituentTransaction(PhytochemicalConstituentMapper mapper) {
-        observer.arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
+        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

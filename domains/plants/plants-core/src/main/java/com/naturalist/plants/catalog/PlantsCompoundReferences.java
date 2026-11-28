@@ -18,6 +18,7 @@ import com.naturalist.plants.phytochemistry.PhytochemicalConstituentQuery;
 import com.naturalist.resilience.Resilient;
 
 import java.util.LinkedHashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -75,7 +76,7 @@ public class PlantsCompoundReferences implements EntityReferences<CompoundName> 
     private final PhytochemicalConstituentQuery constituents;
 
     public PlantsCompoundReferences(PhytochemicalConstituentQuery constituents) {
-        observer.arguments("constructor", i -> i.notNull(constituents, "constituents")).throwWhenInvalid();
+        Objects.requireNonNull(constituents, "constituents");
         this.constituents = constituents;
     }
 

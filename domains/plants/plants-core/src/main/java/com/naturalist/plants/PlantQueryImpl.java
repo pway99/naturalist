@@ -8,6 +8,7 @@ import com.naturalist.plants.cultivar.CultivarQuery;
 import com.naturalist.plants.management.PlantProgramQuery;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituentQuery;
 
+import java.util.Objects;
 import java.util.Optional;
 
 @DomainService
@@ -39,19 +40,17 @@ class PlantQueryImpl implements PlantQuery {
                    CultivarQuery cultivarQuery,
                    PlantProgramQuery programQuery,
                    PhytochemicalConstituentQuery constituentQuery) {
-        observer.arguments("constructor", i -> i
-                .notNull(plantEntityQuery, "plantEntityQuery")
-                .notNull(plantOrderEntityQuery, "plantOrderEntityQuery")
-                .notNull(plantFamilyEntityQuery, "plantFamilyEntityQuery")
-                .notNull(plantGenusEntityQuery, "plantGenusEntityQuery")
-                .notNull(plantEcologicalRoleEntityQuery, "plantEcologicalRoleEntityQuery")
-                .notNull(observationQuery, "observationQuery")
-                .notNull(imageQuery, "imageQuery")
-                .notNull(featureQuery, "featureQuery")
-                .notNull(cultivarQuery, "cultivarQuery")
-                .notNull(programQuery, "programQuery")
-                .notNull(constituentQuery, "constituentQuery"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(plantEntityQuery, "plantEntityQuery");
+        Objects.requireNonNull(plantOrderEntityQuery, "plantOrderEntityQuery");
+        Objects.requireNonNull(plantFamilyEntityQuery, "plantFamilyEntityQuery");
+        Objects.requireNonNull(plantGenusEntityQuery, "plantGenusEntityQuery");
+        Objects.requireNonNull(plantEcologicalRoleEntityQuery, "plantEcologicalRoleEntityQuery");
+        Objects.requireNonNull(observationQuery, "observationQuery");
+        Objects.requireNonNull(imageQuery, "imageQuery");
+        Objects.requireNonNull(featureQuery, "featureQuery");
+        Objects.requireNonNull(cultivarQuery, "cultivarQuery");
+        Objects.requireNonNull(programQuery, "programQuery");
+        Objects.requireNonNull(constituentQuery, "constituentQuery");
         this.plantEntityQuery = plantEntityQuery;
         this.plantOrderEntityQuery = plantOrderEntityQuery;
         this.plantFamilyEntityQuery = plantFamilyEntityQuery;

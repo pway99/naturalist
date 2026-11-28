@@ -10,6 +10,7 @@ import com.naturalist.plants.phytochemistry.role.PhytochemicalRole;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -35,10 +36,8 @@ class PhytochemicalConstituentEntityRepositoryRdbms
 
     PhytochemicalConstituentEntityRepositoryRdbms(PhytochemicalConstituentMapper mapper,
                                                   PhytochemicalConstituentTransaction transaction) {
-        observer().arguments("constructor", i -> i
-                .notNull(mapper, "mapper")
-                .notNull(transaction, "transaction"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(mapper, "mapper");
+        Objects.requireNonNull(transaction, "transaction");
         this.mapper = mapper;
         this.transaction = transaction;
     }

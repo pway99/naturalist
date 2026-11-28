@@ -11,6 +11,7 @@ import com.naturalist.plants.phytochemistry.PhytochemicalConstituentQuery;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -48,18 +49,16 @@ class PlantFactory {
                  CultivarQuery cultivarQuery,
                  PlantProgramQuery programQuery,
                  PhytochemicalConstituentQuery constituentQuery) {
-        observer.arguments("constructor", i -> i
-                .notNull(speciesQuery, "speciesQuery")
-                .notNull(genusQuery, "genusQuery")
-                .notNull(familyQuery, "familyQuery")
-                .notNull(orderQuery, "orderQuery")
-                .notNull(featureQuery, "featureQuery")
-                .notNull(roleQuery, "roleQuery")
-                .notNull(imageQuery, "imageQuery")
-                .notNull(cultivarQuery, "cultivarQuery")
-                .notNull(programQuery, "programQuery")
-                .notNull(constituentQuery, "constituentQuery"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(speciesQuery, "speciesQuery");
+        Objects.requireNonNull(genusQuery, "genusQuery");
+        Objects.requireNonNull(familyQuery, "familyQuery");
+        Objects.requireNonNull(orderQuery, "orderQuery");
+        Objects.requireNonNull(featureQuery, "featureQuery");
+        Objects.requireNonNull(roleQuery, "roleQuery");
+        Objects.requireNonNull(imageQuery, "imageQuery");
+        Objects.requireNonNull(cultivarQuery, "cultivarQuery");
+        Objects.requireNonNull(programQuery, "programQuery");
+        Objects.requireNonNull(constituentQuery, "constituentQuery");
         this.speciesQuery = speciesQuery;
         this.genusQuery = genusQuery;
         this.familyQuery = familyQuery;

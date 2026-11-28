@@ -13,6 +13,8 @@ import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
+import java.util.Objects;
+
 /**
  * The multi-statement writes of {@link PlantSpeciesEntityRepositoryRdbms}, each run as one
  * transaction: the parent row and its child rows commit or roll back together, so a failed child
@@ -35,7 +37,7 @@ class PlantSpeciesTransaction {
     private final PlantSpeciesMapper mapper;
 
     PlantSpeciesTransaction(PlantSpeciesMapper mapper) {
-        observer.arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
+        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

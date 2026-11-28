@@ -6,6 +6,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.plants.PlantEntityCollections.SpeciesCollection;
 
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -19,7 +20,7 @@ class PlantSpeciesQueryImpl
     PlantSpeciesQueryImpl(PlantRepository.SpeciesRepository repository,
                           PlantQuery.GenusQuery genusQuery) {
         super(repository);
-        observer().arguments("constructor", i -> i.notNull(genusQuery, "genusQuery")).throwWhenInvalid();
+        Objects.requireNonNull(genusQuery, "genusQuery");
         this.genusQuery = genusQuery;
     }
 

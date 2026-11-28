@@ -54,6 +54,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -81,15 +82,13 @@ public class PlantsController {
                      PhytochemicalConstituentQuery phytochemicalConstituentQuery,
                      CladeQuery cladeQuery,
                      ImageStore imageStore) {
-        observer.arguments("constructor", i -> i
-                .notNull(plantQuery, "plantQuery")
-                .notNull(cultivarQuery, "cultivarQuery")
-                .notNull(seedLineageQuery, "seedLineageQuery")
-                .notNull(plantProgramQuery, "plantProgramQuery")
-                .notNull(phytochemicalConstituentQuery, "phytochemicalConstituentQuery")
-                .notNull(cladeQuery, "cladeQuery")
-                .notNull(imageStore, "imageStore"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(plantQuery, "plantQuery");
+        Objects.requireNonNull(cultivarQuery, "cultivarQuery");
+        Objects.requireNonNull(seedLineageQuery, "seedLineageQuery");
+        Objects.requireNonNull(plantProgramQuery, "plantProgramQuery");
+        Objects.requireNonNull(phytochemicalConstituentQuery, "phytochemicalConstituentQuery");
+        Objects.requireNonNull(cladeQuery, "cladeQuery");
+        Objects.requireNonNull(imageStore, "imageStore");
         this.plantQuery = plantQuery;
         this.cultivarQuery = cultivarQuery;
         this.seedLineageQuery = seedLineageQuery;

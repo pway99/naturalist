@@ -9,7 +9,6 @@ import com.naturalist.catalog.inmem.CatalogAssembly;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Pages;
 import com.naturalist.ddd.EntityName;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.plants.TestPlantsIdentifiers.Plants;
 import com.naturalist.plants.catalog.PlantsCatalogContribution;
 import com.naturalist.test.context.Wired;
@@ -51,28 +50,28 @@ class PlantsCatalogContributionTest {
     @Test
     void constructorRejectsNullPlantQuery() {
         assertThatThrownBy(() -> new PlantsCatalogContribution(null, orderQuery, familyQuery, genusQuery))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("plants");
     }
 
     @Test
     void constructorRejectsNullOrderQuery() {
         assertThatThrownBy(() -> new PlantsCatalogContribution(entityQuery, null, familyQuery, genusQuery))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("orders");
     }
 
     @Test
     void constructorRejectsNullFamilyQuery() {
         assertThatThrownBy(() -> new PlantsCatalogContribution(entityQuery, orderQuery, null, genusQuery))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("families");
     }
 
     @Test
     void constructorRejectsNullGenusQuery() {
         assertThatThrownBy(() -> new PlantsCatalogContribution(entityQuery, orderQuery, familyQuery, null))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("genera");
     }
 

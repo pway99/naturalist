@@ -9,7 +9,6 @@ import com.naturalist.catalog.inmem.CatalogAssembly;
 import com.naturalist.chemistry.TestChemistryIdentifiers.Compounds;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.plants.TestPlantsIdentifiers.PlantGenera;
@@ -53,7 +52,7 @@ class PlantsCompoundReferencesTest {
     @Test
     void constructorRejectsNullEntityQuery() {
         assertThatThrownBy(() -> new PlantsCompoundReferences(null))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("constituents");
     }
 
