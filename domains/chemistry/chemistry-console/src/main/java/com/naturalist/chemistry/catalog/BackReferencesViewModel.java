@@ -3,6 +3,7 @@ package com.naturalist.chemistry.catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
@@ -27,10 +28,14 @@ public record BackReferencesViewModel(List<Group> groups) {
     }
 
     public static BackReferencesViewModel from(Map<DomainId, List<EntityRef>> grouped, EntityRefLinker linker) {
-        observer.arguments("from", i -> i
+        // a read-side assembler answers what it can: a missing argument is counted and answered as no references
+        if (observer.arguments("from", i -> i
                 .notNull(grouped, "grouped")
                 .notNull(linker, "linker"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return new BackReferencesViewModel(List.of());
+        }
         List<Group> built = new ArrayList<>(grouped.size());
         for (Map.Entry<DomainId, List<EntityRef>> entry : grouped.entrySet()) {
             List<Link> links = new ArrayList<>();
