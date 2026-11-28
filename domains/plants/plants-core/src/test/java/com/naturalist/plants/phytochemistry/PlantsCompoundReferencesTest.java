@@ -15,6 +15,9 @@ import com.naturalist.plants.TestPlantsIdentifiers.PlantGenera;
 import com.naturalist.plants.TestPlantsIdentifiers.Plants;
 import com.naturalist.plants.catalog.PlantsCompoundReferences;
 import com.naturalist.test.context.Wired;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -101,10 +104,24 @@ class PlantsCompoundReferencesTest {
     }
 
     @Test
-    void nullTargetReturnsEmpty() {
-        // Defensive — the kernel already maps null to an empty result at the
-        // Catalog surface, so a provider should not throw on null.
-        assertThat(provider.referencesTo(null)).isEmpty();
+    void nullTargetIsCountedAndReturnsEmpty() {
+        // The kernel already maps null to an empty result at the Catalog surface, so a
+        // provider counts a null target and answers empty rather than throwing.
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThat(provider.referencesTo(null)).isEmpty();
+
+            Counter counter = meters.find("naturalist.invariant.check")
+                    .tag("name", "PlantsCompoundReferences.referencesTo.target")
+                    .tag("outcome", "violated")
+                    .counter();
+            assertThat(counter).isNotNull();
+            assertThat(counter.count()).isEqualTo(1.0);
+            assertThat(counter.getId().getTag("level")).isEqualTo("warn");
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
     }
 
     @Test

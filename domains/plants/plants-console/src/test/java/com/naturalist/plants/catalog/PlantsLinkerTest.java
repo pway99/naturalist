@@ -11,6 +11,9 @@ import com.naturalist.plants.cultivar.CultivarName;
 import com.naturalist.plants.heritage.SeedLineageName;
 import com.naturalist.plants.management.PlantProgramName;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituentName;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,6 +96,25 @@ class PlantsLinkerTest {
         // Per the EntityRefLinker contract: null means "not mine", which lets
         // the composite fall through to the owning domain's linker.
         assertThat(link(new ForeignName("battus-philenor"))).isNull();
+    }
+
+    @Test
+    void anInvalidRefIsCountedAndLeftUnlinked() {
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThat(linker.linkFor(null)).isNull();
+
+            Counter counter = meters.find("naturalist.invariant.check")
+                    .tag("name", "PlantsLinker.linkFor.ref")
+                    .tag("outcome", "violated")
+                    .counter();
+            assertThat(counter).isNotNull();
+            assertThat(counter.count()).isEqualTo(1.0);
+            assertThat(counter.getId().getTag("level")).isEqualTo("warn");
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
     }
 
     /** A name type from no plants sub-context. {@code EntityName} is an abstract class, not an interface. */

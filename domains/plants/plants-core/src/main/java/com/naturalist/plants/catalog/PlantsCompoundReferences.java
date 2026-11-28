@@ -60,10 +60,10 @@ import java.util.stream.Stream;
  * constituent is visible to the next chemistry detail page render.
  *
  * <h2>Empty target</h2>
- * A {@code null} {@code target} short-circuits to an empty stream. The kernel
- * already maps {@code null} to an empty result at the {@code Catalog} surface,
- * so this is purely defensive — calling the underlying query with {@code null}
- * would trip its argument observer and throw.
+ * A {@code null} {@code target} is counted at WARN and answered with an empty
+ * stream. The kernel already maps {@code null} to an empty result at the
+ * {@code Catalog} surface, so a null here is a caller's mistake: it is counted,
+ * and the fan-out carries on rather than failing on one provider.
  */
 @DomainService
 @Resilient(name = "catalog.fanout")
@@ -92,12 +92,14 @@ public class PlantsCompoundReferences implements EntityReferences<CompoundName> 
 
     @Override
     public Stream<EntityRef> referencesTo(CompoundName target) {
-        if (target == null) {
+        MethodObserver methodObserver = observer.forMethod("referencesTo");
+        if (methodObserver.arguments(i -> i.entityName(target, "target"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return Stream.empty();
         }
         PhytochemicalConstituentCollection matches = constituents.forCompoundName(target);
 
-        MethodObserver methodObserver = observer.forMethod("referencesTo");
         Set<PlantRankName> seenPlants = new LinkedHashSet<>();
         Stream.Builder<EntityRef> refs = Stream.builder();
         matches.stream().forEach(constituent -> {
