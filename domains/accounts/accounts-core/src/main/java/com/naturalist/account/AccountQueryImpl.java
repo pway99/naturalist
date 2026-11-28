@@ -3,6 +3,7 @@ package com.naturalist.account;
 import com.naturalist.account.AccountEntityCollections.AccountCollection;
 import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Observer.MonitoringMode;
 
 import java.util.Optional;
 import java.util.Set;
@@ -10,7 +11,8 @@ import java.util.Set;
 /**
  * Thin adapter for {@link AccountQuery} — observe, dispatch, delegate (ADR-010).
  * {@code getByName} is inherited from {@link AbstractEntityQuery}. Marked
- * {@link DomainService} for the Spring runtime bridge (ADR-025).
+ * {@link DomainService} for the Spring runtime bridge (ADR-025). Observes in
+ * {@link MonitoringMode#ALWAYS} like the rest of accounts-core (M11), so valid lookups are counted too.
  */
 @DomainService
 class AccountQueryImpl
@@ -18,7 +20,7 @@ class AccountQueryImpl
         implements AccountQuery {
 
     AccountQueryImpl(AccountRepository.AccountEntityRepository repository) {
-        super(repository);
+        super(repository, MonitoringMode.ALWAYS);
     }
 
     @Override
