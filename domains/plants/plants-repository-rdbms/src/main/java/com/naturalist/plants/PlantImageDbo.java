@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
@@ -51,11 +52,11 @@ final class PlantImageDbo implements Dbo {
     OrganismImage<PlantImageId, PlantObservationId, PlantRankName> toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new OrganismImage<>(
-                PlantImageId.of(StoredUuids.parseOrNull(id)),
+                NamedValues.read(PlantImageId.class, id),
                 parentRankName(),
                 dateAdded,
                 FileName.of(resourceName),
-                observationId == null ? null : PlantObservationId.of(StoredUuids.parseOrNull(observationId)));
+                NamedValues.read(PlantObservationId.class, observationId));
     }
 
     /**
@@ -77,7 +78,7 @@ final class PlantImageDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .isTrue(StoredUuids.parseOrNull(id) != null, "id")
+                .isTrue(NamedValues.read(PlantImageId.class, id) != null, "id")
                 .notBlank(parentRank, "parentRank")
                 .maxLength(parentRank, 16, "parentRank")
                 .enumValue(parentRank, LinealRank.class, "parentRank")
@@ -88,6 +89,6 @@ final class PlantImageDbo implements Dbo {
                 .notBlank(resourceName, "resourceName")
                 .maxLength(resourceName, 255, "resourceName")
                 .whenNotNull(observationId, o -> o
-                        .isTrue(StoredUuids.parseOrNull(observationId) != null, "observationId"));
+                        .isTrue(NamedValues.read(PlantObservationId.class, observationId) != null, "observationId"));
     }
 }

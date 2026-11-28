@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -49,7 +50,7 @@ final class PlantEcologicalRoleDbo implements Dbo {
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantEcologicalRole(
-                PlantEcologicalRoleId.of(StoredUuids.parseOrNull(id)),
+                NamedValues.read(PlantEcologicalRoleId.class, id),
                 plantRankName(),
                 roles);
     }
@@ -74,7 +75,7 @@ final class PlantEcologicalRoleDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .isTrue(StoredUuids.parseOrNull(id) != null, "id")
+                .isTrue(NamedValues.read(PlantEcologicalRoleId.class, id) != null, "id")
                 .notBlank(plantRank, "plantRank")
                 .maxLength(plantRank, 16, "plantRank")
                 .enumValue(plantRank, LinealRank.class, "plantRank")

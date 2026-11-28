@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -55,8 +56,8 @@ final class PlantFeatureAssignmentDbo implements Dbo {
     OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName> toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return OrganismFeatureAssignment.of(
-                PlantFeatureAssignmentId.of(StoredUuids.parseOrNull(id)),
-                PlantFeatureId.of(StoredUuids.parseOrNull(featureId)),
+                NamedValues.read(PlantFeatureAssignmentId.class, id),
+                NamedValues.read(PlantFeatureId.class, featureId),
                 plantRankName(),
                 ordinal);
     }
@@ -80,8 +81,8 @@ final class PlantFeatureAssignmentDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .isTrue(StoredUuids.parseOrNull(id) != null, "id")
-                .isTrue(StoredUuids.parseOrNull(featureId) != null, "featureId")
+                .isTrue(NamedValues.read(PlantFeatureAssignmentId.class, id) != null, "id")
+                .isTrue(NamedValues.read(PlantFeatureId.class, featureId) != null, "featureId")
                 .notBlank(rank, "rank")
                 .maxLength(rank, 16, "rank")
                 .enumValue(rank, LinealRank.class, "rank")

@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.Enums;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
@@ -82,7 +83,7 @@ final class PlantObservationDbo implements Dbo {
         Identification identification = !identified ? null
                 : new Identification(identificationConfidence, identificationEvidence, alternatives);
         return new OrganismObservation<>(
-                PlantObservationId.of(StoredUuids.parseOrNull(id)),
+                NamedValues.read(PlantObservationId.class, id),
                 NaturalistName.of(observedBy),
                 subjectRankName(),
                 observedOn,
@@ -111,7 +112,7 @@ final class PlantObservationDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .isTrue(StoredUuids.parseOrNull(id) != null, "id")
+                .isTrue(NamedValues.read(PlantObservationId.class, id) != null, "id")
                 .kebabFormat(observedBy, "observedBy")
                 .maxLength(observedBy, 64, "observedBy")
                 .notBlank(subjectRank, "subjectRank")

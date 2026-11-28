@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -37,13 +38,13 @@ final class PlantFeatureDbo implements Dbo {
 
     PlantFeature toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
-        return new PlantFeature(PlantFeatureId.of(StoredUuids.parseOrNull(id)), value);
+        return new PlantFeature(NamedValues.read(PlantFeatureId.class, id), value);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .isTrue(StoredUuids.parseOrNull(id) != null, "id")
+                .isTrue(NamedValues.read(PlantFeatureId.class, id) != null, "id")
                 .notBlank(value, "value")
                 .maxLength(value, 255, "value");
     }
