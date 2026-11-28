@@ -21,7 +21,7 @@ class PlantImageRepositoryMock
         observer().arguments("getByParentName", i -> i.identifier(parentName, "parentName"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(image -> image.parentName().equals(parentName))
+                .filter(image -> parentName.equals(image.parentName()))
                 .toList();
     }
 }

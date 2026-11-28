@@ -24,7 +24,7 @@ class PlantFeatureAssignmentRepositoryMock
         observer().arguments("getByRankName", i -> i.identifier(rankName, "rankName"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(a -> a.rankName().equals(rankName))
+                .filter(a -> rankName.equals(a.rankName()))
                 .toList();
     }
 
@@ -42,7 +42,7 @@ class PlantFeatureAssignmentRepositoryMock
         observer().arguments("getByFeatureId", i -> i.entityId(featureId, "featureId"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(a -> a.featureId().equals(featureId))
+                .filter(a -> featureId.equals(a.featureId()))
                 .toList();
     }
 }

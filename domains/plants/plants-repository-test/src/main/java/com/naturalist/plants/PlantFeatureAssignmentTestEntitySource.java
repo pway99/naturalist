@@ -9,6 +9,8 @@ import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestDataHelper;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.RankNameReconstructor;
 
@@ -28,6 +30,8 @@ public class PlantFeatureAssignmentTestEntitySource
         extends TestEntitySource<PlantFeatureAssignmentId,
         OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName>> {
 
+    private static final Observer observer = Observer.forClass(PlantFeatureAssignmentTestEntitySource.class);
+
     private final ObjectMapper mapper = TestDataHelper.newBaseMapper()
             .setInjectableValues(new InjectableValues.Std()
                     .addValue(RankNameReconstructor.class, (RankNameReconstructor) PlantRankName::of));
@@ -45,6 +49,7 @@ public class PlantFeatureAssignmentTestEntitySource
             JavaType listT = mapper.getTypeFactory().constructCollectionType(List.class, t);
             return mapper.readValue(json, listT);
         } catch (JsonProcessingException e) {
+            observer.noticeError("parse", "jsonParse", e, Handling.WRAPPED);
             throw new UncheckedIOException(e);
         }
     }
