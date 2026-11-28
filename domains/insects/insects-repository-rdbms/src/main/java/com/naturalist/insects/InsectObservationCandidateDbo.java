@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.OrganismObservation;
@@ -25,20 +26,25 @@ final class InsectObservationCandidateDbo implements Dbo {
     String commonName;
     double confidence;
 
-    static InsectObservationCandidateDbo from(String observationId, int ordinal, Identification.Candidate c) {
+    private static final Observer observer = Observer.forClass(InsectObservationCandidateDbo.class);
+
+    static InsectObservationCandidateDbo from(String observationId, Integer ordinal, Identification.Candidate candidate) {
+        observer.arguments("from", i -> i
+                .notBlank(observationId, "observationId")
+                .atLeast(ordinal, 0, "ordinal")
+                .valueObject(candidate, "candidate"))
+                .throwWhenInvalid();
         InsectObservationCandidateDbo d = new InsectObservationCandidateDbo();
         d.observationId = observationId;
         d.ordinal = ordinal;
-        d.scientificName = c.scientificName();
-        d.commonName = c.commonName();
-        d.confidence = c.confidence();
-        Observer.forClass(InsectObservationCandidateDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
+        d.scientificName = candidate.scientificName();
+        d.commonName = candidate.commonName();
+        d.confidence = candidate.confidence();
         return d;
     }
 
     Identification.Candidate toCandidate() {
+        observer.state("toCandidate", s -> s.observable(this, "row")).observe(Level.WARN);
         return new Identification.Candidate(scientificName, commonName, confidence);
     }
 

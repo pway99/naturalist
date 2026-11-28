@@ -1,7 +1,9 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.habitat.HabitatZone;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -23,24 +25,30 @@ final class InsectSpeciesHabitatZoneDbo implements Dbo {
     String speciesName;  // JOIN projection (read) / nested-select key (write); not a stored column
     String zone;
 
+    private static final Observer observer = Observer.forClass(InsectSpeciesHabitatZoneDbo.class);
+
     static InsectSpeciesHabitatZoneDbo from(InsectSpeciesName speciesName, HabitatZone zone) {
+        observer.arguments("from", i -> i
+                .entityName(speciesName, "speciesName")
+                .notNull(zone, "zone"))
+                .throwWhenInvalid();
         InsectSpeciesHabitatZoneDbo d = new InsectSpeciesHabitatZoneDbo();
         d.speciesName = speciesName.value();
         d.zone = zone.name();
-        Observer.forClass(InsectSpeciesHabitatZoneDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     HabitatZone toZone() {
-        return HabitatZone.valueOf(zone);
+        observer.state("toZone", s -> s.observable(this, "row")).observe(Level.WARN);
+        return Enums.named(HabitatZone.class, zone);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(speciesName, "speciesName").kebabFormat(speciesName, "speciesName")
-                .notBlank(zone, "zone").maxLength(zone, 24, "zone");
+                .kebabFormat(speciesName, "speciesName")
+                .notBlank(zone, "zone")
+                .maxLength(zone, 24, "zone")
+                .enumValue(zone, HabitatZone.class, "zone");
     }
 }

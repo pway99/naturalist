@@ -4,6 +4,8 @@ import com.naturalist.clades.Clade;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -39,24 +41,31 @@ final class InsectFamilyDbo implements Dbo {
     String descriptionSecondary;
     String descriptionUniversity;
 
-    static InsectFamilyDbo from(InsectFamilyInfo f) {
+    private static final Observer observer = Observer.forClass(InsectFamilyDbo.class);
+
+    static InsectFamilyDbo from(InsectFamilyInfo family) {
+        observer.arguments("from", i -> i
+                .namedEntity(family, "family"))
+                .throwWhenInvalid();
         InsectFamilyDbo d = new InsectFamilyDbo();
-        d.name = f.name().value();
-        d.orderName = f.orderName().value();
-        d.taxonomicFamily = f.family().value();
-        d.placedIn = f.placedIn() == null ? null : f.placedIn().slug();
-        Description desc = f.description();
+        d.name = family.name().value();
+        d.orderName = family.orderName().value();
+        d.taxonomicFamily = family.family().value();
+        d.placedIn = family.placedIn() == null ? null : family.placedIn().slug();
+        Description desc = family.description();
         d.descriptionPreschool = desc.preschool();
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
-        Observer.forClass(InsectFamilyDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     InsectFamilyInfo toEntity(Set<CommonName> commonNames) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(i -> i
+                .notNull(commonNames, "commonNames"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new InsectFamilyInfo(
                 InsectFamilyName.of(name),
                 InsectOrderName.of(orderName),
@@ -67,18 +76,21 @@ final class InsectFamilyDbo implements Dbo {
                         descriptionSecondary,
                         descriptionUniversity),
                 commonNames,
-                placedIn == null ? null : Clade.of(placedIn));
+                placedIn == null ? null : Clade.find(placedIn).orElse(null));
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notNull(orderName, "orderName").kebabFormat(orderName, "orderName")
-                .notBlank(taxonomicFamily, "taxonomicFamily").maxLength(taxonomicFamily, 128, "taxonomicFamily")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .kebabFormat(orderName, "orderName")
+                .notBlank(taxonomicFamily, "taxonomicFamily")
+                .maxLength(taxonomicFamily, 128, "taxonomicFamily")
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
-                .notBlank(descriptionUniversity, "descriptionUniversity");
+                .notBlank(descriptionUniversity, "descriptionUniversity")
+                .whenNotNull(placedIn, p -> p.isTrue(Clade.find(placedIn).isPresent(), "isCladeSlug"));
     }
 }

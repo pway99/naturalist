@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -24,25 +25,30 @@ final class InsectSpeciesSupportingPlantDbo implements Dbo {
     int ordinal;
     String plant;
 
-    static InsectSpeciesSupportingPlantDbo from(InsectSpeciesName speciesName, int ordinal, String plant) {
+    private static final Observer observer = Observer.forClass(InsectSpeciesSupportingPlantDbo.class);
+
+    static InsectSpeciesSupportingPlantDbo from(InsectSpeciesName speciesName, Integer ordinal, String plant) {
+        observer.arguments("from", i -> i
+                .entityName(speciesName, "speciesName")
+                .atLeast(ordinal, 0, "ordinal")
+                .notBlank(plant, "plant"))
+                .throwWhenInvalid();
         InsectSpeciesSupportingPlantDbo d = new InsectSpeciesSupportingPlantDbo();
         d.speciesName = speciesName.value();
         d.ordinal = ordinal;
         d.plant = plant;
-        Observer.forClass(InsectSpeciesSupportingPlantDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     String toPlant() {
+        observer.state("toPlant", s -> s.observable(this, "row")).observe(Level.WARN);
         return plant;
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(speciesName, "speciesName").kebabFormat(speciesName, "speciesName")
+                .kebabFormat(speciesName, "speciesName")
                 .notBlank(plant, "plant");
     }
 }

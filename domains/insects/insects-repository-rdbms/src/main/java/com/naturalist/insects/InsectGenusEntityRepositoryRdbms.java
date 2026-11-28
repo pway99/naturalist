@@ -33,6 +33,10 @@ class InsectGenusEntityRepositoryRdbms
     private final InsectGenusTransaction transaction;
 
     InsectGenusEntityRepositoryRdbms(InsectGenusMapper mapper, InsectGenusTransaction transaction) {
+        observer().arguments("constructor", i -> i
+                .notNull(mapper, "mapper")
+                .notNull(transaction, "transaction"))
+                .throwWhenInvalid();
         this.mapper = mapper;
         this.transaction = transaction;
     }

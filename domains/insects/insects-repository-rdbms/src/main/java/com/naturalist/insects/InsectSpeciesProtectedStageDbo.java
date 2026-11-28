@@ -1,6 +1,8 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -21,24 +23,30 @@ final class InsectSpeciesProtectedStageDbo implements Dbo {
     String speciesName;  // JOIN projection (read) / nested-select key (write); not a stored column
     String stageKind;
 
+    private static final Observer observer = Observer.forClass(InsectSpeciesProtectedStageDbo.class);
+
     static InsectSpeciesProtectedStageDbo from(InsectSpeciesName speciesName, LifeStageKind stage) {
+        observer.arguments("from", i -> i
+                .entityName(speciesName, "speciesName")
+                .notNull(stage, "stage"))
+                .throwWhenInvalid();
         InsectSpeciesProtectedStageDbo d = new InsectSpeciesProtectedStageDbo();
         d.speciesName = speciesName.value();
         d.stageKind = stage.name();
-        Observer.forClass(InsectSpeciesProtectedStageDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     LifeStageKind toStageKind() {
-        return LifeStageKind.valueOf(stageKind);
+        observer.state("toStageKind", s -> s.observable(this, "row")).observe(Level.WARN);
+        return Enums.named(LifeStageKind.class, stageKind);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(speciesName, "speciesName").kebabFormat(speciesName, "speciesName")
-                .notBlank(stageKind, "stageKind").maxLength(stageKind, 16, "stageKind");
+                .kebabFormat(speciesName, "speciesName")
+                .notBlank(stageKind, "stageKind")
+                .maxLength(stageKind, 16, "stageKind")
+                .enumValue(stageKind, LifeStageKind.class, "stageKind");
     }
 }

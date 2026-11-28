@@ -33,6 +33,10 @@ class InsectObservationEntityRepositoryRdbms
 
     InsectObservationEntityRepositoryRdbms(InsectObservationMapper mapper,
                                            InsectObservationTransaction transaction) {
+        observer().arguments("constructor", i -> i
+                .notNull(mapper, "mapper")
+                .notNull(transaction, "transaction"))
+                .throwWhenInvalid();
         this.mapper = mapper;
         this.transaction = transaction;
     }

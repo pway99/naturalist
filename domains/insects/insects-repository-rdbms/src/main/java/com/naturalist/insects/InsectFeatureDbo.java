@@ -1,11 +1,11 @@
 package com.naturalist.insects;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -23,24 +23,29 @@ final class InsectFeatureDbo implements Dbo {
     String id;     // the InsectFeatureId's UUID as text; the mapper casts it to uuid (::uuid)
     String value;  // normalised diagnostic text — already trimmed+lowercased by InsectFeature's ctor
 
+    private static final Observer observer = Observer.forClass(InsectFeatureDbo.class);
+
     static InsectFeatureDbo from(InsectFeature feature) {
+        observer.arguments("from", i -> i
+                .namedEntity(feature, "feature"))
+                .throwWhenInvalid();
         InsectFeatureDbo d = new InsectFeatureDbo();
         d.id = feature.id().value().toString();
         d.value = feature.value();   // store as-is; the record already normalised it
-        Observer.forClass(InsectFeatureDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     InsectFeature toEntity() {
-        return new InsectFeature(InsectFeatureId.of(UUID.fromString(id)), value);
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
+        return new InsectFeature(InsectFeatureId.of(InsectRdbmsValues.uuidOrNull(id)), value);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notBlank(value, "value").maxLength(value, 255, "value");
+                .notBlank(value, "value")
+                .maxLength(value, 255, "value")
+                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid");
     }
 }

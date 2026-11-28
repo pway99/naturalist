@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.Clade;
+import com.naturalist.ddd.Enums;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.habitat.HabitatProfile;
@@ -9,6 +10,8 @@ import com.naturalist.habitat.LightRegime;
 import com.naturalist.habitat.MoistureRegime;
 import com.naturalist.habitat.VerticalLayer;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -95,40 +98,45 @@ final class InsectSpeciesDbo implements Dbo {
     String descriptionSecondary;
     String descriptionUniversity;
 
-    static InsectSpeciesDbo from(InsectSpeciesInfo s) {
-        InsectSpeciesDbo d = new InsectSpeciesDbo();
-        d.name = s.name().value();
-        d.genusName = s.genusName().value();
-        d.epithet = s.epithet().value();
-        d.placedIn = s.placedIn() == null ? null : s.placedIn().slug();
-        d.sightingNotes = s.sightingNotes();
+    private static final Observer observer = Observer.forClass(InsectSpeciesDbo.class);
 
-        Description desc = s.description();
+    static InsectSpeciesDbo from(InsectSpeciesInfo species) {
+        observer.arguments("from", i -> i
+                .namedEntity(species, "species"))
+                .throwWhenInvalid();
+        InsectSpeciesDbo d = new InsectSpeciesDbo();
+        d.name = species.name().value();
+        d.genusName = species.genusName().value();
+        d.epithet = species.epithet().value();
+        d.placedIn = species.placedIn() == null ? null : species.placedIn().slug();
+        d.sightingNotes = species.sightingNotes();
+
+        Description desc = species.description();
         d.descriptionPreschool = desc.preschool();
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
 
-        InsectSpeciesInfo.ChemicalDefense chem = s.chemicalDefense();
+        InsectSpeciesInfo.ChemicalDefense chem = species.chemicalDefense();
         if (chem != null) {
             d.chemMechanism = chem.mechanism();
             d.chemSourceCompounds = chem.sourceCompounds();
             d.chemAposematicSignal = chem.aposematicSignal();
         }
 
-        InsectSpeciesInfo.Voltinism voltinism = s.voltinism();
+        InsectSpeciesInfo.Voltinism voltinism = species.voltinism();
         if (voltinism != null) {
             d.voltinismPattern = voltinism.pattern().name();
             d.voltinismNotes = voltinism.notes();
         }
 
-        HabitatProfile habitat = s.habitatProfile();
+        HabitatProfile habitat = species.habitatProfile();
         if (habitat != null) {
             d.habitatMoisture = habitat.moisture() == null ? null : habitat.moisture().name();
             d.habitatLight = habitat.light() == null ? null : habitat.light().name();
         }
 
-        InsectSpeciesInfo.HabitatRequirements req = s.habitatRequirements();
+        InsectSpeciesInfo.HabitatRequirements req = species.habitatRequirements();
         if (req != null) {
             d.reqNectarSources = req.nectarSources();
             d.reqShelter = req.shelter();
@@ -137,29 +145,26 @@ final class InsectSpeciesDbo implements Dbo {
             d.reqElevationRange = req.elevationRange();
         }
 
-        InsectSpeciesInfo.GardenConnections garden = s.gardenConnections();
+        InsectSpeciesInfo.GardenConnections garden = species.gardenConnections();
         if (garden != null) {
             d.gardenRelationshipToOtherBeneficials = garden.relationshipToOtherBeneficials();
             d.gardenNaturalEnemies = garden.naturalEnemies();
         }
 
-        InsectSpeciesInfo.BeneficialProfile beneficial = s.beneficialProfile();
+        InsectSpeciesInfo.BeneficialProfile beneficial = species.beneficialProfile();
         if (beneficial != null) {
             d.beneficialSignificance = beneficial.significance();
             d.beneficialPestManagementValue = beneficial.pestManagementValue();
             d.beneficialIpmNotes = beneficial.ipmNotes();
         }
 
-        InsectSpeciesInfo.EcologicalSignificance eco = s.ecologicalSignificance();
+        InsectSpeciesInfo.EcologicalSignificance eco = species.ecologicalSignificance();
         if (eco != null) {
             d.ecoIndicatorValue = eco.indicatorValue();
             d.ecoFoodWebPosition = eco.foodWebPosition();
             d.ecoRegionalContext = eco.regionalContext();
         }
 
-        Observer.forClass(InsectSpeciesDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
@@ -175,6 +180,16 @@ final class InsectSpeciesDbo implements Dbo {
                                Set<HabitatZone> zones,
                                Set<VerticalLayer> layers,
                                List<String> supportingPlants) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(i -> i
+                .notNull(commonNames, "commonNames")
+                .notNull(protectedStages, "protectedStages")
+                .notNull(zones, "zones")
+                .notNull(layers, "layers")
+                .notNull(supportingPlants, "supportingPlants"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
+
         Description description = new Description(
                 descriptionPreschool,
                 descriptionElementary,
@@ -187,13 +202,13 @@ final class InsectSpeciesDbo implements Dbo {
 
         InsectSpeciesInfo.Voltinism voltinism = voltinismPattern == null ? null
                 : new InsectSpeciesInfo.Voltinism(
-                InsectSpeciesInfo.Voltinism.VoltinismPattern.valueOf(voltinismPattern), voltinismNotes);
+                Enums.named(InsectSpeciesInfo.Voltinism.VoltinismPattern.class, voltinismPattern), voltinismNotes);
 
         HabitatProfile habitatProfile = zones.isEmpty() ? null
                 : new HabitatProfile(
                 zones,
-                habitatMoisture == null ? null : MoistureRegime.valueOf(habitatMoisture),
-                habitatLight == null ? null : LightRegime.valueOf(habitatLight),
+                Enums.named(MoistureRegime.class, habitatMoisture),
+                Enums.named(LightRegime.class, habitatLight),
                 layers.isEmpty() ? null : layers);
 
         boolean anyRequirement = reqNectarSources != null || reqShelter != null
@@ -228,7 +243,7 @@ final class InsectSpeciesDbo implements Dbo {
                 description,
                 commonNames,
                 sightingNotes,
-                placedIn == null ? null : Clade.of(placedIn),
+                placedIn == null ? null : Clade.find(placedIn).orElse(null),
                 chemicalDefense,
                 voltinism,
                 habitatProfile,
@@ -241,16 +256,22 @@ final class InsectSpeciesDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notNull(genusName, "genusName").kebabFormat(genusName, "genusName")
-                .notBlank(epithet, "epithet").maxLength(epithet, 128, "epithet")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .kebabFormat(genusName, "genusName")
+                .notBlank(epithet, "epithet")
+                .maxLength(epithet, 128, "epithet")
                 .maxLength(placedIn, 64, "placedIn")
                 .maxLength(voltinismPattern, 24, "voltinismPattern")
+                .enumValue(voltinismPattern, InsectSpeciesInfo.Voltinism.VoltinismPattern.class, "voltinismPattern")
                 .maxLength(habitatMoisture, 24, "habitatMoisture")
+                .enumValue(habitatMoisture, MoistureRegime.class, "habitatMoisture")
                 .maxLength(habitatLight, 24, "habitatLight")
+                .enumValue(habitatLight, LightRegime.class, "habitatLight")
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
-                .notBlank(descriptionUniversity, "descriptionUniversity");
+                .notBlank(descriptionUniversity, "descriptionUniversity")
+                .whenNotNull(placedIn, p -> p.isTrue(Clade.find(placedIn).isPresent(), "isCladeSlug"));
     }
 }

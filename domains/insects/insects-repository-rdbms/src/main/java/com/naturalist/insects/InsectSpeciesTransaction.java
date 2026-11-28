@@ -6,6 +6,11 @@ import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.habitat.HabitatZone;
 import com.naturalist.habitat.VerticalLayer;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
@@ -30,32 +35,50 @@ import java.util.List;
 @DomainService
 class InsectSpeciesTransaction {
 
+    private static final Observer observer = Observer.forClass(InsectSpeciesTransaction.class);
+
     private final InsectSpeciesMapper mapper;
 
     InsectSpeciesTransaction(InsectSpeciesMapper mapper) {
+        observer.arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
         this.mapper = mapper;
     }
 
     /** The parent row, then every child row. */
     @Transactional
     void insert(InsectSpeciesInfo entity) {
-        InsectSpeciesDbo dbo = InsectSpeciesDbo.from(entity);   // validates the parent scalars + throws
-        int inserted;
+        MethodObserver methodObserver = observer.forMethod("insert");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
+        InsectSpeciesDbo dbo = InsectSpeciesDbo.from(entity);
+        Integer inserted;
         try {
             inserted = mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
-        if (inserted == 0) throw new EntityNotFoundException(entity);   // referenced genus absent
+        InvariantObservation parentFound = methodObserver
+                .state(i -> i.atLeast(inserted, 1, "genusExists"))
+                .observe(Level.WARN);
+        if (!parentFound.violations().isEmpty()) throw new EntityNotFoundException(entity);
         insertChildren(entity);
     }
 
     /** The parent row, then the child rows replaced wholesale. */
     @Transactional
     void update(InsectSpeciesInfo entity) {
+        MethodObserver methodObserver = observer.forMethod("update");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         InsectSpeciesDbo dbo = InsectSpeciesDbo.from(entity);
-        if (mapper.updateByName(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateByName(dbo);
+        InvariantObservation rowUpdated = methodObserver
+                .state(i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
         String name = entity.name().value();
         mapper.deleteCommonNames(name);
         mapper.deleteProtectedStages(name);
@@ -68,6 +91,7 @@ class InsectSpeciesTransaction {
     /** The existence check and the write it chooses, in one transaction. */
     @Transactional
     void save(InsectSpeciesInfo entity) {
+        observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         if (mapper.selectByName(entity.name().value()) != null) update(entity);
         else insert(entity);
     }

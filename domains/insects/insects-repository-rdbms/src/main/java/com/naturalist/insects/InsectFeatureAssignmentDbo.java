@@ -1,6 +1,8 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -8,7 +10,6 @@ import com.naturalist.persistence.Fk;
 import com.naturalist.taxonomy.LinealRank;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -20,8 +21,9 @@ import java.util.function.Consumer;
  * indirection, no JOIN.
  *
  * <p>The polymorphic {@link InsectRankName} splits into a {@code rank} discriminator
- * ({@link LinealRank#name()}) plus a {@code rank_name} slug, rebuilt in-module via
- * {@link InsectRankName#of(String, LinealRank)} (five permits, including {@code SUBSPECIES}). The
+ * ({@link LinealRank#name()}) plus a {@code rank_name} slug, rebuilt in-module as the
+ * {@link InsectRankName} permit its rank names (five permits, including {@code SUBSPECIES}; null for
+ * any other rank). The
  * {@code rank_name} column is {@code VARCHAR(96)} — wider than plants' 64 — because insect
  * subspecies slugs reach 96 chars. The {@code UNIQUE(feature_id, rank_name)} is a composite
  * constraint — enforced by the DDL only, deliberately omitted from {@code @DboSchema.unique}
@@ -37,26 +39,46 @@ final class InsectFeatureAssignmentDbo implements Dbo {
     String rankName;   // rank-name slug (polymorphic, no FK) — rankName.value()
     int ordinal;
 
+    private static final Observer observer = Observer.forClass(InsectFeatureAssignmentDbo.class);
+
     static InsectFeatureAssignmentDbo from(
-            OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> a) {
-        InsectFeatureAssignmentDbo d = new InsectFeatureAssignmentDbo();
-        d.id = a.id().value().toString();
-        d.featureId = a.featureId().value().toString();
-        d.rank = a.rankName().rank().name();
-        d.rankName = a.rankName().value();
-        d.ordinal = a.ordinal();
-        Observer.forClass(InsectFeatureAssignmentDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
+            OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> assignment) {
+        observer.arguments("from", i -> i
+                .namedEntity(assignment, "assignment"))
                 .throwWhenInvalid();
+        InsectFeatureAssignmentDbo d = new InsectFeatureAssignmentDbo();
+        d.id = assignment.id().value().toString();
+        d.featureId = assignment.featureId().value().toString();
+        d.rank = assignment.rankName().rank().name();
+        d.rankName = assignment.rankName().value();
+        d.ordinal = assignment.ordinal();
         return d;
     }
 
     OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return OrganismFeatureAssignment.of(
-                InsectFeatureAssignmentId.of(UUID.fromString(id)),
-                InsectFeatureId.of(UUID.fromString(featureId)),
-                InsectRankName.of(rankName, LinealRank.valueOf(rank)),
+                InsectFeatureAssignmentId.of(InsectRdbmsValues.uuidOrNull(id)),
+                InsectFeatureId.of(InsectRdbmsValues.uuidOrNull(featureId)),
+                insectRankName(),
                 ordinal);
+    }
+
+    /**
+     * The assigned rank's typed name, or null when {@code rank} names no rank {@link InsectRankName}
+     * accepts. Never throws: an invalid slug is handed on inside the name for the consumer to observe.
+     */
+    private InsectRankName insectRankName() {
+        LinealRank linealRank = Enums.named(LinealRank.class, rank);
+        if (linealRank == null) return null;
+        return switch (linealRank) {
+            case ORDER -> InsectOrderName.of(rankName);
+            case FAMILY -> InsectFamilyName.of(rankName);
+            case GENUS -> InsectGenusName.of(rankName);
+            case SPECIES -> InsectSpeciesName.of(rankName);
+            case SUBSPECIES -> InsectSubspeciesName.of(rankName);
+            case KINGDOM, PHYLUM, CLASS -> null;
+        };
     }
 
     @Override
@@ -64,7 +86,17 @@ final class InsectFeatureAssignmentDbo implements Dbo {
         return c -> c
                 .notBlank(id, "id")
                 .notBlank(featureId, "featureId")
-                .notBlank(rank, "rank").maxLength(rank, 16, "rank")
-                .notNull(rankName, "rankName").kebabFormat(rankName, "rankName").maxLength(rankName, 96, "rankName");
+                .notBlank(rank, "rank")
+                .maxLength(rank, 16, "rank")
+                .isTrue(isInsectRank(rank), "isInsectRank")
+                .kebabFormat(rankName, "rankName")
+                .maxLength(rankName, 96, "rankName")
+                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid")
+                .isTrue(InsectRdbmsValues.uuidOrNull(featureId) != null, "featureIdIsUuid");
+    }
+
+    /** Whether {@code value} names one of the five ranks {@link InsectRankName} accepts; null does not. */
+    private static boolean isInsectRank(String value) {
+        return InsectRankName.isInsectRank(Enums.named(LinealRank.class, value));
     }
 }

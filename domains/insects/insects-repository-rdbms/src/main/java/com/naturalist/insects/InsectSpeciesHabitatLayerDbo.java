@@ -1,7 +1,9 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.habitat.VerticalLayer;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -24,24 +26,30 @@ final class InsectSpeciesHabitatLayerDbo implements Dbo {
     String speciesName;  // JOIN projection (read) / nested-select key (write); not a stored column
     String layer;
 
+    private static final Observer observer = Observer.forClass(InsectSpeciesHabitatLayerDbo.class);
+
     static InsectSpeciesHabitatLayerDbo from(InsectSpeciesName speciesName, VerticalLayer layer) {
+        observer.arguments("from", i -> i
+                .entityName(speciesName, "speciesName")
+                .notNull(layer, "layer"))
+                .throwWhenInvalid();
         InsectSpeciesHabitatLayerDbo d = new InsectSpeciesHabitatLayerDbo();
         d.speciesName = speciesName.value();
         d.layer = layer.name();
-        Observer.forClass(InsectSpeciesHabitatLayerDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     VerticalLayer toLayer() {
-        return VerticalLayer.valueOf(layer);
+        observer.state("toLayer", s -> s.observable(this, "row")).observe(Level.WARN);
+        return Enums.named(VerticalLayer.class, layer);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(speciesName, "speciesName").kebabFormat(speciesName, "speciesName")
-                .notBlank(layer, "layer").maxLength(layer, 24, "layer");
+                .kebabFormat(speciesName, "speciesName")
+                .notBlank(layer, "layer")
+                .maxLength(layer, 24, "layer")
+                .enumValue(layer, VerticalLayer.class, "layer");
     }
 }

@@ -1,6 +1,8 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -21,24 +23,30 @@ final class InsectFunctionalRoleGuildDbo implements Dbo {
     String roleId;  // the owning functional-role's own UUID as text; mapper casts it (::uuid)
     String guild;   // FunctionalGuild enum constant name
 
+    private static final Observer observer = Observer.forClass(InsectFunctionalRoleGuildDbo.class);
+
     static InsectFunctionalRoleGuildDbo from(String roleId, FunctionalGuild guild) {
+        observer.arguments("from", i -> i
+                .notBlank(roleId, "roleId")
+                .notNull(guild, "guild"))
+                .throwWhenInvalid();
         InsectFunctionalRoleGuildDbo d = new InsectFunctionalRoleGuildDbo();
         d.roleId = roleId;
         d.guild = guild.name();
-        Observer.forClass(InsectFunctionalRoleGuildDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     FunctionalGuild toGuild() {
-        return FunctionalGuild.valueOf(guild);
+        observer.state("toGuild", s -> s.observable(this, "row")).observe(Level.WARN);
+        return Enums.named(FunctionalGuild.class, guild);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(roleId, "roleId")
-                .notBlank(guild, "guild").maxLength(guild, 24, "guild");
+                .notBlank(guild, "guild")
+                .maxLength(guild, 24, "guild")
+                .enumValue(guild, FunctionalGuild.class, "guild");
     }
 }
