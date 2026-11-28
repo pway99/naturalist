@@ -2,6 +2,8 @@ package com.naturalist.garden;
 
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.cultivar.CultivarName;
 import com.naturalist.zone.ZoneName;
@@ -44,8 +46,18 @@ public record PlantedZone(
         PlantingCollection plantings
 ) implements ReadModel {
 
+    private static final Observer observer = Observer.forClass(PlantedZone.class);
+
+    /**
+     * A lenient container: a missing collection reads as an empty one, as {@code BehavioralCollection}
+     * does with a missing list, and the loss is counted at WARN rather than thrown.
+     */
     public PlantedZone {
-        plantings = plantings == null ? PlantingCollection.empty() : plantings;
+        PlantingCollection given = plantings;
+        observer.arguments("constructor", i -> i
+                .notNull(given, "plantings"))
+                .observe(Level.WARN);
+        plantings = given == null ? PlantingCollection.empty() : given;
     }
 
     /** Whether this plan covers a whole zone rather than one subdivision of it. */
@@ -69,6 +81,9 @@ public record PlantedZone(
 
     /** What is in the ground on the given date, as against everything ever planted here. */
     public PlantingCollection activeOn(LocalDate asOf) {
+        observer.arguments("activeOn", i -> i
+                .notNull(asOf, "asOf"))
+                .throwWhenInvalid();
         return plantings.activeOn(asOf);
     }
 
@@ -86,6 +101,19 @@ public record PlantedZone(
         return i -> i
                 .entityName(zoneName, "zoneName")
                 .entityNameOrNull(subZoneName, "subZoneName")
-                .behavioralCollection(plantings, "plantings");
+                .behavioralCollection(plantings, "plantings")
+                .isTrue(plantingsInZone(), "plantingsInZone")
+                .isTrue(plantingsInSubZone(), "plantingsInSubZone");
+    }
+
+    /** Every planting lies in this zone; a planting with no zone fails here as well as in its own invariants. */
+    private boolean plantingsInZone() {
+        return plantings == null || plantings.stream().allMatch(p -> p != null && Objects.equals(zoneName, p.zoneName()));
+    }
+
+    /** When this covers one subdivision, every planting lies in it. */
+    private boolean plantingsInSubZone() {
+        return subZoneName == null || plantings == null
+                || plantings.stream().allMatch(p -> p != null && subZoneName.equals(p.subZoneName()));
     }
 }

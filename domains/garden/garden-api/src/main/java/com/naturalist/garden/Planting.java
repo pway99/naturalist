@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo.As;
 import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 import com.naturalist.ddd.Entity;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantFamilyName;
 import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantOrderName;
@@ -80,9 +81,14 @@ public record Planting(
         @Nullable String notes
 ) implements Entity<PlantingId> {
 
+    private static final Observer observer = Observer.forClass(Planting.class);
+
     /** Whether this planting was in the ground on the given date. */
     public boolean isActive(LocalDate asOf) {
-        if (asOf == null || plantedDate == null || asOf.isBefore(plantedDate)) {
+        observer.arguments("isActive", i -> i
+                .notNull(asOf, "asOf"))
+                .throwWhenInvalid();
+        if (plantedDate == null || asOf.isBefore(plantedDate)) {
             return false;
         }
         return removedDate == null || !asOf.isAfter(removedDate);

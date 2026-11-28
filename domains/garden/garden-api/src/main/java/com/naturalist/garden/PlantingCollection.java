@@ -1,6 +1,7 @@
 package com.naturalist.garden;
 
 import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantRankName;
 
 import java.time.LocalDate;
@@ -13,6 +14,8 @@ import java.util.Objects;
  * taxon's plantings across beds and seasons.
  */
 public final class PlantingCollection extends BehavioralCollection<Planting> {
+
+    private static final Observer observer = Observer.forClass(PlantingCollection.class);
 
     PlantingCollection(Collection<Planting> plantings) {
         super(plantings);
@@ -28,6 +31,9 @@ public final class PlantingCollection extends BehavioralCollection<Planting> {
 
     /** Only the plantings in the ground on the given date. */
     public PlantingCollection activeOn(LocalDate asOf) {
+        observer.arguments("activeOn", i -> i
+                .notNull(asOf, "asOf"))
+                .throwWhenInvalid();
         return new PlantingCollection(stream().filter(p -> p.isActive(asOf)).toList());
     }
 

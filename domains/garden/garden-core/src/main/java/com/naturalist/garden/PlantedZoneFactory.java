@@ -2,10 +2,12 @@ package com.naturalist.garden;
 
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneName;
 import com.naturalist.zone.subzone.SubZoneName;
 
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -19,40 +21,44 @@ import java.util.Optional;
 @DomainService
 class PlantedZoneFactory {
 
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(PlantedZoneFactory.class);
     private final PlantingQuery plantingQuery;
 
     PlantedZoneFactory(PlantingQuery plantingQuery) {
-        observer.arguments("constructor", i -> i.notNull(plantingQuery, "plantingQuery"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(plantingQuery, "plantingQuery");
         this.plantingQuery = plantingQuery;
     }
 
     Optional<PlantedZone> buildByZoneName(ZoneName zoneName) {
-        observer.arguments("buildByZoneName", i -> i.entityName(zoneName, "zoneName"))
+        MethodObserver methodObserver = observer.forMethod("buildByZoneName");
+        methodObserver.arguments(i -> i
+                .entityName(zoneName, "zoneName"))
                 .throwWhenInvalid();
-        return assemble(zoneName, null, plantingQuery.forZoneName(zoneName));
+        return assemble(methodObserver, zoneName, null, plantingQuery.forZoneName(zoneName));
     }
 
     Optional<PlantedZone> buildBySubZoneName(ZoneName zoneName, SubZoneName subZoneName) {
-        observer.arguments("buildBySubZoneName", i -> i
+        MethodObserver methodObserver = observer.forMethod("buildBySubZoneName");
+        methodObserver.arguments(i -> i
                 .entityName(zoneName, "zoneName")
                 .entityName(subZoneName, "subZoneName"))
                 .throwWhenInvalid();
-        return assemble(zoneName, subZoneName, plantingQuery.forSubZoneName(subZoneName));
+        return assemble(methodObserver, zoneName, subZoneName, plantingQuery.forSubZoneName(subZoneName));
     }
 
-    /** No plantings means garden has nothing to say about that place — not an empty record. */
-    private Optional<PlantedZone> assemble(ZoneName zoneName, SubZoneName subZoneName,
-                                           PlantingCollection plantings) {
+    /**
+     * No plantings means garden has nothing to say about that place — not an empty record. The
+     * assembled record is observed under the build that produced it.
+     */
+    private static Optional<PlantedZone> assemble(MethodObserver methodObserver, ZoneName zoneName,
+                                                  SubZoneName subZoneName, PlantingCollection plantings) {
         if (plantings.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(observe(new PlantedZone(zoneName, subZoneName, plantings)));
-    }
-
-    private PlantedZone observe(PlantedZone plantedZone) {
-        observer.observable(plantedZone, "plantedZone").observe(Level.WARN);
-        return plantedZone;
+        PlantedZone plantedZone = new PlantedZone(zoneName, subZoneName, plantings);
+        methodObserver.state(s -> s
+                .readModel(plantedZone, "plantedZone"))
+                .observe(Level.WARN);
+        return Optional.of(plantedZone);
     }
 }

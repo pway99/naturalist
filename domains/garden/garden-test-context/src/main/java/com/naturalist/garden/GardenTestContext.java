@@ -1,6 +1,7 @@
 package com.naturalist.garden;
 
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.observability.Observer;
 import com.naturalist.test.context.TestGraph;
 
 /**
@@ -15,6 +16,8 @@ import com.naturalist.test.context.TestGraph;
  */
 public class GardenTestContext {
 
+    private static final Observer observer = Observer.forClass(GardenTestContext.class);
+
     private final TestGraph graph;
 
     private GardenTestContext(NaturalistDatabase db) {
@@ -22,6 +25,9 @@ public class GardenTestContext {
     }
 
     public static GardenTestContext create(NaturalistDatabase db) {
+        observer.arguments("create", i -> i
+                .notNull(db, "db"))
+                .throwWhenInvalid();
         return new GardenTestContext(db);
     }
 

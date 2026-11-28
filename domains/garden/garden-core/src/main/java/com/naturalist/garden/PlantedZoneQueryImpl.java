@@ -5,6 +5,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneName;
 import com.naturalist.zone.subzone.SubZoneName;
 
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -17,11 +18,11 @@ import java.util.Optional;
 @DomainService
 class PlantedZoneQueryImpl implements PlantedZoneQuery {
 
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(PlantedZoneQueryImpl.class);
     private final PlantedZoneFactory factory;
 
     PlantedZoneQueryImpl(PlantedZoneFactory factory) {
-        observer.arguments("constructor", i -> i.notNull(factory, "factory")).throwWhenInvalid();
+        Objects.requireNonNull(factory, "factory");
         this.factory = factory;
     }
 
