@@ -24,7 +24,6 @@ public interface InsectLifeStageEntityCollections {
         }
 
         public static LifeStageCollection of(Collection<LifeStage> stages) {
-            observer.arguments("of", i -> i.observableCollection(stages, "stages")).throwWhenInvalid();
             return new LifeStageCollection(stages);
         }
 
