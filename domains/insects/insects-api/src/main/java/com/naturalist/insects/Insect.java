@@ -77,7 +77,8 @@ import java.util.stream.Collectors;
  *   <li><b>Chemical defence matches the stages</b> —
  *       {@code .protectedStagesMatchStageRoles}: the species' chemical defence
  *       protects exactly the life-stage kinds that carry a chemistry role (no
- *       defence and no roles agree). {@code InsectFactory} observes the built
+ *       defence and no roles agree); species pages only, since protected
+ *       stages are a species fact. {@code InsectFactory} observes the built
  *       read model at WARN, so a drift is counted and the page still renders.</li>
  * </ul>
  *
@@ -263,14 +264,15 @@ public record Insect(
 
     /**
      * Whether the species' chemical defence protects exactly the life stages that carry a chemistry role: no
-     * defence and no roles agree, as do a defence and the roles over the same stage kinds. True when
-     * {@code lifeStages} is null, which its own check counts.
+     * defence and no roles agree, as do a defence and the roles over the same stage kinds. Protected stages are a
+     * species fact, so the rule holds on a read model with no species (a genus, family or order page), whatever
+     * its stages carry. True when {@code lifeStages} is null, which its own check counts.
      */
     private boolean protectedStagesMatchStageRoles() {
-        if (lifeStages == null) {
+        if (lifeStages == null || species == null) {
             return true;
         }
-        InsectSpeciesInfo.ChemicalDefense defense = species == null || species.info() == null
+        InsectSpeciesInfo.ChemicalDefense defense = species.info() == null
                 ? null : species.info().chemicalDefense();
         Set<LifeStageKind> protectedStages = defense == null || defense.protectedStages() == null
                 ? Set.of() : defense.protectedStages();

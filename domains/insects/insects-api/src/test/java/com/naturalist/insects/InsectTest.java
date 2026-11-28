@@ -574,6 +574,17 @@ class InsectTest {
         assertThat(violationsOf(noSpecies)).doesNotContain(".entity.protectedStagesMatchStageRoles");
     }
 
+    @Test
+    void protectedStagesMatchStageRoles_holdsOnAGenusPageWhoseStageHasARole() {
+        // protected stages are a species fact: a genus-level read model has no species to hold them
+        AdultStage genusAdult = new AdultStage(LifeStageName.of(genusName(), LifeStageKind.ADULT), genusName(), null,
+                null, expression(), description(), null, List.of(), null, null);
+        Insect insect = Insect.empty().withOrder(order()).withFamily(family()).withGenus(genus())
+                .withLifeStages(LifeStageCollection.of(List.of(genusAdult)));
+
+        assertThat(violationsOf(insect)).doesNotContain(".entity.protectedStagesMatchStageRoles");
+    }
+
     private static Insect speciesInsect(InsectSpeciesInfo.ChemicalDefense defence, LifeStageCollection stages) {
         InsectSpecies defended = InsectSpecies.of(new InsectSpeciesInfo(
                 speciesName(), genusName(), TaxonomicSpecies.of("philenor"), description(), Set.of(),
