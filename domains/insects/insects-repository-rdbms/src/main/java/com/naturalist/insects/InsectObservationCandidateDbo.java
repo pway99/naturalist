@@ -21,7 +21,7 @@ import java.util.function.Consumer;
         entity = OrganismObservation.class)
 final class InsectObservationCandidateDbo implements Dbo {
     String observationId;
-    int ordinal;
+    Integer ordinal;
     String scientificName;
     String commonName;
     double confidence;
@@ -52,6 +52,7 @@ final class InsectObservationCandidateDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(observationId, "observationId")
-                .notBlank(scientificName, "scientificName");
+                .notBlank(scientificName, "scientificName")
+                .atLeast(ordinal, 0, "ordinal");
     }
 }

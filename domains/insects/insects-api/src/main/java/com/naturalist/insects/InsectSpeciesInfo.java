@@ -173,7 +173,9 @@ public record InsectSpeciesInfo(
         public Consumer<? extends Constraints> invariants() {
             return i -> i
                     .notBlank(mechanism, "mechanism")
-                    .notEmpty(protectedStages, "protectedStages");
+                    .notEmpty(protectedStages, "protectedStages")
+                    .isTrue(protectedStages == null || protectedStages.stream().noneMatch(Objects::isNull),
+                            "protectedStagesRecognised");
         }
     }
 

@@ -272,6 +272,25 @@ final class InsectSpeciesDbo implements Dbo {
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
                 .notBlank(descriptionUniversity, "descriptionUniversity")
-                .whenNotNull(placedIn, p -> p.isTrue(Clade.find(placedIn).isPresent(), "isCladeSlug"));
+                .whenNotNull(placedIn, p -> p.isTrue(Clade.find(placedIn).isPresent(), "isCladeSlug"))
+                .isTrue(chemistryColumnsHaveMechanism(), "chemistryColumnsHaveMechanism")
+                .isTrue(voltinismNotesHavePattern(), "voltinismNotesHavePattern")
+                .isTrue(beneficialColumnsHaveSignificance(), "beneficialColumnsHaveSignificance");
+    }
+
+    /** Whether the chemical-defence detail columns have the mechanism {@link #toEntity} needs to keep them. */
+    private boolean chemistryColumnsHaveMechanism() {
+        return chemMechanism != null || (chemSourceCompounds == null && chemAposematicSignal == null);
+    }
+
+    /** Whether {@code voltinismNotes} has the pattern {@link #toEntity} needs to keep it. */
+    private boolean voltinismNotesHavePattern() {
+        return voltinismPattern != null || voltinismNotes == null;
+    }
+
+    /** Whether the beneficial-profile detail columns have the significance {@link #toEntity} needs to keep them. */
+    private boolean beneficialColumnsHaveSignificance() {
+        return beneficialSignificance != null
+                || (beneficialPestManagementValue == null && beneficialIpmNotes == null);
     }
 }

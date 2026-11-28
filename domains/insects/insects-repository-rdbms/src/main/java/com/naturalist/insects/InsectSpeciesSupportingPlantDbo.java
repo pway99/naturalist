@@ -22,7 +22,7 @@ import java.util.function.Consumer;
         entity = InsectSpeciesInfo.class)
 final class InsectSpeciesSupportingPlantDbo implements Dbo {
     String speciesName;  // JOIN projection (read) / nested-select key (write); not a stored column
-    int ordinal;
+    Integer ordinal;
     String plant;
 
     private static final Observer observer = Observer.forClass(InsectSpeciesSupportingPlantDbo.class);
@@ -49,6 +49,7 @@ final class InsectSpeciesSupportingPlantDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .kebabFormat(speciesName, "speciesName")
-                .notBlank(plant, "plant");
+                .notBlank(plant, "plant")
+                .atLeast(ordinal, 0, "ordinal");
     }
 }

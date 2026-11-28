@@ -31,7 +31,7 @@ final class InsectFunctionalRoleDbo implements Dbo {
     String id;          // the InsectFunctionalRoleId's UUID as text; mapper casts it (::uuid)
     String parentRank;  // ORDER|FAMILY|GENUS|SPECIES|SUBSPECIES — parentName.rank().name()
     String parentName;  // rank-name slug (polymorphic, no FK) — parentName.value()
-    boolean beneficial;
+    Boolean beneficial;
 
     private static final Observer observer = Observer.forClass(InsectFunctionalRoleDbo.class);
 
@@ -86,7 +86,8 @@ final class InsectFunctionalRoleDbo implements Dbo {
                 .isTrue(isInsectRank(parentRank), "isInsectRank")
                 .kebabFormat(parentName, "parentName")
                 .maxLength(parentName, 96, "parentName")
-                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid");
+                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid")
+                .notNull(beneficial, "beneficial");
     }
 
     /** Whether {@code value} names one of the five ranks {@link InsectRankName} accepts; null does not. */

@@ -116,7 +116,8 @@ final class InsectObservationDbo implements Dbo {
                 .maxLength(subject, 96, "subject")
                 .notNull(observedOn, "observedOn")
                 .isTrue((areaLat == null) == (areaLon == null), "areaLatAndLonTogether")
-                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid");
+                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid")
+                .isTrue(identificationEvidence == null || identificationConfidence != null, "evidenceHasConfidence");
     }
 
     /** Whether {@code value} names one of the five ranks {@link InsectRankName} accepts; null does not. */
