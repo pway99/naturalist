@@ -59,6 +59,7 @@ public class UsageController {
             // Nothing of a snapshot that does not hold is shown: no gauges, no per-user rows.
             model.addAttribute("snapshot", new UsageSnapshot(0, 0, 0, 0, List.of()));
             model.addAttribute("gauges", List.of());
+            model.addAttribute("snapshotUnavailable", true);
         } else {
             model.addAttribute("snapshot", snapshot);
             model.addAttribute("gauges", List.of(

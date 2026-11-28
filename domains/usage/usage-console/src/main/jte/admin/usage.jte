@@ -7,6 +7,7 @@
 @param List<UsageAlert> alerts
 @param List<Gauge> gauges
 @param Boolean notAcknowledged = false
+@param Boolean snapshotUnavailable = false
 
 @template.layout.page(title = "Usage", content = @`
     <%-- Read the same CSRF request attributes NaturalistHeaderInterceptor
@@ -27,6 +28,9 @@
             <p class="admin-usage-error" role="alert">That alert was not acknowledged: it is not an active alert.</p>
         @endif
 
+        @if(Boolean.TRUE.equals(snapshotUnavailable))
+            <p class="admin-usage-error" role="alert">The usage figures could not be read, so no gauges or per-user counts are shown.</p>
+        @endif
         <section class="admin-usage-gauges">
             @for(var gauge : gauges)
                 <div class="admin-usage-gauge admin-usage-gauge-${gauge.state()}">
@@ -38,7 +42,9 @@
 
         <section class="admin-usage-users">
             <h2>Per-user (today)</h2>
-            @if(snapshot.users().isEmpty())
+            @if(Boolean.TRUE.equals(snapshotUnavailable))
+                <p><em>Not available.</em></p>
+            @elseif(snapshot.users().isEmpty())
                 <p><em>No reservations today.</em></p>
             @else
                 <table>
