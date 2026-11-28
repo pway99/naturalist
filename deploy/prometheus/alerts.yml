@@ -58,13 +58,15 @@ groups:
         annotations:
           summary: "Identification refused callers because all its slots were busy ({{ $labels.name }})."
 
+      # Keys on the decider's full name, so one refusal pages once. Callers that translate the refusal
+      # (InsectIdentificationCommandImpl.identify.withinBudget) count it too, under their own name.
       - alert: IdentificationBudgetSpent
         expr: |
-          sum by (name) (increase(naturalist_invariant_check_total{outcome="violated", name=~".*\\.withinBudget"}[10m])) > 0
+          sum by (name) (increase(naturalist_invariant_check_total{outcome="violated", name="UsageCommandImpl.reserve.withinBudget"}[10m])) > 0
           or
           sum by (name) (
-            naturalist_invariant_check_total{outcome="violated", name=~".*\\.withinBudget"}
-            unless naturalist_invariant_check_total{outcome="violated", name=~".*\\.withinBudget"} offset 10m
+            naturalist_invariant_check_total{outcome="violated", name="UsageCommandImpl.reserve.withinBudget"}
+            unless naturalist_invariant_check_total{outcome="violated", name="UsageCommandImpl.reserve.withinBudget"} offset 10m
           )
         labels:
           severity: page

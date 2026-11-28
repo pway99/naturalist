@@ -2,12 +2,15 @@ package com.naturalist.usage;
 
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Write-side adapter for {@link UsageCommand} — the mutation half of what was a
@@ -55,32 +58,28 @@ class UsageCommandImpl implements UsageCommand {
                      Clock clock,
                      UsageRepository.EventRepository events,
                      UsageRepository.AlertRepository alerts) {
-        observer.arguments("constructor", i -> i
-                .notNull(query, "query")
-                .notNull(entitlements, "entitlements")
-                .notNull(warningPercent, "warningPercent")
-                .notNull(clock, "clock")
-                .notNull(events, "events")
-                .notNull(alerts, "alerts"))
-                .throwWhenInvalid();
-        this.query = query;
-        this.entitlements = entitlements;
-        this.warningPercent = warningPercent.value();
-        this.clock = clock;
-        this.events = events;
-        this.alerts = alerts;
+        this.query = Objects.requireNonNull(query, "query");
+        this.entitlements = Objects.requireNonNull(entitlements, "entitlements");
+        this.warningPercent = Objects.requireNonNull(warningPercent, "warningPercent").value();
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.events = Objects.requireNonNull(events, "events");
+        this.alerts = Objects.requireNonNull(alerts, "alerts");
     }
 
     @Override
     public synchronized void reserve(NaturalistName naturalist) {
-        observer.arguments("reserve", i -> i.identifier(naturalist, "naturalist")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("reserve");
+        methodObserver.arguments(i -> i.identifier(naturalist, "naturalist")).throwWhenInvalid();
         Instant now = clock.instant();
 
         if (!entitlements.isEntitled(naturalist)) {                 // PUBLIC bucket
             UsageQuery.ReserveState state = query.reserveState(COUNTER, naturalist, now);
             for (UsageQuery.CounterUsage cu : state.counters()) {
                 UsageCounter rule = cu.rule();
-                if (cu.used() >= rule.limit()) {
+                if (methodObserver.state(s -> s
+                        .isTrue(cu.used() < rule.limit(), "withinBudget"))
+                        .observe(Level.WARN)
+                        .isNotValid()) {
                     if (rule.scope() == UsageScope.GLOBAL) {
                         recordAlert(AlertKind.HARD_STOP, rule, cu.used(), now);
                     }

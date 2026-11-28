@@ -30,7 +30,7 @@ tests:
   - name: a counter that keeps rising fires
     interval: 1m
     input_series:
-      - series: 'naturalist_invariant_check_total{outcome="violated", name="InsectIdentificationCommandImpl.identify.withinBudget"}'
+      - series: 'naturalist_invariant_check_total{outcome="violated", name="UsageCommandImpl.reserve.withinBudget"}'
         values: "1x20 2+1x10"
     alert_rule_test:
       - eval_time: 15m
@@ -41,9 +41,23 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: page
-              name: InsectIdentificationCommandImpl.identify.withinBudget
+              name: UsageCommandImpl.reserve.withinBudget
             exp_annotations:
-              summary: "Identification refused a caller over budget (InsectIdentificationCommandImpl.identify.withinBudget)."
+              summary: "Identification refused a caller over budget (UsageCommandImpl.reserve.withinBudget)."
+
+  # A caller's own count of the same refusal does not page a second time.
+  - name: a caller's budget count alone does not fire
+    interval: 1m
+    input_series:
+      - series: 'naturalist_invariant_check_total{outcome="violated", name="InsectIdentificationCommandImpl.identify.withinBudget"}'
+        values: "_x5 1x10 2+1x10"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: IdentificationBudgetSpent
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: IdentificationBudgetSpent
+        exp_alerts: []
 
   - name: a restart resets the counter and a new violation still fires
     interval: 1m
