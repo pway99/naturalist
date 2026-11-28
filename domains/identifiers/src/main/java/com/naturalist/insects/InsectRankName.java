@@ -1,8 +1,10 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
 import com.naturalist.taxonomy.RankName;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Sealed marker type for the five insect-side Linnaean rank names —
@@ -69,6 +71,28 @@ public sealed interface InsectRankName extends RankName
             case SPECIES -> InsectSpeciesName.of(slug);
             case SUBSPECIES -> InsectSubspeciesName.of(slug);
             case KINGDOM, PHYLUM, CLASS -> throw new IllegalStateException("unreachable: " + rank);
+        };
+    }
+
+    /**
+     * The name a stored row spells, read without throwing: null when {@code rank} is blank, names no
+     * {@link LinealRank}, or is not one of this catalogue's ranks; otherwise the permit for that rank, holding
+     * {@code slug} as given, so a malformed slug stays invalid for the consumer to observe. A Dbo's
+     * {@code toEntity} reads its rank columns through this; {@link #of} is the checked factory. It does not
+     * count: the row's own invariants already observe its rank and name columns.
+     */
+    static @Nullable InsectRankName read(@Nullable String rank, @Nullable String slug) {
+        LinealRank linealRank = Enums.named(LinealRank.class, rank);
+        if (!isInsectRank(linealRank)) {
+            return null;
+        }
+        return switch (linealRank) {
+            case ORDER -> InsectOrderName.of(slug);
+            case FAMILY -> InsectFamilyName.of(slug);
+            case GENUS -> InsectGenusName.of(slug);
+            case SPECIES -> InsectSpeciesName.of(slug);
+            case SUBSPECIES -> InsectSubspeciesName.of(slug);
+            case KINGDOM, PHYLUM, CLASS -> null;
         };
     }
 

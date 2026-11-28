@@ -26,7 +26,7 @@ class EolCitationTest {
 
         assertThat(citation.name().value()).isEqualTo("eol-battus-philenor-1188585");
         assertThat(citation.authorityReference().source()).isEqualTo(Eol.SOURCE);
-        assertThat(citation.authorityReference().url().toString())
+        assertThat(citation.authorityReference().url().value())
                 .isEqualTo("https://eol.org/pages/1188585");
         assertThat(citation.title()).isEqualTo("Battus philenor — Encyclopedia of Life");
         assertThat(citation.author()).isEqualTo("EOL Curators");

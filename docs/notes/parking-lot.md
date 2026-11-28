@@ -156,6 +156,28 @@ public InsectFamily withEgg(@Nullable EggStage value) {
 
 ---
 
+## PL-20 — A phytochemical constituent's identity versus its induction modes
+
+**Raised:** 2026-11-28.
+**Where:** Surfaced by the plants observability review (open row 1). `PhytochemicalConstituent` is a `NamedEntity` whose `PhytochemicalConstituentName` (in `domains/identifiers`) is built by `of(plantName, compoundName)`, e.g. `aristolochia-californica-aristolochic-acid-i`. `invariants()` doesn't enforce that rule. The record's Javadoc says a compound made in two induction modes (`InductionMode`: constitutive, induced, developmental) is recorded as two constituents, and those two would need the same name. All 4 rows today are constitutive, so the conflict hasn't been hit. Pat rejected a mode suffix in the name: a scientist names a constituent by its plant and compound, never by its induction mode. A naturalist looks one up by plant and compound, then explores its modes.
+**Blocking:** No. The observability row is closed as "parked: domain model". No name rule is added until this is settled.
+**Resolution path:** Choose the shape, then enforce the name exactly (as `GlossaryTerm.nameIsSlugOfTerm` does).
+1. **Modes inside one record.** The coordinator's recommendation. The name is exactly `plant-compound`. The facts that differ by mode (mode, tissues, roles, notes) become a value-object collection inside the constituent, which means a child table in rdbms and reshaped Dbos, fixtures and tests.
+2. **Surrogate identity.** `PhytochemicalConstituent` becomes an `Entity` with a UUIDv7 id. The name becomes a plain field, and a `forPlantAndCompound` query returns the per-mode rows. Under ADR-022 that loses references by name from other domains.
+
+Either way, add `PhytochemicalConstituentQuery.forPlantAndCompound(plant, compound)`. Note that `InductionMode` is in plants-api, so the identifiers module can't build a name from it.
+
+---
+
+## PL-21 — An explicit API for a decision already made (`isTrue(false, …)`)
+
+**Raised:** 2026-11-28.
+**Where:** Surfaced by the insects observability review, in the `identifyObserver` row. Code that has already refused something records the refusal as a forced violation: `methodObserver.state(i -> i.isTrue(false, check)).observe(Level.WARN)`. Examples are `InsectIdentificationCommandImpl.refusal` (`withinRate`, `notBusy`, `withinBudget`) and `NoOpExternalAuthority.fetchContent` (`issuedByThisAuthority`). The standards' known gaps already list the same idiom under M12 (`FilesystemImageStore.store`). It works, but it reads as a constraint that can't hold, rather than as a record of a decision. Pat wants that case made explicit.
+**Blocking:** No.
+**Resolution path:** Kernels pass. Add a `MethodObserver` method that records a decision against the caller, e.g. `refused(String name, Level level)`, plus the matching throwing form if one is needed. It emits the same `naturalist.invariant.check` series with `outcome="violated"`, so alerts keyed on the name keep firing. Add a rewrite recipe in `tooling/naturalist-rewrite` that turns `state(i -> i.isTrue(false, X))` into the new method, and add it to `EnforceArchitecture`. The scope half of the same row (a `MethodObserver` parameter that carries the caller's scope is named `<caller>Observer`) is a naming rule in M13, not part of this entry.
+
+---
+
 ## Conventions
 
 - New entries get the next `PL-N` ID; numbers are never reused.

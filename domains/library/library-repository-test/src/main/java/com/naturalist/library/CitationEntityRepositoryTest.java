@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.RandomValue;
 import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
@@ -10,7 +11,6 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.observability.Observer;
 
-import java.net.URI;
 import java.util.List;
 
 interface CitationEntityRepositoryTest
@@ -45,7 +45,7 @@ interface CitationEntityRepositoryTest
                 CitationName.of(RandomValue.string()),
                 new AuthorityReference(
                         new AuthoritySource("test", "Test Authority"),
-                        URI.create("https://example.com/" + RandomValue.string())),
+                        WebAddress.of("https://example.com/" + RandomValue.string())),
                 RandomValue.string(),
                 RandomValue.string(),
                 RandomValue.integer(),
@@ -58,7 +58,7 @@ interface CitationEntityRepositoryTest
                 CitationName.of(RandomValue.string()),
                 new AuthorityReference(
                         new AuthoritySource("test", "Test Authority"),
-                        URI.create("https://example.com/" + RandomValue.string())),
+                        WebAddress.of("https://example.com/" + RandomValue.string())),
                 RandomValue.string(),
                 null, null, null);
     }
@@ -72,7 +72,7 @@ interface CitationEntityRepositoryTest
                 original.name(),
                 new AuthorityReference(
                         new AuthoritySource("modified", "Modified Authority"),
-                        URI.create("https://modified.com/" + RandomValue.string())),
+                        WebAddress.of("https://modified.com/" + RandomValue.string())),
                 RandomValue.string(),
                 RandomValue.string(),
                 RandomValue.integer(),

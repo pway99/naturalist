@@ -38,19 +38,21 @@ public record Identification(
      * {@code scientificName} is a plain {@link String}, not a typed
      * {@code InsectSpeciesName}: an alternative may name a species absent from
      * the catalog, so it carries no cross-entity reference. {@code commonName}
-     * is nullable — the model does not always supply one.
+     * is nullable — the model does not always supply one. {@code confidence} is
+     * nullable too: the model sometimes names a runner-up without scoring it, and the
+     * candidate is still worth keeping. When present it lies in {@code [0, 1]}.
      */
     public record Candidate(
             String scientificName,
             @Nullable String commonName,
-            Double confidence
+            @Nullable Double confidence
     ) implements ValueObject {
 
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
                     .notBlank(scientificName, "scientificName")
-                    .inRange(confidence, 0.0, 1.0, "confidence");
+                    .inRangeOrNull(confidence, 0.0, 1.0, "confidence");
         }
     }
 }

@@ -1,8 +1,10 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
 import com.naturalist.taxonomy.RankName;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Sealed marker type for the four plant-side Linnaean rank names —
@@ -88,6 +90,27 @@ public sealed interface PlantRankName extends RankName
             case GENUS -> PlantGenusName.of(slug);
             case SPECIES -> PlantSpeciesName.of(slug);
             case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> throw new IllegalStateException("unreachable: " + rank);
+        };
+    }
+
+    /**
+     * The name a stored row spells, read without throwing: null when {@code rank} is blank, names no
+     * {@link LinealRank}, or is not one of this catalogue's ranks; otherwise the permit for that rank, holding
+     * {@code slug} as given, so a malformed slug stays invalid for the consumer to observe. A Dbo's
+     * {@code toEntity} reads its rank columns through this; {@link #of} is the checked factory. It does not
+     * count: the row's own invariants already observe its rank and name columns.
+     */
+    static @Nullable PlantRankName read(@Nullable String rank, @Nullable String slug) {
+        LinealRank linealRank = Enums.named(LinealRank.class, rank);
+        if (!isPlantRank(linealRank)) {
+            return null;
+        }
+        return switch (linealRank) {
+            case ORDER -> PlantOrderName.of(slug);
+            case FAMILY -> PlantFamilyName.of(slug);
+            case GENUS -> PlantGenusName.of(slug);
+            case SPECIES -> PlantSpeciesName.of(slug);
+            case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
         };
     }
 

@@ -1,10 +1,10 @@
 package com.naturalist.authority;
 
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
-import java.net.URI;
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,7 +15,7 @@ class CitationTest {
 
     private static final AuthoritySource EOL = new AuthoritySource("eol", "Encyclopedia of Life");
     private static final AuthorityReference EOL_SWALLOWTAIL =
-            new AuthorityReference(EOL, URI.create("https://eol.org/pages/1188585"));
+            new AuthorityReference(EOL, WebAddress.of("https://eol.org/pages/1188585"));
 
     @Test
     void wellFormedOnlineSourcePassesInvariants() {

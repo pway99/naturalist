@@ -1,10 +1,10 @@
 package com.naturalist.authority;
 
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
-import java.net.URI;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -15,7 +15,7 @@ class AuthorityReferenceTest {
 
     @Test
     void wellFormedReferencePassesInvariants() {
-        AuthorityReference ref = new AuthorityReference(EOL, URI.create("https://eol.org/pages/1188585"));
+        AuthorityReference ref = new AuthorityReference(EOL, WebAddress.of("https://eol.org/pages/1188585"));
 
         InvariantObservation result = observer.forMethod("wellFormedReferencePassesInvariants")
                 .observable(ref, "ref");
@@ -25,7 +25,7 @@ class AuthorityReferenceTest {
 
     @Test
     void nullSourceViolatesInvariants() {
-        AuthorityReference ref = new AuthorityReference(null, URI.create("https://eol.org/pages/1188585"));
+        AuthorityReference ref = new AuthorityReference(null, WebAddress.of("https://eol.org/pages/1188585"));
 
         InvariantObservation result = observer.forMethod("nullSourceViolatesInvariants")
                 .observable(ref, "ref");
@@ -38,6 +38,16 @@ class AuthorityReferenceTest {
         AuthorityReference ref = new AuthorityReference(EOL, null);
 
         InvariantObservation result = observer.forMethod("nullUrlViolatesInvariants")
+                .observable(ref, "ref");
+
+        assertThat(result.violationNames()).anyMatch(n -> n.endsWith(".url"));
+    }
+
+    @Test
+    void malformedUrlViolatesInvariantsWithoutThrowing() {
+        AuthorityReference ref = new AuthorityReference(EOL, WebAddress.of("not a url"));
+
+        InvariantObservation result = observer.forMethod("malformedUrlViolatesInvariantsWithoutThrowing")
                 .observable(ref, "ref");
 
         assertThat(result.violationNames()).anyMatch(n -> n.endsWith(".url"));

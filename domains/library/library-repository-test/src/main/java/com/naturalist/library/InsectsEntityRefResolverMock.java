@@ -3,10 +3,14 @@ package com.naturalist.library;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.Enums;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.insects.InsectRankName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.taxonomy.LinealRank;
+import org.jspecify.annotations.Nullable;
 
 /**
  * In-memory {@link EntityRefResolver} for insect-side citation subjects — the
@@ -46,23 +50,34 @@ final class InsectsEntityRefResolverMock implements EntityRefResolver {
 
     @Override
     public String rankOf(EntityRef subject) {
-        observer.arguments("rankOf", i -> i.valueObject(subject, "subject")).throwWhenInvalid();
-        EntityName name = subject.name();
-        if (name instanceof InsectRankName rankName) {
-            return rankName.rank().name();
-        }
-        throw new IllegalArgumentException(
-                "Unsupported citation subject name type: "
-                        + (name == null ? "null" : name.getClass().getName()));
+        observer.arguments("rankOf", i -> i
+                .valueObject(subject, "subject")
+                .isTrue(subject, s -> s.name() instanceof InsectRankName, "isInsectRankName"))
+                .throwWhenInvalid();
+        return ((InsectRankName) subject.name()).rank().name();
     }
 
     @Override
-    public EntityRef resolve(String domain, String rank, String name) {
-        if (!INSECTS.value().equals(domain)) {
-            throw new IllegalArgumentException("Unknown citation subject domain: " + domain);
+    public @Nullable EntityRef resolve(String domain, String rank, String name) {
+        MethodObserver methodObserver = observer.forMethod("resolve");
+        if (methodObserver.arguments(i -> i
+                .isTrue(INSECTS.value().equals(domain), "insectsDomain")
+                .notBlank(rank, "rank")
+                .enumValue(rank, LinealRank.class, "rank")
+                .kebabFormat(name, "name"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        LinealRank linealRank = Enums.named(LinealRank.class, rank);
+        if (methodObserver.state(s -> s
+                .isTrue(linealRank, InsectRankName::isInsectRank, "insectRank"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
         }
         // InsectRankName is a sealed interface whose permits separately implement
         // EntityName - the conversion needs an explicit cast rather than a plain return.
-        return new EntityRef(INSECTS, (EntityName) InsectRankName.of(name, LinealRank.valueOf(rank)));
+        return new EntityRef(INSECTS, (EntityName) InsectRankName.of(name, linealRank));
     }
 }

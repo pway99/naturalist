@@ -6,8 +6,11 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.EntityRefResolver;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Production {@link EntityRefResolver} for plant-side citation subjects — the plants sibling of
@@ -28,7 +31,8 @@ import com.naturalist.taxonomy.LinealRank;
  * <h2>Four ranks, no subspecies</h2>
  * {@link PlantRankName#of} admits ORDER, FAMILY, GENUS and SPECIES only — plants expresses
  * infraspecific detail as a {@code Cultivar}, a separate axis, not as a rank. A stored
- * {@code SUBSPECIES} row is therefore rejected here where the insects resolver would accept it.
+ * {@code SUBSPECIES} row therefore resolves to null here (counted) where the insects resolver
+ * would accept it.
  * That asymmetry is the domains' rank ladders differing, not a defect: see
  * {@code docs/plans/organism-domain-blueprint.md} section D.
  *
@@ -58,16 +62,32 @@ public final class PlantsEntityRefResolver implements EntityRefResolver {
         return rankName.rank().name();
     }
 
+    /**
+     * Answers null, counted at {@code WARN}, when the stored slugs name no plant subject (another
+     * domain, a rank plants does not catalogue, a malformed name): the association carrying the
+     * null subject fails its own invariants, and its consumer decides (J4).
+     */
     @Override
-    public EntityRef resolve(String domain, String rank, String name) {
-        observer.arguments("resolve", i -> i
+    public @Nullable EntityRef resolve(String domain, String rank, String name) {
+        MethodObserver methodObserver = observer.forMethod("resolve");
+        if (methodObserver.arguments(i -> i
                 .isTrue(PLANTS.value().equals(domain), "isPlantsDomain")
                 .notBlank(rank, "rank")
                 .enumValue(rank, LinealRank.class, "rank")
                 .kebabFormat(name, "name"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        LinealRank linealRank = Enums.named(LinealRank.class, rank);
+        if (methodObserver.state(s -> s
+                .isTrue(linealRank, PlantRankName::isPlantRank, "isPlantRank"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
         // PlantRankName is a sealed interface whose permits separately implement EntityName —
         // the conversion needs an explicit cast rather than a plain return.
-        return new EntityRef(PLANTS, (EntityName) PlantRankName.of(name, Enums.named(LinealRank.class, rank)));
+        return new EntityRef(PLANTS, (EntityName) PlantRankName.of(name, linealRank));
     }
 }

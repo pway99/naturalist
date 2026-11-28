@@ -194,4 +194,24 @@ class NamedValuesTest {
         assertThat(NamedValues.read(Grams.class, "1e99999")).isNull();
         assertThat(NamedValues.read(Grams.class, "1.5e3").value()).isEqualTo(new BigDecimal("1.5e3"));
     }
+
+    @Test
+    void valueAnswersEachKindsWrappedValue() {
+        UUID uuid = EntityId.newUUID();
+
+        assertThat(NamedValues.value(SlugName.of("red-admiral"))).isEqualTo("red-admiral");
+        assertThat(NamedValues.value(ThingId.of(uuid))).isEqualTo(uuid);
+        assertThat(NamedValues.value(EmailAddress.of("ada@example.com"))).isEqualTo("ada@example.com");
+    }
+
+    @Test
+    void valueAnswersNullForATypedNullOfEachKind() {
+        SlugName name = null;
+        ThingId id = null;
+        EmailAddress address = null;
+
+        assertThat(NamedValues.value(name)).isNull();
+        assertThat(NamedValues.value(id)).isNull();
+        assertThat(NamedValues.value(address)).isNull();
+    }
 }

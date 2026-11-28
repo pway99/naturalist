@@ -49,8 +49,11 @@ public class EolClientMock implements ExternalAuthority {
 
     @Override
     public AuthorityContent fetchContent(AuthorityReference ref) {
+        observer.arguments("fetchContent", i -> i
+                .valueObject(ref, "ref"))
+                .throwWhenInvalid();
         return new AuthorityContent(ref,
-                "Stub authority content for " + ref.url()
+                "Stub authority content for " + ref.url().value()
                         + ". This is placeholder text from the EOL mock client.");
     }
 

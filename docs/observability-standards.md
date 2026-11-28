@@ -140,8 +140,13 @@ Each rule has a statement, a **test**, real examples from the repo, and its kind
 shown with the standard variable names (M13), even where the repo code doesn't use them yet.
 
 The rules hold for every class under `src/main`, test-support code included: `framework-test`,
-the `*-repository-test` mocks and seed DTOs, the `*-test-context` facades and doubles, and the
-contract tests' default methods. Code under `src/test` is out of scope. Decided 2026-11-27.
+the `*-repository-test` mocks and seed DTOs, and the `*-test-context` facades and doubles. Code
+under `src/test` is out of scope. Decided 2026-11-27.
+
+JUnit test classes are out of scope wherever they live, the contract-test interfaces
+(`*EntityRepositoryTest`) in a `-repository-test/src/main` included, default methods and all: a
+test throws to fail, and nobody monitors metrics from unit or integration tests. Test doubles,
+mocks and test contexts stay in. Pat, 2026-11-28.
 
 ### Judgment rules
 
@@ -218,13 +223,16 @@ if (!decision.violations().isEmpty()) {
 
 **The decider observes.** The method that applies the rule observes it, even when a caller
 catches the refusal and translates it, so every future caller is covered. A caller that
-translates the refusal may observe it too (P2), under its own name, never the decider's: an
-alert keyed on the decider's name then fires once per refusal.
+translates the refusal may observe it too (P2), and may reuse the decider's constraint name: the
+metric name is `Class.method.constraint`, so the two counts stay apart, and together they give an
+aggregate (the decider's) and a per-caller count. An alert on the decision keys on the decider's
+full name (`name="UsageCommandImpl.reserve.withinBudget"`), never on the bare constraint
+(`name=~".*\\.withinBudget"`), so it fires once per refusal. Pat, 2026-11-28.
 
 Wrong: `UsageCommandImpl.reserve` throws `BudgetExceededException` when
-`cu.used() >= rule.limit()` and observes nothing. Today its caller,
-`InsectIdentificationCommandImpl`, catches it and observes `withinBudget` instead, so a new
-caller would refuse without anything being counted.
+`cu.used() >= rule.limit()` and observes nothing. Today only its caller,
+`InsectIdentificationCommandImpl`, counts `identify.withinBudget`, so a new caller would refuse
+without anything being counted.
 
 #### J3. A caught failure is noticed, with the matching handling
 
@@ -389,14 +397,20 @@ every parameter it uses before using it: `arguments(...)` with the kind's constr
 `throwWhenInvalid()` (M1) or, at an edge that answers instead of throwing, in `observe(...)` (B1).
 Without the check, a `null` throws an NPE nobody counts (J1), and an invalid value produces a
 silently wrong result. A private helper may rely on its caller's check, when every caller checks the
-value it passes. So may a protected hook whose only caller is a `final` method of its abstract base
-that checks those arguments first (`AbstractEntityRepository.getByName` checks `identifier(name, …)`
-before calling `doGetByName`). A constructor is covered by M5.
+value it passes. So may a protected hook whose only caller is a method of its abstract base that
+checks those arguments first (`AbstractEntityRepository.getByName` checks `identifier(name, …)`
+before calling `doGetByName`). The base method is `final` where it can be; where a proxy must
+override it, it cannot be (`Transaction.execute` is `@Transactional` and CGLIB overrides it; so is
+framework-test `TestEntitySource.save`), and an enforcement rule keeps the guarantee `final` would
+give: no subclass overrides `Transaction.execute` or `TestEntitySource.save`. The hook
+(`doExecute`, `doSave`) is then exempt too; a hook that checks anyway is harmless. Pat,
+2026-11-28. A constructor is covered by M5.
 
 **Framework exemptions.** Two kinds of framework method do not observe their parameters: the
 `Constraints` builder methods (`notBlank`, `enumValue`, ...), which are the observation machinery
 and cannot check themselves without recursing, and `Enums.named`, a hot-path lookup whose `type` is
-always a class literal at the call site. Both take a null only from a caller that passes one on
+always a class literal at the call site. The null-safe accessors `NamedValues.value(...)` take a
+null on purpose: answering null for it is what they are for (Pat, 2026-11-28). Both take a null only from a caller that passes one on
 purpose. A third: the arguments a web framework supplies to a handler method itself (`Model`,
 `HttpServletRequest`, `HttpServletResponse`, `RedirectAttributes`, `Principal`, `BindingResult`,
 ...) are not checked. Spring never passes them null, and if it did, the request would already have
@@ -553,7 +567,7 @@ reviewer checks it.
 |---|---|
 | M1 | `arguments(...)` always ends in `throwWhenInvalid()` (a Dbo's mapping to the entity checks its arguments only with `notNull`: J4), except at an edge that answers a refusal instead of throwing, which ends its check (`arguments(...)` or `state(...)`) in `observe(Level.INFO)` for the caller's input and its lookup, or `observe(Level.WARN)` for a value our own code handed the edge (B1). When the edge's framework takes that answer as an exception (a Spring Security `UserDetailsService` answers "not found" with `UsernameNotFoundException`), the check ends in `throwWhenInvalid(level, () -> refusal)` instead, at the level `observe` would use: the throw is the framework's control flow, not a failure. Example: `NaturalistUserDetailsService.loadUserByUsername`. A container's constructor or lookup, or a read-side assembler, that can carry on with what it was given ends its argument check in `observe(Level.WARN)` and does not throw: it leaves out what it cannot hold or use, and keeps the rest, valid or not, for the consumer to observe (J4). Examples: the `BehavioralCollection` constructor (a null collection becomes empty, null elements are left out), `BehavioralMap.elementsForKey`, `FeatureViewAssembler.assemble` (an assignment without an ordinal sorts last). |
 | M2 | An `arguments(...)` lambda references only the method's parameters (or elements of them). Anything the method acquired goes through `state(...)`, and so does anything it calculated, even from its parameters alone (a map lookup, a `putIfAbsent` result, a value object built from several parameters such as `GridCell.of(lat, lon)`): observing a calculated value as an argument would be misleading. This holds when the check is a refusal too: where the value came from decides the kind, not what the check does with it (`state(i -> i.isTrue(spaceWithinRoot(space), "spaceWithinRoot")).throwWhenInvalid()`). |
-| M3 | Checks made at the same point are one chained call, one constraint per line. Split only when a later check needs a value the earlier one guarantees. |
+| M3 | Checks made at the same point are one chained call, one constraint per line. Split only when a later check needs a value the earlier one guarantees, or when the checks' failures lead to different responses (one falls back and carries on, another returns early): each response reads one observation's result. `Constraints.when` does not replace the split: it gates whether a check is added, not what a failure does. Example: `InsectsController.collectionLens`. Pat, 2026-11-28. |
 | M4 | A method that observes once calls `observer.arguments("method", ...)` / `observer.state("method", ...)` / `observer.noticeError("method", ...)` directly. A method that observes two or more times gets one `MethodObserver methodObserver = observer.forMethod("method")` and routes everything through it. A helper that observes on its own behalf uses its own method name. A helper shared to avoid duplication (DRY) may instead take the caller's `MethodObserver` as a parameter, so each observation is tagged with the caller's name; it never takes a method-name string. |
 | M5 | No `Objects.requireNonNull` or hand-written null check that throws. Constructors validate through `observer.arguments("constructor", ...)`. Exception: an object the application context builds (a bean: an `@DomainService`, a Spring component, a `*QueryImpl` / `*CommandImpl` / `*Transaction` / factory / controller that the composition root or the test graph wires) checks its injected constructor dependencies with a plain `Objects.requireNonNull` and no Observer. A null there stops the context from loading, so the metric would never reach the actuator or be scraped. Example: `AbstractEntityCommand`. The same plain check covers a `TestEntitySource` constructor: `NaturalistDatabase.getNamed` is its only builder (no other code may construct one), and it builds the source lazily, by reflection, passing itself, so the database is never null unless that rule is broken. Decided 2026-11-27. |
 | M6 | No logging in domain or kernel code. The maintainer does not read logs, so a log line informs nobody. |
@@ -563,10 +577,10 @@ reviewer checks it.
 | M10 | Inside `invariants()`, use the direct-value form (`notNull(bar, "bar")`), not the by-function form on `this`. |
 | M11 | `accounts-core`, console authentication and registration construct their `Observer` with `MonitoringMode.ALWAYS`; everything else uses the default `ON_FAILURE`. |
 | M12 | A `catch` never observes with `isTrue(false, ...)` unless the catch turns the failure into a decision (J2, J3). |
-| M13 | The class's `Observer` field is named `observer` (not `OBSERVER`). A method's `MethodObserver` local is named `methodObserver` (not `m`, and not the method's name). A helper's `MethodObserver` parameter is named `methodObserver` too. |
-| M14 | A value of a framework kind is observed with its kind's constraint, which checks null and the type's `invariants()`: `valueObject`, `identifier`, `entityName`, `entityId`, `namedValue`, `observable`, `aggregate`, `readModel` (and their `OrNull` / collection forms). A `NamedValue` (`FileName`, `EmailAddress`) is one of these kinds: `namedValue(name, "name")` checks null and `isValid()`. Not a bare `notNull`, and never a hand-written `== null` check that skips or returns. Example: `DomainId` is a `ValueObject`, so `recordSlug` observes `valueObject(domain, "domain")` instead of `if (domain == null) return;`. |
+| M13 | The class's `Observer` field is named `observer` (not `OBSERVER`). A method's `MethodObserver` local is named `methodObserver` (not `m`, and not the method's name). A helper's `MethodObserver` parameter is named `methodObserver` too, unless the helper also has a `methodObserver` of its own: the parameter that carries the caller's scope is then named `<caller>Observer` (`reserveStoreAndCatalogue(MethodObserver identifyObserver, …)` counts the budget refusal as `identify.withinBudget` and its own failures through its `methodObserver`). Pat, 2026-11-28. |
+| M14 | A value of a framework kind is observed with its kind's constraint, which checks null and the type's `invariants()`: `valueObject`, `identifier`, `entityName`, `entityId`, `namedValue`, `observable`, `aggregate`, `readModel` (and their `OrNull` / collection forms). A `NamedValue` (`FileName`, `EmailAddress`) is one of these kinds: `namedValue(name, "name")` checks null and `isValid()`. Not a bare `notNull`, and never a hand-written `== null` check that skips or returns. Example: `DomainId` is a `ValueObject`, so `recordSlug` observes `valueObject(domain, "domain")` instead of `if (domain == null) return;`. Two exemptions (Pat, 2026-11-28). A match guard inside a read filter, which only decides whether an element matches and leads to no response of its own, may test null by hand: `x.parent() != null && names.contains(x.parent())`. And a helper that reads one part of a record its caller has already observed with the record's kind checks that part with `notNull`, not the part's own kind: the caller's count already covers the record (`InsectLifeStages.stagesOf` checks `notNull`, observes at `WARN` and answers `List.of()`). The same holds for a record's own method that reads one part of one of its components: it checks the component and that part with `notNull` and refuses only what would break here, since the component's full rules are the record's `invariants()`' job (`Compound.isChelated` checks `notNull(bioavailability)` and its `chelateEnhanced` flag, not `valueObject(bioavailability)`; Pat, 2026-11-28). |
 | M15 | A `catch` calls `noticeError` at most once, and never pairs it with a constraint observation for the same exception (P2). Judged inside the one handler; layers elsewhere do not matter. |
-| M16 | Parameters and record components use `java.lang` wrapper types (`Integer`, `Long`, `Boolean`, ...), not primitives, so a missing value arrives as null and the argument observation counts it (J7). Exception: a bodiless adapter interface (a MyBatis mapper method) has no body to observe in and keeps primitives; its only caller checks the values first (a repository method taking a checked `PageRequest`). Decided 2026-11-27. |
+| M16 | Parameters and record components use `java.lang` wrapper types (`Integer`, `Long`, `Boolean`, ...), not primitives, so a missing value arrives as null and the argument observation counts it (J7). Exception: a bodiless adapter interface (a MyBatis mapper method) has no body to observe in and keeps primitives; its only caller checks the values first (a repository method taking a checked `PageRequest`). Decided 2026-11-27. Second exemption: a flag whose domain `CLAUDE.md` defines an absent value as `false` stays a primitive `boolean`, since absence is a rule there, not a lost value (chemistry `Compound.omriListed` / `cdfaRegistered`; Pat, 2026-11-28). |
 | M17 | No `notNull` on a value that another constraint in the same check already fails on null: `kebabFormat`, `notBlank`, `email`, `atLeast` / `atMost` / `inRange` / `greaterThan`, `isPresent`, and every M14 kind constraint. `maxLength` and the `OrNull` forms pass null, so pair them with `notNull` (or `notBlank`) when the value is required. |
 
 ## Known gaps today
@@ -589,15 +603,16 @@ changed method under *existing code*, and does not repeat them when it meets the
   the code. Unexpected exceptions become Spring's default 500. There is no message bus yet.
 - **Enums mapped with `valueOf` (C1).** `AccountDbo`, `EmailVerificationTokenDbo`, `CompoundDbo`,
   `CompoundConstituentElementDbo` and others throw on an unknown value instead of returning
-  null. `Clade.of` and `Bioregion.of` refuse an unknown slug instead of returning null.
+  null. `Bioregion.of` refuses an unknown slug instead of returning null (`Clade.of` answers null,
+  counted, since 2026-11-28).
 - **Unobserved throws (J1).** The observe-every-throw sweep is on hold at slice 3 (PR #3) until
   these standards are agreed. `PlantsEntityRefResolver` is one remaining example.
 - **Decision observed by the consumer, not the decider (J2).** `UsageCommandImpl.reserve` must
-  observe the budget refusal itself. When it does, `InsectIdentificationCommandImpl`'s
-  `refusal(naturalist, "withinBudget", …)` may stay but takes its own name (not `withinBudget`),
-  so the alert does not page twice for one refusal. The `IdentificationBudgetSpent` alert in
-  `deploy/prometheus/alerts.yml` matches `name=~".*\\.withinBudget"`, so the decider names its
-  constraint `withinBudget` to keep the alert firing.
+  observe the budget refusal itself, as `withinBudget`. `InsectIdentificationCommandImpl` keeps its
+  own `identify.withinBudget` count. When usage counts, the `IdentificationBudgetSpent` alert in
+  `deploy/prometheus/alerts.yml` (and its test series in `alerts.test.yml`) moves from
+  `name=~".*\\.withinBudget"` to the exact `name="UsageCommandImpl.reserve.withinBudget"`, so
+  one refusal pages once. Scheduled for the usage review (batch 3).
 - **Caught failures observed as constraints (M12).** `FilesystemImageStore.store` observes its
   caught failures with `state(i -> i.isTrue(false, "stored")).observe(ERROR)` instead of
   `noticeError(..., Handling.RETHROWN)`; the other `isTrue(false, …)` sites predate `noticeError`.

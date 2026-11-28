@@ -3,6 +3,7 @@ package com.naturalist.observability;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.BehavioralCollection;
 import com.naturalist.ddd.EmailAddress;
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.ddd.Entity;
 import com.naturalist.ddd.EntityId;
 import com.naturalist.ddd.EntityName;
@@ -26,6 +27,7 @@ import com.naturalist.observability.constraints.IsTrueOfConstraint;
 import com.naturalist.observability.constraints.KebabFormatConstraint;
 import com.naturalist.observability.constraints.NamedEntityOrNullConstraint;
 import com.naturalist.observability.constraints.NamedValueConstraints;
+import com.naturalist.observability.constraints.NoNullElementsConstraint;
 import com.naturalist.observability.constraints.NotBlankConstraint;
 import com.naturalist.observability.constraints.NotEmptyConstraint;
 import com.naturalist.observability.constraints.NotNullConstraint;
@@ -35,6 +37,7 @@ import com.naturalist.observability.constraints.ObservableOrNullConstraint;
 import com.naturalist.observability.constraints.StringLengthLessThanConstraint;
 import com.naturalist.observability.constraints.ValueObjectCollectionConstraint;
 import com.naturalist.observability.constraints.ValueObjectOrNullConstraint;
+import com.naturalist.observability.constraints.WebAddressFormatConstraint;
 
 import org.jspecify.annotations.Nullable;
 
@@ -383,6 +386,22 @@ public class Constraints {
         return add(new EmailFormatConstraint<>(t, valueFunction.andThen(EmailAddress::value), name));
     }
 
+    /**
+     * Asserts a {@link WebAddress} is present and is an absolute {@code http(s)} address. Observes
+     * {@code WebAddressFormatConstraint} directly, as {@link #emailAddress} does its format, so the
+     * metric tag names the check. A null address fails as a null carrier.
+     */
+    public Constraints webAddress(WebAddress address, String name) {
+        return add(new WebAddressFormatConstraint<>(address, WebAddress::value, name));
+    }
+
+    public <T> Constraints webAddress(T t, Function<T, WebAddress> valueFunction, String name) {
+        return add(new WebAddressFormatConstraint<>(t, o -> {
+            WebAddress address = valueFunction.apply(o);
+            return address == null ? null : address.value();
+        }, name));
+    }
+
     public <R> Constraints notNull(R value, String name) {
         return notNull(value, Function.identity(), name);
     }
@@ -403,6 +422,18 @@ public class Constraints {
 
     public <T, R> Constraints notEmpty(T t, Function<T, R> valueFunction, String name) {
         return add(new NotEmptyConstraint<>(t, valueFunction, name));
+    }
+
+    /**
+     * Asserts no element of the collection is null. A null or empty collection passes:
+     * pair it with {@link #notNull} or {@link #notEmpty} when the collection is required.
+     */
+    public <C extends Collection<?>> Constraints noNullElements(C collection, String name) {
+        return noNullElements(collection, Function.identity(), name);
+    }
+
+    public <T, C extends Collection<?>> Constraints noNullElements(T t, Function<T, C> valueFunction, String name) {
+        return add(new NoNullElementsConstraint<>(t, valueFunction, name));
     }
 
     /**

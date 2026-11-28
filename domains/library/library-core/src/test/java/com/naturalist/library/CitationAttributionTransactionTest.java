@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.Citation;
@@ -13,7 +14,6 @@ import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.net.URI;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,7 +48,7 @@ class CitationAttributionTransactionTest {
         return new OnlineSource(
                 CitationName.of(slug),
                 new AuthorityReference(new AuthoritySource("test", "Test Authority"),
-                        URI.create("https://test.example.com/" + slug)),
+                        WebAddress.of("https://test.example.com/" + slug)),
                 "Test citation " + slug, null, null, null);
     }
 
@@ -102,7 +102,7 @@ class CitationAttributionTransactionTest {
         OnlineSource laterLowerTrustCitation = new OnlineSource(
                 CitationName.of(slug),
                 new AuthorityReference(new AuthoritySource("ref", "Suggested Reference"),
-                        URI.create("https://vision.example.com/hallucinated-" + slug)),
+                        WebAddress.of("https://vision.example.com/hallucinated-" + slug)),
                 "Hallucinated title for " + slug, null, null, null);
 
         transaction.execute(new CitationAttribution(laterLowerTrustCitation, subject, "second identification"));

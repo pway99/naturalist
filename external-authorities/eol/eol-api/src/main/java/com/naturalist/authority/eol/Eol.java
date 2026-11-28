@@ -4,9 +4,10 @@ import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.ddd.WebAddress;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
-import java.net.URI;
 import java.time.Instant;
 
 /**
@@ -19,8 +20,13 @@ public final class Eol {
     public static final AuthoritySource SOURCE =
             new AuthoritySource("eol", "Encyclopedia of Life");
 
-    public static URI deepLink(EolPageId id) {
-        return URI.create("https://eol.org/pages/" + id.value());
+    private static final Observer observer = Observer.forClass(Eol.class);
+
+    public static WebAddress deepLink(EolPageId id) {
+        observer.arguments("deepLink", i -> i
+                .namedValue(id, "id"))
+                .throwWhenInvalid();
+        return WebAddress.of("https://eol.org/pages/" + id.value());
     }
 
     public static OnlineSource citation(

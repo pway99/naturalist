@@ -1,9 +1,9 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.taxonomy.TaxonomicClassification;
 import org.jspecify.annotations.Nullable;
 
-import java.net.URI;
 import java.util.List;
 import com.naturalist.observation.Identification;
 
@@ -17,6 +17,6 @@ record InsectIdentificationResult(
         TaxonomicClassification taxonomy,
         Identification identification,
         List<String> features,
-        @Nullable URI referenceUrl
+        @Nullable WebAddress referenceUrl
 ) {
 }

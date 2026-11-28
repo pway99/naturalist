@@ -3,10 +3,14 @@ package com.naturalist.library;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.Enums;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.taxonomy.LinealRank;
+import org.jspecify.annotations.Nullable;
 
 /**
  * In-memory {@link EntityRefResolver} for plant-side citation subjects — the mock-stack
@@ -24,8 +28,8 @@ import com.naturalist.taxonomy.LinealRank;
  *
  * <h2>Rejects SUBSPECIES, unlike the insects mock</h2>
  * {@code PlantRankName.of} admits ORDER, FAMILY, GENUS and SPECIES only — plants carries
- * infraspecific detail as a {@code Cultivar}, a separate axis. A stored {@code SUBSPECIES} row is
- * therefore an {@code IllegalArgumentException} here where the insects mock would accept it. The
+ * infraspecific detail as a {@code Cultivar}, a separate axis. A stored {@code SUBSPECIES} row
+ * therefore resolves to null here (counted at {@code WARN}) where the insects mock would accept it. The
  * domains' rank ladders genuinely differ; this is not an omission.
  */
 final class PlantsEntityRefResolverMock implements EntityRefResolver {
@@ -41,23 +45,34 @@ final class PlantsEntityRefResolverMock implements EntityRefResolver {
 
     @Override
     public String rankOf(EntityRef subject) {
-        observer.arguments("rankOf", i -> i.valueObject(subject, "subject")).throwWhenInvalid();
-        EntityName name = subject.name();
-        if (name instanceof PlantRankName rankName) {
-            return rankName.rank().name();
-        }
-        throw new IllegalArgumentException(
-                "Unsupported citation subject name type: "
-                        + (name == null ? "null" : name.getClass().getName()));
+        observer.arguments("rankOf", i -> i
+                .valueObject(subject, "subject")
+                .isTrue(subject, s -> s.name() instanceof PlantRankName, "isPlantRankName"))
+                .throwWhenInvalid();
+        return ((PlantRankName) subject.name()).rank().name();
     }
 
     @Override
-    public EntityRef resolve(String domain, String rank, String name) {
-        if (!PLANTS.value().equals(domain)) {
-            throw new IllegalArgumentException("Unknown citation subject domain: " + domain);
+    public @Nullable EntityRef resolve(String domain, String rank, String name) {
+        MethodObserver methodObserver = observer.forMethod("resolve");
+        if (methodObserver.arguments(i -> i
+                .isTrue(PLANTS.value().equals(domain), "plantsDomain")
+                .notBlank(rank, "rank")
+                .enumValue(rank, LinealRank.class, "rank")
+                .kebabFormat(name, "name"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        LinealRank linealRank = Enums.named(LinealRank.class, rank);
+        if (methodObserver.state(s -> s
+                .isTrue(linealRank, PlantRankName::isPlantRank, "plantRank"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
         }
         // PlantRankName is a sealed interface whose permits separately implement EntityName —
         // the conversion needs an explicit cast rather than a plain return.
-        return new EntityRef(PLANTS, (EntityName) PlantRankName.of(name, LinealRank.valueOf(rank)));
+        return new EntityRef(PLANTS, (EntityName) PlantRankName.of(name, linealRank));
     }
 }

@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.RandomValue;
 import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
@@ -21,7 +22,6 @@ import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.observability.Observable;
 import org.junit.jupiter.api.Test;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Set;
 
@@ -178,7 +178,7 @@ class InsectTest {
                                 CitationName.of("eol-lepidoptera"),
                                 new AuthorityReference(
                                         new AuthoritySource("eol", "Encyclopedia of Life"),
-                                        URI.create("https://eol.org/pages/747")),
+                                        WebAddress.of("https://eol.org/pages/747")),
                                 "EOL: Lepidoptera", null, null, null),
                         InsectOrderName.of("lepidoptera"),
                         null)));

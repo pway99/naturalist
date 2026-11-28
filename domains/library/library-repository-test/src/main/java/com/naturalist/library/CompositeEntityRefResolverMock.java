@@ -2,7 +2,10 @@ package com.naturalist.library;
 
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,12 +18,14 @@ import java.util.Map;
  *
  * <h2>Keyed, not walked</h2>
  * Dispatch is a map lookup on {@link EntityRefResolver#domain()}, not a walk that tries each
- * delegate until one stops throwing. That matters for two reasons. Delegates reject an unowned ref
- * with {@link IllegalArgumentException}, so a walk would be using exceptions as control flow. And a
- * walk's answer depends on delegate order, which is exactly the latent hazard
- * {@code CompositeEntityRefLinker}'s javadoc flags about its own first-non-null strategy — a
- * linker can afford it because {@code linkFor} returns null for "not mine"; this port has no such
- * return.
+ * delegate until one answers. A walk's answer depends on delegate order, which is exactly the
+ * latent hazard {@code CompositeEntityRefLinker}'s javadoc flags about its own first-non-null
+ * strategy; and on the write path a delegate refuses an unowned ref by throwing, so a walk there
+ * would be using exceptions as control flow.
+ *
+ * <p>On the read path a domain no delegate claims is counted at {@code WARN} and answered with
+ * null, the port's "names no subject"; on the write path ({@link #rankOf}) it is refused,
+ * counted.
  *
  * <p>Two delegates claiming one slug is rejected at construction rather than silently resolved by
  * order. That mirrors {@code CatalogAssembly}, which fails fast when two {@code DomainId}s share a
@@ -63,27 +68,38 @@ final class CompositeEntityRefResolverMock implements EntityRefResolver {
 
     @Override
     public String rankOf(EntityRef subject) {
-        observer.arguments("rankOf", i -> i.valueObject(subject, "subject")).throwWhenInvalid();
-        return delegateFor(subject.domain().value()).rankOf(subject);
+        MethodObserver methodObserver = observer.forMethod("rankOf");
+        methodObserver.arguments(i -> i
+                .valueObject(subject, "subject"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s
+                .isTrue(subject, this::ownsDomainOf, "knownDomain"))
+                .throwWhenInvalid();
+        return byDomainSlug.get(subject.domain().value()).rankOf(subject);
     }
 
     @Override
-    public EntityRef resolve(String domain, String rank, String name) {
-        observer.arguments("resolve", i -> i
+    public @Nullable EntityRef resolve(String domain, String rank, String name) {
+        MethodObserver methodObserver = observer.forMethod("resolve");
+        if (methodObserver.arguments(i -> i
                 .notBlank(domain, "domain")
                 .notBlank(rank, "rank")
                 .notBlank(name, "name"))
-                .throwWhenInvalid();
-        return delegateFor(domain).resolve(domain, rank, name);
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        if (methodObserver.state(s -> s
+                .isTrue(domain, byDomainSlug::containsKey, "knownDomain"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        return byDomainSlug.get(domain).resolve(domain, rank, name);
     }
 
-    private EntityRefResolver delegateFor(String slug) {
-        EntityRefResolver delegate = byDomainSlug.get(slug);
-        if (delegate == null) {
-            throw new IllegalArgumentException(
-                    "Unknown citation subject domain: " + slug
-                            + " (known: " + byDomainSlug.keySet() + ")");
-        }
-        return delegate;
+    /** Whether a delegate claims the subject's domain; a subject without a domain has none. */
+    private boolean ownsDomainOf(EntityRef subject) {
+        return subject.domain() != null && byDomainSlug.containsKey(subject.domain().value());
     }
 }

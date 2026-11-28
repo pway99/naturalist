@@ -10,6 +10,7 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.data.FileName;
 import com.naturalist.featuresearch.FeatureSearch;
@@ -54,7 +55,6 @@ import com.naturalist.vision.VisionService;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
-import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -260,9 +260,14 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
 
         // 2. AUTHORITY ENRICHMENT -- best-effort, never gates
         Map<InsectRankName, Set<AuthorityReference>> authorityRefs = collectAuthorityRefs(rankName, taxonomy);
-        if (visionResult.referenceUrl() != null) {
+        // the model's suggested page is best-effort: a malformed address is counted and left out
+        WebAddress referenceUrl = visionResult.referenceUrl();
+        if (referenceUrl != null && !methodObserver.state(s -> s
+                .webAddress(referenceUrl, "referenceUrl"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             authorityRefs.putIfAbsent(rankName, Set.of(
-                    new AuthorityReference(VISION_SUGGESTED, visionResult.referenceUrl())));
+                    new AuthorityReference(VISION_SUGGESTED, referenceUrl)));
         }
 
         // 3. PARENT RANK ENRICHMENT -- external calls, only for new ranks
@@ -794,7 +799,6 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
     }
 
     private InsectIdentificationResult parseResult(ToolResult result) {
-        MethodObserver methodObserver = observer.forMethod("parseResult");
         try {
             JsonNode node = MAPPER.readTree(result.argumentsJson());
             String identifiedRank = node.get("identifiedRank").asText();
@@ -835,20 +839,14 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
             String evidence = node.get("evidence").asText();
             Identification identification = new Identification(confidence, evidence, parseAlternatives(node));
 
-            URI referenceUrl = null;
-            if (node.hasNonNull("referenceUrl") && !node.get("referenceUrl").asText().isBlank()) {
-                try {
-                    referenceUrl = URI.create(node.get("referenceUrl").asText());
-                } catch (IllegalArgumentException e) {
-                    // invalid URL — skip
-                    methodObserver.noticeError("uriCreate", e, Handling.SWALLOWED);
-                }
-            }
+            // handed on as written: catalogue counts a malformed address and leaves it out
+            WebAddress referenceUrl = node.hasNonNull("referenceUrl") && !node.get("referenceUrl").asText().isBlank()
+                    ? WebAddress.of(node.get("referenceUrl").asText()) : null;
 
             return new InsectIdentificationResult(identifiedEntity, taxonomy, identification,
                     List.copyOf(features), referenceUrl);
         } catch (Exception e) {
-            methodObserver.noticeError("jsonParse", e, Handling.WRAPPED);
+            observer.noticeError("parseResult", "jsonParse", e, Handling.WRAPPED);
             throw new IllegalStateException("Failed to parse vision identification result", e);
         }
     }

@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CitationAssociationJsonTest {
 
@@ -68,11 +67,12 @@ class CitationAssociationJsonTest {
 
     /**
      * The DTO no longer decides which domains are admissible — the resolver does.
-     * This pins that: an unknown subject domain is rejected by the resolver, and
-     * the message is the resolver's, not a {@code switch} inside the DTO.
+     * This pins that: a subject domain the resolver does not know reads as no
+     * subject (the resolver counts it), and the association is handed on invalid
+     * for its consumer to refuse.
      */
     @Test
-    void parseAllRejectsASubjectDomainTheResolverDoesNotKnow() {
+    void parseAllReadsASubjectDomainTheResolverDoesNotKnowAsNoSubject() {
         String json = """
                 [ {
                   "id" : "019f0001-a001-7001-8001-a00000000002",
@@ -84,8 +84,9 @@ class CitationAssociationJsonTest {
                 } ]
                 """;
 
-        assertThatThrownBy(() -> CitationAssociationJson.parseAll(json, resolver))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Unknown citation subject domain: plants");
+        List<CitationAssociation> entities = CitationAssociationJson.parseAll(json, resolver);
+
+        assertThat(entities).hasSize(1);
+        assertThat(entities.getFirst().subject()).isNull();
     }
 }

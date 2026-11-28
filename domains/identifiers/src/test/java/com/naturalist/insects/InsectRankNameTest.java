@@ -2,6 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.taxonomy.LinealRank;
+import com.naturalist.ddd.EntityName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -66,5 +67,25 @@ class InsectRankNameTest {
         assertThatThrownBy(() -> InsectRankName.of("Battus Philenor", LinealRank.SPECIES))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("[InsectRankName.of.slug]");
+    }
+
+    @Test
+    void readBuildsThePermitForAStoredRank() {
+        assertThat(InsectRankName.read("FAMILY", "papilionidae")).isEqualTo(InsectFamilyName.of("papilionidae"));
+    }
+
+    @Test
+    void readKeepsAMalformedSlugForTheConsumer() {
+        InsectRankName read = InsectRankName.read("SPECIES", "Not Kebab");
+        assertThat(read).isInstanceOf(InsectSpeciesName.class);
+        assertThat(((EntityName) read).isValid()).isFalse();
+    }
+
+    @Test
+    void readAnswersNullForABlankUnknownOrHigherRank() {
+        assertThat(InsectRankName.read(null, "x")).isNull();
+        assertThat(InsectRankName.read("", "x")).isNull();
+        assertThat(InsectRankName.read("TRIBE", "x")).isNull();
+        assertThat(InsectRankName.read("CLASS", "insecta")).isNull();
     }
 }

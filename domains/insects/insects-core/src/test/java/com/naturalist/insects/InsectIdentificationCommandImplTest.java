@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.authority.AuthorityContent;
 import com.naturalist.textgeneration.TextGenerationService;
 import com.naturalist.featuresearch.FeatureSearch;
@@ -50,7 +51,6 @@ import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.net.URI;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.ByteBuffer;
@@ -168,12 +168,12 @@ class InsectIdentificationCommandImplTest {
         @Override
         public Set<AuthorityReference> lookup(EntityName subject) {
             return Set.of(new AuthorityReference(SOURCE,
-                    URI.create("https://test.example.com/" + subject.value())));
+                    WebAddress.of("https://test.example.com/" + subject.value())));
         }
 
         @Override
         public AuthorityContent fetchContent(AuthorityReference ref) {
-            return new AuthorityContent(ref, "Stub content for " + ref.url());
+            return new AuthorityContent(ref, "Stub content for " + ref.url().value());
         }
     };
 
@@ -410,7 +410,7 @@ class InsectIdentificationCommandImplTest {
         OnlineSource preExisting = new OnlineSource(
                 citationName,
                 new AuthorityReference(new AuthoritySource("test", "Test Authority"),
-                        URI.create("https://test.example.com/testus-fabricatus")),
+                        WebAddress.of("https://test.example.com/testus-fabricatus")),
                 "Pre-existing citation", null, null, null);
         nte.get(LibraryCommand.class).citations().insert(preExisting);
 

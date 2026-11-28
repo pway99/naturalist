@@ -36,7 +36,8 @@ import java.util.function.Consumer;
  * not "absent" or "irrelevant".
  * <p>
  * <b>Minimum constraint:</b> {@code zones} must be non-null and non-empty — at least one
- * zone must be known before a profile is meaningful.
+ * zone must be known before a profile is meaningful. Neither set may hold a null: a Dbo
+ * reads a stored constant it does not know as null (C1), and the invariants catch it here.
  */
 public record HabitatProfile(
         Set<HabitatZone> zones,
@@ -91,6 +92,8 @@ public record HabitatProfile(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .notNull(zones, "zones");
+                .notEmpty(zones, "zones")
+                .noNullElements(zones, "zones")
+                .noNullElements(layers, "layers");
     }
 }

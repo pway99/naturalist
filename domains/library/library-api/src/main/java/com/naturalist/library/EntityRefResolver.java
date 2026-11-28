@@ -2,6 +2,7 @@ package com.naturalist.library;
 
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Composition-root seam for translating a {@link CitationAssociation}'s cross-domain
@@ -35,8 +36,9 @@ import com.naturalist.catalog.EntityRef;
  * {@code library-repository-test}.
  *
  * <p>{@link #domain()} exists so that dispatch can be a map lookup. Without it a composite would
- * have to call each delegate and catch the {@link IllegalArgumentException} below to learn whether
- * the delegate recognised the ref — exceptions as control flow, and order-dependent besides. It also
+ * have to call each delegate and read its null (or catch its {@link #rankOf} refusal) to learn
+ * whether the delegate recognised the ref — order-dependent, and on the write path exceptions as
+ * control flow. It also
  * lets a composite reject two delegates claiming one slug at construction, the same
  * fail-fast-on-collision rule {@code CatalogAssembly} applies to {@code DomainId}s.
  */
@@ -52,14 +54,25 @@ public interface EntityRefResolver {
      * The stored rank discriminator (e.g. {@code "ORDER"}, {@code "FAMILY"}) for a subject ref,
      * read from the concrete {@link com.naturalist.ddd.EntityName} subtype of {@code subject.name()}.
      *
-     * @throws IllegalArgumentException if no registered domain owns the subject's name type
+     * This is the write path: a subject no registered domain owns cannot be stored, so an
+     * implementation refuses it, counted, by throwing.
+     *
+     * @throws com.naturalist.exception.InvariantViolationException if no registered domain owns
+     *         the subject's name type
      */
     String rankOf(EntityRef subject);
 
     /**
      * Reconstruct the typed subject {@link EntityRef} from its stored slugs.
+     * <p>
+     * This is the read path, and it never throws on what it reads: when {@code domain} or
+     * {@code rank} names no registered domain or rank, or {@code name} is malformed, an
+     * implementation counts it at {@code WARN} and answers null. The {@link CitationAssociation}
+     * built around a null subject fails its own invariants, and its consumer decides what to do
+     * (J4).
      *
-     * @throws IllegalArgumentException if {@code domain}/{@code rank} name no registered domain/rank
+     * @return the typed subject, or null when the slugs name none
      */
+    @Nullable
     EntityRef resolve(String domain, String rank, String name);
 }

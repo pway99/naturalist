@@ -5,16 +5,14 @@ import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.Citation;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.observability.Constraints;
-import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.time.Instant;
 import java.util.function.Consumer;
 
@@ -55,7 +53,7 @@ final class CitationDbo implements Dbo {
         AuthorityReference ref = c.authorityReference();
         d.authoritySourceId = ref.source().id();
         d.authoritySourceDisplayName = ref.source().displayName();
-        d.authorityUrl = ref.url() == null ? null : ref.url().toString();
+        d.authorityUrl = ref.url() == null ? null : ref.url().value();
         switch (c) {
             case OnlineSource os -> {
                 d.kind = ONLINE_SOURCE;
@@ -74,18 +72,10 @@ final class CitationDbo implements Dbo {
                 .isTrue(isKind(kind), "isKind"))
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
-        // a missing or malformed URL reads as null: the reference is invalid and the consumer decides
-        URI url = null;
-        if (authorityUrl != null) {
-            try {
-                url = new URI(authorityUrl);
-            } catch (URISyntaxException e) {
-                methodObserver.noticeError("uriParse", e, Handling.SWALLOWED);
-            }
-        }
+        // a malformed URL is handed on as it is: the reference is invalid and the consumer decides
         AuthorityReference ref = new AuthorityReference(
                 new AuthoritySource(authoritySourceId, authoritySourceDisplayName),
-                url);
+                WebAddress.of(authorityUrl));
         return switch (kind) {
             case ONLINE_SOURCE -> new OnlineSource(
                     CitationName.of(name), ref, title, author, year, lastModified);
@@ -110,6 +100,6 @@ final class CitationDbo implements Dbo {
                 .maxLength(authoritySourceId, 64, "authoritySourceId")
                 .notBlank(authoritySourceDisplayName, "authoritySourceDisplayName")
                 .maxLength(authoritySourceDisplayName, 128, "authoritySourceDisplayName")
-                .notBlank(authorityUrl, "authorityUrl");
+                .webAddress(WebAddress.of(authorityUrl), "authorityUrl");
     }
 }

@@ -68,17 +68,18 @@ class PlantsEntityRefResolverTest {
 
     /** Plants expresses infraspecific detail as a Cultivar, so there is no subspecies rung. */
     @Test
-    void resolveRejectsSubspeciesBecausePlantsHasNoSuchRank() {
-        assertThatThrownBy(() -> resolver.resolve("plants", "SUBSPECIES", "anything"))
-                .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContaining("[PlantRankName.of.plantRank]");
+    void resolveAnswersNullForSubspeciesBecausePlantsHasNoSuchRank() {
+        assertThat(resolver.resolve("plants", "SUBSPECIES", "anything")).isNull();
     }
 
     @Test
-    void resolveRejectsAnotherDomainsSlug() {
-        assertThatThrownBy(() -> resolver.resolve("insects", "ORDER", "lepidoptera"))
-                .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContaining("[PlantsEntityRefResolver.resolve.isPlantsDomain]");
+    void resolveAnswersNullForAnotherDomainsSlug() {
+        assertThat(resolver.resolve("insects", "ORDER", "lepidoptera")).isNull();
+    }
+
+    @Test
+    void resolveAnswersNullForAMalformedName() {
+        assertThat(resolver.resolve("plants", "GENUS", "Not A Slug")).isNull();
     }
 
     @Test

@@ -9,7 +9,7 @@
         <ul class="citation-list">
             @for(var rc : citations.citations())
                 <li>
-                    <a href="${rc.citation().authorityReference().url().toString()}"
+                    <a href="${rc.citation().authorityReference().url().value()}"
                        target="naturalist-citation">${rc.citation().title()}</a>
                     @if(rc.citation() instanceof OnlineSource os)
                         @if(os.author() != null || os.year() != null)

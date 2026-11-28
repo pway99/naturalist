@@ -2,6 +2,7 @@ package com.naturalist.library;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.plants.PlantGenusName;
@@ -54,11 +55,23 @@ class CompositeEntityRefResolverMockTest {
     }
 
     @Test
-    void resolveRejectsADomainNoDelegateClaims() {
-        assertThatThrownBy(() -> composite.resolve("chemistry", "GENUS", "whatever"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Unknown citation subject domain: chemistry")
-                .hasMessageContaining("insects");
+    void resolveAnswersNullForADomainNoDelegateClaims() {
+        assertThat(composite.resolve("chemistry", "GENUS", "whatever")).isNull();
+    }
+
+    @Test
+    void resolveAnswersNullForARankTheDomainDoesNotCatalogue() {
+        assertThat(composite.resolve("plants", "SUBSPECIES", "anything")).isNull();
+        assertThat(composite.resolve("insects", "NOT_A_RANK", "lepidoptera")).isNull();
+    }
+
+    @Test
+    void rankOfRefusesASubjectNoDelegateClaims() {
+        EntityRef chemistry = new EntityRef(() -> "chemistry", InsectOrderName.of("lepidoptera"));
+
+        assertThatThrownBy(() -> composite.rankOf(chemistry))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("[CompositeEntityRefResolverMock.rankOf.knownDomain]");
     }
 
     /**

@@ -54,6 +54,27 @@ public final class NamedValues {
     }
 
     /**
+     * The wrapped value of {@code value}, or null when {@code value} is null: the null-safe form of
+     * {@code value.value()}, for a receiver that may be missing. One of three overloads; Java picks the
+     * overload from the argument's declared type, so a null {@code ConceptName} still reaches
+     * {@link #value(EntityName)} and answers null. A bare {@code null} literal matches all three and does
+     * not compile. A null argument is the case this exists for, so it is not an argument violation (J7).
+     */
+    public static <T> @Nullable T value(@Nullable NamedValue<T> value) {
+        return value == null ? null : value.value();
+    }
+
+    /** The slug of {@code name}, or null when {@code name} is null. See {@link #value(NamedValue)}. */
+    public static @Nullable String value(@Nullable EntityName name) {
+        return name == null ? null : name.value();
+    }
+
+    /** The UUID of {@code id}, or null when {@code id} is null. See {@link #value(NamedValue)}. */
+    public static @Nullable UUID value(@Nullable EntityId id) {
+        return id == null ? null : id.value();
+    }
+
+    /**
      * Reads {@code text} as a {@code type} through its factory: built as given, or {@code null} when the
      * text is null or cannot be read as the factory's value type. A type with no factory is refused.
      */

@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
@@ -22,7 +23,7 @@ class InsectCitationsTest {
                 CitationName.of(slug),
                 new AuthorityReference(
                         new AuthoritySource("eol", "Encyclopedia of Life"),
-                        java.net.URI.create(url)),
+                        WebAddress.of(url)),
                 title, null, null, null);
     }
 

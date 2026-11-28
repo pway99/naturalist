@@ -32,4 +32,21 @@ class IdentificationTest {
         assertThatThrownBy(() -> mo.observable(id, "id").throwWhenInvalid())
                 .isInstanceOf(InvariantViolationException.class);
     }
+
+    @Test
+    void runnerUpWithoutConfidenceIsValid() {
+        MethodObserver mo = observer.forMethod("runnerUpWithoutConfidenceIsValid");
+        Identification.Candidate candidate = new Identification.Candidate("Danaus gilippus", null, null);
+
+        assertThat(mo.observable(candidate, "candidate").isNotValid()).isFalse();
+    }
+
+    @Test
+    void runnerUpWithOutOfRangeConfidenceViolatesInvariant() {
+        MethodObserver mo = observer.forMethod("runnerUpWithOutOfRangeConfidenceViolatesInvariant");
+        Identification.Candidate candidate = new Identification.Candidate("Danaus gilippus", null, 1.2);
+
+        assertThatThrownBy(() -> mo.observable(candidate, "candidate").throwWhenInvalid())
+                .isInstanceOf(InvariantViolationException.class);
+    }
 }

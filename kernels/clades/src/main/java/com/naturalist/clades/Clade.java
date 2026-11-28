@@ -3,8 +3,9 @@ package com.naturalist.clades;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -90,17 +91,22 @@ public sealed interface Clade
      */
     Optional<Clade> parent();
 
+    /**
+     * The clade whose slug is {@code slug}, or null, counted at {@code WARN}, when no clade has it
+     * (a blank or null slug included). Jackson reads {@code placedIn} through this, so a stale slug in
+     * a catalog file builds the record with no clade and its consumer decides (C1, J4), instead of
+     * failing the whole load. {@link #find(String)} asks the same question without counting.
+     */
     @JsonCreator
-    static Clade of(String slug) {
-        MethodObserver m = Observer.forClass(Clade.class).forMethod("of");
-        m.arguments(i -> i
-                .notBlank(slug, "slug"))
-                .throwWhenInvalid();
+    static @Nullable Clade of(String slug) {
         Optional<Clade> found = find(slug);
-        m.state(s -> s
+        if (Observer.forClass(Clade.class).state("of", s -> s
                 .isPresent(found, "clade"))
-                .throwWhenInvalid();
-        return found.orElseThrow();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        return found.get();
     }
 
     /**
