@@ -40,7 +40,7 @@ public record CationExchangeProfile(
         return i -> i
                 .entityName(displacingCation, "displacingCation")
                 .entityName(displacedCation, "displacedCation")
-                .notNull(selectivityCoefficient, "selectivityCoefficient")
-                .notNull(exchangeCapacityCmolKg, "exchangeCapacityCmolKg");
+                .greaterThan(selectivityCoefficient, BigDecimal.ZERO, "selectivityCoefficient")
+                .atLeast(exchangeCapacityCmolKg, BigDecimal.ZERO, "exchangeCapacityCmolKg");
     }
 }
