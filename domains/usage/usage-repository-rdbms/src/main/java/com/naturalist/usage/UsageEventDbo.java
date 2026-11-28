@@ -1,13 +1,14 @@
 package com.naturalist.usage;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 
 import java.time.Instant;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -21,21 +22,22 @@ final class UsageEventDbo implements Dbo {
     String naturalist;
     Instant instant;
 
+    private static final Observer observer = Observer.forClass(UsageEventDbo.class);
+
     static UsageEventDbo from(UsageEvent e) {
+        observer.arguments("from", i -> i.observable(e, "event")).throwWhenInvalid();
         UsageEventDbo d = new UsageEventDbo();
         d.id = e.id().value().toString();
         d.counterName = e.counterName().value();
         d.naturalist = e.naturalist().value();
         d.instant = e.instant();
-        Observer.forClass(UsageEventDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     UsageEvent toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new UsageEvent(
-                UsageEventId.of(UUID.fromString(id)),
+                NamedValues.read(UsageEventId.class, id),
                 UsageCounterName.of(counterName),
                 NaturalistName.of(naturalist),
                 instant);
@@ -45,9 +47,10 @@ final class UsageEventDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notNull(counterName, "counterName").kebabFormat(counterName, "counterName")
+                .isTrue(NamedValues.read(UsageEventId.class, id) != null, "idIsUuid")
+                .kebabFormat(counterName, "counterName")
                 .maxLength(counterName, 64, "counterName")
-                .notNull(naturalist, "naturalist").kebabFormat(naturalist, "naturalist")
+                .kebabFormat(naturalist, "naturalist")
                 .maxLength(naturalist, 64, "naturalist")
                 .notNull(instant, "instant");
     }

@@ -1,12 +1,14 @@
 package com.naturalist.usage;
 
+import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 
 import java.time.Instant;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -23,10 +25,13 @@ final class UsageAlertDbo implements Dbo {
     String period;
     String message;
     Instant at;
-    boolean emailed;
-    boolean acknowledged;
+    Boolean emailed;
+    Boolean acknowledged;
+
+    private static final Observer observer = Observer.forClass(UsageAlertDbo.class);
 
     static UsageAlertDbo from(UsageAlert a) {
+        observer.arguments("from", i -> i.observable(a, "alert")).throwWhenInvalid();
         UsageAlertDbo d = new UsageAlertDbo();
         d.id = a.id().value().toString();
         d.counter = a.counter().value();
@@ -37,18 +42,16 @@ final class UsageAlertDbo implements Dbo {
         d.at = a.at();
         d.emailed = a.emailed();
         d.acknowledged = a.acknowledged();
-        Observer.forClass(UsageAlertDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     UsageAlert toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new UsageAlert(
-                UsageAlertId.of(UUID.fromString(id)),
+                NamedValues.read(UsageAlertId.class, id),
                 UsageCounterName.of(counter),
-                AlertScope.valueOf(scope),
-                AlertKind.valueOf(kind),
+                Enums.named(AlertScope.class, scope),
+                Enums.named(AlertKind.class, kind),
                 period,
                 message,
                 at,
@@ -60,11 +63,20 @@ final class UsageAlertDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notNull(counter, "counter").kebabFormat(counter, "counter").maxLength(counter, 64, "counter")
-                .notBlank(scope, "scope").maxLength(scope, 24, "scope")
-                .notBlank(kind, "kind").maxLength(kind, 24, "kind")
-                .notBlank(period, "period").maxLength(period, 64, "period")
+                .isTrue(NamedValues.read(UsageAlertId.class, id) != null, "idIsUuid")
+                .kebabFormat(counter, "counter")
+                .maxLength(counter, 64, "counter")
+                .notBlank(scope, "scope")
+                .maxLength(scope, 24, "scope")
+                .enumValue(scope, AlertScope.class, "scope")
+                .notBlank(kind, "kind")
+                .maxLength(kind, 24, "kind")
+                .enumValue(kind, AlertKind.class, "kind")
+                .notBlank(period, "period")
+                .maxLength(period, UsageAlert.MAX_PERIOD_LENGTH, "period")
                 .notBlank(message, "message")
-                .notNull(at, "at");
+                .notNull(at, "at")
+                .notNull(emailed, "emailed")
+                .notNull(acknowledged, "acknowledged");
     }
 }

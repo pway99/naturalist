@@ -6,9 +6,12 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -25,7 +28,7 @@ class UsageAlertEntityRepositoryRdbms
     private final UsageAlertMapper mapper;
 
     UsageAlertEntityRepositoryRdbms(UsageAlertMapper mapper) {
-        this.mapper = mapper;
+        this.mapper = Objects.requireNonNull(mapper, "mapper");
     }
 
     @Override
@@ -66,7 +69,11 @@ class UsageAlertEntityRepositoryRdbms
         try {
             mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                observer().noticeError("doInsert", "sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            observer().noticeError("doInsert", "sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
     }
@@ -74,7 +81,12 @@ class UsageAlertEntityRepositoryRdbms
     @Override
     protected void doUpdate(UsageAlert entity) {
         UsageAlertDbo dbo = UsageAlertDbo.from(entity);
-        if (mapper.updateById(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateById(dbo);
+        if (observer().state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            throw new EntityNotFoundException(entity);
+        }
     }
 
     @Override

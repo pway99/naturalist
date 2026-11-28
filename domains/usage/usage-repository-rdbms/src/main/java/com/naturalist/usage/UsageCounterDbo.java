@@ -1,12 +1,14 @@
 package com.naturalist.usage;
 
+import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 
 import java.time.Instant;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -22,10 +24,13 @@ final class UsageCounterDbo implements Dbo {
     String scope;
     String windowKind;
     Instant since;      // nullable
-    int limitValue;
-    boolean active;
+    Integer limitValue;
+    Boolean active;
+
+    private static final Observer observer = Observer.forClass(UsageCounterDbo.class);
 
     static UsageCounterDbo from(UsageCounter c) {
+        observer.arguments("from", i -> i.observable(c, "counter")).throwWhenInvalid();
         UsageCounterDbo d = new UsageCounterDbo();
         d.id = c.id().value().toString();
         d.counterName = c.counterName().value();
@@ -34,18 +39,16 @@ final class UsageCounterDbo implements Dbo {
         d.since = c.since();
         d.limitValue = c.limit();
         d.active = c.active();
-        Observer.forClass(UsageCounterDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     UsageCounter toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new UsageCounter(
-                UsageCounterId.of(UUID.fromString(id)),
+                NamedValues.read(UsageCounterId.class, id),
                 UsageCounterName.of(counterName),
-                UsageScope.valueOf(scope),
-                WindowKind.valueOf(windowKind),
+                Enums.named(UsageScope.class, scope),
+                Enums.named(WindowKind.class, windowKind),
                 since,
                 limitValue,
                 active);
@@ -55,9 +58,16 @@ final class UsageCounterDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notNull(counterName, "counterName").kebabFormat(counterName, "counterName")
+                .isTrue(NamedValues.read(UsageCounterId.class, id) != null, "idIsUuid")
+                .kebabFormat(counterName, "counterName")
                 .maxLength(counterName, 64, "counterName")
-                .notBlank(scope, "scope").maxLength(scope, 24, "scope")
-                .notBlank(windowKind, "windowKind").maxLength(windowKind, 24, "windowKind");
+                .notBlank(scope, "scope")
+                .maxLength(scope, 24, "scope")
+                .enumValue(scope, UsageScope.class, "scope")
+                .notBlank(windowKind, "windowKind")
+                .maxLength(windowKind, 24, "windowKind")
+                .enumValue(windowKind, WindowKind.class, "windowKind")
+                .notNull(limitValue, "limitValue")
+                .notNull(active, "active");
     }
 }
