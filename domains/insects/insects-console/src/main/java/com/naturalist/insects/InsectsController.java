@@ -57,6 +57,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import com.naturalist.observation.GridCell;
@@ -115,14 +116,12 @@ public class InsectsController {
                       CladeQuery cladeQuery,
                       com.naturalist.library.GlossaryTermQuery glossaryTermQuery,
                       ImageStore imageStore) {
-        observer.arguments("constructor", i -> i
-                .notNull(insectQuery, "insectQuery")
-                .notNull(insectViewQuery, "insectViewQuery")
-                .notNull(insectCommand, "insectCommand")
-                .notNull(cladeQuery, "cladeQuery")
-                .notNull(glossaryTermQuery, "glossaryTermQuery")
-                .notNull(imageStore, "imageStore"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(insectQuery, "insectQuery");
+        Objects.requireNonNull(insectViewQuery, "insectViewQuery");
+        Objects.requireNonNull(insectCommand, "insectCommand");
+        Objects.requireNonNull(cladeQuery, "cladeQuery");
+        Objects.requireNonNull(glossaryTermQuery, "glossaryTermQuery");
+        Objects.requireNonNull(imageStore, "imageStore");
         this.insectQuery = insectQuery;
         this.insectViewQuery = insectViewQuery;
         this.insectCommand = insectCommand;

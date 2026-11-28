@@ -7,6 +7,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Objects;
 import java.util.Optional;
 
 @DomainService
@@ -16,7 +17,7 @@ class InsectViewQueryImpl implements InsectViewQuery {
     private final InsectViewFactory viewFactory;
 
     InsectViewQueryImpl(InsectQuery insectQuery) {
-        observer.arguments("constructor", i -> i.notNull(insectQuery, "insectQuery")).throwWhenInvalid();
+        Objects.requireNonNull(insectQuery, "insectQuery");
         this.viewFactory = new InsectViewFactory(insectQuery);
     }
 

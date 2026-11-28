@@ -5,6 +5,8 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 
+import java.util.Objects;
+
 /**
  * Persists a {@link PhotoAddition} aggregate atomically — inserts the
  * optional {@link OrganismObservation} before the {@link OrganismImage} so the
@@ -20,8 +22,7 @@ class InsectAddPhotoTransaction extends Transaction<PhotoAddition> {
     private final InsectEntityCommands commands;
 
     InsectAddPhotoTransaction(InsectEntityCommands commands) {
-        observer().arguments("constructor", i -> i.notNull(commands, "commands"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(commands, "commands");
         this.commands = commands;
     }
 

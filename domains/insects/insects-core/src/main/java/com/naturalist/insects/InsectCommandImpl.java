@@ -1,12 +1,11 @@
 package com.naturalist.insects;
 
 import com.naturalist.infrastructure.DomainService;
-import com.naturalist.observability.Observer;
+
+import java.util.Objects;
 
 @DomainService
 class InsectCommandImpl implements InsectCommand {
-
-    private static final Observer observer = Observer.forClass(InsectCommandImpl.class);
 
     private final InsectEntityCommands commands;
 
@@ -18,12 +17,10 @@ class InsectCommandImpl implements InsectCommand {
 
     InsectCommandImpl(InsectEntityCommands commands, SightingCommand sightings, PhotoCommand photos,
                       IdentificationCommand identification) {
-        observer.arguments("constructor", i -> i
-                .notNull(commands, "commands")
-                .notNull(sightings, "sightings")
-                .notNull(photos, "photos")
-                .notNull(identification, "identification"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(commands, "commands");
+        Objects.requireNonNull(sightings, "sightings");
+        Objects.requireNonNull(photos, "photos");
+        Objects.requireNonNull(identification, "identification");
         this.commands = commands;
         this.sightings = sightings;
         this.photos = photos;

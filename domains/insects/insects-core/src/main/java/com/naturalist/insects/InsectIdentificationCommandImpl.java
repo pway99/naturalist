@@ -59,6 +59,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import com.naturalist.observation.OrganismImage;
@@ -132,18 +133,16 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                                     FeatureSearch<InsectFeatureId> featureSearch,
                                     ImageStore imageStore,
                                     InsectCatalogIdentificationTransaction transaction) {
-        observer.arguments("constructor", i -> i
-                .notNull(resilience, "resilience")
-                .notNull(budget, "budget")
-                .notNull(visionService, "visionService")
-                .notNull(textGenerationService, "textGenerationService")
-                .notNull(externalAuthority, "externalAuthority")
-                .notNull(libraryCommand, "libraryCommand")
-                .notNull(insectQuery, "insectQuery")
-                .notNull(featureSearch, "featureSearch")
-                .notNull(imageStore, "imageStore")
-                .notNull(transaction, "transaction"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(resilience, "resilience");
+        Objects.requireNonNull(budget, "budget");
+        Objects.requireNonNull(visionService, "visionService");
+        Objects.requireNonNull(textGenerationService, "textGenerationService");
+        Objects.requireNonNull(externalAuthority, "externalAuthority");
+        Objects.requireNonNull(libraryCommand, "libraryCommand");
+        Objects.requireNonNull(insectQuery, "insectQuery");
+        Objects.requireNonNull(featureSearch, "featureSearch");
+        Objects.requireNonNull(imageStore, "imageStore");
+        Objects.requireNonNull(transaction, "transaction");
         this.rateLimiter = resilience.rateLimiter(RATE_STRATEGY);
         this.bulkhead = resilience.bulkhead(RATE_STRATEGY);
         this.budget = budget;

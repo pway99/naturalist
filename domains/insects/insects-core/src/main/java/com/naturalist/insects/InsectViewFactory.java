@@ -33,7 +33,7 @@ class InsectViewFactory {
     private final InsectQuery insectQuery;
 
     InsectViewFactory(InsectQuery insectQuery) {
-        observer.arguments("constructor", i -> i.notNull(insectQuery, "insectQuery")).throwWhenInvalid();
+        Objects.requireNonNull(insectQuery, "insectQuery");
         this.insectQuery = insectQuery;
     }
 

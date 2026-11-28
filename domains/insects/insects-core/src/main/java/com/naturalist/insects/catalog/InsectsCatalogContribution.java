@@ -19,6 +19,7 @@ import com.naturalist.taxonomy.TaxonomicGenus;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -73,12 +74,10 @@ public class InsectsCatalogContribution implements CatalogContribution {
                                       InsectQuery.FamilyQuery families,
                                       InsectQuery.GenusQuery genera,
                                       InsectQuery.OrderQuery orders) {
-        observer.arguments("constructor", i -> i
-                .notNull(species, "species")
-                .notNull(families, "families")
-                .notNull(genera, "genera")
-                .notNull(orders, "orders"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(species, "species");
+        Objects.requireNonNull(families, "families");
+        Objects.requireNonNull(genera, "genera");
+        Objects.requireNonNull(orders, "orders");
         this.species = species;
         this.families = families;
         this.genera = genera;

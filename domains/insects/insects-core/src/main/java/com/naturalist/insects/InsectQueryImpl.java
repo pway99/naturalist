@@ -4,6 +4,7 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.observability.Observer;
 
+import java.util.Objects;
 import java.util.Optional;
 
 @DomainService
@@ -32,18 +33,16 @@ class InsectQueryImpl implements InsectQuery {
                     InsectFeatureQueryImpl featureQuery,
                     InsectLifeStageQuery insectLifeStageQuery,
                     ObservationQuery observationQuery) {
-        observer.arguments("constructor", i -> i
-                .notNull(speciesQuery, "speciesQuery")
-                .notNull(imageQuery, "imageQuery")
-                .notNull(familyQuery, "familyQuery")
-                .notNull(genusQuery, "genusQuery")
-                .notNull(functionalRoleQuery, "functionalRoleQuery")
-                .notNull(orderQuery, "orderQuery")
-                .notNull(citationQuery, "citationQuery")
-                .notNull(featureQuery, "featureQuery")
-                .notNull(insectLifeStageQuery, "insectLifeStageQuery")
-                .notNull(observationQuery, "observationQuery"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(speciesQuery, "speciesQuery");
+        Objects.requireNonNull(imageQuery, "imageQuery");
+        Objects.requireNonNull(familyQuery, "familyQuery");
+        Objects.requireNonNull(genusQuery, "genusQuery");
+        Objects.requireNonNull(functionalRoleQuery, "functionalRoleQuery");
+        Objects.requireNonNull(orderQuery, "orderQuery");
+        Objects.requireNonNull(citationQuery, "citationQuery");
+        Objects.requireNonNull(featureQuery, "featureQuery");
+        Objects.requireNonNull(insectLifeStageQuery, "insectLifeStageQuery");
+        Objects.requireNonNull(observationQuery, "observationQuery");
         this.speciesQuery = speciesQuery;
         this.imageQuery = imageQuery;
         this.observationQuery = observationQuery;

@@ -38,11 +38,9 @@ class InsectFeatureQueryImpl implements InsectQuery.FeatureQuery {
     InsectFeatureQueryImpl(InsectRepository.FeatureRepository featureRepository,
                            InsectRepository.FeatureAssignmentRepository assignmentRepository,
                            InsectAncestryResolver ancestryResolver) {
-        observer.arguments("constructor", i -> i
-                .notNull(featureRepository, "featureRepository")
-                .notNull(assignmentRepository, "assignmentRepository")
-                .notNull(ancestryResolver, "ancestryResolver"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(featureRepository, "featureRepository");
+        Objects.requireNonNull(assignmentRepository, "assignmentRepository");
+        Objects.requireNonNull(ancestryResolver, "ancestryResolver");
         this.featureRepository = featureRepository;
         this.assignmentRepository = assignmentRepository;
         this.ancestryResolver = ancestryResolver;

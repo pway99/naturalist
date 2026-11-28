@@ -1,7 +1,8 @@
 package com.naturalist.insects;
 
 import com.naturalist.infrastructure.DomainService;
-import com.naturalist.observability.Observer;
+
+import java.util.Objects;
 
 /**
  * The eight insect entity write ports as one injectable unit, so transactions and
@@ -10,8 +11,6 @@ import com.naturalist.observability.Observer;
  */
 @DomainService
 final class InsectEntityCommands {
-
-    private static final Observer observer = Observer.forClass(InsectEntityCommands.class);
 
     private final InsectCommand.SpeciesCommand speciesCommand;
     private final InsectCommand.ImageCommand imageCommand;
@@ -30,16 +29,14 @@ final class InsectEntityCommands {
                          InsectCommand.GenusCommand genusCommand,
                          InsectCommand.FeatureCommand featureCommand,
                          InsectCommand.FeatureAssignmentCommand featureAssignmentCommand) {
-        observer.arguments("constructor", i -> i
-                .notNull(speciesCommand, "speciesCommand")
-                .notNull(imageCommand, "imageCommand")
-                .notNull(observationCommand, "observationCommand")
-                .notNull(orderCommand, "orderCommand")
-                .notNull(familyCommand, "familyCommand")
-                .notNull(genusCommand, "genusCommand")
-                .notNull(featureCommand, "featureCommand")
-                .notNull(featureAssignmentCommand, "featureAssignmentCommand"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(speciesCommand, "speciesCommand");
+        Objects.requireNonNull(imageCommand, "imageCommand");
+        Objects.requireNonNull(observationCommand, "observationCommand");
+        Objects.requireNonNull(orderCommand, "orderCommand");
+        Objects.requireNonNull(familyCommand, "familyCommand");
+        Objects.requireNonNull(genusCommand, "genusCommand");
+        Objects.requireNonNull(featureCommand, "featureCommand");
+        Objects.requireNonNull(featureAssignmentCommand, "featureAssignmentCommand");
         this.speciesCommand = speciesCommand;
         this.imageCommand = imageCommand;
         this.observationCommand = observationCommand;

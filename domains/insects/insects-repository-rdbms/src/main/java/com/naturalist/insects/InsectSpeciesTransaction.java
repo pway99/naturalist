@@ -15,6 +15,7 @@ import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link InsectSpeciesEntityRepositoryRdbms}, each run as one
@@ -40,7 +41,7 @@ class InsectSpeciesTransaction {
     private final InsectSpeciesMapper mapper;
 
     InsectSpeciesTransaction(InsectSpeciesMapper mapper) {
-        observer.arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
+        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -58,17 +59,15 @@ class InsectFactory {
                   InsectCitationQueryImpl citationQuery,
                   InsectFeatureQueryImpl featureQuery,
                   InsectQuery.FunctionalRoleQuery roleQuery) {
-        observer.arguments("constructor", i -> i
-                .notNull(speciesQuery, "speciesQuery")
-                .notNull(imageQuery, "imageQuery")
-                .notNull(genusQuery, "genusQuery")
-                .notNull(familyQuery, "familyQuery")
-                .notNull(orderQuery, "orderQuery")
-                .notNull(lifeStageQuery, "lifeStageQuery")
-                .notNull(citationQuery, "citationQuery")
-                .notNull(featureQuery, "featureQuery")
-                .notNull(roleQuery, "roleQuery"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(speciesQuery, "speciesQuery");
+        Objects.requireNonNull(imageQuery, "imageQuery");
+        Objects.requireNonNull(genusQuery, "genusQuery");
+        Objects.requireNonNull(familyQuery, "familyQuery");
+        Objects.requireNonNull(orderQuery, "orderQuery");
+        Objects.requireNonNull(lifeStageQuery, "lifeStageQuery");
+        Objects.requireNonNull(citationQuery, "citationQuery");
+        Objects.requireNonNull(featureQuery, "featureQuery");
+        Objects.requireNonNull(roleQuery, "roleQuery");
         this.speciesQuery = speciesQuery;
         this.imageQuery = imageQuery;
         this.genusQuery = genusQuery;

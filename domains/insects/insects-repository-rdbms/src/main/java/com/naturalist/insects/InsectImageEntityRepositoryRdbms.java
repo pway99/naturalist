@@ -14,6 +14,7 @@ import com.naturalist.observation.OrganismImage;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,9 +31,7 @@ class InsectImageEntityRepositoryRdbms
     private final InsectImageMapper mapper;
 
     InsectImageEntityRepositoryRdbms(InsectImageMapper mapper) {
-        observer().arguments("constructor", i -> i
-                .notNull(mapper, "mapper"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

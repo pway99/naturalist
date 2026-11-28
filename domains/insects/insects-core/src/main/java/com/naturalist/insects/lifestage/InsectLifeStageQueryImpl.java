@@ -1,19 +1,16 @@
 package com.naturalist.insects.lifestage;
 
 import com.naturalist.infrastructure.DomainService;
-import com.naturalist.observability.Observer;
+
+import java.util.Objects;
 
 @DomainService
 class InsectLifeStageQueryImpl implements InsectLifeStageQuery {
 
-    private static final Observer observer = Observer.forClass(InsectLifeStageQueryImpl.class);
-
     private final LifeStageEntityQuery lifeStageEntityQuery;
 
     InsectLifeStageQueryImpl(LifeStageEntityQuery lifeStageEntityQuery) {
-        observer.arguments("constructor", i -> i
-                .notNull(lifeStageEntityQuery, "lifeStageEntityQuery"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(lifeStageEntityQuery, "lifeStageEntityQuery");
         this.lifeStageEntityQuery = lifeStageEntityQuery;
     }
 

@@ -16,6 +16,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.Objects;
 
 /**
  * Adds a photograph to a catalog entry at any Linnaean rank (order, family,
@@ -38,10 +39,8 @@ class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
     private final InsectAddPhotoTransaction transaction;
 
     InsectPhotoCommandImpl(ImageStore imageStore, InsectAddPhotoTransaction transaction) {
-        observer.arguments("constructor", i -> i
-                .notNull(imageStore, "imageStore")
-                .notNull(transaction, "transaction"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(imageStore, "imageStore");
+        Objects.requireNonNull(transaction, "transaction");
         this.imageStore = imageStore;
         this.transaction = transaction;
     }

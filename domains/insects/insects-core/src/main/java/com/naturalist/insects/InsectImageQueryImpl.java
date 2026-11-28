@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -33,11 +34,9 @@ class InsectImageQueryImpl
                          InsectQuery.GenusQuery genusQuery,
                          InsectQuery.FamilyQuery familyQuery) {
         super(repository);
-        observer().arguments("constructor", i -> i
-                .notNull(speciesQuery, "speciesQuery")
-                .notNull(genusQuery, "genusQuery")
-                .notNull(familyQuery, "familyQuery"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(speciesQuery, "speciesQuery");
+        Objects.requireNonNull(genusQuery, "genusQuery");
+        Objects.requireNonNull(familyQuery, "familyQuery");
         this.speciesQuery = speciesQuery;
         this.genusQuery = genusQuery;
         this.familyQuery = familyQuery;

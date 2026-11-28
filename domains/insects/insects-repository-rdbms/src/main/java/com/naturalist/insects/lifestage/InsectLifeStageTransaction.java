@@ -16,6 +16,7 @@ import com.naturalist.plants.PlantSpeciesName;
 import jakarta.transaction.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -40,7 +41,7 @@ class InsectLifeStageTransaction {
     private final InsectLifeStageMapper mapper;
 
     InsectLifeStageTransaction(InsectLifeStageMapper mapper) {
-        observer.arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
+        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

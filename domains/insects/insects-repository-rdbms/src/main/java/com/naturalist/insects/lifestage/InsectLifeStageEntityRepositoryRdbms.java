@@ -14,6 +14,7 @@ import org.apache.commons.collections4.CollectionUtils;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -37,10 +38,8 @@ class InsectLifeStageEntityRepositoryRdbms
 
     InsectLifeStageEntityRepositoryRdbms(InsectLifeStageMapper mapper,
                                          InsectLifeStageTransaction transaction) {
-        observer().arguments("constructor", i -> i
-                .notNull(mapper, "mapper")
-                .notNull(transaction, "transaction"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(mapper, "mapper");
+        Objects.requireNonNull(transaction, "transaction");
         this.mapper = mapper;
         this.transaction = transaction;
     }
