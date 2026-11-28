@@ -96,4 +96,13 @@ class GardenConsoleTemplateTest {
         // ...and not the north row's San Marzano.
         assertThat(html).doesNotContain("san-marzano-f2");
     }
+
+    @Test
+    void notFound_namesTheKindAndTheSlug() {
+        String html = render("garden/not-found.jte",
+                Map.of("name", "nowhere", "back", "/garden/planted-zones"));
+
+        assertThat(html).contains("No planted zone named <code>nowhere</code>");
+        assertThat(html).contains("/garden/planted-zones");
+    }
 }
