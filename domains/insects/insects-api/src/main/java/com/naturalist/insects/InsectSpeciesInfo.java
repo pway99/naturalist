@@ -173,7 +173,7 @@ public record InsectSpeciesInfo(
         public Consumer<? extends Constraints> invariants() {
             return i -> i
                     .notBlank(mechanism, "mechanism")
-                    .notNull(protectedStages, "protectedStages");
+                    .notEmpty(protectedStages, "protectedStages");
         }
     }
 
@@ -341,7 +341,7 @@ public record InsectSpeciesInfo(
 
         @Override
         public Consumer<? extends Constraints> invariants() {
-            return i -> i.notNull(significance, "significance");
+            return i -> i.notBlank(significance, "significance");
         }
     }
 
@@ -387,13 +387,17 @@ public record InsectSpeciesInfo(
 
     /** The alphabetically first common name (ties broken by natural order), else the binomial ({@link #binomial}). */
     public String displayName(@Nullable InsectGenusInfo genus) {
-        return commonNames.stream().map(CommonName::label)
+        Set<CommonName> names = commonNames == null ? Set.of() : commonNames;
+        return names.stream().map(CommonName::label)
                 .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()))
                 .orElseGet(() -> binomial(genus));
     }
 
     /** The genus's scientific name plus this species' epithet, or the slug when the genus is not known. */
     public String binomial(@Nullable InsectGenusInfo genus) {
-        return genus == null ? name.value() : genus.genus().value() + " " + epithet.value();
+        if (genus == null || genus.genus() == null || epithet == null) {
+            return name == null ? "" : name.value();
+        }
+        return genus.genus().value() + " " + epithet.value();
     }
 }

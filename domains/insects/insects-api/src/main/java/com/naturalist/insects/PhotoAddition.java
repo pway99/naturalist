@@ -43,6 +43,6 @@ public record PhotoAddition(
 
     private boolean observationSubjectMatchesImageParent() {
         if (image == null || observation == null) return true;
-        return observation.subject().equals(image.parentName());
+        return Objects.equals(observation.subject(), image.parentName());
     }
 }

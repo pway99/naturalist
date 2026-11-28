@@ -20,7 +20,7 @@ public record StagePhenology(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .valueObjectCollection(this, StagePhenology::windows, "windows")
+                .valueObjectCollection(windows, "windows")
                 .notEmpty(windows, "windows");
     }
 

@@ -64,11 +64,12 @@ public record AdultStage(
         return i -> i
                 .entityName(name, "name")
                 .identifier(parentName, "parentName")
+                .isTrue(nameMatchesParentAndKind(), "nameMatchesParentAndKind")
                 .valueObject(phenology, "phenology")
                 .valueObject(habitat, "habitat")
                 .valueObjectOrNull(chemistryRole, "chemistryRole")
                 .valueObject(description, "description")
-                .notNull(nectarSources, "nectarSources");
+                .entityNameCollection(nectarSources, "nectarSources");
     }
 
     /**

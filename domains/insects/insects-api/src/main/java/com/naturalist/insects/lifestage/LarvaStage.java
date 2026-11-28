@@ -67,12 +67,13 @@ public record LarvaStage(
         return i -> i
                 .entityName(name, "name")
                 .identifier(parentName, "parentName")
+                .isTrue(nameMatchesParentAndKind(), "nameMatchesParentAndKind")
                 .valueObject(phenology, "phenology")
                 .valueObject(habitat, "habitat")
                 .valueObjectOrNull(chemistryRole, "chemistryRole")
                 .valueObject(description, "description")
-                .notNull(hostPlants, "hostPlants")
-                .notNull(parasitoidHosts, "parasitoidHosts");
+                .entityNameCollection(hostPlants, "hostPlants")
+                .entityNameCollection(parasitoidHosts, "parasitoidHosts");
     }
 
     /**

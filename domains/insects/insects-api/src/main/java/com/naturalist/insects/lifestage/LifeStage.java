@@ -43,4 +43,15 @@ public sealed interface LifeStage extends NamedEntity<LifeStageName>
     StageChemistryRole chemistryRole();
 
     Description description();
+
+    /**
+     * Whether this stage's composite name is its parent's slug plus its own kind's slug
+     * ({@code battus-philenor-egg} on the egg of {@code battus-philenor}), as
+     * {@link LifeStageName#of} builds it. True when the name or parent is missing, which
+     * their own constraints report.
+     */
+    default boolean nameMatchesParentAndKind() {
+        if (name() == null || parentName() == null || kind() == null) return true;
+        return name().value().equals(parentName().value() + "-" + kind().slug());
+    }
 }

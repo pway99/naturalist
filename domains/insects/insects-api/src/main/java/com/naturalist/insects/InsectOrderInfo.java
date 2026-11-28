@@ -55,8 +55,9 @@ public record InsectOrderInfo(
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */
     public String displayName() {
-        return commonNames.stream().map(CommonName::label)
+        Set<CommonName> names = commonNames == null ? Set.of() : commonNames;
+        return names.stream().map(CommonName::label)
                 .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()))
-                .orElse(order.value());
+                .orElseGet(() -> order != null ? order.value() : name == null ? "" : name.value());
     }
 }

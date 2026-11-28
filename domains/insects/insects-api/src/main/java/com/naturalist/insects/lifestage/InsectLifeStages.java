@@ -8,6 +8,7 @@ import com.naturalist.insects.InsectGenusInfo;
 import com.naturalist.insects.InsectOrderInfo;
 import com.naturalist.insects.InsectSpeciesInfo;
 import com.naturalist.insects.LifeStageKind;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -43,18 +44,23 @@ import java.util.List;
  */
 public final class InsectLifeStages {
 
+    private static final Observer observer = Observer.forClass(InsectLifeStages.class);
+
     private InsectLifeStages() {
     }
 
     public static List<LifeStageKind> stagesOf(InsectSpeciesInfo species) {
+        observer.arguments("stagesOf", i -> i.notNull(species, "species")).throwWhenInvalid();
         return resolve(species.placedIn());
     }
 
     public static List<LifeStageKind> stagesOf(InsectGenusInfo genus) {
+        observer.arguments("stagesOf", i -> i.notNull(genus, "genus")).throwWhenInvalid();
         return resolve(genus.placedIn());
     }
 
     public static List<LifeStageKind> stagesOf(InsectFamilyInfo family) {
+        observer.arguments("stagesOf", i -> i.notNull(family, "family")).throwWhenInvalid();
         return resolve(family.placedIn());
     }
 
@@ -82,7 +88,7 @@ public final class InsectLifeStages {
             @Nullable InsectGenusInfo genus,
             @Nullable InsectFamilyInfo family,
             @Nullable InsectOrderInfo order) {
-
+        observer.arguments("stagesOf", i -> i.notNull(species, "species")).throwWhenInvalid();
         Clade placement = firstNonNull(
                 species.placedIn(),
                 genus != null ? genus.placedIn() : null,

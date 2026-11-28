@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -18,7 +19,7 @@ import java.util.function.Consumer;
  */
 public interface InsectViews {
     /** What the page knows about the naturalist looking at it; {@link #anonymous()} when no one is signed in. */
-    record Viewer(boolean collected, InsectEntityCollections.ImageCollection ownImages, Map<InsectImageId, OrganismObservation<InsectObservationId, InsectRankName>> ownObservationByImage) implements ValueObject {
+    record Viewer(Boolean collected, InsectEntityCollections.ImageCollection ownImages, Map<InsectImageId, OrganismObservation<InsectObservationId, InsectRankName>> ownObservationByImage) implements ValueObject {
         public Viewer {
             // Unmodifiable but insertion-ordered; null is left for the invariant to report.
             ownObservationByImage = ownObservationByImage == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(ownObservationByImage));
@@ -30,11 +31,19 @@ public interface InsectViews {
 
         @Override
         public Consumer<? extends Constraints> invariants() {
-            return i -> i.notNull(ownImages, "ownImages").notNull(ownObservationByImage, "ownObservationByImage").whenNotNull(ownImages, a -> a.whenNotNull(ownObservationByImage, b -> b.isTrue(keysAreOwnImages(), "observationKeysAreOwnImages")));
+            return i -> i
+                    .notNull(collected, "collected")
+                    .behavioralCollection(ownImages, "ownImages")
+                    .notNull(ownObservationByImage, "ownObservationByImage")
+                    .whenNotNull(ownObservationByImage, b -> b
+                            .observableCollection(ownObservationByImage.values(), "ownObservationByImage"))
+                    .whenNotNull(ownImages, a -> a
+                            .whenNotNull(ownObservationByImage, b -> b
+                                    .isTrue(keysAreOwnImages(), "observationKeysAreOwnImages")));
         }
 
         private boolean keysAreOwnImages() {
-            return ownObservationByImage.keySet().stream().allMatch(id -> ownImages.stream().anyMatch(image -> image.id().equals(id)));
+            return ownObservationByImage.keySet().stream().allMatch(id -> ownImages.stream().anyMatch(image -> Objects.equals(image.id(), id)));
         }
     }
 
@@ -46,39 +55,53 @@ public interface InsectViews {
 
         @Override
         public Consumer<? extends Constraints> invariants() {
-            return i -> i.readModel(insect, "insect").valueObject(viewer, "viewer");
+            return i -> i
+                    .readModel(insect, "insect")
+                    .valueObject(viewer, "viewer");
         }
     }
 
     /** One species-list card: the species with the labels, role, photos and viewer state the card shows. */
     record SpeciesCard(InsectSpeciesInfo species, @Nullable InsectGenusInfo genus, @Nullable InsectFamilyInfo family,
                        @Nullable InsectFunctionalRole role, InsectEntityCollections.ImageCollection images,
-                       boolean collected) implements ReadModel {
+                       Boolean collected) implements ReadModel {
+        private static final String NO_LABEL = "\u2014";
+
         public String displayName() {
-            return species.displayName(genus);
+            return species == null ? NO_LABEL : species.displayName(genus);
         }
 
         public String binomial() {
-            return species.binomial(genus);
+            return species == null ? NO_LABEL : species.binomial(genus);
         }
 
         public String familyLabel() {
-            if (family != null) {
+            if (family != null && family.family() != null) {
                 return family.family().value();
             }
-            return genus != null ? genus.familyName().value() : "\u2014";
+            return genus != null && genus.familyName() != null ? genus.familyName().value() : NO_LABEL;
         }
 
         public String genusLabel() {
-            return genus != null ? genus.genus().value() : species.genusName().value();
+            if (genus != null && genus.genus() != null) {
+                return genus.genus().value();
+            }
+            return species != null && species.genusName() != null ? species.genusName().value() : NO_LABEL;
         }
 
         @Override
         public Consumer<? extends Constraints> invariants() {
-            return i -> i.namedEntity(species, "species").notNull(images, "images")
+            return i -> i
+                    .namedEntity(species, "species")
+                    .behavioralCollection(images, "images")
                     .namedEntityOrNull(genus, "genus")
                     .namedEntityOrNull(family, "family")
-                    .observableOrNull(role, "role");
+                    .observableOrNull(role, "role")
+                    .notNull(collected, "collected")
+                    .when(species != null && genus != null, c -> c
+                            .isTrue(species.belongsToGenus(genus.name()), "genusIsSpeciesGenus"))
+                    .when(genus != null && family != null, c -> c
+                            .isTrue(genus.belongsToFamily(family.name()), "familyIsGenusFamily"));
         }
     }
 
@@ -88,8 +111,12 @@ public interface InsectViews {
                     InsectEntityCollections.ImageCollection images) implements ReadModel {
         @Override
         public Consumer<? extends Constraints> invariants() {
-            return i -> i.identifier(name, "name").notBlank(displayName, "displayName")
-                    .notBlank(scientificName, "scientificName").notNull(images, "images");
+            return i -> i
+                    .identifier(name, "name")
+                    .notBlank(displayName, "displayName")
+                    .notBlank(scientificName, "scientificName")
+                    .identifierOrNull(parentName, "parentName")
+                    .behavioralCollection(images, "images");
         }
     }
 }

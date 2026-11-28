@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.EntityRepository;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.Set;
@@ -32,6 +33,8 @@ import com.naturalist.taxonomy.OrganismFeatureAssignment;
  * only the namespace (ADR-020).
  */
 class InsectRepository {
+    private static final Observer observer = Observer.forClass(InsectRepository.class);
+
     final SpeciesRepository speciesRepository;
     final ImageRepository imageRepository;
     final FamilyRepository familyRepository;
@@ -73,6 +76,17 @@ class InsectRepository {
             FeatureRepository featureRepository,
             FeatureAssignmentRepository featureAssignmentRepository,
             ObservationRepository observationRepository) {
+        observer.arguments("create", i -> i
+                        .notNull(speciesRepository, "speciesRepository")
+                        .notNull(imageRepository, "imageRepository")
+                        .notNull(familyRepository, "familyRepository")
+                        .notNull(genusRepository, "genusRepository")
+                        .notNull(functionalRoleRepository, "functionalRoleRepository")
+                        .notNull(orderRepository, "orderRepository")
+                        .notNull(featureRepository, "featureRepository")
+                        .notNull(featureAssignmentRepository, "featureAssignmentRepository")
+                        .notNull(observationRepository, "observationRepository"))
+                .throwWhenInvalid();
         return new InsectRepository(speciesRepository, imageRepository, familyRepository,
                 genusRepository, functionalRoleRepository, orderRepository,
                 featureRepository, featureAssignmentRepository, observationRepository);

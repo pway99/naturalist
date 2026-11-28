@@ -59,6 +59,7 @@ public record PupaStage(
         return i -> i
                 .entityName(name, "name")
                 .identifier(parentName, "parentName")
+                .isTrue(nameMatchesParentAndKind(), "nameMatchesParentAndKind")
                 .valueObject(phenology, "phenology")
                 .valueObject(habitat, "habitat")
                 .valueObjectOrNull(chemistryRole, "chemistryRole")
