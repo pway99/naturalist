@@ -410,7 +410,7 @@ give: no subclass overrides `Transaction.execute` or `TestEntitySource.save`. Th
 `Constraints` builder methods (`notBlank`, `enumValue`, ...), which are the observation machinery
 and cannot check themselves without recursing, and `Enums.named`, a hot-path lookup whose `type` is
 always a class literal at the call site. The null-safe accessors `NamedValues.value(...)` take a
-null on purpose: answering null for it is what they are for (Pat, 2026-11-28). Both take a null only from a caller that passes one on
+null on purpose: answering null for it is what they are for (Pat, 2026-11-28). So do the readers that rebuild a value from stored columns without throwing (`NamedValues.read`, `InsectRankName.read`, `PlantRankName.read`): a Dbo's `toEntity` passes them its raw columns, and the row's own invariants observe those columns, so the reader answers null or a value as given and counts nothing (Pat, 2026-11-28). Both take a null only from a caller that passes one on
 purpose. A third: the arguments a web framework supplies to a handler method itself (`Model`,
 `HttpServletRequest`, `HttpServletResponse`, `RedirectAttributes`, `Principal`, `BindingResult`,
 ...) are not checked. Spring never passes them null, and if it did, the request would already have
