@@ -288,15 +288,23 @@ public class InsectsController {
 
     private CladeTrail cladeTrail(List<InsectCladeAnchors.LineageEntry> lineage) {
         MethodObserver methodObserver = observer.forMethod("cladeTrail");
-        methodObserver.arguments(i -> i
+        // A page with no lineage, or whose anchor clade the clade catalog does not know, renders with no
+        // trail: counted, our catalog to fix.
+        if (methodObserver.arguments(i -> i
                 .notNull(lineage, "lineage"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
         InsectCladeAnchors.Anchor anchor = InsectCladeAnchors.resolve(lineage);
         Optional<CladeView> found = cladeQuery.getBySlug(anchor.cladeSlug());
-        methodObserver.state(s -> s
+        if (methodObserver.state(s -> s
                 .isPresent(found, "anchorClade"))
-                .throwWhenInvalid();
-        CladeView view = found.orElseThrow();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        CladeView view = found.get();
         List<CladeStep> steps = new ArrayList<>(view.ancestry());
         steps.add(view.subject());
         return new CladeTrail(steps, anchor.gapLabel());
@@ -343,10 +351,14 @@ public class InsectsController {
 
     private CladeTrail cladeTrailAt(String slug) {
         Optional<CladeView> found = cladeQuery.getBySlug(slug);
-        observer.state("cladeTrailAt", s -> s
+        // A clade the clade catalog does not know renders its page with no trail: counted, our catalog to fix.
+        if (observer.state("cladeTrailAt", s -> s
                 .isPresent(found, "clade"))
-                .throwWhenInvalid();
-        CladeView view = found.orElseThrow();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        CladeView view = found.get();
         List<CladeStep> steps = new ArrayList<>(view.ancestry());
         steps.add(view.subject());
         return new CladeTrail(steps, null);

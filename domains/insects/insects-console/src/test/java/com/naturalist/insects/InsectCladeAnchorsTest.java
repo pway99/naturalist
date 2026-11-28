@@ -18,6 +18,13 @@ class InsectCladeAnchorsTest {
     }
 
     @Test
+    void missingLineageAnchorsAtInsectaWithNoGap() {
+        Anchor anchor = InsectCladeAnchors.resolve(null);
+        assertThat(anchor.cladeSlug()).isEqualTo("insecta");
+        assertThat(anchor.gapLabel()).isNull();
+    }
+
+    @Test
     void mappedOrderResolvesToItsCladeWithNoGap() {
         Anchor anchor = InsectCladeAnchors.resolve(List.of(
                 new LineageEntry("lepidoptera", "Lepidoptera")));

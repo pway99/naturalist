@@ -64,9 +64,13 @@ final class InsectCladeAnchors {
      */
     static Anchor resolve(List<LineageEntry> lineage) {
         MethodObserver methodObserver = observer.forMethod("resolve");
-        methodObserver.arguments(i -> i
+        // no lineage answers the floor anchor, counted: the page still gets the trail every insect shares
+        if (methodObserver.arguments(i -> i
                 .notNull(lineage, "lineage"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return new Anchor(FLOOR, null);
+        }
         String currentLabel = null;
         for (int index = 0; index < lineage.size(); index++) {
             LineageEntry entry = lineage.get(index);
