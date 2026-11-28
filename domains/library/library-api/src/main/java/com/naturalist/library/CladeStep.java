@@ -16,7 +16,7 @@ public record CladeStep(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .notBlank(cladeSlug, "cladeSlug")
+                .kebabFormat(cladeSlug, "cladeSlug")
                 .notBlank(displayName, "displayName")
                 .notNull(rank, "rank");
     }

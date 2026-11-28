@@ -74,9 +74,18 @@ final class CitationDbo implements Dbo {
                 .isTrue(isKind(kind), "isKind"))
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
+        // a missing or malformed URL reads as null: the reference is invalid and the consumer decides
+        URI url = null;
+        if (authorityUrl != null) {
+            try {
+                url = new URI(authorityUrl);
+            } catch (URISyntaxException e) {
+                methodObserver.noticeError("uriParse", e, Handling.SWALLOWED);
+            }
+        }
         AuthorityReference ref = new AuthorityReference(
                 new AuthoritySource(authoritySourceId, authoritySourceDisplayName),
-                uriOrNull(methodObserver, authorityUrl));
+                url);
         return switch (kind) {
             case ONLINE_SOURCE -> new OnlineSource(
                     CitationName.of(name), ref, title, author, year, lastModified);
@@ -86,22 +95,6 @@ final class CitationDbo implements Dbo {
 
     private static boolean isKind(String kind) {
         return ONLINE_SOURCE.equals(kind);
-    }
-
-    /**
-     * The stored URL as a {@link URI}, or {@code null} when it is missing or does not parse, so the
-     * {@link AuthorityReference} is invalid and the consumer decides (a read is permissive, J4).
-     */
-    private static URI uriOrNull(MethodObserver methodObserver, String text) {
-        if (text == null) {
-            return null;
-        }
-        try {
-            return new URI(text);
-        } catch (URISyntaxException e) {
-            methodObserver.noticeError("uriParse", e, Handling.SWALLOWED);
-            return null;
-        }
     }
 
     @Override

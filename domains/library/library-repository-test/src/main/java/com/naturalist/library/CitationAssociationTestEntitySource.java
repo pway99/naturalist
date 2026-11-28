@@ -57,12 +57,12 @@ public class CitationAssociationTestEntitySource
      * caller-supplied (typically freshly-minted) id is discarded.
      */
     @Override
-    protected CitationAssociation withKey(CitationAssociation a, CitationAssociationId key) {
+    protected CitationAssociation withKey(CitationAssociation association, CitationAssociationId key) {
         observer.arguments("withKey", i -> i
-                .observable(a, "a")
+                .observable(association, "association")
                 .entityId(key, "key"))
                 .throwWhenInvalid();
-        return new CitationAssociation(key, a.citationName(), a.subject(), a.note());
+        return new CitationAssociation(key, association.citationName(), association.subject(), association.note());
     }
 
     @Override

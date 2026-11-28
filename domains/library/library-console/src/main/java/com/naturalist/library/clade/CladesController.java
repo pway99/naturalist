@@ -49,10 +49,13 @@ public class CladesController {
         model.addAttribute("root", cladeQuery.tree());
         Optional<CladeView> eukaryota = cladeQuery.getBySlug("eukaryota");
         // the root is our own vocabulary: a missing one is a defect, and the tree still renders without it
-        observer.state("tree", i -> i
-                .isPresent(eukaryota, "eukaryota"))
-                .observe(Level.WARN);
-        eukaryota.ifPresent(view -> model.addAttribute("rootView", view));
+        if (!observer.state("tree", i -> i
+                .isPresent(eukaryota, "eukaryota")
+                .readModelOrNull(eukaryota.orElse(null), "rootView"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            model.addAttribute("rootView", eukaryota.get());
+        }
         return "clades/tree";
     }
 
