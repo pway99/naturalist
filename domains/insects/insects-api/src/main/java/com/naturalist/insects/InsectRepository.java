@@ -1,7 +1,6 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.EntityRepository;
-import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.Set;
@@ -33,99 +32,7 @@ import com.naturalist.taxonomy.OrganismFeatureAssignment;
  * only the namespace (ADR-020).
  */
 class InsectRepository {
-    private static final Observer observer = Observer.forClass(InsectRepository.class);
-
-    final SpeciesRepository speciesRepository;
-    final ImageRepository imageRepository;
-    final FamilyRepository familyRepository;
-    final GenusRepository genusRepository;
-    final FunctionalRoleRepository functionalRoleRepository;
-    final OrderRepository orderRepository;
-    final FeatureRepository featureRepository;
-    final FeatureAssignmentRepository featureAssignmentRepository;
-    final ObservationRepository observationRepository;
-
-    private InsectRepository(
-            SpeciesRepository speciesRepository,
-            ImageRepository imageRepository,
-            FamilyRepository familyRepository,
-            GenusRepository genusRepository,
-            FunctionalRoleRepository functionalRoleRepository,
-            OrderRepository orderRepository,
-            FeatureRepository featureRepository,
-            FeatureAssignmentRepository featureAssignmentRepository,
-            ObservationRepository observationRepository) {
-        this.speciesRepository = speciesRepository;
-        this.imageRepository = imageRepository;
-        this.familyRepository = familyRepository;
-        this.genusRepository = genusRepository;
-        this.functionalRoleRepository = functionalRoleRepository;
-        this.orderRepository = orderRepository;
-        this.featureRepository = featureRepository;
-        this.featureAssignmentRepository = featureAssignmentRepository;
-        this.observationRepository = observationRepository;
-    }
-
-    static InsectRepository create(
-            SpeciesRepository speciesRepository,
-            ImageRepository imageRepository,
-            FamilyRepository familyRepository,
-            GenusRepository genusRepository,
-            FunctionalRoleRepository functionalRoleRepository,
-            OrderRepository orderRepository,
-            FeatureRepository featureRepository,
-            FeatureAssignmentRepository featureAssignmentRepository,
-            ObservationRepository observationRepository) {
-        observer.arguments("create", i -> i
-                .notNull(speciesRepository, "speciesRepository")
-                .notNull(imageRepository, "imageRepository")
-                .notNull(familyRepository, "familyRepository")
-                .notNull(genusRepository, "genusRepository")
-                .notNull(functionalRoleRepository, "functionalRoleRepository")
-                .notNull(orderRepository, "orderRepository")
-                .notNull(featureRepository, "featureRepository")
-                .notNull(featureAssignmentRepository, "featureAssignmentRepository")
-                .notNull(observationRepository, "observationRepository"))
-                .throwWhenInvalid();
-        return new InsectRepository(speciesRepository, imageRepository, familyRepository,
-                genusRepository, functionalRoleRepository, orderRepository,
-                featureRepository, featureAssignmentRepository, observationRepository);
-    }
-
-    SpeciesRepository speciesRepository() {
-        return speciesRepository;
-    }
-
-    ImageRepository imageRepository() {
-        return imageRepository;
-    }
-
-    FamilyRepository familyRepository() {
-        return familyRepository;
-    }
-
-    GenusRepository genusRepository() {
-        return genusRepository;
-    }
-
-    FunctionalRoleRepository functionalRoleRepository() {
-        return functionalRoleRepository;
-    }
-
-    OrderRepository orderRepository() {
-        return orderRepository;
-    }
-
-    FeatureRepository featureRepository() {
-        return featureRepository;
-    }
-
-    FeatureAssignmentRepository featureAssignmentRepository() {
-        return featureAssignmentRepository;
-    }
-
-    ObservationRepository observationRepository() {
-        return observationRepository;
+    private InsectRepository() {
     }
 
     protected interface SpeciesRepository
