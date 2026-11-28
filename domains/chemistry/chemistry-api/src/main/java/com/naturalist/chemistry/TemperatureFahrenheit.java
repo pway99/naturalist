@@ -64,7 +64,7 @@ public record TemperatureFahrenheit(BigDecimal value) implements NumericNamedVal
      */
     public boolean isWithin(BigDecimal delta, TemperatureFahrenheit other) {
         observer.arguments("isWithin", i -> i
-                .notNull(delta, "delta")
+                .atLeast(delta, BigDecimal.ZERO, "delta")
                 .namedValue(other, "other"))
                 .throwWhenInvalid();
         return value.subtract(other.value).abs().compareTo(delta) <= 0;

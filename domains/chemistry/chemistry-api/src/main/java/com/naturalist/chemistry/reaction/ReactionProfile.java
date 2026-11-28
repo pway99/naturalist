@@ -39,6 +39,9 @@ public record ReactionProfile(
     }
 
     public boolean isBiologicallyCatalyzed() {
+        observer.state("isBiologicallyCatalyzed", s -> s
+                .valueObject(conditions, "conditions"))
+                .throwWhenInvalid();
         return conditions.requiresBiologicalCatalyst();
     }
 
@@ -54,8 +57,7 @@ public record ReactionProfile(
                 .notBlank(equation, "equation")
                 .notEmpty(reactants, "reactants")
                 .entityNameCollection(reactants, "reactants")
-                .notNull(products, "products")   // a volatilization yields no new compound
-                .entityNameCollection(products, "products")
+                .entityNameCollection(products, "products")   // may be empty: a volatilization yields no new compound
                 .notNull(type, "type")
                 .valueObject(conditions, "conditions");
     }

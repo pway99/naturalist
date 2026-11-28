@@ -2,6 +2,7 @@ package com.naturalist.chemistry.compound;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 
 import java.math.BigDecimal;
 import java.util.function.Consumer;
@@ -22,7 +23,13 @@ public record BioavailabilityProfile(
         String mechanism                    // plain language description
 ) implements ValueObject {
 
+    private static final Observer observer = Observer.forClass(BioavailabilityProfile.class);
+
     public boolean isFoliarEffective() {
+        observer.state("isFoliarEffective", s -> s
+                .notNull(cuticular, "cuticular")
+                .notNull(stomatal, "stomatal"))
+                .throwWhenInvalid();
         return cuticular || stomatal;
     }
 

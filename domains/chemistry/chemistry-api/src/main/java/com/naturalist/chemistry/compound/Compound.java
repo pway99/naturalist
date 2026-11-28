@@ -191,6 +191,9 @@ public record Compound(
     }
 
     public boolean isChelated() {
+        observer.state("isChelated", s -> s
+                .valueObject(bioavailability, "bioavailability"))
+                .throwWhenInvalid();
         return bioavailability.isChelateEnhanced();
     }
 

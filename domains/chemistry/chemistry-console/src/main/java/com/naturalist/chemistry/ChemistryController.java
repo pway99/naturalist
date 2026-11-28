@@ -70,7 +70,7 @@ public class ChemistryController {
 
     @GetMapping
     String list(@RequestParam(defaultValue = "0") Integer page, Model model) {
-        Page<Compound> compoundsPage = compoundQuery.compounds().findPage(pageRequest("list", page));
+        Page<Compound> compoundsPage = compoundQuery.compounds().findPage(pageRequest(observer.forMethod("list"), page));
         Set<String> depictableSlugs = compoundQuery.depictions().allDepictedCompounds().stream()
                 .map(CompoundName::value)
                 .collect(Collectors.toSet());
@@ -143,6 +143,13 @@ public class ChemistryController {
                 .isNotValid()) {
             return ResponseEntity.notFound().build();
         }
+        if (methodObserver.state(c -> c
+                .observable(depiction.get(), "depiction"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // the catalog holds it, but the record is invalid: counted to fix, answered as no depiction
+            return ResponseEntity.notFound().build();
+        }
         // a SMILES the renderer cannot draw is noticed there and answered as no depiction
         String svg = depictionRenderer.renderSvg(depiction.get());
         if (svg == null) {
@@ -155,7 +162,7 @@ public class ChemistryController {
 
     @GetMapping("/elements")
     String elementList(@RequestParam(defaultValue = "0") Integer page, Model model) {
-        Page<Element> elementsPage = elementQuery.findPage(pageRequest("elementList", page));
+        Page<Element> elementsPage = elementQuery.findPage(pageRequest(observer.forMethod("elementList"), page));
         model.addAttribute("elementsPage", elementsPage);
         return "chemistry/elements/list";
     }
@@ -190,7 +197,7 @@ public class ChemistryController {
 
     @GetMapping("/products")
     String productList(@RequestParam(defaultValue = "0") Integer page, Model model) {
-        Page<Product> productsPage = productQuery.findPage(pageRequest("productList", page));
+        Page<Product> productsPage = productQuery.findPage(pageRequest(observer.forMethod("productList"), page));
         model.addAttribute("productsPage", productsPage);
         return "chemistry/products/list";
     }
@@ -219,7 +226,12 @@ public class ChemistryController {
             // the catalog holds it, but the record is invalid: counted to fix, answered as not found
             return notFound(response, model, "product", name, "/chemistry/products");
         }
+        // a stored compound that fails its invariants is counted and left out of the formulation list
         List<Compound> compounds = compoundQuery.compounds().findByNameSet(product.get().compounds()).stream()
+                .filter(c -> !methodObserver.state(s -> s
+                        .namedEntity(c, "compound"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .sorted(Comparator.comparing((Compound c) -> c.name().value()))
                 .toList();
         model.addAttribute("product", product.get());
@@ -228,8 +240,8 @@ public class ChemistryController {
     }
 
     /** A page below the first (or none) is counted at INFO and read as the first. */
-    private static PageRequest pageRequest(String method, Integer page) {
-        boolean pageRefused = observer.arguments(method, i -> i
+    private static PageRequest pageRequest(MethodObserver listObserver, Integer page) {
+        boolean pageRefused = listObserver.arguments(i -> i
                 .atLeast(page, 0, "page"))
                 .observe(Level.INFO)
                 .isNotValid();

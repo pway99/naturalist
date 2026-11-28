@@ -2,6 +2,7 @@ package com.naturalist.chemistry.element;
 
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -22,15 +23,26 @@ public record Element(
         Integer ionicCharge
 ) implements NamedEntity<ElementName> {
 
+    private static final Observer observer = Observer.forClass(Element.class);
+
     public boolean isCation() {
+        observer.state("isCation", s -> s
+                .notNull(ionicCharge, "ionicCharge"))
+                .throwWhenInvalid();
         return ionicCharge > 0;
     }
 
     public boolean isAnion() {
+        observer.state("isAnion", s -> s
+                .notNull(ionicCharge, "ionicCharge"))
+                .throwWhenInvalid();
         return ionicCharge < 0;
     }
 
     public boolean isDivalent() {
+        observer.state("isDivalent", s -> s
+                .notNull(ionicCharge, "ionicCharge"))
+                .throwWhenInvalid();
         return Math.abs(ionicCharge) == 2;
     }
 
