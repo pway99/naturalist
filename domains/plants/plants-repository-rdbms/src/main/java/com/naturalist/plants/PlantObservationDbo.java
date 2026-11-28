@@ -75,7 +75,11 @@ final class PlantObservationDbo implements Dbo {
                 .notNull(alternatives, "alternatives"))
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
-        Identification identification = identificationConfidence == null && identificationEvidence == null ? null
+        // any of the group present builds one, so a half-set group or orphan candidates reach the consumer
+        boolean identified = identificationConfidence != null
+                || identificationEvidence != null
+                || !alternatives.isEmpty();
+        Identification identification = !identified ? null
                 : new Identification(identificationConfidence, identificationEvidence, alternatives);
         return new OrganismObservation<>(
                 PlantObservationId.of(StoredUuids.parseOrNull(id)),
@@ -117,6 +121,8 @@ final class PlantObservationDbo implements Dbo {
                 .kebabFormat(subject, "subject")
                 .maxLength(subject, 64, "subject")
                 .notNull(observedOn, "observedOn")
-                .isTrue((areaLat == null) == (areaLon == null), "areaLatAndLonTogether");
+                .isTrue((areaLat == null) == (areaLon == null), "areaLatAndLonTogether")
+                .isTrue((identificationConfidence == null) == (identificationEvidence == null),
+                        "identificationConfidenceAndEvidenceTogether");
     }
 }
