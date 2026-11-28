@@ -4,10 +4,16 @@ import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link ProductEntityRepositoryRdbms}, each run as one transaction:
@@ -25,20 +31,29 @@ import java.util.Map;
 @DomainService
 class ProductTransaction {
 
+    private static final Observer observer = Observer.forClass(ProductTransaction.class);
+
     private final ProductMapper mapper;
 
     ProductTransaction(ProductMapper mapper) {
+        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 
     /** The parent row, then every child row. */
     @Transactional
     void insert(Product entity) {
+        MethodObserver methodObserver = observer.forMethod("insert");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         ProductDbo dbo = ProductDbo.from(entity);   // validates + throws
         try {
             mapper.insertProduct(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
         insertChildren(entity);
@@ -47,8 +62,14 @@ class ProductTransaction {
     /** The parent row, then its child rows replaced wholesale. */
     @Transactional
     void update(Product entity) {
+        MethodObserver methodObserver = observer.forMethod("update");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         ProductDbo dbo = ProductDbo.from(entity);
-        if (mapper.updateProduct(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateProduct(dbo);
+        InvariantObservation rowUpdated = methodObserver
+                .state(i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
         String name = entity.name().value();
         mapper.deleteProductCompounds(name);
         mapper.deleteProductProperties(name);
@@ -58,6 +79,7 @@ class ProductTransaction {
     /** The existence check and the write it chooses, in one transaction. */
     @Transactional
     void save(Product entity) {
+        observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         if (mapper.selectByName(entity.name().value()) != null) update(entity);
         else insert(entity);
     }
@@ -65,7 +87,11 @@ class ProductTransaction {
     private void insertChildren(Product entity) {
         ProductName name = entity.name();
         for (CompoundName compound : entity.compounds()) {
-            if (mapper.insertProductCompound(ProductCompoundDbo.from(name, compound)) == 0) {
+            Integer inserted = mapper.insertProductCompound(ProductCompoundDbo.from(name, compound));
+            InvariantObservation compoundFound = observer
+                    .state("insertChildren", i -> i.atLeast(inserted, 1, "compoundFound"))
+                    .observe(Level.WARN);
+            if (!compoundFound.violations().isEmpty()) {
                 throw new EntityNotFoundException(entity);   // referenced compound absent
             }
         }

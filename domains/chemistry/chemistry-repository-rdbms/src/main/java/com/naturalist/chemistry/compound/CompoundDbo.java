@@ -4,7 +4,10 @@ import com.naturalist.chemistry.TemperatureFahrenheit;
 import com.naturalist.chemistry.compound.role.FunctionalRole;
 import com.naturalist.chemistry.compound.structure.StructuralType;
 import com.naturalist.chemistry.element.PeriodicElement;
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -54,9 +57,9 @@ final class CompoundDbo implements Dbo {
     // ── BioavailabilityProfile ───────────────────────────────────────────────
     String bioavailabilityPrimaryPathway;
     BigDecimal bioavailabilityRelativeAbsorptionRate;
-    boolean bioavailabilityCuticular;
-    boolean bioavailabilityStomatal;
-    boolean bioavailabilityChelateEnhanced;
+    Boolean bioavailabilityCuticular;
+    Boolean bioavailabilityStomatal;
+    Boolean bioavailabilityChelateEnhanced;
     String bioavailabilityMechanism;
 
     // ── VolatilizationProfile (nullable group) ───────────────────────────────
@@ -77,7 +80,12 @@ final class CompoundDbo implements Dbo {
     Boolean safetyRequiresEveningApplication;
     String safetyApplicationConstraints;
 
+    private static final Observer observer = Observer.forClass(CompoundDbo.class);
+
     static CompoundDbo from(Compound c) {
+        observer.arguments("from", i -> i
+                .namedEntity(c, "c"))
+                .throwWhenInvalid();
         CompoundDbo d = new CompoundDbo();
         d.name = c.name().value();
         d.commonName = c.commonName();
@@ -130,9 +138,6 @@ final class CompoundDbo implements Dbo {
             d.safetyApplicationConstraints = safety.applicationConstraints();
         }
 
-        Observer.forClass(CompoundDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
@@ -144,24 +149,31 @@ final class CompoundDbo implements Dbo {
     Compound toEntity(Set<FunctionalRole> functionalRoles,
                       Set<PeriodicElement> constituentElements,
                       Map<String, String> properties) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(i -> i
+                .notNull(functionalRoles, "functionalRoles")
+                .notNull(constituentElements, "constituentElements")
+                .notNull(properties, "properties"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         CompoundInfo info = new CompoundInfo(
                 formula,
                 molecularWeight == null ? null : MolecularWeight.of(molecularWeight),
-                PhCharacter.valueOf(phCharacter),
-                ChemicalNature.valueOf(chemicalNature),
-                PhysicalForm.valueOf(physicalForm),
+                Enums.named(PhCharacter.class, phCharacter),
+                Enums.named(ChemicalNature.class, chemicalNature),
+                Enums.named(PhysicalForm.class, physicalForm),
                 StructuralType.ofKind(structuralType),
                 functionalRoles,
                 constituentElements);
 
         SolubilityProfile solubility = new SolubilityProfile(
                 Solubility.of(solubilityGramsPerLiterAt20c),
-                SolubilityProfile.SolubilityCategory.valueOf(solubilityCategory),
+                Enums.named(SolubilityProfile.SolubilityCategory.class, solubilityCategory),
                 solubilityEcContributionFactor,
                 solubilityNotes);
 
         BioavailabilityProfile bioavailability = new BioavailabilityProfile(
-                BioavailabilityProfile.AbsorptionPathway.valueOf(bioavailabilityPrimaryPathway),
+                Enums.named(BioavailabilityProfile.AbsorptionPathway.class, bioavailabilityPrimaryPathway),
                 bioavailabilityRelativeAbsorptionRate,
                 bioavailabilityCuticular,
                 bioavailabilityStomatal,
@@ -179,7 +191,7 @@ final class CompoundDbo implements Dbo {
 
         SafetyProfile safety = safetyHazardLevel == null ? null
                 : new SafetyProfile(
-                SafetyProfile.HazardLevel.valueOf(safetyHazardLevel),
+                Enums.named(SafetyProfile.HazardLevel.class, safetyHazardLevel),
                 safetyMaxSafeConcentrationPpm,
                 safetyMinApplicationTempF == null ? null : TemperatureFahrenheit.of(safetyMinApplicationTempF),
                 safetyMaxApplicationTempF == null ? null : TemperatureFahrenheit.of(safetyMaxApplicationTempF),
@@ -204,18 +216,33 @@ final class CompoundDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 96, "name")
-                .notBlank(commonName, "commonName").maxLength(commonName, 128, "commonName")
-                .notBlank(formula, "formula").maxLength(formula, 64, "formula")
+                .kebabFormat(name, "name")
+                .maxLength(name, 96, "name")
+                .notBlank(commonName, "commonName")
+                .maxLength(commonName, 128, "commonName")
+                .notBlank(formula, "formula")
+                .maxLength(formula, 64, "formula")
                 .notBlank(phCharacter, "phCharacter")
+                .enumValue(phCharacter, PhCharacter.class, "phCharacter")
                 .notBlank(chemicalNature, "chemicalNature")
+                .enumValue(chemicalNature, ChemicalNature.class, "chemicalNature")
                 .notBlank(physicalForm, "physicalForm")
+                .enumValue(physicalForm, PhysicalForm.class, "physicalForm")
                 .notBlank(structuralType, "structuralType")
+                .isTrue(StructuralType.ofKind(structuralType) != null, "isStructuralKind")
                 .notNull(solubilityGramsPerLiterAt20c, "solubilityGramsPerLiterAt20c")
                 .notBlank(solubilityCategory, "solubilityCategory")
+                .enumValue(solubilityCategory, SolubilityProfile.SolubilityCategory.class, "solubilityCategory")
                 .notNull(solubilityEcContributionFactor, "solubilityEcContributionFactor")
                 .notBlank(bioavailabilityPrimaryPathway, "bioavailabilityPrimaryPathway")
+                .enumValue(bioavailabilityPrimaryPathway, BioavailabilityProfile.AbsorptionPathway.class,
+                        "bioavailabilityPrimaryPathway")
                 .notNull(bioavailabilityRelativeAbsorptionRate, "bioavailabilityRelativeAbsorptionRate")
-                .notBlank(bioavailabilityMechanism, "bioavailabilityMechanism");
+                .notNull(bioavailabilityCuticular, "bioavailabilityCuticular")
+                .notNull(bioavailabilityStomatal, "bioavailabilityStomatal")
+                .notNull(bioavailabilityChelateEnhanced, "bioavailabilityChelateEnhanced")
+                .notBlank(bioavailabilityMechanism, "bioavailabilityMechanism")
+                .whenNotNull(safetyHazardLevel, s -> s
+                        .enumValue(safetyHazardLevel, SafetyProfile.HazardLevel.class, "safetyHazardLevel"));
     }
 }

@@ -1,6 +1,7 @@
 package com.naturalist.chemistry.element;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -24,20 +25,23 @@ final class ElementDbo implements Dbo {
     String ionicForm;
     Integer ionicCharge;
 
+    private static final Observer observer = Observer.forClass(ElementDbo.class);
+
     static ElementDbo from(Element e) {
+        observer.arguments("from", i -> i
+                .namedEntity(e, "e"))
+                .throwWhenInvalid();
         ElementDbo d = new ElementDbo();
         d.name = e.name().value();
         d.symbol = e.symbol();
         d.atomicWeight = e.atomicWeight().value();
         d.ionicForm = e.ionicForm();
         d.ionicCharge = e.ionicCharge();
-        Observer.forClass(ElementDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     Element toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new Element(
                 ElementName.of(name),
                 symbol,
@@ -49,8 +53,10 @@ final class ElementDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notBlank(symbol, "symbol").maxLength(symbol, 8, "symbol")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .notBlank(symbol, "symbol")
+                .maxLength(symbol, 8, "symbol")
                 .notNull(atomicWeight, "atomicWeight")
                 .maxLength(ionicForm, 64, "ionicForm")   // nullable — not every element has an ionic form
                 .notNull(ionicCharge, "ionicCharge");

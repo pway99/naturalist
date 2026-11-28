@@ -2,6 +2,8 @@ package com.naturalist.chemistry.product;
 
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -24,24 +26,34 @@ final class ProductDbo implements Dbo {
     String name;
     String displayName;
 
+    private static final Observer observer = Observer.forClass(ProductDbo.class);
+
     static ProductDbo from(Product p) {
+        observer.arguments("from", i -> i
+                .namedEntity(p, "p"))
+                .throwWhenInvalid();
         ProductDbo d = new ProductDbo();
         d.name = p.name().value();
         d.displayName = p.displayName();
-        Observer.forClass(ProductDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     Product toEntity(Set<CompoundName> compounds, Map<String, String> properties) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(i -> i
+                .notNull(compounds, "compounds")
+                .notNull(properties, "properties"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new Product(ProductName.of(name), displayName, compounds, properties);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 96, "name")
-                .notBlank(displayName, "displayName").maxLength(displayName, 128, "displayName");
+                .kebabFormat(name, "name")
+                .maxLength(name, 96, "name")
+                .notBlank(displayName, "displayName")
+                .maxLength(displayName, 128, "displayName");
     }
 }

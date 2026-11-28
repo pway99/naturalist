@@ -1,12 +1,13 @@
 package com.naturalist.chemistry.compound;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
 
-import java.util.UUID;
 import java.util.function.Consumer;
 
 // id is unwrapped to its String form (like EntityName -> String): MyBatis has no UUID type
@@ -28,21 +29,24 @@ final class CompoundDepictionDbo implements Dbo {
     String smiles;
     String note;
 
+    private static final Observer observer = Observer.forClass(CompoundDepictionDbo.class);
+
     static CompoundDepictionDbo from(CompoundDepiction depiction) {
+        observer.arguments("from", i -> i
+                .observable(depiction, "depiction"))
+                .throwWhenInvalid();
         CompoundDepictionDbo d = new CompoundDepictionDbo();
         d.id = depiction.id().value().toString();
         d.compoundName = depiction.compoundName().value();
         d.smiles = depiction.smiles();
         d.note = depiction.note();
-        Observer.forClass(CompoundDepictionDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     CompoundDepiction toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new CompoundDepiction(
-                DepictionId.of(UUID.fromString(id)),
+                NamedValues.read(DepictionId.class, id),
                 CompoundName.of(compoundName),
                 smiles,
                 note);
@@ -52,8 +56,10 @@ final class CompoundDepictionDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notNull(compoundName, "compoundName").kebabFormat(compoundName, "compoundName")
-                .notBlank(smiles, "smiles").maxLength(smiles, 512, "smiles")
+                .isTrue(NamedValues.read(DepictionId.class, id) != null, "idIsUuid")
+                .kebabFormat(compoundName, "compoundName")
+                .notBlank(smiles, "smiles")
+                .maxLength(smiles, 512, "smiles")
                 .notBlank(note, "note");
     }
 }

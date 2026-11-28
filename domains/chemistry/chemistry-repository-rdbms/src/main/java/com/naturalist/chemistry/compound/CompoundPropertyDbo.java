@@ -22,22 +22,27 @@ final class CompoundPropertyDbo implements Dbo {
     String propertyKey;
     String propertyValue;
 
+    private static final Observer observer = Observer.forClass(CompoundPropertyDbo.class);
+
     static CompoundPropertyDbo from(CompoundName compoundName, String key, String value) {
+        observer.arguments("from", i -> i
+                .entityName(compoundName, "compoundName")
+                .notBlank(key, "key")
+                .notNull(value, "value"))
+                .throwWhenInvalid();
         CompoundPropertyDbo d = new CompoundPropertyDbo();
         d.compoundName = compoundName.value();
         d.propertyKey = key;
         d.propertyValue = value;
-        Observer.forClass(CompoundPropertyDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(compoundName, "compoundName").kebabFormat(compoundName, "compoundName")
-                .notBlank(propertyKey, "propertyKey").maxLength(propertyKey, 64, "propertyKey")
+                .kebabFormat(compoundName, "compoundName")
+                .notBlank(propertyKey, "propertyKey")
+                .maxLength(propertyKey, 64, "propertyKey")
                 .notNull(propertyValue, "propertyValue");
     }
 }

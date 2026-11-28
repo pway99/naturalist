@@ -2,6 +2,7 @@ package com.naturalist.chemistry.product;
 
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -26,24 +27,28 @@ final class ProductCompoundDbo implements Dbo {
     String productName;   // JOIN projection (read) / nested-select key (write); not a stored column
     String compoundName;  // JOIN projection (read) / nested-select key (write); not a stored column
 
+    private static final Observer observer = Observer.forClass(ProductCompoundDbo.class);
+
     static ProductCompoundDbo from(ProductName productName, CompoundName compoundName) {
+        observer.arguments("from", i -> i
+                .entityName(productName, "productName")
+                .entityName(compoundName, "compoundName"))
+                .throwWhenInvalid();
         ProductCompoundDbo d = new ProductCompoundDbo();
         d.productName = productName.value();
         d.compoundName = compoundName.value();
-        Observer.forClass(ProductCompoundDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     CompoundName toCompoundName() {
+        observer.state("toCompoundName", s -> s.observable(this, "row")).observe(Level.WARN);
         return CompoundName.of(compoundName);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(productName, "productName").kebabFormat(productName, "productName")
-                .notNull(compoundName, "compoundName").kebabFormat(compoundName, "compoundName");
+                .kebabFormat(productName, "productName")
+                .kebabFormat(compoundName, "compoundName");
     }
 }

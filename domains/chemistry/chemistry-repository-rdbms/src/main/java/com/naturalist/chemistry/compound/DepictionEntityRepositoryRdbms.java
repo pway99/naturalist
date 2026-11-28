@@ -6,9 +6,14 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -27,6 +32,7 @@ class DepictionEntityRepositoryRdbms
     private final DepictionMapper mapper;
 
     DepictionEntityRepositoryRdbms(DepictionMapper mapper) {
+        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 
@@ -64,21 +70,35 @@ class DepictionEntityRepositoryRdbms
 
     @Override
     protected void doInsert(CompoundDepiction entity) {
+        MethodObserver methodObserver = observer().forMethod("doInsert");
         CompoundDepictionDbo dbo = CompoundDepictionDbo.from(entity);   // validates + throws
-        int inserted;
+        Integer inserted;
         try {
             inserted = mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
-        if (inserted == 0) throw new EntityNotFoundException(entity);   // referenced compound absent
+        InvariantObservation compoundFound = methodObserver
+                .state(i -> i.atLeast(inserted, 1, "compoundFound"))
+                .observe(Level.WARN);
+        if (!compoundFound.violations().isEmpty()) {
+            throw new EntityNotFoundException(entity);   // referenced compound absent
+        }
     }
 
     @Override
     protected void doUpdate(CompoundDepiction entity) {
         CompoundDepictionDbo dbo = CompoundDepictionDbo.from(entity);
-        if (mapper.updateById(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateById(dbo);
+        InvariantObservation rowUpdated = observer()
+                .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
 
     @Override

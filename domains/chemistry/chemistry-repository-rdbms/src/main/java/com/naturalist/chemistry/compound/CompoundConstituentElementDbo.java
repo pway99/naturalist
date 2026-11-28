@@ -1,7 +1,9 @@
 package com.naturalist.chemistry.compound;
 
 import com.naturalist.chemistry.element.PeriodicElement;
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -23,24 +25,30 @@ final class CompoundConstituentElementDbo implements Dbo {
     String compoundName;  // JOIN projection (read) / nested-select key (write); not a stored column
     String elementSymbol;
 
+    private static final Observer observer = Observer.forClass(CompoundConstituentElementDbo.class);
+
     static CompoundConstituentElementDbo from(CompoundName compoundName, PeriodicElement element) {
+        observer.arguments("from", i -> i
+                .entityName(compoundName, "compoundName")
+                .notNull(element, "element"))
+                .throwWhenInvalid();
         CompoundConstituentElementDbo d = new CompoundConstituentElementDbo();
         d.compoundName = compoundName.value();
         d.elementSymbol = element.name();
-        Observer.forClass(CompoundConstituentElementDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     PeriodicElement toElement() {
-        return PeriodicElement.valueOf(elementSymbol);
+        observer.state("toElement", s -> s.observable(this, "row")).observe(Level.WARN);
+        return Enums.named(PeriodicElement.class, elementSymbol);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(compoundName, "compoundName").kebabFormat(compoundName, "compoundName")
-                .notBlank(elementSymbol, "elementSymbol").maxLength(elementSymbol, 3, "elementSymbol");
+                .kebabFormat(compoundName, "compoundName")
+                .notBlank(elementSymbol, "elementSymbol")
+                .maxLength(elementSymbol, 3, "elementSymbol")
+                .enumValue(elementSymbol, PeriodicElement.class, "elementSymbol");
     }
 }

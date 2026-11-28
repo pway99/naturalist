@@ -2,6 +2,7 @@ package com.naturalist.chemistry.compound;
 
 import com.naturalist.chemistry.compound.role.FunctionalRole;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -23,24 +24,30 @@ final class CompoundFunctionalRoleDbo implements Dbo {
     String compoundName;  // JOIN projection (read) / nested-select key (write); not a stored column
     String functionalRole;
 
+    private static final Observer observer = Observer.forClass(CompoundFunctionalRoleDbo.class);
+
     static CompoundFunctionalRoleDbo from(CompoundName compoundName, FunctionalRole role) {
+        observer.arguments("from", i -> i
+                .entityName(compoundName, "compoundName")
+                .valueObject(role, "role"))
+                .throwWhenInvalid();
         CompoundFunctionalRoleDbo d = new CompoundFunctionalRoleDbo();
         d.compoundName = compoundName.value();
         d.functionalRole = role.kind();
-        Observer.forClass(CompoundFunctionalRoleDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     FunctionalRole toRole() {
+        observer.state("toRole", s -> s.observable(this, "row")).observe(Level.WARN);
         return FunctionalRole.ofKind(functionalRole);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(compoundName, "compoundName").kebabFormat(compoundName, "compoundName")
-                .notBlank(functionalRole, "functionalRole").maxLength(functionalRole, 48, "functionalRole");
+                .kebabFormat(compoundName, "compoundName")
+                .notBlank(functionalRole, "functionalRole")
+                .maxLength(functionalRole, 48, "functionalRole")
+                .isTrue(FunctionalRole.ofKind(functionalRole) != null, "isRoleKind");
     }
 }

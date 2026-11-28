@@ -22,22 +22,27 @@ final class ProductPropertyDbo implements Dbo {
     String propertyKey;
     String propertyValue;
 
+    private static final Observer observer = Observer.forClass(ProductPropertyDbo.class);
+
     static ProductPropertyDbo from(ProductName productName, String key, String value) {
+        observer.arguments("from", i -> i
+                .entityName(productName, "productName")
+                .notBlank(key, "key")
+                .notNull(value, "value"))
+                .throwWhenInvalid();
         ProductPropertyDbo d = new ProductPropertyDbo();
         d.productName = productName.value();
         d.propertyKey = key;
         d.propertyValue = value;
-        Observer.forClass(ProductPropertyDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(productName, "productName").kebabFormat(productName, "productName")
-                .notBlank(propertyKey, "propertyKey").maxLength(propertyKey, 64, "propertyKey")
+                .kebabFormat(productName, "productName")
+                .notBlank(propertyKey, "propertyKey")
+                .maxLength(propertyKey, 64, "propertyKey")
                 .notNull(propertyValue, "propertyValue");
     }
 }
