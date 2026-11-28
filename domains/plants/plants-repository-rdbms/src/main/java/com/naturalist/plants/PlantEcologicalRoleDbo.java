@@ -17,7 +17,7 @@ import java.util.function.Consumer;
  * Parent row of {@link PlantEcologicalRole} — a surrogate-UUID {@code Entity} keyed by
  * {@link PlantEcologicalRoleId}. The polymorphic {@link PlantRankName} it describes splits into a
  * {@code plant_rank} discriminator plus a {@code plant_name} slug (no FK — it spans four rank
- * tables), rebuilt in-module as the permit its rank names (null for a rank that names none). The non-empty
+ * tables), rebuilt through {@link PlantRankName#read} as the permit its rank names (null for a rank that names none). The non-empty
  * {@code Set<PlantRole>} becomes the {@link PlantEcologicalRoleRoleDbo} child table, loaded in one
  * batched query and passed to {@link #toEntity(Set)}.
  *
@@ -51,25 +51,8 @@ final class PlantEcologicalRoleDbo implements Dbo {
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantEcologicalRole(
                 NamedValues.read(PlantEcologicalRoleId.class, id),
-                plantRankName(),
+                PlantRankName.read(plantRank, plantName),
                 roles);
-    }
-
-    /**
-     * The described taxon's typed name, or null when {@code plantRank} names no rank
-     * {@link PlantRankName} accepts. Never throws: an invalid slug is handed on inside the name for
-     * the consumer to observe.
-     */
-    private PlantRankName plantRankName() {
-        LinealRank rank = Enums.named(LinealRank.class, plantRank);
-        if (rank == null) return null;
-        return switch (rank) {
-            case ORDER -> PlantOrderName.of(plantName);
-            case FAMILY -> PlantFamilyName.of(plantName);
-            case GENUS -> PlantGenusName.of(plantName);
-            case SPECIES -> PlantSpeciesName.of(plantName);
-            case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
-        };
     }
 
     @Override

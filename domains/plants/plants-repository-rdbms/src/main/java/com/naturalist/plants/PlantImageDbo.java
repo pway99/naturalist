@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * Persistence view of a plant {@link OrganismImage} — a surrogate-UUID {@code Entity} keyed by
  * {@link PlantImageId}. Its {@code parentName} is a polymorphic {@link PlantRankName} stored as a
  * {@code parent_rank} discriminator + {@code parent_name} slug (no FK — spans four rank tables) and
- * rebuilt in-module. {@code observationId} is a nullable within-plants FK to {@code plant_observation}
+ * rebuilt through {@link PlantRankName#read}. {@code observationId} is a nullable within-plants FK to {@code plant_observation}
  * (a surrogate-UUID entity), stored as the uuid directly. Uuid columns travel as text with a
  * {@code ::uuid} cast (no MyBatis UUID handler).
  */
@@ -53,26 +53,10 @@ final class PlantImageDbo implements Dbo {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new OrganismImage<>(
                 NamedValues.read(PlantImageId.class, id),
-                parentRankName(),
+                PlantRankName.read(parentRank, parentName),
                 dateAdded,
                 FileName.of(resourceName),
                 NamedValues.read(PlantObservationId.class, observationId));
-    }
-
-    /**
-     * The pictured taxon's typed name, or null when {@code parentRank} names no rank {@link PlantRankName}
-     * accepts. Never throws: an invalid slug is handed on inside the name for the consumer to observe.
-     */
-    private PlantRankName parentRankName() {
-        LinealRank rank = Enums.named(LinealRank.class, parentRank);
-        if (rank == null) return null;
-        return switch (rank) {
-            case ORDER -> PlantOrderName.of(parentName);
-            case FAMILY -> PlantFamilyName.of(parentName);
-            case GENUS -> PlantGenusName.of(parentName);
-            case SPECIES -> PlantSpeciesName.of(parentName);
-            case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
-        };
     }
 
     @Override

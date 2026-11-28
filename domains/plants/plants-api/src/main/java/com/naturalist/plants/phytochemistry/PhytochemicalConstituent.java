@@ -18,7 +18,6 @@ import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.phytochemistry.role.PhytochemicalRole;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -228,7 +227,7 @@ public record PhytochemicalConstituent(
                 .notEmpty(roles, "roles")
                 .valueObjectCollection(roles, "roles")
                 .notEmpty(tissues, "tissues")
-                .whenNotNull(tissues, t -> t.isTrue(tissues.stream().noneMatch(Objects::isNull), "tissuesKnown"))
+                .noNullElements(tissues, "tissuesKnown")
                 .notNull(induction, "induction");
     }
 }

@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * Persistence view of a plant {@link OrganismObservation} — a surrogate-UUID {@code Entity} keyed by
  * {@link PlantObservationId}. Its {@code subject} is a polymorphic {@link PlantRankName} stored as a
  * {@code subject_rank} discriminator + {@code subject} slug (no FK — it spans four rank tables) and
- * rebuilt in-module as the permit its rank names (null for a rank
+ * rebuilt through {@link PlantRankName#read} as the permit its rank names (null for a rank
  * that names none). {@code observedBy} is a
  * cross-domain naturalist slug (no FK). The nullable owned {@link Identification} flattens to the
  * {@code identification_confidence}/{@code identification_evidence} column group (both null when it is
@@ -85,28 +85,12 @@ final class PlantObservationDbo implements Dbo {
         return new OrganismObservation<>(
                 NamedValues.read(PlantObservationId.class, id),
                 NaturalistName.of(observedBy),
-                subjectRankName(),
+                PlantRankName.read(subjectRank, subject),
                 observedOn,
                 notes,
                 location,
                 areaLat == null || areaLon == null ? null : GridCell.of(areaLat, areaLon),
                 identification);
-    }
-
-    /**
-     * The observed taxon's typed name, or null when {@code subjectRank} names no rank {@link PlantRankName}
-     * accepts. Never throws: an invalid slug is handed on inside the name for the consumer to observe.
-     */
-    private PlantRankName subjectRankName() {
-        LinealRank rank = Enums.named(LinealRank.class, subjectRank);
-        if (rank == null) return null;
-        return switch (rank) {
-            case ORDER -> PlantOrderName.of(subject);
-            case FAMILY -> PlantFamilyName.of(subject);
-            case GENUS -> PlantGenusName.of(subject);
-            case SPECIES -> PlantSpeciesName.of(subject);
-            case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
-        };
     }
 
     @Override

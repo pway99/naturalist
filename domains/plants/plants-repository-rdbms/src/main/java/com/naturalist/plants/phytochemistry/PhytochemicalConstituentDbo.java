@@ -9,11 +9,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
-import com.naturalist.plants.PlantFamilyName;
-import com.naturalist.plants.PlantGenusName;
-import com.naturalist.plants.PlantOrderName;
 import com.naturalist.plants.PlantRankName;
-import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.phytochemistry.role.PhytochemicalRole;
 import com.naturalist.taxonomy.LinealRank;
 
@@ -85,7 +81,7 @@ final class PhytochemicalConstituentDbo implements Dbo {
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PhytochemicalConstituent(
                 PhytochemicalConstituentName.of(name),
-                plantRankName(),
+                PlantRankName.read(plantRank, plantName),
                 CompoundName.of(compoundName),
                 new Description(
                         descriptionPreschool,
@@ -97,22 +93,6 @@ final class PhytochemicalConstituentDbo implements Dbo {
                 tissues,
                 Enums.named(InductionMode.class, induction),
                 notes);
-    }
-
-    /**
-     * The producing taxon's typed name, or null when {@code plantRank} names no rank {@link PlantRankName}
-     * accepts. Never throws: an invalid slug is handed on inside the name for the consumer to observe.
-     */
-    private PlantRankName plantRankName() {
-        LinealRank rank = Enums.named(LinealRank.class, plantRank);
-        if (rank == null) return null;
-        return switch (rank) {
-            case ORDER -> PlantOrderName.of(plantName);
-            case FAMILY -> PlantFamilyName.of(plantName);
-            case GENUS -> PlantGenusName.of(plantName);
-            case SPECIES -> PlantSpeciesName.of(plantName);
-            case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
-        };
     }
 
     @Override

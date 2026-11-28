@@ -25,7 +25,7 @@ final class PlantObservationCandidateDbo implements Dbo {
     Integer ordinal;
     String scientificName;
     String commonName;     // nullable
-    Double confidence;
+    Double confidence;     // nullable: the model may name a runner-up without scoring it
 
     private static final Observer observer = Observer.forClass(PlantObservationCandidateDbo.class);
 
@@ -55,6 +55,6 @@ final class PlantObservationCandidateDbo implements Dbo {
                 .notBlank(observationId, "observationId")
                 .notNull(ordinal, "ordinal")
                 .notBlank(scientificName, "scientificName")
-                .notNull(confidence, "confidence");
+                .inRangeOrNull(confidence, 0.0, 1.0, "confidence");
     }
 }

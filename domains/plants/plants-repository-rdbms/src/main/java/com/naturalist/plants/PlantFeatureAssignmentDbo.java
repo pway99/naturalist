@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * indirection, no JOIN.
  *
  * <p>The polymorphic {@link PlantRankName} splits into a {@code rank} discriminator
- * ({@link LinealRank#name()}) plus a {@code rank_name} slug, rebuilt in-module as the
+ * ({@link LinealRank#name()}) plus a {@code rank_name} slug, rebuilt through {@link PlantRankName#read} as the
  * permit its rank names (null for a rank that names none). The {@code UNIQUE(feature_id, rank_name)} is a
  * composite constraint — enforced by the DDL only, deliberately omitted from {@code @DboSchema.unique}
  * (the validator checks single-column uniques).
@@ -58,24 +58,8 @@ final class PlantFeatureAssignmentDbo implements Dbo {
         return OrganismFeatureAssignment.of(
                 NamedValues.read(PlantFeatureAssignmentId.class, id),
                 NamedValues.read(PlantFeatureId.class, featureId),
-                plantRankName(),
+                PlantRankName.read(rank, rankName),
                 ordinal);
-    }
-
-    /**
-     * The assigned taxon's typed name, or null when {@code rank} names no rank {@link PlantRankName}
-     * accepts. Never throws: an invalid slug is handed on inside the name for the consumer to observe.
-     */
-    private PlantRankName plantRankName() {
-        LinealRank lineal = Enums.named(LinealRank.class, rank);
-        if (lineal == null) return null;
-        return switch (lineal) {
-            case ORDER -> PlantOrderName.of(rankName);
-            case FAMILY -> PlantFamilyName.of(rankName);
-            case GENUS -> PlantGenusName.of(rankName);
-            case SPECIES -> PlantSpeciesName.of(rankName);
-            case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
-        };
     }
 
     @Override

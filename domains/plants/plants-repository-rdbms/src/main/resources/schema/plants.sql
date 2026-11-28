@@ -150,7 +150,7 @@ CREATE TABLE plant_observation_candidate (
     ordinal         INTEGER          NOT NULL,
     scientific_name TEXT             NOT NULL,
     common_name     TEXT,
-    confidence      DOUBLE PRECISION NOT NULL,
+    confidence      DOUBLE PRECISION,                   -- nullable: an unscored runner-up
     PRIMARY KEY (observation_id, ordinal)
 );
 

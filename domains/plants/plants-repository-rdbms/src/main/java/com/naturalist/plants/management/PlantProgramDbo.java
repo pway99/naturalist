@@ -7,11 +7,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
-import com.naturalist.plants.PlantFamilyName;
-import com.naturalist.plants.PlantGenusName;
-import com.naturalist.plants.PlantOrderName;
 import com.naturalist.plants.PlantRankName;
-import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.taxonomy.LinealRank;
 
 import java.util.function.Consumer;
@@ -69,7 +65,7 @@ final class PlantProgramDbo implements Dbo {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantProgram(
                 PlantProgramName.of(name),
-                plantRankName(),
+                PlantRankName.read(plantRank, plantName),
                 new Description(
                         descriptionPreschool,
                         descriptionElementary,
@@ -77,22 +73,6 @@ final class PlantProgramDbo implements Dbo {
                         descriptionUniversity),
                 programConstraint,
                 notes);
-    }
-
-    /**
-     * The targeted taxon's typed name, or null when {@code plantRank} names no rank {@link PlantRankName}
-     * accepts. Never throws: an invalid slug is handed on inside the name for the consumer to observe.
-     */
-    private PlantRankName plantRankName() {
-        LinealRank rank = Enums.named(LinealRank.class, plantRank);
-        if (rank == null) return null;
-        return switch (rank) {
-            case ORDER -> PlantOrderName.of(plantName);
-            case FAMILY -> PlantFamilyName.of(plantName);
-            case GENUS -> PlantGenusName.of(plantName);
-            case SPECIES -> PlantSpeciesName.of(plantName);
-            case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
-        };
     }
 
     @Override

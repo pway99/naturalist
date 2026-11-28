@@ -8,7 +8,6 @@ import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -81,8 +80,7 @@ public record PlantSpecies(
                 .notNull(growthHabit, "growthHabit")
                 .notNull(lifeCycle, "lifeCycle")
                 .notNull(nativeBioregions, "nativeBioregions")
-                .whenNotNull(nativeBioregions, n -> n.isTrue(nativeBioregions.stream().noneMatch(Objects::isNull),
-                        "nativeBioregionsKnown"))
+                .noNullElements(nativeBioregions, "nativeBioregionsKnown")
                 .notNull(commonNames, "commonNames");
     }
 }
