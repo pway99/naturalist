@@ -1,5 +1,7 @@
 package com.naturalist.usage;
 
+import com.naturalist.observability.Observer;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -22,11 +24,17 @@ import java.time.ZoneOffset;
  */
 final class UsageWindows {
 
+    private static final Observer observer = Observer.forClass(UsageWindows.class);
+
     private UsageWindows() {
     }
 
     /** The start of the rule's current window: UTC midnight for {@code CALENDAR_DAY}, {@code rule.since()} for {@code SINCE}. */
     static Instant windowStart(UsageCounter rule, Instant now) {
+        observer.arguments("windowStart", i -> i
+                .observable(rule, "rule")
+                .notNull(now, "now"))
+                .throwWhenInvalid();
         return switch (rule.windowKind()) {
             case CALENDAR_DAY -> utcDate(now).atStartOfDay(ZoneOffset.UTC).toInstant();
             case SINCE -> rule.since();
@@ -39,6 +47,10 @@ final class UsageWindows {
      * resets), reported as the start of next UTC month.
      */
     static Instant resetAt(UsageCounter rule, Instant now) {
+        observer.arguments("resetAt", i -> i
+                .observable(rule, "rule")
+                .notNull(now, "now"))
+                .throwWhenInvalid();
         return switch (rule.windowKind()) {
             case CALENDAR_DAY -> utcDate(now).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
             case SINCE -> utcYearMonth(now).plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
@@ -46,6 +58,7 @@ final class UsageWindows {
     }
 
     static AlertScope alertScope(UsageCounter rule) {
+        observer.arguments("alertScope", i -> i.observable(rule, "rule")).throwWhenInvalid();
         return switch (rule.windowKind()) {
             case CALENDAR_DAY -> AlertScope.DAILY;
             case SINCE -> AlertScope.MONTHLY;
@@ -53,6 +66,10 @@ final class UsageWindows {
     }
 
     static String alertPeriod(UsageCounter rule, Instant now) {
+        observer.arguments("alertPeriod", i -> i
+                .observable(rule, "rule")
+                .notNull(now, "now"))
+                .throwWhenInvalid();
         return switch (alertScope(rule)) {
             case DAILY -> "daily-" + utcDate(now);
             case MONTHLY -> "monthly-" + utcYearMonth(now);

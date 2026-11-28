@@ -2,6 +2,9 @@ package com.naturalist.usage;
 
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
 
 import java.time.Clock;
@@ -9,6 +12,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -28,7 +32,7 @@ import java.util.stream.Collectors;
 @DomainService
 class UsageQueryImpl implements UsageQuery {
 
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(UsageQueryImpl.class);
     private final int warningPercent;
     private final Clock clock;
     private final UsageRepository.CounterRepository counters;
@@ -41,24 +45,19 @@ class UsageQueryImpl implements UsageQuery {
                    UsageRepository.CounterRepository counters,
                    UsageRepository.EventRepository events,
                    UsageRepository.AlertRepository alerts) {
-        observer.arguments("constructor", i -> i
-                .notNull(warningPercent, "warningPercent")
-                .notNull(clock, "clock")
-                .notNull(counters, "counters")
-                .notNull(events, "events")
-                .notNull(alerts, "alerts"))
-                .throwWhenInvalid();
-        this.warningPercent = warningPercent.value();
-        this.clock = clock;
-        this.counters = counters;
-        this.events = events;
-        this.alerts = alerts;
+        this.warningPercent = Objects.requireNonNull(warningPercent, "warningPercent").value();
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.counters = Objects.requireNonNull(counters, "counters");
+        this.events = Objects.requireNonNull(events, "events");
+        this.alerts = Objects.requireNonNull(alerts, "alerts");
     }
 
+    /** A display read: an invalid stored rule or event is counted and left out. */
     @Override
     public UsageSnapshot snapshot() {
+        MethodObserver methodObserver = observer.forMethod("snapshot");
         Instant now = clock.instant();
-        List<UsageCounter> rules = counters.findByCounterName(counter).stream()
+        List<UsageCounter> rules = valid(methodObserver, counters.findByCounterName(counter), "rule").stream()
                 .filter(UsageCounter::active)
                 .toList();
 
@@ -70,7 +69,8 @@ class UsageQueryImpl implements UsageQuery {
                 .map(r -> UsageWindows.windowStart(r, now))
                 .min(Comparator.naturalOrder())
                 .orElse(now);
-        List<UsageEvent> all = events.findByCounterSince(counter, null, earliest);   // ONE gated read
+        List<UsageEvent> all = valid(methodObserver,
+                events.findByCounterSince(counter, null, earliest), "event");   // ONE gated read
 
         int dailyUsed = dailyRule == null ? 0 : countSince(all, UsageWindows.windowStart(dailyRule, now));
         int dailyLimit = dailyRule == null ? 0 : dailyRule.limit();
@@ -94,14 +94,24 @@ class UsageQueryImpl implements UsageQuery {
         return alerts.getUnacknowledged();
     }
 
+    /**
+     * The usage behind a reservation. An invalid stored rule refuses the read, so no limit fails open; an invalid
+     * stored event is counted and left out of the counts.
+     */
     @Override
     public ReserveState reserveState(UsageCounterName counter, NaturalistName naturalist, Instant now) {
-        observer.arguments("reserveState", i -> i
-                .identifier(counter, "counter").identifier(naturalist, "naturalist").notNull(now, "now"))
+        MethodObserver methodObserver = observer.forMethod("reserveState");
+        methodObserver.arguments(i -> i
+                .identifier(counter, "counter")
+                .identifier(naturalist, "naturalist")
+                .notNull(now, "now"))
                 .throwWhenInvalid();
 
-        List<UsageCounter> rules = counters.findByCounterName(counter).stream()
-                .filter(UsageCounter::active).toList();
+        List<UsageCounter> stored = counters.findByCounterName(counter);
+        for (UsageCounter rule : stored) {
+            methodObserver.state(s -> s.observable(rule, "rule")).throwWhenInvalid();
+        }
+        List<UsageCounter> rules = stored.stream().filter(UsageCounter::active).toList();
         if (rules.isEmpty()) {
             return new ReserveState(List.of());
         }
@@ -109,12 +119,22 @@ class UsageQueryImpl implements UsageQuery {
                 .map(r -> UsageWindows.windowStart(r, now))
                 .min(Comparator.naturalOrder()).orElse(now);
 
-        List<UsageEvent> all = events.findByCounterSince(counter, null, earliest);   // ONE gated read
+        List<UsageEvent> all = valid(methodObserver,
+                events.findByCounterSince(counter, null, earliest), "event");   // ONE gated read
 
         List<CounterUsage> usages = rules.stream()
                 .map(r -> new CounterUsage(r, countFor(all, r, naturalist, now)))
                 .toList();
         return new ReserveState(usages);
+    }
+
+    /** The items that observe valid; each invalid one is counted at WARN under {@code name} and left out. */
+    private static <T extends Observable> List<T> valid(MethodObserver methodObserver, List<T> items, String name) {
+        return items.stream()
+                .filter(item -> !methodObserver.state(s -> s.observable(item, name))
+                        .observe(Level.WARN)
+                        .isNotValid())
+                .toList();
     }
 
     private static UsageCounter ruleOf(List<UsageCounter> rules, UsageScope scope, WindowKind windowKind) {

@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Objects;
 
 /**
@@ -43,8 +44,9 @@ import java.util.Objects;
 class UsageCommandImpl implements UsageCommand {
 
     private static final UsageCounterName COUNTER = UsageCounterName.of("identification");
+    private static final UsageCounterName REFUSED = UsageCounterName.of("identification-refused");
+    private static final Observer observer = Observer.forClass(UsageCommandImpl.class);
 
-    private final Observer observer = Observer.forClass(getClass());
     private final UsageQuery query;
     private final EntitlementLookup entitlements;
     private final int warningPercent;
@@ -74,6 +76,7 @@ class UsageCommandImpl implements UsageCommand {
 
         if (!entitlements.isEntitled(naturalist)) {                 // PUBLIC bucket
             UsageQuery.ReserveState state = query.reserveState(COUNTER, naturalist, now);
+            methodObserver.state(s -> s.readModel(state, "state")).throwWhenInvalid();
             for (UsageQuery.CounterUsage cu : state.counters()) {
                 UsageCounter rule = cu.rule();
                 if (methodObserver.state(s -> s
@@ -92,7 +95,9 @@ class UsageCommandImpl implements UsageCommand {
             }
         }
         // ENTITLED bucket falls straight through (future: credit-balance check).
-        events.insert(new UsageEvent(UsageEventId.create(), COUNTER, naturalist, now));
+        UsageEvent event = new UsageEvent(UsageEventId.create(), COUNTER, naturalist, now);
+        methodObserver.state(s -> s.observable(event, "event")).throwWhenInvalid();
+        events.insert(event);
     }
 
     private static LimitKind limitKindOf(UsageCounter rule) {
@@ -102,40 +107,60 @@ class UsageCommandImpl implements UsageCommand {
         return rule.windowKind() == WindowKind.CALENDAR_DAY ? LimitKind.DAILY : LimitKind.MONTHLY;
     }
 
+    /**
+     * Records the alert once per period. An alert that does not build valid is counted and not stored: the alert is a
+     * side effect of the reservation, so it never replaces the budget refusal or blocks a permitted reservation.
+     */
     private void recordAlert(AlertKind kind, UsageCounter rule, int used, Instant now) {
         AlertScope scope = UsageWindows.alertScope(rule);
         String period = UsageWindows.alertPeriod(rule, now);
         if (alerts.findDedupKey(COUNTER, scope, kind, period).isEmpty()) {
-            alerts.insert(new UsageAlert(
+            UsageAlert alert = new UsageAlert(
                     UsageAlertId.create(), COUNTER, scope, kind, period,
                     UsagePolicy.alertMessage(scope, kind, used, rule.limit()),
-                    now, false, false));
+                    now, false, false);
+            if (observer.state("recordAlert", s -> s.observable(alert, "alert"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return;
+            }
+            alerts.insert(alert);
         }
     }
 
     @Override
     public synchronized void acknowledge(UsageAlertId id) {
-        observer.arguments("acknowledge", i -> i.entityId(id, "id"))
-                .throwWhenInvalid();
-        UsageAlert alert = alerts.getByName(id).orElseThrow();
+        MethodObserver methodObserver = observer.forMethod("acknowledge");
+        methodObserver.arguments(i -> i.entityId(id, "id")).throwWhenInvalid();
+        Optional<UsageAlert> found = alerts.getByName(id);
+        methodObserver.state(s -> s.isPresent(found, "alertFound")).throwWhenInvalid();
+        UsageAlert alert = found.get();
+        methodObserver.state(s -> s.observable(alert, "alert")).throwWhenInvalid();
         alerts.save(alert.withAcknowledged(true));
     }
 
+    /** Claims every valid unsent alert. An invalid stored alert is counted and left unclaimed; the rest carry on. */
     @Override
     public synchronized List<UsageAlert> claimUnsentAlerts() {
         List<UsageAlert> unsent = alerts.getUnsent();
         List<UsageAlert> claimed = new ArrayList<>();
         for (UsageAlert alert : unsent) {
+            if (observer.state("claimUnsentAlerts", s -> s.observable(alert, "alert"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
+            }
             alerts.save(alert.withEmailed(true));
             claimed.add(alert);
         }
         return claimed;
     }
 
-    private static final UsageCounterName REFUSED = UsageCounterName.of("identification-refused");
-
     public void refused(NaturalistName naturalist) {
-        observer.arguments("refused", i -> i.identifier(naturalist, "naturalist")).throwWhenInvalid();
-        events.insert(new UsageEvent(UsageEventId.create(), REFUSED, naturalist, clock.instant()));
+        MethodObserver methodObserver = observer.forMethod("refused");
+        methodObserver.arguments(i -> i.identifier(naturalist, "naturalist")).throwWhenInvalid();
+        UsageEvent event = new UsageEvent(UsageEventId.create(), REFUSED, naturalist, clock.instant());
+        methodObserver.state(s -> s.observable(event, "event")).throwWhenInvalid();
+        events.insert(event);
     }
 }
