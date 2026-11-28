@@ -1,7 +1,6 @@
 package com.naturalist.chemistry.compound;
 
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -36,21 +35,15 @@ class CompoundQueryImplTest {
     @Test
     void constructor_rejectsNullCompoundEntityQuery() {
         assertThatThrownBy(() -> new CompoundQueryImpl(null, depictionQuery))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContainingAll("compoundEntityQuery");
     }
 
     @Test
     void constructor_rejectsNullDepictionQuery() {
         assertThatThrownBy(() -> new CompoundQueryImpl(compoundEntityQuery, null))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContainingAll("depictionQuery");
     }
 
-    @Test
-    void constructor_collectsAllViolationsInSinglePass() {
-        assertThatThrownBy(() -> new CompoundQueryImpl(null, null))
-                .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("compoundEntityQuery", "depictionQuery");
-    }
 }

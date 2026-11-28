@@ -8,9 +8,12 @@ import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.chemistry.product.ProductCollection;
 import com.naturalist.chemistry.product.ProductQuery;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilient;
 
+import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
@@ -43,14 +46,14 @@ import java.util.stream.Stream;
 @Resilient(name = "catalog.fanout")
 public class ChemistryCompoundReferences implements EntityReferences<CompoundName> {
 
+    private static final Observer observer = Observer.forClass(ChemistryCompoundReferences.class);
+
     private static final DomainId DOMAIN = new ChemistryDomain();
 
     private final ProductQuery products;
 
     public ChemistryCompoundReferences(ProductQuery products) {
-        Observer.forClass(ChemistryCompoundReferences.class)
-                .arguments("constructor", i -> i.notNull(products, "products"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(products, "products");
         this.products = products;
     }
 
@@ -66,10 +69,18 @@ public class ChemistryCompoundReferences implements EntityReferences<CompoundNam
 
     @Override
     public Stream<EntityRef> referencesTo(CompoundName target) {
-        if (target == null) {
+        MethodObserver methodObserver = observer.forMethod("referencesTo");
+        if (methodObserver.arguments(i -> i.entityName(target, "target"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return Stream.empty();
         }
         ProductCollection matches = products.findByCompoundName(target);
-        return matches.stream().map(product -> new EntityRef(DOMAIN, product.name()));
+        // a stored product that fails its invariants is counted and left out, so no ref carries a null name
+        return matches.stream()
+                .filter(product -> !methodObserver.state(i -> i.namedEntity(product, "product"))
+                        .observe(Level.WARN)
+                        .isNotValid())
+                .map(product -> new EntityRef(DOMAIN, product.name()));
     }
 }

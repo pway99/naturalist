@@ -15,7 +15,6 @@ import com.naturalist.chemistry.element.ElementQuery;
 import com.naturalist.chemistry.product.ProductQuery;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Pages;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -51,21 +50,21 @@ class ChemistryCatalogContributionTest {
     @Test
     void constructorRejectsNullCompoundQuery() {
         assertThatThrownBy(() -> new ChemistryCatalogContribution(null, products, elements))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("compounds");
     }
 
     @Test
     void constructorRejectsNullProductQuery() {
         assertThatThrownBy(() -> new ChemistryCatalogContribution(compounds, null, elements))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("products");
     }
 
     @Test
     void constructorRejectsNullElementQuery() {
         assertThatThrownBy(() -> new ChemistryCatalogContribution(compounds, products, null))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("elements");
     }
 

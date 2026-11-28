@@ -12,8 +12,10 @@ import com.naturalist.chemistry.product.Product;
 import com.naturalist.chemistry.product.ProductQuery;
 import com.naturalist.data.Pages;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
+import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
@@ -42,6 +44,8 @@ import java.util.stream.Stream;
 @DomainService
 public class ChemistryCatalogContribution implements CatalogContribution {
 
+    private static final Observer observer = Observer.forClass(ChemistryCatalogContribution.class);
+
     private static final DomainId DOMAIN = new ChemistryDomain();
 
     /**
@@ -56,12 +60,9 @@ public class ChemistryCatalogContribution implements CatalogContribution {
     public ChemistryCatalogContribution(CompoundQuery.CompoundEntityQuery compounds,
                                         ProductQuery products,
                                         ElementQuery elements) {
-        Observer.forClass(ChemistryCatalogContribution.class)
-                .arguments("constructor", i -> i
-                        .notNull(compounds, "compounds")
-                        .notNull(products, "products")
-                        .notNull(elements, "elements"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(compounds, "compounds");
+        Objects.requireNonNull(products, "products");
+        Objects.requireNonNull(elements, "elements");
         this.compounds = compounds;
         this.products = products;
         this.elements = elements;
@@ -74,21 +75,32 @@ public class ChemistryCatalogContribution implements CatalogContribution {
 
     @Override
     public Stream<SearchableEntity> searchableEntities() {
+        // Each stored entity is observed at WARN and an invalid one left out, so one bad row cannot
+        // fail the whole catalog.
         return Stream.concat(Stream.concat(compoundEntities(), productEntities()), elementEntities());
     }
 
     private Stream<SearchableEntity> compoundEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, compounds::findPage)
+                .filter(compound -> !observer.state("compoundEntities", s -> s.namedEntity(compound, "compound"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(ChemistryCatalogContribution::toSearchableCompound);
     }
 
     private Stream<SearchableEntity> productEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, products::findPage)
+                .filter(product -> !observer.state("productEntities", s -> s.namedEntity(product, "product"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(ChemistryCatalogContribution::toSearchableProduct);
     }
 
     private Stream<SearchableEntity> elementEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, elements::findPage)
+                .filter(element -> !observer.state("elementEntities", s -> s.namedEntity(element, "element"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(ChemistryCatalogContribution::toSearchableElement);
     }
 

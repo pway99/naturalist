@@ -10,7 +10,6 @@ import com.naturalist.chemistry.TestChemistryIdentifiers.Products;
 import com.naturalist.chemistry.catalog.ChemistryCompoundReferences;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -46,7 +45,7 @@ class ChemistryCompoundReferencesTest {
     @Test
     void constructorRejectsNullProductQuery() {
         assertThatThrownBy(() -> new ChemistryCompoundReferences(null))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("products");
     }
 
