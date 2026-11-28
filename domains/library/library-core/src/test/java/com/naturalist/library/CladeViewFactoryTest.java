@@ -1,5 +1,7 @@
 package com.naturalist.library;
 
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
 import org.junit.jupiter.api.Test;
 
@@ -8,6 +10,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class CladeViewFactoryTest {
+
+    private static final Observer observer = Observer.forClass(CladeViewFactoryTest.class);
 
     private final CladeViewFactory factory = new CladeViewFactory();
 
@@ -121,6 +125,15 @@ class CladeViewFactoryTest {
         CladeQuery.CladeTreeNode animalia = tree.children().getFirst();
         assertThat(animalia.slug()).isEqualTo("animalia");
         assertThat(animalia.rank()).isEqualTo(Optional.of(LinealRank.KINGDOM));
+    }
+
+    @Test
+    void builtTree_hasNoInvariantViolations() {
+        MethodObserver mo = observer.forMethod("builtTree_hasNoInvariantViolations");
+
+        CladeQuery.CladeTreeNode tree = factory.buildTree();
+
+        assertThat(mo.observable(tree, "tree").violations()).isEmpty();
     }
 
     private CladeStep stepBySlug(CladeView view, String slug) {

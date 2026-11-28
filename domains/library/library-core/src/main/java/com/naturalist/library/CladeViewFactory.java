@@ -42,7 +42,9 @@ class CladeViewFactory {
     }
 
     CladeQuery.CladeTreeNode buildTree() {
-        return buildTreeNode(new Eukaryota());
+        CladeQuery.CladeTreeNode tree = buildTreeNode(new Eukaryota());
+        observer.state("buildTree", i -> i.readModel(tree, "tree")).observe(Level.WARN);
+        return tree;
     }
 
     private CladeQuery.CladeTreeNode buildTreeNode(Clade clade) {

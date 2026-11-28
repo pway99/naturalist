@@ -42,10 +42,14 @@ public class CladesController {
 
     @GetMapping("/clades")
     String tree(Model model) {
-        model.addAttribute("root", cladeQuery.tree());
+        MethodObserver methodObserver = observer.forMethod("tree");
+        CladeQuery.CladeTreeNode root = cladeQuery.tree();
+        // the tree is our own vocabulary: an invalid node is a defect, counted, and the tree still renders
+        methodObserver.state(i -> i.readModel(root, "root")).observe(Level.WARN);
+        model.addAttribute("root", root);
         Optional<CladeView> eukaryota = cladeQuery.getBySlug("eukaryota");
-        // the root is our own vocabulary: a missing one is a defect, and the tree still renders without it
-        if (!observer.state("tree", i -> i
+        // a missing root view is a defect too, and the tree still renders without it
+        if (!methodObserver.state(i -> i
                 .isPresent(eukaryota, "eukaryota")
                 .readModelOrNull(eukaryota.orElse(null), "rootView"))
                 .observe(Level.WARN)
