@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
@@ -50,11 +51,24 @@ final class InsectImageDbo implements Dbo {
     OrganismImage<InsectImageId, InsectObservationId, InsectRankName> toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new OrganismImage<>(
-                InsectImageId.of(InsectRdbmsValues.uuidOrNull(id)),
+                NamedValues.read(InsectImageId.class, id),
                 parentRankName(),
                 dateAdded,
                 FileName.of(resourceName),
-                observationId == null ? null : InsectObservationId.of(InsectRdbmsValues.uuidOrNull(observationId)));
+                linkedObservation());
+    }
+
+    /**
+     * The photo's observation, or null when the column is null (an owner-less catalog photo). A link that does not
+     * read as an id maps to an id holding null, so the image stays invalid for its consumer rather than reading as
+     * one that was never linked.
+     */
+    private InsectObservationId linkedObservation() {
+        if (observationId == null) {
+            return null;
+        }
+        InsectObservationId read = NamedValues.read(InsectObservationId.class, observationId);
+        return read != null ? read : InsectObservationId.of(null);
     }
 
     /**
@@ -86,8 +100,8 @@ final class InsectImageDbo implements Dbo {
                 .notNull(dateAdded, "dateAdded")
                 .notBlank(resourceName, "resourceName")
                 .maxLength(resourceName, 255, "resourceName")
-                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid")
-                .whenNotNull(observationId, o -> o.isTrue(InsectRdbmsValues.uuidOrNull(observationId) != null, "observationIdIsUuid"));
+                .isTrue(NamedValues.read(InsectImageId.class, id) != null, "idIsUuid")
+                .whenNotNull(observationId, o -> o.isTrue(NamedValues.read(InsectObservationId.class, observationId) != null, "observationIdIsUuid"));
     }
 
     /** Whether {@code value} names one of the five ranks {@link InsectRankName} accepts; null does not. */

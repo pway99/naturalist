@@ -210,7 +210,7 @@ class InsectFactory {
 
     /** Observes the built read model under the caller's method, at WARN, and hands it on. */
     private static Insect observe(MethodObserver methodObserver, Insect insect) {
-        methodObserver.state(s -> s.observable(insect, "insect")).observe(Level.WARN);
+        methodObserver.state(s -> s.readModel(insect, "insect")).observe(Level.WARN);
         return insect;
     }
 }

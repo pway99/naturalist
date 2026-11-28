@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -58,8 +59,8 @@ final class InsectFeatureAssignmentDbo implements Dbo {
     OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return OrganismFeatureAssignment.of(
-                InsectFeatureAssignmentId.of(InsectRdbmsValues.uuidOrNull(id)),
-                InsectFeatureId.of(InsectRdbmsValues.uuidOrNull(featureId)),
+                NamedValues.read(InsectFeatureAssignmentId.class, id),
+                NamedValues.read(InsectFeatureId.class, featureId),
                 insectRankName(),
                 ordinal);
     }
@@ -92,8 +93,8 @@ final class InsectFeatureAssignmentDbo implements Dbo {
                 .kebabFormat(rankName, "rankName")
                 .maxLength(rankName, 96, "rankName")
                 .atLeast(ordinal, 0, "ordinal")
-                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid")
-                .isTrue(InsectRdbmsValues.uuidOrNull(featureId) != null, "featureIdIsUuid");
+                .isTrue(NamedValues.read(InsectFeatureAssignmentId.class, id) != null, "idIsUuid")
+                .isTrue(NamedValues.read(InsectFeatureId.class, featureId) != null, "featureIdIsUuid");
     }
 
     /** Whether {@code value} names one of the five ranks {@link InsectRankName} accepts; null does not. */

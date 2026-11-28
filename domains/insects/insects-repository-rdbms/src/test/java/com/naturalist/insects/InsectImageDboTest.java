@@ -1,0 +1,60 @@
+package com.naturalist.insects;
+
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
+import com.naturalist.observation.OrganismImage;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** A stored photo row maps to its entity without throwing; what the row cannot say is left for the consumer to see. */
+class InsectImageDboTest {
+
+    private static final Observer observer = Observer.forClass(InsectImageDboTest.class);
+
+    @Test
+    void anUnreadableObservationLink_leavesTheImageInvalid_ratherThanUnlinked() {
+        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image = row("not-a-uuid").toEntity();
+
+        assertThat(image.observationId()).isNotNull();
+        assertThat(violationsOf(image)).contains(".image.observationId");
+    }
+
+    @Test
+    void noObservationLink_isAnOwnerlessCatalogPhoto() {
+        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image = row(null).toEntity();
+
+        assertThat(image.observationId()).isNull();
+        assertThat(violationsOf(image)).isEmpty();
+    }
+
+    @Test
+    void aReadableObservationLink_isKept() {
+        InsectObservationId linked = InsectObservationId.create();
+
+        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image =
+                row(linked.value().toString()).toEntity();
+
+        assertThat(image.observationId()).isEqualTo(linked);
+        assertThat(violationsOf(image)).isEmpty();
+    }
+
+    private static InsectImageDbo row(String observationId) {
+        InsectImageDbo row = new InsectImageDbo();
+        row.id = InsectImageId.create().value().toString();
+        row.parentRank = "SPECIES";
+        row.parentName = "battus-philenor";
+        row.dateAdded = Instant.parse("2026-07-12T10:00:00Z");
+        row.resourceName = "battus-philenor-1.jpg";
+        row.observationId = observationId;
+        return row;
+    }
+
+    private static Set<String> violationsOf(OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image) {
+        MethodObserver mo = observer.forMethod("violationsOf");
+        return mo.observable(image, "image").violationNamesRemovingPrefix(mo.observationPoint());
+    }
+}

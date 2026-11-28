@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.Enums;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
@@ -76,7 +77,7 @@ final class InsectObservationDbo implements Dbo {
         Identification identification = identificationConfidence == null ? null
                 : new Identification(identificationConfidence, identificationEvidence, alternatives);
         return new OrganismObservation<>(
-                InsectObservationId.of(InsectRdbmsValues.uuidOrNull(id)),
+                NamedValues.read(InsectObservationId.class, id),
                 NaturalistName.of(observedBy),
                 subjectRankName(),
                 observedOn,
@@ -116,7 +117,7 @@ final class InsectObservationDbo implements Dbo {
                 .maxLength(subject, 96, "subject")
                 .notNull(observedOn, "observedOn")
                 .isTrue((areaLat == null) == (areaLon == null), "areaLatAndLonTogether")
-                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid")
+                .isTrue(NamedValues.read(InsectObservationId.class, id) != null, "idIsUuid")
                 .isTrue(identificationEvidence == null || identificationConfidence != null, "evidenceHasConfidence");
     }
 

@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -54,7 +55,7 @@ final class InsectFunctionalRoleDbo implements Dbo {
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new InsectFunctionalRole(
-                InsectFunctionalRoleId.of(InsectRdbmsValues.uuidOrNull(id)),
+                NamedValues.read(InsectFunctionalRoleId.class, id),
                 parentRankName(),
                 guilds,
                 beneficial);
@@ -86,7 +87,7 @@ final class InsectFunctionalRoleDbo implements Dbo {
                 .isTrue(isInsectRank(parentRank), "isInsectRank")
                 .kebabFormat(parentName, "parentName")
                 .maxLength(parentName, 96, "parentName")
-                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid")
+                .isTrue(NamedValues.read(InsectFunctionalRoleId.class, id) != null, "idIsUuid")
                 .notNull(beneficial, "beneficial");
     }
 

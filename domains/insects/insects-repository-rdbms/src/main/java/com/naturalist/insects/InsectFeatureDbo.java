@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -37,7 +38,7 @@ final class InsectFeatureDbo implements Dbo {
 
     InsectFeature toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
-        return new InsectFeature(InsectFeatureId.of(InsectRdbmsValues.uuidOrNull(id)), value);
+        return new InsectFeature(NamedValues.read(InsectFeatureId.class, id), value);
     }
 
     @Override
@@ -46,6 +47,6 @@ final class InsectFeatureDbo implements Dbo {
                 .notBlank(id, "id")
                 .notBlank(value, "value")
                 .maxLength(value, 255, "value")
-                .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid");
+                .isTrue(NamedValues.read(InsectFeatureId.class, id) != null, "idIsUuid");
     }
 }
