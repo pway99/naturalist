@@ -39,8 +39,8 @@ class InsectViewFactory {
 
     Optional<InsectViews.RankPage> buildRankPage(InsectRankName name, @Nullable NaturalistName viewer) {
         observer.arguments("buildRankPage", i -> i
-                        .identifier(name, "name")
-                        .entityNameOrNull(viewer, "viewer"))
+                .identifier(name, "name")
+                .entityNameOrNull(viewer, "viewer"))
                 .throwWhenInvalid();
         Optional<Insect> found = insectQuery.getByName(name);
         if (found.isEmpty()) {
@@ -70,8 +70,8 @@ class InsectViewFactory {
 
     Page<InsectViews.SpeciesCard> speciesCards(PageRequest request, @Nullable NaturalistName viewer) {
         observer.arguments("speciesCards", i -> i
-                        .valueObject(request, "request")
-                        .entityNameOrNull(viewer, "viewer"))
+                .valueObject(request, "request")
+                .entityNameOrNull(viewer, "viewer"))
                 .throwWhenInvalid();
         Page<InsectSpeciesInfo> page = insectQuery.species().findPage(request);
         Set<InsectSpeciesName> names = page.content().stream().map(InsectSpeciesInfo::name).collect(Collectors.toSet());
@@ -82,8 +82,8 @@ class InsectViewFactory {
 
     Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, PageRequest request) {
         observer.arguments("collectedBy", i -> i
-                        .entityName(viewer, "viewer")
-                        .valueObject(request, "request"))
+                .entityName(viewer, "viewer")
+                .valueObject(request, "request"))
                 .throwWhenInvalid();
         Set<InsectSpeciesName> observed = insectQuery.observations().forNaturalist(viewer).stream()
                 .map(OrganismObservation::subject)

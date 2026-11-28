@@ -74,10 +74,10 @@ public class InsectsCatalogContribution implements CatalogContribution {
                                       InsectQuery.GenusQuery genera,
                                       InsectQuery.OrderQuery orders) {
         observer.arguments("constructor", i -> i
-                        .notNull(species, "species")
-                        .notNull(families, "families")
-                        .notNull(genera, "genera")
-                        .notNull(orders, "orders"))
+                .notNull(species, "species")
+                .notNull(families, "families")
+                .notNull(genera, "genera")
+                .notNull(orders, "orders"))
                 .throwWhenInvalid();
         this.species = species;
         this.families = families;

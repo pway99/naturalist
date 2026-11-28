@@ -78,9 +78,9 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
                         // An association whose subject is missing or not an insect rank is counted and
                         // left out, so it cannot fail the whole citation view.
                         .filter(a -> !methodObserver.state(s -> s
-                                        .valueObject(a.subject(), "subject")
-                                        .isTrue(a.subject() != null && a.subject().name() instanceof InsectRankName,
-                                                "insectSubject"))
+                                .valueObject(a.subject(), "subject")
+                                .isTrue(a.subject() != null && a.subject().name() instanceof InsectRankName,
+                                        "insectSubject"))
                                 .observe(Level.WARN)
                                 .isNotValid())
                         .collect(Collectors.groupingBy(a -> (InsectRankName) a.subject().name()));
@@ -113,8 +113,8 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
             Citation citation = resolved.get(p.citationName());
             // A dangling association (its citation is gone) is counted and left out.
             methodObserver.state(s -> s
-                            .notNull(citation, "citationResolved")
-                            .when(citation == null, c -> c.entityName(p.citationName(), "unresolvedCitationName")))
+                    .notNull(citation, "citationResolved")
+                    .when(citation == null, c -> c.entityName(p.citationName(), "unresolvedCitationName")))
                     .observe(Level.WARN);
             if (citation != null) {
                 citations.add(new InsectCitations.RankedCitation(citation, p.attachedAt(), p.note()));

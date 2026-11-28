@@ -23,8 +23,8 @@ class InsectViewQueryImpl implements InsectViewQuery {
     @Override
     public Optional<InsectViews.RankPage> rankPage(InsectRankName name, @Nullable NaturalistName viewer) {
         observer.arguments("rankPage", i -> i
-                        .identifier(name, "name")
-                        .entityNameOrNull(viewer, "viewer"))
+                .identifier(name, "name")
+                .entityNameOrNull(viewer, "viewer"))
                 .throwWhenInvalid();
         return viewFactory.buildRankPage(name, viewer);
     }
@@ -32,8 +32,8 @@ class InsectViewQueryImpl implements InsectViewQuery {
     @Override
     public Page<InsectViews.SpeciesCard> speciesCards(PageRequest request, @Nullable NaturalistName viewer) {
         observer.arguments("speciesCards", i -> i
-                        .valueObject(request, "request")
-                        .entityNameOrNull(viewer, "viewer"))
+                .valueObject(request, "request")
+                .entityNameOrNull(viewer, "viewer"))
                 .throwWhenInvalid();
         return viewFactory.speciesCards(request, viewer);
     }
@@ -41,8 +41,8 @@ class InsectViewQueryImpl implements InsectViewQuery {
     @Override
     public Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, PageRequest request) {
         observer.arguments("collectedBy", i -> i
-                        .entityName(viewer, "viewer")
-                        .valueObject(request, "request"))
+                .entityName(viewer, "viewer")
+                .valueObject(request, "request"))
                 .throwWhenInvalid();
         return viewFactory.collectedBy(viewer, request);
     }

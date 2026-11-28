@@ -30,9 +30,9 @@ class InsectAncestryResolver {
                            InsectQuery.GenusQuery genusQuery,
                            InsectQuery.FamilyQuery familyQuery) {
         observer.arguments("constructor", i -> i
-                        .notNull(speciesQuery, "speciesQuery")
-                        .notNull(genusQuery, "genusQuery")
-                        .notNull(familyQuery, "familyQuery"))
+                .notNull(speciesQuery, "speciesQuery")
+                .notNull(genusQuery, "genusQuery")
+                .notNull(familyQuery, "familyQuery"))
                 .throwWhenInvalid();
         this.speciesQuery = speciesQuery;
         this.genusQuery = genusQuery;
@@ -56,8 +56,8 @@ class InsectAncestryResolver {
     <A> List<RankAncestry.AtRank<InsectRankName, A>> inherited(
             InsectRankName subject, Function<InsectRankName, List<A>> attributesAt) {
         observer.arguments("inherited", i -> i
-                        .identifier(subject, "subject")
-                        .notNull(attributesAt, "attributesAt"))
+                .identifier(subject, "subject")
+                .notNull(attributesAt, "attributesAt"))
                 .throwWhenInvalid();
         return RankAncestry.inherited(subject, this::parentOf, attributesAt);
     }

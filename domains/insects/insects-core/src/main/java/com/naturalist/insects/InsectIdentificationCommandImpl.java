@@ -249,8 +249,8 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         IdentifiedRankEntity identifiedEntity = visionResult.identifiedEntity();
         TaxonomicClassification taxonomy = visionResult.taxonomy();
         methodObserver.state(s -> s
-                        .valueObject(taxonomy, "taxonomy")
-                        .notNull(identifiedEntity, "identifiedEntity"))
+                .valueObject(taxonomy, "taxonomy")
+                .notNull(identifiedEntity, "identifiedEntity"))
                 .throwWhenInvalid();
         InsectRankName rankName = identifiedEntity.rankName();
 
@@ -418,15 +418,15 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
             JsonNode node = MAPPER.readTree(result.argumentsJson());
             JsonNode resolutions = node.get("resolutions");
             if (methodObserver.state(s -> s
-                            .isTrue(resolutions != null && resolutions.isArray(), "resolutionsArray"))
+                    .isTrue(resolutions != null && resolutions.isArray(), "resolutionsArray"))
                     .observe(Level.WARN)
                     .isNotValid()) {
                 return Map.of();
             }
             for (JsonNode r : resolutions) {
                 if (methodObserver.state(s -> s
-                                .isTrue(r.hasNonNull("proposed"), "proposedPresent")
-                                .isTrue(r.hasNonNull("decision"), "decisionPresent"))
+                        .isTrue(r.hasNonNull("proposed"), "proposedPresent")
+                        .isTrue(r.hasNonNull("decision"), "decisionPresent"))
                         .observe(Level.WARN)
                         .isNotValid()) {
                     continue;

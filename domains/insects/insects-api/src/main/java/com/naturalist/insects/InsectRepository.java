@@ -77,15 +77,15 @@ class InsectRepository {
             FeatureAssignmentRepository featureAssignmentRepository,
             ObservationRepository observationRepository) {
         observer.arguments("create", i -> i
-                        .notNull(speciesRepository, "speciesRepository")
-                        .notNull(imageRepository, "imageRepository")
-                        .notNull(familyRepository, "familyRepository")
-                        .notNull(genusRepository, "genusRepository")
-                        .notNull(functionalRoleRepository, "functionalRoleRepository")
-                        .notNull(orderRepository, "orderRepository")
-                        .notNull(featureRepository, "featureRepository")
-                        .notNull(featureAssignmentRepository, "featureAssignmentRepository")
-                        .notNull(observationRepository, "observationRepository"))
+                .notNull(speciesRepository, "speciesRepository")
+                .notNull(imageRepository, "imageRepository")
+                .notNull(familyRepository, "familyRepository")
+                .notNull(genusRepository, "genusRepository")
+                .notNull(functionalRoleRepository, "functionalRoleRepository")
+                .notNull(orderRepository, "orderRepository")
+                .notNull(featureRepository, "featureRepository")
+                .notNull(featureAssignmentRepository, "featureAssignmentRepository")
+                .notNull(observationRepository, "observationRepository"))
                 .throwWhenInvalid();
         return new InsectRepository(speciesRepository, imageRepository, familyRepository,
                 genusRepository, functionalRoleRepository, orderRepository,

@@ -54,8 +54,8 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
 
     InsectCatalogIdentificationTransaction(InsectEntityCommands commands, InsectQuery insectQuery) {
         observer().arguments("constructor", i -> i
-                        .notNull(commands, "commands")
-                        .notNull(insectQuery, "insectQuery"))
+                .notNull(commands, "commands")
+                .notNull(insectQuery, "insectQuery"))
                 .throwWhenInvalid();
         this.commands = commands;
         this.insectQuery = insectQuery;
