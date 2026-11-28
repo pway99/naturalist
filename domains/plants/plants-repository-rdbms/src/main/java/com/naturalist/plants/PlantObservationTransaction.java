@@ -3,6 +3,11 @@ package com.naturalist.plants;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.persistence.RdbmsExceptions;
@@ -27,20 +32,29 @@ import java.util.List;
 @DomainService
 class PlantObservationTransaction {
 
+    private static final Observer observer = Observer.forClass(PlantObservationTransaction.class);
+
     private final PlantObservationMapper mapper;
 
     PlantObservationTransaction(PlantObservationMapper mapper) {
+        observer.arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
         this.mapper = mapper;
     }
 
     /** The parent row, then every child row. */
     @Transactional
     void insert(OrganismObservation<PlantObservationId, PlantRankName> entity) {
+        MethodObserver methodObserver = observer.forMethod("insert");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         PlantObservationDbo dbo = PlantObservationDbo.from(entity);   // validates + throws
         try {
             mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
         insertCandidates(entity);
@@ -49,8 +63,14 @@ class PlantObservationTransaction {
     /** The parent row, then its child rows replaced wholesale. */
     @Transactional
     void update(OrganismObservation<PlantObservationId, PlantRankName> entity) {
+        MethodObserver methodObserver = observer.forMethod("update");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         PlantObservationDbo dbo = PlantObservationDbo.from(entity);
-        if (mapper.updateById(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateById(dbo);
+        InvariantObservation rowUpdated = methodObserver
+                .state(i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
         mapper.deleteCandidates(entity.id().value().toString());
         insertCandidates(entity);
     }
@@ -58,6 +78,7 @@ class PlantObservationTransaction {
     /** The existence check and the write it chooses, in one transaction. */
     @Transactional
     void save(OrganismObservation<PlantObservationId, PlantRankName> entity) {
+        observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         if (mapper.selectById(entity.id().value().toString()) != null) update(entity);
         else insert(entity);
     }

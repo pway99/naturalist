@@ -32,6 +32,10 @@ class PlantGenusEntityRepositoryRdbms
     private final PlantGenusTransaction transaction;
 
     PlantGenusEntityRepositoryRdbms(PlantGenusMapper mapper, PlantGenusTransaction transaction) {
+        observer().arguments("constructor", i -> i
+                .notNull(mapper, "mapper")
+                .notNull(transaction, "transaction"))
+                .throwWhenInvalid();
         this.mapper = mapper;
         this.transaction = transaction;
     }

@@ -3,6 +3,11 @@ package com.naturalist.plants.phytochemistry;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.plants.phytochemistry.role.PhytochemicalRole;
 import jakarta.transaction.Transactional;
@@ -24,20 +29,29 @@ import jakarta.transaction.Transactional;
 @DomainService
 class PhytochemicalConstituentTransaction {
 
+    private static final Observer observer = Observer.forClass(PhytochemicalConstituentTransaction.class);
+
     private final PhytochemicalConstituentMapper mapper;
 
     PhytochemicalConstituentTransaction(PhytochemicalConstituentMapper mapper) {
+        observer.arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
         this.mapper = mapper;
     }
 
     /** The parent row, then every child row. */
     @Transactional
     void insert(PhytochemicalConstituent entity) {
+        MethodObserver methodObserver = observer.forMethod("insert");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         PhytochemicalConstituentDbo dbo = PhytochemicalConstituentDbo.from(entity);   // validates + throws
         try {
             mapper.insertConstituent(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
         insertChildren(entity);
@@ -46,8 +60,14 @@ class PhytochemicalConstituentTransaction {
     /** The parent row, then its child rows replaced wholesale. */
     @Transactional
     void update(PhytochemicalConstituent entity) {
+        MethodObserver methodObserver = observer.forMethod("update");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         PhytochemicalConstituentDbo dbo = PhytochemicalConstituentDbo.from(entity);
-        if (mapper.updateConstituent(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateConstituent(dbo);
+        InvariantObservation rowUpdated = methodObserver
+                .state(i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
         String name = entity.name().value();
         mapper.deleteRoles(name);
         mapper.deleteTissues(name);
@@ -57,6 +77,7 @@ class PhytochemicalConstituentTransaction {
     /** The existence check and the write it chooses, in one transaction. */
     @Transactional
     void save(PhytochemicalConstituent entity) {
+        observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         if (mapper.selectByName(entity.name().value()) != null) update(entity);
         else insert(entity);
     }

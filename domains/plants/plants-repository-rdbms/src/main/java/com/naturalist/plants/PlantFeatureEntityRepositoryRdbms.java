@@ -6,6 +6,10 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
@@ -26,6 +30,7 @@ class PlantFeatureEntityRepositoryRdbms
     private final PlantFeatureMapper mapper;
 
     PlantFeatureEntityRepositoryRdbms(PlantFeatureMapper mapper) {
+        observer().arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
         this.mapper = mapper;
     }
 
@@ -63,11 +68,16 @@ class PlantFeatureEntityRepositoryRdbms
 
     @Override
     protected void doInsert(PlantFeature entity) {
+        MethodObserver methodObserver = observer().forMethod("doInsert");
         PlantFeatureDbo dbo = PlantFeatureDbo.from(entity);   // validates + throws
         try {
             mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
     }
@@ -75,7 +85,11 @@ class PlantFeatureEntityRepositoryRdbms
     @Override
     protected void doUpdate(PlantFeature entity) {
         PlantFeatureDbo dbo = PlantFeatureDbo.from(entity);
-        if (mapper.updateById(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateById(dbo);
+        InvariantObservation rowUpdated = observer()
+                .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
 
     @Override

@@ -34,6 +34,10 @@ class PlantEcologicalRoleEntityRepositoryRdbms
 
     PlantEcologicalRoleEntityRepositoryRdbms(PlantEcologicalRoleMapper mapper,
                                              PlantEcologicalRoleTransaction transaction) {
+        observer().arguments("constructor", i -> i
+                .notNull(mapper, "mapper")
+                .notNull(transaction, "transaction"))
+                .throwWhenInvalid();
         this.mapper = mapper;
         this.transaction = transaction;
     }

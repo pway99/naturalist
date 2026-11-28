@@ -6,6 +6,10 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.plants.PlantSpeciesName;
 
@@ -28,6 +32,7 @@ class CultivarEntityRepositoryRdbms
     private final CultivarMapper mapper;
 
     CultivarEntityRepositoryRdbms(CultivarMapper mapper) {
+        observer().arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
         this.mapper = mapper;
     }
 
@@ -65,21 +70,34 @@ class CultivarEntityRepositoryRdbms
 
     @Override
     protected void doInsert(Cultivar entity) {
+        MethodObserver methodObserver = observer().forMethod("doInsert");
         CultivarDbo dbo = CultivarDbo.from(entity);   // validates + throws before the DB
-        int rows;
+        Integer rows;
         try {
             rows = mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
-        if (rows == 0) throw new EntityNotFoundException(entity);   // referenced species absent
+        // No row inserted: the referenced species is absent.
+        InvariantObservation rowInserted = methodObserver
+                .state(i -> i.atLeast(rows, 1, "rowInserted"))
+                .observe(Level.WARN);
+        if (!rowInserted.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
 
     @Override
     protected void doUpdate(Cultivar entity) {
         CultivarDbo dbo = CultivarDbo.from(entity);
-        if (mapper.updateByName(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateByName(dbo);
+        InvariantObservation rowUpdated = observer()
+                .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
 
     @Override

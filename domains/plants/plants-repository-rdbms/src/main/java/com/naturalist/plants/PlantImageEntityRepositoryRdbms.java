@@ -6,6 +6,10 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.persistence.RdbmsExceptions;
 
@@ -27,6 +31,7 @@ class PlantImageEntityRepositoryRdbms
     private final PlantImageMapper mapper;
 
     PlantImageEntityRepositoryRdbms(PlantImageMapper mapper) {
+        observer().arguments("constructor", i -> i.notNull(mapper, "mapper")).throwWhenInvalid();
         this.mapper = mapper;
     }
 
@@ -66,11 +71,16 @@ class PlantImageEntityRepositoryRdbms
 
     @Override
     protected void doInsert(OrganismImage<PlantImageId, PlantObservationId, PlantRankName> entity) {
+        MethodObserver methodObserver = observer().forMethod("doInsert");
         PlantImageDbo dbo = PlantImageDbo.from(entity);   // validates + throws
         try {
             mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
     }
@@ -78,7 +88,11 @@ class PlantImageEntityRepositoryRdbms
     @Override
     protected void doUpdate(OrganismImage<PlantImageId, PlantObservationId, PlantRankName> entity) {
         PlantImageDbo dbo = PlantImageDbo.from(entity);
-        if (mapper.updateById(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateById(dbo);
+        InvariantObservation rowUpdated = observer()
+                .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
 
     @Override
