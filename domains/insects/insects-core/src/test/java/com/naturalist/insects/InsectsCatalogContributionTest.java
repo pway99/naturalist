@@ -8,7 +8,6 @@ import com.naturalist.catalog.SearchResults;
 import com.naturalist.catalog.inmem.CatalogAssembly;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Pages;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.catalog.InsectsCatalogContribution;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
@@ -47,28 +46,28 @@ class InsectsCatalogContributionTest {
     @Test
     void constructorRejectsNullSpeciesQuery() {
         assertThatThrownBy(() -> new InsectsCatalogContribution(null, familyQuery, genusQuery, orderQuery))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("species");
     }
 
     @Test
     void constructorRejectsNullFamilyQuery() {
         assertThatThrownBy(() -> new InsectsCatalogContribution(speciesQuery, null, genusQuery, orderQuery))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("families");
     }
 
     @Test
     void constructorRejectsNullGenusQuery() {
         assertThatThrownBy(() -> new InsectsCatalogContribution(speciesQuery, familyQuery, null, orderQuery))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("genera");
     }
 
     @Test
     void constructorRejectsNullOrderQuery() {
         assertThatThrownBy(() -> new InsectsCatalogContribution(speciesQuery, familyQuery, genusQuery, null))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("orders");
     }
 

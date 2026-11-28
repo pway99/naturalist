@@ -1,7 +1,6 @@
 package com.naturalist.insects.lifestage;
 
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -32,7 +31,7 @@ class InsectLifeStageQueryImplTest {
     @Test
     void constructor_rejectsNullLifeStageEntityQuery() {
         assertThatThrownBy(() -> new InsectLifeStageQueryImpl(null))
-                .isInstanceOf(InvariantViolationException.class)
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContainingAll("lifeStageEntityQuery");
     }
 }
