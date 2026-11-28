@@ -1,24 +1,30 @@
 package com.naturalist.garden;
 
+import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
+import com.naturalist.plants.PlantFamilyName;
+import com.naturalist.plants.PlantGenusName;
+import com.naturalist.plants.PlantOrderName;
 import com.naturalist.plants.PlantRankName;
+import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.cultivar.CultivarName;
 import com.naturalist.taxonomy.LinealRank;
 import com.naturalist.zone.ZoneName;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.time.LocalDate;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
  * Flat persistence view of {@link Planting} — a surrogate-UUID {@code Entity} with no owned children and
  * no foreign keys. Its {@code plantName} is a nullable polymorphic {@link PlantRankName} stored as a
- * {@code plant_rank} discriminator + {@code plant_name} slug (no FK; rebuilt in-module via
- * {@link PlantRankName#of(String, LinealRank)}). The cultivar and zone/sub-zone references are plain
+ * {@code plant_rank} discriminator + {@code plant_name} slug (no FK; rebuilt in-module by a
+ * non-throwing rank switch). The cultivar and zone/sub-zone references are plain
  * slug columns (cross-domain / zone-skeleton, no FK). The uuid {@code id} travels as text with a
  * {@code ::uuid} cast; {@code LocalDate}s use MyBatis's built-in handler.
  */
@@ -35,7 +41,12 @@ final class PlantingDbo implements Dbo {
     LocalDate removedDate; // nullable
     String notes;          // nullable
 
+    private static final Observer observer = Observer.forClass(PlantingDbo.class);
+
     static PlantingDbo from(Planting p) {
+        observer.arguments("from", i -> i
+                .namedEntity(p, "planting"))
+                .throwWhenInvalid();
         PlantingDbo d = new PlantingDbo();
         d.id = p.id().value().toString();
         if (p.plantName() != null) {
@@ -49,16 +60,14 @@ final class PlantingDbo implements Dbo {
         d.plantedDate = p.plantedDate();
         d.removedDate = p.removedDate();
         d.notes = p.notes();
-        Observer.forClass(PlantingDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     Planting toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new Planting(
-                PlantingId.of(UUID.fromString(id)),
-                plantName == null ? null : PlantRankName.of(plantName, LinealRank.valueOf(plantRank)),
+                NamedValues.read(PlantingId.class, id),
+                plantRankName(),
                 cultivarName == null ? null : CultivarName.of(cultivarName),
                 ZoneName.of(zoneName),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
@@ -68,14 +77,36 @@ final class PlantingDbo implements Dbo {
                 notes);
     }
 
+    /**
+     * The planting's typed plant name, or null when no plant is stored or {@code plantRank} names no
+     * rank {@link PlantRankName} accepts. Never throws: a non-kebab slug is handed on inside the name for
+     * the consumer to observe.
+     */
+    private PlantRankName plantRankName() {
+        if (plantName == null) return null;
+        LinealRank rank = Enums.named(LinealRank.class, plantRank);
+        if (rank == null) return null;
+        return switch (rank) {
+            case ORDER -> PlantOrderName.of(plantName);
+            case FAMILY -> PlantFamilyName.of(plantName);
+            case GENUS -> PlantGenusName.of(plantName);
+            case SPECIES -> PlantSpeciesName.of(plantName);
+            case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
+        };
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notBlank(id, "id")
+                .isTrue(NamedValues.read(PlantingId.class, id) != null, "idIsUuid")
                 .maxLength(plantRank, 16, "plantRank")
+                .whenNotNull(plantRank, r -> r.isTrue(PlantRankName.isPlantRank(Enums.named(LinealRank.class, plantRank)), "isPlantRank"))
+                .isTrue((plantRank == null) == (plantName == null), "plantRankWithPlantName")
+                .whenNotNull(plantName, n -> n.kebabFormat(plantName, "plantName"))
                 .maxLength(plantName, 64, "plantName")
                 .maxLength(cultivarName, 64, "cultivarName")
-                .notNull(zoneName, "zoneName").kebabFormat(zoneName, "zoneName").maxLength(zoneName, 64, "zoneName")
+                .kebabFormat(zoneName, "zoneName")
+                .maxLength(zoneName, 64, "zoneName")
                 .maxLength(subZoneName, 64, "subZoneName")
                 .notNull(plantedDate, "plantedDate");
     }
