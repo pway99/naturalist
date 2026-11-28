@@ -3,6 +3,7 @@ package com.naturalist.chemistry.reaction;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.List;
@@ -39,8 +40,13 @@ public record ReactionProfile(
     }
 
     public boolean isBiologicallyCatalyzed() {
-        observer.state("isBiologicallyCatalyzed", s -> s
-                .valueObject(conditions, "conditions"))
+        // reads one part of conditions: refuse only what would break here; its full rules are in invariants()
+        MethodObserver methodObserver = observer.forMethod("isBiologicallyCatalyzed");
+        methodObserver.state(s -> s
+                .notNull(conditions, "conditions"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s
+                .notNull(conditions, ReactionConditions::requiresBiologicalCatalyst, "requiresBiologicalCatalyst"))
                 .throwWhenInvalid();
         return conditions.requiresBiologicalCatalyst();
     }

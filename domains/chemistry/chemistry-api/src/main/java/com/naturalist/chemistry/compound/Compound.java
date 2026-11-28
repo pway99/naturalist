@@ -7,6 +7,7 @@ import com.naturalist.ddd.AggregateRoot;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.UniqueValue;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -191,8 +192,13 @@ public record Compound(
     }
 
     public boolean isChelated() {
-        observer.state("isChelated", s -> s
-                .valueObject(bioavailability, "bioavailability"))
+        // reads one part of bioavailability: refuse only what would break here; its full rules are in invariants()
+        MethodObserver methodObserver = observer.forMethod("isChelated");
+        methodObserver.state(s -> s
+                .notNull(bioavailability, "bioavailability"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s
+                .notNull(bioavailability, BioavailabilityProfile::isChelateEnhanced, "isChelateEnhanced"))
                 .throwWhenInvalid();
         return bioavailability.isChelateEnhanced();
     }
