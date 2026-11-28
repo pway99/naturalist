@@ -1,5 +1,9 @@
 package com.naturalist.insects;
 
+import java.util.Optional;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.ddd.NamedEntity;
 import com.naturalist.data.FileName;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.infrastructure.DomainService;
@@ -37,12 +41,15 @@ class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
     private static final Observer observer = Observer.forClass(InsectPhotoCommandImpl.class);
     private final ImageStore imageStore;
     private final InsectAddPhotoTransaction transaction;
+    private final InsectSubjects subjects;
 
-    InsectPhotoCommandImpl(ImageStore imageStore, InsectAddPhotoTransaction transaction) {
+    InsectPhotoCommandImpl(ImageStore imageStore, InsectAddPhotoTransaction transaction, InsectSubjects subjects) {
         Objects.requireNonNull(imageStore, "imageStore");
         Objects.requireNonNull(transaction, "transaction");
+        Objects.requireNonNull(subjects, "subjects");
         this.imageStore = imageStore;
         this.transaction = transaction;
+        this.subjects = subjects;
     }
 
     @Override
@@ -57,6 +64,15 @@ class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
                 .maxLength(notes, OrganismObservation.MAX_NOTES_LENGTH, "notes")
                 .valueObjectOrNull(area, "area"))
                 .throwWhenInvalid();
+
+        Optional<? extends NamedEntity<?>> found = subjects.find(subject);
+        // an uncatalogued subject is refused, counted, before anything is written: the caller answers "no such insect"
+        InvariantObservation subjectCheck = methodObserver.state(s -> s
+                .isPresent(found, "subjectExists"))
+                .observe(Level.WARN);
+        if (subjectCheck.isNotValid()) {
+            throw new UnknownSubjectException(subjectCheck.scope(), subjectCheck.violations());
+        }
 
         // The EXIF is read for the cell, then gone: nothing downstream sees the camera's metadata.
         // A strip can leave an upload that was not really an image with no image at all.

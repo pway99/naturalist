@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
 import com.naturalist.data.Pages;
@@ -8,7 +9,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
@@ -95,11 +95,10 @@ class MyCollectionWebMvcTest {
                 insects.insectQuery().species()::findPage)
                 .filter(species -> !catalogPageOne.contains(species.name())).toList();
         assertThat(collected).hasSizeGreaterThan(PageRequest.DEFAULT_CONSOLE_PAGE_SIZE);
+        // Seeded through the traced sighting command, one call per sighting (each reads its species once).
+        NaturalistName collector = NaturalistName.of("page-collector");
         for (InsectSpeciesInfo species : collected) {
-            mockMvc.perform(MockMvcRequestBuilders
-                    .post("/insects/" + species.name().value() + "/observe")
-                    .requestAttr(CURRENT_NATURALIST, "page-collector"))
-                    .andExpect(status().is3xxRedirection());
+            insects.insectCommand().sightings().record(species.name(), collector, null);
         }
 
         String body = mockMvc.perform(get("/insects/species").param("page", "1")

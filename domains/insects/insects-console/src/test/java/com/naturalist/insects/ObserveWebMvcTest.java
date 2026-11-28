@@ -1,14 +1,17 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.observation.test.ImageFixtures;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,5 +45,24 @@ class ObserveWebMvcTest {
                 .requestAttr(CURRENT_NATURALIST, "flora-mendez"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("battus-philenor")));
+    }
+
+    /** A well-formed species slug the catalog does not hold. */
+    private static final String UNKNOWN = TestInsectsIdentifiers.InsectSpecies.NotFound.name.value();
+
+    @Test
+    void observe_unknownSpecies_answersNotFound() throws Exception {
+        mockMvc.perform(post("/insects/" + UNKNOWN + "/observe").param("notes", "seen today")
+                .requestAttr(CURRENT_NATURALIST, "flora-mendez"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void addImage_unknownSpecies_answersNotFound() throws Exception {
+        MockMultipartFile image = new MockMultipartFile("image", "photo.jpg", "image/jpeg",
+                ImageFixtures.decodableJpeg());
+        mockMvc.perform(multipart("/insects/" + UNKNOWN + "/images").file(image)
+                .requestAttr(CURRENT_NATURALIST, "flora-mendez"))
+                .andExpect(status().isNotFound());
     }
 }

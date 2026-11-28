@@ -65,6 +65,8 @@ public interface InsectCommand {
 
         /**
          * Records that {@code naturalist} observed {@code subject} now; blank notes are stored as null.
+         *
+         * @throws UnknownSubjectException when {@code subject} is not in the catalog — nothing is recorded
          */
         InsectObservationId record(InsectRankName subject, NaturalistName naturalist, @Nullable String notes);
 
@@ -140,6 +142,7 @@ public interface InsectCommand {
          * observation's area null.
          *
          * @throws com.naturalist.exception.InvariantViolationException for an invalid upload — nothing is stored
+         * @throws UnknownSubjectException when {@code subject} is not in the catalog — nothing is stored
          */
         void add(InsectRankName subject, ImageUpload upload, @Nullable NaturalistName naturalist, @Nullable String notes,
                  @Nullable String location, @Nullable GridCell area);

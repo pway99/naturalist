@@ -26,6 +26,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.ui.ExtendedModelMap;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -244,7 +246,8 @@ class InsectsControllerBusyTest {
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
 
-        assertThat(controller.addImage(InsectSpeciesName.of("battus-philenor"), image, null, null, null, null, request))
+        assertThat(controller.addImage(InsectSpeciesName.of("battus-philenor"), image, null, null, null, null, request,
+                new MockHttpServletResponse(), new ExtendedModelMap()))
                 .isEqualTo("redirect:/insects/battus-philenor?error=busy");
         try (Stream<Path> files = Files.walk(imageRoot)) {
             assertThat(files.filter(Files::isRegularFile).toList()).as("nothing is stored").isEmpty();

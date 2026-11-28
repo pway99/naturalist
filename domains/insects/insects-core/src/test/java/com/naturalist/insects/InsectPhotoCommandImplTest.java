@@ -59,6 +59,8 @@ class InsectPhotoCommandImplTest {
     InsectCommand.PhotoCommand command;
     @Wired
     InsectQuery query;
+    @Wired
+    InsectSubjects subjects;
 
     @Test
     void add_withNaturalist_insertsImageAndObservation() {
@@ -146,6 +148,31 @@ class InsectPhotoCommandImplTest {
     }
 
     @Test
+    void add_unknownSubject_isRefusedCountedAndStoresNothing() throws IOException {
+        InsectSpeciesName unknown = TestInsectsIdentifiers.InsectSpecies.NotFound.name;
+        NaturalistName naturalist = NaturalistName.of("test-naturalist");
+        long before = query.observations().forNaturalist(naturalist).stream().count();
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(() -> command.add(unknown, ImageUpload.of(JPEG), naturalist, null, null, null))
+                    .isInstanceOf(UnknownSubjectException.class);
+
+            Counter refused = meters.find("naturalist.invariant.check")
+                    .tag("name", "InsectPhotoCommandImpl.add.subjectExists")
+                    .tag("outcome", "violated")
+                    .counter();
+            assertThat(refused).as("subjectExists").isNotNull();
+            assertThat(refused.count()).as("subjectExists").isEqualTo(1.0);
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+        assertThat(query.images().forParentName(unknown).stream().count()).isZero();
+        assertThat(query.observations().forNaturalist(naturalist).stream().count()).isEqualTo(before);
+        assertThat(filesUnder(imageRoot)).isEmpty();
+    }
+
+    @Test
     void add_notesAtMaxLength_isAccepted() {
         String notes = "a".repeat(OrganismObservation.MAX_NOTES_LENGTH);
 
@@ -198,7 +225,7 @@ class InsectPhotoCommandImplTest {
                 realNames.forEach(real -> store.delete(space, real));
             }
         };
-        InsectPhotoCommandImpl refusing = new InsectPhotoCommandImpl(blankNaming, new InsectAddPhotoTransaction(entityCommands));
+        InsectPhotoCommandImpl refusing = new InsectPhotoCommandImpl(blankNaming, new InsectAddPhotoTransaction(entityCommands), subjects);
 
         assertThatThrownBy(() -> refusing.add(species, ImageUpload.of(JPEG), null, null, null, null))
                 .isInstanceOf(InvariantViolationException.class)
@@ -218,7 +245,7 @@ class InsectPhotoCommandImplTest {
                 throw new IllegalStateException("boom");
             }
         };
-        InsectPhotoCommandImpl failing = new InsectPhotoCommandImpl(store, throwing);
+        InsectPhotoCommandImpl failing = new InsectPhotoCommandImpl(store, throwing, subjects);
 
         assertThatThrownBy(() -> failing.add(species, ImageUpload.of(JPEG), null, null, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -257,7 +284,7 @@ class InsectPhotoCommandImplTest {
                 throw new UncheckedIOException(new IOException("disk said no"));
             }
         };
-        InsectPhotoCommandImpl failing = new InsectPhotoCommandImpl(undeletable, throwing);
+        InsectPhotoCommandImpl failing = new InsectPhotoCommandImpl(undeletable, throwing, subjects);
         SimpleMeterRegistry meters = new SimpleMeterRegistry();
         Metrics.addRegistry(meters);
         try {

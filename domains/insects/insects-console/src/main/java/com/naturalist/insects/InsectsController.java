@@ -933,7 +933,7 @@ public class InsectsController {
     @PostMapping("/{name}/observe")
     String observe(@PathVariable InsectSpeciesName name,
                    @RequestParam(name = "notes", required = false) String notes,
-                   HttpServletRequest request) {
+                   HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("observe");
         if (methodObserver.arguments(c -> c
                 .entityName(name, "name"))
@@ -951,7 +951,12 @@ public class InsectsController {
         if (notesTooLong(methodObserver, notes)) {
             return "redirect:/insects/" + name + "?error=notes";
         }
-        insectCommand.sightings().record(name, me.get(), notes);
+        try {
+            insectCommand.sightings().record(name, me.get(), notes);
+        } catch (UnknownSubjectException unknown) {
+            // no such insect in the catalog (counted by the command) -- nothing is recorded
+            return notFound(response, model, name, "/insects/species");
+        }
         return "redirect:/insects/" + name;
     }
 
@@ -962,7 +967,7 @@ public class InsectsController {
                     @RequestParam(name = "notes", required = false) String notes,
                     @RequestParam(name = "areaLat", required = false) String areaLat,
                     @RequestParam(name = "areaLon", required = false) String areaLon,
-                    HttpServletRequest request) {
+                    HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("addImage");
         if (methodObserver.arguments(c -> c
                 .entityName(name, "name"))
@@ -1004,6 +1009,9 @@ public class InsectsController {
         }
         try {
             insectCommand.photos().add(name, upload, me.orElse(null), notes, location, area);
+        } catch (UnknownSubjectException unknown) {
+            // no such insect in the catalog (counted by the command) -- nothing is stored
+            return notFound(response, model, name, "/insects/species");
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there) -- nothing is stored
             return "redirect:/insects/" + name + "?error=image";
