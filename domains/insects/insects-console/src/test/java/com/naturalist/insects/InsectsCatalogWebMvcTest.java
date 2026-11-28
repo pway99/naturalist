@@ -144,6 +144,28 @@ class InsectsCatalogWebMvcTest {
     }
 
     @Test
+    void unknownGuild_answersNotFound_namingAGuild() throws Exception {
+        mockMvc.perform(get("/insects/guild/xx-not-a-guild"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("No guild named <code>xx-not-a-guild</code>")))
+                .andExpect(content().string(containsString("href=\"/insects/orders\"")));
+    }
+
+    @Test
+    void unknownClade_answersNotFound_namingAClade() throws Exception {
+        mockMvc.perform(get("/insects/clades/xx-not-a-clade"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("No clade named <code>xx-not-a-clade</code>")));
+    }
+
+    @Test
+    void unknownSpecies_answersNotFound_namingAnInsect() throws Exception {
+        mockMvc.perform(get("/insects/xx-not-an-insect"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("No insect named <code>xx-not-an-insect</code>")));
+    }
+
+    @Test
     void identify_rejectsUnsupportedFormat() throws Exception {
         MockMultipartFile file = new MockMultipartFile("image", "photo.heic", "image/heic", TINY_HEIC);
         mockMvc.perform(multipart("/insects/identify").file(file)

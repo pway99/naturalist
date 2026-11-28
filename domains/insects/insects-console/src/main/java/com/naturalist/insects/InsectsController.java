@@ -327,7 +327,7 @@ public class InsectsController {
                 .isPresent(found, "clade"))
                 .observe(Level.INFO)
                 .isNotValid()) {
-            return notFound(response, model, slug, "/insects/orders");
+            return notFound(response, model, "clade", slug, "/insects/orders");
         }
         Clade clade = found.get();
         if (CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Plantae)) {
@@ -818,14 +818,14 @@ public class InsectsController {
                 .notBlank(guild, "guild"))
                 .observe(Level.INFO)
                 .isNotValid()) {
-            return notFound(response, model, String.valueOf(guild), "/insects/orders");
+            return notFound(response, model, "guild", String.valueOf(guild), "/insects/orders");
         }
         FunctionalGuild selected = Enums.named(FunctionalGuild.class, guild.toUpperCase(Locale.ROOT));
         if (methodObserver.state(i -> i
                 .notNull(selected, "knownGuild"))
                 .observe(Level.INFO)
                 .isNotValid()) {
-            return notFound(response, model, guild, "/insects/orders");
+            return notFound(response, model, "guild", guild, "/insects/orders");
         }
         List<InsectFunctionalRole> roles = insectQuery.functionalRoles().getByGuild(selected).sortedByParentName().stream()
                 // a stored role failing its invariants is left out of the list and counted to fix
@@ -1059,7 +1059,16 @@ public class InsectsController {
 
     /** {@link #notFound(HttpServletResponse, Model, EntityName, String)} for a slug that is not a named value. */
     private static String notFound(HttpServletResponse response, Model model, String name, String back) {
+        return notFound(response, model, "insect", name, back);
+    }
+
+    /**
+     * The not-found page for a {@code kind} of thing other than an insect ({@code "guild"}, {@code "clade"}): it
+     * reads "No {@code kind} named {@code name} is in the catalog."
+     */
+    private static String notFound(HttpServletResponse response, Model model, String kind, String name, String back) {
         response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+        model.addAttribute("kind", kind);
         model.addAttribute("name", name);
         model.addAttribute("back", back);
         return "insects/not-found";
