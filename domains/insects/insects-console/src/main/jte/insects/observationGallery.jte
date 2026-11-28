@@ -15,6 +15,7 @@
 @param String csrfToken = null
 @param boolean notesError = false
 @param boolean observationError = false
+@param boolean notesNotSavedError = false
 
 @if(!images.isEmpty())
     <section>
@@ -24,6 +25,9 @@
         @endif
         @if(observationError)
             <p class="error">That observation could not be found; nothing was saved.</p>
+        @endif
+        @if(notesNotSavedError)
+            <p class="error">Your notes were not saved.</p>
         @endif
         <div class="image-gallery">
             @for(var img : images)

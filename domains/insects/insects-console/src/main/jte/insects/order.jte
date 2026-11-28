@@ -17,6 +17,7 @@
 @param GlossaryLinker glossaryLinker = GlossaryLinker.none()
 @param boolean notesError = false
 @param boolean observationError = false
+@param boolean notesNotSavedError = false
 
 !{var insect = page.insect();}
 !{var children = insect.children();}
@@ -57,7 +58,8 @@
         csrfParam = _csrfParam,
         csrfToken = _csrfToken,
         notesError = notesError,
-        observationError = observationError)
+        observationError = observationError,
+        notesNotSavedError = notesNotSavedError)
 
     <section>
         <h2>Families in this order</h2>

@@ -19,6 +19,7 @@
 @param boolean areaError = false
 @param boolean busyError = false
 @param boolean observationError = false
+@param boolean notesNotSavedError = false
 
 !{var insect = page.insect();}
 !{var species = insect.species().info();}
@@ -98,7 +99,8 @@
         returnPath = "/insects/" + species.name().value(),
         csrfParam = _csrfParam,
         csrfToken = _csrfToken,
-        observationError = observationError)
+        observationError = observationError,
+        notesNotSavedError = notesNotSavedError)
 
     @if(lens && images.isEmpty())
         <p class="collection-empty">No photos of yours here yet — add one below to start your collection.</p>

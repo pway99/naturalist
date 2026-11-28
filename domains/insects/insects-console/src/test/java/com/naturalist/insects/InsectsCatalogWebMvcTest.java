@@ -153,7 +153,7 @@ class InsectsCatalogWebMvcTest {
     }
 
     @Test
-    void updateNotes_byNonOwner_redirectsWithoutChange() throws Exception {
+    void updateNotes_byNonOwner_redirectsNotSaved_withoutChange() throws Exception {
         mockMvc.perform(post("/insects/battus-philenor/observe").param("notes", "original")
                 .requestAttr(CURRENT_NATURALIST, "pat-way"))
                 .andExpect(status().is3xxRedirection());
@@ -165,10 +165,41 @@ class InsectsCatalogWebMvcTest {
                 .param("notes", "overwritten")
                 .requestAttr(CURRENT_NATURALIST, "mallory"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/battus-philenor"));
+                .andExpect(redirectedUrl("/insects/battus-philenor?error=notes-not-saved"));
 
         assertThat(InsectsControllerTestConfig.INSECTS.insectQuery().observations().getByName(id)
                 .orElseThrow().notes()).isEqualTo("original");
+    }
+
+    @Test
+    void updateNotes_unknownId_redirectsNotSaved() throws Exception {
+        mockMvc.perform(post("/insects/battus-philenor/notes")
+                .param("observationId", InsectObservationId.create().value().toString())
+                .param("notes", "overwritten")
+                .requestAttr(CURRENT_NATURALIST, "pat-way"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/insects/battus-philenor?error=notes-not-saved"));
+    }
+
+    @Test
+    void updateNotes_notSaved_fromFamilyPage_keepsTheQueryString() throws Exception {
+        mockMvc.perform(post("/insects/papilionidae/notes")
+                .param("observationId", InsectObservationId.create().value().toString())
+                .param("notes", "overwritten")
+                .param("returnPath", "/insects/families/papilionidae?lens=on")
+                .requestAttr(CURRENT_NATURALIST, "pat-way"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/insects/families/papilionidae?lens=on&error=notes-not-saved"));
+    }
+
+    @Test
+    void detail_rendersNotesNotSaved_withNoReason() throws Exception {
+        mockMvc.perform(get("/insects/battus-philenor?error=notes-not-saved")
+                .requestAttr(CURRENT_NATURALIST, "pat-way"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Your notes were not saved.")))
+                .andExpect(content().string(not(containsString("observedByViewer"))))
+                .andExpect(content().string(not(containsString("observationFound"))));
     }
 
     @Test

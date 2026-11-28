@@ -122,9 +122,12 @@ The notes form posts to `/insects/{name}/notes` from every rank and carries a
 `returnPath` hidden field; `InsectsController.safeReturnPath` constrains it to
 `/insects/` prefixes so the field cannot become an open redirect.
 `InsectsController.updateNotes` delegates to `insectCommand.sightings().updateNotes(id, viewer, notes)`,
-which owns the ownership rule: it compares `obs.observedBy()` against the signed-in naturalist and
-silently changes nothing on mismatch or a missing id, so the two outcomes are indistinguishable to
-the caller (the controller redirects to the same `destination` either way). Before this check, any
+which owns the ownership rule: it compares `obs.observedBy()` against the signed-in naturalist and,
+on a mismatch or a missing id, changes nothing and throws one `NotesNotSavedException` for both (each
+case counted under its own name, `observedByViewer` / `observationFound`; the message names neither).
+The controller answers it by redirecting to the same `destination` with `?error=notes-not-saved`, and
+the page says only "Your notes were not saved.", so the two outcomes stay indistinguishable and nothing
+leaks about which ids exist or who owns them. Before this check, any
 naturalist could overwrite another naturalist's field notes by POSTing their observation id —
 the id is a UUIDv7 and therefore time-ordered and partially guessable, so the id alone was never
 proof of ownership.

@@ -71,9 +71,10 @@ public interface InsectCommand {
         InsectObservationId record(InsectRankName subject, NaturalistName naturalist, @Nullable String notes);
 
         /**
-         * Replaces the field notes of the viewer's own observation; a missing observation or one
-         * recorded by someone else is refused silently (no exception, no change) so the id alone
-         * reveals nothing. Blank notes clear the field.
+         * Replaces the field notes of the viewer's own observation. Blank notes clear the field.
+         *
+         * @throws NotesNotSavedException when the observation is missing or the viewer did not record it —
+         *         nothing changes, and the one answer covers both, so the id alone reveals nothing
          */
         void updateNotes(InsectObservationId observationId, NaturalistName viewer, @Nullable String notes);
     }

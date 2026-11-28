@@ -66,14 +66,15 @@ class InsectSightingCommandImpl implements InsectCommand.SightingCommand {
                 .entityName(viewer, "viewer")
                 .maxLength(notes, OrganismObservation.MAX_NOTES_LENGTH, "notes"))
                 .throwWhenInvalid();
-        // A missing observation, or one the viewer did not record, is a silent no-op (insects CLAUDE.md):
-        // both are counted at WARN and skipped.
+        // A missing observation, or one the viewer did not record, is refused with one answer (insects CLAUDE.md):
+        // each case is counted under its own name at WARN, and NotesNotSavedException says neither.
         Optional<OrganismObservation<InsectObservationId, InsectRankName>> found =
                 observationQuery.getByName(observationId);
-        if (methodObserver.state(s -> s.isPresent(found, "observationFound"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return;
+        InvariantObservation presence = methodObserver
+                .state(s -> s.isPresent(found, "observationFound"))
+                .observe(Level.WARN);
+        if (presence.isNotValid()) {
+            throw new NotesNotSavedException(presence.scope(), presence.violations());
         }
         OrganismObservation<InsectObservationId, InsectRankName> observation = found.get();
         methodObserver.state(s -> s.namedEntity(observation, "observation")).observe(Level.WARN);
@@ -81,7 +82,7 @@ class InsectSightingCommandImpl implements InsectCommand.SightingCommand {
                 .state(s -> s.isTrue(viewer.equals(observation.observedBy()), "observedByViewer"))
                 .observe(Level.WARN);
         if (ownership.isNotValid()) {
-            return;
+            throw new NotesNotSavedException(ownership.scope(), ownership.violations());
         }
         OrganismObservation<InsectObservationId, InsectRankName> updated = observation.withNotes(blankToNull(notes));
         methodObserver.state(s -> s.namedEntity(updated, "updated")).throwWhenInvalid();

@@ -8,13 +8,13 @@ import com.naturalist.test.context.Wired;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class InsectSightingCommandImplTest {
@@ -102,18 +102,38 @@ class InsectSightingCommandImplTest {
     }
 
     @Test
-    void updateNotes_nonOwnerLeavesNotesUnchanged() {
+    void updateNotes_nonOwner_isRefusedNotSavedCountedAndLeavesNotesUnchanged() {
         InsectObservationId id = recordedBy(PAT, "old");
 
-        assertThatCode(() -> sightings.updateNotes(id, MALLORY, "x")).doesNotThrowAnyException();
+        assertNotSavedAndCounted(() -> sightings.updateNotes(id, MALLORY, "x"), "observedByViewer");
 
         assertThat(notesOf(id)).isEqualTo("old");
     }
 
     @Test
-    void updateNotes_missingObservationIsSilent() {
-        assertThatCode(() -> sightings.updateNotes(InsectObservationId.create(), PAT, "x"))
-                .doesNotThrowAnyException();
+    void updateNotes_missingObservation_isRefusedNotSavedAndCounted() {
+        assertNotSavedAndCounted(() -> sightings.updateNotes(InsectObservationId.create(), PAT, "x"),
+                "observationFound");
+    }
+
+    /** Both failures throw the same type, whose message names neither case; each is counted under its own name. */
+    private void assertNotSavedAndCounted(ThrowingCallable update, String check) {
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(update)
+                    .isExactlyInstanceOf(NotesNotSavedException.class)
+                    .hasMessage("Notes not saved");
+
+            Counter counter = meters.find("naturalist.invariant.check")
+                    .tag("name", "InsectSightingCommandImpl.updateNotes." + check)
+                    .tag("outcome", "violated")
+                    .counter();
+            assertThat(counter).as(check).isNotNull();
+            assertThat(counter.count()).as(check).isEqualTo(1.0);
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
     }
 
     @Test

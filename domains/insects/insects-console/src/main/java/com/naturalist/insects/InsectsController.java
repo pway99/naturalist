@@ -669,6 +669,9 @@ public class InsectsController {
         if ("observation".equals(error)) {
             model.addAttribute("observationError", true);
         }
+        if ("notes-not-saved".equals(error)) {
+            model.addAttribute("notesNotSavedError", true);
+        }
         return "insects/family";
     }
 
@@ -731,6 +734,9 @@ public class InsectsController {
         }
         if ("observation".equals(error)) {
             model.addAttribute("observationError", true);
+        }
+        if ("notes-not-saved".equals(error)) {
+            model.addAttribute("notesNotSavedError", true);
         }
         return "insects/order";
     }
@@ -798,6 +804,9 @@ public class InsectsController {
         }
         if ("observation".equals(error)) {
             model.addAttribute("observationError", true);
+        }
+        if ("notes-not-saved".equals(error)) {
+            model.addAttribute("notesNotSavedError", true);
         }
         return "insects/genus";
     }
@@ -884,6 +893,9 @@ public class InsectsController {
         }
         if ("observation".equals(error)) {
             model.addAttribute("observationError", true);
+        }
+        if ("notes-not-saved".equals(error)) {
+            model.addAttribute("notesNotSavedError", true);
         }
         if ("busy".equals(error)) {
             model.addAttribute("busyError", true);
@@ -1090,11 +1102,11 @@ public class InsectsController {
                 .observe(Level.INFO)
                 .violations().isEmpty()) {
             // a missing, malformed or non-v7 observationId (Spring hands an unreadable one on as null). It names no
-            // observation, so saying so leaks nothing about who owns one (a non-owner's edit stays silent below).
+            // observation, so saying so leaks nothing about who owns one (a non-owner's edit is answered "not saved" below).
             return "redirect:" + destination + (destination.contains("?") ? "&" : "?") + "error=observation";
         }
         // The sighting port owns the ownership rule: a missing id or a non-owner changes nothing
-        // and looks identical to the caller (no 403, so nothing leaks about who owns what).
+        // and both get the same "not saved" answer (no 403, so nothing leaks about who owns what).
         Optional<NaturalistName> me = currentNaturalist(request);
         if (methodObserver.state(i -> i
                 .isPresent(me, "signedIn"))
@@ -1103,7 +1115,12 @@ public class InsectsController {
             // only a signed-in naturalist edits notes: nothing changes, the answer looks the same
             return "redirect:" + destination;
         }
-        insectCommand.sightings().updateNotes(observationId, me.get(), notes);
+        try {
+            insectCommand.sightings().updateNotes(observationId, me.get(), notes);
+        } catch (NotesNotSavedException notSaved) {
+            // a missing id or another naturalist's observation (each counted by the command): one answer for both
+            return "redirect:" + destination + (destination.contains("?") ? "&" : "?") + "error=notes-not-saved";
+        }
         return "redirect:" + destination;
     }
 
