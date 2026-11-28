@@ -4,6 +4,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.FileName;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
 import org.junit.jupiter.api.Test;
 
@@ -65,6 +66,9 @@ interface InsectImageRepositoryTest
     @Override
     default OrganismImage<InsectImageId, InsectObservationId, InsectRankName> modifiedEntity(
             OrganismImage<InsectImageId, InsectObservationId, InsectRankName> original) {
+        Observer.forClass(InsectImageRepositoryTest.class).arguments("modifiedEntity", i -> i
+                .observable(original, "original"))
+                .throwWhenInvalid();
         return new OrganismImage<InsectImageId, InsectObservationId, InsectRankName>(
                 original.id(),
                 TestInsectsIdentifiers.InsectGenus.Empoasca.name,

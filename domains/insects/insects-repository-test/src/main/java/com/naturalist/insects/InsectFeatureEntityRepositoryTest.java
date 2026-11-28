@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 
+import com.naturalist.observability.Observer;
 import java.util.List;
 
 /**
@@ -51,6 +52,9 @@ interface InsectFeatureEntityRepositoryTest
 
     @Override
     default InsectFeature modifiedEntity(InsectFeature original) {
+        Observer.forClass(InsectFeatureEntityRepositoryTest.class).arguments("modifiedEntity", i -> i
+                .observable(original, "original"))
+                .throwWhenInvalid();
         return new InsectFeature(
                 original.id(),
                 "modified-" + original.value());

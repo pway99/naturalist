@@ -5,6 +5,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicOrder;
 
 import java.util.List;
@@ -61,6 +62,9 @@ interface InsectOrderRepositoryTest
 
     @Override
     default InsectOrderInfo modifiedEntity(InsectOrderInfo original) {
+        Observer.forClass(InsectOrderRepositoryTest.class).arguments("modifiedEntity", i -> i
+                .observable(original, "original"))
+                .throwWhenInvalid();
         return new InsectOrderInfo(
                 original.name(),
                 TaxonomicOrder.of("Order" + RandomValue.string()),

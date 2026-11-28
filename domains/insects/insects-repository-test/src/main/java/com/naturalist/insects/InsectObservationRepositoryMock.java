@@ -23,7 +23,7 @@ class InsectObservationRepositoryMock
         observer().arguments("getByNaturalist", i -> i.identifier(observedBy, "observedBy"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(o -> o.observedBy().equals(observedBy))
+                .filter(o -> observedBy.equals(o.observedBy()))
                 .toList();
     }
 
@@ -34,7 +34,7 @@ class InsectObservationRepositoryMock
                 .identifierSet(subjects, "subjects"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(o -> o.observedBy().equals(observedBy) && subjects.contains(o.subject()))
+                .filter(o -> observedBy.equals(o.observedBy()) && o.subject() != null && subjects.contains(o.subject()))
                 .toList();
     }
 }

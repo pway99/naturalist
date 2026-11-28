@@ -4,6 +4,7 @@ import com.naturalist.test.context.TestGraph;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
+import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.usage.IdentificationBudget;
@@ -29,6 +30,8 @@ import com.naturalist.vision.VisionService;
  * {@code NaturalistTestExtension} (from {@code framework-test}) alongside this context.
  */
 public class InsectsTestContext {
+    private static final Observer observer = Observer.forClass(InsectsTestContext.class);
+
     private final TestGraph graph;
 
     private InsectsTestContext(TestGraph graph) {
@@ -37,11 +40,18 @@ public class InsectsTestContext {
 
     /** Every outside-world port is {@link InsectsTestContextInternal}'s default. */
     public static InsectsTestContext create(NaturalistDatabase db) {
+        observer.arguments("create", i -> i
+                .notNull(db, "db"))
+                .throwWhenInvalid();
         return new InsectsTestContext(TestGraph.create(db));
     }
 
     /** Hands over {@code imageStore}; every other outside-world port is the internal context's default. */
     public static InsectsTestContext create(NaturalistDatabase db, ImageStore imageStore) {
+        observer.arguments("create", i -> i
+                .notNull(db, "db")
+                .notNull(imageStore, "imageStore"))
+                .throwWhenInvalid();
         TestGraph graph = TestGraph.create(db);
         graph.context(InsectsTestContextInternal.class).fake(ImageStore.class, imageStore);
         return new InsectsTestContext(graph);
@@ -55,6 +65,14 @@ public class InsectsTestContext {
     public static InsectsTestContext create(NaturalistDatabase db, ImageStore imageStore, Resilience resilience,
                                             IdentificationBudget budget, VisionService visionService,
                                             ExternalAuthority authority) {
+        observer.arguments("create", i -> i
+                .notNull(db, "db")
+                .notNull(imageStore, "imageStore")
+                .notNull(resilience, "resilience")
+                .notNull(budget, "budget")
+                .notNull(visionService, "visionService")
+                .notNull(authority, "authority"))
+                .throwWhenInvalid();
         TestGraph graph = TestGraph.create(db);
         InsectsTestContextInternal context = graph.context(InsectsTestContextInternal.class);
         context.fake(ImageStore.class, imageStore);

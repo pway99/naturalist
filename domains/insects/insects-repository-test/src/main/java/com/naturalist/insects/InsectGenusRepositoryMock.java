@@ -30,7 +30,7 @@ class InsectGenusRepositoryMock
         observer().arguments("getByFamilyNames", i -> i.entityNameCollection(familyNames, "familyNames"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(g -> familyNames.contains(g.familyName()))
+                .filter(g -> g.familyName() != null && familyNames.contains(g.familyName()))
                 .toList();
     }
 }

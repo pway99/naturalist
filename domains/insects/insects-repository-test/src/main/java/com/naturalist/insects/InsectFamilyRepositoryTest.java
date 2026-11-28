@@ -6,6 +6,7 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import org.junit.jupiter.api.Test;
 
@@ -68,6 +69,9 @@ interface InsectFamilyRepositoryTest
 
     @Override
     default InsectFamilyInfo modifiedEntity(InsectFamilyInfo original) {
+        Observer.forClass(InsectFamilyRepositoryTest.class).arguments("modifiedEntity", i -> i
+                .observable(original, "original"))
+                .throwWhenInvalid();
         return new InsectFamilyInfo(
                 original.name(),
                 InsectOrderName.of("hymenoptera"),

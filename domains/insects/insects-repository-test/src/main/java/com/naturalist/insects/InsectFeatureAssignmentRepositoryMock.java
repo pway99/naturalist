@@ -24,7 +24,7 @@ class InsectFeatureAssignmentRepositoryMock
         observer().arguments("getByRankName", i -> i.identifier(rankName, "rankName"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(a -> a.rankName().equals(rankName))
+                .filter(a -> rankName.equals(a.rankName()))
                 .toList();
     }
 
@@ -33,7 +33,7 @@ class InsectFeatureAssignmentRepositoryMock
         observer().arguments("getByRankNames", i -> i.observableCollection(rankNames, "rankNames"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(a -> rankNames.contains(a.rankName()))
+                .filter(a -> a.rankName() != null && rankNames.contains(a.rankName()))
                 .toList();
     }
 
@@ -42,7 +42,7 @@ class InsectFeatureAssignmentRepositoryMock
         observer().arguments("getByFeatureId", i -> i.entityId(featureId, "featureId"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(a -> a.featureId().equals(featureId))
+                .filter(a -> featureId.equals(a.featureId()))
                 .toList();
     }
 }

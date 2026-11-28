@@ -4,6 +4,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 
+import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -72,6 +73,9 @@ interface InsectFunctionalRoleEntityRepositoryTest
 
     @Override
     default InsectFunctionalRole modifiedEntity(InsectFunctionalRole original) {
+        Observer.forClass(InsectFunctionalRoleEntityRepositoryTest.class).arguments("modifiedEntity", i -> i
+                .observable(original, "original"))
+                .throwWhenInvalid();
         // chrysopidae family record exists (FK passes) and has no role record
         // (unique-on-parentName passes after the original's row is overwritten).
         return new InsectFunctionalRole(

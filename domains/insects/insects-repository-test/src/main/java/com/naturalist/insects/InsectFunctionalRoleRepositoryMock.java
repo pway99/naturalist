@@ -22,7 +22,7 @@ class InsectFunctionalRoleRepositoryMock
         observer().arguments("getByGuild", i -> i.notNull(guild, "guild"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(role -> role.guilds().contains(guild))
+                .filter(role -> role.guilds() != null && role.guilds().contains(guild))
                 .toList();
     }
 
@@ -31,7 +31,7 @@ class InsectFunctionalRoleRepositoryMock
         observer().arguments("getByParentName", i -> i.identifier(parentName, "parentName"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(role -> role.parentName().equals(parentName))
+                .filter(role -> parentName.equals(role.parentName()))
                 .findFirst();
     }
 
@@ -40,7 +40,7 @@ class InsectFunctionalRoleRepositoryMock
         observer().arguments("getByParentNames", i -> i.observableCollection(parentNames, "parentNames"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(role -> parentNames.contains(role.parentName()))
+                .filter(role -> role.parentName() != null && parentNames.contains(role.parentName()))
                 .toList();
     }
 }

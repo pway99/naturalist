@@ -4,6 +4,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -65,6 +66,9 @@ interface InsectObservationEntityRepositoryTest
 
     @Override
     default OrganismObservation<InsectObservationId, InsectRankName> modifiedEntity(OrganismObservation<InsectObservationId, InsectRankName> original) {
+        Observer.forClass(InsectObservationEntityRepositoryTest.class).arguments("modifiedEntity", i -> i
+                .observable(original, "original"))
+                .throwWhenInvalid();
         return new OrganismObservation<InsectObservationId, InsectRankName>(
                 original.id(),
                 DELIA,

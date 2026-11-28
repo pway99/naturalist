@@ -6,6 +6,7 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicGenus;
 
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,9 @@ interface InsectGenusRepositoryTest
 
     @Override
     default InsectGenusInfo modifiedEntity(InsectGenusInfo original) {
+        Observer.forClass(InsectGenusRepositoryTest.class).arguments("modifiedEntity", i -> i
+                .observable(original, "original"))
+                .throwWhenInvalid();
         return new InsectGenusInfo(
                 original.name(),
                 InsectFamilyName.of("braconidae"),

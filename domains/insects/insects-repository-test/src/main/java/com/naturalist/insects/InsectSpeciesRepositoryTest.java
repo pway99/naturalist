@@ -5,6 +5,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 
 import org.junit.jupiter.api.Test;
@@ -74,6 +75,9 @@ interface InsectSpeciesRepositoryTest
 
     @Override
     default InsectSpeciesInfo modifiedEntity(InsectSpeciesInfo original) {
+        Observer.forClass(InsectSpeciesRepositoryTest.class).arguments("modifiedEntity", i -> i
+                .observable(original, "original"))
+                .throwWhenInvalid();
         return new InsectSpeciesInfo(
                 original.name(),
                 InsectGenusName.of("empoasca"),

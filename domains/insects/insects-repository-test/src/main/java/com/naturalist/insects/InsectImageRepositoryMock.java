@@ -23,7 +23,7 @@ class InsectImageRepositoryMock
         observer().arguments("getByParentName", i -> i.identifier(parentName, "parentName"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(image -> image.parentName().equals(parentName))
+                .filter(image -> parentName.equals(image.parentName()))
                 .toList();
     }
 
@@ -32,7 +32,7 @@ class InsectImageRepositoryMock
         observer().arguments("getByParentNames", i -> i.observableCollection(parentNames, "parentNames"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(image -> parentNames.contains(image.parentName()))
+                .filter(image -> image.parentName() != null && parentNames.contains(image.parentName()))
                 .toList();
     }
 }

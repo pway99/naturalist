@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,9 @@ interface InsectFeatureAssignmentEntityRepositoryTest
     @Override
     default OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> modifiedEntity(
             OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> original) {
+        Observer.forClass(InsectFeatureAssignmentEntityRepositoryTest.class).arguments("modifiedEntity", i -> i
+                .observable(original, "original"))
+                .throwWhenInvalid();
         // Change feature to "scaled wings" and rank to blattodea — both exist in catalogs,
         // and neither pair is currently assigned.
         return OrganismFeatureAssignment.of(

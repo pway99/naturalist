@@ -30,7 +30,7 @@ class InsectFamilyRepositoryMock
         observer().arguments("getByOrderNames", i -> i.entityNameCollection(orderNames, "orderNames"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(f -> orderNames.contains(f.orderName()))
+                .filter(f -> f.orderName() != null && orderNames.contains(f.orderName()))
                 .toList();
     }
 }

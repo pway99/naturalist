@@ -14,6 +14,7 @@ import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.LifeStageKind;
 import com.naturalist.insects.LifeStageName;
 import com.naturalist.insects.TestInsectsIdentifiers;
+import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.time.MonthDay;
@@ -78,6 +79,9 @@ interface InsectLifeStageEntityRepositoryTest
 
     @Override
     default LifeStage modifiedEntity(LifeStage original) {
+        Observer.forClass(InsectLifeStageEntityRepositoryTest.class).arguments("modifiedEntity", i -> i
+                .observable(original, "original"))
+                .throwWhenInvalid();
         return new EggStage(
                 original.name(),
                 original.parentName(),
