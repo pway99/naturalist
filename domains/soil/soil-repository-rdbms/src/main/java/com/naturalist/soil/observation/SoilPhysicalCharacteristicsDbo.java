@@ -1,14 +1,15 @@
 package com.naturalist.soil.observation;
 
 import com.naturalist.measurements.ElectricalConductivity;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.soil.SoilPH;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -39,9 +40,14 @@ final class SoilPhysicalCharacteristicsDbo implements Dbo {
     BigDecimal cbsPotassiumPct;
     BigDecimal cbsSodiumPct;
     BigDecimal cbsHydrogenPct;
-    boolean cbsHydrogenBelowDetectionLimit;
+    Boolean cbsHydrogenBelowDetectionLimit;
+
+    private static final Observer observer = Observer.forClass(SoilPhysicalCharacteristicsDbo.class);
 
     static SoilPhysicalCharacteristicsDbo from(SoilPhysicalCharacteristics s) {
+        observer.arguments("from", i -> i
+                .namedEntity(s, "characteristics"))
+                .throwWhenInvalid();
         SoilPhysicalCharacteristicsDbo d = new SoilPhysicalCharacteristicsDbo();
         d.id = s.id().value().toString();
         d.labAnalysisId = s.labAnalysisId().value().toString();
@@ -58,16 +64,14 @@ final class SoilPhysicalCharacteristicsDbo implements Dbo {
         d.cbsSodiumPct = cbs.sodiumPct();
         d.cbsHydrogenPct = cbs.hydrogenPct();
         d.cbsHydrogenBelowDetectionLimit = cbs.hydrogenBelowDetectionLimit();
-        Observer.forClass(SoilPhysicalCharacteristicsDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     SoilPhysicalCharacteristics toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new SoilPhysicalCharacteristics(
-                SoilPhysicalCharacteristicsId.of(UUID.fromString(id)),
-                LabAnalysisId.of(UUID.fromString(labAnalysisId)),
+                NamedValues.read(SoilPhysicalCharacteristicsId.class, id),
+                NamedValues.read(LabAnalysisId.class, labAnalysisId),
                 CecMeqPer100g.of(cecMeqPer100g),
                 SoilPH.of(ph),
                 ElectricalConductivity.of(ecDsPerMeter),
@@ -94,6 +98,9 @@ final class SoilPhysicalCharacteristicsDbo implements Dbo {
                 .notNull(cbsMagnesiumPct, "cbsMagnesiumPct")
                 .notNull(cbsPotassiumPct, "cbsPotassiumPct")
                 .notNull(cbsSodiumPct, "cbsSodiumPct")
-                .notNull(cbsHydrogenPct, "cbsHydrogenPct");
+                .notNull(cbsHydrogenPct, "cbsHydrogenPct")
+                .notNull(cbsHydrogenBelowDetectionLimit, "cbsHydrogenBelowDetectionLimit")
+                .isTrue(NamedValues.read(SoilPhysicalCharacteristicsId.class, id) != null, "idIsUuid")
+                .isTrue(NamedValues.read(LabAnalysisId.class, labAnalysisId) != null, "labAnalysisIdIsUuid");
     }
 }

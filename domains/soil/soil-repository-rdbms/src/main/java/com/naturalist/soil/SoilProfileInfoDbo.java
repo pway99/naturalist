@@ -1,6 +1,7 @@
 package com.naturalist.soil;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -24,18 +25,21 @@ final class SoilProfileInfoDbo implements Dbo {
     String zoneName;
     String subZoneName; // nullable
 
+    private static final Observer observer = Observer.forClass(SoilProfileInfoDbo.class);
+
     static SoilProfileInfoDbo from(SoilProfileInfo p) {
+        observer.arguments("from", i -> i
+                .namedEntity(p, "profile"))
+                .throwWhenInvalid();
         SoilProfileInfoDbo d = new SoilProfileInfoDbo();
         d.name = p.name().value();
         d.zoneName = p.zoneName().value();
         d.subZoneName = p.subZoneName() == null ? null : p.subZoneName().value();
-        Observer.forClass(SoilProfileInfoDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     SoilProfileInfo toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new SoilProfileInfo(
                 SoilProfileName.of(name),
                 ZoneName.of(zoneName),
@@ -45,8 +49,10 @@ final class SoilProfileInfoDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notNull(zoneName, "zoneName").kebabFormat(zoneName, "zoneName").maxLength(zoneName, 64, "zoneName")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .kebabFormat(zoneName, "zoneName")
+                .maxLength(zoneName, 64, "zoneName")
                 .maxLength(subZoneName, 64, "subZoneName");
     }
 }

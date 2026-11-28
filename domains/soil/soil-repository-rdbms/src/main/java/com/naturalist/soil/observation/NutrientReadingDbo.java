@@ -1,12 +1,14 @@
 package com.naturalist.soil.observation;
 
+import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -27,36 +29,43 @@ final class NutrientReadingDbo implements Dbo {
     BigDecimal value;
     String unit;
 
+    private static final Observer observer = Observer.forClass(NutrientReadingDbo.class);
+
     static NutrientReadingDbo from(NutrientReading r) {
+        observer.arguments("from", i -> i
+                .namedEntity(r, "reading"))
+                .throwWhenInvalid();
         NutrientReadingDbo d = new NutrientReadingDbo();
         d.id = r.id().value().toString();
         d.nutrientName = r.nutrientName().value();
         d.labAnalysisId = r.labAnalysisId().value().toString();
         d.value = r.value();
         d.unit = r.unit().name();
-        Observer.forClass(NutrientReadingDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     NutrientReading toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new NutrientReading(
-                NutrientReadingId.of(UUID.fromString(id)),
+                NamedValues.read(NutrientReadingId.class, id),
                 NutrientName.of(nutrientName),
-                LabAnalysisId.of(UUID.fromString(labAnalysisId)),
+                NamedValues.read(LabAnalysisId.class, labAnalysisId),
                 value,
-                MeasurementUnit.valueOf(unit));
+                Enums.named(MeasurementUnit.class, unit));
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notNull(nutrientName, "nutrientName").kebabFormat(nutrientName, "nutrientName")
+                .kebabFormat(nutrientName, "nutrientName")
                 .maxLength(nutrientName, 48, "nutrientName")
                 .notBlank(labAnalysisId, "labAnalysisId")
                 .notNull(value, "value")
-                .notBlank(unit, "unit").maxLength(unit, 24, "unit");
+                .notBlank(unit, "unit")
+                .maxLength(unit, 24, "unit")
+                .enumValue(unit, MeasurementUnit.class, "unit")
+                .isTrue(NamedValues.read(NutrientReadingId.class, id) != null, "idIsUuid")
+                .isTrue(NamedValues.read(LabAnalysisId.class, labAnalysisId) != null, "labAnalysisIdIsUuid");
     }
 }

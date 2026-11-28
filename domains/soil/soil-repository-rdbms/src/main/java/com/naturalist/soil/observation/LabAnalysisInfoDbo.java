@@ -2,7 +2,10 @@ package com.naturalist.soil.observation;
 
 import com.naturalist.garden.CropTypeName;
 import com.naturalist.measurements.DepthInches;
+import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -10,7 +13,6 @@ import com.naturalist.soil.SoilProfileName;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -39,7 +41,12 @@ final class LabAnalysisInfoDbo implements Dbo {
     String samplingTool;                  // nullable
     String samplingCompositingMethod;     // nullable
 
+    private static final Observer observer = Observer.forClass(LabAnalysisInfoDbo.class);
+
     static LabAnalysisInfoDbo from(LabAnalysisInfo a) {
+        observer.arguments("from", i -> i
+                .namedEntity(a, "analysis"))
+                .throwWhenInvalid();
         LabAnalysisInfoDbo d = new LabAnalysisInfoDbo();
         d.id = a.id().value().toString();
         d.soilProfileName = a.soilProfileName().value();
@@ -55,39 +62,55 @@ final class LabAnalysisInfoDbo implements Dbo {
             d.samplingTool = sp.tool().name();
             d.samplingCompositingMethod = sp.compositingMethod().name();
         }
-        Observer.forClass(LabAnalysisInfoDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     LabAnalysisInfo toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new LabAnalysisInfo(
-                LabAnalysisId.of(UUID.fromString(id)),
+                NamedValues.read(LabAnalysisId.class, id),
                 SoilProfileName.of(soilProfileName),
                 CropTypeName.of(cropType),
                 sampleDate,
                 labId,
                 labSampleId,
                 sampleDepthInches == null ? null : DepthInches.of(sampleDepthInches),
-                samplingTool == null ? null : new SamplingProtocol(
-                        samplingSubsampleCount,
-                        SamplingProtocol.SamplingTool.valueOf(samplingTool),
-                        SamplingProtocol.CompositingMethod.valueOf(samplingCompositingMethod)),
+                samplingProtocol(),
                 notes);
+    }
+
+    /**
+     * The protocol the three sampling columns hold, or null when {@code samplingTool} is null (no protocol was
+     * recorded). A group with no subsample count reads as a protocol with none, which its invariants refuse, so
+     * the analysis stays invalid for its consumer rather than reading as one with no protocol.
+     */
+    private SamplingProtocol samplingProtocol() {
+        if (samplingTool == null) {
+            return null;
+        }
+        return new SamplingProtocol(
+                samplingSubsampleCount,
+                Enums.named(SamplingProtocol.SamplingTool.class, samplingTool),
+                Enums.named(SamplingProtocol.CompositingMethod.class, samplingCompositingMethod));
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notNull(soilProfileName, "soilProfileName").kebabFormat(soilProfileName, "soilProfileName")
+                .kebabFormat(soilProfileName, "soilProfileName")
                 .maxLength(soilProfileName, 64, "soilProfileName")
-                .notNull(cropType, "cropType").kebabFormat(cropType, "cropType").maxLength(cropType, 48, "cropType")
+                .kebabFormat(cropType, "cropType")
+                .maxLength(cropType, 48, "cropType")
                 .notNull(sampleDate, "sampleDate")
                 .notBlank(labId, "labId")
                 .notBlank(labSampleId, "labSampleId")
                 .maxLength(samplingTool, 16, "samplingTool")
-                .maxLength(samplingCompositingMethod, 16, "samplingCompositingMethod");
+                .maxLength(samplingCompositingMethod, 16, "samplingCompositingMethod")
+                .isTrue(NamedValues.read(LabAnalysisId.class, id) != null, "idIsUuid")
+                .whenNotNull(samplingTool, s -> s
+                        .notNull(samplingSubsampleCount, "samplingSubsampleCount")
+                        .enumValue(samplingTool, SamplingProtocol.SamplingTool.class, "samplingTool")
+                        .enumValue(samplingCompositingMethod, SamplingProtocol.CompositingMethod.class, "samplingCompositingMethod"));
     }
 }

@@ -1,12 +1,14 @@
 package com.naturalist.soil.observation;
 
+import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -31,7 +33,12 @@ final class ReportedRecommendationDbo implements Dbo {
     String unit;
     String route;             // nullable
 
+    private static final Observer observer = Observer.forClass(ReportedRecommendationDbo.class);
+
     static ReportedRecommendationDbo from(ReportedRecommendation r) {
+        observer.arguments("from", i -> i
+                .namedEntity(r, "recommendation"))
+                .throwWhenInvalid();
         ReportedRecommendationDbo d = new ReportedRecommendationDbo();
         d.id = r.id().value().toString();
         d.inputName = r.inputName().value();
@@ -49,37 +56,56 @@ final class ReportedRecommendationDbo implements Dbo {
         }
         d.unit = r.unit().name();
         d.route = r.route() == null ? null : r.route().name();
-        Observer.forClass(ReportedRecommendationDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     ReportedRecommendation toEntity() {
-        RecommendedAmount amount = switch (amountKind) {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
+        return new ReportedRecommendation(
+                NamedValues.read(ReportedRecommendationId.class, id),
+                RecommendedInputName.of(inputName),
+                NamedValues.read(LabAnalysisId.class, labAnalysisId),
+                amount(),
+                Enums.named(MeasurementUnit.class, unit),
+                Enums.named(ReportedRecommendation.ApplicationRoute.class, route));
+    }
+
+    /**
+     * The amount in the kind {@code amountKind} names, or null when it names none: the recommendation is handed on
+     * without an amount for its consumer to observe.
+     */
+    private RecommendedAmount amount() {
+        if (!isAmountKind(amountKind)) {
+            return null;
+        }
+        return switch (amountKind) {
             case "QUANTITY" -> new RecommendedAmount.Quantity(amountValue);
             case "NONE" -> new RecommendedAmount.None();
-            case "BELOW_DETECTION_LIMIT" -> new RecommendedAmount.BelowDetectionLimit(amountValue);
-            default -> throw new IllegalStateException("unknown amount kind: " + amountKind);
+            default -> new RecommendedAmount.BelowDetectionLimit(amountValue);
         };
-        return new ReportedRecommendation(
-                ReportedRecommendationId.of(UUID.fromString(id)),
-                RecommendedInputName.of(inputName),
-                LabAnalysisId.of(UUID.fromString(labAnalysisId)),
-                amount,
-                MeasurementUnit.valueOf(unit),
-                route == null ? null : ReportedRecommendation.ApplicationRoute.valueOf(route));
+    }
+
+    /** Whether {@code value} names one of the three amount kinds; null does not. */
+    private static boolean isAmountKind(String value) {
+        return "QUANTITY".equals(value) || "NONE".equals(value) || "BELOW_DETECTION_LIMIT".equals(value);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notNull(inputName, "inputName").kebabFormat(inputName, "inputName")
+                .kebabFormat(inputName, "inputName")
                 .maxLength(inputName, 48, "inputName")
                 .notBlank(labAnalysisId, "labAnalysisId")
-                .notBlank(amountKind, "amountKind").maxLength(amountKind, 24, "amountKind")
-                .notBlank(unit, "unit").maxLength(unit, 24, "unit")
-                .maxLength(route, 8, "route");
+                .notBlank(amountKind, "amountKind")
+                .maxLength(amountKind, 24, "amountKind")
+                .isTrue(isAmountKind(amountKind), "isAmountKind")
+                .notBlank(unit, "unit")
+                .maxLength(unit, 24, "unit")
+                .enumValue(unit, MeasurementUnit.class, "unit")
+                .maxLength(route, 8, "route")
+                .enumValue(route, ReportedRecommendation.ApplicationRoute.class, "route")
+                .isTrue(NamedValues.read(ReportedRecommendationId.class, id) != null, "idIsUuid")
+                .isTrue(NamedValues.read(LabAnalysisId.class, labAnalysisId) != null, "labAnalysisIdIsUuid");
     }
 }

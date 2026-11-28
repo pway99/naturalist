@@ -1,12 +1,14 @@
 package com.naturalist.soil.observation;
 
+import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -29,7 +31,12 @@ final class ReportedOptimumDbo implements Dbo {
     BigDecimal rangeMax;   // set for CLOSED, UPPER_BOUNDED
     String unit;
 
+    private static final Observer observer = Observer.forClass(ReportedOptimumDbo.class);
+
     static ReportedOptimumDbo from(ReportedOptimum o) {
+        observer.arguments("from", i -> i
+                .namedEntity(o, "optimum"))
+                .throwWhenInvalid();
         ReportedOptimumDbo d = new ReportedOptimumDbo();
         d.id = o.id().value().toString();
         d.nutrientName = o.nutrientName().value();
@@ -51,36 +58,55 @@ final class ReportedOptimumDbo implements Dbo {
             case OptimumRange.NotApplicable n -> d.rangeShape = "NOT_APPLICABLE";
         }
         d.unit = o.unit().name();
-        Observer.forClass(ReportedOptimumDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     ReportedOptimum toEntity() {
-        OptimumRange range = switch (rangeShape) {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
+        return new ReportedOptimum(
+                NamedValues.read(ReportedOptimumId.class, id),
+                NutrientName.of(nutrientName),
+                NamedValues.read(LabAnalysisId.class, labAnalysisId),
+                range(),
+                Enums.named(MeasurementUnit.class, unit));
+    }
+
+    /**
+     * The range in the shape {@code rangeShape} names, or null when it names none: the optimum is handed on
+     * without a range for its consumer to observe.
+     */
+    private OptimumRange range() {
+        if (!isRangeShape(rangeShape)) {
+            return null;
+        }
+        return switch (rangeShape) {
             case "CLOSED" -> new OptimumRange.Closed(rangeMin, rangeMax);
             case "UPPER_BOUNDED" -> new OptimumRange.UpperBounded(rangeMax);
             case "LOWER_BOUNDED" -> new OptimumRange.LowerBounded(rangeMin);
-            case "NOT_APPLICABLE" -> new OptimumRange.NotApplicable();
-            default -> throw new IllegalStateException("unknown range shape: " + rangeShape);
+            default -> new OptimumRange.NotApplicable();
         };
-        return new ReportedOptimum(
-                ReportedOptimumId.of(UUID.fromString(id)),
-                NutrientName.of(nutrientName),
-                LabAnalysisId.of(UUID.fromString(labAnalysisId)),
-                range,
-                MeasurementUnit.valueOf(unit));
+    }
+
+    /** Whether {@code value} names one of the four range shapes; null does not. */
+    private static boolean isRangeShape(String value) {
+        return "CLOSED".equals(value) || "UPPER_BOUNDED".equals(value)
+                || "LOWER_BOUNDED".equals(value) || "NOT_APPLICABLE".equals(value);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notNull(nutrientName, "nutrientName").kebabFormat(nutrientName, "nutrientName")
+                .kebabFormat(nutrientName, "nutrientName")
                 .maxLength(nutrientName, 48, "nutrientName")
                 .notBlank(labAnalysisId, "labAnalysisId")
-                .notBlank(rangeShape, "rangeShape").maxLength(rangeShape, 16, "rangeShape")
-                .notBlank(unit, "unit").maxLength(unit, 24, "unit");
+                .notBlank(rangeShape, "rangeShape")
+                .maxLength(rangeShape, 16, "rangeShape")
+                .isTrue(isRangeShape(rangeShape), "isRangeShape")
+                .notBlank(unit, "unit")
+                .maxLength(unit, 24, "unit")
+                .enumValue(unit, MeasurementUnit.class, "unit")
+                .isTrue(NamedValues.read(ReportedOptimumId.class, id) != null, "idIsUuid")
+                .isTrue(NamedValues.read(LabAnalysisId.class, labAnalysisId) != null, "labAnalysisIdIsUuid");
     }
 }
