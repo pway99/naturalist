@@ -2,7 +2,6 @@ package com.naturalist.plants;
 
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
-import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.OrganismObservation;
@@ -46,11 +45,7 @@ final class PlantObservationCandidateDbo implements Dbo {
     }
 
     Identification.Candidate toCandidate() {
-        MethodObserver methodObserver = observer.forMethod("toCandidate");
-        methodObserver.state(s -> s
-                .notNull(confidence, "confidence"))
-                .throwWhenInvalid();
-        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
+        observer.state("toCandidate", s -> s.observable(this, "row")).observe(Level.WARN);
         return new Identification.Candidate(scientificName, commonName, confidence);
     }
 

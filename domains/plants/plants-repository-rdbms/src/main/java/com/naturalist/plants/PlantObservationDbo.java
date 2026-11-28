@@ -75,7 +75,7 @@ final class PlantObservationDbo implements Dbo {
                 .notNull(alternatives, "alternatives"))
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
-        Identification identification = identificationConfidence == null ? null
+        Identification identification = identificationConfidence == null && identificationEvidence == null ? null
                 : new Identification(identificationConfidence, identificationEvidence, alternatives);
         return new OrganismObservation<>(
                 PlantObservationId.of(StoredUuids.parseOrNull(id)),
