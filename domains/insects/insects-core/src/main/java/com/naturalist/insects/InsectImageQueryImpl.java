@@ -33,6 +33,11 @@ class InsectImageQueryImpl
                          InsectQuery.GenusQuery genusQuery,
                          InsectQuery.FamilyQuery familyQuery) {
         super(repository);
+        observer().arguments("constructor", i -> i
+                        .notNull(speciesQuery, "speciesQuery")
+                        .notNull(genusQuery, "genusQuery")
+                        .notNull(familyQuery, "familyQuery"))
+                .throwWhenInvalid();
         this.speciesQuery = speciesQuery;
         this.genusQuery = genusQuery;
         this.familyQuery = familyQuery;

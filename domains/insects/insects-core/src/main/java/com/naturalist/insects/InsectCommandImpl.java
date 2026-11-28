@@ -6,6 +6,8 @@ import com.naturalist.observability.Observer;
 @DomainService
 class InsectCommandImpl implements InsectCommand {
 
+    private static final Observer observer = Observer.forClass(InsectCommandImpl.class);
+
     private final InsectEntityCommands commands;
 
     private final SightingCommand sightings;
@@ -16,7 +18,7 @@ class InsectCommandImpl implements InsectCommand {
 
     InsectCommandImpl(InsectEntityCommands commands, SightingCommand sightings, PhotoCommand photos,
                       IdentificationCommand identification) {
-        Observer.forClass(InsectCommandImpl.class).arguments("constructor", i -> i
+        observer.arguments("constructor", i -> i
                 .notNull(commands, "commands")
                 .notNull(sightings, "sightings")
                 .notNull(photos, "photos")

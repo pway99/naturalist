@@ -11,7 +11,7 @@ import java.util.Optional;
 
 @DomainService
 class InsectViewQueryImpl implements InsectViewQuery {
-    private final Observer observer = Observer.forClass(InsectViewQueryImpl.class);
+    private static final Observer observer = Observer.forClass(InsectViewQueryImpl.class);
 
     private final InsectViewFactory viewFactory;
 
@@ -22,19 +22,28 @@ class InsectViewQueryImpl implements InsectViewQuery {
 
     @Override
     public Optional<InsectViews.RankPage> rankPage(InsectRankName name, @Nullable NaturalistName viewer) {
-        observer.arguments("rankPage", i -> i.identifier(name, "name").entityNameOrNull(viewer, "viewer")).throwWhenInvalid();
+        observer.arguments("rankPage", i -> i
+                        .identifier(name, "name")
+                        .entityNameOrNull(viewer, "viewer"))
+                .throwWhenInvalid();
         return viewFactory.buildRankPage(name, viewer);
     }
 
     @Override
     public Page<InsectViews.SpeciesCard> speciesCards(PageRequest request, @Nullable NaturalistName viewer) {
-        observer.arguments("speciesCards", i -> i.valueObject(request, "request").entityNameOrNull(viewer, "viewer")).throwWhenInvalid();
+        observer.arguments("speciesCards", i -> i
+                        .valueObject(request, "request")
+                        .entityNameOrNull(viewer, "viewer"))
+                .throwWhenInvalid();
         return viewFactory.speciesCards(request, viewer);
     }
 
     @Override
     public Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, PageRequest request) {
-        observer.arguments("collectedBy", i -> i.entityName(viewer, "viewer").valueObject(request, "request")).throwWhenInvalid();
+        observer.arguments("collectedBy", i -> i
+                        .entityName(viewer, "viewer")
+                        .valueObject(request, "request"))
+                .throwWhenInvalid();
         return viewFactory.collectedBy(viewer, request);
     }
 

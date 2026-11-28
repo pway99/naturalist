@@ -6,10 +6,12 @@ import com.naturalist.observability.Observer;
 @DomainService
 class InsectLifeStageQueryImpl implements InsectLifeStageQuery {
 
+    private static final Observer observer = Observer.forClass(InsectLifeStageQueryImpl.class);
+
     private final LifeStageEntityQuery lifeStageEntityQuery;
 
     InsectLifeStageQueryImpl(LifeStageEntityQuery lifeStageEntityQuery) {
-        Observer.forClass(InsectLifeStageQueryImpl.class).arguments("constructor", i -> i
+        observer.arguments("constructor", i -> i
                 .notNull(lifeStageEntityQuery, "lifeStageEntityQuery"))
                 .throwWhenInvalid();
         this.lifeStageEntityQuery = lifeStageEntityQuery;

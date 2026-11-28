@@ -3,11 +3,11 @@ package com.naturalist.insects;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.Enums;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.EntityRefResolver;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
-import org.apache.commons.lang3.EnumUtils;
 
 /**
  * Production {@link EntityRefResolver} for insect-side citation subjects — the composition-root
@@ -28,6 +28,8 @@ import org.apache.commons.lang3.EnumUtils;
 @DomainService
 public final class InsectsEntityRefResolver implements EntityRefResolver {
 
+    private static final Observer observer = Observer.forClass(InsectsEntityRefResolver.class);
+
     private static final InsectsDomain INSECTS = new InsectsDomain();
 
     @Override
@@ -37,8 +39,8 @@ public final class InsectsEntityRefResolver implements EntityRefResolver {
 
     @Override
     public String rankOf(EntityRef subject) {
-        OBSERVER.arguments("rankOf", i -> i
-                .notNull(subject, "subject")
+        observer.arguments("rankOf", i -> i
+                .valueObject(subject, "subject")
                 .isTrue(isInsectRankName(subject), "insectRankName"))
                 .throwWhenInvalid();
         return ((InsectRankName) subject.name()).rank().name();
@@ -46,16 +48,16 @@ public final class InsectsEntityRefResolver implements EntityRefResolver {
 
     @Override
     public EntityRef resolve(String domain, String rank, String name) {
-        OBSERVER.arguments("resolve", i -> i
+        observer.arguments("resolve", i -> i
                 .isTrue(INSECTS.value().equals(domain), "insectsDomain")
-                .isTrue(EnumUtils.isValidEnum(LinealRank.class, rank), "rank"))
+                .notBlank(rank, "rank")
+                .enumValue(rank, LinealRank.class, "rank")
+                .kebabFormat(name, "name"))
                 .throwWhenInvalid();
         // InsectRankName is a sealed interface whose permits separately implement EntityName —
         // the conversion needs an explicit cast rather than a plain return.
-        return new EntityRef(INSECTS, (EntityName) InsectRankName.of(name, LinealRank.valueOf(rank)));
+        return new EntityRef(INSECTS, (EntityName) InsectRankName.of(name, Enums.named(LinealRank.class, rank)));
     }
-
-    private static final Observer OBSERVER = Observer.forClass(InsectsEntityRefResolver.class);
 
     /** Whether {@code subject} names an insect rank; a null subject or name does not. */
     private static boolean isInsectRankName(EntityRef subject) {

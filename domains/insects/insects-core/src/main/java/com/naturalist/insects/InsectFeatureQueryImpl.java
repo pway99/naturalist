@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.data.Pages;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.FeatureViewAssembler;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
@@ -11,6 +12,7 @@ import com.naturalist.taxonomy.OrganismFeatureView;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -28,7 +30,7 @@ import java.util.stream.Stream;
 @DomainService
 class InsectFeatureQueryImpl implements InsectQuery.FeatureQuery {
 
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(InsectFeatureQueryImpl.class);
     private final InsectRepository.FeatureRepository featureRepository;
     private final InsectRepository.FeatureAssignmentRepository assignmentRepository;
     private final InsectAncestryResolver ancestryResolver;
@@ -60,7 +62,8 @@ class InsectFeatureQueryImpl implements InsectQuery.FeatureQuery {
      * costs a single ancestry walk; {@link #findByRankName} supplies the walk for direct callers.
      */
     OrganismFeatureView<InsectRankName, InsectFeature> findByAncestry(InsectRankName subject, Set<InsectRankName> ancestry) {
-        observer.arguments("findByAncestry", i -> i
+        MethodObserver methodObserver = observer.forMethod("findByAncestry");
+        methodObserver.arguments(i -> i
                 .identifier(subject, "subject")
                 .observableCollection(ancestry, "ancestry"))
                 .throwWhenInvalid();
@@ -79,17 +82,23 @@ class InsectFeatureQueryImpl implements InsectQuery.FeatureQuery {
 
         OrganismFeatureView<InsectRankName, InsectFeature> view =
                 FeatureViewAssembler.assemble(subject, ancestry, assignments, resolved);
-        observer.observable(view, "featureView").observe(Level.WARN);
+        methodObserver.state(s -> s.observable(view, "featureView")).observe(Level.WARN);
         return view;
     }
 
     @Override
     public Set<InsectRankName> findByFeature(InsectFeatureId featureId) {
-        observer.arguments("findByFeature", i -> i.entityId(featureId, "featureId"))
+        MethodObserver methodObserver = observer.forMethod("findByFeature");
+        methodObserver.arguments(i -> i.entityId(featureId, "featureId"))
                 .throwWhenInvalid();
 
-        return assignmentRepository.getByFeatureId(featureId).stream()
+        List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> assignments =
+                assignmentRepository.getByFeatureId(featureId);
+        // An invalid assignment is counted; one with no rank is left out of the answer.
+        methodObserver.state(s -> s.observableCollection(assignments, "assignments")).observe(Level.WARN);
+        return assignments.stream()
                 .map(OrganismFeatureAssignment::rankName)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
     }
 

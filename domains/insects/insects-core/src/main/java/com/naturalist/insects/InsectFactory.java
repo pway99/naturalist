@@ -4,6 +4,7 @@ import com.naturalist.insects.InsectEntityCollections.ImageGallery;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.insects.lifestage.InsectLifeStages;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ import java.util.stream.Collectors;
  */
 class InsectFactory {
 
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(InsectFactory.class);
     private final InsectQuery.SpeciesQuery speciesQuery;
     private final InsectQuery.ImageQuery imageQuery;
     private final InsectQuery.GenusQuery genusQuery;
@@ -80,12 +81,21 @@ class InsectFactory {
     }
 
     Optional<Insect> buildByName(InsectRankName name) {
-        observer.arguments("buildByName", i -> i.identifier(name, "name")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("buildByName");
+        methodObserver.arguments(i -> i.identifier(name, "name")).throwWhenInvalid();
+        // Each rank read is observed before its upward FK is followed.
         return switch (name) {
             case InsectSpeciesName sn -> speciesQuery.getByName(sn).map(species -> {
+                methodObserver.state(s -> s.observable(species, "species")).throwWhenInvalid();
                 Optional<InsectGenusInfo> genus = genusQuery.getByName(species.genusName());
-                Optional<InsectFamilyInfo> family = genus.flatMap(g -> familyQuery.getByName(g.familyName()));
-                Optional<InsectOrderInfo> order = family.flatMap(f -> orderQuery.getByName(f.orderName()));
+                Optional<InsectFamilyInfo> family = genus.flatMap(g -> {
+                    methodObserver.state(s -> s.observable(g, "genus")).throwWhenInvalid();
+                    return familyQuery.getByName(g.familyName());
+                });
+                Optional<InsectOrderInfo> order = family.flatMap(f -> {
+                    methodObserver.state(s -> s.observable(f, "family")).throwWhenInvalid();
+                    return orderQuery.getByName(f.orderName());
+                });
                 Set<InsectRankName> ancestry = lineage(sn,
                         genus.map(InsectGenusInfo::name), family.map(InsectFamilyInfo::name), order.map(InsectOrderInfo::name));
                 Insect insect = base(sn, ancestry)
@@ -94,11 +104,16 @@ class InsectFactory {
                 if (genus.isPresent()) insect = insect.withGenus(InsectGenus.of(genus.get()));
                 if (family.isPresent()) insect = insect.withFamily(InsectFamily.of(family.get()));
                 if (order.isPresent()) insect = insect.withOrder(InsectOrder.of(order.get()));
-                return observe(withOrderedStages(insect, InsectLifeStages.stagesOf(species, genus.orElse(null), family.orElse(null), order.orElse(null))));
+                return observe(methodObserver, withOrderedStages(insect, InsectLifeStages.stagesOf(species,
+                        genus.orElse(null), family.orElse(null), order.orElse(null))));
             });
             case InsectGenusName gn -> genusQuery.getByName(gn).map(genus -> {
+                methodObserver.state(s -> s.observable(genus, "genus")).throwWhenInvalid();
                 Optional<InsectFamilyInfo> family = familyQuery.getByName(genus.familyName());
-                Optional<InsectOrderInfo> order = family.flatMap(f -> orderQuery.getByName(f.orderName()));
+                Optional<InsectOrderInfo> order = family.flatMap(f -> {
+                    methodObserver.state(s -> s.observable(f, "family")).throwWhenInvalid();
+                    return orderQuery.getByName(f.orderName());
+                });
                 Set<InsectRankName> ancestry = lineage(gn,
                         family.map(InsectFamilyInfo::name), order.map(InsectOrderInfo::name));
                 Insect insect = base(gn, ancestry)
@@ -106,18 +121,19 @@ class InsectFactory {
                         .withChildren(speciesChildren(gn));
                 if (family.isPresent()) insect = insect.withFamily(InsectFamily.of(family.get()));
                 if (order.isPresent()) insect = insect.withOrder(InsectOrder.of(order.get()));
-                return observe(withOrderedStages(insect, InsectLifeStages.stagesOf(genus)));
+                return observe(methodObserver, withOrderedStages(insect, InsectLifeStages.stagesOf(genus)));
             });
             case InsectFamilyName fn -> familyQuery.getByName(fn).map(family -> {
+                methodObserver.state(s -> s.observable(family, "family")).throwWhenInvalid();
                 Optional<InsectOrderInfo> order = orderQuery.getByName(family.orderName());
                 Set<InsectRankName> ancestry = lineage(fn, order.map(InsectOrderInfo::name));
                 Insect insect = base(fn, ancestry)
                         .withFamily(InsectFamily.of(family))
                         .withChildren(genusChildren(fn));
                 if (order.isPresent()) insect = insect.withOrder(InsectOrder.of(order.get()));
-                return observe(withOrderedStages(insect, InsectLifeStages.stagesOf(family)));
+                return observe(methodObserver, withOrderedStages(insect, InsectLifeStages.stagesOf(family)));
             });
-            case InsectOrderName on -> orderQuery.getByName(on).map(order -> observe(
+            case InsectOrderName on -> orderQuery.getByName(on).map(order -> observe(methodObserver,
                     base(on, lineage(on)).withOrder(InsectOrder.of(order)).withChildren(familyChildren(on))));
             case InsectSubspeciesName _ -> Optional.empty();
         };
@@ -193,8 +209,9 @@ class InsectFactory {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    private Insect observe(Insect insect) {
-        observer.observable(insect, "insect").observe(Level.WARN);
+    /** Observes the built read model under the caller's method, at WARN, and hands it on. */
+    private static Insect observe(MethodObserver methodObserver, Insect insect) {
+        methodObserver.state(s -> s.observable(insect, "insect")).observe(Level.WARN);
         return insect;
     }
 }

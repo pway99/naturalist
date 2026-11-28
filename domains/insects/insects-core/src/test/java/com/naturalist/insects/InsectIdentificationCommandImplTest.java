@@ -742,7 +742,7 @@ class InsectIdentificationCommandImplTest {
                     .satisfies(e -> assertThat(e.getSuppressed()).hasSize(1));
 
             Counter counter = meters.find("naturalist.invariant.check")
-                    .tag("name", "InsectIdentificationCommandImpl.reserveStoreAndCatalogue.storedDiscarded")
+                    .tag("name", "InsectIdentificationCommandImpl.reserveStoreAndCatalogue.fileDelete")
                     .tag("handling", "swallowed")
                     .counter();
             assertThat(counter).isNotNull();
@@ -1256,7 +1256,7 @@ class InsectIdentificationCommandImplTest {
                     .isInstanceOf(IdentificationRefused.class);
 
             Counter catalogued = meters.find("naturalist.invariant.check")
-                    .tag("name", "InsectIdentificationCommandImpl.reserveStoreAndCatalogue.catalogued").counter();
+                    .tag("name", "InsectIdentificationCommandImpl.reserveStoreAndCatalogue.catalogue").counter();
             assertThat(catalogued == null ? 0.0 : catalogued.count())
                     .as("a budget refusal is not a failed catalogue").isZero();
         } finally {

@@ -3,6 +3,8 @@ package com.naturalist.insects;
 import com.naturalist.data.Transaction;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.TaxonomicClassification;
 
@@ -51,6 +53,10 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
     private final InsectQuery insectQuery;
 
     InsectCatalogIdentificationTransaction(InsectEntityCommands commands, InsectQuery insectQuery) {
+        observer().arguments("constructor", i -> i
+                        .notNull(commands, "commands")
+                        .notNull(insectQuery, "insectQuery"))
+                .throwWhenInvalid();
         this.commands = commands;
         this.insectQuery = insectQuery;
     }
@@ -108,10 +114,15 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         for (OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> assignment : identification.featureAssignments()) {
             InsectFeatureId resolvedFeatureId = resolvedFeatureIds.getOrDefault(
                     assignment.featureId(), assignment.featureId());
-            OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> toSave = resolvedFeatureId.equals(assignment.featureId())
-                    ? assignment
-                    : OrganismFeatureAssignment.of(
-                    assignment.id(), resolvedFeatureId, assignment.rankName(), assignment.ordinal());
+            OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> toSave = assignment;
+            if (!resolvedFeatureId.equals(assignment.featureId())) {
+                OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> remapped =
+                        OrganismFeatureAssignment.of(
+                                assignment.id(), resolvedFeatureId, assignment.rankName(), assignment.ordinal());
+                observer().state("doExecute", s -> s.namedEntity(remapped, "remappedAssignment"))
+                        .throwWhenInvalid();
+                toSave = remapped;
+            }
             commands.featureAssignments().save(toSave);
         }
     }
@@ -146,8 +157,10 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
                 // A species identification always carries its genus (the species'
                 // own genusName is derived from it upstream). Absent it there is no
                 // genus to resolve, and the species insert below reports the
-                // unresolved FK by name rather than failing here.
-                if (taxonomy.genus() != null) {
+                // unresolved FK by name rather than failing here. A missing genus is counted.
+                if (!observer().state("resolveParentRanks", s -> s.namedValue(taxonomy.genus(), "genus"))
+                        .observe(Level.WARN)
+                        .isNotValid()) {
                     resolveGenus(taxonomy, familyName, parentDescriptions);
                 }
             }
@@ -181,12 +194,15 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
 
     private InsectOrderName resolveOrder(TaxonomicClassification taxonomy,
                                          Map<InsectRankName, Description> parentDescriptions) {
+        MethodObserver methodObserver = observer().forMethod("resolveOrder");
+        methodObserver.state(s -> s.namedValue(taxonomy.order(), "order")).throwWhenInvalid();
         String orderSlug = taxonomy.order().value().toLowerCase(Locale.ROOT);
         InsectOrderName orderName = InsectOrderName.of(orderSlug);
         if (insectQuery.orders().getByName(orderName).isEmpty()) {
             Description description = parentDescriptions.getOrDefault(orderName, PLACEHOLDER);
-            commands.orders().insert(new InsectOrderInfo(
-                    orderName, taxonomy.order(), description, Set.of(), null));
+            InsectOrderInfo order = new InsectOrderInfo(orderName, taxonomy.order(), description, Set.of(), null);
+            methodObserver.state(s -> s.namedEntity(order, "orderInfo")).throwWhenInvalid();
+            commands.orders().insert(order);
         }
         return orderName;
     }
@@ -194,12 +210,16 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
     private InsectFamilyName resolveFamily(TaxonomicClassification taxonomy,
                                            InsectOrderName orderName,
                                            Map<InsectRankName, Description> parentDescriptions) {
+        MethodObserver methodObserver = observer().forMethod("resolveFamily");
+        methodObserver.state(s -> s.namedValue(taxonomy.family(), "family")).throwWhenInvalid();
         String familySlug = taxonomy.family().value().toLowerCase(Locale.ROOT);
         InsectFamilyName familyName = InsectFamilyName.of(familySlug);
         if (insectQuery.families().getByName(familyName).isEmpty()) {
             Description description = parentDescriptions.getOrDefault(familyName, PLACEHOLDER);
-            commands.families().insert(new InsectFamilyInfo(
-                    familyName, orderName, taxonomy.family(), description, Set.of(), null));
+            InsectFamilyInfo family = new InsectFamilyInfo(
+                    familyName, orderName, taxonomy.family(), description, Set.of(), null);
+            methodObserver.state(s -> s.namedEntity(family, "familyInfo")).throwWhenInvalid();
+            commands.families().insert(family);
         }
         return familyName;
     }
@@ -211,8 +231,10 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         InsectGenusName genusName = InsectGenusName.of(genusSlug);
         if (insectQuery.genera().getByName(genusName).isEmpty()) {
             Description description = parentDescriptions.getOrDefault(genusName, PLACEHOLDER);
-            commands.genera().insert(new InsectGenusInfo(
-                    genusName, familyName, taxonomy.genus(), description, Set.of(), null));
+            InsectGenusInfo genus = new InsectGenusInfo(
+                    genusName, familyName, taxonomy.genus(), description, Set.of(), null);
+            observer().state("resolveGenus", s -> s.namedEntity(genus, "genusInfo")).throwWhenInvalid();
+            commands.genera().insert(genus);
         }
     }
 }

@@ -20,6 +20,8 @@ class InsectAddPhotoTransaction extends Transaction<PhotoAddition> {
     private final InsectEntityCommands commands;
 
     InsectAddPhotoTransaction(InsectEntityCommands commands) {
+        observer().arguments("constructor", i -> i.notNull(commands, "commands"))
+                .throwWhenInvalid();
         this.commands = commands;
     }
 

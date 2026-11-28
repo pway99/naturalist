@@ -108,9 +108,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
     private static final AuthoritySource VISION_SUGGESTED =
             new AuthoritySource("ref", "Suggested Reference");
 
-    private final Observer observer = Observer.forClass(InsectIdentificationCommandImpl.class);
-    /** Observes every refusal as a WARN violation, so a refusal spike reaches monitoring. */
-    private final Observer refusals = Observer.forClass(InsectIdentificationCommandImpl.class, Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer = Observer.forClass(InsectIdentificationCommandImpl.class);
     private final RateLimiter rateLimiter;
     private final Bulkhead bulkhead;
     private final IdentificationBudget budget;
@@ -175,9 +173,8 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                                    NaturalistName naturalist,
                                    @Nullable String notes,
                                    @Nullable GridCell area) {
-        MethodObserver m = observer.forMethod("identify");
-        MethodObserver refusalObserver = refusals.forMethod("identify");
-        m.arguments(i -> i
+        MethodObserver methodObserver = observer.forMethod("identify");
+        methodObserver.arguments(i -> i
                 .valueObject(upload, "upload")
                 .valueObject(metadata, "metadata")
                 .entityName(naturalist, "naturalist")
@@ -189,7 +186,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         // metadata. A strip can leave an upload that was not really an image with no image at all.
         GridCell observedArea = GridCell.resolve(area, upload);
         ImageUpload stripped = upload.withoutMetadata();
-        m.state(s -> s.valueObject(stripped, "strippedUpload")).throwWhenInvalid();
+        methodObserver.state(s -> s.valueObject(stripped, "strippedUpload")).throwWhenInvalid();
 
         // 0. STORABLE -- a photo the store cannot use is refused before any rate, budget or vision spend.
         imageStore.requireStorable(stripped);
@@ -201,7 +198,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
             rateLimiter.execute(() -> {
             });
         } catch (RateLimitExceededException rateLimited) {
-            throw refusal(refusalObserver, naturalist, "withinRate",
+            throw refusal(methodObserver, naturalist, "withinRate",
                     new IdentificationRefused(IdentificationRefused.Reason.RATE_LIMITED, null, null));
         }
 
@@ -209,24 +206,29 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         // budget reservation or vision spend. The permit is held through stages 0c-6 and
         // released whether they return or throw.
         try {
-            return bulkhead.execute(() -> reserveStoreAndCatalogue(refusalObserver, stripped, metadata, naturalist, notes, observedArea));
+            return bulkhead.execute(() -> reserveStoreAndCatalogue(methodObserver, stripped, metadata, naturalist, notes,
+                    observedArea));
         } catch (BulkheadFullException full) {
-            throw refusal(refusalObserver, naturalist, "notBusy",
+            throw refusal(methodObserver, naturalist, "notBusy",
                     new IdentificationRefused(IdentificationRefused.Reason.BUSY, null, null));
         }
     }
 
     /**
-     * Observes a refusal as a WARN violation named {@code check}, under {@code identify}'s refusal observer
+     * Observes a refusal as a WARN violation named {@code check}, under {@code identify}'s method observer
      * (every refusal is a decision of the identification), and records who was refused --
      * the naturalist and nothing else -- through the budget seam, which writes one
-     * {@code identification-refused} usage event for client relations. Returns {@code refused}
-     * for the caller to throw.
+     * {@code identification-refused} usage event for client relations. A usage event that fails to
+     * write is counted and the refusal still stands. Returns {@code refused} for the caller to throw.
      */
     private IdentificationRefused refusal(MethodObserver methodObserver, NaturalistName naturalist, String check,
                                           IdentificationRefused refused) {
         methodObserver.state(i -> i.isTrue(false, check)).observe(Level.WARN);
-        budget.refused(naturalist);
+        try {
+            budget.refused(naturalist);
+        } catch (RuntimeException e) {
+            methodObserver.noticeError("usageEventInsert", e, Handling.SWALLOWED);
+        }
         return refused;
     }
 
@@ -237,6 +239,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
     private InsectRankName catalogue(ImageUpload upload, ImageMetadata metadata,
                                      NaturalistName naturalist, @Nullable String notes,
                                      @Nullable GridCell area, FileName storedFileName) {
+        MethodObserver methodObserver = observer.forMethod("catalogue");
         Image image = new Image(upload.bytes(), upload.mediaType(),
                 new ImageMetadata(locationContext(metadata.location(), area), metadata.capturedAt()));
 
@@ -245,6 +248,10 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         InsectIdentificationResult visionResult = visionOutcome.proposed();
         IdentifiedRankEntity identifiedEntity = visionResult.identifiedEntity();
         TaxonomicClassification taxonomy = visionResult.taxonomy();
+        methodObserver.state(s -> s
+                        .valueObject(taxonomy, "taxonomy")
+                        .notNull(identifiedEntity, "identifiedEntity"))
+                .throwWhenInvalid();
         InsectRankName rankName = identifiedEntity.rankName();
 
         // 2. AUTHORITY ENRICHMENT -- best-effort, never gates
@@ -296,6 +303,8 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                 featureResolution.newFeatures(), featureResolution.assignments(),
                 descriptionMap);
 
+        // Inside reserveStoreAndCatalogue's cleanup try: a refusal here deletes the stored upload.
+        methodObserver.state(s -> s.aggregate(catalogId, "catalogIdentification")).throwWhenInvalid();
         transaction.execute(catalogId);
 
         return rankName;
@@ -359,7 +368,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         try {
             return MAPPER.writeValueAsString(Map.of("features", features));
         } catch (Exception e) {
-            observer.noticeError("buildCandidatesJson", "serialized", e, Handling.WRAPPED);
+            observer.noticeError("buildCandidatesJson", "jsonSerialize", e, Handling.WRAPPED);
             throw new IllegalStateException("Failed to serialize feature candidates for turn 2", e);
         }
     }
@@ -403,15 +412,31 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
      * an {@code existingValue}) are absent from the map, so they mint as before.
      */
     private Map<String, String> parseResolution(ToolResult result) {
+        MethodObserver methodObserver = observer.forMethod("parseResolution");
         HashMap<String, String> reuse = new HashMap<String, String>();
         try {
             JsonNode node = MAPPER.readTree(result.argumentsJson());
             JsonNode resolutions = node.get("resolutions");
-            if (resolutions == null || !resolutions.isArray()) return Map.of();
+            if (methodObserver.state(s -> s
+                            .isTrue(resolutions != null && resolutions.isArray(), "resolutionsArray"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return Map.of();
+            }
             for (JsonNode r : resolutions) {
-                if (!r.hasNonNull("proposed") || !r.hasNonNull("decision")) continue;
+                if (methodObserver.state(s -> s
+                                .isTrue(r.hasNonNull("proposed"), "proposedPresent")
+                                .isTrue(r.hasNonNull("decision"), "decisionPresent"))
+                        .observe(Level.WARN)
+                        .isNotValid()) {
+                    continue;
+                }
                 if (!"reuse".equals(r.get("decision").asText())) continue;
-                if (!r.hasNonNull("existingValue")) continue;
+                if (methodObserver.state(s -> s.isTrue(r.hasNonNull("existingValue"), "existingValuePresent"))
+                        .observe(Level.WARN)
+                        .isNotValid()) {
+                    continue;
+                }
                 String proposed = r.get("proposed").asText().trim().toLowerCase();
                 String existing = r.get("existingValue").asText().trim().toLowerCase();
                 if (!proposed.isBlank() && !existing.isBlank()) {
@@ -419,7 +444,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                 }
             }
         } catch (Exception e) {
-            observer.noticeError("parseResolution", "resolutionParsed", e, Handling.SWALLOWED);
+            methodObserver.noticeError("jsonParse", e, Handling.SWALLOWED);
             // A malformed resolution degrades to "mint everything new" -- never gates.
             return Map.of();
         }
@@ -460,7 +485,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
             Set<AuthorityReference> found = externalAuthority.lookup((EntityName) rankName);
             if (!found.isEmpty()) refs.put(rankName, found);
         } catch (Exception e) {
-            observer.noticeError("tryCollectRef", "authorityReferenceCollected", e, Handling.SWALLOWED);
+            observer.noticeError("tryCollectRef", "authorityLookup", e, Handling.SWALLOWED);
             // best-effort — identification proceeds without this reference
         }
     }
@@ -522,7 +547,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
             InsectIdentificationCommandImpl.RankEnrichment enrichment = generateEnrichment(displayName, content);
             enrichments.put(rankName, enrichment);
         } catch (Exception e) {
-            observer.noticeError("enrichIfNew", "enriched", e, Handling.SWALLOWED);
+            observer.noticeError("enrichIfNew", "authorityEnrich", e, Handling.SWALLOWED);
             enrichments.put(rankName, new RankEnrichment(FALLBACK_DESCRIPTION, List.of()));
         }
     }
@@ -571,7 +596,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
             }
             return new RankEnrichment(description, List.copyOf(features));
         } catch (Exception e) {
-            observer.noticeError("generateEnrichment", "enrichmentParsed", e, Handling.SWALLOWED);
+            observer.noticeError("generateEnrichment", "jsonParse", e, Handling.SWALLOWED);
             return new RankEnrichment(FALLBACK_DESCRIPTION, List.of());
         }
     }
@@ -657,7 +682,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                     // expected here, so none is caught.
                     libraryCommand.attributeCitation(attribution);
                 } catch (Exception e) {
-                    observer.noticeError("writeCitations", "citationAttributed", e, Handling.SWALLOWED);
+                    observer.noticeError("writeCitations", "citationAttribute", e, Handling.SWALLOWED);
                     // Degraded -- deliberately still swallowed here, but for a
                     // different reason than before: attributeCitation runs as its
                     // own library-owned transaction that commits or rolls back
@@ -715,6 +740,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
      * be ruled out. Null when there is neither.
      */
     static @Nullable String locationContext(@Nullable String typed, @Nullable GridCell area) {
+        observer.arguments("locationContext", i -> i.valueObjectOrNull(area, "area")).throwWhenInvalid();
         boolean hasTyped = StringUtils.isNotBlank(typed);
         if (area == null) return hasTyped ? typed : null;
         String sentence = "Photographed within " + area.describe()
@@ -767,6 +793,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
     }
 
     private InsectIdentificationResult parseResult(ToolResult result) {
+        MethodObserver methodObserver = observer.forMethod("parseResult");
         try {
             JsonNode node = MAPPER.readTree(result.argumentsJson());
             String identifiedRank = node.get("identifiedRank").asText();
@@ -810,15 +837,16 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
             if (node.hasNonNull("referenceUrl") && !node.get("referenceUrl").asText().isBlank()) {
                 try {
                     referenceUrl = URI.create(node.get("referenceUrl").asText());
-                } catch (IllegalArgumentException ignored) {
+                } catch (IllegalArgumentException e) {
                     // invalid URL — skip
+                    methodObserver.noticeError("uriCreate", e, Handling.SWALLOWED);
                 }
             }
 
             return new InsectIdentificationResult(identifiedEntity, taxonomy, identification,
                     List.copyOf(features), referenceUrl);
         } catch (Exception e) {
-            observer.noticeError("parseResult", "resultParsed", e, Handling.WRAPPED);
+            methodObserver.noticeError("jsonParse", e, Handling.WRAPPED);
             throw new IllegalStateException("Failed to parse vision identification result", e);
         }
     }
@@ -826,12 +854,13 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
     private IdentifiedRankEntity buildIdentifiedEntity(
             String rank, String slug, Description description, String commonName,
             @Nullable String sightingNotes, TaxonomicClassification taxonomy) {
-        observer.arguments("buildIdentifiedEntity", i -> i
-                .isTrue(isIdentifiedRank(rank), "rank"))
-                .throwWhenInvalid();
+        // A model reply, not caller input: an unknown rank reaches the default throw, which parseResult's
+        // catch notices as a WRAPPED jsonParse.
+        MethodObserver methodObserver = observer.forMethod("buildIdentifiedEntity");
         return switch (rank) {
             case "SPECIES" -> {
                 InsectSpeciesName speciesName = InsectSpeciesName.of(slug);
+                methodObserver.state(s -> s.namedValue(taxonomy.genus(), "genus")).throwWhenInvalid();
                 InsectGenusName genusName = InsectGenusName.of(
                         taxonomy.genus().value().toLowerCase(Locale.ROOT));
                 yield new IdentifiedRankEntity.Species(new InsectSpeciesInfo(
@@ -841,6 +870,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
             }
             case "GENUS" -> {
                 InsectGenusName genusName = InsectGenusName.of(slug);
+                methodObserver.state(s -> s.namedValue(taxonomy.family(), "family")).throwWhenInvalid();
                 InsectFamilyName familyName = InsectFamilyName.of(
                         taxonomy.family().value().toLowerCase(Locale.ROOT));
                 yield new IdentifiedRankEntity.Genus(new InsectGenusInfo(
@@ -849,6 +879,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
             }
             case "FAMILY" -> {
                 InsectFamilyName familyName = InsectFamilyName.of(slug);
+                methodObserver.state(s -> s.namedValue(taxonomy.order(), "order")).throwWhenInvalid();
                 InsectOrderName orderName = InsectOrderName.of(
                         taxonomy.order().value().toLowerCase(Locale.ROOT));
                 yield new IdentifiedRankEntity.Family(new InsectFamilyInfo(
@@ -866,6 +897,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
     }
 
     private List<Identification.Candidate> parseAlternatives(JsonNode node) {
+        MethodObserver methodObserver = observer.forMethod("parseAlternatives");
         if (!node.hasNonNull("alternatives")) {
             return List.of();
         }
@@ -874,19 +906,26 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         try {
             array = alt.isTextual() ? MAPPER.readTree(alt.asText()) : alt;
         } catch (Exception e) {
-            observer.noticeError("parseAlternatives", "alternativesParsed", e, Handling.SWALLOWED);
+            methodObserver.noticeError("jsonParse", e, Handling.SWALLOWED);
             return List.of();
         }
-        if (array == null || !array.isArray()) {
+        if (methodObserver.state(s -> s.isTrue(array != null && array.isArray(), "alternativesArray"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return List.of();
         }
         ArrayList<Identification.Candidate> candidates = new ArrayList<Identification.Candidate>();
         for (JsonNode candidate : array) {
             String scientificName = candidate.hasNonNull("name") ? candidate.get("name").asText() : null;
-            if (StringUtils.isBlank(scientificName)) {
+            if (methodObserver.state(s -> s.notBlank(scientificName, "candidateNamed"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
                 continue;
             }
             String candidateCommonName = candidate.hasNonNull("commonName") ? candidate.get("commonName").asText() : null;
+            // A candidate with no confidence is kept at 0.0, and counted.
+            methodObserver.state(s -> s.isTrue(candidate.hasNonNull("confidence"), "confidencePresent"))
+                    .observe(Level.WARN);
             double candidateConfidence = candidate.hasNonNull("confidence") ? candidate.get("confidence").asDouble() : 0.0;
             candidates.add(new Identification.Candidate(scientificName, candidateCommonName, candidateConfidence));
         }
@@ -894,7 +933,8 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
     }
 
     /** Stage 0c onward, run while holding a {@code vision.identification} bulkhead permit. */
-    private InsectRankName reserveStoreAndCatalogue(MethodObserver refusalObserver, ImageUpload upload, ImageMetadata metadata,
+    private InsectRankName reserveStoreAndCatalogue(MethodObserver identifyObserver, ImageUpload upload,
+                                                    ImageMetadata metadata,
                                                     NaturalistName naturalist, @Nullable String notes,
                                                     @Nullable GridCell area) {
         // 0c. STORE THE UPLOAD -- before the budget, so a refused photo or a full write bulkhead costs nothing
@@ -908,26 +948,18 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
             // the upload goes first, so a refusal whose usage event fails to write still leaves no file behind
             IdentificationRefused overBudget = discardStored(methodObserver, storedFileName, new IdentificationRefused(
                     IdentificationRefused.Reason.BUDGET_EXHAUSTED, over.limitKind().name(), over.resetAt()));
-            throw refusal(refusalObserver, naturalist, "withinBudget", overBudget);
+            throw refusal(identifyObserver, naturalist, "withinBudget", overBudget);
         } catch (RuntimeException e) {
-            methodObserver.noticeError("reserved", e, Handling.RETHROWN);
+            methodObserver.noticeError("budgetReserve", e, Handling.RETHROWN);
             throw discardStored(methodObserver, storedFileName, e);
         }
 
         try {
             return catalogue(upload, metadata, naturalist, notes, area, storedFileName);
         } catch (RuntimeException e) {
-            methodObserver.noticeError("catalogued", e, Handling.RETHROWN);
+            methodObserver.noticeError("catalogue", e, Handling.RETHROWN);
             throw discardStored(methodObserver, storedFileName, e);
         }
-    }
-
-    /** Whether {@code rank} is one of the four ranks the vision tool may identify; null is not. */
-    private static boolean isIdentifiedRank(String rank) {
-        return rank != null && switch (rank) {
-            case "SPECIES", "GENUS", "FAMILY", "ORDER" -> true;
-            default -> false;
-        };
     }
 
     /**
@@ -939,7 +971,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         try {
             imageStore.delete(SPACE, storedFileName);
         } catch (RuntimeException deleteFailure) {
-            methodObserver.noticeError("storedDiscarded", deleteFailure, Handling.SWALLOWED);
+            methodObserver.noticeError("fileDelete", deleteFailure, Handling.SWALLOWED);
             failure.addSuppressed(deleteFailure);
         }
         return failure;

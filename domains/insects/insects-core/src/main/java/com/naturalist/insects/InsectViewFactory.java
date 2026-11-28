@@ -3,6 +3,9 @@ package com.naturalist.insects;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
@@ -14,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -24,7 +28,7 @@ import java.util.stream.Collectors;
  * Package-private: only {@link InsectViewQueryImpl} (and its tests) construct one.
  */
 class InsectViewFactory {
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(InsectViewFactory.class);
 
     private final InsectQuery insectQuery;
 
@@ -34,7 +38,10 @@ class InsectViewFactory {
     }
 
     Optional<InsectViews.RankPage> buildRankPage(InsectRankName name, @Nullable NaturalistName viewer) {
-        observer.arguments("buildRankPage", i -> i.identifier(name, "name").entityNameOrNull(viewer, "viewer")).throwWhenInvalid();
+        observer.arguments("buildRankPage", i -> i
+                        .identifier(name, "name")
+                        .entityNameOrNull(viewer, "viewer"))
+                .throwWhenInvalid();
         Optional<Insect> found = insectQuery.getByName(name);
         if (found.isEmpty()) {
             return Optional.empty();
@@ -62,7 +69,10 @@ class InsectViewFactory {
     }
 
     Page<InsectViews.SpeciesCard> speciesCards(PageRequest request, @Nullable NaturalistName viewer) {
-        observer.arguments("speciesCards", i -> i.valueObject(request, "request").entityNameOrNull(viewer, "viewer")).throwWhenInvalid();
+        observer.arguments("speciesCards", i -> i
+                        .valueObject(request, "request")
+                        .entityNameOrNull(viewer, "viewer"))
+                .throwWhenInvalid();
         Page<InsectSpeciesInfo> page = insectQuery.species().findPage(request);
         Set<InsectSpeciesName> names = page.content().stream().map(InsectSpeciesInfo::name).collect(Collectors.toSet());
         Set<InsectSpeciesName> collected = viewer == null || names.isEmpty() ? Set.of() : collectedAmong(viewer, names);
@@ -71,7 +81,10 @@ class InsectViewFactory {
     }
 
     Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, PageRequest request) {
-        observer.arguments("collectedBy", i -> i.entityName(viewer, "viewer").valueObject(request, "request")).throwWhenInvalid();
+        observer.arguments("collectedBy", i -> i
+                        .entityName(viewer, "viewer")
+                        .valueObject(request, "request"))
+                .throwWhenInvalid();
         Set<InsectSpeciesName> observed = insectQuery.observations().forNaturalist(viewer).stream()
                 .map(OrganismObservation::subject)
                 .filter(InsectSpeciesName.class::isInstance)
@@ -109,7 +122,13 @@ class InsectViewFactory {
         }
         Set<InsectSpeciesName> speciesNames = species.stream().map(InsectSpeciesInfo::name).collect(Collectors.toSet());
         Set<InsectRankName> rankNames = new java.util.HashSet<>(speciesNames);
-        Set<InsectGenusName> genusNames = species.stream().map(InsectSpeciesInfo::genusName).collect(Collectors.toSet());
+        // Each species and genus is observed at WARN; one with no parent FK is left out of the parent batch.
+        MethodObserver methodObserver = observer.forMethod("cards");
+        species.forEach(s -> methodObserver.state(c -> c.observable(s, "species")).observe(Level.WARN));
+        Set<InsectGenusName> genusNames = species.stream()
+                .map(InsectSpeciesInfo::genusName)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         Map<InsectRankName, List<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>>> imagesByName =
                 insectQuery.images().forParentNames(rankNames).stream().collect(Collectors.groupingBy(OrganismImage::parentName));
         Map<InsectRankName, InsectFunctionalRole> roleByName = insectQuery.functionalRoles().getByParentNames(rankNames).stream()
@@ -117,7 +136,11 @@ class InsectViewFactory {
                         (a, b) -> a)); // one role per parent is the invariant; a duplicate cannot occur, keep the first
         Map<InsectGenusName, InsectGenusInfo> genusByName = insectQuery.genera().findByNameSet(genusNames).stream()
                 .collect(Collectors.toMap(InsectGenusInfo::name, Function.identity()));
-        Set<InsectFamilyName> familyNames = genusByName.values().stream().map(InsectGenusInfo::familyName).collect(Collectors.toSet());
+        genusByName.values().forEach(g -> methodObserver.state(c -> c.observable(g, "genus")).observe(Level.WARN));
+        Set<InsectFamilyName> familyNames = genusByName.values().stream()
+                .map(InsectGenusInfo::familyName)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         Map<InsectFamilyName, InsectFamilyInfo> familyByName = insectQuery.families().findByNameSet(familyNames).stream()
                 .collect(Collectors.toMap(InsectFamilyInfo::name, Function.identity()));
         return species.stream().map(s -> {
@@ -130,44 +153,66 @@ class InsectViewFactory {
     }
 
     Page<InsectViews.RankCard> orderCards(PageRequest request) {
-        observer.arguments("orderCards", i -> i.valueObject(request, "request")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("orderCards");
+        methodObserver.arguments(i -> i.valueObject(request, "request")).throwWhenInvalid();
         Page<InsectOrderInfo> page = insectQuery.orders().findPage(request);
-        return rankCards(page, o -> o.name(), InsectOrderInfo::displayName,
+        List<InsectOrderInfo> content = validOnly(methodObserver, page.content(), "order");
+        return rankCards(page, content, o -> o.name(), InsectOrderInfo::displayName,
                 o -> o.order().value(), o -> null, Map.of());
     }
 
     Page<InsectViews.RankCard> familyCards(PageRequest request) {
-        observer.arguments("familyCards", i -> i.valueObject(request, "request")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("familyCards");
+        methodObserver.arguments(i -> i.valueObject(request, "request")).throwWhenInvalid();
         Page<InsectFamilyInfo> page = insectQuery.families().findPage(request);
-        Set<InsectOrderName> orderNames = page.content().stream().map(InsectFamilyInfo::orderName).collect(Collectors.toSet());
-        Map<InsectRankName, String> labels = page.content().isEmpty() ? Map.of()
+        List<InsectFamilyInfo> content = validOnly(methodObserver, page.content(), "family");
+        Set<InsectOrderName> orderNames = content.stream().map(InsectFamilyInfo::orderName).collect(Collectors.toSet());
+        Map<InsectRankName, String> labels = content.isEmpty() ? Map.of()
                 : insectQuery.orders().findByNameSet(orderNames).stream()
                 .collect(Collectors.toMap(InsectOrderInfo::name, o -> o.order().value()));
-        return rankCards(page, f -> f.name(), InsectFamilyInfo::displayName,
+        return rankCards(page, content, f -> f.name(), InsectFamilyInfo::displayName,
                 f -> f.family().value(), InsectFamilyInfo::orderName, labels);
     }
 
     Page<InsectViews.RankCard> genusCards(PageRequest request) {
-        observer.arguments("genusCards", i -> i.valueObject(request, "request")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("genusCards");
+        methodObserver.arguments(i -> i.valueObject(request, "request")).throwWhenInvalid();
         Page<InsectGenusInfo> page = insectQuery.genera().findPage(request);
-        Set<InsectFamilyName> familyNames = page.content().stream().map(InsectGenusInfo::familyName).collect(Collectors.toSet());
-        Map<InsectRankName, String> labels = page.content().isEmpty() ? Map.of()
+        List<InsectGenusInfo> content = validOnly(methodObserver, page.content(), "genus");
+        Set<InsectFamilyName> familyNames = content.stream().map(InsectGenusInfo::familyName).collect(Collectors.toSet());
+        Map<InsectRankName, String> labels = content.isEmpty() ? Map.of()
                 : insectQuery.families().findByNameSet(familyNames).stream()
                 .collect(Collectors.toMap(InsectFamilyInfo::name, f -> f.family().value()));
-        return rankCards(page, g -> g.name(), InsectGenusInfo::displayName,
+        return rankCards(page, content, g -> g.name(), InsectGenusInfo::displayName,
                 g -> g.genus().value(), InsectGenusInfo::familyName, labels);
     }
 
-    /** One batched subtree-gallery read for the page's roots, then in-memory assembly in page order. */
-    private <E> Page<InsectViews.RankCard> rankCards(Page<E> page,
+    /**
+     * The page entities that hold their invariants, each observed at WARN under the caller's method: a list
+     * request returns what it can, so an invalid one is left out rather than failing the page.
+     */
+    private static <E extends Observable> List<E> validOnly(MethodObserver methodObserver, List<E> entities,
+                                                            String label) {
+        return entities.stream()
+                .filter(e -> !methodObserver.state(s -> s.observable(e, label))
+                        .observe(Level.WARN)
+                        .isNotValid())
+                .toList();
+    }
+
+    /**
+     * One batched subtree-gallery read for the page's valid roots ({@code content}), then in-memory assembly in
+     * page order; the page's position and look-ahead come from {@code page}.
+     */
+    private <E> Page<InsectViews.RankCard> rankCards(Page<E> page, List<E> content,
                                                      Function<E, InsectRankName> nameOf, Function<E, String> displayOf,
                                                      Function<E, String> scientificOf, Function<E, @Nullable InsectRankName> parentOf,
                                                      Map<InsectRankName, String> parentLabels) {
-        if (page.content().isEmpty()) {
+        if (content.isEmpty()) {
             return new Page<>(List.of(), page.pageNumber(), page.pageSize(), page.pagesAheadKnown(), page.moreBeyondLookahead());
         }
-        InsectEntityCollections.ImageGallery gallery = insectQuery.images().forRankHierarchies(page.content().stream().map(nameOf).collect(Collectors.toCollection(LinkedHashSet::new)));
-        List<InsectViews.RankCard> cards = page.content().stream().map(e -> {
+        InsectEntityCollections.ImageGallery gallery = insectQuery.images().forRankHierarchies(content.stream().map(nameOf).collect(Collectors.toCollection(LinkedHashSet::new)));
+        List<InsectViews.RankCard> cards = content.stream().map(e -> {
             InsectRankName parent = parentOf.apply(e);
             String label = parent == null ? null : parentLabels.getOrDefault(parent, parent.value());
             return new InsectViews.RankCard(nameOf.apply(e), displayOf.apply(e), scientificOf.apply(e), parent, label,

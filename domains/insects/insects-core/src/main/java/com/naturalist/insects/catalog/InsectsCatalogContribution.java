@@ -13,6 +13,7 @@ import com.naturalist.insects.InsectOrderInfo;
 import com.naturalist.insects.InsectQuery;
 import com.naturalist.insects.InsectSpeciesInfo;
 import com.naturalist.insects.InsectsDomain;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicGenus;
 
@@ -54,6 +55,8 @@ import java.util.stream.Stream;
 @DomainService
 public class InsectsCatalogContribution implements CatalogContribution {
 
+    private static final Observer observer = Observer.forClass(InsectsCatalogContribution.class);
+
     private static final DomainId DOMAIN = new InsectsDomain();
 
     /**
@@ -70,8 +73,7 @@ public class InsectsCatalogContribution implements CatalogContribution {
                                       InsectQuery.FamilyQuery families,
                                       InsectQuery.GenusQuery genera,
                                       InsectQuery.OrderQuery orders) {
-        Observer.forClass(InsectsCatalogContribution.class)
-                .arguments("constructor", i -> i
+        observer.arguments("constructor", i -> i
                         .notNull(species, "species")
                         .notNull(families, "families")
                         .notNull(genera, "genera")
@@ -91,8 +93,13 @@ public class InsectsCatalogContribution implements CatalogContribution {
     @Override
     public Stream<SearchableEntity> searchableEntities() {
         // Build the genus lookup once per stream so species token assembly can resolve
-        // the parent genus's TaxonomicGenus epithet without re-querying per species.
-        List<InsectGenusInfo> allGenera = Pages.stream(ASSEMBLY_PAGE_SIZE, genera::findPage).toList();
+        // the parent genus's TaxonomicGenus epithet without re-querying per species. Each entity is
+        // observed at WARN and an invalid one left out, so one bad row cannot fail the whole catalog.
+        List<InsectGenusInfo> allGenera = Pages.stream(ASSEMBLY_PAGE_SIZE, genera::findPage)
+                .filter(genus -> !observer.state("searchableEntities", s -> s.namedEntity(genus, "genus"))
+                        .observe(Level.WARN)
+                        .isNotValid())
+                .toList();
         Map<InsectGenusName, InsectGenusInfo> genusByName = allGenera.stream()
                 .collect(Collectors.toMap(InsectGenusInfo::name, Function.identity()));
         return Stream.of(
@@ -105,11 +112,17 @@ public class InsectsCatalogContribution implements CatalogContribution {
 
     private Stream<SearchableEntity> speciesEntities(Map<InsectGenusName, InsectGenusInfo> genusByName) {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, species::findPage)
-                .map(s -> toSearchableSpecies(s, genusByName));
+                .filter(entity -> !observer.state("speciesEntities", s -> s.namedEntity(entity, "species"))
+                        .observe(Level.WARN)
+                        .isNotValid())
+                .map(entity -> toSearchableSpecies(entity, genusByName));
     }
 
     private Stream<SearchableEntity> familyEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, families::findPage)
+                .filter(entity -> !observer.state("familyEntities", s -> s.namedEntity(entity, "family"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(InsectsCatalogContribution::toSearchableFamily);
     }
 
@@ -135,9 +148,12 @@ public class InsectsCatalogContribution implements CatalogContribution {
         tokens.add(entity.name().value());
         // Every species has a non-null genusName + epithet after the TaxonomicClassification
         // collapse — referential integrity to the parent genus record is enforced by the
-        // species's invariants. A missing parent here would be a catalog data error.
+        // species's invariants. A missing parent here would be a catalog data error: counted, and the
+        // species keeps only its slug and common-name tokens.
         InsectGenusInfo parentGenus = genusByName.get(entity.genusName());
-        if (parentGenus != null) {
+        if (!observer.state("tokensFor", s -> s.namedEntity(parentGenus, "parentGenus"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             TaxonomicGenus genusEpithet = parentGenus.genus();
             String speciesEpithet = entity.epithet().value();
             tokens.add(genusEpithet.value());
@@ -166,6 +182,9 @@ public class InsectsCatalogContribution implements CatalogContribution {
 
     private Stream<SearchableEntity> orderEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, orders::findPage)
+                .filter(entity -> !observer.state("orderEntities", s -> s.namedEntity(entity, "order"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(InsectsCatalogContribution::toSearchableOrder);
     }
 

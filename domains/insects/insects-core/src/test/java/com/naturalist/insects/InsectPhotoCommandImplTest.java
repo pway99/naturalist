@@ -267,7 +267,7 @@ class InsectPhotoCommandImplTest {
                     .satisfies(e -> assertThat(e.getSuppressed()).hasSize(1));
 
             Counter counter = meters.find("naturalist.invariant.check")
-                    .tag("name", "InsectPhotoCommandImpl.add.storedDiscarded")
+                    .tag("name", "InsectPhotoCommandImpl.add.fileDelete")
                     .tag("outcome", "violated")
                     .counter();
             assertThat(counter).isNotNull();

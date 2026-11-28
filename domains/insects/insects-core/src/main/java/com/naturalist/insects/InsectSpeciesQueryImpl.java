@@ -3,7 +3,6 @@ package com.naturalist.insects;
 import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -21,7 +20,9 @@ class InsectSpeciesQueryImpl
     InsectSpeciesQueryImpl(InsectRepository.SpeciesRepository repository,
                            InsectQuery.GenusQuery genusQuery) {
         super(repository);
-        this.genusQuery = Objects.requireNonNull(genusQuery, "genusQuery");
+        observer().arguments("constructor", i -> i.notNull(genusQuery, "genusQuery"))
+                .throwWhenInvalid();
+        this.genusQuery = genusQuery;
     }
 
     @Override

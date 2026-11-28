@@ -9,6 +9,8 @@ import java.util.Optional;
 @DomainService
 class InsectQueryImpl implements InsectQuery {
 
+    private static final Observer observer = Observer.forClass(InsectQueryImpl.class);
+
     private final SpeciesQuery speciesQuery;
     private final ImageQuery imageQuery;
     private final ObservationQuery observationQuery;
@@ -30,7 +32,7 @@ class InsectQueryImpl implements InsectQuery {
                     InsectFeatureQueryImpl featureQuery,
                     InsectLifeStageQuery insectLifeStageQuery,
                     ObservationQuery observationQuery) {
-        Observer.forClass(InsectQueryImpl.class).arguments("constructor", i -> i
+        observer.arguments("constructor", i -> i
                 .notNull(speciesQuery, "speciesQuery")
                 .notNull(imageQuery, "imageQuery")
                 .notNull(familyQuery, "familyQuery")
@@ -104,6 +106,7 @@ class InsectQueryImpl implements InsectQuery {
 
     @Override
     public Optional<Insect> getByName(InsectRankName name) {
+        observer.arguments("getByName", i -> i.identifier(name, "name")).throwWhenInvalid();
         return insectFactory.buildByName(name);
     }
 }

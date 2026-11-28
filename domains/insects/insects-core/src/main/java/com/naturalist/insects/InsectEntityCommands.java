@@ -11,6 +11,8 @@ import com.naturalist.observability.Observer;
 @DomainService
 final class InsectEntityCommands {
 
+    private static final Observer observer = Observer.forClass(InsectEntityCommands.class);
+
     private final InsectCommand.SpeciesCommand speciesCommand;
     private final InsectCommand.ImageCommand imageCommand;
     private final InsectCommand.ObservationCommand observationCommand;
@@ -28,7 +30,7 @@ final class InsectEntityCommands {
                          InsectCommand.GenusCommand genusCommand,
                          InsectCommand.FeatureCommand featureCommand,
                          InsectCommand.FeatureAssignmentCommand featureAssignmentCommand) {
-        Observer.forClass(InsectEntityCommands.class).arguments("constructor", i -> i
+        observer.arguments("constructor", i -> i
                 .notNull(speciesCommand, "speciesCommand")
                 .notNull(imageCommand, "imageCommand")
                 .notNull(observationCommand, "observationCommand")

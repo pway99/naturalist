@@ -33,7 +33,7 @@ class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
     /** The image-store space holding insect photos. */
     public static final String SPACE = "insects";
 
-    private final Observer observer = Observer.forClass(InsectPhotoCommandImpl.class);
+    private static final Observer observer = Observer.forClass(InsectPhotoCommandImpl.class);
     private final ImageStore imageStore;
     private final InsectAddPhotoTransaction transaction;
 
@@ -93,7 +93,7 @@ class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
         try {
             transaction.execute(photoAddition);
         } catch (RuntimeException e) {
-            methodObserver.noticeError("photoAdded", e, Handling.RETHROWN);
+            methodObserver.noticeError("transactionExecute", e, Handling.RETHROWN);
             throw discardStored(methodObserver, stored, e);
         }
     }
@@ -106,7 +106,7 @@ class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
         try {
             imageStore.delete(SPACE, stored);
         } catch (RuntimeException deleteFailure) {
-            methodObserver.noticeError("storedDiscarded", deleteFailure, Handling.SWALLOWED);
+            methodObserver.noticeError("fileDelete", deleteFailure, Handling.SWALLOWED);
             cause.addSuppressed(deleteFailure);
         }
         return cause;

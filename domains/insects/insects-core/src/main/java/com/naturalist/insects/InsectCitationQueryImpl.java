@@ -9,6 +9,7 @@ import com.naturalist.library.CitationAssociation;
 import com.naturalist.library.CitationAssociationQuery;
 import com.naturalist.library.CitationQuery;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
@@ -24,7 +25,7 @@ import java.util.stream.Collectors;
 class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
 
     private static final InsectsDomain INSECTS = new InsectsDomain();
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(InsectCitationQueryImpl.class);
     private final CitationAssociationQuery citationAssociationQuery;
     private final CitationQuery citationQuery;
     private final InsectAncestryResolver ancestryResolver;
@@ -59,7 +60,8 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
      * costs a single ancestry walk; {@link #findByRankName} supplies the walk for direct callers.
      */
     InsectCitations findByAncestry(InsectRankName subject, Set<InsectRankName> ancestry) {
-        observer.arguments("findByAncestry", i -> i
+        MethodObserver methodObserver = observer.forMethod("findByAncestry");
+        methodObserver.arguments(i -> i
                 .identifier(subject, "subject")
                 .observableCollection(ancestry, "ancestry"))
                 .throwWhenInvalid();
@@ -73,6 +75,14 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
 
         Map<InsectRankName, List<CitationAssociation>> associationsByRank =
                 citationAssociationQuery.findBySubjects(subjects).stream()
+                        // An association whose subject is missing or not an insect rank is counted and
+                        // left out, so it cannot fail the whole citation view.
+                        .filter(a -> !methodObserver.state(s -> s
+                                        .valueObject(a.subject(), "subject")
+                                        .isTrue(a.subject() != null && a.subject().name() instanceof InsectRankName,
+                                                "insectSubject"))
+                                .observe(Level.WARN)
+                                .isNotValid())
                         .collect(Collectors.groupingBy(a -> (InsectRankName) a.subject().name()));
 
         // Preserve subject-first ordering (the rank's own citations first, then ancestors
@@ -88,7 +98,7 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
 
         if (pending.isEmpty()) {
             InsectCitations view = new InsectCitations(subject, List.of());
-            observer.observable(view, "citationView").observe(Level.WARN);
+            methodObserver.state(s -> s.observable(view, "citationView")).observe(Level.WARN);
             return view;
         }
 
@@ -101,15 +111,18 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
         List<InsectCitations.RankedCitation> citations = new ArrayList<>();
         for (PendingCitation p : pending) {
             Citation citation = resolved.get(p.citationName());
+            // A dangling association (its citation is gone) is counted and left out.
+            methodObserver.state(s -> s
+                            .notNull(citation, "citationResolved")
+                            .when(citation == null, c -> c.entityName(p.citationName(), "unresolvedCitationName")))
+                    .observe(Level.WARN);
             if (citation != null) {
                 citations.add(new InsectCitations.RankedCitation(citation, p.attachedAt(), p.note()));
-            } else {
-                observer.forMethod("findByAncestry").entityName(p.citationName(), "unresolvedCitationName").observe(Level.WARN);
             }
         }
 
         InsectCitations view = new InsectCitations(subject, List.copyOf(citations));
-        observer.observable(view, "citationView").observe(Level.WARN);
+        methodObserver.state(s -> s.observable(view, "citationView")).observe(Level.WARN);
         return view;
     }
 
