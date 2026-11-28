@@ -7,6 +7,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.TestPlantsIdentifiers;
 import com.naturalist.plants.phytochemistry.role.PhytochemicalRole;
@@ -83,6 +84,9 @@ interface PlantPhytochemicalConstituentRepositoryTest
 
     @Override
     default PhytochemicalConstituent modifiedEntity(PhytochemicalConstituent original) {
+        Observer.forClass(PlantPhytochemicalConstituentRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
         PlantSpeciesName flippedPlant = original.plantName()
                 .equals(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name)
                 ? TestPlantsIdentifiers.Plants.Borage.name

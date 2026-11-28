@@ -1,6 +1,7 @@
 package com.naturalist.plants.phytochemistry;
 
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.observability.Observer;
 import com.naturalist.test.context.TestGraph;
 
 /**
@@ -10,10 +11,13 @@ import com.naturalist.test.context.TestGraph;
  */
 public final class PhytochemicalConstituentTestContext {
 
+    private static final Observer observer = Observer.forClass(PhytochemicalConstituentTestContext.class);
+
     private PhytochemicalConstituentTestContext() {
     }
 
     public static PhytochemicalConstituentQuery createQuery(NaturalistDatabase db) {
+        observer.arguments("createQuery", i -> i.notNull(db, "db")).throwWhenInvalid();
         return TestGraph.create(db).get(PhytochemicalConstituentQuery.class);
     }
 }

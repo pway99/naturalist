@@ -6,6 +6,7 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import org.junit.jupiter.api.Test;
 
@@ -66,6 +67,9 @@ interface PlantFamilyRepositoryTest
 
     @Override
     default PlantFamily modifiedEntity(PlantFamily original) {
+        Observer.forClass(PlantFamilyRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new PlantFamily(
                 original.name(),
                 TestPlantsIdentifiers.PlantOrders.Piperales.name,

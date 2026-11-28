@@ -1,6 +1,7 @@
 package com.naturalist.plants.heritage;
 
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.observability.Observer;
 import com.naturalist.test.context.TestGraph;
 
 /**
@@ -10,10 +11,13 @@ import com.naturalist.test.context.TestGraph;
  */
 public final class SeedLineageTestContext {
 
+    private static final Observer observer = Observer.forClass(SeedLineageTestContext.class);
+
     private SeedLineageTestContext() {
     }
 
     public static SeedLineageQuery createQuery(NaturalistDatabase db) {
+        observer.arguments("createQuery", i -> i.notNull(db, "db")).throwWhenInvalid();
         return TestGraph.create(db).get(SeedLineageQuery.class);
     }
 }

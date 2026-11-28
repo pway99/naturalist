@@ -4,6 +4,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Observer;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.OrganismObservation;
 import org.junit.jupiter.api.Test;
@@ -74,6 +75,9 @@ interface PlantObservationRepositoryTest
     @Override
     default OrganismObservation<PlantObservationId, PlantRankName> modifiedEntity(
             OrganismObservation<PlantObservationId, PlantRankName> original) {
+        Observer.forClass(PlantObservationRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new OrganismObservation<>(
                 original.id(),
                 DELIA,

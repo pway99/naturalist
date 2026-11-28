@@ -6,6 +6,7 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
 
@@ -72,6 +73,9 @@ interface PlantGenusRepositoryTest
 
     @Override
     default PlantGenus modifiedEntity(PlantGenus original) {
+        Observer.forClass(PlantGenusRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new PlantGenus(
                 original.name(),
                 PlantFamilyName.of("boraginaceae"),

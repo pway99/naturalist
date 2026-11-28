@@ -4,6 +4,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.FileName;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
 import org.junit.jupiter.api.Test;
 
@@ -64,6 +65,9 @@ interface PlantImageRepositoryTest
     @Override
     default OrganismImage<PlantImageId, PlantObservationId, PlantRankName> modifiedEntity(
             OrganismImage<PlantImageId, PlantObservationId, PlantRankName> original) {
+        Observer.forClass(PlantImageRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new OrganismImage<PlantImageId, PlantObservationId, PlantRankName>(
                 original.id(),
                 TestPlantsIdentifiers.PlantGenera.Trifolium.name,

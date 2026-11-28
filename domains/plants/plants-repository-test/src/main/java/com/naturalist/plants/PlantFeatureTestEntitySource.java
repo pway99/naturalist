@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.function.Function;
@@ -13,6 +14,8 @@ import java.util.function.Function;
  * rather than the natural-key {@code NamedTestEntitySource}.
  */
 public class PlantFeatureTestEntitySource extends TestEntitySource<PlantFeatureId, PlantFeature> {
+
+    private static final Observer observer = Observer.forClass(PlantFeatureTestEntitySource.class);
 
     public PlantFeatureTestEntitySource(NaturalistDatabase database) {
         super(database);
@@ -42,6 +45,10 @@ public class PlantFeatureTestEntitySource extends TestEntitySource<PlantFeatureI
      */
     @Override
     protected PlantFeature withKey(PlantFeature feature, PlantFeatureId key) {
+        observer.arguments("withKey", i -> i
+                .namedEntity(feature, "feature")
+                .entityId(key, "key"))
+                .throwWhenInvalid();
         return new PlantFeature(key, feature.value());
     }
 }

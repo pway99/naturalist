@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,9 @@ interface PlantFeatureAssignmentEntityRepositoryTest
     @Override
     default OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName> modifiedEntity(
             OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName> original) {
+        Observer.forClass(PlantFeatureAssignmentEntityRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
         // Change feature to "opposite leaves" and rank to Rosaceae — both exist in
         // catalogs, and neither pair is currently assigned.
         return OrganismFeatureAssignment.of(

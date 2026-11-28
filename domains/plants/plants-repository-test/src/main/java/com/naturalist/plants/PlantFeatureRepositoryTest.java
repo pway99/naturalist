@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 
@@ -52,6 +53,9 @@ interface PlantFeatureRepositoryTest
 
     @Override
     default PlantFeature modifiedEntity(PlantFeature original) {
+        Observer.forClass(PlantFeatureRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new PlantFeature(
                 original.id(),
                 "modified-" + RandomValue.string());

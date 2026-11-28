@@ -9,6 +9,7 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.junit.jupiter.api.Test;
 
@@ -80,6 +81,9 @@ interface PlantSpeciesRepositoryTest
 
     @Override
     default PlantSpecies modifiedEntity(PlantSpecies original) {
+        Observer.forClass(PlantSpeciesRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
         Set<Bioregion> flippedBioregions = original.nativeBioregions().isEmpty()
                 ? Set.of(new SacramentoValley())
                 : Set.of(new SouthernCascades());

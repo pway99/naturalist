@@ -5,6 +5,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicOrder;
 
 import java.util.List;
@@ -61,6 +62,9 @@ interface PlantOrderRepositoryTest
 
     @Override
     default PlantOrder modifiedEntity(PlantOrder original) {
+        Observer.forClass(PlantOrderRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new PlantOrder(
                 original.name(),
                 TaxonomicOrder.of("Order" + RandomValue.string()),

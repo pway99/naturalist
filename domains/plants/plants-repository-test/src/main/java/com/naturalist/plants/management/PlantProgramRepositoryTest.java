@@ -5,6 +5,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.TestPlantsIdentifiers;
 
@@ -67,6 +68,9 @@ interface PlantProgramRepositoryTest
 
     @Override
     default PlantProgram modifiedEntity(PlantProgram original) {
+        Observer.forClass(PlantProgramRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
         PlantSpeciesName flippedPlant = original.plantName()
                 .equals(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name)
                 ? TestPlantsIdentifiers.Plants.Borage.name

@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.cultivar.CultivarQuery;
 import com.naturalist.plants.heritage.SeedLineageQuery;
 import com.naturalist.plants.management.PlantProgramQuery;
@@ -24,6 +25,8 @@ import com.naturalist.test.context.TestGraph;
  */
 public class PlantsTestContext {
 
+    private static final Observer observer = Observer.forClass(PlantsTestContext.class);
+
     private final TestGraph graph;
 
     private PlantsTestContext(NaturalistDatabase db) {
@@ -31,6 +34,7 @@ public class PlantsTestContext {
     }
 
     public static PlantsTestContext create(NaturalistDatabase db) {
+        observer.arguments("create", i -> i.notNull(db, "db")).throwWhenInvalid();
         return new PlantsTestContext(db);
     }
 

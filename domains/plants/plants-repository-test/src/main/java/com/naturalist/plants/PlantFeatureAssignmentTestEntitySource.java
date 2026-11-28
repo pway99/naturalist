@@ -116,6 +116,10 @@ public class PlantFeatureAssignmentTestEntitySource
     protected OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName> withKey(
             OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName> a,
             PlantFeatureAssignmentId key) {
+        observer.arguments("withKey", i -> i
+                .namedEntity(a, "a")
+                .entityId(key, "key"))
+                .throwWhenInvalid();
         return OrganismFeatureAssignment.of(key, a.featureId(), a.rankName(), a.ordinal());
     }
 }
