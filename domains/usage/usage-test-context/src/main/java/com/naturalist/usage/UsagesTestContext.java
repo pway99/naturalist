@@ -1,6 +1,7 @@
 package com.naturalist.usage;
 
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.observability.Observer;
 import com.naturalist.test.context.TestGraph;
 
 import java.time.Clock;
@@ -22,16 +23,23 @@ import java.time.Clock;
  */
 public class UsagesTestContext {
 
+    private static final Observer observer = Observer.forClass(UsagesTestContext.class);
+
     private final TestGraph graph;
 
-    private UsagesTestContext(NaturalistDatabase db, int warningPercent, Clock clock) {
+    private UsagesTestContext(NaturalistDatabase db, Integer warningPercent, Clock clock) {
         this.graph = TestGraph.create(db);
         UsagesTestContextInternal context = graph.context(UsagesTestContextInternal.class);
         context.warningPercent(warningPercent);
         context.fake(Clock.class, clock);
     }
 
-    public static UsagesTestContext create(NaturalistDatabase db, int warningPercent, Clock clock) {
+    public static UsagesTestContext create(NaturalistDatabase db, Integer warningPercent, Clock clock) {
+        observer.arguments("create", i -> i
+                .notNull(db, "db")
+                .inRange(warningPercent, 0, 100, "warningPercent")
+                .notNull(clock, "clock"))
+                .throwWhenInvalid();
         return new UsagesTestContext(db, warningPercent, clock);
     }
 

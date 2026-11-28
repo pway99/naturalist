@@ -84,7 +84,7 @@ class UsageControllerWebMvcTest {
     void acknowledge_malformedId_redirectsInsteadOf500() throws Exception {
         mockMvc.perform(post("/admin/usage/alerts/{id}/ack", "not-a-uuid"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/usage"));
+                .andExpect(redirectedUrl("/admin/usage?error=alert-not-acknowledged"));
     }
 
     @Test
@@ -93,6 +93,6 @@ class UsageControllerWebMvcTest {
 
         mockMvc.perform(post("/admin/usage/alerts/{id}/ack", unknownButValidUuid))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/usage"));
+                .andExpect(redirectedUrl("/admin/usage?error=alert-not-acknowledged"));
     }
 }

@@ -6,6 +6,7 @@
 @param UsageSnapshot snapshot
 @param List<UsageAlert> alerts
 @param List<Gauge> gauges
+@param Boolean notAcknowledged = false
 
 @template.layout.page(title = "Usage", content = @`
     <%-- Read the same CSRF request attributes NaturalistHeaderInterceptor
@@ -22,6 +23,9 @@
             A gauge turns <code>amber</code> at the warning threshold and
             <code>red</code> once the limit is reached — <code>reserve</code>
             calls stop succeeding at that point until the period rolls over.</p>
+        @if(Boolean.TRUE.equals(notAcknowledged))
+            <p class="admin-usage-error" role="alert">That alert was not acknowledged: it is not an active alert.</p>
+        @endif
 
         <section class="admin-usage-gauges">
             @for(var gauge : gauges)

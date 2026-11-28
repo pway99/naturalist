@@ -1,15 +1,20 @@
 package com.naturalist.usage;
 
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.UUID;
+import java.util.Objects;
 
 /**
  * Renders {@code /admin/usage} — the identification-budget monitoring surface. A
@@ -26,51 +31,75 @@ import java.util.UUID;
 @Controller
 public class UsageController {
 
+    /** The query value the dashboard reads to say an alert was not acknowledged. */
+    static final String NOT_ACKNOWLEDGED = "alert-not-acknowledged";
+
+    private static final Observer observer = Observer.forClass(UsageController.class);
+
     private final UsageQuery usageQuery;
     private final UsageCommand usageCommand;
     private final WarningPercent warningPercent;
 
     UsageController(UsageQuery usageQuery, UsageCommand usageCommand, WarningPercent warningPercent) {
-        this.usageQuery = usageQuery;
-        this.usageCommand = usageCommand;
-        this.warningPercent = warningPercent;
+        this.usageQuery = Objects.requireNonNull(usageQuery, "usageQuery");
+        this.usageCommand = Objects.requireNonNull(usageCommand, "usageCommand");
+        this.warningPercent = Objects.requireNonNull(warningPercent, "warningPercent");
     }
 
     @GetMapping("/admin/usage")
-    String usage(Model model) {
+    String usage(@RequestParam(name = "error", required = false) String error, Model model) {
+        MethodObserver methodObserver = observer.forMethod("usage");
         UsageSnapshot snapshot = usageQuery.snapshot();
+        methodObserver.state(s -> s.readModel(snapshot, "snapshot")).observe(Level.WARN);
         int warning = warningPercent.value();
 
         model.addAttribute("snapshot", snapshot);
-        model.addAttribute("alerts", usageQuery.activeAlerts());
+        model.addAttribute("alerts", validAlerts(methodObserver));
         model.addAttribute("gauges", List.of(
                 gauge("Daily", snapshot.dailyUsed(), snapshot.dailyLimit(), warning),
                 gauge("Monthly", snapshot.monthlyUsed(), snapshot.monthlyLimit(), warning)
         ));
+        model.addAttribute("notAcknowledged", NOT_ACKNOWLEDGED.equals(error));
         return "admin/usage";
     }
 
     @GetMapping(value = "/admin/usage.json", produces = "application/json")
     @ResponseBody
     UsageReport report() {
-        return new UsageReport(usageQuery.snapshot(), usageQuery.activeAlerts());
+        MethodObserver methodObserver = observer.forMethod("report");
+        UsageSnapshot snapshot = usageQuery.snapshot();
+        methodObserver.state(s -> s.readModel(snapshot, "snapshot")).observe(Level.WARN);
+        return new UsageReport(snapshot, validAlerts(methodObserver));
     }
 
+    /**
+     * Acknowledges the alert the path names. A path that is not an alert id, or an alert the command refuses (unknown,
+     * or invalid in the store), is answered on the dashboard with "not acknowledged". The command counts its own
+     * refusal; the edge counts only the id it could not read.
+     */
     @PostMapping("/admin/usage/alerts/{id}/ack")
     String acknowledge(@PathVariable String id) {
-        UUID value;
+        UsageAlertId alertId = NamedValues.read(UsageAlertId.class, id);
+        if (observer.state("acknowledge", s -> s.notNull(alertId, "id"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return "redirect:/admin/usage?error=" + NOT_ACKNOWLEDGED;
+        }
         try {
-            value = UUID.fromString(id);
-            usageCommand.acknowledge(UsageAlertId.of(value));
-        } catch (IllegalArgumentException | NoSuchElementException notAcknowledgeable) {
-            // Either the path segment isn't a UUID at all, or it is a
-            // syntactically valid UUID that doesn't name an existing alert
-            // (UsageCommandImpl#acknowledge does getByName(id).orElseThrow()).
-            // Neither is an alert to acknowledge — bounce back to the
-            // dashboard instead of a 500.
-            return "redirect:/admin/usage";
+            usageCommand.acknowledge(alertId);
+        } catch (InvariantViolationException notAcknowledgeable) {
+            return "redirect:/admin/usage?error=" + NOT_ACKNOWLEDGED;
         }
         return "redirect:/admin/usage";
+    }
+
+    /** The active alerts that observe valid; each invalid one is counted at WARN and left off the page. */
+    private List<UsageAlert> validAlerts(MethodObserver methodObserver) {
+        return usageQuery.activeAlerts().stream()
+                .filter(alert -> !methodObserver.state(s -> s.observable(alert, "alert"))
+                        .observe(Level.WARN)
+                        .isNotValid())
+                .toList();
     }
 
     private static Gauge gauge(String label, int used, int limit, int warningPercent) {
