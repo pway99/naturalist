@@ -4,6 +4,7 @@ import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
@@ -29,7 +30,8 @@ public record BackReferencesViewModel(List<Group> groups) {
 
     public static BackReferencesViewModel from(Map<DomainId, List<EntityRef>> grouped, EntityRefLinker linker) {
         // a read-side assembler answers what it can: a missing argument is counted and answered as no references
-        if (observer.arguments("from", i -> i
+        MethodObserver methodObserver = observer.forMethod("from");
+        if (methodObserver.arguments(i -> i
                 .notNull(grouped, "grouped")
                 .notNull(linker, "linker"))
                 .observe(Level.WARN)
@@ -39,7 +41,7 @@ public record BackReferencesViewModel(List<Group> groups) {
         List<Group> built = new ArrayList<>(grouped.size());
         for (Map.Entry<DomainId, List<EntityRef>> entry : grouped.entrySet()) {
             // a group with no domain or no ref list is counted and left out; a bad ref is the linker's to count
-            if (observer.state("from", s -> s
+            if (methodObserver.state(s -> s
                     .valueObject(entry.getKey(), "domain")
                     .notNull(entry.getValue(), "refs"))
                     .observe(Level.WARN)
