@@ -178,7 +178,8 @@ public interface InsectEntityCollections {
         public FunctionalRoleCollection sortedByParentName() {
             return new FunctionalRoleCollection(stream()
                     .sorted(Comparator.comparing(InsectFunctionalRole::parentName,
-                            Comparator.nullsLast(Comparator.comparing(InsectRankName::value))))
+                            Comparator.nullsLast(Comparator.comparing(InsectRankName::value,
+                                    Comparator.nullsLast(Comparator.naturalOrder())))))
                     .toList());
         }
     }

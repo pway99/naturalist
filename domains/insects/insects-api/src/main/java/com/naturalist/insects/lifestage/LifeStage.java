@@ -51,7 +51,7 @@ public sealed interface LifeStage extends NamedEntity<LifeStageName>
      * their own constraints report.
      */
     default boolean nameMatchesParentAndKind() {
-        if (name() == null || parentName() == null || kind() == null) return true;
+        if (name() == null || name().value() == null || parentName() == null || kind() == null) return true;
         return name().value().equals(parentName().value() + "-" + kind().slug());
     }
 }

@@ -63,8 +63,9 @@ public record InsectGenusInfo(
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */
     public String displayName() {
-        return commonNames.stream().map(CommonName::label)
+        Set<CommonName> names = commonNames == null ? Set.of() : commonNames;
+        return names.stream().map(CommonName::label).filter(Objects::nonNull)
                 .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()))
-                .orElse(genus.value());
+                .orElseGet(() -> genus != null ? genus.value() : name == null ? "" : name.value());
     }
 }
