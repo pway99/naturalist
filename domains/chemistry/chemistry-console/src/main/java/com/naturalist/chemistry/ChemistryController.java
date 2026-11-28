@@ -72,8 +72,9 @@ public class ChemistryController {
     @GetMapping
     String list(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("list");
-        Page<Compound> compoundsPage = validRows(methodObserver,
-                compoundQuery.compounds().findPage(pageRequest(methodObserver, page)), "compound");
+        PageRequest request = pageRequest(methodObserver, page);
+        Page<Compound> compoundsPage = validRows(methodObserver, request,
+                compoundQuery.compounds().findPage(request), "compound");
         Set<String> depictableSlugs = compoundQuery.depictions().allDepictedCompounds().stream()
                 .map(CompoundName::value)
                 .collect(Collectors.toSet());
@@ -166,8 +167,8 @@ public class ChemistryController {
     @GetMapping("/elements")
     String elementList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("elementList");
-        Page<Element> elementsPage = validRows(methodObserver,
-                elementQuery.findPage(pageRequest(methodObserver, page)), "element");
+        PageRequest request = pageRequest(methodObserver, page);
+        Page<Element> elementsPage = validRows(methodObserver, request, elementQuery.findPage(request), "element");
         model.addAttribute("elementsPage", elementsPage);
         return "chemistry/elements/list";
     }
@@ -203,8 +204,8 @@ public class ChemistryController {
     @GetMapping("/products")
     String productList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("productList");
-        Page<Product> productsPage = validRows(methodObserver,
-                productQuery.findPage(pageRequest(methodObserver, page)), "product");
+        PageRequest request = pageRequest(methodObserver, page);
+        Page<Product> productsPage = validRows(methodObserver, request, productQuery.findPage(request), "product");
         model.addAttribute("productsPage", productsPage);
         return "chemistry/products/list";
     }
@@ -257,9 +258,17 @@ public class ChemistryController {
 
     /**
      * The page with every stored row that fails its invariants counted at WARN and left out; the paging
-     * (number, size, what lies ahead) is the read's own, so the page links stay as they were.
+     * (number, size, what lies ahead) is the read's own, so the page links stay as they were. A missing or
+     * invalid page is counted and answered as an empty page at the requested position.
      */
-    private static <T extends Named<?>> Page<T> validRows(MethodObserver listObserver, Page<T> page, String kind) {
+    private static <T extends Named<?>> Page<T> validRows(MethodObserver listObserver, PageRequest request,
+                                                          Page<T> page, String kind) {
+        if (listObserver.state(s -> s
+                .valueObject(page, kind + "Page"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return new Page<>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
+        }
         List<T> valid = page.content().stream()
                 .filter(row -> !listObserver.state(s -> s
                         .namedEntity(row, kind))

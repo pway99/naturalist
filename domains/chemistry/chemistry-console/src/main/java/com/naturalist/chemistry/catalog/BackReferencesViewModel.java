@@ -38,6 +38,14 @@ public record BackReferencesViewModel(List<Group> groups) {
         }
         List<Group> built = new ArrayList<>(grouped.size());
         for (Map.Entry<DomainId, List<EntityRef>> entry : grouped.entrySet()) {
+            // a group with no domain or no ref list is counted and left out; a bad ref is the linker's to count
+            if (observer.state("from", s -> s
+                    .valueObject(entry.getKey(), "domain")
+                    .notNull(entry.getValue(), "refs"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
+            }
             List<Link> links = new ArrayList<>();
             for (EntityRef ref : entry.getValue()) {
                 String url = linker.linkFor(ref);

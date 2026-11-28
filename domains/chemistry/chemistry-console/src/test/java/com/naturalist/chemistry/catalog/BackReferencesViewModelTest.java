@@ -6,6 +6,7 @@ import com.naturalist.chemistry.ChemistryDomain;
 import com.naturalist.chemistry.product.ProductName;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -39,5 +40,14 @@ class BackReferencesViewModelTest {
                 chemistry, List.of(new EntityRef(chemistry, ProductName.of("apiguard"))));
 
         assertThat(BackReferencesViewModel.from(grouped, null).isEmpty()).isTrue();
+    }
+
+    @Test
+    void leavesOutAGroupWithNoRefList() {
+        DomainId chemistry = new ChemistryDomain();
+        Map<DomainId, List<EntityRef>> grouped = new HashMap<>();
+        grouped.put(chemistry, null);
+
+        assertThat(BackReferencesViewModel.from(grouped, linker).isEmpty()).isTrue();
     }
 }
