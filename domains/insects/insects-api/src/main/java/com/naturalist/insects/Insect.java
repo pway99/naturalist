@@ -3,13 +3,17 @@ package com.naturalist.insects;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.insects.InsectEntityCollections.ImageCollection;
 import com.naturalist.insects.lifestage.InsectLifeStageEntityCollections.LifeStageCollection;
+import com.naturalist.insects.lifestage.LifeStage;
 import com.naturalist.observability.Constraints;
 import com.naturalist.taxonomy.OrganismFeatureView;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * The Insect read model — sum-of-parts in-memory composition of everything known
@@ -70,6 +74,11 @@ import java.util.function.Consumer;
  *       tree, so the former skip-level checks ({@code genusBelongsToOrder},
  *       {@code speciesBelongsToFamily}) are structurally impossible and
  *       gone.</li>
+ *   <li><b>Chemical defence matches the stages</b> —
+ *       {@code .protectedStagesMatchStageRoles}: the species' chemical defence
+ *       protects exactly the life-stage kinds that carry a chemistry role (no
+ *       defence and no roles agree). {@code InsectFactory} observes the built
+ *       read model at WARN, so a drift is counted and the page still renders.</li>
  * </ul>
  *
  * <p>Cross-rank clade invariants (placement-chain monotonicity, resolvable
@@ -248,7 +257,29 @@ public record Insect(
                 .readModelOrNull(features, "features")
                 .namedEntityOrNull(role, "role")
                 .observableCollection(children, "children")
+                .isTrue(protectedStagesMatchStageRoles(), "protectedStagesMatchStageRoles")
         ;
+    }
+
+    /**
+     * Whether the species' chemical defence protects exactly the life stages that carry a chemistry role: no
+     * defence and no roles agree, as do a defence and the roles over the same stage kinds. True when
+     * {@code lifeStages} is null, which its own check counts.
+     */
+    private boolean protectedStagesMatchStageRoles() {
+        if (lifeStages == null) {
+            return true;
+        }
+        InsectSpeciesInfo.ChemicalDefense defense = species == null || species.info() == null
+                ? null : species.info().chemicalDefense();
+        Set<LifeStageKind> protectedStages = defense == null || defense.protectedStages() == null
+                ? Set.of() : defense.protectedStages();
+        Set<LifeStageKind> roled = lifeStages.stream()
+                .filter(Objects::nonNull)
+                .filter(stage -> stage.chemistryRole() != null)
+                .map(LifeStage::kind)
+                .collect(Collectors.toSet());
+        return roled.equals(protectedStages);
     }
 
     /** The scientific name of the identified species, or empty when no species is present. */

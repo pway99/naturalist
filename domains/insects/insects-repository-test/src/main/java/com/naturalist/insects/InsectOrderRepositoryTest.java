@@ -9,6 +9,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicOrder;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -44,7 +45,7 @@ interface InsectOrderRepositoryTest
     default InsectOrderInfo newEntity() {
         return new InsectOrderInfo(
                 InsectOrderName.of("test-order-xx"),
-                TaxonomicOrder.of("Order" + RandomValue.string()),
+                TaxonomicOrder.of("Test-order-xx"),
                 description(),
                 Set.of(),
                 null);
@@ -54,7 +55,7 @@ interface InsectOrderRepositoryTest
     default InsectOrderInfo ghostEntity() {
         return new InsectOrderInfo(
                 InsectOrderName.of("test-ghost-order-xx"),
-                TaxonomicOrder.of("Order" + RandomValue.string()),
+                TaxonomicOrder.of("Test-ghost-order-xx"),
                 description(),
                 Set.of(),
                 null);
@@ -67,7 +68,8 @@ interface InsectOrderRepositoryTest
                 .throwWhenInvalid();
         return new InsectOrderInfo(
                 original.name(),
-                TaxonomicOrder.of("Order" + RandomValue.string()),
+                // a different spelling with the same slug, since the name is immutable (nameIsSlugOfOrder)
+                TaxonomicOrder.of(original.name().value().toUpperCase(Locale.ROOT)),
                 description(),
                 Set.of(CommonName.of("alt-" + RandomValue.string())),
                 null);

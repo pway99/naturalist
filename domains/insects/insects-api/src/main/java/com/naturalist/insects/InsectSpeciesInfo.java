@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Comparator;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -125,7 +126,22 @@ public record InsectSpeciesInfo(
                 .valueObjectOrNull(habitatRequirements, "habitatRequirements")
                 .valueObjectOrNull(gardenConnections, "gardenConnections")
                 .valueObjectOrNull(beneficialProfile, "beneficialProfile")
-                .valueObjectOrNull(ecologicalSignificance, "ecologicalSignificance");
+                .valueObjectOrNull(ecologicalSignificance, "ecologicalSignificance")
+                .isTrue(nameIsGenusAndEpithet(), "nameIsGenusAndEpithet");
+    }
+
+    /**
+     * Whether {@code name} is the genus slug, a dash, and the slug of the epithet ({@code "agraulis-vanillae"}),
+     * the epithet slugged as {@code TaxonomicSlugs} slugs it: lowercased, each run of whitespace or underscores one
+     * dash. True when any part is null, which their own checks count.
+     */
+    private boolean nameIsGenusAndEpithet() {
+        if (name == null || genusName == null || genusName.value() == null || epithet == null
+                || epithet.value() == null) {
+            return true;
+        }
+        String epithetSlug = epithet.value().toLowerCase(Locale.ROOT).replaceAll("[\\s_]+", "-");
+        return name.value().equals(genusName.value() + "-" + epithetSlug);
     }
 
     /**

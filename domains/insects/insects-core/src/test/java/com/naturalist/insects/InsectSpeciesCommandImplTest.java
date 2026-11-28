@@ -56,9 +56,9 @@ class InsectSpeciesCommandImplTest
     @Override
     public InsectSpeciesInfo newEntity() {
         return new InsectSpeciesInfo(
-                InsectSpeciesName.of("test-command-species-xx"),
+                InsectSpeciesName.of("chrysoperla-commandxx"),
                 TestInsectsIdentifiers.InsectGenus.Chrysoperla.name,
-                TaxonomicSpecies.of("nemoralis"),
+                TaxonomicSpecies.of("commandxx"),
                 description(),
                 Set.of(),
                 null,
@@ -70,9 +70,9 @@ class InsectSpeciesCommandImplTest
     @Override
     public InsectSpeciesInfo ghostEntity() {
         return new InsectSpeciesInfo(
-                InsectSpeciesName.of("test-command-ghost-xx"),
+                InsectSpeciesName.of("chrysoperla-ghostxx"),
                 TestInsectsIdentifiers.InsectGenus.Chrysoperla.name,
-                TaxonomicSpecies.of("ghost"),
+                TaxonomicSpecies.of("ghostxx"),
                 description(),
                 Set.of(),
                 null,
@@ -85,8 +85,9 @@ class InsectSpeciesCommandImplTest
     public InsectSpeciesInfo modifiedEntity(InsectSpeciesInfo original) {
         return new InsectSpeciesInfo(
                 original.name(),
-                TestInsectsIdentifiers.InsectGenus.Chrysoperla.name,
-                TaxonomicSpecies.of("nemoralis"),
+                // the genus and epithet spell the immutable name, so they stay (nameIsGenusAndEpithet)
+                original.genusName(),
+                original.epithet(),
                 description(),
                 Set.of(),
                 RandomValue.string(),

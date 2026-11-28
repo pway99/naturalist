@@ -69,13 +69,21 @@ public record AdultStage(
                 .valueObject(habitat, "habitat")
                 .valueObjectOrNull(chemistryRole, "chemistryRole")
                 .valueObject(description, "description")
-                .entityNameCollection(nectarSources, "nectarSources");
+                .entityNameCollection(nectarSources, "nectarSources")
+                .isTrue(nonFeedingHasNoNectar(), "nonFeedingHasNoNectar");
+    }
+
+    /**
+     * Whether a {@link FeedingHabit#NON_FEEDING} adult lists no nectar sources. Every other habit, and no habit,
+     * is unconstrained. True when {@code nectarSources} is null, which its own check counts.
+     */
+    private boolean nonFeedingHasNoNectar() {
+        return feedingHabit != FeedingHabit.NON_FEEDING || nectarSources == null || nectarSources.isEmpty();
     }
 
     /**
      * Adult feeding habit. NON_FEEDING adults (e.g. adult mayflies) have empty
-     * nectarSources by definition; an invariant on this relationship could be
-     * added when the enum stabilizes.
+     * nectarSources by definition, which {@code nonFeedingHasNoNectar} checks.
      */
     public enum FeedingHabit {
         NECTAR,

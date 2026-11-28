@@ -7,6 +7,9 @@ import com.naturalist.clades.Clade;
 import com.naturalist.clades.Papilionidae;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.taxonomy.TaxonomicSpecies;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observable;
+import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 import java.util.Set;
 
@@ -99,5 +102,51 @@ class InsectSpeciesInfoTest {
         return new InsectSpeciesInfo(InsectSpeciesName.of("battus-philenor"), InsectGenusName.of("battus"),
                 TaxonomicSpecies.of("philenor"), displayNameDescription(), commonNames,
                 null, null, null, null, null, null, null, null, null);
+    }
+
+    // ----- nameIsGenusAndEpithet -----
+
+    @Test
+    void nameIsGenusAndEpithet_holdsWhenTheNameIsGenusDashEpithet() {
+        assertThat(violationsOf(ruleSpecies("agraulis-vanillae", "agraulis", "vanillae"))).isEmpty();
+    }
+
+    @Test
+    void nameIsGenusAndEpithet_isViolatedWhenTheEpithetDiffers() {
+        assertThat(violationsOf(ruleSpecies("agraulis-vanillae", "agraulis", "incarnata")))
+                .containsExactly(".entity.nameIsGenusAndEpithet");
+    }
+
+    @Test
+    void nameIsGenusAndEpithet_isViolatedWhenTheGenusDiffers() {
+        assertThat(violationsOf(ruleSpecies("agraulis-vanillae", "dione", "vanillae")))
+                .containsExactly(".entity.nameIsGenusAndEpithet");
+    }
+
+    @Test
+    void nameIsGenusAndEpithet_isNotReportedWhenAPartIsMissing() {
+        assertThat(violationsOf(ruleSpecies(null, "agraulis", "vanillae"))).containsExactly(".entity.name");
+        assertThat(violationsOf(ruleSpecies("agraulis-vanillae", null, "vanillae")))
+                .containsExactly(".entity.genusName");
+        assertThat(violationsOf(ruleSpecies("agraulis-vanillae", "agraulis", null)))
+                .containsExactly(".entity.epithet");
+    }
+
+    private static InsectSpeciesInfo ruleSpecies(String name, String genus, String epithet) {
+        return new InsectSpeciesInfo(
+                name == null ? null : InsectSpeciesName.of(name),
+                genus == null ? null : InsectGenusName.of(genus),
+                epithet == null ? null : TaxonomicSpecies.of(epithet),
+                description(),
+                Set.of(),
+                null,
+                null,
+                null, null, null, null, null, null, null);
+    }
+
+    /** The names of every violation the Observer finds walking {@code entity}, without the observation prefix. */
+    private static Set<String> violationsOf(Observable entity) {
+        MethodObserver mo = Observer.forClass(InsectSpeciesInfoTest.class).forMethod("violationsOf");
+        return mo.observable(entity, "entity").violationNamesRemovingPrefix(mo.observationPoint());
     }
 }

@@ -11,6 +11,7 @@ import com.naturalist.taxonomy.TaxonomicFamily;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,7 +51,7 @@ interface InsectFamilyRepositoryTest
         return new InsectFamilyInfo(
                 InsectFamilyName.of("test-family-xx"),
                 InsectOrderName.of("diptera"),
-                TaxonomicFamily.of("Family" + RandomValue.string()),
+                TaxonomicFamily.of("Test-family-xx"),
                 description(),
                 Set.of(),
                 null);
@@ -61,7 +62,7 @@ interface InsectFamilyRepositoryTest
         return new InsectFamilyInfo(
                 InsectFamilyName.of("test-ghost-xx"),
                 InsectOrderName.of("test-ghost-order-xx"),
-                TaxonomicFamily.of("Family" + RandomValue.string()),
+                TaxonomicFamily.of("Test-ghost-xx"),
                 description(),
                 Set.of(),
                 null);
@@ -75,7 +76,8 @@ interface InsectFamilyRepositoryTest
         return new InsectFamilyInfo(
                 original.name(),
                 InsectOrderName.of("hymenoptera"),
-                TaxonomicFamily.of("Family" + RandomValue.string()),
+                // a different spelling with the same slug, since the name is immutable (nameIsSlugOfFamily)
+                TaxonomicFamily.of(original.name().value().toUpperCase(Locale.ROOT)),
                 description(),
                 Set.of(CommonName.of("alt-" + RandomValue.string())),
                 null);

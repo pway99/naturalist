@@ -51,7 +51,16 @@ public record InsectOrderInfo(
                 .entityName(name, "name")
                 .namedValue(order, "order")
                 .valueObject(description, "description")
-                .valueObjectCollection(commonNames, "commonNames");
+                .valueObjectCollection(commonNames, "commonNames")
+                .isTrue(nameIsSlugOfOrder(), "nameIsSlugOfOrder");
+    }
+
+    /**
+     * Whether {@code name} is the slug of the scientific name ({@code "lepidoptera"} from {@code "Lepidoptera"}),
+     * by {@link #orderSlug()}. True when either is null, which their own checks count.
+     */
+    private boolean nameIsSlugOfOrder() {
+        return name == null || order == null || order.value() == null || orderSlug().equals(name.value());
     }
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */

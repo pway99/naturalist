@@ -12,6 +12,7 @@ import com.naturalist.taxonomy.TaxonomicGenus;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,7 +52,7 @@ interface InsectGenusRepositoryTest
         return new InsectGenusInfo(
                 InsectGenusName.of("test-genus-xx"),
                 InsectFamilyName.of("tachinidae"),
-                TaxonomicGenus.of("Genus" + RandomValue.string()),
+                TaxonomicGenus.of("Test-genus-xx"),
                 description(),
                 Set.of(),
                 null);
@@ -64,7 +65,7 @@ interface InsectGenusRepositoryTest
         return new InsectGenusInfo(
                 InsectGenusName.of("test-ghost-xx"),
                 InsectFamilyName.of("test-ghost-family-xx"),
-                TaxonomicGenus.of("Genus" + RandomValue.string()),
+                TaxonomicGenus.of("Test-ghost-xx"),
                 description(),
                 Set.of(),
                 null);
@@ -78,7 +79,8 @@ interface InsectGenusRepositoryTest
         return new InsectGenusInfo(
                 original.name(),
                 InsectFamilyName.of("braconidae"),
-                TaxonomicGenus.of("Genus" + RandomValue.string()),
+                // a different spelling with the same slug, since the name is immutable (nameIsSlugOfGenus)
+                TaxonomicGenus.of(original.name().value().toUpperCase(Locale.ROOT)),
                 description(),
                 Set.of(CommonName.of("alt-" + RandomValue.string())),
                 null);

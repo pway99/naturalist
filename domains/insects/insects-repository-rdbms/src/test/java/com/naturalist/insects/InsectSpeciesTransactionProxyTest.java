@@ -64,9 +64,9 @@ class InsectSpeciesTransactionProxyTest {
 
     private static InsectSpeciesInfo species() {
         return new InsectSpeciesInfo(
-                InsectSpeciesName.of("test-species-xx"),
+                InsectSpeciesName.of("empoasca-testxx"),
                 InsectGenusName.of("empoasca"),
-                TaxonomicSpecies.of("nemoralis"),
+                TaxonomicSpecies.of("testxx"),
                 new Description("brief", "short", "long", "full"),
                 Set.of(),
                 null,

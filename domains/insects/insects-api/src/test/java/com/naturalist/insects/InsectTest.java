@@ -7,7 +7,9 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.insects.InsectEntityCollections.ImageCollection;
+import com.naturalist.insects.lifestage.AdultStage;
 import com.naturalist.insects.lifestage.InsectLifeStageEntityCollections.LifeStageCollection;
+import com.naturalist.insects.lifestage.StageChemistryRole;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -16,6 +18,7 @@ import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicOrder;
 import com.naturalist.taxonomy.TaxonomicSpecies;
+import com.naturalist.observability.Observable;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
@@ -527,5 +530,75 @@ class InsectTest {
 
         assertThat(insect.speciesDisplayName()).isEqualTo("Battus philenor");
         assertThat(Insect.empty().speciesDisplayName()).isEmpty();
+    }
+
+    // ----- protectedStagesMatchStageRoles -----
+
+    @Test
+    void protectedStagesMatchStageRoles_holdsWithNoDefenceAndNoRoles() {
+        Insect insect = speciesInsect(null, LifeStageCollection.of(List.of(adult(null))));
+
+        assertThat(violationsOf(insect)).doesNotContain(".entity.protectedStagesMatchStageRoles");
+    }
+
+    @Test
+    void protectedStagesMatchStageRoles_holdsWhenTheDefenceProtectsTheStagesWithRoles() {
+        Insect insect = speciesInsect(defence(Set.of(LifeStageKind.ADULT)),
+                LifeStageCollection.of(List.of(adult(expression()))));
+
+        assertThat(violationsOf(insect)).doesNotContain(".entity.protectedStagesMatchStageRoles");
+    }
+
+    @Test
+    void protectedStagesMatchStageRoles_isViolatedWhenTheDefenceNamesAStageWithNoRole() {
+        Insect insect = speciesInsect(defence(Set.of(LifeStageKind.ADULT, LifeStageKind.LARVA)),
+                LifeStageCollection.of(List.of(adult(expression()))));
+
+        assertThat(violationsOf(insect)).contains(".entity.protectedStagesMatchStageRoles");
+    }
+
+    @Test
+    void protectedStagesMatchStageRoles_isViolatedWhenAStageHasARoleButThereIsNoDefence() {
+        Insect insect = speciesInsect(null, LifeStageCollection.of(List.of(adult(expression()))));
+
+        assertThat(violationsOf(insect)).contains(".entity.protectedStagesMatchStageRoles");
+    }
+
+    @Test
+    void protectedStagesMatchStageRoles_isNotReportedWhenLifeStagesOrSpeciesAreMissing() {
+        Insect noStages = speciesInsect(defence(Set.of(LifeStageKind.ADULT)), null);
+        Insect noSpecies = Insect.empty();
+
+        assertThat(violationsOf(noStages)).contains(".entity.lifeStages")
+                .doesNotContain(".entity.protectedStagesMatchStageRoles");
+        assertThat(violationsOf(noSpecies)).doesNotContain(".entity.protectedStagesMatchStageRoles");
+    }
+
+    private static Insect speciesInsect(InsectSpeciesInfo.ChemicalDefense defence, LifeStageCollection stages) {
+        InsectSpecies defended = InsectSpecies.of(new InsectSpeciesInfo(
+                speciesName(), genusName(), TaxonomicSpecies.of("philenor"), description(), Set.of(),
+                null, null, defence, null, null, null, null, null, null));
+        return Insect.empty().withOrder(order()).withFamily(family()).withGenus(genus())
+                .withSpecies(defended).withLifeStages(stages);
+    }
+
+    private static InsectSpeciesInfo.ChemicalDefense defence(Set<LifeStageKind> protectedStages) {
+        return new InsectSpeciesInfo.ChemicalDefense("aristolochic acids", null, null, protectedStages);
+    }
+
+    private static StageChemistryRole expression() {
+        return new StageChemistryRole(StageChemistryRole.Role.EXPRESSION, null);
+    }
+
+    // Phenology and habitat are irrelevant to this rule, so they stay null (and are reported, not asserted).
+    private static AdultStage adult(StageChemistryRole role) {
+        return new AdultStage(LifeStageName.of(speciesName(), LifeStageKind.ADULT), speciesName(), null, null, role,
+                description(), null, List.of(), null, null);
+    }
+
+    /** The names of every violation the Observer finds walking {@code entity}, without the observation prefix. */
+    private static Set<String> violationsOf(Observable entity) {
+        MethodObserver mo = Observer.forClass(InsectTest.class).forMethod("violationsOf");
+        return mo.observable(entity, "entity").violationNamesRemovingPrefix(mo.observationPoint());
     }
 }

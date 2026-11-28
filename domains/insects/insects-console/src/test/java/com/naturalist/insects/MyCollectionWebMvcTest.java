@@ -4,6 +4,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
 import com.naturalist.data.Pages;
+import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,7 +83,9 @@ class MyCollectionWebMvcTest {
         // Enough species for three catalogue pages.
         for (int i = 0; i < 2 * PageRequest.DEFAULT_CONSOLE_PAGE_SIZE; i++) {
             insects.insectCommand().species().insert(new InsectSpeciesInfo(
-                    InsectSpeciesName.of("zz-extra-" + i), template.genusName(), template.epithet(),
+                    // the name is the genus and epithet slugged (nameIsGenusAndEpithet)
+                    InsectSpeciesName.of(template.genusName().value() + "-zzextra" + i), template.genusName(),
+                    TaxonomicSpecies.of("zzextra" + i),
                     template.description(), template.commonNames(), null, null, null, null, null,
                     null, null, null, null));
         }

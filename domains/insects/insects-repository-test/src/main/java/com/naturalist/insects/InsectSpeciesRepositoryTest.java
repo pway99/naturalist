@@ -48,9 +48,9 @@ interface InsectSpeciesRepositoryTest
     @Override
     default InsectSpeciesInfo newEntity() {
         return new InsectSpeciesInfo(
-                InsectSpeciesName.of("test-species-xx"),
+                InsectSpeciesName.of("empoasca-testxx"),
                 InsectGenusName.of("empoasca"),
-                TaxonomicSpecies.of("nemoralis"),
+                TaxonomicSpecies.of("testxx"),
                 description(),
                 Set.of(),
                 null,
@@ -62,9 +62,9 @@ interface InsectSpeciesRepositoryTest
     @Override
     default InsectSpeciesInfo ghostEntity() {
         return new InsectSpeciesInfo(
-                InsectSpeciesName.of("test-ghost-xx"),
+                InsectSpeciesName.of("empoasca-ghostxx"),
                 InsectGenusName.of("empoasca"),
-                TaxonomicSpecies.of("ghost"),
+                TaxonomicSpecies.of("ghostxx"),
                 description(),
                 Set.of(),
                 null,
@@ -80,8 +80,9 @@ interface InsectSpeciesRepositoryTest
                 .throwWhenInvalid();
         return new InsectSpeciesInfo(
                 original.name(),
-                InsectGenusName.of("empoasca"),
-                TaxonomicSpecies.of("nemoralis"),
+                // the genus and epithet spell the immutable name, so they stay (nameIsGenusAndEpithet)
+                original.genusName(),
+                original.epithet(),
                 description(),
                 Set.of(),
                 RandomValue.string(),
@@ -120,8 +121,9 @@ interface InsectSpeciesRepositoryTest
     default void getByGenusName_returnsSpeciesWithMatchingGenusName() {
         InsectGenusName halictus = TestInsectsIdentifiers.InsectGenus.Halictus.name;
         InsectSpeciesInfo seeded = newEntity();
+        // the name spells the genus, so a species moved under Halictus is named for it (nameIsGenusAndEpithet)
         InsectSpeciesInfo underHalictus = new InsectSpeciesInfo(
-                seeded.name(),
+                InsectSpeciesName.of(halictus.value() + "-" + seeded.epithet().value()),
                 halictus,
                 seeded.epithet(),
                 seeded.description(),
@@ -135,7 +137,7 @@ interface InsectSpeciesRepositoryTest
         assertThat(results)
                 .extracting(InsectSpeciesInfo::name)
                 .extracting(InsectSpeciesName::value)
-                .contains(seeded.name().value());
+                .contains(underHalictus.name().value());
     }
 
     @Test

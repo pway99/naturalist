@@ -61,7 +61,16 @@ public record InsectFamilyInfo(
                 .entityName(orderName, "orderName")
                 .namedValue(family, "family")
                 .valueObject(description, "description")
-                .valueObjectCollection(commonNames, "commonNames");
+                .valueObjectCollection(commonNames, "commonNames")
+                .isTrue(nameIsSlugOfFamily(), "nameIsSlugOfFamily");
+    }
+
+    /**
+     * Whether {@code name} is the slug of the scientific name ({@code "lepidoptera"} from {@code "Lepidoptera"}),
+     * by {@link #familySlug()}. True when either is null, which their own checks count.
+     */
+    private boolean nameIsSlugOfFamily() {
+        return name == null || family == null || family.value() == null || familySlug().equals(name.value());
     }
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */

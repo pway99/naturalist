@@ -119,7 +119,7 @@ class InsectTaxonTest {
 
     private static InsectSpeciesInfo validSpecies() {
         return new InsectSpeciesInfo(
-                InsectSpeciesName.of(RandomValue.string()),
+                InsectSpeciesName.of("hippodamia-convergens"),
                 InsectGenusName.of("hippodamia"),
                 TaxonomicSpecies.of("convergens"),
                 description(),
@@ -132,7 +132,7 @@ class InsectTaxonTest {
 
     private static InsectGenusInfo validGenus() {
         return new InsectGenusInfo(
-                InsectGenusName.of(RandomValue.string()),
+                InsectGenusName.of("battus"),
                 InsectFamilyName.of("papilionidae"),
                 TaxonomicGenus.of("Battus"),
                 description(),
@@ -142,7 +142,7 @@ class InsectTaxonTest {
 
     private static InsectFamilyInfo validFamily() {
         return new InsectFamilyInfo(
-                InsectFamilyName.of(RandomValue.string()),
+                InsectFamilyName.of("syrphidae"),
                 InsectOrderName.of("diptera"),
                 TaxonomicFamily.of("Syrphidae"),
                 description(),
@@ -152,7 +152,7 @@ class InsectTaxonTest {
 
     private static InsectOrderInfo validOrder() {
         return new InsectOrderInfo(
-                InsectOrderName.of(RandomValue.string()),
+                InsectOrderName.of("diptera"),
                 TaxonomicOrder.of("Diptera"),
                 description(),
                 Set.of(),
