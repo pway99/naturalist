@@ -231,6 +231,13 @@ class ObservationAreaWebMvcTest {
                     if (method.getName().equals("identification")) {
                         return identification;
                     }
+                    if (method.getDeclaringClass() == Object.class) {
+                        return switch (method.getName()) {
+                            case "hashCode" -> System.identityHashCode(proxy);
+                            case "equals" -> proxy == args[0];
+                            default -> "commandOver(identification)";
+                        };
+                    }
                     throw new UnsupportedOperationException(method.getName());
                 });
     }
