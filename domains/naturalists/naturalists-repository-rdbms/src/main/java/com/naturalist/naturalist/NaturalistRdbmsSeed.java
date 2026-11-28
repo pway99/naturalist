@@ -1,5 +1,6 @@
 package com.naturalist.naturalist;
 
+import com.naturalist.observability.Observer;
 import com.naturalist.persistence.MyBatisSupport;
 import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -13,10 +14,16 @@ import java.util.Collection;
  *  test-fixture module itself. */
 public final class NaturalistRdbmsSeed {
 
+    private static final Observer observer = Observer.forClass(NaturalistRdbmsSeed.class);
+
     private NaturalistRdbmsSeed() {
     }
 
     public static void seed(DataSource dataSource, Collection<Naturalist> naturalists) {
+        observer.arguments("seed", i -> i
+                .notNull(dataSource, "dataSource")
+                .notNull(naturalists, "naturalists"))
+                .throwWhenInvalid();
         SqlSessionFactory factory = MyBatisSupport.sessionFactory(dataSource, NaturalistMapper.class);
 
         try (SqlSession session = factory.openSession(false)) {

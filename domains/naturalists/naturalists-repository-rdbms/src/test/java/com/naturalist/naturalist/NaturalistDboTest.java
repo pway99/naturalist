@@ -42,7 +42,7 @@ class NaturalistDboTest {
 
     @Test
     void from_throwsWhenAValueExceedsItsColumnWidth() {
-        // givenName is unconstrained on the entity but the DBO/column caps it at 100 —
+        // The column caps givenName at 100, and the entity declares the same width —
         // from(...) must fail here, one step before the database would truncate/reject.
         Naturalist n = new Naturalist(NaturalistName.of("amir-hassan"), AccountName.of("acct-018f3a2e9b71"),
                 "Handle-amir-hassan", "G".repeat(101), null,

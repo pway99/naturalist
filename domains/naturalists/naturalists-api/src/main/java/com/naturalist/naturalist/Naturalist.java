@@ -85,7 +85,10 @@ public record Naturalist(
                 .entityName(name, "name")
                 .entityName(account, "account")
                 .notBlank(publicHandle, "publicHandle")
-                .notNull(givenName, "givenName")
+                .maxLength(publicHandle, 64, "publicHandle")
+                .notBlank(givenName, "givenName")
+                .maxLength(givenName, 100, "givenName")
+                .maxLength(familyName, 100, "familyName")
                 .notNull(role, "role")
                 .notNull(stage, "stage");
     }

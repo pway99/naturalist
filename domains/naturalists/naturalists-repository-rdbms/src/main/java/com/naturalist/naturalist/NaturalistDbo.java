@@ -1,7 +1,9 @@
 package com.naturalist.naturalist;
 
 import com.naturalist.account.AccountName;
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -20,44 +22,54 @@ final class NaturalistDbo implements Dbo {
     String stage;
     String notes;         // nullable
 
-    static NaturalistDbo from(Naturalist n) {
-        NaturalistDbo d = new NaturalistDbo();
-        d.name = n.name().value();
-        d.accountName = n.account().value();
-        d.publicHandle = n.publicHandle();
-        d.givenName = n.givenName();
-        d.familyName = n.familyName();
-        d.role = n.role().name();
-        d.stage = n.stage().name();
-        d.notes = n.notes();
-        Observer.forClass(NaturalistDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
+    private static final Observer observer = Observer.forClass(NaturalistDbo.class);
+
+    static NaturalistDbo from(Naturalist naturalist) {
+        observer.arguments("from", i -> i.namedEntity(naturalist, "naturalist"))
                 .throwWhenInvalid();
+        NaturalistDbo d = new NaturalistDbo();
+        d.name = naturalist.name().value();
+        d.accountName = naturalist.account().value();
+        d.publicHandle = naturalist.publicHandle();
+        d.givenName = naturalist.givenName();
+        d.familyName = naturalist.familyName();
+        d.role = naturalist.role().name();
+        d.stage = naturalist.stage().name();
+        d.notes = naturalist.notes();
         return d;
     }
 
     Naturalist toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row"))
+                .observe(Level.WARN);
         return new Naturalist(
                 NaturalistName.of(name),
                 AccountName.of(accountName),
                 publicHandle,
                 givenName,
                 familyName,
-                NaturalistRole.valueOf(role),
-                EcologicalStage.valueOf(stage),
+                Enums.named(NaturalistRole.class, role),
+                Enums.named(EcologicalStage.class, stage),
                 notes);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notNull(accountName, "accountName").kebabFormat(accountName, "accountName")
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .kebabFormat(accountName, "accountName")
                 .maxLength(accountName, 64, "accountName")
-                .notBlank(publicHandle, "publicHandle").maxLength(publicHandle, 64, "publicHandle")
-                .notNull(givenName, "givenName").maxLength(givenName, 100, "givenName")
+                .notBlank(publicHandle, "publicHandle")
+                .maxLength(publicHandle, 64, "publicHandle")
+                .notBlank(givenName, "givenName")
+                .maxLength(givenName, 100, "givenName")
                 .maxLength(familyName, 100, "familyName")
-                .notNull(role, "role").maxLength(role, 32, "role")
-                .notNull(stage, "stage").maxLength(stage, 32, "stage");
+                .notBlank(role, "role")
+                .maxLength(role, 32, "role")
+                .enumValue(role, NaturalistRole.class, "role")
+                .notBlank(stage, "stage")
+                .maxLength(stage, 32, "stage")
+                .enumValue(stage, EcologicalStage.class, "stage");
     }
 }
