@@ -84,10 +84,10 @@ class CultivarEntityRepositoryRdbms
             throw e;
         }
         // No row inserted: the referenced species is absent.
-        InvariantObservation rowInserted = methodObserver
-                .state(i -> i.atLeast(rows, 1, "rowInserted"))
+        InvariantObservation parentExists = methodObserver
+                .state(i -> i.atLeast(rows, 1, "speciesExists"))
                 .observe(Level.WARN);
-        if (!rowInserted.violations().isEmpty()) throw new EntityNotFoundException(entity);
+        if (!parentExists.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
 
     @Override

@@ -9,6 +9,7 @@ import com.naturalist.ddd.Entity;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -86,6 +87,7 @@ public record PlantEcologicalRole(
         return i -> i
                 .entityId(id, "id")
                 .identifier(plantName, "plantName")
-                .notEmpty(roles, "roles");
+                .notEmpty(roles, "roles")
+                .whenNotNull(roles, r -> r.isTrue(roles.stream().noneMatch(Objects::isNull), "rolesKnown"));
     }
 }

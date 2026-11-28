@@ -51,7 +51,7 @@ public final class PlantsEntityRefResolver implements EntityRefResolver {
     @Override
     public String rankOf(EntityRef subject) {
         observer.arguments("rankOf", i -> i
-                .notNull(subject, "subject")
+                .valueObject(subject, "subject")
                 .isTrue(subject, s -> s.name() instanceof PlantRankName, "isPlantRankName"))
                 .throwWhenInvalid();
         PlantRankName rankName = (PlantRankName) subject.name();

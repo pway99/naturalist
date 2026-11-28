@@ -48,6 +48,7 @@ final class PhytochemicalConstituentRoleDbo implements Dbo {
         return c -> c
                 .kebabFormat(constituentName, "constituentName")
                 .notBlank(roleKind, "roleKind")
-                .maxLength(roleKind, 48, "roleKind");
+                .maxLength(roleKind, 48, "roleKind")
+                .isTrue(PhytochemicalRole.ofKind(roleKind) != null, "isRoleKind");
     }
 }

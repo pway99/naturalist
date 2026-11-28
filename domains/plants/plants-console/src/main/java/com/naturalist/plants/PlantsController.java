@@ -41,6 +41,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -758,8 +759,16 @@ public class PlantsController {
                 .isNotValid()) {
             return notFound();
         }
+        MediaType mediaType;
+        try {
+            mediaType = MediaType.parseMediaType(stored.mediaType());
+        } catch (InvalidMediaTypeException unparsable) {
+            // a media type the store wrote but Spring cannot parse: ours to fix, answered as not found
+            methodObserver.noticeError("mediaTypeParse", unparsable, Handling.SWALLOWED);
+            return notFound();
+        }
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(stored.mediaType()))
+                .contentType(mediaType)
                 .contentLength(stored.size())
                 .cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable())
                 .body(new InputStreamResource(() -> {

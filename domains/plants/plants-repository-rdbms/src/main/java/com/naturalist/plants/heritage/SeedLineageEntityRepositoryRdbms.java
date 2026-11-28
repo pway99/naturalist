@@ -84,10 +84,10 @@ class SeedLineageEntityRepositoryRdbms
             throw e;
         }
         // No row inserted: the referenced cultivar is absent.
-        InvariantObservation rowInserted = methodObserver
-                .state(i -> i.atLeast(rows, 1, "rowInserted"))
+        InvariantObservation parentExists = methodObserver
+                .state(i -> i.atLeast(rows, 1, "cultivarExists"))
                 .observe(Level.WARN);
-        if (!rowInserted.violations().isEmpty()) throw new EntityNotFoundException(entity);
+        if (!parentExists.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
 
     @Override
