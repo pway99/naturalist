@@ -4,6 +4,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.ConceptName;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
 /**
@@ -18,7 +19,13 @@ public class LibraryLinker implements EntityRefLinker {
 
     @Override
     public String linkFor(EntityRef ref) {
-        observer.arguments("linkFor", i -> i.valueObject(ref, "ref")).throwWhenInvalid();
+        if (observer.arguments("linkFor", i -> i
+                .valueObject(ref, "ref"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // counted, and answered as the contract's "no link": the row renders unlinked and the page carries on
+            return null;
+        }
         return switch (ref.name()) {
             case ConceptName n -> "/concepts/" + n.value();
             default -> null;
