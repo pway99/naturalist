@@ -47,9 +47,11 @@
                             @if(obs.identification() != null)
                                 !{var id = obs.identification();}
                                 <div class="obs-identification">
-                                    <p class="obs-confidence">
-                                        <span class="obs-confidence-value">${String.format("%.0f%%", id.confidence() * 100)}</span> confidence
-                                    </p>
+                                    @if(id.confidence() != null)
+                                        <p class="obs-confidence">
+                                            <span class="obs-confidence-value">${String.format("%.0f%%", id.confidence() * 100)}</span> confidence
+                                        </p>
+                                    @endif
                                     <details class="id-evidence">
                                         <summary>Why this ID?</summary>
                                         <p>${id.evidence()}</p>
@@ -60,7 +62,9 @@
                                             @for(var alt2 : id.alternatives())
                                                 <li>
                                                     <em>${alt2.scientificName()}</em>@if(alt2.commonName() != null) (${alt2.commonName()})@endif
-                                                    <span class="id-alternative-confidence">${String.format("%.0f%%", alt2.confidence() * 100)}</span>
+                                                    @if(alt2.confidence() != null)
+                                                        <span class="id-alternative-confidence">${String.format("%.0f%%", alt2.confidence() * 100)}</span>
+                                                    @endif
                                                 </li>
                                             @endfor
                                         </ul>

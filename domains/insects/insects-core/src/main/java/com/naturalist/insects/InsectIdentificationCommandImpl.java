@@ -828,7 +828,9 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                 }
             }
 
-            double confidence = node.get("confidence").asDouble();
+            // A missing or non-numeric confidence is handed on as null; the identification's own invariants count it.
+            Double confidence = node.hasNonNull("confidence") && node.get("confidence").isNumber()
+                    ? node.get("confidence").asDouble() : null;
             String evidence = node.get("evidence").asText();
             Identification identification = new Identification(confidence, evidence, parseAlternatives(node));
 
@@ -922,10 +924,11 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
                 continue;
             }
             String candidateCommonName = candidate.hasNonNull("commonName") ? candidate.get("commonName").asText() : null;
-            // A candidate with no confidence is kept at 0.0, and counted.
-            methodObserver.state(s -> s.isTrue(candidate.hasNonNull("confidence"), "confidencePresent"))
+            // A candidate with no confidence is kept with none, and counted.
+            boolean confidencePresent = candidate.hasNonNull("confidence") && candidate.get("confidence").isNumber();
+            methodObserver.state(s -> s.isTrue(confidencePresent, "confidencePresent"))
                     .observe(Level.WARN);
-            double candidateConfidence = candidate.hasNonNull("confidence") ? candidate.get("confidence").asDouble() : 0.0;
+            Double candidateConfidence = confidencePresent ? candidate.get("confidence").asDouble() : null;
             candidates.add(new Identification.Candidate(scientificName, candidateCommonName, candidateConfidence));
         }
         return List.copyOf(candidates);

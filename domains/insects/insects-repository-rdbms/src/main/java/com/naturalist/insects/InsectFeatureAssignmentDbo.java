@@ -37,7 +37,7 @@ final class InsectFeatureAssignmentDbo implements Dbo {
     String featureId;  // the InsectFeatureId's UUID as text — within-insects FK, cast (::uuid)
     String rank;       // ORDER|FAMILY|GENUS|SPECIES|SUBSPECIES — rankName.rank().name()
     String rankName;   // rank-name slug (polymorphic, no FK) — rankName.value()
-    int ordinal;
+    Integer ordinal;
 
     private static final Observer observer = Observer.forClass(InsectFeatureAssignmentDbo.class);
 
@@ -91,6 +91,7 @@ final class InsectFeatureAssignmentDbo implements Dbo {
                 .isTrue(isInsectRank(rank), "isInsectRank")
                 .kebabFormat(rankName, "rankName")
                 .maxLength(rankName, 96, "rankName")
+                .atLeast(ordinal, 0, "ordinal")
                 .isTrue(InsectRdbmsValues.uuidOrNull(id) != null, "idIsUuid")
                 .isTrue(InsectRdbmsValues.uuidOrNull(featureId) != null, "featureIdIsUuid");
     }

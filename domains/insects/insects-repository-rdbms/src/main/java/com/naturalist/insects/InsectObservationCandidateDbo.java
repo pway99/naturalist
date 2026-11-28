@@ -24,7 +24,7 @@ final class InsectObservationCandidateDbo implements Dbo {
     Integer ordinal;
     String scientificName;
     String commonName;
-    double confidence;
+    Double confidence;
 
     private static final Observer observer = Observer.forClass(InsectObservationCandidateDbo.class);
 
@@ -53,6 +53,7 @@ final class InsectObservationCandidateDbo implements Dbo {
         return c -> c
                 .notBlank(observationId, "observationId")
                 .notBlank(scientificName, "scientificName")
-                .atLeast(ordinal, 0, "ordinal");
+                .atLeast(ordinal, 0, "ordinal")
+                .inRange(confidence, 0.0, 1.0, "confidence");
     }
 }
