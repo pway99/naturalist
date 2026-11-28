@@ -6,6 +6,7 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -35,6 +36,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -48,10 +50,12 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -87,11 +91,14 @@ public class InsectsController {
         return session != null && Boolean.TRUE.equals(session.getAttribute(COLLECTION_LENS_ATTRIBUTE));
     }
 
-    private static String safeReturn(String returnTo) {
-        return returnTo != null
-                && returnTo.startsWith("/insects")
-                && !returnTo.startsWith("/insects/collection-lens")
-                ? returnTo : "/insects/species";
+    private static String safeReturn(@Nullable String returnTo) {
+        return returnTo != null && isSafeReturn(returnTo) ? returnTo : "/insects/species";
+    }
+
+    /** True when {@code returnTo} is one of this console's insect pages other than the lens endpoint itself. */
+    private static boolean isSafeReturn(String returnTo) {
+        return returnTo.startsWith("/insects")
+                && !returnTo.startsWith("/insects/collection-lens");
     }
 
     private final InsectQuery insectQuery;
@@ -108,6 +115,14 @@ public class InsectsController {
                       CladeQuery cladeQuery,
                       com.naturalist.library.GlossaryTermQuery glossaryTermQuery,
                       ImageStore imageStore) {
+        observer.arguments("constructor", i -> i
+                .notNull(insectQuery, "insectQuery")
+                .notNull(insectViewQuery, "insectViewQuery")
+                .notNull(insectCommand, "insectCommand")
+                .notNull(cladeQuery, "cladeQuery")
+                .notNull(glossaryTermQuery, "glossaryTermQuery")
+                .notNull(imageStore, "imageStore"))
+                .throwWhenInvalid();
         this.insectQuery = insectQuery;
         this.insectViewQuery = insectViewQuery;
         this.insectCommand = insectCommand;
@@ -296,13 +311,16 @@ public class InsectsController {
      * at every rank, unlike the supra-ordinal plant clades), and its narrower child clades.
      * The insect-side counterpart to the plants console's {@code /plants/clades/{slug}}, so the
      * tree-of-life breadcrumb navigates in-console and never strands the naturalist in the
-     * shared browser. Plant clades bounce to the plants console; unknown slugs to the catalog.
+     * shared browser. Plant clades bounce to the plants console; an unknown slug is answered with the not-found page.
      */
     @GetMapping("/clades/{slug}")
-    String cladeDetail(@PathVariable String slug, Model model) {
+    String cladeDetail(@PathVariable String slug, HttpServletResponse response, Model model) {
         Optional<Clade> found = Clade.find(slug);
-        if (found.isEmpty()) {
-            return "redirect:/insects/orders";
+        if (observer.state("cladeDetail", i -> i
+                .isPresent(found, "clade"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, slug, "/insects/orders");
         }
         Clade clade = found.get();
         if (CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Plantae)) {
@@ -338,6 +356,11 @@ public class InsectsController {
     private List<CladeTaxonCard> ordersPlacedAt(Clade clade) {
         return Pages.stream(1000, insectQuery.orders()::findPage)
                 .filter(o -> clade.equals(o.placedIn()))
+                // a stored order failing its invariants is left out of the list and counted to fix
+                .filter(o -> !observer.state("ordersPlacedAt", i -> i
+                        .observable(o, "order"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .sorted(Comparator.comparing((InsectOrderInfo o) -> o.order().value()))
                 .map(o -> new CladeTaxonCard("/insects/orders/" + o.name().value(), o.order().value()))
                 .toList();
@@ -346,6 +369,11 @@ public class InsectsController {
     private List<CladeTaxonCard> familiesPlacedAt(Clade clade) {
         return Pages.stream(1000, insectQuery.families()::findPage)
                 .filter(f -> clade.equals(f.placedIn()))
+                // a stored family failing its invariants is left out of the list and counted to fix
+                .filter(f -> !observer.state("familiesPlacedAt", i -> i
+                        .observable(f, "family"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .sorted(Comparator.comparing((InsectFamilyInfo f) -> f.family().value()))
                 .map(f -> new CladeTaxonCard("/insects/families/" + f.name().value(), f.family().value()))
                 .toList();
@@ -354,14 +382,25 @@ public class InsectsController {
     private List<CladeTaxonCard> generaPlacedAt(Clade clade) {
         return Pages.stream(1000, insectQuery.genera()::findPage)
                 .filter(g -> clade.equals(g.placedIn()))
+                // a stored genus failing its invariants is left out of the list and counted to fix
+                .filter(g -> !observer.state("generaPlacedAt", i -> i
+                        .observable(g, "genus"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .sorted(Comparator.comparing((InsectGenusInfo g) -> g.genus().value()))
                 .map(g -> new CladeTaxonCard("/insects/genera/" + g.name().value(), g.genus().value()))
                 .toList();
     }
 
     private List<CladeTaxonCard> speciesPlacedAt(Clade clade) {
+        MethodObserver methodObserver = observer.forMethod("speciesPlacedAt");
         List<InsectSpeciesInfo> placedSpecies = Pages.stream(1000, insectQuery.species()::findPage)
                 .filter(s -> clade.equals(s.placedIn()))
+                // a stored species failing its invariants is left out of the list and counted to fix
+                .filter(s -> !methodObserver.state(i -> i
+                        .observable(s, "species"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .toList();
         java.util.Set<InsectGenusName> genusNameSet = placedSpecies.stream()
                 .map(InsectSpeciesInfo::genusName)
@@ -372,7 +411,11 @@ public class InsectsController {
         return placedSpecies.stream()
                 .map(s -> {
                     InsectGenusInfo genus = genusByName.get(s.genusName());
-                    String genusEpithet = genus != null ? genus.genus().value() : "";
+                    // a species whose stored genus is missing or invalid: counted to fix, shown by its epithet alone
+                    String genusEpithet = methodObserver.state(i -> i
+                            .observable(genus, "genus"))
+                            .observe(Level.WARN)
+                            .whenValid(() -> genus.genus().value(), () -> "");
                     return new CladeTaxonCard("/insects/" + s.name().value(),
                             (genusEpithet + " " + s.epithet().value()).trim());
                 })
@@ -451,12 +494,15 @@ public class InsectsController {
                     @RequestParam(name = "notes", required = false) String notes,
                     @RequestParam(name = "areaLat", required = false) String areaLat,
                     @RequestParam(name = "areaLon", required = false) String areaLon,
-                    HttpServletRequest request) throws IOException {
+                    HttpServletRequest request) {
+        MethodObserver methodObserver = observer.forMethod("identify");
         Optional<NaturalistName> me = currentNaturalist(request);
-        if (me.isEmpty()) {
+        if (methodObserver.state(i -> i
+                .isPresent(me, "signedIn"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             return "redirect:/insects/identify";
         }
-        MethodObserver methodObserver = observer.forMethod("identify");
         if (notesTooLong(methodObserver, notes)) {
             return "redirect:/insects/identify?error=notes";
         }
@@ -465,8 +511,9 @@ public class InsectsController {
         if (StringUtils.isNotBlank(capturedAt)) {
             try {
                 capturedInstant = Instant.parse(capturedAt);
-            }
-            catch (java.time.format.DateTimeParseException ignored) {
+            } catch (DateTimeParseException unparsable) {
+                // an unreadable capture time is caller input we carry on without: counted, identified with none
+                methodObserver.noticeError("instantParse", unparsable, Handling.SWALLOWED);
             }
         }
 
@@ -476,8 +523,19 @@ public class InsectsController {
             return "redirect:/insects/identify?error=area";
         }
 
-        ImageUpload upload = ImageUpload.of(imageFile.getBytes());
-        if (!upload.isValid()) {
+        byte[] bytes;
+        try {
+            bytes = imageFile.getBytes();
+        } catch (IOException unreadable) {
+            // the multipart body could not be read -- nothing is stored, the naturalist tries again
+            methodObserver.noticeError("multipartRead", unreadable, Handling.SWALLOWED);
+            return "redirect:/insects/identify?error=image";
+        }
+        ImageUpload upload = ImageUpload.of(bytes);
+        if (methodObserver.state(i -> i
+                .valueObject(upload, "upload"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             // The upload is not a JPEG/PNG/WebP (or is oversize) -- nothing is stored.
             return "redirect:/insects/identify?error=image";
         }
@@ -512,12 +570,17 @@ public class InsectsController {
     }
 
     @GetMapping("/species")
-    String list(@RequestParam(defaultValue = "0") int page,
+    String list(@RequestParam(defaultValue = "0") Integer page,
                 @RequestParam(name = "error", required = false) String error,
                 HttpServletRequest request, Model model) {
         java.util.Optional<NaturalistName> viewer = currentNaturalist(request);
         boolean mine = collectionLensOn(request) && viewer.isPresent();
-        PageRequest pageRequest = PageRequest.console(Math.max(0, page));
+        // a page below the first (or none) is read as the first
+        boolean pageRefused = observer.arguments("list", i -> i
+                .atLeast(page, 0, "page"))
+                .observe(Level.INFO)
+                .isNotValid();
+        PageRequest pageRequest = PageRequest.console(pageRefused ? 0 : page);
         Page<InsectViews.SpeciesCard> cards = mine
                 ? insectViewQuery.collectedBy(viewer.get(), pageRequest)
                 : insectViewQuery.speciesCards(pageRequest, viewer.orElse(null));
@@ -531,8 +594,13 @@ public class InsectsController {
     }
 
     @GetMapping("/families")
-    String families(@RequestParam(defaultValue = "0") int page, Model model) {
-        model.addAttribute("cards", insectViewQuery.familyCards(PageRequest.console(Math.max(0, page))));
+    String families(@RequestParam(defaultValue = "0") Integer page, Model model) {
+        // a page below the first (or none) is read as the first
+        boolean pageRefused = observer.arguments("families", i -> i
+                .atLeast(page, 0, "page"))
+                .observe(Level.INFO)
+                .isNotValid();
+        model.addAttribute("cards", insectViewQuery.familyCards(PageRequest.console(pageRefused ? 0 : page)));
         model.addAttribute("ancestorIntros", classOnlyIntros());
         model.addAttribute("breadcrumb", cladePrefix());
         model.addAttribute("cladeTrail", cladeTrail(List.of()));
@@ -592,8 +660,13 @@ public class InsectsController {
     }
 
     @GetMapping("/orders")
-    String orders(@RequestParam(defaultValue = "0") int page, Model model) {
-        model.addAttribute("cards", insectViewQuery.orderCards(PageRequest.console(Math.max(0, page))));
+    String orders(@RequestParam(defaultValue = "0") Integer page, Model model) {
+        // a page below the first (or none) is read as the first
+        boolean pageRefused = observer.arguments("orders", i -> i
+                .atLeast(page, 0, "page"))
+                .observe(Level.INFO)
+                .isNotValid();
+        model.addAttribute("cards", insectViewQuery.orderCards(PageRequest.console(pageRefused ? 0 : page)));
         model.addAttribute("ancestorIntros", classOnlyIntros());
         model.addAttribute("breadcrumb", cladePrefix());
         model.addAttribute("cladeTrail", cladeTrail(List.of()));
@@ -650,8 +723,13 @@ public class InsectsController {
     }
 
     @GetMapping("/genera")
-    String genera(@RequestParam(defaultValue = "0") int page, Model model) {
-        model.addAttribute("cards", insectViewQuery.genusCards(PageRequest.console(Math.max(0, page))));
+    String genera(@RequestParam(defaultValue = "0") Integer page, Model model) {
+        // a page below the first (or none) is read as the first
+        boolean pageRefused = observer.arguments("genera", i -> i
+                .atLeast(page, 0, "page"))
+                .observe(Level.INFO)
+                .isNotValid();
+        model.addAttribute("cards", insectViewQuery.genusCards(PageRequest.console(pageRefused ? 0 : page)));
         model.addAttribute("ancestorIntros", classOnlyIntros());
         model.addAttribute("breadcrumb", cladePrefix());
         model.addAttribute("cladeTrail", cladeTrail(List.of()));
@@ -712,14 +790,28 @@ public class InsectsController {
     }
 
     @GetMapping("/guild/{guild}")
-    String guild(@PathVariable String guild, Model model) {
-        FunctionalGuild selected;
-        try {
-            selected = FunctionalGuild.valueOf(guild.toUpperCase());
-        } catch (IllegalArgumentException e) {
-            return "redirect:/insects";
+    String guild(@PathVariable String guild, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("guild");
+        if (methodObserver.arguments(i -> i
+                .notBlank(guild, "guild"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, String.valueOf(guild), "/insects/orders");
         }
-        List<InsectFunctionalRole> roles = insectQuery.functionalRoles().getByGuild(selected).sortedByParentName().stream().toList();
+        FunctionalGuild selected = Enums.named(FunctionalGuild.class, guild.toUpperCase(Locale.ROOT));
+        if (methodObserver.state(i -> i
+                .notNull(selected, "knownGuild"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, guild, "/insects/orders");
+        }
+        List<InsectFunctionalRole> roles = insectQuery.functionalRoles().getByGuild(selected).sortedByParentName().stream()
+                // a stored role failing its invariants is left out of the list and counted to fix
+                .filter(role -> !methodObserver.state(i -> i
+                        .observable(role, "role"))
+                        .observe(Level.WARN)
+                        .isNotValid())
+                .toList();
         model.addAttribute("selectedGuild", selected);
         model.addAttribute("guilds", FunctionalGuild.values());
         model.addAttribute("roles", roles);
@@ -797,13 +889,32 @@ public class InsectsController {
     }
 
     @PostMapping("/collection-lens")
-    String collectionLens(@RequestParam("on") boolean on,
+    String collectionLens(@RequestParam(name = "on", required = false) Boolean on,
                           @RequestParam(name = "return", required = false) String returnTo,
                           HttpServletRequest request) {
-        if (currentNaturalist(request).isPresent()) {
-            request.getSession(true).setAttribute(COLLECTION_LENS_ATTRIBUTE, on);
+        MethodObserver methodObserver = observer.forMethod("collectionLens");
+        // a return target off this console's insect pages is refused: the caller lands on the species list
+        methodObserver.arguments(i -> i
+                .isTrue(returnTo, InsectsController::isSafeReturn, "returnTo"))
+                .observe(Level.INFO);
+        String destination = "redirect:" + safeReturn(returnTo);
+        if (methodObserver.arguments(i -> i
+                .notNull(on, "on"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            // no switch position: the lens is left as it was
+            return destination;
         }
-        return "redirect:" + safeReturn(returnTo);
+        Optional<NaturalistName> me = currentNaturalist(request);
+        if (methodObserver.state(i -> i
+                .isPresent(me, "signedIn"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            // the lens is a signed-in naturalist's view: nothing to switch
+            return destination;
+        }
+        request.getSession(true).setAttribute(COLLECTION_LENS_ATTRIBUTE, on);
+        return destination;
     }
 
     @PostMapping("/{name}/observe")
@@ -817,8 +928,11 @@ public class InsectsController {
                 .isNotValid()) {
             return "redirect:/insects/species?error=name";
         }
-        java.util.Optional<NaturalistName> me = currentNaturalist(request);
-        if (me.isEmpty()) {
+        Optional<NaturalistName> me = currentNaturalist(request);
+        if (methodObserver.state(i -> i
+                .isPresent(me, "signedIn"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             return "redirect:/insects/" + name;
         }
         if (notesTooLong(methodObserver, notes)) {
@@ -835,7 +949,7 @@ public class InsectsController {
                     @RequestParam(name = "notes", required = false) String notes,
                     @RequestParam(name = "areaLat", required = false) String areaLat,
                     @RequestParam(name = "areaLon", required = false) String areaLon,
-                    HttpServletRequest request) throws IOException {
+                    HttpServletRequest request) {
         MethodObserver methodObserver = observer.forMethod("addImage");
         if (methodObserver.arguments(c -> c
                 .entityName(name, "name"))
@@ -852,8 +966,20 @@ public class InsectsController {
             // A claimed cell that is unreadable or off the lattice -- the image is not read, nothing is stored.
             return "redirect:/insects/" + name + "?error=area";
         }
-        ImageUpload upload = ImageUpload.of(imageFile.getBytes());
-        if (!upload.isValid()) {
+        byte[] bytes;
+        try {
+            bytes = imageFile.getBytes();
+        } catch (IOException unreadable) {
+            // the multipart body could not be read -- nothing is stored, the naturalist tries again
+            methodObserver.noticeError("multipartRead", unreadable, Handling.SWALLOWED);
+            return "redirect:/insects/" + name + "?error=image";
+        }
+        ImageUpload upload = ImageUpload.of(bytes);
+        if (methodObserver.state(i -> i
+                .valueObject(upload, "upload"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            // The upload is not a JPEG/PNG/WebP (or is oversize) -- nothing is stored.
             return "redirect:/insects/" + name + "?error=image";
         }
 
@@ -895,8 +1021,13 @@ public class InsectsController {
      * the list {@code back}. The caller has already observed why (invalid slug or unknown name).
      */
     private static String notFound(HttpServletResponse response, Model model, EntityName name, String back) {
+        return notFound(response, model, name.value(), back);
+    }
+
+    /** {@link #notFound(HttpServletResponse, Model, EntityName, String)} for a slug that is not a named value. */
+    private static String notFound(HttpServletResponse response, Model model, String name, String back) {
         response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-        model.addAttribute("name", name.value());
+        model.addAttribute("name", name);
         model.addAttribute("back", back);
         return "insects/not-found";
     }
@@ -919,8 +1050,17 @@ public class InsectsController {
                        @RequestParam("notes") String notes,
                        @RequestParam(value = "returnPath", required = false) String returnPath,
                        HttpServletRequest request) {
-        String destination = safeReturnPath(returnPath, "/insects/" + name);
         MethodObserver methodObserver = observer.forMethod("updateNotes");
+        // a malformed name is never put in a URL: the fallback is the species list instead of its page
+        String fallback = methodObserver.arguments(i -> i
+                .kebabFormat(name, "name"))
+                .observe(Level.INFO)
+                .whenValid(() -> "/insects/" + name, () -> "/insects/species");
+        // a return path off this console's insect pages is refused: the caller lands on the fallback
+        methodObserver.arguments(i -> i
+                .isTrue(returnPath, InsectsController::isSafeReturnPath, "returnPath"))
+                .observe(Level.INFO);
+        String destination = safeReturnPath(returnPath, fallback);
         if (notesTooLong(methodObserver, notes)) {
             return "redirect:" + destination + (destination.contains("?") ? "&" : "?") + "error=notes";
         }
@@ -934,8 +1074,15 @@ public class InsectsController {
         }
         // The sighting port owns the ownership rule: a missing id or a non-owner changes nothing
         // and looks identical to the caller (no 403, so nothing leaks about who owns what).
-        currentNaturalist(request).ifPresent(viewer ->
-                insectCommand.sightings().updateNotes(observationId, viewer, notes));
+        Optional<NaturalistName> me = currentNaturalist(request);
+        if (methodObserver.state(i -> i
+                .isPresent(me, "signedIn"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            // only a signed-in naturalist edits notes: nothing changes, the answer looks the same
+            return "redirect:" + destination;
+        }
+        insectCommand.sightings().updateNotes(observationId, me.get(), notes);
         return "redirect:" + destination;
     }
 
@@ -945,21 +1092,28 @@ public class InsectsController {
      * open redirect.
      */
     private static String safeReturnPath(@Nullable String candidate, String fallback) {
+        return StringUtils.isNotBlank(candidate) && isSafeReturnPath(candidate) ? candidate : fallback;
+    }
+
+    /**
+     * True when {@code candidate} is blank (no return path asked for) or one of this console's insect pages.
+     */
+    private static boolean isSafeReturnPath(String candidate) {
         if (StringUtils.isBlank(candidate)) {
-            return fallback;
+            return true;
         }
         if (!candidate.startsWith("/insects/") || candidate.contains("//")) {
-            return fallback;
+            return false;
         }
         // Defence in depth: Tomcat rejects raw control characters (e.g. CR/LF) in
         // header values at the container layer, but this validator shouldn't rely
         // on behaviour it doesn't own.
         for (int i = 0; i < candidate.length(); i++) {
             if (candidate.charAt(i) < 0x20) {
-                return fallback;
+                return false;
             }
         }
-        return candidate;
+        return true;
     }
 
     @GetMapping("/{name}/life-stages")
@@ -1047,17 +1201,31 @@ public class InsectsController {
             return notFound();
         }
         StoredImage stored = found.orElseThrow();
+        // the store sniffed the media type; one it hands back blank or unparsable is ours to fix
+        if (methodObserver.state(i -> i
+                .notBlank(stored.mediaType(), "storedMediaType"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return notFound();
+        }
+        MediaType mediaType;
+        try {
+            mediaType = MediaType.parseMediaType(stored.mediaType());
+        } catch (InvalidMediaTypeException unparsable) {
+            methodObserver.noticeError("mediaTypeParse", unparsable, Handling.SWALLOWED);
+            return notFound();
+        }
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(stored.mediaType()))
+                .contentType(mediaType)
                 .contentLength(stored.size())
                 .cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable())
                 .body(new InputStreamResource(() -> {
                     try {
                         return stored.content().open();
-                    } catch (IOException opened) {
+                    } catch (IOException unopened) {
                         // the photo went between the lookup and the stream: counted before Spring answers 500
-                        methodObserver.noticeError("opened", opened, Handling.RETHROWN);
-                        throw opened;
+                        methodObserver.noticeError("streamOpen", unopened, Handling.RETHROWN);
+                        throw unopened;
                     }
                 }));
     }

@@ -7,6 +7,7 @@ import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectGenusName;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectSpeciesName;
+import com.naturalist.observability.Observer;
 
 /**
  * Insects-domain {@link EntityRefLinker}: maps insects-owned
@@ -16,8 +17,13 @@ import com.naturalist.insects.InsectSpeciesName;
 @DomainService
 public class InsectsLinker implements EntityRefLinker {
 
+    private static final Observer observer = Observer.forClass(InsectsLinker.class);
+
     @Override
     public String linkFor(EntityRef ref) {
+        observer.arguments("linkFor", i -> i
+                .valueObject(ref, "ref"))
+                .throwWhenInvalid();
         return switch (ref.name()) {
             case InsectSpeciesName n -> "/insects/" + n.value();
             case InsectGenusName n -> "/insects/genera/" + n.value();

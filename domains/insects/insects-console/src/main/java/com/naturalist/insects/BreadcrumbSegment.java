@@ -5,7 +5,7 @@ package com.naturalist.insects;
  * label rendered above the segment name in the breadcrumb (e.g. "Kingdom",
  * "Order", "Species"); null when no rank label applies to this segment.
  */
-public record BreadcrumbSegment(String label, String url, boolean currentPage, String rank) {
+public record BreadcrumbSegment(String label, String url, Boolean currentPage, String rank) {
 
     public static BreadcrumbSegment link(String label, String url) {
         return new BreadcrumbSegment(label, url, false, null);

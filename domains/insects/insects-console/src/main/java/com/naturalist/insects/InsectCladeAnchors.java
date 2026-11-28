@@ -1,6 +1,9 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.Clade;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.Map;
@@ -60,16 +63,34 @@ final class InsectCladeAnchors {
      *         display name) when the current entity itself is unmapped.
      */
     static Anchor resolve(List<LineageEntry> lineage) {
-        for (int i = 0; i < lineage.size(); i++) {
-            String cladeSlug = OVERRIDE.getOrDefault(lineage.get(i).slug(), lineage.get(i).slug());
+        MethodObserver methodObserver = observer.forMethod("resolve");
+        methodObserver.arguments(i -> i
+                .notNull(lineage, "lineage"))
+                .throwWhenInvalid();
+        String currentLabel = null;
+        for (int index = 0; index < lineage.size(); index++) {
+            LineageEntry entry = lineage.get(index);
+            // an entry with no slug names no clade: left out of the walk and counted, our lineage to fix
+            if (methodObserver.arguments(i -> i
+                    .notNull(entry, "entry")
+                    .whenNotNull(entry, e -> e.notNull(entry.slug(), "slug")))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
+            }
+            if (index == 0) {
+                currentLabel = entry.displayName();
+            }
+            String cladeSlug = OVERRIDE.getOrDefault(entry.slug(), entry.slug());
             if (isClade(cladeSlug)) {
-                String gapLabel = (i == 0) ? null : lineage.get(0).displayName();
+                String gapLabel = (index == 0) ? null : currentLabel;
                 return new Anchor(cladeSlug, gapLabel);
             }
         }
-        String gapLabel = lineage.isEmpty() ? null : lineage.get(0).displayName();
-        return new Anchor(FLOOR, gapLabel);
+        return new Anchor(FLOOR, currentLabel);
     }
+
+    private static final Observer observer = Observer.forClass(InsectCladeAnchors.class);
 
     private static boolean isClade(String slug) {
         return Clade.find(slug).isPresent();
