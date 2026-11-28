@@ -10,12 +10,16 @@ import com.naturalist.data.TestDataHelper;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.taxonomy.RankNameReconstructor;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
 
 import java.io.UncheckedIOException;
 import java.util.List;
 
 public class InsectObservationTestEntitySource
         extends TestEntitySource<InsectObservationId, OrganismObservation<InsectObservationId, InsectRankName>> {
+
+    private static final Observer observer = Observer.forClass(InsectObservationTestEntitySource.class);
 
     private final ObjectMapper mapper = TestDataHelper.newBaseMapper()
             .setInjectableValues(new InjectableValues.Std()
@@ -33,6 +37,7 @@ public class InsectObservationTestEntitySource
             JavaType listT = mapper.getTypeFactory().constructCollectionType(List.class, t);
             return mapper.readValue(json, listT);
         } catch (JsonProcessingException e) {
+            observer.noticeError("parse", "jsonDeserialize", e, Handling.WRAPPED);
             throw new UncheckedIOException(e);
         }
     }
