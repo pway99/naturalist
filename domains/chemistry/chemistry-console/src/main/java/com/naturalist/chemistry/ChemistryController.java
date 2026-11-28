@@ -15,6 +15,10 @@ import com.naturalist.chemistry.product.ProductName;
 import com.naturalist.chemistry.product.ProductQuery;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -26,6 +30,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,6 +38,8 @@ import java.util.stream.Collectors;
 @Controller
 @RequestMapping("/chemistry")
 public class ChemistryController {
+
+    private static final Observer observer = Observer.forClass(ChemistryController.class);
 
     private final CompoundQuery compoundQuery;
     private final ProductQuery productQuery;
@@ -47,6 +54,12 @@ public class ChemistryController {
                         CompoundQuery compoundQuery,
                         ProductQuery productQuery,
                         ElementQuery elementQuery) {
+        Objects.requireNonNull(depictionRenderer, "depictionRenderer");
+        Objects.requireNonNull(catalog, "catalog");
+        Objects.requireNonNull(linker, "linker");
+        Objects.requireNonNull(compoundQuery, "compoundQuery");
+        Objects.requireNonNull(productQuery, "productQuery");
+        Objects.requireNonNull(elementQuery, "elementQuery");
         this.depictionRenderer = depictionRenderer;
         this.catalog = catalog;
         this.linker = linker;
@@ -56,9 +69,8 @@ public class ChemistryController {
     }
 
     @GetMapping
-    String list(@RequestParam(defaultValue = "0") int page, Model model) {
-        Page<Compound> compoundsPage = compoundQuery.compounds()
-                .findPage(PageRequest.console(Math.max(0, page)));
+    String list(@RequestParam(defaultValue = "0") Integer page, Model model) {
+        Page<Compound> compoundsPage = compoundQuery.compounds().findPage(pageRequest("list", page));
         Set<String> depictableSlugs = compoundQuery.depictions().allDepictedCompounds().stream()
                 .map(CompoundName::value)
                 .collect(Collectors.toSet());
@@ -68,19 +80,45 @@ public class ChemistryController {
     }
 
     @GetMapping("/{name}")
-    String detail(@PathVariable String name, Model model) {
+    String detail(@PathVariable String name, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("detail");
         CompoundName compoundName = CompoundName.of(name);
-        Optional<Compound> compound = compoundQuery.compounds().getByName(compoundName);
-        if (compound.isEmpty()) {
-            return "redirect:/chemistry";
+        if (methodObserver.arguments(c -> c
+                .entityName(compoundName, "name"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, "compound", name, "/chemistry");
         }
+        Optional<Compound> compound = compoundQuery.compounds().getByName(compoundName);
+        return methodObserver.state(c -> c
+                .isPresent(compound, "nameFound"))
+                .observe(Level.INFO)
+                .whenNotValid(() -> notFound(response, model, "compound", name, "/chemistry"))
+                .otherwise(() -> compoundPage(name, compound.get(), response, model));
+    }
+
+    private String compoundPage(String name, Compound compound, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("compoundPage");
+        if (methodObserver.state(c -> c
+                .namedEntity(compound, "compound"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // the catalog holds it, but the record is invalid: counted to fix, answered as not found
+            return notFound(response, model, "compound", name, "/chemistry");
+        }
+        CompoundName compoundName = compound.name();
         Optional<CompoundDepiction> depiction = compoundQuery.depictions().getByCompoundName(compoundName);
         BackReferencesViewModel backReferences = BackReferencesViewModel.from(catalog.findReferencesTo(compoundName), linker);
+        // a stored element that fails its invariants is counted and left out of the links
         Set<String> linkableElements = elementQuery
                 .findPage(PageRequest.first(PageRequest.MAX_PAGE_SIZE)).content().stream()
+                .filter(e -> !methodObserver.state(c -> c
+                        .namedEntity(e, "element"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(e -> e.name().value())
                 .collect(Collectors.toSet());
-        model.addAttribute("compound", compound.get());
+        model.addAttribute("compound", compound);
         model.addAttribute("hasDepiction", depiction.isPresent());
         model.addAttribute("depictionNote", depiction.map(CompoundDepiction::note).orElse(null));
         model.addAttribute("backReferences", backReferences);
@@ -90,44 +128,96 @@ public class ChemistryController {
 
     @GetMapping(value = "/{name}/depiction.svg", produces = "image/svg+xml")
     ResponseEntity<String> depiction(@PathVariable String name) {
-        return compoundQuery.depictions().getByCompoundName(CompoundName.of(name))
-                .map(depictionRenderer::renderSvg)
-                .map(svg -> ResponseEntity.ok()
-                        .contentType(MediaType.valueOf("image/svg+xml"))
-                        .body(svg))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        MethodObserver methodObserver = observer.forMethod("depiction");
+        CompoundName compoundName = CompoundName.of(name);
+        if (methodObserver.arguments(c -> c
+                .entityName(compoundName, "name"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return ResponseEntity.notFound().build();
+        }
+        Optional<CompoundDepiction> depiction = compoundQuery.depictions().getByCompoundName(compoundName);
+        if (methodObserver.state(c -> c
+                .isPresent(depiction, "depictionFound"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return ResponseEntity.notFound().build();
+        }
+        // a SMILES the renderer cannot draw is noticed there and answered as no depiction
+        String svg = depictionRenderer.renderSvg(depiction.get());
+        if (svg == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.valueOf("image/svg+xml"))
+                .body(svg);
     }
 
     @GetMapping("/elements")
-    String elementList(@RequestParam(defaultValue = "0") int page, Model model) {
-        Page<Element> elementsPage = elementQuery.findPage(PageRequest.console(Math.max(0, page)));
+    String elementList(@RequestParam(defaultValue = "0") Integer page, Model model) {
+        Page<Element> elementsPage = elementQuery.findPage(pageRequest("elementList", page));
         model.addAttribute("elementsPage", elementsPage);
         return "chemistry/elements/list";
     }
 
     @GetMapping("/elements/{name}")
-    String elementDetail(@PathVariable String name, Model model) {
-        Optional<Element> element = elementQuery.getByName(ElementName.of(name));
-        if (element.isEmpty()) {
-            return "redirect:/chemistry/elements";
+    String elementDetail(@PathVariable String name, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("elementDetail");
+        ElementName elementName = ElementName.of(name);
+        if (methodObserver.arguments(c -> c
+                .entityName(elementName, "name"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, "element", name, "/chemistry/elements");
+        }
+        Optional<Element> element = elementQuery.getByName(elementName);
+        if (methodObserver.state(c -> c
+                .isPresent(element, "nameFound"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, "element", name, "/chemistry/elements");
+        }
+        if (methodObserver.state(c -> c
+                .namedEntity(element.get(), "element"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // the catalog holds it, but the record is invalid: counted to fix, answered as not found
+            return notFound(response, model, "element", name, "/chemistry/elements");
         }
         model.addAttribute("element", element.get());
         return "chemistry/elements/detail";
     }
 
     @GetMapping("/products")
-    String productList(@RequestParam(defaultValue = "0") int page, Model model) {
-        Page<Product> productsPage = productQuery.findPage(PageRequest.console(Math.max(0, page)));
+    String productList(@RequestParam(defaultValue = "0") Integer page, Model model) {
+        Page<Product> productsPage = productQuery.findPage(pageRequest("productList", page));
         model.addAttribute("productsPage", productsPage);
         return "chemistry/products/list";
     }
 
     @GetMapping("/products/{name}")
-    String productDetail(@PathVariable String name, Model model) {
+    String productDetail(@PathVariable String name, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("productDetail");
         ProductName productName = ProductName.of(name);
+        if (methodObserver.arguments(c -> c
+                .entityName(productName, "name"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, "product", name, "/chemistry/products");
+        }
         Optional<Product> product = productQuery.getByName(productName);
-        if (product.isEmpty()) {
-            return "redirect:/chemistry/products";
+        if (methodObserver.state(c -> c
+                .isPresent(product, "nameFound"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, "product", name, "/chemistry/products");
+        }
+        if (methodObserver.state(c -> c
+                .namedEntity(product.get(), "product"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // the catalog holds it, but the record is invalid: counted to fix, answered as not found
+            return notFound(response, model, "product", name, "/chemistry/products");
         }
         List<Compound> compounds = compoundQuery.compounds().findByNameSet(product.get().compounds()).stream()
                 .sorted(Comparator.comparing((Compound c) -> c.name().value()))
@@ -135,5 +225,22 @@ public class ChemistryController {
         model.addAttribute("product", product.get());
         model.addAttribute("compounds", compounds);
         return "chemistry/products/detail";
+    }
+
+    /** A page below the first (or none) is counted at INFO and read as the first. */
+    private static PageRequest pageRequest(String method, Integer page) {
+        boolean pageRefused = observer.arguments(method, i -> i
+                .atLeast(page, 0, "page"))
+                .observe(Level.INFO)
+                .isNotValid();
+        return PageRequest.console(pageRefused ? 0 : page);
+    }
+
+    private static String notFound(HttpServletResponse response, Model model, String kind, String name, String back) {
+        response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+        model.addAttribute("kind", kind);
+        model.addAttribute("name", name);
+        model.addAttribute("back", back);
+        return "chemistry/not-found";
     }
 }

@@ -47,4 +47,14 @@ class ChemistryLinkerTest {
     void returnsNullForANameTypeItDoesNotOwn() {
         assertThat(link(NutrientName.of("calcium-soluble"))).isNull();
     }
+
+    @Test
+    void answersNullForAMissingRef() {
+        assertThat(linker.linkFor(null)).isNull();
+    }
+
+    @Test
+    void answersNullForARefWithNoName() {
+        assertThat(link(null)).isNull();
+    }
 }

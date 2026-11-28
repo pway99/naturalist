@@ -3,6 +3,7 @@ package com.naturalist.chemistry.catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,11 +20,17 @@ import java.util.Map;
  */
 public record BackReferencesViewModel(List<Group> groups) {
 
+    private static final Observer observer = Observer.forClass(BackReferencesViewModel.class);
+
     public boolean isEmpty() {
         return groups.isEmpty();
     }
 
     public static BackReferencesViewModel from(Map<DomainId, List<EntityRef>> grouped, EntityRefLinker linker) {
+        observer.arguments("from", i -> i
+                .notNull(grouped, "grouped")
+                .notNull(linker, "linker"))
+                .throwWhenInvalid();
         List<Group> built = new ArrayList<>(grouped.size());
         for (Map.Entry<DomainId, List<EntityRef>> entry : grouped.entrySet()) {
             List<Link> links = new ArrayList<>();

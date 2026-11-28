@@ -6,6 +6,8 @@ import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.chemistry.element.ElementName;
 import com.naturalist.chemistry.product.ProductName;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 /**
  * Chemistry-domain {@link EntityRefLinker}: maps chemistry-owned
@@ -15,8 +17,17 @@ import com.naturalist.infrastructure.DomainService;
 @DomainService
 public class ChemistryLinker implements EntityRefLinker {
 
+    private static final Observer observer = Observer.forClass(ChemistryLinker.class);
+
     @Override
     public String linkFor(EntityRef ref) {
+        // an invalid ref is counted and answered with no link
+        if (observer.arguments("linkFor", i -> i
+                .valueObject(ref, "ref"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
         return switch (ref.name()) {
             case ElementName n -> "/chemistry/elements/" + n.value();
             case CompoundName n -> "/chemistry/" + n.value();
