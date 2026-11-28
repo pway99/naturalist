@@ -2,6 +2,7 @@ package com.naturalist.library;
 
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.observability.Observer;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +31,8 @@ import java.util.Map;
  * rather than a lie here.
  */
 final class CompositeEntityRefResolverMock implements EntityRefResolver {
+
+    private static final Observer observer = Observer.forClass(CompositeEntityRefResolverMock.class);
 
     private final Map<String, EntityRefResolver> byDomainSlug;
 
@@ -60,14 +63,17 @@ final class CompositeEntityRefResolverMock implements EntityRefResolver {
 
     @Override
     public String rankOf(EntityRef subject) {
-        if (subject == null) {
-            throw new IllegalArgumentException("Cannot read the rank of a null subject");
-        }
+        observer.arguments("rankOf", i -> i.valueObject(subject, "subject")).throwWhenInvalid();
         return delegateFor(subject.domain().value()).rankOf(subject);
     }
 
     @Override
     public EntityRef resolve(String domain, String rank, String name) {
+        observer.arguments("resolve", i -> i
+                .notBlank(domain, "domain")
+                .notBlank(rank, "rank")
+                .notBlank(name, "name"))
+                .throwWhenInvalid();
         return delegateFor(domain).resolve(domain, rank, name);
     }
 

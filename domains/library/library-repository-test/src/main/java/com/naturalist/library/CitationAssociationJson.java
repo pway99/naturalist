@@ -4,13 +4,16 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.CitationName;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * On-disk shape of {@link CitationAssociation} in
@@ -52,9 +55,16 @@ record CitationAssociationJson(
         @Nullable String note
 ) {
 
+    private static final Observer observer = Observer.forClass(CitationAssociationJson.class);
+
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     static List<CitationAssociation> parseAll(String json, EntityRefResolver resolver) {
+        MethodObserver methodObserver = observer.forMethod("parseAll");
+        methodObserver.arguments(i -> i
+                .notNull(json, "json")
+                .notNull(resolver, "resolver"))
+                .throwWhenInvalid();
         try {
             List<CitationAssociationJson> dtos =
                     MAPPER.readValue(json, new TypeReference<>() {
@@ -65,6 +75,7 @@ record CitationAssociationJson(
             }
             return entities;
         } catch (IOException e) {
+            methodObserver.noticeError("jsonParse", e, Handling.WRAPPED);
             throw new UncheckedIOException(
                     "Failed to parse citation associations", e);
         }
@@ -72,6 +83,10 @@ record CitationAssociationJson(
 
     static CitationAssociationJson fromEntity(CitationAssociation association,
                                               EntityRefResolver resolver) {
+        observer.arguments("fromEntity", i -> i
+                .observable(association, "association")
+                .notNull(resolver, "resolver"))
+                .throwWhenInvalid();
         EntityRef subject = association.subject();
         return new CitationAssociationJson(
                 association.id().value().toString(),
@@ -83,8 +98,12 @@ record CitationAssociationJson(
     }
 
     CitationAssociation toEntity(EntityRefResolver resolver) {
+        observer.arguments("toEntity", i -> i
+                .notNull(resolver, "resolver"))
+                .throwWhenInvalid();
         return new CitationAssociation(
-                CitationAssociationId.of(UUID.fromString(id)),
+                // text that is not a UUID reads as null: the association is invalid and the source refuses it
+                NamedValues.read(CitationAssociationId.class, id),
                 CitationName.of(citationName),
                 resolver.resolve(subjectDomain, subjectRank, subjectName),
                 note);

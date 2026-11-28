@@ -38,7 +38,7 @@ class CitationAssociationRepositoryMock
 
     @Override
     public List<CitationAssociation> getBySubjects(Set<EntityRef> subjects) {
-        observer().arguments("getBySubjects", i -> i.observableCollection(subjects, "subjects"))
+        observer().arguments("getBySubjects", i -> i.valueObjectCollection(subjects, "subjects"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(a -> subjects.contains(a.subject()))

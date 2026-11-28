@@ -3,6 +3,7 @@ package com.naturalist.library;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.taxonomy.LinealRank;
@@ -29,6 +30,8 @@ import com.naturalist.taxonomy.LinealRank;
  */
 final class PlantsEntityRefResolverMock implements EntityRefResolver {
 
+    private static final Observer observer = Observer.forClass(PlantsEntityRefResolverMock.class);
+
     private static final PlantsDomain PLANTS = new PlantsDomain();
 
     @Override
@@ -38,6 +41,7 @@ final class PlantsEntityRefResolverMock implements EntityRefResolver {
 
     @Override
     public String rankOf(EntityRef subject) {
+        observer.arguments("rankOf", i -> i.valueObject(subject, "subject")).throwWhenInvalid();
         EntityName name = subject.name();
         if (name instanceof PlantRankName rankName) {
             return rankName.rank().name();

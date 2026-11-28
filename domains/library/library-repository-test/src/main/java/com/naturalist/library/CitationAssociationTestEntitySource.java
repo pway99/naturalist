@@ -3,12 +3,15 @@ package com.naturalist.library;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.function.Function;
 
 public class CitationAssociationTestEntitySource
         extends TestEntitySource<CitationAssociationId, CitationAssociation> {
+
+    private static final Observer observer = Observer.forClass(CitationAssociationTestEntitySource.class);
 
     /**
      * Resolves the cross-domain subject ref both ways for
@@ -55,6 +58,10 @@ public class CitationAssociationTestEntitySource
      */
     @Override
     protected CitationAssociation withKey(CitationAssociation a, CitationAssociationId key) {
+        observer.arguments("withKey", i -> i
+                .observable(a, "a")
+                .entityId(key, "key"))
+                .throwWhenInvalid();
         return new CitationAssociation(key, a.citationName(), a.subject(), a.note());
     }
 
