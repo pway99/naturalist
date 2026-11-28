@@ -1,5 +1,6 @@
 package com.naturalist.account;
 
+import com.naturalist.observability.Observer;
 import com.naturalist.persistence.MyBatisSupport;
 import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -13,12 +14,19 @@ import java.util.Collection;
  *  this module never depends on the test-fixture module itself. */
 public final class AccountRdbmsSeed {
 
+    private static final Observer observer = Observer.forClass(AccountRdbmsSeed.class);
+
     private AccountRdbmsSeed() {
     }
 
     public static void seed(DataSource dataSource,
                             Collection<Account> accounts,
                             Collection<EmailVerificationToken> tokens) {
+        observer.arguments("seed", i -> i
+                .notNull(dataSource, "dataSource")
+                .observableCollection(accounts, "accounts")
+                .observableCollection(tokens, "tokens"))
+                .throwWhenInvalid();
         SqlSessionFactory factory = MyBatisSupport.sessionFactory(
                 dataSource, AccountMapper.class, EmailVerificationTokenMapper.class);
 

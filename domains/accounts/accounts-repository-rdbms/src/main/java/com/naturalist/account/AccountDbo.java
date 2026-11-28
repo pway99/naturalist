@@ -1,6 +1,7 @@
 package com.naturalist.account;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -17,7 +18,12 @@ final class AccountDbo implements Dbo {
     String access;
     String status;
 
+    private static final Observer observer = Observer.forClass(AccountDbo.class);
+
     static AccountDbo from(Account a) {
+        observer.arguments("from", i -> i
+                .namedEntity(a, "account"))
+                .throwWhenInvalid();
         AccountDbo d = new AccountDbo();
         d.name = a.name().value();
         d.email = a.email();
@@ -25,13 +31,11 @@ final class AccountDbo implements Dbo {
         d.emailVerified = a.emailVerified();
         d.access = a.access().name();
         d.status = a.status().name();
-        Observer.forClass(AccountDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     Account toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new Account(
                 AccountName.of(name),
                 email,
@@ -44,10 +48,15 @@ final class AccountDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .notNull(name, "name").kebabFormat(name, "name").maxLength(name, 64, "name")
-                .notBlank(email, "email").maxLength(email, 255, "email")
-                .notBlank(passwordHash, "passwordHash").maxLength(passwordHash, 80, "passwordHash")
-                .notNull(access, "access").maxLength(access, 32, "access")
-                .notNull(status, "status").maxLength(status, 32, "status");
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .notBlank(email, "email")
+                .maxLength(email, 255, "email")
+                .notBlank(passwordHash, "passwordHash")
+                .maxLength(passwordHash, 80, "passwordHash")
+                .notNull(access, "access")
+                .maxLength(access, 32, "access")
+                .notNull(status, "status")
+                .maxLength(status, 32, "status");
     }
 }

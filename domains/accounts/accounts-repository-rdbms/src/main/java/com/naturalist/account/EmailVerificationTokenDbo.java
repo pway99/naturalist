@@ -1,6 +1,7 @@
 package com.naturalist.account;
 
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -33,7 +34,12 @@ final class EmailVerificationTokenDbo implements Dbo {
     @Nullable
     Instant consumedAt;
 
+    private static final Observer observer = Observer.forClass(EmailVerificationTokenDbo.class);
+
     static EmailVerificationTokenDbo from(EmailVerificationToken t) {
+        observer.arguments("from", i -> i
+                .namedEntity(t, "token"))
+                .throwWhenInvalid();
         EmailVerificationTokenDbo d = new EmailVerificationTokenDbo();
         d.id = t.id().value().toString();
         d.account = t.account().value();
@@ -41,13 +47,11 @@ final class EmailVerificationTokenDbo implements Dbo {
         d.purpose = t.purpose().name();
         d.expiresAt = t.expiresAt();
         d.consumedAt = t.consumedAt();
-        Observer.forClass(EmailVerificationTokenDbo.class)
-                .state("from", i -> i.observable(d, "dbo"))
-                .throwWhenInvalid();
         return d;
     }
 
     EmailVerificationToken toEntity() {
+        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new EmailVerificationToken(
                 EmailVerificationTokenId.of(UUID.fromString(id)),
                 AccountName.of(account),
@@ -61,9 +65,11 @@ final class EmailVerificationTokenDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
-                .notNull(account, "account").kebabFormat(account, "account")
-                .notBlank(tokenHash, "tokenHash").maxLength(tokenHash, 128, "tokenHash")
-                .notNull(purpose, "purpose").maxLength(purpose, 32, "purpose")
+                .kebabFormat(account, "account")
+                .notBlank(tokenHash, "tokenHash")
+                .maxLength(tokenHash, 128, "tokenHash")
+                .notNull(purpose, "purpose")
+                .maxLength(purpose, 32, "purpose")
                 .notNull(expiresAt, "expiresAt");
     }
 }

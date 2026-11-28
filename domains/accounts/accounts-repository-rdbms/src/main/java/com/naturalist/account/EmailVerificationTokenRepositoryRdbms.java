@@ -6,9 +6,14 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -28,7 +33,7 @@ class EmailVerificationTokenRepositoryRdbms
     private final EmailVerificationTokenMapper mapper;
 
     EmailVerificationTokenRepositoryRdbms(EmailVerificationTokenMapper mapper) {
-        this.mapper = mapper;
+        this.mapper = Objects.requireNonNull(mapper, "mapper");
     }
 
     @Override
@@ -66,21 +71,38 @@ class EmailVerificationTokenRepositoryRdbms
 
     @Override
     protected void doInsert(EmailVerificationToken entity) {
-        EmailVerificationTokenDbo dbo = EmailVerificationTokenDbo.from(entity);   // validates + throws
-        int inserted;
+        MethodObserver methodObserver = observer().forMethod("doInsert");
+        EmailVerificationTokenDbo dbo = EmailVerificationTokenDbo.from(entity);   // refuses an invalid token
+        Integer inserted;
         try {
             inserted = mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e)) throw new PrimaryKeyConstraintException(entity);
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
-        if (inserted == 0) throw new EntityNotFoundException(entity);   // referenced account absent
+        // Zero rows means the nested select found no account to reference.
+        InvariantObservation rowInserted = methodObserver
+                .state(i -> i.atLeast(inserted, 1, "rowInserted"))
+                .observe(Level.WARN);
+        if (!rowInserted.violations().isEmpty()) {
+            throw new EntityNotFoundException(entity);
+        }
     }
 
     @Override
     protected void doUpdate(EmailVerificationToken entity) {
         EmailVerificationTokenDbo dbo = EmailVerificationTokenDbo.from(entity);
-        if (mapper.updateById(dbo) == 0) throw new EntityNotFoundException(entity);
+        Integer updated = mapper.updateById(dbo);
+        InvariantObservation rowUpdated = observer()
+                .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+                .observe(Level.WARN);
+        if (!rowUpdated.violations().isEmpty()) {
+            throw new EntityNotFoundException(entity);
+        }
     }
 
     @Override
