@@ -3,6 +3,7 @@ package com.naturalist.data;
 import com.naturalist.ddd.BehavioralCollection;
 import com.naturalist.ddd.Named;
 import com.naturalist.observability.Observer;
+import com.naturalist.observability.Observer.MonitoringMode;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -35,8 +36,16 @@ public abstract class AbstractEntityQuery<
     private final Observer observer;
 
     protected AbstractEntityQuery(R repository) {
+        this(repository, MonitoringMode.ON_FAILURE);
+    }
+
+    /**
+     * For a query whose observations must count valid calls too: a security-critical module passes
+     * {@link MonitoringMode#ALWAYS} (M11), since M8 leaves the subclass no Observer of its own.
+     */
+    protected AbstractEntityQuery(R repository, MonitoringMode monitoringMode) {
         this.repository = Objects.requireNonNull(repository, "repository must not be null");
-        this.observer = Observer.forClass(getClass());
+        this.observer = Observer.forClass(getClass(), Objects.requireNonNull(monitoringMode, "monitoringMode must not be null"));
     }
 
     protected Observer observer() {
