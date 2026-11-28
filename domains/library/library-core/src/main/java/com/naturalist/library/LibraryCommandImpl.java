@@ -6,6 +6,8 @@ import com.naturalist.observability.Observer;
 @DomainService
 class LibraryCommandImpl implements LibraryCommand {
 
+    private static final Observer observer = Observer.forClass(LibraryCommandImpl.class);
+
     private final CitationCommand citationCommand;
     private final CitationAssociationCommand citationAssociationCommand;
     private final CitationAttributionTransaction citationAttributionTransaction;
@@ -13,7 +15,7 @@ class LibraryCommandImpl implements LibraryCommand {
     LibraryCommandImpl(CitationCommand citationCommand,
                        CitationAssociationCommand citationAssociationCommand,
                        CitationAttributionTransaction citationAttributionTransaction) {
-        Observer.forClass(LibraryCommandImpl.class).arguments("constructor", i -> i
+        observer.arguments("constructor", i -> i
                 .notNull(citationCommand, "citationCommand")
                 .notNull(citationAssociationCommand, "citationAssociationCommand")
                 .notNull(citationAttributionTransaction, "citationAttributionTransaction"))

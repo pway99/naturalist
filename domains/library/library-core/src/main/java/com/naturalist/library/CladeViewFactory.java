@@ -5,6 +5,7 @@ import com.naturalist.clades.CladeCatalog;
 import com.naturalist.clades.CladeTraversal;
 import com.naturalist.clades.Eukaryota;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.List;
@@ -15,7 +16,8 @@ class CladeViewFactory {
     private static final Observer observer = Observer.forClass(CladeViewFactory.class);
 
     Optional<CladeView> buildBySlug(String slug) {
-        observer.arguments("buildBySlug", i -> i.notBlank(slug, "slug")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("buildBySlug");
+        methodObserver.arguments(i -> i.notBlank(slug, "slug")).throwWhenInvalid();
         Optional<Clade> found = Clade.find(slug);
         if (found.isEmpty()) {
             return Optional.empty();
@@ -35,7 +37,7 @@ class CladeViewFactory {
                 .toList();
 
         CladeView view = new CladeView(subject, ancestry, children);
-        observer.observable(view, "cladeView").observe(Level.WARN);
+        methodObserver.state(i -> i.readModel(view, "cladeView")).observe(Level.WARN);
         return Optional.of(view);
     }
 

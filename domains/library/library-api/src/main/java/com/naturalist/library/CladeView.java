@@ -16,7 +16,7 @@ public record CladeView(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .valueObject(subject, "subject")
-                .notNull(ancestry, "ancestry")
-                .notNull(children, "children");
+                .valueObjectCollection(ancestry, "ancestry")
+                .valueObjectCollection(children, "children");
     }
 }

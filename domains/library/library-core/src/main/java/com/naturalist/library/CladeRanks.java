@@ -1,6 +1,7 @@
 package com.naturalist.library;
 
 import com.naturalist.clades.Clade;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
 
 import java.util.Map;
@@ -12,6 +13,8 @@ import java.util.Optional;
  * absent and map to {@code Optional.empty()}.
  */
 final class CladeRanks {
+
+    private static final Observer observer = Observer.forClass(CladeRanks.class);
 
     private static final Map<String, LinealRank> RANK_BY_SLUG = Map.ofEntries(
             Map.entry("animalia", LinealRank.KINGDOM),
@@ -32,6 +35,7 @@ final class CladeRanks {
     }
 
     static Optional<LinealRank> rankFor(Clade clade) {
+        observer.arguments("rankFor", i -> i.notNull(clade, "clade")).throwWhenInvalid();
         return Optional.ofNullable(RANK_BY_SLUG.get(clade.slug()));
     }
 }

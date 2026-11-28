@@ -2,6 +2,7 @@ package com.naturalist.library;
 
 import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.MethodObserver;
 
 /**
  * Persists a {@link CitationAttribution} atomically — the citation and its
@@ -49,6 +50,11 @@ class CitationAttributionTransaction extends Transaction<CitationAttribution> {
     CitationAttributionTransaction(CitationRepository citationRepository,
                                    LibraryCommand.CitationCommand citationCommand,
                                    LibraryCommand.CitationAssociationCommand citationAssociationCommand) {
+        observer().arguments("constructor", i -> i
+                .notNull(citationRepository, "citationRepository")
+                .notNull(citationCommand, "citationCommand")
+                .notNull(citationAssociationCommand, "citationAssociationCommand"))
+                .throwWhenInvalid();
         this.citationRepository = citationRepository;
         this.citationCommand = citationCommand;
         this.citationAssociationCommand = citationAssociationCommand;
@@ -56,6 +62,8 @@ class CitationAttributionTransaction extends Transaction<CitationAttribution> {
 
     @Override
     protected void doExecute(CitationAttribution attribution) {
+        MethodObserver methodObserver = observer().forMethod("doExecute");
+        methodObserver.arguments(i -> i.aggregate(attribution, "attribution")).throwWhenInvalid();
         if (citationRepository.getByName(attribution.citation().name()).isEmpty()) {
             citationCommand.insert(attribution.citation());
         }
@@ -65,6 +73,7 @@ class CitationAttributionTransaction extends Transaction<CitationAttribution> {
                 attribution.citation().name(),
                 attribution.subject(),
                 attribution.note());
+        methodObserver.state(i -> i.observable(association, "association")).throwWhenInvalid();
         citationAssociationCommand.save(association);
     }
 }

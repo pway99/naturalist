@@ -2,6 +2,7 @@ package com.naturalist.library;
 
 import com.naturalist.test.context.TestGraph;
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.observability.Observer;
 
 /**
  * Pre-wired, in-memory read and write surface for the library bounded context, for other domains'
@@ -15,6 +16,8 @@ import com.naturalist.data.NaturalistDatabase;
  */
 public class LibraryTestContext {
 
+    private static final Observer observer = Observer.forClass(LibraryTestContext.class);
+
     private final TestGraph graph;
 
     private LibraryTestContext(NaturalistDatabase db) {
@@ -22,6 +25,7 @@ public class LibraryTestContext {
     }
 
     public static LibraryTestContext create(NaturalistDatabase db) {
+        observer.arguments("create", i -> i.notNull(db, "db")).throwWhenInvalid();
         return new LibraryTestContext(db);
     }
 

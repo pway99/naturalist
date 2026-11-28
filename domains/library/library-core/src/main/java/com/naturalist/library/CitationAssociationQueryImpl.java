@@ -15,6 +15,7 @@ class CitationAssociationQueryImpl implements CitationAssociationQuery {
     private final CitationAssociationRepository repository;
 
     CitationAssociationQueryImpl(CitationAssociationRepository repository) {
+        observer.arguments("constructor", i -> i.notNull(repository, "repository")).throwWhenInvalid();
         this.repository = repository;
     }
 
@@ -37,7 +38,7 @@ class CitationAssociationQueryImpl implements CitationAssociationQuery {
     @Override
     public CitationAssociationCollection findBySubjects(Set<EntityRef> subjects) {
         observer.arguments("findBySubjects", i -> i
-                .observableCollection(subjects, "subjects"))
+                .valueObjectCollection(subjects, "subjects"))
                 .throwWhenInvalid();
         return CitationAssociationCollection.of(repository.getBySubjects(subjects));
     }
