@@ -2,6 +2,7 @@ package com.naturalist.chemistry.compound;
 
 import com.naturalist.chemistry.compound.role.FunctionalRole;
 import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.observability.Observer;
 
 import java.util.Collection;
 import java.util.List;
@@ -24,6 +25,8 @@ public interface CompoundEntityCollections {
 
     final class CompoundCollection extends BehavioralCollection<Compound> {
 
+        private static final Observer observer = Observer.forClass(CompoundCollection.class);
+
         CompoundCollection(Collection<Compound> compounds) {
             super(compounds);
         }
@@ -37,6 +40,9 @@ public interface CompoundEntityCollections {
         }
 
         public CompoundCollection withChemicalNature(ChemicalNature nature) {
+            observer.arguments("withChemicalNature", i -> i
+                    .notNull(nature, "nature"))
+                    .throwWhenInvalid();
             return new CompoundCollection(
                     stream()
                             .filter(c -> c.compoundInfo().chemicalNature() == nature)
@@ -45,6 +51,9 @@ public interface CompoundEntityCollections {
         }
 
         public CompoundCollection withFunctionalRole(FunctionalRole role) {
+            observer.arguments("withFunctionalRole", i -> i
+                    .valueObject(role, "role"))
+                    .throwWhenInvalid();
             return new CompoundCollection(
                     stream()
                             .filter(c -> c.playsRole(role))
@@ -54,6 +63,8 @@ public interface CompoundEntityCollections {
     }
 
     final class DepictionCollection extends BehavioralCollection<CompoundDepiction> {
+
+        private static final Observer observer = Observer.forClass(DepictionCollection.class);
 
         DepictionCollection(Collection<CompoundDepiction> depictions) {
             super(depictions);
@@ -73,8 +84,11 @@ public interface CompoundEntityCollections {
          * depiction per compound), so the result is at most one entity.
          */
         public Optional<CompoundDepiction> getByCompoundName(CompoundName compoundName) {
+            observer.arguments("getByCompoundName", i -> i
+                    .entityName(compoundName, "compoundName"))
+                    .throwWhenInvalid();
             return stream()
-                    .filter(depiction -> depiction.compoundName().equals(compoundName))
+                    .filter(depiction -> compoundName.equals(depiction.compoundName()))
                     .findFirst();
         }
     }

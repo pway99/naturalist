@@ -1,6 +1,7 @@
 package com.naturalist.chemistry;
 
 import com.naturalist.ddd.NumericNamedValue;
+import com.naturalist.observability.Observer;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -16,6 +17,8 @@ import java.math.RoundingMode;
  * Scale: 1 decimal place. Rounding: {@link RoundingMode#HALF_UP}.
  */
 public record TemperatureFahrenheit(BigDecimal value) implements NumericNamedValue {
+
+    private static final Observer observer = Observer.forClass(TemperatureFahrenheit.class);
 
     public static TemperatureFahrenheit of(BigDecimal value) {
         return new TemperatureFahrenheit(value);
@@ -40,6 +43,9 @@ public record TemperatureFahrenheit(BigDecimal value) implements NumericNamedVal
      * Whether this temperature is strictly below {@code other}.
      */
     public boolean isBelow(TemperatureFahrenheit other) {
+        observer.arguments("isBelow", i -> i
+                .namedValue(other, "other"))
+                .throwWhenInvalid();
         return value.compareTo(other.value) < 0;
     }
 
@@ -47,6 +53,9 @@ public record TemperatureFahrenheit(BigDecimal value) implements NumericNamedVal
      * Whether this temperature is strictly above {@code other}.
      */
     public boolean isAbove(TemperatureFahrenheit other) {
+        observer.arguments("isAbove", i -> i
+                .namedValue(other, "other"))
+                .throwWhenInvalid();
         return value.compareTo(other.value) > 0;
     }
 
@@ -54,6 +63,10 @@ public record TemperatureFahrenheit(BigDecimal value) implements NumericNamedVal
      * Whether this temperature is within {@code delta} degrees of {@code other}.
      */
     public boolean isWithin(BigDecimal delta, TemperatureFahrenheit other) {
+        observer.arguments("isWithin", i -> i
+                .notNull(delta, "delta")
+                .namedValue(other, "other"))
+                .throwWhenInvalid();
         return value.subtract(other.value).abs().compareTo(delta) <= 0;
     }
 }

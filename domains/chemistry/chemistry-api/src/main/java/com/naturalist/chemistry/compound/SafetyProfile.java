@@ -3,6 +3,7 @@ package com.naturalist.chemistry.compound;
 import com.naturalist.chemistry.TemperatureFahrenheit;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -24,13 +25,18 @@ public record SafetyProfile(
         BigDecimal maxSafeConcentrationPpm,
         @Nullable TemperatureFahrenheit minApplicationTempF,
         @Nullable TemperatureFahrenheit maxApplicationTempF,
-        boolean requiresProtectiveEquipment,
-        boolean hazardousToBeesWhenWet,
-        boolean requiresEveningApplication,
+        Boolean requiresProtectiveEquipment,
+        Boolean hazardousToBeesWhenWet,
+        Boolean requiresEveningApplication,
         String applicationConstraints
 ) implements ValueObject {
 
+    private static final Observer observer = Observer.forClass(SafetyProfile.class);
+
     public boolean isWithinTemperatureWindow(TemperatureFahrenheit temp) {
+        observer.arguments("isWithinTemperatureWindow", i -> i
+                .namedValue(temp, "temp"))
+                .throwWhenInvalid();
         boolean aboveMin = minApplicationTempF == null || !temp.isBelow(minApplicationTempF);
         boolean belowMax = maxApplicationTempF == null || !temp.isAbove(maxApplicationTempF);
         return aboveMin && belowMax;
@@ -40,8 +46,23 @@ public record SafetyProfile(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notNull(hazardLevel, "hazardLevel")
-                .notNull(maxSafeConcentrationPpm, "maxSafeConcentrationPpm")
+                .atLeast(maxSafeConcentrationPpm, BigDecimal.ZERO, "maxSafeConcentrationPpm")
+                .namedValueOrNull(minApplicationTempF, "minApplicationTempF")
+                .namedValueOrNull(maxApplicationTempF, "maxApplicationTempF")
+                .isTrue(minTempNotAboveMax(), "minTempNotAboveMax")
+                .notNull(requiresProtectiveEquipment, "requiresProtectiveEquipment")
+                .notNull(hazardousToBeesWhenWet, "hazardousToBeesWhenWet")
+                .notNull(requiresEveningApplication, "requiresEveningApplication")
                 .notNull(applicationConstraints, "applicationConstraints");
+    }
+
+    /** True unless both window ends are present, valid, and the minimum lies above the maximum. */
+    private boolean minTempNotAboveMax() {
+        if (minApplicationTempF == null || maxApplicationTempF == null
+                || !minApplicationTempF.isValid() || !maxApplicationTempF.isValid()) {
+            return true;
+        }
+        return minApplicationTempF.value().compareTo(maxApplicationTempF.value()) <= 0;
     }
 
     public enum HazardLevel {

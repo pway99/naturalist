@@ -52,13 +52,14 @@ public record CompoundInfo(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .notNull(formula, "formula")
+                .notBlank(formula, "formula")
+                .namedValueOrNull(molecularWeight, "molecularWeight")
                 .notNull(phCharacter, "phCharacter")
                 .notNull(chemicalNature, "chemicalNature")
                 .notNull(physicalForm, "physicalForm")
                 .valueObject(structuralType, "structuralType")
                 .notEmpty(functionalRoles, "functionalRoles")
-                .valueObjectCollection(this, CompoundInfo::functionalRoles, "functionalRoles")
+                .valueObjectCollection(functionalRoles, "functionalRoles")
                 .notEmpty(constituentElements, "constituentElements");
     }
 }

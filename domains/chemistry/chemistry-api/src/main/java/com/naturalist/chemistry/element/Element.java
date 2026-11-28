@@ -19,7 +19,7 @@ public record Element(
         String symbol,
         AtomicWeight atomicWeight,
         String ionicForm,
-        int ionicCharge
+        Integer ionicCharge
 ) implements NamedEntity<ElementName> {
 
     public boolean isCation() {
@@ -54,6 +54,8 @@ public record Element(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
-                .namedValue(atomicWeight, "atomicWeight");
+                .notBlank(symbol, "symbol")
+                .namedValue(atomicWeight, "atomicWeight")
+                .notNull(ionicCharge, "ionicCharge");
     }
 }

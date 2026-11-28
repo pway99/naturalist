@@ -3,6 +3,7 @@ package com.naturalist.chemistry.reaction;
 import com.naturalist.chemistry.TemperatureFahrenheit;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -29,15 +30,19 @@ public record ReactionConditions(
         @Nullable TemperatureFahrenheit minTempF,
         @Nullable TemperatureFahrenheit maxTempF,
         @Nullable TemperatureFahrenheit optimalTempF,
-        boolean requiresMoisture,
-        boolean requiresAerobicConditions,
-        boolean requiresBiologicalCatalyst,
+        Boolean requiresMoisture,
+        Boolean requiresAerobicConditions,
+        Boolean requiresBiologicalCatalyst,
         @Nullable String biologicalCatalyst,
         @Nullable BigDecimal minPh,
         @Nullable BigDecimal maxPh
 ) implements ValueObject {
 
     private static final MathContext RATE_PRECISION = new MathContext(4, RoundingMode.HALF_UP);
+
+    private static final BigDecimal PH_MAX = BigDecimal.valueOf(14);
+
+    private static final Observer observer = Observer.forClass(ReactionConditions.class);
 
     /**
      * The biological catalyst as an Optional — empty if no biological catalyst is required.
@@ -55,6 +60,9 @@ public record ReactionConditions(
      * Returns false if temperature is outside the defined range.
      */
     public boolean isActiveAt(TemperatureFahrenheit temp) {
+        observer.arguments("isActiveAt", i -> i
+                .namedValue(temp, "temp"))
+                .throwWhenInvalid();
         if (minTempF != null && temp.isBelow(minTempF)) return false;
         if (maxTempF != null && temp.isAbove(maxTempF)) return false;
         return true;
@@ -66,6 +74,9 @@ public record ReactionConditions(
      * Linear approximation between min, optimal, and max.
      */
     public BigDecimal relativeRateAt(TemperatureFahrenheit temp) {
+        observer.arguments("relativeRateAt", i -> i
+                .namedValue(temp, "temp"))
+                .throwWhenInvalid();
         if (!isActiveAt(temp)) return BigDecimal.ZERO;
         if (optimalTempF == null) return BigDecimal.ONE;
         BigDecimal t = temp.value();
@@ -87,7 +98,28 @@ public record ReactionConditions(
 
     @Override
     public Consumer<? extends Constraints> invariants() {
-        return i -> {
-        };
+        return i -> i
+                .namedValueOrNull(minTempF, "minTempF")
+                .namedValueOrNull(maxTempF, "maxTempF")
+                .namedValueOrNull(optimalTempF, "optimalTempF")
+                .isTrue(notAbove(minTempF, optimalTempF), "minNotAboveOptimal")
+                .isTrue(notAbove(optimalTempF, maxTempF), "optimalNotAboveMax")
+                .isTrue(notAbove(minTempF, maxTempF), "minNotAboveMax")
+                .notNull(requiresMoisture, "requiresMoisture")
+                .notNull(requiresAerobicConditions, "requiresAerobicConditions")
+                .notNull(requiresBiologicalCatalyst, "requiresBiologicalCatalyst")
+                .isTrue(!Boolean.TRUE.equals(requiresBiologicalCatalyst) || biologicalCatalyst != null,
+                        "catalystNamedWhenRequired")
+                .inRangeOrNull(minPh, BigDecimal.ZERO, PH_MAX, "minPh")
+                .inRangeOrNull(maxPh, BigDecimal.ZERO, PH_MAX, "maxPh")
+                .isTrue(minPh == null || maxPh == null || minPh.compareTo(maxPh) <= 0, "minPhNotAboveMaxPh");
+    }
+
+    /** True unless both temperatures are present, valid, and {@code lower} lies above {@code upper}. */
+    private static boolean notAbove(@Nullable TemperatureFahrenheit lower, @Nullable TemperatureFahrenheit upper) {
+        if (lower == null || upper == null || !lower.isValid() || !upper.isValid()) {
+            return true;
+        }
+        return lower.value().compareTo(upper.value()) <= 0;
     }
 }

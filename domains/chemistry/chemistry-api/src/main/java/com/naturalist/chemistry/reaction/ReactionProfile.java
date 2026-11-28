@@ -3,6 +3,7 @@ package com.naturalist.chemistry.reaction;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -28,7 +29,12 @@ public record ReactionProfile(
         String significance
 ) implements NamedEntity<ReactionName> {
 
+    private static final Observer observer = Observer.forClass(ReactionProfile.class);
+
     public boolean involves(CompoundName compoundName) {
+        observer.arguments("involves", i -> i
+                .entityName(compoundName, "compoundName"))
+                .throwWhenInvalid();
         return reactants.contains(compoundName) || products.contains(compoundName);
     }
 
@@ -44,6 +50,13 @@ public record ReactionProfile(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
-                .notBlank(title, "title");
+                .notBlank(title, "title")
+                .notBlank(equation, "equation")
+                .notEmpty(reactants, "reactants")
+                .entityNameCollection(reactants, "reactants")
+                .notNull(products, "products")   // a volatilization yields no new compound
+                .entityNameCollection(products, "products")
+                .notNull(type, "type")
+                .valueObject(conditions, "conditions");
     }
 }

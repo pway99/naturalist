@@ -16,9 +16,9 @@ import java.util.function.Consumer;
 public record BioavailabilityProfile(
         AbsorptionPathway primaryPathway,
         BigDecimal relativeAbsorptionRate,  // 0.0-1.0, 1.0 = fastest known
-        boolean cuticular,                  // can penetrate waxy cuticle
-        boolean stomatal,                   // absorbed through stomata
-        boolean isChelateEnhanced,          // chelation improves uptake
+        Boolean cuticular,                  // can penetrate waxy cuticle
+        Boolean stomatal,                   // absorbed through stomata
+        Boolean isChelateEnhanced,          // chelation improves uptake
         String mechanism                    // plain language description
 ) implements ValueObject {
 
@@ -30,7 +30,10 @@ public record BioavailabilityProfile(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notNull(primaryPathway, "primaryPathway")
-                .notNull(relativeAbsorptionRate, "relativeAbsorptionRate")
+                .inRange(relativeAbsorptionRate, BigDecimal.ZERO, BigDecimal.ONE, "relativeAbsorptionRate")
+                .notNull(cuticular, "cuticular")
+                .notNull(stomatal, "stomatal")
+                .notNull(isChelateEnhanced, "isChelateEnhanced")
                 .notNull(mechanism, "mechanism");
     }
 

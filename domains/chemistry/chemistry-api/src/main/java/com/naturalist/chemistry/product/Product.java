@@ -4,6 +4,7 @@ import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.UniqueValue;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 
 import java.util.Map;
 import java.util.Optional;
@@ -29,7 +30,12 @@ public record Product(
         Map<String, String> properties
 ) implements NamedEntity<ProductName> {
 
+    private static final Observer observer = Observer.forClass(Product.class);
+
     public Optional<String> property(String key) {
+        observer.arguments("property", i -> i
+                .notBlank(key, "key"))
+                .throwWhenInvalid();
         return Optional.ofNullable(properties.get(key));
     }
 
@@ -39,6 +45,7 @@ public record Product(
                 .entityName(name, "name")
                 .notBlank(displayName, "displayName")
                 .notEmpty(compounds, "compounds")
+                .entityNameCollection(compounds, "compounds")
                 .notNull(properties, "properties");
     }
 }

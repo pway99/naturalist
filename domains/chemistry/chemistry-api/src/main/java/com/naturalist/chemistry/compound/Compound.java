@@ -7,6 +7,7 @@ import com.naturalist.ddd.AggregateRoot;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.UniqueValue;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -39,10 +40,12 @@ public record Compound(
         BioavailabilityProfile bioavailability,
         @Nullable VolatilizationProfile volatilization,
         @Nullable SafetyProfile safety,
-        boolean omriListed,
-        boolean cdfaRegistered,
+        boolean omriListed,      // a missing catalog value reads as false (chemistry CLAUDE.md)
+        boolean cdfaRegistered,  // a missing catalog value reads as false (chemistry CLAUDE.md)
         Map<String, String> properties
 ) implements NamedEntity<CompoundName> {
+
+    private static final Observer observer = Observer.forClass(Compound.class);
 
     public Compound withSafety(@Nullable SafetyProfile safety) {
         return new Compound(name, commonName, compoundInfo, solubility, bioavailability,
@@ -150,6 +153,9 @@ public record Compound(
     // ── Properties ───────────────────────────────────────────────────────────
 
     public Optional<String> property(String key) {
+        observer.arguments("property", i -> i
+                .notBlank(key, "key"))
+                .throwWhenInvalid();
         return Optional.ofNullable(properties.get(key));
     }
 
@@ -189,6 +195,9 @@ public record Compound(
     }
 
     public boolean playsRole(FunctionalRole role) {
+        observer.arguments("playsRole", i -> i
+                .valueObject(role, "role"))
+                .throwWhenInvalid();
         return compoundInfo.functionalRoles().contains(role);
     }
 
@@ -198,6 +207,9 @@ public record Compound(
      * If no safety profile defined, compound is considered safe.
      */
     public boolean isSafeAtTemperature(TemperatureFahrenheit temperature) {
+        observer.arguments("isSafeAtTemperature", i -> i
+                .namedValue(temperature, "temperature"))
+                .throwWhenInvalid();
         return safety == null || safety.isWithinTemperatureWindow(temperature);
     }
 
@@ -207,6 +219,9 @@ public record Compound(
      * Non-fumigants are always effective (temperature-independent).
      */
     public boolean isEffectiveAtTemperature(TemperatureFahrenheit temperature) {
+        observer.arguments("isEffectiveAtTemperature", i -> i
+                .namedValue(temperature, "temperature"))
+                .throwWhenInvalid();
         if (volatilization == null) return true;
         return volatilization.isEffectiveAt(temperature);
     }
