@@ -5,7 +5,11 @@ import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.data.PageRequest;
 import com.naturalist.library.GlossaryTermQuery;
 import com.naturalist.library.GlossaryLinker;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.soil.catalog.NutrientChemistryLinks;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -22,6 +27,8 @@ import java.util.Optional;
 @Controller
 @RequestMapping("/soil")
 public class SoilsController {
+
+    private static final Observer observer = Observer.forClass(SoilsController.class);
 
     private final SoilProfileInfoQuery soilProfileInfoQuery;
     private final SoilProfileQuery soilProfileQuery;
@@ -33,6 +40,11 @@ public class SoilsController {
                     SoilProfileInfoQuery soilProfileInfoQuery,
                     SoilProfileQuery soilProfileQuery,
                     GlossaryTermQuery glossaryTermQuery) {
+        Objects.requireNonNull(catalog, "catalog");
+        Objects.requireNonNull(linker, "linker");
+        Objects.requireNonNull(soilProfileInfoQuery, "soilProfileInfoQuery");
+        Objects.requireNonNull(soilProfileQuery, "soilProfileQuery");
+        Objects.requireNonNull(glossaryTermQuery, "glossaryTermQuery");
         this.soilProfileInfoQuery = soilProfileInfoQuery;
         this.soilProfileQuery = soilProfileQuery;
         // Vocabulary for the inline definition popovers on the profile page. Same glossary the
@@ -52,23 +64,60 @@ public class SoilsController {
 
     @GetMapping("/profiles")
     String profiles(Model model) {
+        MethodObserver methodObserver = observer.forMethod("profiles");
+        // a list answers what it can: a profile that does not assemble, or assembles invalid, is counted and left out
         List<SoilProfile> profiles = soilProfileInfoQuery
                 .findPage(PageRequest.console(0)).content().stream()
-                .map(info -> soilProfileQuery.getBySoilProfileName(info.name()).orElseThrow())
+                .map(info -> soilProfileQuery.getBySoilProfileName(info.name()))
+                .filter(found -> !methodObserver.state(i -> i
+                        .isPresent(found, "soilProfileAssembled"))
+                        .observe(Level.WARN)
+                        .isNotValid())
+                .map(Optional::get)
+                .filter(profile -> !methodObserver.state(i -> i
+                        .readModel(profile, "profile"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .toList();
         model.addAttribute("profiles", profiles);
         return "soil/list";
     }
 
     @GetMapping("/profiles/{name}")
-    String profileDetail(@PathVariable String name, Model model) {
-        Optional<SoilProfile> profile = soilProfileQuery.getBySoilProfileName(SoilProfileName.of(name));
-        if (profile.isEmpty()) {
-            return "redirect:/soil/profiles";
+    String profileDetail(@PathVariable String name, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("profileDetail");
+        if (methodObserver.arguments(i -> i
+                .kebabFormat(name, "name"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, name);
         }
-        model.addAttribute("profile", profile.get());
+        Optional<SoilProfile> profile = soilProfileQuery.getBySoilProfileName(SoilProfileName.of(name));
+        if (methodObserver.state(i -> i
+                .isPresent(profile, "knownSoilProfile"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, name);
+        }
+        SoilProfile found = profile.get();
+        // an invalid stored profile is counted to fix and still shown: the page renders what it holds
+        methodObserver.state(i -> i
+                .readModel(found, "profile"))
+                .observe(Level.WARN);
+        model.addAttribute("profile", found);
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("chemistryLinks", chemistryLinks);
         return "soil/profile";
+    }
+
+    /**
+     * Answers a request for a profile the soil records do not hold with the not-found page and a 404. The caller
+     * has already observed why (invalid slug or unknown name).
+     */
+    private static String notFound(HttpServletResponse response, Model model, String name) {
+        response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+        model.addAttribute("kind", "soil profile");
+        model.addAttribute("name", name);
+        return "soil/not-found";
     }
 }

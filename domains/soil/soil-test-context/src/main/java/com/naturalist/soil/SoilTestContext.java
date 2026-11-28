@@ -1,6 +1,7 @@
 package com.naturalist.soil;
 
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.observability.Observer;
 import com.naturalist.test.context.TestGraph;
 
 /**
@@ -16,6 +17,8 @@ import com.naturalist.test.context.TestGraph;
  */
 public class SoilTestContext {
 
+    private static final Observer observer = Observer.forClass(SoilTestContext.class);
+
     private final TestGraph graph;
 
     private SoilTestContext(NaturalistDatabase db) {
@@ -23,6 +26,9 @@ public class SoilTestContext {
     }
 
     public static SoilTestContext create(NaturalistDatabase db) {
+        observer.arguments("create", i -> i
+                .notNull(db, "db"))
+                .throwWhenInvalid();
         return new SoilTestContext(db);
     }
 

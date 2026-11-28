@@ -2,6 +2,8 @@ package com.naturalist.soil.catalog;
 
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import com.naturalist.soil.observation.NutrientChemistry;
 import com.naturalist.soil.observation.NutrientName;
 import com.naturalist.soil.observation.Nutrients;
@@ -28,6 +30,8 @@ import com.naturalist.soil.observation.Nutrients;
  */
 public final class NutrientChemistryLinks {
 
+    private static final Observer observer = Observer.forClass(NutrientChemistryLinks.class);
+
     private static final NutrientChemistryLinks NONE = new NutrientChemistryLinks(null, null);
 
     private final Catalog catalog;
@@ -40,7 +44,12 @@ public final class NutrientChemistryLinks {
 
     /** A resolver backed by the assembled catalog and the app's composite linker. */
     public static NutrientChemistryLinks of(Catalog catalog, EntityRefLinker linker) {
-        if (catalog == null || linker == null) {
+        // the page carries on without links: a missing seam is counted and answered with the resolver that links nothing
+        if (observer.arguments("of", i -> i
+                .notNull(catalog, "catalog")
+                .notNull(linker, "linker"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return NONE;
         }
         return new NutrientChemistryLinks(catalog, linker);
@@ -56,6 +65,9 @@ public final class NutrientChemistryLinks {
      * of the three steps above has no answer.
      */
     public String linkFor(NutrientName nutrient) {
+        observer.arguments("linkFor", i -> i
+                .entityName(nutrient, "nutrient"))
+                .throwWhenInvalid();
         if (catalog == null) {
             return null;
         }
@@ -72,6 +84,9 @@ public final class NutrientChemistryLinks {
      * equivalent. Empty when the nutrient declares no chemistry.
      */
     public String titleFor(NutrientName nutrient) {
+        observer.arguments("titleFor", i -> i
+                .entityName(nutrient, "nutrient"))
+                .throwWhenInvalid();
         if (catalog == null) {
             return "";
         }
