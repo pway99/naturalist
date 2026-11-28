@@ -37,11 +37,4 @@ public record LimestonePct(BigDecimal value) implements NumericNamedValue {
     public boolean isValid() {
         return value != null && value.compareTo(BigDecimal.ZERO) >= 0;
     }
-
-    /**
-     * Whether this limestone level exceeds the given threshold (exclusive).
-     */
-    public boolean isAbove(BigDecimal threshold) {
-        return normalized().compareTo(threshold.setScale(scale(), roundingMode())) > 0;
-    }
 }

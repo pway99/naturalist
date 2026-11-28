@@ -60,7 +60,7 @@ public sealed interface OptimumRange extends ValueObject {
             return i -> i
                     .notNull(min, "min")
                     .notNull(max, "max")
-                    .isTrue(min == null || max == null || min.compareTo(max) <= 0, "minNotAboveMax");
+                    .whenNotNull(max, c -> c.atMostOrNull(min, max, "minNotAboveMax"));
         }
     }
 

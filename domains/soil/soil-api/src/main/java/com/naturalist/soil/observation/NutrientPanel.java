@@ -2,6 +2,7 @@ package com.naturalist.soil.observation;
 
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
@@ -28,6 +29,8 @@ public record NutrientPanel(
         MicroNutrients micro
 ) implements ReadModel {
 
+    private static final Observer observer = Observer.forClass(NutrientPanel.class);
+
     /**
      * Normalises a panel slot: a null {@link Optional} becomes {@link Optional#empty()}. Both mean
      * "this lab did not report that nutrient", and collapsing them at construction keeps every
@@ -51,6 +54,9 @@ public record NutrientPanel(
      * that nutrient — not that it measured zero.
      */
     public Optional<NutrientReading> forNutrient(NutrientName nutrientName) {
+        observer.arguments("forNutrient", i -> i
+                .entityName(nutrientName, "nutrientName"))
+                .throwWhenInvalid();
         return readings().filter(r -> r.nutrientName().equals(nutrientName)).findFirst();
     }
 

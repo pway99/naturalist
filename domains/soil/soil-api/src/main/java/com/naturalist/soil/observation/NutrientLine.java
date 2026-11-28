@@ -2,6 +2,8 @@ package com.naturalist.soil.observation;
 
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -29,7 +31,14 @@ public record NutrientLine(
         OptimumComparison comparison
 ) implements ReadModel {
 
+    private static final Observer observer = Observer.forClass(NutrientLine.class);
+
     public NutrientLine {
+        // lenient: a missing verdict carries on as not comparable, counted so the caller that passed it can be found
+        OptimumComparison comparisonGiven = comparison;
+        observer.arguments("constructor", i -> i
+                .notNull(comparisonGiven, "comparison"))
+                .observe(Level.WARN);
         reading = reading == null ? Optional.empty() : reading;
         optimum = optimum == null ? Optional.empty() : optimum;
         comparison = comparison == null ? OptimumComparison.notComparable() : comparison;
@@ -39,6 +48,11 @@ public record NutrientLine(
     public static NutrientLine of(NutrientName nutrientName,
                                   Optional<NutrientReading> reading,
                                   Optional<ReportedOptimum> optimum) {
+        observer.arguments("of", i -> i
+                .entityName(nutrientName, "nutrientName")
+                .notNull(reading, "reading")
+                .notNull(optimum, "optimum"))
+                .throwWhenInvalid();
         return new NutrientLine(nutrientName, reading, optimum,
                 OptimumComparison.of(reading, optimum));
     }

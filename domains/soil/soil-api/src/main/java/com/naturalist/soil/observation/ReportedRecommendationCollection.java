@@ -30,6 +30,9 @@ public final class ReportedRecommendationCollection extends BehavioralCollection
      * nothing.
      */
     public Optional<ReportedRecommendation> forInput(RecommendedInputName inputName) {
+        observer().arguments("forInput", i -> i
+                .entityName(inputName, "inputName"))
+                .throwWhenInvalid();
         return stream().filter(r -> r.inputName().equals(inputName)).findFirst();
     }
 

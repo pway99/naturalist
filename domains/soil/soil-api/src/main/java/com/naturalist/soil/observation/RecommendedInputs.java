@@ -48,9 +48,4 @@ public final class RecommendedInputs {
     /** The two rows of the requirements block, in printed order. */
     public static final List<RecommendedInputName> REQUIREMENTS = List.of(
             LIME_REQUIREMENT, GYPSUM_REQUIREMENT);
-
-    /** Whether this input is in the known catalog. */
-    public static boolean isKnown(RecommendedInputName name) {
-        return FERTILIZATION.contains(name) || REQUIREMENTS.contains(name);
-    }
 }

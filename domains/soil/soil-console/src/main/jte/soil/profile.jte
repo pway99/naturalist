@@ -70,14 +70,14 @@
                             <tr><td>Magnesium</td><td>${bs.magnesiumPct().toString()} %</td></tr>
                             <tr><td>Potassium</td><td>${bs.potassiumPct().toString()} %</td></tr>
                             <tr><td>Sodium</td><td>${bs.sodiumPct().toString()} %</td></tr>
-                            @if(bs.hydrogenBelowDetectionLimit())
+                            @if(Boolean.TRUE.equals(bs.hydrogenBelowDetectionLimit()))
                                 <tr><td>Hydrogen</td><td title="The lab reported this as below its detection limit. The true value is somewhere between zero and the figure shown.">&lt; ${bs.hydrogenPct().toString()} %</td></tr>
                             @else
                                 <tr><td>Hydrogen</td><td>${bs.hydrogenPct().toString()} %</td></tr>
                             @endif
                         </tbody>
                     </table>
-                    @if(bs.hydrogenBelowDetectionLimit())
+                    @if(Boolean.TRUE.equals(bs.hydrogenBelowDetectionLimit()))
                         <p class="not-reported">Base saturation sums to between ${bs.saturationSumLowerBound().toString()}% and ${bs.saturationSumUpperBound().toString()}% — hydrogen was below the detection limit, so the total is a range.</p>
                     @endif
                 @else

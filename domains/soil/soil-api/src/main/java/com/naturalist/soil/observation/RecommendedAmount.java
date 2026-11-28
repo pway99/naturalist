@@ -43,8 +43,7 @@ public sealed interface RecommendedAmount extends ValueObject {
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
-                    .notNull(value, "value")
-                    .atLeastOrNull(value, BigDecimal.ZERO, "notNegative");
+                    .atLeast(value, BigDecimal.ZERO, "value");
         }
     }
 
@@ -68,8 +67,7 @@ public sealed interface RecommendedAmount extends ValueObject {
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
-                    .notNull(limit, "limit")
-                    .greaterThanOrNull(limit, BigDecimal.ZERO, "positiveLimit");
+                    .greaterThan(limit, BigDecimal.ZERO, "limit");
         }
     }
 }

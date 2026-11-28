@@ -30,7 +30,7 @@ public record NutrientReading(
                 .entityId(id, "id")
                 .entityName(nutrientName, "nutrientName")
                 .entityId(labAnalysisId, "labAnalysisId")
-                .notNull(value, "value")
+                .atLeast(value, BigDecimal.ZERO, "value")
                 .notNull(unit, "unit");
     }
 }

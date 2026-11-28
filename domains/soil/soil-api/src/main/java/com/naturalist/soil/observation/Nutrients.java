@@ -1,6 +1,7 @@
 package com.naturalist.soil.observation;
 
 import com.naturalist.chemistry.element.ElementName;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,8 @@ import java.util.Optional;
  * simply has no known category until added ({@link #isKnown(NutrientName)} is false).
  */
 public final class Nutrients {
+
+    private static final Observer observer = Observer.forClass(Nutrients.class);
 
     private Nutrients() {
     }
@@ -129,6 +132,9 @@ public final class Nutrients {
      * only the link is lost.
      */
     public static Optional<NutrientChemistry> chemistryOf(NutrientName name) {
+        observer.arguments("chemistryOf", i -> i
+                .entityName(name, "name"))
+                .throwWhenInvalid();
         return Optional.ofNullable(CHEMISTRY.get(name));
     }
 
@@ -137,6 +143,9 @@ public final class Nutrients {
      * catalog — an unknown nutrient still has to render as something.
      */
     public static String printedNameOf(NutrientName name) {
+        observer.arguments("printedNameOf", i -> i
+                .entityName(name, "name"))
+                .throwWhenInvalid();
         return PRINTED_NAMES.getOrDefault(name, name.value());
     }
 
@@ -149,20 +158,14 @@ public final class Nutrients {
 
     /** The catalogued nutrients of one category, in printed order. */
     public static List<NutrientName> of(NutrientCategory category) {
+        observer.arguments("of", i -> i
+                .notNull(category, "category"))
+                .throwWhenInvalid();
         return ALL.stream().filter(name -> categoryOf(name) == category).toList();
     }
 
-    /** The agronomic category of a known nutrient. */
-    public static NutrientCategory categoryOf(NutrientName name) {
-        NutrientCategory category = CATEGORIES.get(name);
-        if (category == null) {
-            throw new IllegalArgumentException("Unknown nutrient: " + name);
-        }
-        return category;
-    }
-
-    /** Whether this nutrient is in the known catalog (and therefore has a category). */
-    public static boolean isKnown(NutrientName name) {
-        return CATEGORIES.containsKey(name);
+    /** The agronomic category of a catalogued nutrient, or null for one outside the catalog. */
+    private static NutrientCategory categoryOf(NutrientName name) {
+        return CATEGORIES.get(name);
     }
 }

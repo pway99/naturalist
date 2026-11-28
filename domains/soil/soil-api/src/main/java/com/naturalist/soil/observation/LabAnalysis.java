@@ -2,6 +2,8 @@ package com.naturalist.soil.observation;
 
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.Optional;
@@ -35,7 +37,16 @@ public record LabAnalysis(
         ReportedRecommendationCollection reportedRecommendations
 ) implements ReadModel {
 
+    private static final Observer observer = Observer.forClass(LabAnalysis.class);
+
     public LabAnalysis {
+        // lenient: a missing collection carries on as empty, counted so the caller that passed it can be found
+        ReportedOptimumCollection optimaGiven = reportedOptima;
+        ReportedRecommendationCollection recommendationsGiven = reportedRecommendations;
+        observer.arguments("constructor", i -> i
+                .notNull(optimaGiven, "reportedOptima")
+                .notNull(recommendationsGiven, "reportedRecommendations"))
+                .observe(Level.WARN);
         physicalCharacteristics =
                 physicalCharacteristics == null ? Optional.empty() : physicalCharacteristics;
         reportedOptima = reportedOptima == null ? ReportedOptimumCollection.empty() : reportedOptima;
@@ -55,6 +66,9 @@ public record LabAnalysis(
      * see {@link NutrientLine}.
      */
     public List<NutrientLine> nutrientLines(NutrientCategory category) {
+        observer.arguments("nutrientLines", i -> i
+                .notNull(category, "category"))
+                .throwWhenInvalid();
         return Nutrients.of(category).stream()
                 .map(name -> NutrientLine.of(
                         name, nutrients.forNutrient(name), reportedOptima.forNutrient(name)))

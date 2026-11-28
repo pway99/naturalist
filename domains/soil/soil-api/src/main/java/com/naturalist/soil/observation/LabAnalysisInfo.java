@@ -57,8 +57,8 @@ public record LabAnalysisInfo(
                 .entityName(soilProfileName, "soilProfileName")
                 .entityName(cropType, "cropType")
                 .notNull(sampleDate, "sampleDate")
-                .notNull(labId, "labId")
-                .notNull(labSampleId, "labSampleId")
+                .notBlank(labId, "labId")
+                .notBlank(labSampleId, "labSampleId")
                 .namedValueOrNull(sampleDepth, "sampleDepth")
                 .valueObjectOrNull(samplingProtocol, "samplingProtocol");
     }

@@ -2,6 +2,8 @@ package com.naturalist.soil.observation;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -33,6 +35,8 @@ public record OptimumComparison(Verdict verdict, AssessmentSource source) implem
         NOT_COMPARABLE
     }
 
+    private static final Observer observer = Observer.forClass(OptimumComparison.class);
+
     private static final OptimumComparison NOT_COMPARABLE =
             new OptimumComparison(Verdict.NOT_COMPARABLE, AssessmentSource.DERIVED_FROM_PRINTED_RANGE);
 
@@ -48,6 +52,14 @@ public record OptimumComparison(Verdict verdict, AssessmentSource source) implem
      */
     public static OptimumComparison of(Optional<NutrientReading> reading,
                                        Optional<ReportedOptimum> optimum) {
+        // a comparison carries on: a missing side is counted and answered not comparable
+        if (observer.arguments("of", i -> i
+                .notNull(reading, "reading")
+                .notNull(optimum, "optimum"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return notComparable();
+        }
         if (reading.isEmpty() || optimum.isEmpty()) {
             return notComparable();
         }
@@ -56,7 +68,12 @@ public record OptimumComparison(Verdict verdict, AssessmentSource source) implem
 
     /** Bounds are inclusive, as the report reads them. */
     public static OptimumComparison of(BigDecimal value, OptimumRange range) {
-        if (value == null || range == null) {
+        // a comparison carries on: a missing value or an invalid range is counted and answered not comparable
+        if (observer.arguments("of", i -> i
+                .notNull(value, "value")
+                .valueObject(range, "range"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return notComparable();
         }
         Verdict verdict = switch (range) {

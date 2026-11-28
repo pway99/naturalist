@@ -30,6 +30,9 @@ public final class ReportedOptimumCollection extends BehavioralCollection<Report
      * which is the lab printing {@code ---} on a row that exists.
      */
     public Optional<ReportedOptimum> forNutrient(NutrientName nutrientName) {
+        observer().arguments("forNutrient", i -> i
+                .entityName(nutrientName, "nutrientName"))
+                .throwWhenInvalid();
         return stream().filter(o -> o.nutrientName().equals(nutrientName)).findFirst();
     }
 }

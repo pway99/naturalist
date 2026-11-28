@@ -63,7 +63,7 @@ class RecommendedAmountTest {
                 new RecommendedAmount.Quantity(new BigDecimal("-1")), "amount");
 
         assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
-                .containsExactly(".amount.notNegative");
+                .containsExactly(".amount.value");
     }
 
     /**
@@ -78,7 +78,7 @@ class RecommendedAmountTest {
                 new RecommendedAmount.BelowDetectionLimit(BigDecimal.ZERO), "amount");
 
         assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
-                .containsExactly(".amount.positiveLimit");
+                .containsExactly(".amount.limit");
     }
 
     @Test

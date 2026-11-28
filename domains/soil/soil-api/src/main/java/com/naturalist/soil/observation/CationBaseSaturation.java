@@ -44,7 +44,7 @@ public record CationBaseSaturation(
         BigDecimal potassiumPct,
         BigDecimal sodiumPct,
         BigDecimal hydrogenPct,
-        boolean hydrogenBelowDetectionLimit
+        Boolean hydrogenBelowDetectionLimit
 ) implements ValueObject {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
@@ -62,14 +62,14 @@ public record CationBaseSaturation(
      * the reading is censored, since {@code < 1.00} excludes nothing above zero.
      */
     public BigDecimal saturationSumLowerBound() {
-        return hydrogenBelowDetectionLimit
+        return Boolean.TRUE.equals(hydrogenBelowDetectionLimit)
                 ? calciumPct.add(magnesiumPct).add(potassiumPct).add(sodiumPct)
                 : saturationSumUpperBound();
     }
 
     /** Whether the sum is a single number rather than a range — true when hydrogen was measured. */
     public boolean hasExactSaturationSum() {
-        return !hydrogenBelowDetectionLimit;
+        return !Boolean.TRUE.equals(hydrogenBelowDetectionLimit);
     }
 
     @Override
@@ -79,6 +79,7 @@ public record CationBaseSaturation(
                 .inRange(magnesiumPct, BigDecimal.ZERO, HUNDRED, "magnesiumPct")
                 .inRange(potassiumPct, BigDecimal.ZERO, HUNDRED, "potassiumPct")
                 .inRange(sodiumPct, BigDecimal.ZERO, HUNDRED, "sodiumPct")
-                .inRange(hydrogenPct, BigDecimal.ZERO, HUNDRED, "hydrogenPct");
+                .inRange(hydrogenPct, BigDecimal.ZERO, HUNDRED, "hydrogenPct")
+                .notNull(hydrogenBelowDetectionLimit, "hydrogenBelowDetectionLimit");
     }
 }

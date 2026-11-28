@@ -39,6 +39,6 @@ public record SoilProfile(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .namedEntity(info, "info")
-                .notNull(labAnalyses, "labAnalyses");
+                .observableCollection(labAnalyses, "labAnalyses");
     }
 }

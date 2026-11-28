@@ -3,6 +3,7 @@ package com.naturalist.soil.observation;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -20,7 +21,7 @@ import java.util.function.Consumer;
  * because a guessed protocol is indistinguishable from a recorded one once written down.
  */
 public record SamplingProtocol(
-        int subsampleCount,
+        Integer subsampleCount,
         SamplingTool tool,
         CompositingMethod compositingMethod
 ) implements ValueObject {
@@ -52,7 +53,7 @@ public record SamplingProtocol(
                 .atLeast(subsampleCount, 1, "subsampleCount")
                 .notNull(tool, "tool")
                 .notNull(compositingMethod, "compositingMethod")
-                .isTrue(compositingMethod != CompositingMethod.SINGLE_CORE || subsampleCount == 1,
+                .isTrue(compositingMethod != CompositingMethod.SINGLE_CORE || Objects.equals(subsampleCount, 1),
                         "singleCoreImpliesOneSubsample");
     }
 }
