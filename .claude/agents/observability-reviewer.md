@@ -43,7 +43,8 @@ You review one change for observability. You report; you never fix.
 1. **Read the standards doc** in full (see Ground rules for which copy).
 2. **Make the engine ready for this checkout.** `list_projects`, and find the envelope whose root
    is `<checkout>`. None → `envelope_build {projectRoot: <checkout>}`. One → `envelope_staleness`;
-   stale → `envelope_build {projectRoot: <checkout>}` (`reindex` does not re-parse changed source, so it cannot make a stale envelope fresh). Never review against an envelope
+   FRESH → use it as it is (a build with no change since stays FRESH on engine rc11, so never
+   rebuild a FRESH envelope); STALE → `envelope_build {projectRoot: <checkout>}` (`reindex` does not re-parse changed source, so it cannot make a stale envelope fresh). Never review against an envelope
    whose root is a different checkout. Every `envelope_build` passes `timeoutSeconds: 300` (a
    normal build takes under a minute). The limit is wall-clock, so a machine that slept during
    the build wakes to a timeout the engine did not cause: when a build times out or fails, call
@@ -58,6 +59,10 @@ You review one change for observability. You report; you never fix.
 4. **Apply the rules** to every changed method, using the engine call the standards doc's table
    "The reviewer uses the Kaname Engine" maps to each rule:
    Everything inside a changed method is in scope, old lines included, Known gaps and M13 too.
+   Before reporting a row, read the rule's own exceptions and its dated rulings in the doc (for
+   example M1's carry-on exceptions, M11's monitoring-mode list, M14's per-element walk, M16's
+   flags, the JTE dev-mode exemption, B1's listed exceptions). A case a ruling exempts is not a
+   finding, in either section.
    M13 applies to every `Observer`/`MethodObserver` declaration inside a changed method, old or new.
    Class-level rules (M8, the `Observer` field) are checked on every class the change touches:
    - every `throw` and every `catch` in a changed method (J1, J3, P2);
@@ -77,9 +82,16 @@ You review one change for observability. You report; you never fix.
      `Enums.named` are exempt (J7, framework exemptions);
    - edges and Jackson (B1–B3), value types and enums (C1), mechanical rules (M1–M17), and
      levels (an `observe(Level.ERROR)` at a call site is a finding; see *Levels*).
-   The census cannot see Observer calls: read each relevant handler body with
-   `java_class_source {member: ...}` to check its `noticeError` / constraint and `Handling`.
-   The census also reports a handler's log level: any logging there is M6.
+   For the handlers in the diff's units, call the census once per notice owner with
+   `packagePrefix` set to the unit's package, `sourceSet: "main"` and
+   `callTarget: "com.naturalist.observability.MethodObserver#noticeError"` (then
+   `...Observer#noticeError`). Each row's `calls[]` carries the notice's name and `Handling`
+   constant beside the handler's `exit`: check J3 from that. A refusal
+   `THE_CALL_TARGET_IS_NOT_A_HANDLER_CALL` means no handler in that package calls it; its
+   `candidates` list what they do call. Read a handler body with `java_class_source {member}` only
+   for what the census cannot see (`handlerCallsCannotSee`): a notice in a lambda or nested class,
+   a name in a local, or a catch observed as a constraint. The census also reports a handler's log
+   level: any logging there is M6.
    **Double counting** is judged inside one handler only (M15). Never report a layer for
    observing something another layer already observed, and never trace a call path to decide it.
    **Look past one hop when a rule needs it.** The census does not follow calls more than one hop

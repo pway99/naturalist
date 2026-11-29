@@ -183,7 +183,7 @@ boundary. Per-domain `CLAUDE.md` files show each domain's sub-context layout.
   else this must return nothing:
 
   ```bash
-  git ls-files -co --exclude-standard | xargs grep -nIiE '[a-z0-9]+[-_]api[-_]?key|sk-ant[-]'
+  git ls-files -co --exclude-standard -z | xargs -0 grep -nIiE '[a-z0-9]+[-_]api[-_]?key|sk-ant[-]'
   ```
 
 - **No `var`, no star imports.** Every Java variable spells its type out, main and test alike, and

@@ -125,12 +125,18 @@ class PackagedJarIT {
             assertThat(app.isAlive()).as(log()).isTrue();
             try {
                 get("/login");
-                return;
+                // The management port starts in its own context, after the public one: wait until it serves the
+                // scrape, so the management tests never meet a port whose endpoints are not mapped yet (a 404)
+                if (getFromPort(managementPort, "/actuator/prometheus").statusCode() == 200) {
+                    return;
+                }
             } catch (IOException notListeningYet) {
-                Thread.sleep(250);
+                // not listening yet; try again
             }
+            Thread.sleep(250);
         }
-        throw new AssertionError("The jar was not listening after " + STARTUP_LIMIT + ": " + log());
+        throw new AssertionError("The jar's public and management ports were not both serving after "
+                + STARTUP_LIMIT + ": " + log());
     }
 
     private static HttpResponse<String> get(String path) throws IOException, InterruptedException {
