@@ -2,6 +2,7 @@ package com.naturalist.chemistry.compound;
 
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -36,6 +37,15 @@ final class CompoundPropertyDbo implements Dbo {
         d.propertyKey = key;
         d.propertyValue = value;
         return d;
+    }
+
+    /**
+     * This row's value, as stored; the adapter keys it by {@link #propertyKey} under its compound. The
+     * row is observed first, so a blank key or a missing value already stored is counted here (J4).
+     */
+    String toValue() {
+        observer.state("toValue", s -> s.observable(this, "row")).observe(Level.WARN);
+        return propertyValue;
     }
 
     @Override

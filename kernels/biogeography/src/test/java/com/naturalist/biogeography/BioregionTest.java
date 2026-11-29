@@ -1,7 +1,6 @@
 package com.naturalist.biogeography;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
@@ -11,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class BioregionTest {
 
@@ -59,10 +57,10 @@ class BioregionTest {
     }
 
     @Test
-    void unknownSlugThrows() {
-        assertThatThrownBy(() -> Bioregion.of("atlantis"))
-                .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContaining("[Bioregion.of.bioregion]");
+    void unknownSlugIsNull() {
+        assertThat(Bioregion.of("atlantis")).isNull();
+        assertThat(Bioregion.of(null)).isNull();
+        assertThat(Bioregion.of(" ")).isNull();
     }
 
     @Test

@@ -106,7 +106,7 @@ class ProductEntityRepositoryRdbms
                         Collectors.mapping(ProductCompoundDbo::toCompoundName, Collectors.toSet())));
         Map<String, Map<String, String>> properties = mapper.selectProductProperties(names).stream()
                 .collect(Collectors.groupingBy(pp -> pp.productName,
-                        Collectors.toMap(pp -> pp.propertyKey, pp -> pp.propertyValue)));
+                        Collectors.toMap(pp -> pp.propertyKey, ProductPropertyDbo::toValue)));
         return parents.stream()
                 .map(p -> p.toEntity(
                         compounds.getOrDefault(p.name, Set.of()),
