@@ -105,6 +105,6 @@ class InsectsControllerUnknownCladeTest {
         assertThat(view).isEqualTo("insects/clades/detail");
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(model.get("cladeTrail")).isNull();
-        assertThat(violations("InsectsController.cladeTrailAt.clade")).isEqualTo(1.0);
+        assertThat(violations("InsectsController.cladeTrailAt.catalogClade")).isEqualTo(1.0);
     }
 }

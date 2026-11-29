@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * this console has no flash-attribute / {@code @ControllerAdvice} infrastructure,
  * so the over-budget signal travels the same way every other message on this
  * page does: a query parameter on the {@code redirect:} target
- * (see {@code identify.jte}'s existing {@code identified} param).
+ * (see {@code identify.jte}'s {@code limit} param).
  *
  * <p>The budget gate no longer lives in the controller: it is the command's second step
  * (after the rate gate, before the image store, vision, authority, or any DB write), wired

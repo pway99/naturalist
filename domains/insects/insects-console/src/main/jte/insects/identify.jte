@@ -1,7 +1,6 @@
 @import org.springframework.security.web.csrf.CsrfToken
 
 @param CsrfToken _csrf = null
-@param String identified = null
 @param String limit = null
 @param boolean imageError = false
 @param boolean areaError = false
@@ -15,10 +14,6 @@
     content = @`
         <div class="identify-page">
             <h1>Identify an Insect</h1>
-            @if(identified != null)
-                <p class="success-message">Identified as <strong>${identified}</strong>.
-                   The species has been added to the catalog with your observation and photo.</p>
-            @endif
             @if(limit != null)
                 @if("PER_USER".equals(limit))
                     <p role="alert">You've reached your daily identification limit.

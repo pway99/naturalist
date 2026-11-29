@@ -299,8 +299,9 @@ public class InsectsController {
         }
         InsectCladeAnchors.Anchor anchor = InsectCladeAnchors.resolve(lineage);
         Optional<CladeView> found = cladeQuery.getBySlug(anchor.cladeSlug());
+        // a catalog entry missing its ancestry or subject would throw below: counted, no trail
         if (methodObserver.state(s -> s
-                .isPresent(found, "anchorClade"))
+                .readModel(found.orElse(null), "anchorClade"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return null;
@@ -325,7 +326,7 @@ public class InsectsController {
     String cladeDetail(@PathVariable String slug, HttpServletResponse response, Model model) {
         Optional<Clade> found = Clade.find(slug);
         if (observer.state("cladeDetail", i -> i
-                .isPresent(found, "clade"))
+                .isPresent(found, "knownSlug"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notFound(response, model, "clade", slug, "/insects/orders");
@@ -354,7 +355,7 @@ public class InsectsController {
         Optional<CladeView> found = cladeQuery.getBySlug(slug);
         // A clade the clade catalog does not know renders its page with no trail: counted, our catalog to fix.
         if (observer.state("cladeTrailAt", s -> s
-                .isPresent(found, "clade"))
+                .readModel(found.orElse(null), "catalogClade"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return null;
@@ -473,16 +474,12 @@ public class InsectsController {
     }
 
     @GetMapping("/identify")
-    String identifyForm(@RequestParam(name = "identified", required = false) String identified,
-                        @RequestParam(name = "limit", required = false) String limit,
+    String identifyForm(@RequestParam(name = "limit", required = false) String limit,
                         @RequestParam(name = "error", required = false) String error,
                         HttpServletRequest request, Model model) {
         Object csrf = request.getAttribute(CSRF_REQUEST_ATTRIBUTE);
         if (csrf != null) {
             model.addAttribute("_csrf", csrf);
-        }
-        if (StringUtils.isNotBlank(identified)) {
-            model.addAttribute("identified", identified);
         }
         if (StringUtils.isNotBlank(limit)) {
             model.addAttribute("limit", limit);
@@ -566,6 +563,14 @@ public class InsectsController {
                     upload,
                     new com.naturalist.vision.ImageMetadata(location, capturedInstant),
                     me.get(), notes, area);
+            // the command promises the name it stored the identification under; without one there is no page to show,
+            // so the naturalist lands on the species list, where the stored identification is listed
+            if (methodObserver.state(i -> i
+                    .identifier(rankName, "rankName"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return "redirect:/insects/species";
+            }
             return "redirect:/insects/" + rankName.value();
         } catch (com.naturalist.identification.IdentificationRefused refused) {
             // The rate gate, the bulkheads and the budget all live behind insectCommand.identification()
@@ -861,11 +866,11 @@ public class InsectsController {
                 .isPresent(rankPage, "nameFound"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notFound(response, model, name, "/insects/species"))
-                .otherwise(() -> speciesPage(name, rankPage.get(), viewer.isPresent(), error, request, response,
+                .otherwise(() -> speciesPage(name, rankPage.get(), viewer, error, request, response,
                         model));
     }
 
-    private String speciesPage(InsectSpeciesName name, InsectViews.RankPage rankPage, boolean signedIn,
+    private String speciesPage(InsectSpeciesName name, InsectViews.RankPage rankPage, Optional<NaturalistName> viewer,
                                @Nullable String error, HttpServletRequest request, HttpServletResponse response,
                                Model model) {
         if (observer.arguments("speciesPage", c -> c
@@ -902,7 +907,7 @@ public class InsectsController {
             model.addAttribute("busyError", true);
         }
         model.addAttribute("page", rankPage);
-        model.addAttribute("lens", collectionLensOn(request) && signedIn);
+        model.addAttribute("lens", collectionLensOn(request) && viewer.isPresent());
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
@@ -1251,9 +1256,10 @@ public class InsectsController {
             return notFound();
         }
         StoredImage stored = found.orElseThrow();
-        // the store sniffed the media type; one it hands back blank or unparsable is ours to fix
+        // the store sniffed the media type and hands back the bytes; a blank or unparsable type, or no content, is ours to fix
         if (methodObserver.state(i -> i
-                .notBlank(stored.mediaType(), "storedMediaType"))
+                .notBlank(stored.mediaType(), "storedMediaType")
+                .notNull(stored.content(), "storedContent"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return notFound();
