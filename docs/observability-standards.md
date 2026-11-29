@@ -660,10 +660,13 @@ changed method under *existing code*, and does not repeat them when it meets the
 sweeps of 2026-11-29 closed the gaps for rdbms insert catches, enums mapped with `valueOf`, Dbo
 reads and Dbo `from` self-checks, caught failures observed as constraints (M12), `noticeError`
 names in the past tense (J3) and Observer variable names (M13). The edge backstop (B3,
-`ConsoleErrorController`) closed the missing-backstop gap the same day.
+`ConsoleErrorController`) closed the missing-backstop gap the same day, and the observe-every-throw
+sweep (slices 4–8) closed unobserved throws (J1): the `NoUnobservedThrow` recipe (in
+`EnforceArchitecture`) marks a `throw` or `orElseThrow` in `src/main` with no counting observation
+before it, and a `catch` that neither rethrows, notices, observes nor answers. It leaves the
+throws (not the catches) of test infrastructure and startup assembly, an in-class private
+exception used as control flow, and a method carrying `@SuppressUnobservedThrow("why")`.
 
-- **Unobserved throws (J1).** The observe-every-throw sweep stopped at slice 3 (PR #3); slices 4–8
-  are scheduled (2026-11-29). `PlantsEntityRefResolver` is one remaining example.
 - **Primitive parameters and record components (M16).** Added 2026-11-27; existing code has not
   been swept. The reviewer reports M16 only inside changed methods and on record components a
   change adds or edits.

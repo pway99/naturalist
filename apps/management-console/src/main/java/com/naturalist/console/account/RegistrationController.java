@@ -196,20 +196,21 @@ class RegistrationController {
     @PostMapping("/verify")
     String verify(@RequestParam String token,
                   HttpServletRequest request, HttpServletResponse response, Model model) {
-        boolean success;
-        String message;
         try {
             accountCommand.verifyEmail(token);
-            success = true;
-            message = "Your email is verified. Vision identification is now available.";
             reDeriveAuthorities(request, response);
         } catch (InvariantViolationException | InvalidTokenException invalidOrExpired) {
             // A blank token fails the command's argument invariant; a wrong one its decision —
-            // one message for both, as the metrics already tell them apart.
-            success = false;
-            message = "This verification link is invalid or has expired. "
-                    + "Request a fresh one from your profile.";
+            // one message for both, as the metrics already tell them apart, so the edge answers
+            // without counting it again (B1).
+            return verifyResult(model, false, "This verification link is invalid or has expired. "
+                    + "Request a fresh one from your profile.");
         }
+        return verifyResult(model, true, "Your email is verified. Vision identification is now available.");
+    }
+
+    /** The verify page, answering a redeemed link. */
+    private static String verifyResult(Model model, Boolean success, String message) {
         model.addAttribute("confirm", false);
         model.addAttribute("success", success);
         model.addAttribute("message", message);
@@ -238,8 +239,9 @@ class RegistrationController {
             establishSession(refreshed, request, response, false);
         } catch (UsernameNotFoundException unresolved) {
             // Current principal no longer resolvable here (e.g. the config admin, or an account purged
-            // meanwhile) — leave the session as-is. loadUserByUsername already counted the refusal
-            // (accountKnown / naturalistLinked), so it is not counted again here (J2).
+            // meanwhile) — leave the session as-is. loadUserByUsername counted why (accountKnown /
+            // naturalistLinked); this counts that a verified session kept its old authorities (J2).
+            observer.refused("reDeriveAuthorities", "principalResolvable").observe(Level.INFO);
         }
     }
 

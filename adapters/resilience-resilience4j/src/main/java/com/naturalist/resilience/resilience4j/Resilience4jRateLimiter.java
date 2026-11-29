@@ -1,5 +1,7 @@
 package com.naturalist.resilience.resilience4j;
 
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
 import com.naturalist.resilience.RateLimiter;
@@ -57,19 +59,23 @@ final class Resilience4jRateLimiter implements RateLimiter {
 
     @Override
     public <T> T execute(Supplier<T> supplier) {
+        MethodObserver methodObserver = observer.forMethod("execute");
+        methodObserver.arguments(i -> i.notNull(supplier, "supplier")).throwWhenInvalid();
         try {
             return delegate.executeSupplier(supplier);
         } catch (RequestNotPermitted e) {
-            throw rejected();
+            throw rejected(methodObserver);
         }
     }
 
     @Override
     public void execute(Runnable runnable) {
+        MethodObserver methodObserver = observer.forMethod("execute");
+        methodObserver.arguments(i -> i.notNull(runnable, "runnable")).throwWhenInvalid();
         try {
             delegate.executeRunnable(runnable);
         } catch (RequestNotPermitted e) {
-            throw rejected();
+            throw rejected(methodObserver);
         }
     }
 
@@ -89,11 +95,13 @@ final class Resilience4jRateLimiter implements RateLimiter {
     }
 
     /**
-     * Translates the vendor rejection into the kernel exception — the vendor
-     * type {@link RequestNotPermitted} must never escape this adapter. Names the
-     * strategy, never the key.
+     * Counts the refusal under the caller's scope and translates the vendor rejection into the
+     * kernel exception — the vendor type {@link RequestNotPermitted} must never escape this
+     * adapter. Names the strategy, never the key. The name is not {@code withinRate}: that is
+     * the callers' global-limit decision, which the {@code GlobalRateLimitHit} alert reads.
      */
-    private RateLimitExceededException rejected() {
+    private RateLimitExceededException rejected(MethodObserver methodObserver) {
+        methodObserver.refused("withinRate[" + strategy + "]").observe(Level.WARN);
         return new RateLimitExceededException(
                 "Rate limit exceeded for strategy '" + strategy + "'", strategy);
     }

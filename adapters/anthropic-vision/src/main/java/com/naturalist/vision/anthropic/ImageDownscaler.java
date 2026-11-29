@@ -1,5 +1,7 @@
 package com.naturalist.vision.anthropic;
 
+import com.naturalist.observability.Observer;
+
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
@@ -48,6 +50,8 @@ final class ImageDownscaler {
     static final long MAX_PIXELS = 100_000_000L;
 
     private static final float JPEG_QUALITY = 0.85f;
+
+    private static final Observer observer = Observer.forClass(ImageDownscaler.class);
 
     /** The bytes to send and the media type that describes them. */
     record Sized(byte[] bytes, String mediaType) {
@@ -112,9 +116,8 @@ final class ImageDownscaler {
 
     private static byte[] encodeJpeg(BufferedImage image) throws IOException {
         Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("jpeg");
-        if (!writers.hasNext()) {
-            throw new IOException("no JPEG ImageWriter available");
-        }
+        // a JDK without a JPEG writer: counted here, and fit hands the image on unchanged
+        observer.state("encodeJpeg", i -> i.isTrue(writers.hasNext(), "jpegWriterAvailable")).throwWhenInvalid();
         ImageWriter writer = writers.next();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (ImageOutputStream stream = ImageIO.createImageOutputStream(out)) {

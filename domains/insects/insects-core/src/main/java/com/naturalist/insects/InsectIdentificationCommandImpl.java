@@ -113,6 +113,8 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final AuthoritySource VISION_SUGGESTED =
             new AuthoritySource("ref", "Suggested Reference");
+    /** The ranks the model may identify, each one a case of buildIdentifiedEntity. */
+    private static final Set<String> IDENTIFIABLE_RANKS = Set.of("SPECIES", "GENUS", "FAMILY", "ORDER");
 
     private static final Observer observer = Observer.forClass(InsectIdentificationCommandImpl.class);
     private final RateLimiter rateLimiter;
@@ -863,6 +865,9 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         // A model reply, not caller input: an unknown rank or a missing taxonomy part throws, and parseResult's
         // catch notices it as a WRAPPED jsonParse.
         MethodObserver methodObserver = observer.forMethod("buildIdentifiedEntity");
+        methodObserver.state(s -> s
+                .isTrue(rank != null && IDENTIFIABLE_RANKS.contains(rank), "identifiableRank"))
+                .throwWhenInvalid();
         TaxonomySlugs slugs = new TaxonomySlugs(taxonomy);
         return switch (rank) {
             case "SPECIES" -> {

@@ -1,5 +1,8 @@
 package com.naturalist.test;
 
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -14,6 +17,7 @@ import java.util.stream.Stream;
  * leaves every directory behind in the system temp directory.
  */
 public final class TestDirectories {
+    private static final Observer observer = Observer.forClass(TestDirectories.class);
     private static final Path ROOT = createRoot();
 
     private TestDirectories() {
@@ -39,7 +43,8 @@ public final class TestDirectories {
         try (Stream<Path> walk = Files.walk(root)) {
             walk.sorted(Comparator.reverseOrder()).forEach(TestDirectories::deleteQuietly);
         } catch (IOException e) {
-            // the JVM is exiting: there is no one left to report to
+            // the JVM is exiting: counted, though there is no one left to report to
+            observer.noticeError("deleteTree", "fileWalk", e, Handling.SWALLOWED);
         }
     }
 
@@ -48,6 +53,7 @@ public final class TestDirectories {
             Files.deleteIfExists(path);
         } catch (IOException e) {
             // see deleteTree: left behind, harmlessly
+            observer.noticeError("deleteQuietly", "fileDelete", e, Handling.SWALLOWED);
         }
     }
 }

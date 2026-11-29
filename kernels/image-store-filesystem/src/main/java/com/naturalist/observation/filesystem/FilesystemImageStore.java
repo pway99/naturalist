@@ -3,7 +3,6 @@ package com.naturalist.observation.filesystem;
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.EntityId;
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Level;
@@ -110,25 +109,29 @@ public final class FilesystemImageStore implements ImageStore {
         // the worker may still be encoding: it checks this before each write and cleans up after itself, and
         // whichever of caller and worker finishes last removes the files.
         AtomicBoolean abandoned = new AtomicBoolean();
+        // A photo that does not decode comes back as its refusal, so it is refused below, past the failure handler,
+        // with nothing written
+        InvariantObservation refusal;
         try {
-            resilience.bulkhead(WRITE_STRATEGY).execute(() -> resilience.timeout(WRITE_STRATEGY).execute(() -> {
-                byte[] photo = null;
-                byte[] tile = null;
+            refusal = resilience.bulkhead(WRITE_STRATEGY).execute(() -> resilience.timeout(WRITE_STRATEGY).execute(() -> {
+                byte[] photo;
+                byte[] tile;
                 try {
                     photo = photo(stripped.bytes(), declared, keepsBytes, orientation);
                     tile = tile(stripped.bytes(), declared, orientation);
                 } catch (IllegalArgumentException undecodable) {
-                    // the header read but the image did not decode: a refusal of the user's photo, which fitJpeg does
-                    // not count, counted once just below (decodable, WARN); an encode fault (ReencodeFailedException)
-                    // is a fault, counted by fitJpeg (jpegEncode), and propagates
+                    // the header read but the image did not decode: a refusal of the user's photo, a decision (WARN);
+                    // an encode fault (ReencodeFailedException) is a fault, counted by fitJpeg (jpegEncode), and
+                    // propagates
+                    return methodObserver.refused("decodable")
+                            .observe(Level.WARN);
                 }
-                boolean decodable = tile != null;
+                // a guard on fitJpeg's contract: it answers bytes or throws
                 InvariantObservation decodes = methodObserver.state(i -> i
-                        .isTrue(decodable, "decodable"))
+                        .isTrue(tile != null, "tileEncoded"))
                         .observe(Level.WARN);
                 if (!decodes.violations().isEmpty()) {
-                    // the port's one refusal a caller may answer as a bad photo (ImageRefusedException), counted here
-                    throw new ImageRefusedException(decodes.scope(), decodes.violations());
+                    return decodes;
                 }
                 Path tiles = tileFile.getParent();
                 try {
@@ -155,18 +158,17 @@ public final class FilesystemImageStore implements ImageStore {
                 }
                 return null;
             }));
-        } catch (UncheckedIOException | ReencodeFailedException | InvariantViolationException noticed) {
-            // counted where it was thrown: a failed tiles directory or write (directoryCreate, fileWrite), an image that
-            // would not decode (decodable), a decoded image fitJpeg could not re-encode (jpegEncode), or fitJpeg's own
-            // argument check; any other IllegalStateException (a cancelled bulkhead permit wait) is counted below
-            abandoned.set(true);
-            discard(methodObserver, photoFile, tileFile);
-            throw noticed;
         } catch (RuntimeException e) {
+            // a failed tiles directory or write (directoryCreate, fileWrite), a decoded image fitJpeg could not
+            // re-encode (jpegEncode) and fitJpeg's own argument check were counted where they were thrown too
             abandoned.set(true);
             discard(methodObserver, photoFile, tileFile);
             methodObserver.noticeError("bulkheadExecute", e, Handling.RETHROWN);
             throw e;
+        }
+        if (refusal != null) {
+            // the port's one refusal a caller may answer as a bad photo (ImageRefusedException), counted above
+            throw new ImageRefusedException(refusal.scope(), refusal.violations());
         }
         return FileName.of(name);
     }
@@ -198,10 +200,8 @@ public final class FilesystemImageStore implements ImageStore {
         try {
             found = Optional.ofNullable(resilience.bulkhead(STRATEGY).execute(
                     () -> resilience.timeout(STRATEGY).execute(() -> find(methodObserver, file, name))));
-        } catch (UncheckedIOException noticed) {
-            // an unreadable file was counted by find (fileRead)
-            throw noticed;
         } catch (RuntimeException e) {
+            // an unreadable file was counted by find too (fileRead)
             methodObserver.noticeError("bulkheadExecute", e, Handling.RETHROWN);
             throw e;
         }
@@ -259,10 +259,8 @@ public final class FilesystemImageStore implements ImageStore {
                     throw new UncheckedIOException(e);
                 }
             });
-        } catch (UncheckedIOException noticed) {
-            // a failed removal was counted where it was thrown (fileDelete)
-            throw noticed;
         } catch (RuntimeException e) {
+            // a failed removal was counted where it was thrown too (fileDelete)
             methodObserver.noticeError("timeoutExecute", e, Handling.RETHROWN);
             throw e;
         }
@@ -492,8 +490,9 @@ public final class FilesystemImageStore implements ImageStore {
                             .observe(Level.WARN);
                     return new Conformed(false, false, true);
                 } catch (ReencodeFailedException fault) {
-                    // already counted by fitJpeg (jpegEncode); wrapped, not counted again, only so the failure that stops the
-                    // run names the photo an operator has to find
+                    // counted by fitJpeg too (jpegEncode); wrapped so the failure that stops the run names the photo an
+                    // operator has to find
+                    methodObserver.noticeError("jpegEncode", fault, Handling.WRAPPED);
                     throw new ReencodeFailedException("photo could not be re-encoded: " + photoFile, fault);
                 }
                 Path tiles = tileFile.getParent();
@@ -511,12 +510,10 @@ public final class FilesystemImageStore implements ImageStore {
                 }
                 return new Conformed(!keepsBytes, tile != null, false);
             }));
-        } catch (UncheckedIOException | ReencodeFailedException | InvariantViolationException noticed) {
-            // counted where it was thrown: a failed tiles directory or write (directoryCreate, fileWrite), a decoded image
-            // fitJpeg could not re-encode (jpegEncode, named with its file above), or fitJpeg's own argument check; any other
-            // IllegalStateException (a cancelled bulkhead permit wait) is counted below
-            throw noticed;
         } catch (RuntimeException e) {
+            // a failed tiles directory or write (directoryCreate, fileWrite), a decoded image fitJpeg could not
+            // re-encode (jpegEncode, named with its file above) and fitJpeg's own argument check were counted where
+            // they were thrown too
             methodObserver.noticeError("bulkheadExecute", e, Handling.RETHROWN);
             throw e;
         }

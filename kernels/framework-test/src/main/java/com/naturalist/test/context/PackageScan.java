@@ -2,6 +2,8 @@ package com.naturalist.test.context;
 
 import com.naturalist.data.MockDomainService;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
 
 import java.io.IOException;
 import java.net.JarURLConnection;
@@ -26,6 +28,8 @@ import java.util.stream.Stream;
  * once per JVM.
  */
 final class PackageScan {
+    private static final Observer observer = Observer.forClass(PackageScan.class);
+
     private static final Map<String, List<Class<?>>> CANDIDATES = new ConcurrentHashMap<>();
 
     private PackageScan() {
@@ -62,6 +66,7 @@ final class PackageScan {
                 throw new TestGraphException("listed but cannot load " + name, e);
             } catch (LinkageError e) {
                 // its supertypes are not on this class path; kept so a resolution failure can name it
+                observer.noticeError("scan", "classLoad", e, Handling.SWALLOWED);
                 unlinked.add(name + " (" + e + ")");
                 continue;
             }

@@ -3,6 +3,8 @@ package com.naturalist.zone;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.measurements.AreaSquareFeet;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.zone.subzone.PestPressureRecord;
 import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
@@ -53,6 +55,8 @@ public record Zone(
         Infrastructure infrastructure,
         List<SubZone> subZones
 ) implements Aggregate {
+
+    private static final Observer observer = Observer.forClass(Zone.class);
 
     // ── With methods ──────────────────────────────────────────────────────────
 
@@ -209,13 +213,18 @@ public record Zone(
      * @param subZoneName the natural key of the target SubZone
      * @param record      the pest pressure record to append
      * @return a new Zone with the updated SubZone containing the appended record
-     * @throws IllegalArgumentException if no SubZone with the given name exists
+     * @throws com.naturalist.exception.InvariantViolationException if either argument is invalid, or no SubZone
+     *                                                               with the given name exists
      */
     public Zone withPestPressureRecord(SubZoneName subZoneName, PestPressureRecord record) {
-        SubZone target = subZone(subZoneName)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "No SubZone named '" + subZoneName + "' in Zone '" + zoneName() + "'"));
-        return withUpdatedSubZone(target.withAddedPestPressureRecord(record));
+        MethodObserver methodObserver = observer.forMethod("withPestPressureRecord");
+        methodObserver.arguments(i -> i
+                .entityName(subZoneName, "subZoneName")
+                .valueObject(record, "record"))
+                .throwWhenInvalid();
+        Optional<SubZone> target = subZone(subZoneName);
+        methodObserver.state(i -> i.isPresent(target, "subZoneKnown")).throwWhenInvalid();
+        return withUpdatedSubZone(target.orElseThrow().withAddedPestPressureRecord(record));
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.naturalist.observation.filesystem;
 
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
@@ -107,8 +108,8 @@ final class PhotoScaler {
      * read from these bytes; the caller has already refused a header that does not decode or
      * declares more than {@link #MAX_PIXELS} pixels, so this method never re-reads or re-checks it.
      *
-     * @throws IllegalArgumentException when the image fails to decode: a refusal of the input, which this method does
-     *         not count, so the caller that refuses the photo counts it once, below {@code ERROR}
+     * @throws IllegalArgumentException when the image fails to decode: a refusal of the input, not a fault, counted
+     *         here at {@code WARN} as {@code decodable}
      * @throws ReencodeFailedException when the decoded image cannot be drawn upright or encoded (or no JPEG writer is
      *         available): a fault, noticed here at {@code ERROR} as {@code jpegEncode}, so a caller passes it on uncounted
      */
@@ -127,7 +128,8 @@ final class PhotoScaler {
         try {
             source = decode(bytes, declared, edge);
         } catch (IOException | RuntimeException undecodable) {
-            // a refusal of the input, not a fault: the caller that refuses the photo counts it once, at WARN (decodable)
+            // a refusal of the input, not a fault: a decision, so WARN, never ERROR
+            methodObserver.refused("decodable").observe(Level.WARN);
             throw new IllegalArgumentException("image could not be decoded", undecodable);
         }
         try {
@@ -141,7 +143,9 @@ final class PhotoScaler {
     private static BufferedImage decode(byte[] bytes, Dimensions declared, int edge) throws IOException {
         try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
-            if (!readers.hasNext()) {
+            if (observer.state("decode", i -> i.isTrue(readers.hasNext(), "readerAvailable"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
                 throw new IOException("no ImageReader accepts the bytes");
             }
             ImageReader reader = readers.next();
@@ -209,9 +213,8 @@ final class PhotoScaler {
 
     private static byte[] encodeJpeg(BufferedImage image) throws IOException {
         Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("jpeg");
-        if (!writers.hasNext()) {
-            throw new IOException("no JPEG ImageWriter available");
-        }
+        // a JDK without a JPEG writer: a fault, counted here, and again by fitJpeg as jpegEncode
+        observer.state("encodeJpeg", i -> i.isTrue(writers.hasNext(), "jpegWriterAvailable")).throwWhenInvalid();
         ImageWriter writer = writers.next();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (ImageOutputStream stream = ImageIO.createImageOutputStream(out)) {

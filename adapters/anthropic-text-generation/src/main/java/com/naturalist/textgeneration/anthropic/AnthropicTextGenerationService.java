@@ -14,6 +14,8 @@ import com.anthropic.models.messages.ToolChoiceTool;
 import com.anthropic.models.messages.ToolUseBlock;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilient;
 import com.naturalist.secrets.Secret;
 import com.naturalist.secrets.SecretName;
@@ -25,6 +27,7 @@ import com.naturalist.vision.ToolSchema;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Anthropic Java SDK implementation of {@link TextGenerationService}.
@@ -46,6 +49,8 @@ public class AnthropicTextGenerationService implements TextGenerationService {
 
     /** The one secret this adapter resolves, at construction (ADR-028). */
     static final SecretName CREDENTIAL = SecretName.of("model-credential");
+
+    private static final Observer observer = Observer.forClass(AnthropicTextGenerationService.class);
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -91,12 +96,12 @@ public class AnthropicTextGenerationService implements TextGenerationService {
         Message message = client.messages().create(params);
 
         // 5. Extract the tool_use block from the response
-        ToolUseBlock toolUseBlock = message.content().stream()
+        //    A reply with no tool_use block is the vendor misbehaving, not bad input (J3).
+        Optional<ToolUseBlock> toolUse = message.content().stream()
                 .flatMap(block -> block.toolUse().stream())
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "Text generation response contained no tool_use block. " +
-                                "stop_reason=" + message.stopReason()));
+                .findFirst();
+        observer.state("generate", i -> i.isPresent(toolUse, "replyHasToolUse")).throwWhenInvalid();
+        ToolUseBlock toolUseBlock = toolUse.orElseThrow();
 
         // 6. Serialize the raw input JsonValue to a JSON string
         String argumentsJson = serializeInput(toolUseBlock);
@@ -141,6 +146,7 @@ public class AnthropicTextGenerationService implements TextGenerationService {
                     .build();
 
         } catch (Exception e) {
+            observer.noticeError("buildTool", "jsonParse", e, Handling.WRAPPED);
             throw new IllegalArgumentException(
                     "Failed to parse ToolSchema.parametersJson for tool '" + schema.name() + "': " + e.getMessage(), e);
         }
@@ -150,6 +156,7 @@ public class AnthropicTextGenerationService implements TextGenerationService {
         try {
             return MAPPER.writeValueAsString(toolUseBlock._input());
         } catch (Exception e) {
+            observer.noticeError("serializeInput", "jsonSerialize", e, Handling.WRAPPED);
             throw new IllegalStateException(
                     "Failed to serialize tool use input to JSON: " + e.getMessage(), e);
         }

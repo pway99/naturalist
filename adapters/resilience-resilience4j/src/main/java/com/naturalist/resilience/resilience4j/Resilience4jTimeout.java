@@ -1,5 +1,8 @@
 package com.naturalist.resilience.resilience4j;
 
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Timeout;
 import io.github.resilience4j.timelimiter.TimeLimiter;
 
@@ -18,6 +21,8 @@ final class Resilience4jTimeout implements Timeout {
      * stays bounded by the callers themselves; a cap on them is what a bulkhead or a rate limiter
      * is for.
      */
+    private static final Observer observer = Observer.forClass(Resilience4jTimeout.class);
+
     private static final ExecutorService WORKERS = Executors.newVirtualThreadPerTaskExecutor();
 
     private final TimeLimiter delegate;
@@ -28,13 +33,18 @@ final class Resilience4jTimeout implements Timeout {
 
     @Override
     public <T> T execute(Supplier<T> supplier) {
+        MethodObserver methodObserver = observer.forMethod("execute");
+        methodObserver.arguments(i -> i.notNull(supplier, "supplier")).throwWhenInvalid();
         try {
             return delegate.executeFutureSupplier(() -> CompletableFuture.supplyAsync(supplier, WORKERS));
         } catch (TimeoutException e) {
+            methodObserver.noticeError("timedCall", e, Handling.WRAPPED);
             throw new ResilienceTimeoutException(delegate.getName(), e);
         } catch (RuntimeException e) {
+            methodObserver.noticeError("timedCall", e, Handling.RETHROWN);
             throw e;
         } catch (Exception e) {
+            methodObserver.noticeError("timedCall", e, Handling.WRAPPED);
             throw new RuntimeException(e);
         }
     }

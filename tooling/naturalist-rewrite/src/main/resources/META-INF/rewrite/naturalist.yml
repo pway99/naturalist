@@ -8,7 +8,7 @@ description: >-
   secrets rules: never read the process environment outside com.naturalist.secrets, and
   never name a credential in source. Every concrete named value declares the factory
   NamedValues reads it through, and declares no @JsonCreator of its own. No source declares
-  a variable with var, and every import is explicit. Every observation names the method it runs in. No subclass overrides the checking base methods Transaction.execute and TestEntitySource.save. No Dbo parses a stored id with UUID.fromString. A named value is read through NamedValues.value, which answers null for a null receiver. A web handler takes a named value's type, not a String it reads into one, and an id or number handler parameter is not required. A decision already made is recorded with refused, not a constraint that can never hold. A consumer that leaves out invalid elements filters with validState or validArguments, not a hand-written negated observation. An Observer field is named observer and a MethodObserver local methodObserver, and a noticeError name names the call that failed, never a past-tense result. Every source is formatted to the active
+  a variable with var, and every import is explicit. Every observation names the method it runs in. No subclass overrides the checking base methods Transaction.execute and TestEntitySource.save. No Dbo parses a stored id with UUID.fromString. A named value is read through NamedValues.value, which answers null for a null receiver. A web handler takes a named value's type, not a String it reads into one, and an id or number handler parameter is not required. A decision already made is recorded with refused, not a constraint that can never hold. A consumer that leaves out invalid elements filters with validState or validArguments, not a hand-written negated observation. An Observer field is named observer and a MethodObserver local methodObserver, and a noticeError name names the call that failed, never a past-tense result. Every throw in main source is counted first, and every catch rethrows, notices, observes or answers. Every source is formatted to the active
   styles (IntelliJ's, then com.naturalist.Style).
 recipeList:
   - com.naturalist.rewrite.NoDirectTestEntitySourceConstruction
@@ -28,6 +28,7 @@ recipeList:
   - com.naturalist.rewrite.ObserveAndFilter
   - com.naturalist.rewrite.ObserverVariableName
   - com.naturalist.rewrite.NoticeNameNamesTheCall
+  - com.naturalist.rewrite.NoUnobservedThrow
   - org.openrewrite.java.RemoveUnusedImports
   - com.naturalist.EnforceQueryHygiene
   - org.openrewrite.java.format.AutoFormat
