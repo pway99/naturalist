@@ -81,10 +81,21 @@ class NaturalistEntityRepositoryRdbms
 
     @Override
     protected void doUpdate(Naturalist entity) {
+        MethodObserver methodObserver = observer().forMethod("doUpdate");
         NaturalistDbo dbo = NaturalistDbo.from(entity);
-        int updated = mapper.updateByName(dbo);
-        InvariantObservation rowUpdated = observer()
-                .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+        int updated;
+        try {
+            updated = mapper.updateByName(dbo);
+        } catch (RuntimeException e) {
+            if (RdbmsExceptions.isUniqueViolation(e)) {
+                methodObserver.noticeError("sqlUpdate", e, Handling.WRAPPED);
+                throw new PrimaryKeyConstraintException(entity);
+            }
+            methodObserver.noticeError("sqlUpdate", e, Handling.RETHROWN);
+            throw e;
+        }
+        InvariantObservation rowUpdated = methodObserver
+                .state(i -> i.atLeast(updated, 1, "rowUpdated"))
                 .observe(Level.WARN);
         if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
     }
