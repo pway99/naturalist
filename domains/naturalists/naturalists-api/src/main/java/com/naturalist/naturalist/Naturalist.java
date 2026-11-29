@@ -88,6 +88,7 @@ public record Naturalist(
                 .maxLength(publicHandle, 64, "publicHandle")
                 .notBlank(givenName, "givenName")
                 .maxLength(givenName, 100, "givenName")
+                .isTrue(familyName == null || !familyName.isBlank(), "familyNameNotBlank")
                 .maxLength(familyName, 100, "familyName")
                 .notNull(role, "role")
                 .notNull(stage, "stage");

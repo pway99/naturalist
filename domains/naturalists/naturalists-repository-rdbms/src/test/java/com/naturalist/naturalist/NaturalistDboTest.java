@@ -50,4 +50,24 @@ class NaturalistDboTest {
         assertThatThrownBy(() -> NaturalistDbo.from(n))
                 .isInstanceOf(InvariantViolationException.class);
     }
+
+    @Test
+    void toEntity_readsABlankStoredFamilyNameAsNull() {
+        NaturalistDbo dbo = NaturalistDbo.from(sample("amir-hassan", "Hassan", null));
+        dbo.familyName = "   ";
+
+        Naturalist read = dbo.toEntity();
+
+        assertThat(read.familyName()).isNull();
+        assertThat(Observer.forClass(NaturalistDboTest.class)
+                .arguments("toEntity_readsABlankStoredFamilyNameAsNull", i -> i.observable(read, "read"))
+                .violations()).isEmpty();
+    }
+
+    @Test
+    void from_refusesABlankFamilyName() {
+        assertThatThrownBy(() -> NaturalistDbo.from(sample("amir-hassan", "  ", null)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("familyNameNotBlank");
+    }
 }

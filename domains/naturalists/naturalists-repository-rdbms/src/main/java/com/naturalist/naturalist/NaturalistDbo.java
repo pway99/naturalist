@@ -8,6 +8,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.function.Consumer;
 
@@ -48,7 +49,7 @@ final class NaturalistDbo implements Dbo {
                 AccountName.of(accountName),
                 publicHandle,
                 givenName,
-                familyName,
+                StringUtils.defaultIfBlank(familyName, null),
                 Enums.named(NaturalistRole.class, role),
                 Enums.named(EcologicalStage.class, stage),
                 notes);

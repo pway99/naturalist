@@ -16,4 +16,11 @@ lives in the separate `accounts` domain: `Account` (keyed by the opaque
   (`com.naturalist.console.auth`); domain code does not depend on Spring
   Security.
 
+## Invariants
+
+- The family name is optional; when present it is not blank. `Naturalist.invariants()`
+  refuses a blank one (`familyNameNotBlank`) and the record holds what it is given (C1),
+  so each edge reads a blank as null: the registration form (`RegistrationController`)
+  and `NaturalistDbo.toEntity`.
+
 See `docs/plans/2026-08-30-accounts-auth-redesign-design.md`.

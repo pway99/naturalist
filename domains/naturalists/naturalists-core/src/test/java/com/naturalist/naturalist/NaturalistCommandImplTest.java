@@ -69,6 +69,24 @@ class NaturalistCommandImplTest {
     }
 
     @Test
+    void create_rejectsBlankFamilyName() {
+        assertThatThrownBy(() -> command.create(
+                AccountName.of("acct-018f3a2ef533"), "Handle", "Given", "  ",
+                NaturalistRole.VISITOR, EcologicalStage.WONDER, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("familyNameNotBlank");
+    }
+
+    @Test
+    void create_acceptsAbsentFamilyName() {
+        NaturalistName minted = command.create(
+                AccountName.of("acct-018f3a2ef533"), "Handle Without Family", "Given", null,
+                NaturalistRole.VISITOR, EcologicalStage.WONDER, null);
+
+        assertThat(naturalists.getByName(minted).orElseThrow().familyName()).isNull();
+    }
+
+    @Test
     void rename_changesPublicHandle() {
         // patrick-way is seeded with publicHandle "Patrick Way"
         command.rename(NaturalistName.of("patrick-way"), "Pat Way");
