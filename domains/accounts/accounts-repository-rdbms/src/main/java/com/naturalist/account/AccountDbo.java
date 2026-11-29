@@ -1,5 +1,6 @@
 package com.naturalist.account;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -41,8 +42,8 @@ final class AccountDbo implements Dbo {
                 email,
                 passwordHash,
                 emailVerified,
-                AccessLevel.valueOf(access),
-                AccountStatus.valueOf(status));
+                Enums.named(AccessLevel.class, access),
+                Enums.named(AccountStatus.class, status));
     }
 
     @Override
