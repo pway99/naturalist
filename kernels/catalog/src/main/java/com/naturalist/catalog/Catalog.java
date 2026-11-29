@@ -53,19 +53,18 @@ public interface Catalog {
      *       a kind are broken by an adapter-defined secondary order (see
      *       below).</li>
      *   <li>{@code null} or blank input returns an empty
-     *       {@link SearchResults} without firing an
-     *       {@link UnresolvedSearchObservation} — the empty input is
+     *       {@link SearchResults} without counting a miss — the empty input is
      *       not a search. Empty is a first-class state either way.</li>
      *   <li>A non-empty input that resolves to no hits returns an empty
-     *       {@link SearchResults} <em>and</em> fires one
-     *       {@link UnresolvedSearchObservation} so observers can record
-     *       the catalog's growth signal — except inputs an adapter treats
+     *       {@link SearchResults} <em>and</em> counts one violation of the
+     *       {@code search} state check {@code resolved} at INFO, the
+     *       catalog's growth signal — except inputs an adapter treats
      *       as too short to search at all (see below), which return empty
      *       silently, the same as blank input.</li>
      * </ul>
      * <p>
      * <b>Matching semantics, ordering tie-breaks, and the
-     * minimum-length threshold for firing {@link UnresolvedSearchObservation}
+     * minimum-length threshold for counting a miss
      * are adapter-defined</b> — the interface fixes only the invariants
      * above. The reference adapter, {@code InMemoryCatalog}
      * (kernel {@code catalog-inmem}), behaves as follows:
@@ -85,7 +84,7 @@ public interface Catalog {
      *   <li>Ties within a {@link MatchKind} are broken by the slug's
      *       natural ordering, for deterministic rendering.</li>
      *   <li>Any non-blank input (down to a single character) is eligible
-     *       to fire {@link UnresolvedSearchObservation} on a miss.</li>
+     *       to count a miss.</li>
      * </ul>
      * The Postgres adapter ({@code RdbmsCatalog}, kernel
      * {@code catalog-rdbms}) instead matches the whole trimmed query as a
@@ -94,7 +93,7 @@ public interface Catalog {
      * {@code pg_trgm} trigram similarity score (descending) before falling
      * back to the slug's natural ordering, and treats input shorter than
      * two characters as too short to search: it returns an empty
-     * {@link SearchResults} without firing {@link UnresolvedSearchObservation},
+     * {@link SearchResults} without counting a miss,
      * the same as blank input. It does not split the query into tokens —
      * multi-word search is a deliberately deferred product decision for
      * that adapter, not a bug.

@@ -25,7 +25,7 @@ public final class LoggingEmailSender implements EmailSender {
 
     private static final Logger LOG = System.getLogger(LoggingEmailSender.class.getName());
 
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(LoggingEmailSender.class);
 
     @Override
     public boolean send(EmailMessage message) {

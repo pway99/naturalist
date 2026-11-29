@@ -2,6 +2,7 @@ package com.naturalist.habitat;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -56,7 +57,9 @@ public record HabitatProfile(
      * @return {@code true} if {@code zones} contains {@code zone}
      */
     public boolean occupies(HabitatZone zone) {
-        observer.arguments("occupies", i -> i.notNull(zone, "zone")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("occupies");
+        methodObserver.arguments(i -> i.notNull(zone, "zone")).throwWhenInvalid();
+        methodObserver.state(s -> s.notNull(zones, "zones")).throwWhenInvalid();
         return zones.contains(zone);
     }
 

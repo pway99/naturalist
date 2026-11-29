@@ -14,7 +14,6 @@ import java.util.Locale;
  *   <li>{@link #STATE} — values the method acquired or computed during its own run: an
  *       aggregate fetched from another api, a count, a looked-up mapping, an entity it built.
  *       From {@link Observer#state(String, java.util.function.Consumer)}, and from
- *       {@link Observer#observation(Observable)},
  *       {@link MethodObserver#namedEntity} and {@link MethodObserver#observable}, which walk such
  *       a value's own {@code invariants()}: the same check is the same kind whichever entry point
  *       makes it. A violation points at what the method consumed or derived, not at its

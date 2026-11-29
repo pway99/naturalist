@@ -7,7 +7,6 @@ import com.naturalist.catalog.MatchKind;
 import com.naturalist.catalog.ReferenceRouting;
 import com.naturalist.catalog.SearchHit;
 import com.naturalist.catalog.SearchResults;
-import com.naturalist.catalog.UnresolvedSearchObservation;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
@@ -71,8 +70,8 @@ final class RdbmsCatalog implements Catalog {
             }
         }
 
+        observer.state("search", s -> s.isFalse(bestKind.isEmpty(), "resolved")).observe(Level.INFO);
         if (bestKind.isEmpty()) {
-            observer.observation(new UnresolvedSearchObservation(q.toLowerCase())).observe(Level.INFO);
             return SearchResults.empty();
         }
 

@@ -15,6 +15,11 @@ import java.util.function.Consumer;
  * next. Observers therefore record this at INFO severity, not WARN, and
  * the metric tag is restricted to {@code query} alone (the only meaningful
  * dimension).
+ * <p>
+ * Not fired yet. Today each adapter counts a miss without its query, as the
+ * {@code search} state check {@code resolved}; this record is the event the
+ * planned query-tagged subscriber (catalog plan M9b, parking lot PL-22) will
+ * consume.
  *
  * @param query the (already-trimmed, normalised) search input that yielded
  *              no results
