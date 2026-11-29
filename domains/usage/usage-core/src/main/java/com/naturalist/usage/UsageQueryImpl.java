@@ -132,9 +132,7 @@ class UsageQueryImpl implements UsageQuery {
     /** The items that observe valid; each invalid one is counted at WARN under {@code name} and left out. */
     private static <T extends Observable> List<T> valid(MethodObserver methodObserver, List<T> items, String name) {
         return items.stream()
-                .filter(item -> !methodObserver.state(s -> s.observable(item, name))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (s, item) -> s.observable(item, name)))
                 .toList();
     }
 

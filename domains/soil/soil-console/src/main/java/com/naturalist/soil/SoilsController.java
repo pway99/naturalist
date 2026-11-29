@@ -83,20 +83,14 @@ public class SoilsController {
                 ? List.of()
                 : infoPage.content();
         List<SoilProfile> profiles = infos.stream()
-                .filter(info -> !methodObserver.state(i -> i
-                        .namedEntity(info, "info"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, info) -> i
+                        .namedEntity(info, "info")))
                 .map(info -> soilProfileQuery.getBySoilProfileName(info.name()))
-                .filter(found -> !methodObserver.state(i -> i
-                        .isPresent(found, "soilProfileAssembled"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, found) -> i
+                        .isPresent(found, "soilProfileAssembled")))
                 .map(Optional::get)
-                .filter(profile -> !methodObserver.state(i -> i
-                        .readModel(profile, "profile"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, profile) -> i
+                        .readModel(profile, "profile")))
                 .toList();
         model.addAttribute("profiles", profiles);
         return "soil/list";

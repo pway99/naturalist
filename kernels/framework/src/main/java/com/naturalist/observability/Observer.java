@@ -4,7 +4,9 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * The single entry point into the observability framework. An {@code Observer} performs
@@ -179,6 +181,28 @@ public class Observer {
      */
     public InvariantObservation refused(String methodName, String name) {
         return state(methodName, s -> s.isTrue(false, name));
+    }
+
+    /**
+     * The observe-and-filter predicate of {@link MethodObserver#validState(Level, BiConsumer)}, for a method that
+     * observes nothing else: each failing element is counted once under {@code ClassName.methodName.label}
+     * ({@code kind=state}) at {@code level}, and left out.
+     *
+     * <pre>{@code
+     * compounds.stream()
+     *         .filter(observer.validState("compoundEntities", Level.WARN, (s, c) -> s.namedEntity(c, "compound")))
+     * }</pre>
+     */
+    public <T> Predicate<T> validState(String methodName, Level level, BiConsumer<Constraints, T> check) {
+        return forMethod(methodName).validState(level, check);
+    }
+
+    /**
+     * {@link #validState(String, Level, BiConsumer)} for the elements of a parameter, counted with
+     * {@code kind=argument}.
+     */
+    public <T> Predicate<T> validArguments(String methodName, Level level, BiConsumer<Constraints, T> check) {
+        return forMethod(methodName).validArguments(level, check);
     }
 
     private InvariantObservation constraintBatch(String methodName, Consumer<? extends Constraints> constraintConsumer,

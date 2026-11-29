@@ -379,6 +379,19 @@ tagged `kind=state` too, since the object is something the method acquired or bu
 Security-critical classes (`accounts-core`, console authentication, registration) construct their `Observer` in
 `MonitoringMode.ALWAYS` so valid decisions are counted too (as the `INFO` baseline); everything else stays `ON_FAILURE`.
 
+**Observe and filter: `validState` / `validArguments`.** A consumer that leaves out the invalid elements of a
+collection and carries on with the rest (a list page, a catalog contribution, a read-side assembler) filters with a
+predicate: `stream.filter(methodObserver.validState(Level.WARN, (s, n) -> s.entityName(n, "depictedCompound")))`
+(or `observer.validState("<method>", level, check)` when the method observes nothing else). The predicate observes
+the constraint on each element, counts each failure once under the caller's scope (`Class.method.label`, the same
+series a hand-written `filter(x -> !m.state(...).observe(level).isNotValid())` emits) and answers whether it held.
+`validState` is for acquired or computed elements; `validArguments` for the elements of a parameter, tagged
+`kind=argument` (`INFO` for a caller-sent list). A null element fails through the kind constraint itself; the null
+*collection* stays the caller's own check before the stream (M3), and the whole-collection kind check is skipped,
+since it would refuse every element for one bad one (M14). `Pages.validRows` is this predicate over a `Page`. The
+`ObserveAndFilter` recipe rewrites the hand-written one-constraint form and marks any other. `BehavioralCollection`
+does not use it: its constructor drops nulls and keeps invalid elements, so the consumer decides.
+
 **Caught failures: `noticeError`, not a constraint.** A constraint checks a value. In a `catch` block there is nothing left
 to check: the failure has already happened, and the catch only needs to count it. Notice it with
 `m.noticeError("<name>", e, Handling.X)` (or `observer.noticeError("<method>", "<name>", e, Handling.X)` when the method

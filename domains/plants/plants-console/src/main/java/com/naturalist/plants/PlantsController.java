@@ -123,9 +123,7 @@ public class PlantsController {
         // an accessor. Keyed by slug because the template holds a PlantSpecies, not a rank name.
         // A list answers what it can: a stored role that fails its invariants is counted and left out.
         model.addAttribute("ecologicalRoles", Pages.stream(1000, plantQuery.ecologicalRoles()::findPage)
-                .filter(role -> !methodObserver.state(i -> i.namedEntity(role, "role"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, role) -> i.namedEntity(role, "role")))
                 .collect(Collectors.toMap(r -> r.plantName().value(), r -> r, (a, b) -> a)));
         model.addAttribute("breadcrumb", plantaeRoot());
         model.addAttribute("cladeTrail", catalogCladeRoot());
@@ -234,9 +232,7 @@ public class PlantsController {
     private List<CladeStep> catalogCladeRoot() {
         // an order that fails its invariants is counted and left out, so it does not shape the row
         List<Clade> orderClades = Pages.stream(1000, plantQuery.orders()::findPage)
-                .filter(order -> !observer.state("catalogCladeRoot", i -> i.namedEntity(order, "order"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("catalogCladeRoot", Level.WARN, (i, order) -> i.namedEntity(order, "order")))
                 .map(PlantOrder::placedIn)
                 .filter(clade -> clade != null)
                 .toList();
@@ -460,9 +456,7 @@ public class PlantsController {
     private List<PlantOrder> ordersPlacedAt(Clade clade) {
         // a list answers what it can: a stored order that fails its invariants is counted and left out
         return Pages.stream(1000, plantQuery.orders()::findPage)
-                .filter(order -> !observer.state("ordersPlacedAt", i -> i.namedEntity(order, "order"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("ordersPlacedAt", Level.WARN, (i, order) -> i.namedEntity(order, "order")))
                 .filter(order -> clade.equals(order.placedIn()))
                 .sorted(Comparator.comparing((PlantOrder order) -> NamedValues.value(order.name())))
                 .toList();
@@ -608,9 +602,7 @@ public class PlantsController {
         }
         // a list answers what it can: a stored lineage that fails its invariants is counted and left out
         List<SeedLineage> lineages = seedLineageQuery.forCultivarName(cultivar.name()).stream()
-                .filter(lineage -> !methodObserver.state(c -> c.namedEntity(lineage, "lineage"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (c, lineage) -> c.namedEntity(lineage, "lineage")))
                 .sorted(Comparator.comparing((SeedLineage s) -> NamedValues.value(s.name())))
                 .toList();
         model.addAttribute("cultivar", cultivar);

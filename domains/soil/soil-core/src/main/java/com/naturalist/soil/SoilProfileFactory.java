@@ -185,10 +185,8 @@ class SoilProfileFactory {
     private static <T> List<T> attributable(List<T> rows, Function<T, LabAnalysisId> analysisIdOf, String constraint,
                                             MethodObserver methodObserver) {
         return rows.stream()
-                .filter(row -> !methodObserver.state(s -> s
-                        .notNull(analysisIdOf.apply(row), constraint))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (s, row) -> s
+                        .notNull(analysisIdOf.apply(row), constraint)))
                 .toList();
     }
 

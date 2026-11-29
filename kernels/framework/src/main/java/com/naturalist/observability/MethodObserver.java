@@ -5,7 +5,9 @@ import com.naturalist.ddd.Named;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -100,6 +102,31 @@ public class MethodObserver {
      */
     public InvariantObservation state(Consumer<? extends Constraints> constraintConsumer) {
         return constraintBatch(constraintConsumer, ObservationKind.STATE);
+    }
+
+    /**
+     * A predicate that observes {@code check} on each element as state this method acquired, at {@code level},
+     * and answers whether it held: the observe-and-filter form for a consumer that leaves out the invalid
+     * elements and carries on with the rest (M14, B1). Each failing element is counted once under this method's
+     * scope ({@code Class.method.label}, {@code kind=state}), the same series a hand-written
+     * {@code filter(x -> !state(...).observe(level).isNotValid())} emits. A null element fails through the kind
+     * constraint itself. The null collection is the caller's own check before the stream (M3).
+     *
+     * <pre>{@code
+     * depicted.stream()
+     *         .filter(methodObserver.validState(Level.WARN, (s, n) -> s.entityName(n, "depictedCompound")))
+     * }</pre>
+     */
+    public <T> Predicate<T> validState(Level level, BiConsumer<Constraints, T> check) {
+        return element -> !state(s -> check.accept(s, element)).observe(level).isNotValid();
+    }
+
+    /**
+     * {@link #validState(Level, BiConsumer)} for the elements of a parameter: each failing element is counted
+     * with {@code kind=argument} (M2), at {@code level} ({@code INFO} for a caller-sent list, B1).
+     */
+    public <T> Predicate<T> validArguments(Level level, BiConsumer<Constraints, T> check) {
+        return element -> !arguments(s -> check.accept(s, element)).observe(level).isNotValid();
     }
 
     /**

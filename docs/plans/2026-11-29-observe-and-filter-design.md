@@ -1,6 +1,6 @@
 # Observe-and-filter: design memo
 
-**Status:** decided 2026-11-29 (see Decisions). Nothing built.
+**Status:** decided 2026-11-29 (see Decisions); built 2026-11-29 on branch `claude/observe-and-filter`.
 **Closes:** the M14 walk exemption ("for now, a collection ... may skip the whole-collection
 check"); work-tracker small backlog; follow-ups D17.
 

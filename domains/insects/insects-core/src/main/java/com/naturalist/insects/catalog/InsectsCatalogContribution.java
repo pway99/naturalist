@@ -96,9 +96,7 @@ public class InsectsCatalogContribution implements CatalogContribution {
         // the parent genus's TaxonomicGenus epithet without re-querying per species. Each entity is
         // observed at WARN and an invalid one left out, so one bad row cannot fail the whole catalog.
         List<InsectGenusInfo> allGenera = Pages.stream(ASSEMBLY_PAGE_SIZE, genera::findPage)
-                .filter(genus -> !observer.state("searchableEntities", s -> s.namedEntity(genus, "genus"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("searchableEntities", Level.WARN, (s, genus) -> s.namedEntity(genus, "genus")))
                 .toList();
         Map<InsectGenusName, InsectGenusInfo> genusByName = allGenera.stream()
                 .collect(Collectors.toMap(InsectGenusInfo::name, Function.identity()));
@@ -112,17 +110,13 @@ public class InsectsCatalogContribution implements CatalogContribution {
 
     private Stream<SearchableEntity> speciesEntities(Map<InsectGenusName, InsectGenusInfo> genusByName) {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, species::findPage)
-                .filter(entity -> !observer.state("speciesEntities", s -> s.namedEntity(entity, "species"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("speciesEntities", Level.WARN, (s, entity) -> s.namedEntity(entity, "species")))
                 .map(entity -> toSearchableSpecies(entity, genusByName));
     }
 
     private Stream<SearchableEntity> familyEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, families::findPage)
-                .filter(entity -> !observer.state("familyEntities", s -> s.namedEntity(entity, "family"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("familyEntities", Level.WARN, (s, entity) -> s.namedEntity(entity, "family")))
                 .map(InsectsCatalogContribution::toSearchableFamily);
     }
 
@@ -182,9 +176,7 @@ public class InsectsCatalogContribution implements CatalogContribution {
 
     private Stream<SearchableEntity> orderEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, orders::findPage)
-                .filter(entity -> !observer.state("orderEntities", s -> s.namedEntity(entity, "order"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("orderEntities", Level.WARN, (s, entity) -> s.namedEntity(entity, "order")))
                 .map(InsectsCatalogContribution::toSearchableOrder);
     }
 

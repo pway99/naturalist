@@ -69,22 +69,16 @@ public class GardenController {
                 ? List.of()
                 : plantingPage.content();
         List<PlantedZone> plantedZones = plantings.stream()
-                .filter(planting -> !methodObserver.state(i -> i
-                        .namedEntity(planting, "planting"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, planting) -> i
+                        .namedEntity(planting, "planting")))
                 .map(Planting::zoneName)
                 .distinct()
                 .map(plantedZoneQuery::getByZoneName)
-                .filter(found -> !methodObserver.state(i -> i
-                        .isPresent(found, "plantedZoneFound"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, found) -> i
+                        .isPresent(found, "plantedZoneFound")))
                 .map(Optional::get)
-                .filter(zone -> !methodObserver.state(i -> i
-                        .readModel(zone, "plantedZone"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, zone) -> i
+                        .readModel(zone, "plantedZone")))
                 .toList();
         model.addAttribute("plantedZones", plantedZones);
         model.addAttribute("today", LocalDate.now());

@@ -76,12 +76,10 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
                 citationAssociationQuery.findBySubjects(subjects).stream()
                         // An association whose subject is missing or not an insect rank is counted and
                         // left out, so it cannot fail the whole citation view.
-                        .filter(a -> !methodObserver.state(s -> s
+                        .filter(methodObserver.validState(Level.WARN, (s, a) -> s
                                 .observable(a, "association")
                                 .isTrue(a.subject() != null && a.subject().name() instanceof InsectRankName,
-                                        "insectSubject"))
-                                .observe(Level.WARN)
-                                .isNotValid())
+                                        "insectSubject")))
                         .collect(Collectors.groupingBy(a -> (InsectRankName) a.subject().name()));
 
         // Preserve subject-first ordering (the rank's own citations first, then ancestors

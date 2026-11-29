@@ -30,10 +30,8 @@ class CitationsController {
                 .findPage(PageRequest.first(PageRequest.MAX_PAGE_SIZE))
                 .content().stream()
                 // a list answers what it can: an invalid stored citation is counted and left out
-                .filter(citation -> !observer.state("list", i -> i
-                        .observable(citation, "citation"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("list", Level.WARN, (i, citation) -> i
+                        .observable(citation, "citation")))
                 .sorted(Comparator.comparing(Citation::title))
                 .toList();
         model.addAttribute("citations", citations);

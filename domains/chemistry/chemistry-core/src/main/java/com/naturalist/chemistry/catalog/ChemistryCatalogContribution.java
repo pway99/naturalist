@@ -83,25 +83,19 @@ public class ChemistryCatalogContribution implements CatalogContribution {
 
     private Stream<SearchableEntity> compoundEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, compounds::findPage)
-                .filter(compound -> !observer.state("compoundEntities", s -> s.namedEntity(compound, "compound"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("compoundEntities", Level.WARN, (s, compound) -> s.namedEntity(compound, "compound")))
                 .map(ChemistryCatalogContribution::toSearchableCompound);
     }
 
     private Stream<SearchableEntity> productEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, products::findPage)
-                .filter(product -> !observer.state("productEntities", s -> s.namedEntity(product, "product"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("productEntities", Level.WARN, (s, product) -> s.namedEntity(product, "product")))
                 .map(ChemistryCatalogContribution::toSearchableProduct);
     }
 
     private Stream<SearchableEntity> elementEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, elements::findPage)
-                .filter(element -> !observer.state("elementEntities", s -> s.namedEntity(element, "element"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("elementEntities", Level.WARN, (s, element) -> s.namedEntity(element, "element")))
                 .map(ChemistryCatalogContribution::toSearchableElement);
     }
 

@@ -119,9 +119,7 @@ public class UsageController {
             return List.of();
         }
         return alerts.stream()
-                .filter(alert -> !methodObserver.state(s -> s.observable(alert, "alert"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (s, alert) -> s.observable(alert, "alert")))
                 .toList();
     }
 

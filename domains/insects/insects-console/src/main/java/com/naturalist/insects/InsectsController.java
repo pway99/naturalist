@@ -377,10 +377,8 @@ public class InsectsController {
         return Pages.stream(1000, insectQuery.orders()::findPage)
                 .filter(o -> clade.equals(o.placedIn()))
                 // a stored order failing its invariants is left out of the list and counted to fix
-                .filter(o -> !observer.state("ordersPlacedAt", i -> i
-                        .observable(o, "order"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("ordersPlacedAt", Level.WARN, (i, o) -> i
+                        .observable(o, "order")))
                 .sorted(Comparator.comparing((InsectOrderInfo o) -> NamedValues.value(o.order())))
                 .map(o -> new CladeTaxonCard("/insects/orders/" + NamedValues.value(o.name()), NamedValues.value(o.order())))
                 .toList();
@@ -390,10 +388,8 @@ public class InsectsController {
         return Pages.stream(1000, insectQuery.families()::findPage)
                 .filter(f -> clade.equals(f.placedIn()))
                 // a stored family failing its invariants is left out of the list and counted to fix
-                .filter(f -> !observer.state("familiesPlacedAt", i -> i
-                        .observable(f, "family"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("familiesPlacedAt", Level.WARN, (i, f) -> i
+                        .observable(f, "family")))
                 .sorted(Comparator.comparing((InsectFamilyInfo f) -> NamedValues.value(f.family())))
                 .map(f -> new CladeTaxonCard("/insects/families/" + NamedValues.value(f.name()), NamedValues.value(f.family())))
                 .toList();
@@ -403,10 +399,8 @@ public class InsectsController {
         return Pages.stream(1000, insectQuery.genera()::findPage)
                 .filter(g -> clade.equals(g.placedIn()))
                 // a stored genus failing its invariants is left out of the list and counted to fix
-                .filter(g -> !observer.state("generaPlacedAt", i -> i
-                        .observable(g, "genus"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("generaPlacedAt", Level.WARN, (i, g) -> i
+                        .observable(g, "genus")))
                 .sorted(Comparator.comparing((InsectGenusInfo g) -> NamedValues.value(g.genus())))
                 .map(g -> new CladeTaxonCard("/insects/genera/" + NamedValues.value(g.name()), NamedValues.value(g.genus())))
                 .toList();
@@ -417,10 +411,8 @@ public class InsectsController {
         List<InsectSpeciesInfo> placedSpecies = Pages.stream(1000, insectQuery.species()::findPage)
                 .filter(s -> clade.equals(s.placedIn()))
                 // a stored species failing its invariants is left out of the list and counted to fix
-                .filter(s -> !methodObserver.state(i -> i
-                        .observable(s, "species"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, s) -> i
+                        .observable(s, "species")))
                 .toList();
         java.util.Set<InsectGenusName> genusNameSet = placedSpecies.stream()
                 .map(InsectSpeciesInfo::genusName)
@@ -841,10 +833,8 @@ public class InsectsController {
         }
         List<InsectFunctionalRole> roles = insectQuery.functionalRoles().getByGuild(guild).sortedByParentName().stream()
                 // a stored role failing its invariants is left out of the list and counted to fix
-                .filter(role -> !methodObserver.state(i -> i
-                        .observable(role, "role"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, role) -> i
+                        .observable(role, "role")))
                 .toList();
         model.addAttribute("selectedGuild", guild);
         model.addAttribute("guilds", FunctionalGuild.values());
