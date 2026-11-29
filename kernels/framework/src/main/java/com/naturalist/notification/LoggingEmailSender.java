@@ -13,6 +13,10 @@ import java.lang.System.Logger.Level;
  * flow by reading it there. The composition root selects the SMTP adapter over this only
  * when a mail transport is configured.
  *
+ * <p>{@link #send} answers {@code true}: logging is all this sender is configured to do, and it
+ * has done it. A retrying caller would otherwise re-send, and re-log, every message on every
+ * attempt, with nothing that could ever change the outcome.
+ *
  * <p>Uses the JDK {@link System.Logger} rather than SLF4J so the kernel keeps its
  * dependency budget (Jackson / Commons / Micrometer / JSpecify only); the app's logging
  * backend picks it up through the {@code System.Logger} bridge.
@@ -24,12 +28,13 @@ public final class LoggingEmailSender implements EmailSender {
     private final Observer observer = Observer.forClass(getClass());
 
     @Override
-    public void send(EmailMessage message) {
+    public boolean send(EmailMessage message) {
         observer.arguments("send", i -> i.valueObject(message, "message"))
                 .throwWhenInvalid();
         LOG.log(Level.INFO,
                 "[email:log-only] no mail transport configured — message not sent."
                         + "\n  to: {0}\n  subject: {1}\n  body:\n{2}",
                 NamedValues.value(message.to()), message.subject(), message.body());
+        return true;
     }
 }

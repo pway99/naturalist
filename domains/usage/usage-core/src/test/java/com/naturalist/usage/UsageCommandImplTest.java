@@ -161,6 +161,33 @@ class UsageCommandImplTest {
         assertThat(unacknowledged).filteredOn(a -> a.kind() == AlertKind.HARD_STOP).hasSize(1);
     }
 
+    /** A released claim is claimed again by the next call; an unreleased one is not. */
+    @Test
+    void releaseClaim_makesTheAlertClaimableAgain() {
+        withLimit(GLOBAL, WindowKind.SINCE, 5);
+        for (int i = 0; i < 4; i++) {
+            command.reserve(NaturalistName.of("release-user-" + i));
+        }
+        UsageAlert warning = command.claimUnsentAlerts().stream()
+                .filter(a -> a.kind() == AlertKind.WARNING)
+                .findFirst()
+                .orElseThrow();
+        assertThat(command.claimUnsentAlerts()).as("a claimed alert is not claimed twice").isEmpty();
+
+        command.releaseClaim(warning.id());
+
+        assertThat(command.claimUnsentAlerts()).extracting(UsageAlert::id).containsExactly(warning.id());
+        assertThat(command.claimUnsentAlerts()).isEmpty();
+    }
+
+    @Test
+    void releaseClaim_unknownAlert_isRefused() {
+        UsageAlertId unknown = UsageAlertId.create();
+
+        assertThatThrownBy(() -> command.releaseClaim(unknown)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> command.releaseClaim(null)).isInstanceOf(InvariantViolationException.class);
+    }
+
     @Test
     void concurrent_reserves_do_not_overshoot() throws InterruptedException {
         withLimit(GLOBAL, WindowKind.CALENDAR_DAY, 100);

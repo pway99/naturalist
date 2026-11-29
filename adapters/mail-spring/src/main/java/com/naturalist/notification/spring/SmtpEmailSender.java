@@ -23,7 +23,7 @@ import java.lang.System.Logger.Level;
  * under {@link Observer.MonitoringMode#ALWAYS}, so a dead or misconfigured transport shows
  * up as a {@code SmtpEmailSender.send.delivered} violation rate — and the valid rows are the
  * delivery baseline — rather than as a log line nobody is reading while registrations
- * silently dead-end.
+ * silently dead-end. {@link #send} also answers {@code delivered}, so a caller that can retry does.
  *
  * <p>Constructed at the app composition root from the {@code JavaMailSender} bean Spring
  * Boot autoconfigures when {@code spring.mail.*} is populated; when it is not, the app wires
@@ -48,7 +48,7 @@ public final class SmtpEmailSender implements EmailSender {
     }
 
     @Override
-    public void send(EmailMessage message) {
+    public boolean send(EmailMessage message) {
         MethodObserver send = observer.forMethod("send");
         send.arguments(i -> i.valueObject(message, "message")).throwWhenInvalid();
         SimpleMailMessage mail = new SimpleMailMessage();
@@ -60,6 +60,7 @@ public final class SmtpEmailSender implements EmailSender {
         boolean delivered = deliver(mail, message);
         send.state(i -> i.isTrue(delivered, "delivered"))
                 .observe(com.naturalist.observability.Level.WARN);
+        return delivered;
     }
 
     /** Best-effort transport call: {@code false} on a swallowed {@link MailException}. */

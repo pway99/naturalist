@@ -55,8 +55,9 @@ class AlertEmailerTest {
         private EmailMessage sent;
 
         @Override
-        public void send(EmailMessage message) {
+        public boolean send(EmailMessage message) {
             this.sent = message;
+            return true;
         }
     }
 }
