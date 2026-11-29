@@ -18,6 +18,8 @@ import com.anthropic.models.messages.ToolResultBlockParam;
 import com.anthropic.models.messages.ToolUseBlock;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
 import com.naturalist.secrets.Secret;
@@ -34,6 +36,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -72,6 +75,8 @@ public class AnthropicVisionService implements VisionService {
 
     /** The one secret this adapter resolves, at construction (ADR-028). */
     static final SecretName CREDENTIAL = SecretName.of("model-credential");
+
+    private static final Observer observer = Observer.forClass(AnthropicVisionService.class);
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -151,12 +156,12 @@ public class AnthropicVisionService implements VisionService {
 
         Message message = resilience.timeout(STRATEGY).execute(() -> client.messages().create(params));
 
-        ToolUseBlock toolUseBlock = message.content().stream()
+        // A reply with no tool_use block is the vendor misbehaving, not bad input (J3).
+        Optional<ToolUseBlock> toolUse = message.content().stream()
                 .flatMap(block -> block.toolUse().stream())
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "Vision identification response contained no tool_use block. " +
-                                "stop_reason=" + message.stopReason()));
+                .findFirst();
+        observer.state("issueRequest", i -> i.isPresent(toolUse, "replyHasToolUse")).throwWhenInvalid();
+        ToolUseBlock toolUseBlock = toolUse.orElseThrow();
 
         return new AnthropicVisionExchange(messages, systemBlock, toolUseBlock);
     }
@@ -275,6 +280,7 @@ public class AnthropicVisionService implements VisionService {
                     .build();
 
         } catch (Exception e) {
+            observer.noticeError("buildTool", "jsonParse", e, Handling.WRAPPED);
             throw new IllegalArgumentException(
                     "Failed to parse ToolSchema.parametersJson for tool '" + schema.name() + "': " + e.getMessage(), e);
         }
@@ -284,6 +290,7 @@ public class AnthropicVisionService implements VisionService {
         try {
             return MAPPER.writeValueAsString(toolUseBlock._input());
         } catch (Exception e) {
+            observer.noticeError("serializeInput", "jsonSerialize", e, Handling.WRAPPED);
             throw new IllegalStateException(
                     "Failed to serialize tool use input to JSON: " + e.getMessage(), e);
         }

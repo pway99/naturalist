@@ -1,6 +1,7 @@
 package com.naturalist.resilience.resilience4j;
 
 import com.naturalist.exception.UnconfiguredResilienceException;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Bulkhead;
@@ -102,35 +103,45 @@ public final class Resilience4jResilience implements Resilience {
     @Override
     public Retry retry(String name) {
         Retry r = retries.get(name);
-        if (r == null) throw new UnconfiguredResilienceException("retry", name);
+        if (observer.state("retry", i -> i.notNull(r, "configured")).observe(Level.WARN).isNotValid()) {
+            throw new UnconfiguredResilienceException("retry", name);
+        }
         return r;
     }
 
     @Override
     public Timeout timeout(String name) {
         Timeout t = timeouts.get(name);
-        if (t == null) throw new UnconfiguredResilienceException("timeout", name);
+        if (observer.state("timeout", i -> i.notNull(t, "configured")).observe(Level.WARN).isNotValid()) {
+            throw new UnconfiguredResilienceException("timeout", name);
+        }
         return t;
     }
 
     @Override
     public CircuitBreaker circuitBreaker(String name) {
         CircuitBreaker b = breakers.get(name);
-        if (b == null) throw new UnconfiguredResilienceException("circuit-breaker", name);
+        if (observer.state("circuitBreaker", i -> i.notNull(b, "configured")).observe(Level.WARN).isNotValid()) {
+            throw new UnconfiguredResilienceException("circuit-breaker", name);
+        }
         return b;
     }
 
     @Override
     public Bulkhead bulkhead(String name) {
         Bulkhead b = bulkheads.get(name);
-        if (b == null) throw new UnconfiguredResilienceException("bulkhead", name);
+        if (observer.state("bulkhead", i -> i.notNull(b, "configured")).observe(Level.WARN).isNotValid()) {
+            throw new UnconfiguredResilienceException("bulkhead", name);
+        }
         return b;
     }
 
     @Override
     public RateLimiter rateLimiter(String name) {
         RateLimiter r = rateLimiters.get(name);
-        if (r == null) throw new UnconfiguredResilienceException("rate-limiter", name);
+        if (observer.state("rateLimiter", i -> i.notNull(r, "configured")).observe(Level.WARN).isNotValid()) {
+            throw new UnconfiguredResilienceException("rate-limiter", name);
+        }
         return r;
     }
 
