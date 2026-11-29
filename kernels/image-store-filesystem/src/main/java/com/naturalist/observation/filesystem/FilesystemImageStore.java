@@ -113,8 +113,7 @@ public final class FilesystemImageStore implements ImageStore {
         // with nothing written
         InvariantObservation refusal;
         try {
-            refusal = resilience.bulkhead(WRITE_STRATEGY).execute(() -> resilience.timeout(WRITE_STRATEGY)
-                    .execute(() -> {
+            refusal = resilience.bulkhead(WRITE_STRATEGY).execute(() -> resilience.timeout(WRITE_STRATEGY).execute(() -> {
                 byte[] photo;
                 byte[] tile;
                 try {

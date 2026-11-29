@@ -1,7 +1,10 @@
 # Observe every throw: census and slice plan
 
 **Status:** approved by Pat 2026-11-14 with every §3 decision as recommended (Decision 2:
-keep `WARN`). Slices in progress.
+keep `WARN`). Complete 2026-11-29: slices 1–3 on main (PR #3); slices 4–8 on
+`claude/sweep-f`, where the `NoUnobservedThrow` recipe was built, every mark fixed, and the
+recipe armed in `EnforceArchitecture`. Today's standards won over this plan where they differ
+(refusals at `WARN`, `noticeError` with a `Handling`, the startup exemption).
 **Branch:** `claude/observe-every-throw-8d0d18` (worktree), at `0ab335c1`.
 **Rule (Pat, 2026-11-14):** every error that is thrown is observed first through the kernel
 `Observer` at `Level.ERROR`. Argument refusals go through `m.arguments(...).throwWhenInvalid()`.
