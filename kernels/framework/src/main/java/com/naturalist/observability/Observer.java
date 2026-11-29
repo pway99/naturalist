@@ -176,30 +176,6 @@ public class Observer {
         return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, kind);
     }
 
-    // ---------------------------------------------------------------------------------
-    // Unlabelled observation
-    // ---------------------------------------------------------------------------------
-
-    /**
-     * Walks an {@link Observable}'s constraints into a flattened observation without
-     * throwing. Scope is derived from the observable's class name.
-     */
-    public InvariantObservation observation(Observable observable) {
-        if (observable == null) {
-            String scope = referenceClass.getSimpleName() + ".<null>";
-            Constraints accumulator = new Constraints();
-            accumulator.notNull(this, ignored -> null, "observable");
-            return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, ObservationKind.STATE);
-        }
-        Constraints accumulator = new Constraints();
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        Consumer<Constraints> consumer = (Consumer) observable.invariants();
-        consumer.accept(accumulator);
-
-        String scope = referenceClass.getSimpleName() + "." + observable.getClass().getSimpleName();
-        return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, ObservationKind.STATE);
-    }
-
     /**
      * Walks the observable's constraint graph and returns a flattened set where each
      * constraint is renamed to its fully-qualified dotted path rooted at

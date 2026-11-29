@@ -34,9 +34,12 @@ domain is a change in that domain, never a kernel edit.
 `SearchResults`, `SearchHit`, and `MatchKind` carry search output with
 deterministic ordering. `EntityRefLinker` turns a reference into a console URL.
 
-**Observability for the empty case.** `UnresolvedSearchObservation` and
-`UnresolvedReferenceObservation` surface unresolved lookups as metrics — the
-signal that a domain has something the catalog cannot yet resolve.
+**Observability for the empty case.** A search with no hits is counted as the
+`search` state check `resolved` at INFO, without its query.
+`UnresolvedSearchObservation` is the event for the planned query-tagged miss
+counter (M9b, not built; PL-22), and `UnresolvedReferenceObservation` the
+inverse-direction one — the signal that a domain has something the catalog
+cannot yet resolve.
 
 ---
 

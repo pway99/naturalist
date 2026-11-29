@@ -3,6 +3,7 @@ package com.naturalist.notification.spring;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
+import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.springframework.mail.MailException;
@@ -38,7 +39,7 @@ public final class SmtpEmailSender implements EmailSender {
 
     private static final Logger LOG = System.getLogger(SmtpEmailSender.class.getName());
 
-    private final Observer observer = Observer.forClass(getClass(), Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer = Observer.forClass(SmtpEmailSender.class, Observer.MonitoringMode.ALWAYS);
     private final MailSender mailSender;
     private final String fromAddress;
 
@@ -49,8 +50,8 @@ public final class SmtpEmailSender implements EmailSender {
 
     @Override
     public boolean send(EmailMessage message) {
-        MethodObserver send = observer.forMethod("send");
-        send.arguments(i -> i.valueObject(message, "message")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("send");
+        methodObserver.arguments(i -> i.valueObject(message, "message")).throwWhenInvalid();
         SimpleMailMessage mail = new SimpleMailMessage();
         mail.setFrom(fromAddress);
         mail.setTo(NamedValues.value(message.to()));
@@ -58,17 +59,18 @@ public final class SmtpEmailSender implements EmailSender {
         mail.setText(message.body());
 
         boolean delivered = deliver(mail, message);
-        send.state(i -> i.isTrue(delivered, "delivered"))
+        methodObserver.state(i -> i.isTrue(delivered, "delivered"))
                 .observe(com.naturalist.observability.Level.WARN);
         return delivered;
     }
 
-    /** Best-effort transport call: {@code false} on a swallowed {@link MailException}. */
+    /** Best-effort transport call: {@code false} on a swallowed {@link MailException}, noticed under {@code deliver}. */
     private boolean deliver(SimpleMailMessage mail, EmailMessage message) {
         try {
             mailSender.send(mail);
             return true;
         } catch (MailException transportFailure) {
+            observer.noticeError("deliver", "mailSend", transportFailure, Handling.SWALLOWED);
             LOG.log(Level.WARNING,
                     "[email:smtp] delivery to {0} failed; swallowed (best-effort). subject: {1}",
                     NamedValues.value(message.to()), message.subject());

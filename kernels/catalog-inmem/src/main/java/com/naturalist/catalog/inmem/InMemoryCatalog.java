@@ -9,7 +9,6 @@ import com.naturalist.catalog.MatchKind;
 import com.naturalist.catalog.ReferenceRouting;
 import com.naturalist.catalog.SearchHit;
 import com.naturalist.catalog.SearchResults;
-import com.naturalist.catalog.UnresolvedSearchObservation;
 import com.naturalist.catalog.CatalogContribution.SearchableEntity;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
@@ -158,14 +157,8 @@ final class InMemoryCatalog implements Catalog {
             recordPrefixMatches(token, bestKindByTarget, matchedTokenByTarget);
         }
 
+        observer.state("search", s -> s.isFalse(bestKindByTarget.isEmpty(), "resolved")).observe(Level.INFO);
         if (bestKindByTarget.isEmpty()) {
-            // Firing site for M9-revised: instantiating the observation walks
-            // its constraints through the Observer pipeline (no-op for valid
-            // input). M9 wires the typed-event subscribers (Micrometer counter,
-            // structured INFO log) onto the same construction site.
-            UnresolvedSearchObservation miss = new UnresolvedSearchObservation(
-                    text.trim().toLowerCase());
-            observer.observation(miss).observe(Level.INFO);
             return SearchResults.empty();
         }
 
