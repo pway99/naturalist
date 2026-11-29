@@ -8,6 +8,7 @@ import com.naturalist.catalog.EntityReferences;
 import com.naturalist.catalog.MatchKind;
 import com.naturalist.catalog.ReferenceRouting;
 import com.naturalist.catalog.SearchHit;
+import com.naturalist.catalog.SearchMisses;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.catalog.CatalogContribution.SearchableEntity;
 import com.naturalist.ddd.EntityName;
@@ -70,6 +71,7 @@ final class InMemoryCatalog implements Catalog {
     private final Set<String> slugTokens;
     private final Map<String, EntityRef> refBySlug;
     private final ReferenceRouting routing;
+    private final SearchMisses searchMisses = new SearchMisses();
 
     InMemoryCatalog(List<CatalogContribution> contributions,
                     List<EntityReferences<?>> providers,
@@ -159,6 +161,7 @@ final class InMemoryCatalog implements Catalog {
 
         observer.state("search", s -> s.isFalse(bestKindByTarget.isEmpty(), "resolved")).observe(Level.INFO);
         if (bestKindByTarget.isEmpty()) {
+            searchMisses.count(normalized);
             return SearchResults.empty();
         }
 

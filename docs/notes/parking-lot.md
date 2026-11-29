@@ -169,15 +169,6 @@ Either way, add `PhytochemicalConstituentQuery.forPlantAndCompound(plant, compou
 
 ---
 
-## PL-22 — Which searches find nothing: the query-tagged miss counter (M9b)
-
-**Raised:** 2026-11-29.
-**Where:** Surfaced by the existing-code observability pass. `UnresolvedSearchObservation` (kernel `catalog`) was built as the catalog's growth signal: the queries that most often find nothing are the organisms most worth adding. Its subscriber, M9b in [`docs/plans/catalog-kernel.md`](../plans/catalog-kernel.md) (`MicrometerSearchMissObserver`: `naturalist.catalog.search_miss_total` tagged by `query`, cardinality capped by a 256-entry LRU folding into `__overflow__`, plus an INFO log line per miss), was never built, and the record's only check (`notBlank(query)`) always held, so no miss was ever counted. Both catalogs now count a miss as the `search` state check `resolved` at INFO, without the query; the record is kept, unfired.
-**Blocking:** No.
-**Resolution path:** Build M9b: fire the record from both `InMemoryCatalog.search` and `RdbmsCatalog.search`, subscribe the capped counter and the log in the console's composition root, and test the cap (300 distinct queries, surplus under `__overflow__`). Or, if a dashboard is not where Pat reads it, a stored miss log (normalised query plus count) instead.
-
----
-
 ## PL-23 — A typed name for a clade slug
 
 **Raised:** 2026-11-29.

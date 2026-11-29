@@ -21,6 +21,12 @@ needs to know reaches them as a count on `naturalist.invariant.check`, under a n
 can open, and alerts fire on those counts. Something that is not counted, the maintainer never
 learns about. **The critical rule is that every exception is noticed.**
 
+One meter carries product signal instead of health, and nothing alerts on it:
+`naturalist.catalog.search.miss` (Prometheus `naturalist_catalog_search_miss_total`), a catalog search that found nothing, tagged with its query.
+The query is visitor text, so `SearchMisses` (kernel `catalog`) bounds the tag: a query not
+shaped like a name is `__unshaped__`, and after 256 distinct values a new one is `__overflow__`
+(PL-22). A new meter of this kind needs the same bounds before it tags anything a visitor typed.
+
 A count is only useful if it says what happened and where. So the point that observes is the
 point that knows the context: the operation that was running, what it needed, and whether it
 could carry on. That is why the consumer observes rather than the producer, and why a type that

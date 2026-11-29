@@ -6,6 +6,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.MatchKind;
 import com.naturalist.catalog.ReferenceRouting;
 import com.naturalist.catalog.SearchHit;
+import com.naturalist.catalog.SearchMisses;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Enums;
@@ -40,6 +41,7 @@ final class RdbmsCatalog implements Catalog {
     private final Map<String, DomainId> domainsBySlug;
     private final Map<String, Function<String, EntityName>> reconstructors;
     private final ReferenceRouting routing;
+    private final SearchMisses searchMisses = new SearchMisses();
 
     RdbmsCatalog(CatalogSearchMapper mapper,
                  Map<String, DomainId> domainsBySlug,
@@ -82,6 +84,7 @@ final class RdbmsCatalog implements Catalog {
 
         methodObserver.state(s -> s.isFalse(bestKind.isEmpty(), "resolved")).observe(Level.INFO);
         if (bestKind.isEmpty()) {
+            searchMisses.count(q);
             return SearchResults.empty();
         }
 
