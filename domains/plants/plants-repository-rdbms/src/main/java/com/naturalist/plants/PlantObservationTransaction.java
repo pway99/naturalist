@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -72,7 +73,7 @@ class PlantObservationTransaction {
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
                 .observe(Level.WARN);
         if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
-        mapper.deleteCandidates(entity.id().value().toString());
+        mapper.deleteCandidates(NamedValues.value(entity.id()).toString());
         insertCandidates(entity);
     }
 
@@ -80,14 +81,14 @@ class PlantObservationTransaction {
     @Transactional
     void save(OrganismObservation<PlantObservationId, PlantRankName> entity) {
         observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
-        if (mapper.selectById(entity.id().value().toString()) != null) update(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) update(entity);
         else insert(entity);
     }
 
     private void insertCandidates(OrganismObservation<PlantObservationId, PlantRankName> entity) {
         Identification identification = entity.identification();
         if (identification == null) return;
-        String id = entity.id().value().toString();
+        String id = NamedValues.value(entity.id()).toString();
         List<Identification.Candidate> alternatives = identification.alternatives();
         for (int i = 0; i < alternatives.size(); i++) {
             mapper.insertCandidate(PlantObservationCandidateDbo.from(id, i, alternatives.get(i)));

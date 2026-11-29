@@ -36,8 +36,8 @@ final class CompoundDepictionDbo implements Dbo {
                 .observable(depiction, "depiction"))
                 .throwWhenInvalid();
         CompoundDepictionDbo d = new CompoundDepictionDbo();
-        d.id = depiction.id().value().toString();
-        d.compoundName = depiction.compoundName().value();
+        d.id = NamedValues.value(depiction.id()).toString();
+        d.compoundName = NamedValues.value(depiction.compoundName());
         d.smiles = depiction.smiles();
         d.note = depiction.note();
         return d;

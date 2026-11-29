@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.data.NaturalistTestExtension;
@@ -24,7 +25,7 @@ class InsectsOrdersTemplateTest {
         Page<InsectOrderInfo> orderPage = nte.getNamed(InsectOrderTestEntitySource.class)
                 .pageOf(PageRequest.console(0));
         List<InsectViews.RankCard> cards = orderPage.content().stream()
-                .map(o -> new InsectViews.RankCard(o.name(), o.displayName(), o.order().value(), null, null,
+                .map(o -> new InsectViews.RankCard(o.name(), o.displayName(), NamedValues.value(o.order()), null, null,
                         InsectEntityCollections.ImageCollection.empty()))
                 .toList();
         StringOutput output = new StringOutput();
@@ -80,7 +81,7 @@ class InsectsOrdersTemplateTest {
 
         String familyDisplayName = anyFamily.displayName();
         assertThat(output.toString()).contains(familyDisplayName);
-        assertThat(output.toString()).contains("/insects/families/" + anyFamily.name().value());
+        assertThat(output.toString()).contains("/insects/families/" + NamedValues.value(anyFamily.name()));
     }
 
     private static InsectViews.RankPage orderPage(InsectOrderInfo order, List<InsectTaxon> children) {

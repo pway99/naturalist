@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
@@ -36,7 +37,7 @@ class InsectImageDboTest {
         InsectObservationId linked = InsectObservationId.create();
 
         OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image =
-                row(linked.value().toString()).toEntity();
+                row(NamedValues.value(linked).toString()).toEntity();
 
         assertThat(image.observationId()).isEqualTo(linked);
         assertThat(violationsOf(image)).isEmpty();
@@ -44,7 +45,7 @@ class InsectImageDboTest {
 
     private static InsectImageDbo row(String observationId) {
         InsectImageDbo row = new InsectImageDbo();
-        row.id = InsectImageId.create().value().toString();
+        row.id = NamedValues.value(InsectImageId.create()).toString();
         row.parentRank = "SPECIES";
         row.parentName = "battus-philenor";
         row.dateAdded = Instant.parse("2026-07-12T10:00:00Z");

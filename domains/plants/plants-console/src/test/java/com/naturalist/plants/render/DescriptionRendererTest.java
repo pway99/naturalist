@@ -1,6 +1,7 @@
 package com.naturalist.plants.render;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
 import com.naturalist.plants.PlantSpecies;
 import com.naturalist.plants.PlantSpeciesTestEntitySource;
@@ -55,13 +56,13 @@ class DescriptionRendererTest {
     void everyPlantAtEveryLevelEmitsNonBlankOutput() {
         for (PlantSpecies plant : plants) {
             assertThat(renderer.render(plant.description().preschool()))
-                    .as("preschool/%s", plant.name().value()).isNotBlank();
+                    .as("preschool/%s", NamedValues.value(plant.name())).isNotBlank();
             assertThat(renderer.render(plant.description().elementary()))
-                    .as("elementary/%s", plant.name().value()).isNotBlank();
+                    .as("elementary/%s", NamedValues.value(plant.name())).isNotBlank();
             assertThat(renderer.render(plant.description().secondary()))
-                    .as("secondary/%s", plant.name().value()).isNotBlank();
+                    .as("secondary/%s", NamedValues.value(plant.name())).isNotBlank();
             assertThat(renderer.render(plant.description().university()))
-                    .as("university/%s", plant.name().value()).isNotBlank();
+                    .as("university/%s", NamedValues.value(plant.name())).isNotBlank();
         }
     }
 
@@ -80,7 +81,7 @@ class DescriptionRendererTest {
     private void assertOutputGrowsOrEquals(PlantSpecies plant, String level, String input) {
         String rendered = renderer.render(input);
         assertThat(rendered.length())
-                .as("%s/%s length", level, plant.name().value())
+                .as("%s/%s length", level, NamedValues.value(plant.name()))
                 .isGreaterThanOrEqualTo(input.length());
     }
 
@@ -153,7 +154,7 @@ class DescriptionRendererTest {
         for (PlantSpecies plant : plants) {
             String rendered = renderer.render(plant.description().preschool());
             assertThat(rendered)
-                    .as("preschool/%s", plant.name().value())
+                    .as("preschool/%s", NamedValues.value(plant.name()))
                     .doesNotContain("description-taxonomy");
         }
     }
@@ -233,7 +234,7 @@ class DescriptionRendererTest {
             int anchorCount = countOccurrences(rendered, "<a href=\"/search?q=");
             assertThat(anchorCount)
                     .as("university/%s: every <em> binomial must sit inside a /search anchor",
-                            plant.name().value())
+                            NamedValues.value(plant.name()))
                     .isEqualTo(emCount);
         }
     }
@@ -255,7 +256,7 @@ class DescriptionRendererTest {
 
     private PlantSpecies plantByName(String slug) {
         return plants.stream()
-                .filter(p -> p.name().value().equals(slug))
+                .filter(p -> NamedValues.value(p.name()).equals(slug))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no plant with slug: " + slug));
     }

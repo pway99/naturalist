@@ -1,5 +1,6 @@
 package com.naturalist.account;
 
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -10,7 +11,7 @@ class AccountNameTest {
     void opaqueSlugIsValid() {
         AccountName name = AccountName.of("acct-018f3a2e9b71");
         assertThat(name.isValid()).isTrue();
-        assertThat(name.value()).isEqualTo("acct-018f3a2e9b71");
+        assertThat(NamedValues.value(name)).isEqualTo("acct-018f3a2e9b71");
     }
 
     @Test

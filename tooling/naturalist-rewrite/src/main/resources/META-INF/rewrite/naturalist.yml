@@ -8,7 +8,7 @@ description: >-
   secrets rules: never read the process environment outside com.naturalist.secrets, and
   never name a credential in source. Every concrete named value declares the factory
   NamedValues reads it through, and declares no @JsonCreator of its own. No source declares
-  a variable with var, and every import is explicit. Every observation names the method it runs in. No subclass overrides the checking base methods Transaction.execute and TestEntitySource.save. No Dbo parses a stored id with UUID.fromString. Every source is formatted to the active
+  a variable with var, and every import is explicit. Every observation names the method it runs in. No subclass overrides the checking base methods Transaction.execute and TestEntitySource.save. No Dbo parses a stored id with UUID.fromString. A named value is read through NamedValues.value, which answers null for a null receiver. Every source is formatted to the active
   styles (IntelliJ's, then com.naturalist.Style).
 recipeList:
   - com.naturalist.rewrite.NoDirectTestEntitySourceConstruction
@@ -22,6 +22,7 @@ recipeList:
   - com.naturalist.rewrite.ObserverMethodName
   - com.naturalist.rewrite.NoProxiedBaseOverride
   - com.naturalist.rewrite.NoUuidParseInDbo
+  - com.naturalist.rewrite.NullSafeValue
   - org.openrewrite.java.RemoveUnusedImports
   - com.naturalist.EnforceQueryHygiene
   - org.openrewrite.java.format.AutoFormat
@@ -46,18 +47,6 @@ description: >-
   (docs/plans/2026-11-18-named-value-serialization-design.md, step 3).
 recipeList:
   - com.naturalist.rewrite.TypedPathVariable
----
-type: specs.openrewrite.org/v1beta/recipe
-name: com.naturalist.NullSafeValues
-displayName: Naturalist null-safe named-value reads (sweep, not armed)
-description: >-
-  Rewrites x.value() on a NamedValue, EntityName or EntityId to NamedValues.value(x), which answers
-  null for a null receiver instead of throwing an uncounted NPE. A one-time blanket sweep, run with
-  -Drewrite.activeRecipes=com.naturalist.NullSafeValues after the observability review's batch 3
-  merges (so it does not collide with the domain branches), then added to EnforceArchitecture. JTE
-  templates are not covered.
-recipeList:
-  - com.naturalist.rewrite.NullSafeValue
 ---
 type: specs.openrewrite.org/v1beta/style
 name: com.naturalist.Style

@@ -2,6 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.RandomValue;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.insects.lifestage.AdultStage;
@@ -117,7 +118,7 @@ class InsectFactoryTest {
         assertThat(insect.citations()).isNotNull();
         assertThat(insect.citations().citations()).isNotEmpty();
         assertThat(insect.citations().citations())
-                .extracting(c -> c.citation().name().value())
+                .extracting(c -> NamedValues.value(c.citation().name()))
                 .contains("eol-battus-philenor-130502", "eol-lepidoptera-747");
     }
 

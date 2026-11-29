@@ -3,6 +3,7 @@ package com.naturalist.soil;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -36,7 +37,7 @@ class SoilProfileInfoEntityRepositoryRdbms
 
     @Override
     protected Optional<SoilProfileInfo> doGetByName(SoilProfileName name) {
-        return Optional.ofNullable(mapper.selectByName(name.value())).map(SoilProfileInfoDbo::toEntity);
+        return Optional.ofNullable(mapper.selectByName(NamedValues.value(name))).map(SoilProfileInfoDbo::toEntity);
     }
 
     @Override
@@ -94,7 +95,7 @@ class SoilProfileInfoEntityRepositoryRdbms
 
     @Override
     protected SoilProfileInfo doSave(SoilProfileInfo entity) {
-        if (mapper.selectByName(entity.name().value()) != null) doUpdate(entity);
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }

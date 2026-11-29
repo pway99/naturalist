@@ -1,6 +1,7 @@
 package com.naturalist.chemistry.product;
 
 import com.naturalist.chemistry.compound.CompoundName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -33,7 +34,7 @@ final class ProductDbo implements Dbo {
                 .namedEntity(p, "p"))
                 .throwWhenInvalid();
         ProductDbo d = new ProductDbo();
-        d.name = p.name().value();
+        d.name = NamedValues.value(p.name());
         d.displayName = p.displayName();
         return d;
     }

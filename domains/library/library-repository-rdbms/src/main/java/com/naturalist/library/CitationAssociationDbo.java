@@ -45,10 +45,10 @@ final class CitationAssociationDbo implements Dbo {
                 .notNull(resolver, "resolver"))
                 .throwWhenInvalid();
         CitationAssociationDbo d = new CitationAssociationDbo();
-        d.id = a.id().value().toString();
-        d.citationName = a.citationName().value();
+        d.id = NamedValues.value(a.id()).toString();
+        d.citationName = NamedValues.value(a.citationName());
         d.subjectDomain = a.subject().domain().value();
-        d.subjectName = a.subject().name().value();
+        d.subjectName = NamedValues.value(a.subject().name());
         d.subjectRank = resolver.rankOf(a.subject());
         d.note = a.note();
         return d;

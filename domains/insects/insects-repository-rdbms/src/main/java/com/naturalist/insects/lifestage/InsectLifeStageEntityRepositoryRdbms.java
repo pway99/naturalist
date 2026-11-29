@@ -3,6 +3,7 @@ package com.naturalist.insects.lifestage;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.habitat.HabitatZone;
 import com.naturalist.habitat.VerticalLayer;
 import com.naturalist.infrastructure.DomainService;
@@ -46,7 +47,7 @@ class InsectLifeStageEntityRepositoryRdbms
 
     @Override
     protected Optional<LifeStage> doGetByName(LifeStageName name) {
-        InsectLifeStageDbo dbo = mapper.selectByName(name.value());
+        InsectLifeStageDbo dbo = mapper.selectByName(NamedValues.value(name));
         if (dbo == null) return Optional.empty();
         return Optional.of(assemble(List.of(dbo)).getFirst());
     }

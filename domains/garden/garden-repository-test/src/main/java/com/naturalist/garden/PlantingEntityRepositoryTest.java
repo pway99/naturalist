@@ -3,6 +3,7 @@ package com.naturalist.garden;
 import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantSpeciesName;
@@ -185,7 +186,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
     @Test
     default void getByPlantName_doesNotMatchAcrossRanks() {
         assertThat(repository().getByPlantName(PlantGenusName.of(
-                TestGardenIdentifiers.Plants.tomato.value()))).isEmpty();
+                NamedValues.value(TestGardenIdentifiers.Plants.tomato)))).isEmpty();
     }
 
     private static Planting sample(PlantingId id) {

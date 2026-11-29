@@ -5,6 +5,7 @@ import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 
 import java.time.Instant;
 import java.util.Comparator;
@@ -59,7 +60,7 @@ class AccountRepositoryMock
                 .filter(account -> account.access() == AccessLevel.BROWSE_ONLY)
                 .filter(Account::isActive)
                 .filter(account -> Boolean.FALSE.equals(anyLive.get(account.name())))
-                .sorted(Comparator.comparing(account -> account.name().value()))
+                .sorted(Comparator.comparing(account -> NamedValues.value(account.name())))
                 .toList();
         return pageOf(lapsed, pageRequest);
     }

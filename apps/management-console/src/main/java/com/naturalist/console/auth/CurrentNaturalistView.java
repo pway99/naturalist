@@ -1,5 +1,6 @@
 package com.naturalist.console.auth;
 
+import com.naturalist.ddd.NamedValues;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -66,7 +67,7 @@ public final class CurrentNaturalistView {
     public static String currentNaturalistSlug() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof NaturalistPrincipal p) {
-            return p.naturalistName().value();
+            return NamedValues.value(p.naturalistName());
         }
         return null;
     }

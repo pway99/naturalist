@@ -1,6 +1,7 @@
 package com.naturalist.observation.filesystem;
 
 import com.naturalist.data.FileName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
 import com.naturalist.observation.ImageRefusedException;
@@ -71,8 +72,8 @@ class FilesystemImageStoreTest {
     void store_writesUnderSpaceWithSniffedExtension() {
         FileName name = store.store("insects", ImageUpload.of(PHOTO));
 
-        assertThat(name.value()).endsWith(".jpg");
-        assertThat(Files.exists(root.resolve("insects").resolve(name.value()))).isTrue();
+        assertThat(NamedValues.value(name)).endsWith(".jpg");
+        assertThat(Files.exists(root.resolve("insects").resolve(NamedValues.value(name)))).isTrue();
     }
 
     @Test
@@ -85,7 +86,7 @@ class FilesystemImageStoreTest {
 
         FileName name = store.store("insects", ImageUpload.of(PHOTO));
 
-        assertThat(Files.exists(space.resolve(name.value()))).isTrue();
+        assertThat(Files.exists(space.resolve(NamedValues.value(name)))).isTrue();
     }
 
     @Test
@@ -208,7 +209,7 @@ class FilesystemImageStoreTest {
 
         store.delete("insects", name);
 
-        assertThat(Files.exists(root.resolve("insects").resolve(name.value()))).isFalse();
+        assertThat(Files.exists(root.resolve("insects").resolve(NamedValues.value(name)))).isFalse();
         assertThat(store.read("insects", name)).isEmpty();
     }
 
@@ -281,14 +282,14 @@ class FilesystemImageStoreTest {
         assertThat(decoded.getWidth()).isEqualTo(640);
         assertThat(decoded.getHeight()).isEqualTo(427);
         assertThat(tile.mediaType()).isEqualTo("image/jpeg");
-        assertThat(Files.isRegularFile(root.resolve("insects/tiles").resolve(name.value()))).isTrue();
+        assertThat(Files.isRegularFile(root.resolve("insects/tiles").resolve(NamedValues.value(name)))).isTrue();
     }
 
     @Test
     void store_namesAReencodedPngJpg() {
         FileName name = store.store("insects", ImageUpload.of(image("png", 2000, 2000)));
 
-        assertThat(name.value()).endsWith(".jpg");
+        assertThat(NamedValues.value(name)).endsWith(".jpg");
         assertThat(store.read("insects", name).orElseThrow().mediaType()).isEqualTo("image/jpeg");
     }
 
@@ -309,7 +310,7 @@ class FilesystemImageStoreTest {
 
         assertThat(store.read("insects", name, ImageVariant.PHOTO)).isEmpty();
         assertThat(store.read("insects", name, ImageVariant.TILE)).isEmpty();
-        assertThat(Files.exists(root.resolve("insects/tiles").resolve(name.value()))).isFalse();
+        assertThat(Files.exists(root.resolve("insects/tiles").resolve(NamedValues.value(name)))).isFalse();
     }
 
     @Test
@@ -694,7 +695,7 @@ class FilesystemImageStoreTest {
 
         try (Stream<Path> files = Files.walk(root.resolve("insects"))) {
             assertThat(files.filter(Files::isRegularFile).map(p -> root.resolve("insects").relativize(p).toString()))
-                    .containsExactlyInAnyOrder(name.value(), "tiles/" + name.value());
+                    .containsExactlyInAnyOrder(NamedValues.value(name), "tiles/" + NamedValues.value(name));
         }
     }
 

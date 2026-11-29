@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.observation.test.ImageFixtures;
@@ -91,7 +92,7 @@ class ObservationNotesWebMvcTest {
         mockMvc.perform(multipart("/insects/battus-philenor/images")
                 .file(photo())
                 .param("notes", TOO_LONG)
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor?error=notes"));
 
@@ -107,7 +108,7 @@ class ObservationNotesWebMvcTest {
         mockMvc.perform(multipart("/insects/battus-philenor/images")
                 .file(photo())
                 .param("notes", "a".repeat(OrganismObservation.MAX_NOTES_LENGTH))
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor"));
 
@@ -116,7 +117,7 @@ class ObservationNotesWebMvcTest {
 
     @Test
     void detail_rendersNotesError() throws Exception {
-        mockMvc.perform(get("/insects/battus-philenor?error=notes").requestAttr(CURRENT_NATURALIST, ME.value()))
+        mockMvc.perform(get("/insects/battus-philenor?error=notes").requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(
                         "Notes can be at most 2000 characters; nothing was saved.")));
@@ -128,7 +129,7 @@ class ObservationNotesWebMvcTest {
 
         mockMvc.perform(post("/insects/battus-philenor/observe")
                 .param("notes", TOO_LONG)
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor?error=notes"));
 
@@ -141,9 +142,9 @@ class ObservationNotesWebMvcTest {
         InsectObservationId id = InsectsControllerTestConfig.INSECTS.insectCommand().sightings().record(SPECIES, ME, "old");
 
         mockMvc.perform(post("/insects/battus-philenor/notes")
-                .param("observationId", id.value().toString())
+                .param("observationId", NamedValues.value(id).toString())
                 .param("notes", TOO_LONG)
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor?error=notes"));
 
@@ -157,14 +158,14 @@ class ObservationNotesWebMvcTest {
         InsectObservationId id = InsectsControllerTestConfig.INSECTS.insectCommand().sightings().record(SPECIES, ME, "old");
 
         mockMvc.perform(post("/insects/battus-philenor/notes")
-                .param("observationId", id.value().toString())
+                .param("observationId", NamedValues.value(id).toString())
                 .param("notes", TOO_LONG)
                 .param("returnPath", "/insects/families/papilionidae")
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/families/papilionidae?error=notes"));
 
-        mockMvc.perform(get("/insects/families/papilionidae?error=notes").requestAttr(CURRENT_NATURALIST, ME.value()))
+        mockMvc.perform(get("/insects/families/papilionidae?error=notes").requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk());
     }
 
@@ -175,7 +176,7 @@ class ObservationNotesWebMvcTest {
         mockMvc.perform(multipart("/insects/identify")
                 .file(photo())
                 .param("notes", TOO_LONG)
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/identify?error=notes"));
 
@@ -193,7 +194,7 @@ class ObservationNotesWebMvcTest {
                 .file(upload)
                 .param("areaLat", "not-a-cell")
                 .param("areaLon", "0")
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor?error=area"));
 
@@ -211,7 +212,7 @@ class ObservationNotesWebMvcTest {
                 .file(upload)
                 .param("areaLat", "not-a-cell")
                 .param("areaLon", "0")
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/identify?error=area"));
 

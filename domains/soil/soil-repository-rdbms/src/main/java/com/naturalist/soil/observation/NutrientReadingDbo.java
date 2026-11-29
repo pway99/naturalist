@@ -36,9 +36,9 @@ final class NutrientReadingDbo implements Dbo {
                 .namedEntity(r, "reading"))
                 .throwWhenInvalid();
         NutrientReadingDbo d = new NutrientReadingDbo();
-        d.id = r.id().value().toString();
-        d.nutrientName = r.nutrientName().value();
-        d.labAnalysisId = r.labAnalysisId().value().toString();
+        d.id = NamedValues.value(r.id()).toString();
+        d.nutrientName = NamedValues.value(r.nutrientName());
+        d.labAnalysisId = NamedValues.value(r.labAnalysisId()).toString();
         d.value = r.value();
         d.unit = r.unit().name();
         return d;

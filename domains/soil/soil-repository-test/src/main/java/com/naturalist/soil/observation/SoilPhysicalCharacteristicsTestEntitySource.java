@@ -3,6 +3,7 @@ package com.naturalist.soil.observation;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.ddd.NamedValues;
 
 import java.util.List;
 import java.util.function.Function;
@@ -30,7 +31,7 @@ public class SoilPhysicalCharacteristicsTestEntitySource
 
             @Override
             public Function<SoilPhysicalCharacteristics, ?> valueFunction() {
-                return characteristics -> characteristics.labAnalysisId().value();
+                return characteristics -> NamedValues.value(characteristics.labAnalysisId());
             }
         });
     }

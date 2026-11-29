@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.Clade;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
@@ -45,8 +46,8 @@ final class InsectOrderDbo implements Dbo {
                 .namedEntity(order, "order"))
                 .throwWhenInvalid();
         InsectOrderDbo d = new InsectOrderDbo();
-        d.name = order.name().value();
-        d.taxonomicOrder = order.order().value();
+        d.name = NamedValues.value(order.name());
+        d.taxonomicOrder = NamedValues.value(order.order());
         d.placedIn = order.placedIn() == null ? null : order.placedIn().slug();
         Description desc = order.description();
         d.descriptionPreschool = desc.preschool();

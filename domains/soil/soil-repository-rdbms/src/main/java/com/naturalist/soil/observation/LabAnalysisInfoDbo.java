@@ -48,13 +48,13 @@ final class LabAnalysisInfoDbo implements Dbo {
                 .namedEntity(a, "analysis"))
                 .throwWhenInvalid();
         LabAnalysisInfoDbo d = new LabAnalysisInfoDbo();
-        d.id = a.id().value().toString();
-        d.soilProfileName = a.soilProfileName().value();
-        d.cropType = a.cropType().value();
+        d.id = NamedValues.value(a.id()).toString();
+        d.soilProfileName = NamedValues.value(a.soilProfileName());
+        d.cropType = NamedValues.value(a.cropType());
         d.sampleDate = a.sampleDate();
         d.labId = a.labId();
         d.labSampleId = a.labSampleId();
-        d.sampleDepthInches = a.sampleDepth() == null ? null : a.sampleDepth().value();
+        d.sampleDepthInches = a.sampleDepth() == null ? null : NamedValues.value(a.sampleDepth());
         d.notes = a.notes();
         SamplingProtocol sp = a.samplingProtocol();
         if (sp != null) {

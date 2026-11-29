@@ -1,5 +1,6 @@
 package com.naturalist.insects.lifestage;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.habitat.HabitatProfile;
 import com.naturalist.habitat.LightRegime;
@@ -77,7 +78,7 @@ final class InsectLifeStageDbo implements Dbo {
                 .namedEntity(stage, "stage"))
                 .throwWhenInvalid();
         InsectLifeStageDbo d = new InsectLifeStageDbo();
-        d.name = stage.name().value();
+        d.name = NamedValues.value(stage.name());
         d.stageKind = stage.kind().name();
         d.parentRank = stage.parentName().rank().name();
         d.parentName = stage.parentName().value();

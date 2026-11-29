@@ -48,14 +48,14 @@ final class PlantingDbo implements Dbo {
                 .namedEntity(planting, "planting"))
                 .throwWhenInvalid();
         PlantingDbo d = new PlantingDbo();
-        d.id = planting.id().value().toString();
+        d.id = NamedValues.value(planting.id()).toString();
         if (planting.plantName() != null) {
             d.plantRank = planting.plantName().rank().name();
             d.plantName = planting.plantName().value();
         }
-        d.cultivarName = planting.cultivarName() == null ? null : planting.cultivarName().value();
-        d.zoneName = planting.zoneName().value();
-        d.subZoneName = planting.subZoneName() == null ? null : planting.subZoneName().value();
+        d.cultivarName = planting.cultivarName() == null ? null : NamedValues.value(planting.cultivarName());
+        d.zoneName = NamedValues.value(planting.zoneName());
+        d.subZoneName = planting.subZoneName() == null ? null : NamedValues.value(planting.subZoneName());
         d.plantCount = planting.plantCount();
         d.plantedDate = planting.plantedDate();
         d.removedDate = planting.removedDate();

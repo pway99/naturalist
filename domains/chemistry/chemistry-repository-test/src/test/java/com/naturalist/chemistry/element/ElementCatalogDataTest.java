@@ -1,6 +1,7 @@
 package com.naturalist.chemistry.element;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -42,7 +43,7 @@ class ElementCatalogDataTest {
 
     @Test
     void everyNutrientElementIsCatalogued() {
-        List<String> slugs = source().entityStream().map(e -> e.name().value()).toList();
+        List<String> slugs = source().entityStream().map(e -> NamedValues.value(e.name())).toList();
         assertThat(slugs).containsAll(NUTRIENT_ELEMENT_SYMBOLS.keySet());
         assertThat(slugs).containsAll(REMAINING_SYMBOLS.keySet());
     }
@@ -50,7 +51,7 @@ class ElementCatalogDataTest {
     @Test
     void eachNutrientElementCarriesItsIupacSymbol() {
         Map<String, String> bySlug = source().entityStream()
-                .collect(java.util.stream.Collectors.toMap(e -> e.name().value(), Element::symbol));
+                .collect(java.util.stream.Collectors.toMap(e -> NamedValues.value(e.name()), Element::symbol));
         NUTRIENT_ELEMENT_SYMBOLS.forEach((slug, symbol) ->
                 assertThat(bySlug).containsEntry(slug, symbol));
         REMAINING_SYMBOLS.forEach((slug, symbol) ->
@@ -61,7 +62,7 @@ class ElementCatalogDataTest {
     void everyElementNameIsAValidSlug() {
         source().entityStream().forEach(e ->
                 assertThat(e.name().isValid())
-                        .as("element slug '%s' must be lower-kebab-case", e.name().value())
+                        .as("element slug '%s' must be lower-kebab-case", NamedValues.value(e.name()))
                         .isTrue());
     }
 
@@ -70,7 +71,7 @@ class ElementCatalogDataTest {
         // Boron is taken up as undissociated boric acid at the garden's pH 7.2, so
         // its charge is 0 — an honest value, not a missing one.
         Element boron = source().entityStream()
-                .filter(e -> e.name().value().equals("boron"))
+                .filter(e -> NamedValues.value(e.name()).equals("boron"))
                 .findFirst().orElseThrow();
         assertThat(boron.ionicCharge()).isZero();
         assertThat(boron.isCation()).isFalse();
@@ -81,7 +82,7 @@ class ElementCatalogDataTest {
     @Test
     void micronutrientCationsAreDivalent() {
         Map<String, Element> byName = source().entityStream()
-                .collect(java.util.stream.Collectors.toMap(e -> e.name().value(), e -> e));
+                .collect(java.util.stream.Collectors.toMap(e -> NamedValues.value(e.name()), e -> e));
         for (String slug : List.of("zinc", "manganese", "iron", "copper")) {
             assertThat(byName.get(slug).isDivalent())
                     .as("%s is reported as a divalent cation", slug)

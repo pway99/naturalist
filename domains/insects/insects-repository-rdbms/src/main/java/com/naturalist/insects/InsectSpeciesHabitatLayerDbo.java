@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.habitat.VerticalLayer;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -34,7 +35,7 @@ final class InsectSpeciesHabitatLayerDbo implements Dbo {
                 .notNull(layer, "layer"))
                 .throwWhenInvalid();
         InsectSpeciesHabitatLayerDbo d = new InsectSpeciesHabitatLayerDbo();
-        d.speciesName = speciesName.value();
+        d.speciesName = NamedValues.value(speciesName);
         d.layer = layer.name();
         return d;
     }

@@ -1,6 +1,7 @@
 package com.naturalist.weather;
 
 import com.naturalist.ddd.Entity;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.measurements.PrecipitationInches;
 import com.naturalist.observability.Constraints;
 import com.naturalist.zone.ZoneName;
@@ -94,7 +95,7 @@ public record PrecipitationEvent(
      */
     public BigDecimal estimatedVolumeGallons(BigDecimal targetAreaSqft) {
         // 1 inch of rain over 1 sqft ≈ 0.623 gallons
-        return totalInches.value()
+        return NamedValues.value(totalInches)
                 .multiply(targetAreaSqft)
                 .multiply(new BigDecimal("0.623"));
     }

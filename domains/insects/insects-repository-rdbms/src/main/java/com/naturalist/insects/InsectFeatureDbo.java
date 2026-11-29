@@ -31,7 +31,7 @@ final class InsectFeatureDbo implements Dbo {
                 .namedEntity(feature, "feature"))
                 .throwWhenInvalid();
         InsectFeatureDbo d = new InsectFeatureDbo();
-        d.id = feature.id().value().toString();
+        d.id = NamedValues.value(feature.id()).toString();
         d.value = feature.value();   // store as-is; the record already normalised it
         return d;
     }

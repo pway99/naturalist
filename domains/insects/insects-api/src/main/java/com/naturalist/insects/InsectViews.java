@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
@@ -77,16 +78,16 @@ public interface InsectViews {
 
         public String familyLabel() {
             if (family != null && family.family() != null) {
-                return family.family().value();
+                return NamedValues.value(family.family());
             }
-            return genus != null && genus.familyName() != null ? genus.familyName().value() : NO_LABEL;
+            return genus != null && genus.familyName() != null ? NamedValues.value(genus.familyName()) : NO_LABEL;
         }
 
         public String genusLabel() {
             if (genus != null && genus.genus() != null) {
-                return genus.genus().value();
+                return NamedValues.value(genus.genus());
             }
-            return species != null && species.genusName() != null ? species.genusName().value() : NO_LABEL;
+            return species != null && species.genusName() != null ? NamedValues.value(species.genusName()) : NO_LABEL;
         }
 
         @Override

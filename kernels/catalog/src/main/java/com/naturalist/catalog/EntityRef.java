@@ -1,6 +1,7 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 
@@ -34,7 +35,7 @@ public record EntityRef(DomainId domain, EntityName name) implements ValueObject
      * name elsewhere).
      */
     public String displayLabel() {
-        return name == null ? "" : name.value();
+        return name == null ? "" : NamedValues.value(name);
     }
 
     @Override

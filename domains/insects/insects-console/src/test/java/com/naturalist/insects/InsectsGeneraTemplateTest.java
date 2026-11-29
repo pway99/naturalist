@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.data.NaturalistTestExtension;
@@ -29,8 +30,8 @@ class InsectsGeneraTemplateTest {
         List<InsectViews.RankCard> cards = genusPage.content().stream()
                 .map(g -> {
                     InsectFamilyInfo family = familyByName.get(g.familyName());
-                    return new InsectViews.RankCard(g.name(), g.displayName(), g.genus().value(), g.familyName(),
-                            family != null ? family.family().value() : g.familyName().value(),
+                    return new InsectViews.RankCard(g.name(), g.displayName(), NamedValues.value(g.genus()), g.familyName(),
+                            family != null ? NamedValues.value(family.family()) : NamedValues.value(g.familyName()),
                             InsectEntityCollections.ImageCollection.empty());
                 })
                 .toList();
@@ -95,7 +96,7 @@ class InsectsGeneraTemplateTest {
 
         String speciesDisplayName = anySpecies.displayName();
         assertThat(output.toString()).contains(speciesDisplayName);
-        assertThat(output.toString()).contains("/insects/" + anySpecies.name().value());
+        assertThat(output.toString()).contains("/insects/" + NamedValues.value(anySpecies.name()));
     }
 
     private static InsectViews.RankPage genusPage(InsectGenusInfo genus, InsectFamilyInfo family, InsectOrderInfo order,

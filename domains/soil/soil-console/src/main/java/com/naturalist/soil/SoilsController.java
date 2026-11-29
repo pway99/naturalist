@@ -3,6 +3,7 @@ package com.naturalist.soil;
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.library.GlossaryTermQuery;
 import com.naturalist.library.GlossaryLinker;
 import com.naturalist.observability.Level;
@@ -122,7 +123,7 @@ public class SoilsController {
     private static String notFound(HttpServletResponse response, Model model, SoilProfileName name) {
         response.setStatus(HttpServletResponse.SC_NOT_FOUND);
         model.addAttribute("kind", "soil profile");
-        model.addAttribute("name", name.value());
+        model.addAttribute("name", NamedValues.value(name));
         return "soil/not-found";
     }
 }

@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.data.NaturalistTestExtension;
@@ -35,6 +36,6 @@ class InsectsLifeStagesTemplateTest {
 
         assertThat(species.commonNames()).isEmpty();
         assertThat(output.toString()).contains("<h1>" + species.binomial(genus) + "</h1>")
-                .doesNotContain("<h1>" + species.name().value() + "</h1>");
+                .doesNotContain("<h1>" + NamedValues.value(species.name()) + "</h1>");
     }
 }

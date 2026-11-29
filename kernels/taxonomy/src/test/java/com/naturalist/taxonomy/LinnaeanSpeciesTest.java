@@ -1,6 +1,7 @@
 package com.naturalist.taxonomy;
 
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,7 +59,7 @@ class LinnaeanSpeciesTest {
         // equals lowerKebab(genus epithet). This is a record-time check, independent
         // of whether the genus aggregate exists.
         LinnaeanSpecies<TestGenusName> pipevine = species("aristolochia", "Aristolochia", "californica");
-        assertThat(pipevine.genusName().value()).isEqualTo(TaxonomicSlugs.genusSlug(pipevine.genus()));
+        assertThat(NamedValues.value(pipevine.genusName())).isEqualTo(TaxonomicSlugs.genusSlug(pipevine.genus()));
     }
 
     private static LinnaeanSpecies<TestGenusName> species(String genusSlug, String genusEpithet, String speciesEpithet) {

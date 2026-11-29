@@ -1,6 +1,7 @@
 package com.naturalist.chemistry.compound;
 
 import com.naturalist.chemistry.compound.role.FunctionalRole;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -32,7 +33,7 @@ final class CompoundFunctionalRoleDbo implements Dbo {
                 .valueObject(role, "role"))
                 .throwWhenInvalid();
         CompoundFunctionalRoleDbo d = new CompoundFunctionalRoleDbo();
-        d.compoundName = compoundName.value();
+        d.compoundName = NamedValues.value(compoundName);
         d.functionalRole = role.kind();
         return d;
     }

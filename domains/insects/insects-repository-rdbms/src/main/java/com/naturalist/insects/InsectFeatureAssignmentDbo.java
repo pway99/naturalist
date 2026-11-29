@@ -47,8 +47,8 @@ final class InsectFeatureAssignmentDbo implements Dbo {
                 .namedEntity(assignment, "assignment"))
                 .throwWhenInvalid();
         InsectFeatureAssignmentDbo d = new InsectFeatureAssignmentDbo();
-        d.id = assignment.id().value().toString();
-        d.featureId = assignment.featureId().value().toString();
+        d.id = NamedValues.value(assignment.id()).toString();
+        d.featureId = NamedValues.value(assignment.featureId()).toString();
         d.rank = assignment.rankName().rank().name();
         d.rankName = assignment.rankName().value();
         d.ordinal = assignment.ordinal();

@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
 
@@ -44,7 +45,7 @@ class InsectFunctionalRoleEntityRepositoryRdbms
 
     @Override
     protected Optional<InsectFunctionalRole> doGetByName(InsectFunctionalRoleId id) {
-        InsectFunctionalRoleDbo parent = mapper.selectById(id.value().toString());
+        InsectFunctionalRoleDbo parent = mapper.selectById(NamedValues.value(id).toString());
         if (parent == null) return Optional.empty();
         return Optional.of(assemble(List.of(parent)).get(0));
     }
@@ -52,7 +53,7 @@ class InsectFunctionalRoleEntityRepositoryRdbms
     @Override
     protected List<InsectFunctionalRole> doGetByNameSet(Set<InsectFunctionalRoleId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return assemble(mapper.selectByIdSet(ids));
     }
 

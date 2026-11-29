@@ -1,6 +1,7 @@
 package com.naturalist.soil.observation;
 
 import com.naturalist.chemistry.element.ElementName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ class NutrientChemistryTest {
                 Nutrients.PHOSPHORUS_P2O5, ElementName.of("phosphorus"), ReportedForm.OXIDE_EQUIVALENT);
 
         assertThat(chemistry.nutrient()).isEqualTo(Nutrients.PHOSPHORUS_P2O5);
-        assertThat(chemistry.substance().value()).isEqualTo("phosphorus");
+        assertThat(NamedValues.value(chemistry.substance())).isEqualTo("phosphorus");
         assertThat(chemistry.reportedForm()).isEqualTo(ReportedForm.OXIDE_EQUIVALENT);
     }
 

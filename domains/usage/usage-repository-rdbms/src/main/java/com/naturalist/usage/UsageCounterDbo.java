@@ -32,8 +32,8 @@ final class UsageCounterDbo implements Dbo {
     static UsageCounterDbo from(UsageCounter c) {
         observer.arguments("from", i -> i.observable(c, "counter")).throwWhenInvalid();
         UsageCounterDbo d = new UsageCounterDbo();
-        d.id = c.id().value().toString();
-        d.counterName = c.counterName().value();
+        d.id = NamedValues.value(c.id()).toString();
+        d.counterName = NamedValues.value(c.counterName());
         d.scope = c.scope().name();
         d.windowKind = c.windowKind().name();
         d.since = c.since();

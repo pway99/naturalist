@@ -12,6 +12,7 @@ import com.naturalist.catalog.SearchResults;
 import com.naturalist.catalog.UnresolvedSearchObservation;
 import com.naturalist.catalog.CatalogContribution.SearchableEntity;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilience;
@@ -89,7 +90,7 @@ final class InMemoryCatalog implements Catalog {
                 observer.state("constructor", i -> i.notNull(entity, "entity"))
                         .throwWhenInvalid();
                 EntityRef target = entity.target();
-                String slug = target.name().value().toLowerCase();
+                String slug = NamedValues.value(target.name()).toLowerCase();
                 slugs.add(slug);
                 bySlug.putIfAbsent(slug, target);
                 addAll(index, slug, target);
@@ -172,7 +173,7 @@ final class InMemoryCatalog implements Catalog {
                 .map(e -> new SearchHit(e.getKey(), matchedTokenByTarget.get(e.getKey()), e.getValue()))
                 .sorted(Comparator
                         .comparingInt((SearchHit h) -> h.kind().ordinal())
-                        .thenComparing(h -> h.target().name().value()))
+                        .thenComparing(h -> NamedValues.value(h.target().name())))
                 .toList();
         return SearchResults.of(hits);
     }
@@ -188,7 +189,7 @@ final class InMemoryCatalog implements Catalog {
             // a search for a genus token that happens to also be some other entity's
             // slug is still EXACT_TOKEN for the genus matches.
             MatchKind kindForTarget = (kind == MatchKind.EXACT_SLUG
-                    && target.name().value().equalsIgnoreCase(token))
+                    && NamedValues.value(target.name()).equalsIgnoreCase(token))
                     ? MatchKind.EXACT_SLUG : MatchKind.EXACT_TOKEN;
             promote(bestKindByTarget, matchedTokenByTarget, target, kindForTarget, token);
         }

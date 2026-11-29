@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -44,11 +45,11 @@ class PlantGenusCatalogDataTest {
         // The assertion stays because it names the rule and fails with a readable message
         // listing what is missing, where the constraint failure names only the first.
         Set<String> catalogued = genera().stream()
-                .map(g -> g.name().value())
+                .map(g -> NamedValues.value(g.name()))
                 .collect(Collectors.toSet());
 
         List<String> referenced = plants().stream()
-                .map(p -> p.genusName().value())
+                .map(p -> NamedValues.value(p.genusName()))
                 .distinct()
                 .toList();
 
@@ -63,24 +64,24 @@ class PlantGenusCatalogDataTest {
         // way is either misfiled under the wrong genus or carrying a vernacular slug — the
         // 2026-08-16 rank audit removed five of the latter.
         assertThat(plants())
-                .allSatisfy(p -> assertThat(p.name().value())
+                .allSatisfy(p -> assertThat(NamedValues.value(p.name()))
                         .as("species '%s' under genus '%s' with epithet '%s'",
-                                p.name().value(), p.genusName().value(), p.epithet().value())
-                        .isEqualTo(p.genusName().value() + "-"
-                                + p.epithet().value().toLowerCase(java.util.Locale.ROOT)));
+                                NamedValues.value(p.name()), NamedValues.value(p.genusName()), NamedValues.value(p.epithet()))
+                        .isEqualTo(NamedValues.value(p.genusName()) + "-"
+                                + NamedValues.value(p.epithet()).toLowerCase(java.util.Locale.ROOT)));
     }
 
     @Test
     void everyGenusResolvesToACataloguedFamily() {
         Set<String> familySlugs = families().stream()
-                .map(f -> f.name().value())
+                .map(f -> NamedValues.value(f.name()))
                 .collect(Collectors.toSet());
 
         assertThat(genera())
                 .allSatisfy(g -> assertThat(familySlugs)
                         .as("genus '%s' references family '%s'",
-                                g.name().value(), g.familyName().value())
-                        .contains(g.familyName().value()));
+                                NamedValues.value(g.name()), NamedValues.value(g.familyName()))
+                        .contains(NamedValues.value(g.familyName())));
     }
 
     @Test
@@ -88,31 +89,31 @@ class PlantGenusCatalogDataTest {
         // PlantGenus carries `family` locally so a chain check does not have to
         // resolve the parent. That redundancy is only safe while the two agree.
         Map<String, String> epithetBySlug = families().stream()
-                .collect(Collectors.toMap(f -> f.name().value(), f -> f.family().value()));
+                .collect(Collectors.toMap(f -> NamedValues.value(f.name()), f -> NamedValues.value(f.family())));
 
         assertThat(genera())
-                .allSatisfy(g -> assertThat(g.family().value())
+                .allSatisfy(g -> assertThat(NamedValues.value(g.family()))
                         .as("genus '%s' carries family epithet '%s' but its parent "
                                 + "'%s' says '%s'",
-                                g.name().value(), g.family().value(),
-                                g.familyName().value(), epithetBySlug.get(g.familyName().value()))
-                        .isEqualTo(epithetBySlug.get(g.familyName().value())));
+                                NamedValues.value(g.name()), NamedValues.value(g.family()),
+                                NamedValues.value(g.familyName()), epithetBySlug.get(NamedValues.value(g.familyName())))
+                        .isEqualTo(epithetBySlug.get(NamedValues.value(g.familyName()))));
     }
 
     @Test
     void everyGenusNameIsAValidSlug() {
         assertThat(genera())
                 .allSatisfy(g -> assertThat(g.name().isValid())
-                        .as("genus slug '%s' must be lower-kebab-case", g.name().value())
+                        .as("genus slug '%s' must be lower-kebab-case", NamedValues.value(g.name()))
                         .isTrue());
     }
 
     @Test
     void genusSlugIsTheLowercasedGenusEpithet() {
         assertThat(genera())
-                .allSatisfy(g -> assertThat(g.name().value())
+                .allSatisfy(g -> assertThat(NamedValues.value(g.name()))
                         .as("genus record '%s' should be slugged from its epithet '%s'",
-                                g.name().value(), g.genus().value())
-                        .isEqualTo(g.genus().value().toLowerCase(java.util.Locale.ROOT)));
+                                NamedValues.value(g.name()), NamedValues.value(g.genus()))
+                        .isEqualTo(NamedValues.value(g.genus()).toLowerCase(java.util.Locale.ROOT)));
     }
 }

@@ -3,6 +3,7 @@ package com.naturalist.soil.observation;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.ddd.NamedValues;
 
 import java.util.List;
 import java.util.function.Function;
@@ -29,7 +30,7 @@ public class NutrientReadingTestEntitySource extends TestEntitySource<NutrientRe
 
             @Override
             public Function<NutrientReading, ?> valueFunction() {
-                return reading -> reading.nutrientName().value() + ":" + reading.labAnalysisId().value();
+                return reading -> NamedValues.value(reading.nutrientName()) + ":" + NamedValues.value(reading.labAnalysisId());
             }
         });
     }

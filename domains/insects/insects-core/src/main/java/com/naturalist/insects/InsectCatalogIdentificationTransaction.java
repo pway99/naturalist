@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.Transaction;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
@@ -195,7 +196,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
                                          Map<InsectRankName, Description> parentDescriptions) {
         MethodObserver methodObserver = observer().forMethod("resolveOrder");
         methodObserver.state(s -> s.namedValue(taxonomy.order(), "order")).throwWhenInvalid();
-        String orderSlug = taxonomy.order().value().toLowerCase(Locale.ROOT);
+        String orderSlug = NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT);
         InsectOrderName orderName = InsectOrderName.of(orderSlug);
         if (insectQuery.orders().getByName(orderName).isEmpty()) {
             Description description = parentDescriptions.getOrDefault(orderName, PLACEHOLDER);
@@ -211,7 +212,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
                                            Map<InsectRankName, Description> parentDescriptions) {
         MethodObserver methodObserver = observer().forMethod("resolveFamily");
         methodObserver.state(s -> s.namedValue(taxonomy.family(), "family")).throwWhenInvalid();
-        String familySlug = taxonomy.family().value().toLowerCase(Locale.ROOT);
+        String familySlug = NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT);
         InsectFamilyName familyName = InsectFamilyName.of(familySlug);
         if (insectQuery.families().getByName(familyName).isEmpty()) {
             Description description = parentDescriptions.getOrDefault(familyName, PLACEHOLDER);
@@ -226,7 +227,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
     private void resolveGenus(TaxonomicClassification taxonomy,
                               InsectFamilyName familyName,
                               Map<InsectRankName, Description> parentDescriptions) {
-        String genusSlug = taxonomy.genus().value().toLowerCase(Locale.ROOT);
+        String genusSlug = NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT);
         InsectGenusName genusName = InsectGenusName.of(genusSlug);
         if (insectQuery.genera().getByName(genusName).isEmpty()) {
             Description description = parentDescriptions.getOrDefault(genusName, PLACEHOLDER);

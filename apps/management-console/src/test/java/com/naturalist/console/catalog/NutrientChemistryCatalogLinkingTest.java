@@ -3,6 +3,7 @@ package com.naturalist.console.catalog;
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.soil.observation.NutrientChemistry;
 import com.naturalist.soil.observation.NutrientName;
 import com.naturalist.soil.observation.Nutrients;
@@ -41,18 +42,18 @@ class NutrientChemistryCatalogLinkingTest {
         for (NutrientName nutrient : Nutrients.ALL) {
             NutrientChemistry chemistry = Nutrients.chemistryOf(nutrient)
                     .orElseThrow(() -> new AssertionError(
-                            "nutrient '" + nutrient.value() + "' has no declared chemistry"));
+                            "nutrient '" + NamedValues.value(nutrient) + "' has no declared chemistry"));
 
-            EntityRef ref = catalog.findBySlug(chemistry.substance().value())
+            EntityRef ref = catalog.findBySlug(NamedValues.value(chemistry.substance()))
                     .orElseThrow(() -> new AssertionError(
-                            "catalog has no entity for slug '" + chemistry.substance().value()
-                                    + "' referenced by nutrient '" + nutrient.value() + "'"));
+                            "catalog has no entity for slug '" + NamedValues.value(chemistry.substance())
+                                    + "' referenced by nutrient '" + NamedValues.value(nutrient) + "'"));
 
             String url = linker.linkFor(ref);
 
             assertThat(url)
                     .as("nutrient '%s' (substance '%s') must resolve to a chemistry element URL",
-                            nutrient.value(), chemistry.substance().value())
+                            NamedValues.value(nutrient), NamedValues.value(chemistry.substance()))
                     .isNotNull()
                     .startsWith("/chemistry/elements/");
         }

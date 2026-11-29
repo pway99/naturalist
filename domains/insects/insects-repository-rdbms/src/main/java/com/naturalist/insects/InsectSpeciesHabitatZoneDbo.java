@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.habitat.HabitatZone;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -33,7 +34,7 @@ final class InsectSpeciesHabitatZoneDbo implements Dbo {
                 .notNull(zone, "zone"))
                 .throwWhenInvalid();
         InsectSpeciesHabitatZoneDbo d = new InsectSpeciesHabitatZoneDbo();
-        d.speciesName = speciesName.value();
+        d.speciesName = NamedValues.value(speciesName);
         d.zone = zone.name();
         return d;
     }

@@ -3,6 +3,7 @@ package com.naturalist.soil.observation;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -36,13 +37,13 @@ class ReportedOptimumEntityRepositoryRdbms
 
     @Override
     protected Optional<ReportedOptimum> doGetByName(ReportedOptimumId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString())).map(ReportedOptimumDbo::toEntity);
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString())).map(ReportedOptimumDbo::toEntity);
     }
 
     @Override
     protected List<ReportedOptimum> doGetByNameSet(Set<ReportedOptimumId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(ReportedOptimumDbo::toEntity).toList();
     }
 
@@ -94,7 +95,7 @@ class ReportedOptimumEntityRepositoryRdbms
 
     @Override
     protected ReportedOptimum doSave(ReportedOptimum entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }
@@ -103,7 +104,7 @@ class ReportedOptimumEntityRepositoryRdbms
     public List<ReportedOptimum> getByLabAnalysisId(LabAnalysisId labAnalysisId) {
         observer().arguments("getByLabAnalysisId", i -> i.identifier(labAnalysisId, "labAnalysisId"))
                 .throwWhenInvalid();
-        return mapper.selectByLabAnalysisId(labAnalysisId.value().toString()).stream()
+        return mapper.selectByLabAnalysisId(NamedValues.value(labAnalysisId).toString()).stream()
                 .map(ReportedOptimumDbo::toEntity).toList();
     }
 
@@ -112,7 +113,7 @@ class ReportedOptimumEntityRepositoryRdbms
         observer().arguments("getByLabAnalysisIds", i -> i.identifierSet(labAnalysisIds, "labAnalysisIds"))
                 .throwWhenInvalid();
         if (labAnalysisIds.isEmpty()) return List.of();
-        List<String> ids = labAnalysisIds.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = labAnalysisIds.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByLabAnalysisIds(ids).stream().map(ReportedOptimumDbo::toEntity).toList();
     }
 
@@ -120,7 +121,7 @@ class ReportedOptimumEntityRepositoryRdbms
     public List<ReportedOptimum> getByNutrientName(NutrientName nutrientName) {
         observer().arguments("getByNutrientName", i -> i.entityName(nutrientName, "nutrientName"))
                 .throwWhenInvalid();
-        return mapper.selectByNutrientName(nutrientName.value()).stream()
+        return mapper.selectByNutrientName(NamedValues.value(nutrientName)).stream()
                 .map(ReportedOptimumDbo::toEntity).toList();
     }
 }

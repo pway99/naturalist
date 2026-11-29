@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -37,14 +38,14 @@ class InsectImageEntityRepositoryRdbms
 
     @Override
     protected Optional<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> doGetByName(InsectImageId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString())).map(InsectImageDbo::toEntity);
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString())).map(InsectImageDbo::toEntity);
     }
 
     @Override
     protected List<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> doGetByNameSet(
             Set<InsectImageId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(InsectImageDbo::toEntity).toList();
     }
 
@@ -98,7 +99,7 @@ class InsectImageEntityRepositoryRdbms
     @Override
     protected OrganismImage<InsectImageId, InsectObservationId, InsectRankName> doSave(
             OrganismImage<InsectImageId, InsectObservationId, InsectRankName> entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }

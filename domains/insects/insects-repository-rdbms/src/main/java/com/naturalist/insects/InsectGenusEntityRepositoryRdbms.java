@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.infrastructure.DomainService;
@@ -42,9 +43,9 @@ class InsectGenusEntityRepositoryRdbms
 
     @Override
     protected Optional<InsectGenusInfo> doGetByName(InsectGenusName name) {
-        InsectGenusDbo parent = mapper.selectByName(name.value());
+        InsectGenusDbo parent = mapper.selectByName(NamedValues.value(name));
         if (parent == null) return Optional.empty();
-        return Optional.of(assemble(List.of(parent), Set.of(name.value())).get(0));
+        return Optional.of(assemble(List.of(parent), Set.of(NamedValues.value(name))).get(0));
     }
 
     @Override
@@ -96,7 +97,7 @@ class InsectGenusEntityRepositoryRdbms
     public List<InsectGenusInfo> getByFamilyName(InsectFamilyName familyName) {
         observer().arguments("getByFamilyName", i -> i.entityName(familyName, "familyName"))
                 .throwWhenInvalid();
-        List<InsectGenusDbo> parents = mapper.selectByFamilyName(familyName.value());
+        List<InsectGenusDbo> parents = mapper.selectByFamilyName(NamedValues.value(familyName));
         Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
         return assemble(parents, names);
     }

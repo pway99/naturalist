@@ -1,6 +1,7 @@
 package com.naturalist.plants.management;
 
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -48,7 +49,7 @@ final class PlantProgramDbo implements Dbo {
                 .namedEntity(p, "p"))
                 .throwWhenInvalid();
         PlantProgramDbo d = new PlantProgramDbo();
-        d.name = p.name().value();
+        d.name = NamedValues.value(p.name());
         d.plantRank = p.plantName().rank().name();
         d.plantName = p.plantName().value();
         d.programConstraint = p.constraint();

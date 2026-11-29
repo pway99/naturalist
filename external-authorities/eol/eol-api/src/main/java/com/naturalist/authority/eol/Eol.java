@@ -4,6 +4,7 @@ import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +27,7 @@ public final class Eol {
         observer.arguments("deepLink", i -> i
                 .namedValue(id, "id"))
                 .throwWhenInvalid();
-        return WebAddress.of("https://eol.org/pages/" + id.value());
+        return WebAddress.of("https://eol.org/pages/" + NamedValues.value(id));
     }
 
     public static OnlineSource citation(

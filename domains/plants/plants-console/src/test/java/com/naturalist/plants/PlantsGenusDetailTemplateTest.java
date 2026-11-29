@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 import gg.jte.TemplateEngine;
 import com.naturalist.data.NaturalistTestExtension;
@@ -28,16 +29,16 @@ class PlantsGenusDetailTemplateTest {
         TemplateEngine template = ConsoleSliceTemplates.create();
         Map<String, PlantFamily> families = new HashMap<>();
         nte.getNamed(PlantFamilyTestEntitySource.class).entityStream()
-                .forEach(f -> families.put(f.name().value(), f));
+                .forEach(f -> families.put(NamedValues.value(f.name()), f));
 
         for (PlantGenus genus : nte.getNamed(PlantGenusTestEntitySource.class).entityStream().toList()) {
             Map<String, Object> params = new HashMap<>();
             params.put("genus", genus);
-            params.put("family", families.get(genus.familyName().value()));
+            params.put("family", families.get(NamedValues.value(genus.familyName())));
             StringOutput output = new StringOutput();
             template.render("plants/genera/detail.jte", params, output);
             assertThat(output.toString())
-                    .as("rendered output for %s", genus.name().value())
+                    .as("rendered output for %s", NamedValues.value(genus.name()))
                     .isNotBlank();
         }
     }
@@ -46,7 +47,7 @@ class PlantsGenusDetailTemplateTest {
     void genusDetail_linksUpToItsParentFamily() {
         TemplateEngine template = ConsoleSliceTemplates.create();
         PlantGenus thymus = nte.getNamed(PlantGenusTestEntitySource.class).entityStream()
-                .filter(g -> g.name().value().equals("thymus"))
+                .filter(g -> NamedValues.value(g.name()).equals("thymus"))
                 .findFirst()
                 .orElseThrow();
 
@@ -65,7 +66,7 @@ class PlantsGenusDetailTemplateTest {
     void genusDetail_rendersMemberSpeciesWhenPresent() {
         TemplateEngine template = ConsoleSliceTemplates.create();
         PlantGenus trifolium = nte.getNamed(PlantGenusTestEntitySource.class).entityStream()
-                .filter(g -> g.name().value().equals("trifolium"))
+                .filter(g -> NamedValues.value(g.name()).equals("trifolium"))
                 .findFirst()
                 .orElseThrow();
         List<PlantTaxonView> children = nte.getNamed(PlantSpeciesTestEntitySource.class).entityStream()

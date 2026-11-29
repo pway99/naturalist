@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Observer;
@@ -69,7 +70,7 @@ interface InsectOrderRepositoryTest
         return new InsectOrderInfo(
                 original.name(),
                 // a different spelling with the same slug, since the name is immutable (nameIsSlugOfOrder)
-                TaxonomicOrder.of(original.name().value().toUpperCase(Locale.ROOT)),
+                TaxonomicOrder.of(NamedValues.value(original.name()).toUpperCase(Locale.ROOT)),
                 description(),
                 Set.of(CommonName.of("alt-" + RandomValue.string())),
                 null);

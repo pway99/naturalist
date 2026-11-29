@@ -5,6 +5,7 @@ import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageUpload;
@@ -96,7 +97,7 @@ class InsectViewQueryImplTest {
         assertThat(card.genus()).isNotNull();
         assertThat(card.binomial()).isEqualTo(card.species().binomial(card.genus()));
         assertThat(card.displayName()).isEqualTo(card.species().displayName(card.genus()));
-        assertThat(card.genusLabel()).isEqualTo(card.genus().genus().value());
+        assertThat(card.genusLabel()).isEqualTo(NamedValues.value(card.genus().genus()));
         assertThat(card.familyLabel()).isNotEqualTo("\u2014");
         assertThat(card.role()).isNotNull();
         assertThat(card.images().stream().toList()).isNotEmpty();
@@ -110,7 +111,7 @@ class InsectViewQueryImplTest {
 
         assertThat(card.species().commonNames()).isEmpty();
         assertThat(card.genus()).isNotNull();
-        assertThat(card.displayName()).isEqualTo(card.binomial()).isNotEqualTo(card.species().name().value());
+        assertThat(card.displayName()).isEqualTo(card.binomial()).isNotEqualTo(NamedValues.value(card.species().name()));
     }
 
     @Test
@@ -200,9 +201,9 @@ class InsectViewQueryImplTest {
         for (InsectViews.RankCard card : page.content()) {
             InsectFamilyInfo family = families.get((InsectFamilyName) card.name());
             assertThat(card.displayName()).isEqualTo(family.displayName());
-            assertThat(card.scientificName()).isEqualTo(family.family().value());
+            assertThat(card.scientificName()).isEqualTo(NamedValues.value(family.family()));
             assertThat(card.parentName()).isEqualTo(family.orderName());
-            assertThat(card.parentLabel()).isEqualTo(orders.get(family.orderName()).order().value());
+            assertThat(card.parentLabel()).isEqualTo(NamedValues.value(orders.get(family.orderName()).order()));
         }
         assertThat(page.content()).anyMatch(c -> !c.images().stream().toList().isEmpty());
     }
@@ -225,9 +226,9 @@ class InsectViewQueryImplTest {
         for (InsectViews.RankCard card : page.content()) {
             InsectGenusInfo genus = genera.get((InsectGenusName) card.name());
             assertThat(card.displayName()).isEqualTo(genus.displayName());
-            assertThat(card.scientificName()).isEqualTo(genus.genus().value());
+            assertThat(card.scientificName()).isEqualTo(NamedValues.value(genus.genus()));
             assertThat(card.parentName()).isEqualTo(genus.familyName());
-            assertThat(card.parentLabel()).isEqualTo(families.get(genus.familyName()).family().value());
+            assertThat(card.parentLabel()).isEqualTo(NamedValues.value(families.get(genus.familyName()).family()));
         }
     }
 
@@ -241,7 +242,7 @@ class InsectViewQueryImplTest {
         for (InsectViews.RankCard card : page.content()) {
             InsectOrderInfo order = orders.get((InsectOrderName) card.name());
             assertThat(card.displayName()).isEqualTo(order.displayName());
-            assertThat(card.scientificName()).isEqualTo(order.order().value());
+            assertThat(card.scientificName()).isEqualTo(NamedValues.value(order.order()));
             assertThat(card.parentName()).isNull();
             assertThat(card.parentLabel()).isNull();
         }

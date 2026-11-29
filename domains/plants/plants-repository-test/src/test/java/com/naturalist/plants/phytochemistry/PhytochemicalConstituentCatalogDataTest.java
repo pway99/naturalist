@@ -1,6 +1,7 @@
 package com.naturalist.plants.phytochemistry;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.plants.PlantRankResolution;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -27,7 +28,7 @@ class PhytochemicalConstituentCatalogDataTest {
                 .entityStream().toList())
                 .allSatisfy(constituent -> assertThat(ranks.resolves(constituent.plantName()))
                         .as("constituent '%s' references %s taxon '%s'",
-                                constituent.name().value(), constituent.plantName().rank(),
+                                NamedValues.value(constituent.name()), constituent.plantName().rank(),
                                 constituent.plantName().value())
                         .isTrue());
     }

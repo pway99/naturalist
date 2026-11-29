@@ -1,6 +1,7 @@
 package com.naturalist.plants.phytochemistry;
 
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -31,7 +32,7 @@ final class PhytochemicalConstituentTissueDbo implements Dbo {
                 .notNull(tissue, "tissue"))
                 .throwWhenInvalid();
         PhytochemicalConstituentTissueDbo d = new PhytochemicalConstituentTissueDbo();
-        d.constituentName = constituentName.value();
+        d.constituentName = NamedValues.value(constituentName);
         d.tissue = tissue.name();
         return d;
     }

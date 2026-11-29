@@ -1,6 +1,7 @@
 package com.naturalist.account;
 
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -26,7 +27,7 @@ final class AccountDbo implements Dbo {
                 .namedEntity(a, "account"))
                 .throwWhenInvalid();
         AccountDbo d = new AccountDbo();
-        d.name = a.name().value();
+        d.name = NamedValues.value(a.name());
         d.email = a.email();
         d.passwordHash = a.passwordHash();
         d.emailVerified = a.emailVerified();

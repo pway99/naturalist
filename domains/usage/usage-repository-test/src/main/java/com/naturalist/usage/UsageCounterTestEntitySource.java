@@ -3,6 +3,7 @@ package com.naturalist.usage;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.ddd.NamedValues;
 
 import java.util.List;
 import java.util.function.Function;
@@ -25,7 +26,7 @@ public class UsageCounterTestEntitySource extends TestEntitySource<UsageCounterI
 
             @Override
             public Function<UsageCounter, ?> valueFunction() {
-                return c -> c.counterName().value() + ":" + c.scope() + ":" + c.windowKind();
+                return c -> NamedValues.value(c.counterName()) + ":" + c.scope() + ":" + c.windowKind();
             }
         });
     }

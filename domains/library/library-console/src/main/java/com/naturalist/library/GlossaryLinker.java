@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -73,7 +74,7 @@ public final class GlossaryLinker {
                 continue;
             }
             String example = term.example() == null ? "" : term.example();
-            list.add(new Entry(term.term().strip(), term.name().value(), term.definition(), example));
+            list.add(new Entry(term.term().strip(), NamedValues.value(term.name()), term.definition(), example));
         }
         // Longest term first so a multi-word term wins over the words inside it.
         list.sort(Comparator.comparingInt((Entry e) -> e.term().length()).reversed());

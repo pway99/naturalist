@@ -5,6 +5,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -42,13 +43,13 @@ class CitationAssociationEntityRepositoryRdbms
 
     @Override
     protected Optional<CitationAssociation> doGetByName(CitationAssociationId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString())).map(d -> d.toEntity(resolver));
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString())).map(d -> d.toEntity(resolver));
     }
 
     @Override
     protected List<CitationAssociation> doGetByNameSet(Set<CitationAssociationId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(d -> d.toEntity(resolver)).toList();
     }
 
@@ -107,7 +108,7 @@ class CitationAssociationEntityRepositoryRdbms
 
     @Override
     protected CitationAssociation doSave(CitationAssociation entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }
@@ -116,7 +117,7 @@ class CitationAssociationEntityRepositoryRdbms
     public List<CitationAssociation> getByCitationName(CitationName citationName) {
         observer().arguments("getByCitationName", i -> i.entityName(citationName, "citationName"))
                 .throwWhenInvalid();
-        return mapper.selectByCitationName(citationName.value()).stream()
+        return mapper.selectByCitationName(NamedValues.value(citationName)).stream()
                 .map(d -> d.toEntity(resolver)).toList();
     }
 
@@ -125,7 +126,7 @@ class CitationAssociationEntityRepositoryRdbms
         observer().arguments("getBySubject", i -> i.valueObject(subject, "subject"))
                 .throwWhenInvalid();
         return mapper.selectBySubject(
-                subject.domain().value(), resolver.rankOf(subject), subject.name().value()).stream()
+                subject.domain().value(), resolver.rankOf(subject), NamedValues.value(subject.name())).stream()
                 .map(d -> d.toEntity(resolver)).toList();
     }
 
@@ -135,7 +136,7 @@ class CitationAssociationEntityRepositoryRdbms
                 .throwWhenInvalid();
         if (subjects.isEmpty()) return List.of();
         List<CitationSubjectKey> keys = subjects.stream()
-                .map(s -> new CitationSubjectKey(s.domain().value(), resolver.rankOf(s), s.name().value()))
+                .map(s -> new CitationSubjectKey(s.domain().value(), resolver.rankOf(s), NamedValues.value(s.name())))
                 .toList();
         return mapper.selectBySubjects(keys).stream().map(d -> d.toEntity(resolver)).toList();
     }

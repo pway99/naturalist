@@ -1,6 +1,7 @@
 package com.naturalist.usage;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -65,7 +66,7 @@ class UsageControllerWebMvcTest {
                 .contains(String.valueOf(limits.monthlyLimit()));
         assertThat(html)
                 .as("the per-user row for the naturalist this test reserved against")
-                .contains(TEST_NATURALIST.value())
+                .contains(NamedValues.value(TEST_NATURALIST))
                 .contains(">2<");
     }
 
@@ -89,7 +90,7 @@ class UsageControllerWebMvcTest {
 
     @Test
     void acknowledge_unknownId_redirectsInsteadOf500() throws Exception {
-        String unknownButValidUuid = UsageAlertId.create().value().toString();
+        String unknownButValidUuid = NamedValues.value(UsageAlertId.create()).toString();
 
         mockMvc.perform(post("/admin/usage/alerts/{id}/ack", unknownButValidUuid))
                 .andExpect(status().is3xxRedirection())

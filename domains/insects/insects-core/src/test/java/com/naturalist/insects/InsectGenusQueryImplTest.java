@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.data.EntityQueryContractTest;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectEntityCollections.GenusCollection;
 import com.naturalist.test.context.Wired;
@@ -52,7 +53,7 @@ class InsectGenusQueryImplTest
         GenusCollection collection = query.forFamilyName(InsectFamilyName.of("halictidae"));
 
         assertThat(collection.stream())
-                .extracting(g -> g.name().value())
+                .extracting(g -> NamedValues.value(g.name()))
                 .contains("halictus");
     }
 
@@ -68,7 +69,7 @@ class InsectGenusQueryImplTest
         GenusCollection collection = query.forOrderName(InsectOrderName.of("hymenoptera"));
 
         assertThat(collection.stream())
-                .extracting(g -> g.name().value())
+                .extracting(g -> NamedValues.value(g.name()))
                 .contains("halictus");
     }
 }

@@ -2,6 +2,7 @@ package com.naturalist.chemistry.compound;
 
 import com.naturalist.chemistry.compound.role.FunctionalRole;
 import com.naturalist.chemistry.element.PeriodicElement;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -71,7 +72,7 @@ class CompoundTransaction {
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
                 .observe(Level.WARN);
         if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
-        String name = entity.name().value();
+        String name = NamedValues.value(entity.name());
         mapper.deleteFunctionalRoles(name);
         mapper.deleteConstituentElements(name);
         mapper.deleteProperties(name);
@@ -82,7 +83,7 @@ class CompoundTransaction {
     @Transactional
     void save(Compound entity) {
         observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
-        if (mapper.selectByName(entity.name().value()) != null) update(entity);
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) update(entity);
         else insert(entity);
     }
 

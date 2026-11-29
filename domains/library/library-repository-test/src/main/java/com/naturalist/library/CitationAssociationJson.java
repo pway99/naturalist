@@ -108,11 +108,11 @@ record CitationAssociationJson(
                 .throwWhenInvalid();
         EntityRef subject = association.subject();
         return new CitationAssociationJson(
-                association.id().value().toString(),
-                association.citationName().value(),
+                NamedValues.value(association.id()).toString(),
+                NamedValues.value(association.citationName()),
                 subject.domain().value(),
                 resolver.rankOf(subject),
-                subject.name().value(),
+                NamedValues.value(subject.name()),
                 association.note());
     }
 

@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.ddd.NamedValues;
 
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,7 +34,7 @@ public final class PlantRankResolution {
             Set<String> slugs(NaturalistDatabase db,
                       Class<? extends com.naturalist.data.TestEntitySource<N, E>> source) {
         return db.getNamed(source).entityStream()
-                .map(e -> e.name().value())
+                .map(e -> NamedValues.value(e.name()))
                 .collect(Collectors.toSet());
     }
 

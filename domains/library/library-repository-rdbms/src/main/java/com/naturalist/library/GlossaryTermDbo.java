@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -29,7 +30,7 @@ final class GlossaryTermDbo implements Dbo {
                 .namedEntity(t, "term"))
                 .throwWhenInvalid();
         GlossaryTermDbo d = new GlossaryTermDbo();
-        d.name = t.name().value();
+        d.name = NamedValues.value(t.name());
         d.term = t.term();
         d.definition = t.definition();
         d.example = t.example();

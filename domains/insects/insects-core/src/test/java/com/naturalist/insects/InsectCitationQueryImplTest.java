@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class InsectCitationQueryImplTest {
 
         assertThat(view.subject().value()).isEqualTo("lepidoptera");
         assertThat(view.citations()).hasSize(1);
-        assertThat(view.citations().getFirst().citation().name().value())
+        assertThat(NamedValues.value(view.citations().getFirst().citation().name()))
                 .isEqualTo("eol-lepidoptera-747");
         assertThat(view.citations().getFirst().attachedAt().value())
                 .isEqualTo("lepidoptera");

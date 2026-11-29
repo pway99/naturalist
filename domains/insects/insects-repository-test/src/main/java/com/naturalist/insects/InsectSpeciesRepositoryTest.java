@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Observer;
@@ -123,7 +124,7 @@ interface InsectSpeciesRepositoryTest
         InsectSpeciesInfo seeded = newEntity();
         // the name spells the genus, so a species moved under Halictus is named for it (nameIsGenusAndEpithet)
         InsectSpeciesInfo underHalictus = new InsectSpeciesInfo(
-                InsectSpeciesName.of(halictus.value() + "-" + seeded.epithet().value()),
+                InsectSpeciesName.of(NamedValues.value(halictus) + "-" + NamedValues.value(seeded.epithet())),
                 halictus,
                 seeded.epithet(),
                 seeded.description(),
@@ -137,7 +138,7 @@ interface InsectSpeciesRepositoryTest
         assertThat(results)
                 .extracting(InsectSpeciesInfo::name)
                 .extracting(InsectSpeciesName::value)
-                .contains(underHalictus.name().value());
+                .contains(NamedValues.value(underHalictus.name()));
     }
 
     @Test

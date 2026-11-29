@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
@@ -84,7 +85,7 @@ class MyCollectionWebMvcTest {
         for (int i = 0; i < 2 * PageRequest.DEFAULT_CONSOLE_PAGE_SIZE; i++) {
             insects.insectCommand().species().insert(new InsectSpeciesInfo(
                     // the name is the genus and epithet slugged (nameIsGenusAndEpithet)
-                    InsectSpeciesName.of(template.genusName().value() + "-zzextra" + i), template.genusName(),
+                    InsectSpeciesName.of(NamedValues.value(template.genusName()) + "-zzextra" + i), template.genusName(),
                     TaxonomicSpecies.of("zzextra" + i),
                     template.description(), template.commonNames(), null, null, null, null, null,
                     null, null, null, null));
@@ -114,8 +115,8 @@ class MyCollectionWebMvcTest {
         // The page holds the viewer's collection, and none of catalogue page 1 -- which a dropped
         // lens would render for page=1.
         assertThat(collected).anySatisfy(species ->
-                assertThat(body).contains("/insects/" + species.name().value() + "/life-stages\""));
+                assertThat(body).contains("/insects/" + NamedValues.value(species.name()) + "/life-stages\""));
         assertThat(catalogPageOne).allSatisfy(name ->
-                assertThat(body).doesNotContain("/insects/" + name.value() + "/life-stages\""));
+                assertThat(body).doesNotContain("/insects/" + NamedValues.value(name) + "/life-stages\""));
     }
 }

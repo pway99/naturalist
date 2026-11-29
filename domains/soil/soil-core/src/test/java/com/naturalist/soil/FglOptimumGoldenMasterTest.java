@@ -1,6 +1,7 @@
 package com.naturalist.soil;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.test.context.Wired;
 import com.naturalist.soil.observation.LabAnalysis;
 import com.naturalist.soil.observation.NutrientName;
@@ -103,17 +104,17 @@ class FglOptimumGoldenMasterTest {
 
     private void assertProjectionReproducesReport(SoilProfileName profileName) {
         LabAnalysis analysis = latestAnalysis(profileName);
-        BigDecimal cec = analysis.physicalCharacteristics().orElseThrow().cecMeqPer100g().value();
+        BigDecimal cec = NamedValues.value(analysis.physicalCharacteristics().orElseThrow().cecMeqPer100g());
 
         for (CationTarget target : TARGETS) {
             OptimumRange.Closed printed = closedRange(analysis, profileName, target.exchangeableRow());
 
             assertThat(project(target.minPercentOfCec(), cec, target.equivalentWeight()))
-                    .as("%s %s: %s%% of CEC %s", profileName.value(), target.exchangeableRow().value(),
+                    .as("%s %s: %s%% of CEC %s", NamedValues.value(profileName), NamedValues.value(target.exchangeableRow()),
                             target.minPercentOfCec(), cec)
                     .isEqualByComparingTo(printed.min());
             assertThat(project(target.maxPercentOfCec(), cec, target.equivalentWeight()))
-                    .as("%s %s: %s%% of CEC %s", profileName.value(), target.exchangeableRow().value(),
+                    .as("%s %s: %s%% of CEC %s", NamedValues.value(profileName), NamedValues.value(target.exchangeableRow()),
                             target.maxPercentOfCec(), cec)
                     .isEqualByComparingTo(printed.max());
         }
@@ -130,8 +131,8 @@ class FglOptimumGoldenMasterTest {
     }
 
     private BigDecimal cecOf(SoilProfileName profileName) {
-        return latestAnalysis(profileName).physicalCharacteristics().orElseThrow()
-                .cecMeqPer100g().value();
+        return NamedValues.value(latestAnalysis(profileName).physicalCharacteristics().orElseThrow()
+                .cecMeqPer100g());
     }
 
     private OptimumRange.Closed closedRange(SoilProfileName profileName, NutrientName nutrientName) {
@@ -144,7 +145,7 @@ class FglOptimumGoldenMasterTest {
                 .forNutrient(nutrientName)
                 .orElseThrow();
         assertThat(optimum.range())
-                .as("%s %s is a closed range on the report", profileName.value(), nutrientName.value())
+                .as("%s %s is a closed range on the report", NamedValues.value(profileName), NamedValues.value(nutrientName))
                 .isInstanceOf(OptimumRange.Closed.class);
         return (OptimumRange.Closed) optimum.range();
     }

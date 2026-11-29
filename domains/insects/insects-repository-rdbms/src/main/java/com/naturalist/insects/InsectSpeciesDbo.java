@@ -2,6 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.clades.Clade;
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.habitat.HabitatProfile;
@@ -105,9 +106,9 @@ final class InsectSpeciesDbo implements Dbo {
                 .namedEntity(species, "species"))
                 .throwWhenInvalid();
         InsectSpeciesDbo d = new InsectSpeciesDbo();
-        d.name = species.name().value();
-        d.genusName = species.genusName().value();
-        d.epithet = species.epithet().value();
+        d.name = NamedValues.value(species.name());
+        d.genusName = NamedValues.value(species.genusName());
+        d.epithet = NamedValues.value(species.epithet());
         d.placedIn = species.placedIn() == null ? null : species.placedIn().slug();
         d.sightingNotes = species.sightingNotes();
 

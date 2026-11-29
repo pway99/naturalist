@@ -1,5 +1,6 @@
 package com.naturalist.soil;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -32,9 +33,9 @@ final class SoilProfileInfoDbo implements Dbo {
                 .namedEntity(p, "profile"))
                 .throwWhenInvalid();
         SoilProfileInfoDbo d = new SoilProfileInfoDbo();
-        d.name = p.name().value();
-        d.zoneName = p.zoneName().value();
-        d.subZoneName = p.subZoneName() == null ? null : p.subZoneName().value();
+        d.name = NamedValues.value(p.name());
+        d.zoneName = NamedValues.value(p.zoneName());
+        d.subZoneName = p.subZoneName() == null ? null : NamedValues.value(p.subZoneName());
         return d;
     }
 

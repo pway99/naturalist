@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.clades.Clade;
 import com.naturalist.ddd.AggregateRoot;
 import com.naturalist.ddd.NamedEntity;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -136,12 +137,12 @@ public record InsectSpeciesInfo(
      * dash. True when any part is null, which their own checks count.
      */
     private boolean nameIsGenusAndEpithet() {
-        if (name == null || genusName == null || genusName.value() == null || epithet == null
-                || epithet.value() == null) {
+        if (name == null || genusName == null || NamedValues.value(genusName) == null || epithet == null
+                || NamedValues.value(epithet) == null) {
             return true;
         }
-        String epithetSlug = epithet.value().toLowerCase(Locale.ROOT).replaceAll("[\\s_]+", "-");
-        return name.value().equals(genusName.value() + "-" + epithetSlug);
+        String epithetSlug = NamedValues.value(epithet).toLowerCase(Locale.ROOT).replaceAll("[\\s_]+", "-");
+        return NamedValues.value(name).equals(NamedValues.value(genusName) + "-" + epithetSlug);
     }
 
     /**
@@ -413,8 +414,8 @@ public record InsectSpeciesInfo(
     /** The genus's scientific name plus this species' epithet, or the slug when the genus is not known. */
     public String binomial(@Nullable InsectGenusInfo genus) {
         if (genus == null || genus.genus() == null || epithet == null) {
-            return name == null ? "" : name.value();
+            return name == null ? "" : NamedValues.value(name);
         }
-        return genus.genus().value() + " " + epithet.value();
+        return NamedValues.value(genus.genus()) + " " + NamedValues.value(epithet);
     }
 }

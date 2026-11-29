@@ -3,6 +3,7 @@ package com.naturalist.account;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -32,7 +33,7 @@ class AccountEntityRepositoryRdbms
 
     @Override
     protected Optional<Account> doGetByName(AccountName name) {
-        AccountDbo dbo = mapper.selectByName(name.value());
+        AccountDbo dbo = mapper.selectByName(NamedValues.value(name));
         return Optional.ofNullable(dbo).map(AccountDbo::toEntity);
     }
 
@@ -93,7 +94,7 @@ class AccountEntityRepositoryRdbms
 
     @Override
     protected Account doSave(Account entity) {
-        if (mapper.selectByName(entity.name().value()) != null) {
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) {
             doUpdate(entity);
         } else {
             doInsert(entity);

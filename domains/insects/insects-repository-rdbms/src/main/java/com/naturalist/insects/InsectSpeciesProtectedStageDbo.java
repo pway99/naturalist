@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -31,7 +32,7 @@ final class InsectSpeciesProtectedStageDbo implements Dbo {
                 .notNull(stage, "stage"))
                 .throwWhenInvalid();
         InsectSpeciesProtectedStageDbo d = new InsectSpeciesProtectedStageDbo();
-        d.speciesName = speciesName.value();
+        d.speciesName = NamedValues.value(speciesName);
         d.stageKind = stage.name();
         return d;
     }

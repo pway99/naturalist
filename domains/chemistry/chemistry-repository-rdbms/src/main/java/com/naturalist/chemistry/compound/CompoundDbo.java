@@ -5,6 +5,7 @@ import com.naturalist.chemistry.compound.role.FunctionalRole;
 import com.naturalist.chemistry.compound.structure.StructuralType;
 import com.naturalist.chemistry.element.PeriodicElement;
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -87,21 +88,21 @@ final class CompoundDbo implements Dbo {
                 .namedEntity(c, "c"))
                 .throwWhenInvalid();
         CompoundDbo d = new CompoundDbo();
-        d.name = c.name().value();
+        d.name = NamedValues.value(c.name());
         d.commonName = c.commonName();
         d.omriListed = c.omriListed();
         d.cdfaRegistered = c.cdfaRegistered();
 
         CompoundInfo info = c.compoundInfo();
         d.formula = info.formula();
-        d.molecularWeight = info.molecularWeight() == null ? null : info.molecularWeight().value();
+        d.molecularWeight = info.molecularWeight() == null ? null : NamedValues.value(info.molecularWeight());
         d.phCharacter = info.phCharacter().name();
         d.chemicalNature = info.chemicalNature().name();
         d.physicalForm = info.physicalForm().name();
         d.structuralType = info.structuralType().kind();
 
         SolubilityProfile sol = c.solubility();
-        d.solubilityGramsPerLiterAt20c = sol.gramsPerLiterAt20C().value();
+        d.solubilityGramsPerLiterAt20c = NamedValues.value(sol.gramsPerLiterAt20C());
         d.solubilityCategory = sol.category().name();
         d.solubilityEcContributionFactor = sol.ecContributionFactor();
         d.solubilityNotes = sol.notes();
@@ -116,9 +117,9 @@ final class CompoundDbo implements Dbo {
 
         VolatilizationProfile vol = c.volatilization();
         if (vol != null) {
-            d.volatilizationMinEffectiveTempF = vol.minEffectiveTempF().value();
-            d.volatilizationMaxSafeTempF = vol.maxSafeTempF().value();
-            d.volatilizationOptimalTempF = vol.optimalTempF().value();
+            d.volatilizationMinEffectiveTempF = NamedValues.value(vol.minEffectiveTempF());
+            d.volatilizationMaxSafeTempF = NamedValues.value(vol.maxSafeTempF());
+            d.volatilizationOptimalTempF = NamedValues.value(vol.optimalTempF());
             d.volatilizationVaporPressureAt20c = vol.vaporPressureAt20C();
             d.volatilizationEfficacyNotes = vol.efficacyNotes();
             d.volatilizationSafetyNotes = vol.safetyNotes();
@@ -129,9 +130,9 @@ final class CompoundDbo implements Dbo {
             d.safetyHazardLevel = safety.hazardLevel().name();
             d.safetyMaxSafeConcentrationPpm = safety.maxSafeConcentrationPpm();
             d.safetyMinApplicationTempF =
-                    safety.minApplicationTempF() == null ? null : safety.minApplicationTempF().value();
+                    safety.minApplicationTempF() == null ? null : NamedValues.value(safety.minApplicationTempF());
             d.safetyMaxApplicationTempF =
-                    safety.maxApplicationTempF() == null ? null : safety.maxApplicationTempF().value();
+                    safety.maxApplicationTempF() == null ? null : NamedValues.value(safety.maxApplicationTempF());
             d.safetyRequiresProtectiveEquipment = safety.requiresProtectiveEquipment();
             d.safetyHazardousToBeesWhenWet = safety.hazardousToBeesWhenWet();
             d.safetyRequiresEveningApplication = safety.requiresEveningApplication();

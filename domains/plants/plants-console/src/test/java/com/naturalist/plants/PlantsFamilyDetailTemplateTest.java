@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 import gg.jte.TemplateEngine;
 import com.naturalist.data.NaturalistTestExtension;
@@ -38,7 +39,7 @@ class PlantsFamilyDetailTemplateTest {
             template.render("plants/families/detail.jte",
                     Map.of("family", family, "children", children), output);
             assertThat(output.toString())
-                    .as("rendered output for %s", family.name().value())
+                    .as("rendered output for %s", NamedValues.value(family.name()))
                     .isNotBlank();
         }
     }
@@ -47,7 +48,7 @@ class PlantsFamilyDetailTemplateTest {
     void familyDetail_rendersGeneraCardsWhenTheFamilyHasThem() {
         TemplateEngine template = ConsoleSliceTemplates.create();
         PlantFamily lamiaceae = nte.getNamed(PlantFamilyTestEntitySource.class).entityStream()
-                .filter(f -> f.name().value().equals("lamiaceae"))
+                .filter(f -> NamedValues.value(f.name()).equals("lamiaceae"))
                 .findFirst()
                 .orElseThrow();
         List<PlantTaxonView> children = nte.getNamed(PlantGenusTestEntitySource.class).entityStream()

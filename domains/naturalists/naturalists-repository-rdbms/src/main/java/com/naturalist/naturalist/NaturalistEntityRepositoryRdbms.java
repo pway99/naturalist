@@ -4,6 +4,7 @@ import com.naturalist.account.AccountName;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -31,7 +32,7 @@ class NaturalistEntityRepositoryRdbms
 
     @Override
     protected Optional<Naturalist> doGetByName(NaturalistName name) {
-        NaturalistDbo dbo = mapper.selectByName(name.value());
+        NaturalistDbo dbo = mapper.selectByName(NamedValues.value(name));
         return Optional.ofNullable(dbo).map(NaturalistDbo::toEntity);
     }
 
@@ -90,7 +91,7 @@ class NaturalistEntityRepositoryRdbms
 
     @Override
     protected Naturalist doSave(Naturalist entity) {
-        if (mapper.selectByName(entity.name().value()) != null) {
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) {
             doUpdate(entity);
         } else {
             doInsert(entity);
@@ -102,7 +103,7 @@ class NaturalistEntityRepositoryRdbms
     public Optional<Naturalist> getByAccount(AccountName account) {
         observer().arguments("getByAccount", i -> i.entityName(account, "account"))
                 .throwWhenInvalid();
-        return Optional.ofNullable(mapper.selectByAccount(account.value())).map(NaturalistDbo::toEntity);
+        return Optional.ofNullable(mapper.selectByAccount(NamedValues.value(account))).map(NaturalistDbo::toEntity);
     }
 
     @Override

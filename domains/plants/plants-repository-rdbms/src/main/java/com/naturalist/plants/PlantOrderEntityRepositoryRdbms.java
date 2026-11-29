@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.infrastructure.DomainService;
 
@@ -40,9 +41,9 @@ class PlantOrderEntityRepositoryRdbms
 
     @Override
     protected Optional<PlantOrder> doGetByName(PlantOrderName name) {
-        PlantOrderDbo parent = mapper.selectByName(name.value());
+        PlantOrderDbo parent = mapper.selectByName(NamedValues.value(name));
         if (parent == null) return Optional.empty();
-        return Optional.of(assemble(List.of(parent), Set.of(name.value())).get(0));
+        return Optional.of(assemble(List.of(parent), Set.of(NamedValues.value(name))).get(0));
     }
 
     @Override

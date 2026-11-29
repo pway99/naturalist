@@ -2,6 +2,7 @@ package com.naturalist.library;
 
 import com.naturalist.authority.CitationName;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectsDomain;
 import org.junit.jupiter.api.Test;
@@ -61,8 +62,8 @@ class CitationAssociationJsonTest {
         List<CitationAssociation> entities = CitationAssociationJson.parseAll(json, resolver);
 
         assertThat(entities).hasSize(1);
-        assertThat(entities.getFirst().citationName().value()).isEqualTo("eol-lepidoptera-747");
-        assertThat(entities.getFirst().subject().name().value()).isEqualTo("lepidoptera");
+        assertThat(NamedValues.value(entities.getFirst().citationName())).isEqualTo("eol-lepidoptera-747");
+        assertThat(NamedValues.value(entities.getFirst().subject().name())).isEqualTo("lepidoptera");
     }
 
     /**

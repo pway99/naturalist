@@ -50,8 +50,8 @@ final class PlantObservationDbo implements Dbo {
                 .namedEntity(o, "o"))
                 .throwWhenInvalid();
         PlantObservationDbo d = new PlantObservationDbo();
-        d.id = o.id().value().toString();
-        d.observedBy = o.observedBy().value();
+        d.id = NamedValues.value(o.id()).toString();
+        d.observedBy = NamedValues.value(o.observedBy());
         d.subjectRank = o.subject().rank().name();
         d.subject = o.subject().value();
         d.observedOn = o.observedOn();

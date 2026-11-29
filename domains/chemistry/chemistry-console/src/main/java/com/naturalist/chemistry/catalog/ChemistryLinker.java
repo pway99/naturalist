@@ -5,6 +5,7 @@ import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.chemistry.element.ElementName;
 import com.naturalist.chemistry.product.ProductName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -29,9 +30,9 @@ public class ChemistryLinker implements EntityRefLinker {
             return null;
         }
         return switch (ref.name()) {
-            case ElementName n -> "/chemistry/elements/" + n.value();
-            case CompoundName n -> "/chemistry/" + n.value();
-            case ProductName n -> "/chemistry/products/" + n.value();
+            case ElementName n -> "/chemistry/elements/" + NamedValues.value(n);
+            case CompoundName n -> "/chemistry/" + NamedValues.value(n);
+            case ProductName n -> "/chemistry/products/" + NamedValues.value(n);
             default -> null;
         };
     }

@@ -2,6 +2,7 @@ package com.naturalist.seeder;
 
 import com.naturalist.persistence.test.SchemaApplier;
 import com.naturalist.resilience.Resilience;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.data.FileName;
 
@@ -50,15 +51,15 @@ final class Seeding {
         try {
             Files.createDirectories(directory);
             for (FileName name : names) {
-                Path target = directory.resolve(name.value());
+                Path target = directory.resolve(NamedValues.value(name));
                 if (Files.exists(target)) {
                     present++;
                     continue;
                 }
                 try (InputStream in = Seeding.class.getClassLoader()
-                             .getResourceAsStream(space + "/images/" + name.value())) {
+                             .getResourceAsStream(space + "/images/" + NamedValues.value(name))) {
                     if (in == null) {
-                        missing.add(name.value());
+                        missing.add(NamedValues.value(name));
                         continue;
                     }
                     Files.copy(in, target);

@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -69,7 +70,7 @@ class PlantEcologicalRoleTransaction {
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
                 .observe(Level.WARN);
         if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
-        mapper.deleteRoles(entity.id().value().toString());
+        mapper.deleteRoles(NamedValues.value(entity.id()).toString());
         insertRoles(entity);
     }
 
@@ -77,12 +78,12 @@ class PlantEcologicalRoleTransaction {
     @Transactional
     void save(PlantEcologicalRole entity) {
         observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
-        if (mapper.selectById(entity.id().value().toString()) != null) update(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) update(entity);
         else insert(entity);
     }
 
     private void insertRoles(PlantEcologicalRole entity) {
-        String id = entity.id().value().toString();
+        String id = NamedValues.value(entity.id()).toString();
         for (PlantRole role : entity.roles()) {
             mapper.insertRole(PlantEcologicalRoleRoleDbo.from(id, role));
         }

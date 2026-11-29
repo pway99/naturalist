@@ -37,7 +37,7 @@ final class PlantEcologicalRoleDbo implements Dbo {
                 .namedEntity(role, "role"))
                 .throwWhenInvalid();
         PlantEcologicalRoleDbo d = new PlantEcologicalRoleDbo();
-        d.id = role.id().value().toString();
+        d.id = NamedValues.value(role.id()).toString();
         d.plantRank = role.plantName().rank().name();
         d.plantName = role.plantName().value();
         return d;

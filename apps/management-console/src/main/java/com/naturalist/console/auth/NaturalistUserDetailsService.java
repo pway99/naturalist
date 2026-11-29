@@ -6,6 +6,7 @@ import com.naturalist.account.AccountQuery;
 import com.naturalist.account.AccountStatus;
 import com.naturalist.console.admin.AdminProperties;
 import com.naturalist.ddd.EmailAddress;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.Naturalist;
 import com.naturalist.naturalist.NaturalistQuery;
 import com.naturalist.observability.Level;
@@ -92,7 +93,7 @@ class NaturalistUserDetailsService implements UserDetailsService {
         methodObserver
                 .state(i -> i.emailAddress(email, "username"))
                 .throwWhenInvalid(Level.INFO, () -> new UsernameNotFoundException(username));
-        Optional<Account> found = accountQuery.getByEmail(email.value());
+        Optional<Account> found = accountQuery.getByEmail(NamedValues.value(email));
 
         // What the caller sent is signal, counted at INFO (B1); an attack shows as its rate.
         methodObserver

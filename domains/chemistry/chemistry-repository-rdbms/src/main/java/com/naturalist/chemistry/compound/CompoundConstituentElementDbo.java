@@ -2,6 +2,7 @@ package com.naturalist.chemistry.compound;
 
 import com.naturalist.chemistry.element.PeriodicElement;
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -33,7 +34,7 @@ final class CompoundConstituentElementDbo implements Dbo {
                 .notNull(element, "element"))
                 .throwWhenInvalid();
         CompoundConstituentElementDbo d = new CompoundConstituentElementDbo();
-        d.compoundName = compoundName.value();
+        d.compoundName = NamedValues.value(compoundName);
         d.elementSymbol = element.name();
         return d;
     }

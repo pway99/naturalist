@@ -1,6 +1,7 @@
 package com.naturalist.usage;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -53,7 +54,7 @@ class UsageAcknowledgeWebMvcTest {
         List<UsageAlert> alertsBefore = monitor.activeAlerts();
         assertThat(alertsBefore).hasSize(1);
         UsageAlert alert = alertsBefore.get(0);
-        String id = alert.id().value().toString();
+        String id = NamedValues.value(alert.id()).toString();
 
         mockMvc.perform(get("/admin/usage.json"))
                 .andExpect(status().isOk())
@@ -66,7 +67,7 @@ class UsageAcknowledgeWebMvcTest {
                 .andExpect(redirectedUrl("/admin/usage"));
 
         assertThat(monitor.activeAlerts())
-                .extracting(a -> a.id().value())
-                .doesNotContain(alert.id().value());
+                .extracting(a -> NamedValues.value(a.id()))
+                .doesNotContain(NamedValues.value(alert.id()));
     }
 }

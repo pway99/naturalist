@@ -1,6 +1,7 @@
 package com.naturalist.library.glossary;
 
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.library.GlossaryTerm;
 import com.naturalist.library.GlossaryTermName;
 import com.naturalist.library.GlossaryTermQuery;
@@ -74,6 +75,6 @@ class GlossaryController {
     }
 
     private static String notFound(HttpServletResponse response, Model model, GlossaryTermName name) {
-        return LibraryNotFound.page(response, model, "glossary term", name.value(), "/glossary");
+        return LibraryNotFound.page(response, model, "glossary term", NamedValues.value(name), "/glossary");
     }
 }

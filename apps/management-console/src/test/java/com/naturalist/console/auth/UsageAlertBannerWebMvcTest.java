@@ -1,5 +1,6 @@
 package com.naturalist.console.auth;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.usage.IdentificationBudget;
 import com.naturalist.usage.UsageAlert;
@@ -78,7 +79,7 @@ class UsageAlertBannerWebMvcTest {
 
         List<UsageAlert> alerts = monitor.activeAlerts();
         assertThat(alerts).hasSize(1);
-        String id = alerts.get(0).id().value().toString();
+        String id = NamedValues.value(alerts.get(0).id()).toString();
 
         String adminHome = mockMvc.perform(get("/").with(user("naturalist").roles("ADMIN")))
                 .andExpect(status().isOk())

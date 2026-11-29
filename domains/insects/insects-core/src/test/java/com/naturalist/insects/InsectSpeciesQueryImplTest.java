@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.data.EntityQueryContractTest;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectEntityCollections.SpeciesCollection;
 import com.naturalist.test.context.Wired;
@@ -61,7 +62,7 @@ class InsectSpeciesQueryImplTest
                 query.forFamilyName(TestInsectsIdentifiers.InsectFamily.Papilionidae.name);
 
         assertThat(collection.stream())
-                .extracting(s -> s.name().value())
+                .extracting(s -> NamedValues.value(s.name()))
                 .contains("battus-philenor");
     }
 }

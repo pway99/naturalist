@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
@@ -36,7 +37,7 @@ public record PlantMatch(PlantRankName asked, PlantRankName found, Plant plant) 
         observer.arguments("genusOf", i -> i
                 .entityName(species, "species"))
                 .throwWhenInvalid();
-        String slug = species.value();
+        String slug = NamedValues.value(species);
         int dash = slug.indexOf('-');
         return PlantGenusName.of(dash < 0 ? slug : slug.substring(0, dash));
     }

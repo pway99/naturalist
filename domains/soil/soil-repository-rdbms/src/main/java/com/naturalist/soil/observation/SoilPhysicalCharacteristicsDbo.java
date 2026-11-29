@@ -49,14 +49,14 @@ final class SoilPhysicalCharacteristicsDbo implements Dbo {
                 .namedEntity(s, "characteristics"))
                 .throwWhenInvalid();
         SoilPhysicalCharacteristicsDbo d = new SoilPhysicalCharacteristicsDbo();
-        d.id = s.id().value().toString();
-        d.labAnalysisId = s.labAnalysisId().value().toString();
-        d.cecMeqPer100g = s.cecMeqPer100g().value();
-        d.ph = s.pH().value();
-        d.ecDsPerMeter = s.ecDsPerMeter().value();
-        d.sar = s.sar().value();
-        d.limestonePct = s.limestonePct().value();
-        d.saturationPct = s.saturationPct().value();
+        d.id = NamedValues.value(s.id()).toString();
+        d.labAnalysisId = NamedValues.value(s.labAnalysisId()).toString();
+        d.cecMeqPer100g = NamedValues.value(s.cecMeqPer100g());
+        d.ph = NamedValues.value(s.pH());
+        d.ecDsPerMeter = NamedValues.value(s.ecDsPerMeter());
+        d.sar = NamedValues.value(s.sar());
+        d.limestonePct = NamedValues.value(s.limestonePct());
+        d.saturationPct = NamedValues.value(s.saturationPct());
         CationBaseSaturation cbs = s.cationBaseSaturation();
         d.cbsCalciumPct = cbs.calciumPct();
         d.cbsMagnesiumPct = cbs.magnesiumPct();

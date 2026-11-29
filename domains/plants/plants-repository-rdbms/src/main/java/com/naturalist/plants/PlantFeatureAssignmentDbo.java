@@ -45,8 +45,8 @@ final class PlantFeatureAssignmentDbo implements Dbo {
                 .namedEntity(a, "a"))
                 .throwWhenInvalid();
         PlantFeatureAssignmentDbo d = new PlantFeatureAssignmentDbo();
-        d.id = a.id().value().toString();
-        d.featureId = a.featureId().value().toString();
+        d.id = NamedValues.value(a.id()).toString();
+        d.featureId = NamedValues.value(a.featureId()).toString();
         d.rank = a.rankName().rank().name();
         d.rankName = a.rankName().value();
         d.ordinal = a.ordinal();

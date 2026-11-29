@@ -9,6 +9,7 @@ import com.naturalist.console.auth.ClientKey;
 import com.naturalist.console.challenge.ChallengeGate;
 import com.naturalist.console.email.EmailProperties;
 import com.naturalist.ddd.EmailAddress;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
@@ -156,7 +157,7 @@ class RegistrationController {
                         + "\n\nThe link works for 24 hours. If you didn't sign up, ignore this message"
                         + " and don't confirm: the unconfirmed sign-up is removed after 24 hours."));
 
-        autoLogin(result.email().value(), request, response);
+        autoLogin(NamedValues.value(result.email()), request, response);
         return "redirect:/register?registered";
     }
 

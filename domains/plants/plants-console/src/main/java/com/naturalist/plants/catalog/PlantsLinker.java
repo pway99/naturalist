@@ -2,6 +2,7 @@ package com.naturalist.plants.catalog;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -38,14 +39,14 @@ public class PlantsLinker implements EntityRefLinker {
             return null;
         }
         return switch (ref.name()) {
-            case PlantSpeciesName n -> "/plants/" + n.value();
-            case PlantOrderName n -> "/plants/orders/" + n.value();
-            case PlantFamilyName n -> "/plants/families/" + n.value();
-            case PlantGenusName n -> "/plants/genera/" + n.value();
-            case CultivarName n -> "/plants/cultivars/" + n.value();
-            case SeedLineageName n -> "/plants/lineages/" + n.value();
-            case PlantProgramName n -> "/plants/programs/" + n.value();
-            case PhytochemicalConstituentName n -> "/plants/phytochemistry/" + n.value();
+            case PlantSpeciesName n -> "/plants/" + NamedValues.value(n);
+            case PlantOrderName n -> "/plants/orders/" + NamedValues.value(n);
+            case PlantFamilyName n -> "/plants/families/" + NamedValues.value(n);
+            case PlantGenusName n -> "/plants/genera/" + NamedValues.value(n);
+            case CultivarName n -> "/plants/cultivars/" + NamedValues.value(n);
+            case SeedLineageName n -> "/plants/lineages/" + NamedValues.value(n);
+            case PlantProgramName n -> "/plants/programs/" + NamedValues.value(n);
+            case PhytochemicalConstituentName n -> "/plants/phytochemistry/" + NamedValues.value(n);
             default -> null;
         };
     }

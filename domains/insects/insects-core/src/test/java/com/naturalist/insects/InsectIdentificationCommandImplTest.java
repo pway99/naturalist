@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.authority.AuthorityContent;
 import com.naturalist.textgeneration.TextGenerationService;
@@ -169,12 +170,12 @@ class InsectIdentificationCommandImplTest {
         @Override
         public Set<AuthorityReference> lookup(EntityName subject) {
             return Set.of(new AuthorityReference(SOURCE,
-                    WebAddress.of("https://test.example.com/" + subject.value())));
+                    WebAddress.of("https://test.example.com/" + NamedValues.value(subject))));
         }
 
         @Override
         public AuthorityContent fetchContent(AuthorityReference ref) {
-            return new AuthorityContent(ref, "Stub content for " + ref.url().value());
+            return new AuthorityContent(ref, "Stub content for " + NamedValues.value(ref.url()));
         }
     };
 

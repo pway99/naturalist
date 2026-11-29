@@ -11,6 +11,7 @@ import com.naturalist.chemistry.element.ElementQuery;
 import com.naturalist.chemistry.product.Product;
 import com.naturalist.chemistry.product.ProductQuery;
 import com.naturalist.data.Pages;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -121,20 +122,20 @@ public class ChemistryCatalogContribution implements CatalogContribution {
 
     private static Stream<String> compoundTokens(Compound compound) {
         return Stream.of(
-                compound.name().value(),
+                NamedValues.value(compound.name()),
                 compound.commonName(),
                 compound.formula());
     }
 
     private static Stream<String> productTokens(Product product) {
         return Stream.of(
-                product.name().value(),
+                NamedValues.value(product.name()),
                 product.displayName());
     }
 
     private static Stream<String> elementTokens(Element element) {
         return Stream.of(
-                element.name().value(),
+                NamedValues.value(element.name()),
                 element.symbol());
     }
 }

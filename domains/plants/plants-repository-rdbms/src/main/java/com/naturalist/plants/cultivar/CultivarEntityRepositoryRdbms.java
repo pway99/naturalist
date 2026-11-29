@@ -3,6 +3,7 @@ package com.naturalist.plants.cultivar;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -39,7 +40,7 @@ class CultivarEntityRepositoryRdbms
 
     @Override
     protected Optional<Cultivar> doGetByName(CultivarName name) {
-        return Optional.ofNullable(mapper.selectByName(name.value())).map(CultivarDbo::toEntity);
+        return Optional.ofNullable(mapper.selectByName(NamedValues.value(name))).map(CultivarDbo::toEntity);
     }
 
     @Override
@@ -103,7 +104,7 @@ class CultivarEntityRepositoryRdbms
 
     @Override
     protected Cultivar doSave(Cultivar entity) {
-        if (mapper.selectByName(entity.name().value()) != null) doUpdate(entity);
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }
@@ -112,6 +113,6 @@ class CultivarEntityRepositoryRdbms
     public List<Cultivar> getByPlantName(PlantSpeciesName plantSpeciesName) {
         observer().arguments("getByPlantName", i -> i.entityName(plantSpeciesName, "plantName"))
                 .throwWhenInvalid();
-        return mapper.selectByPlantName(plantSpeciesName.value()).stream().map(CultivarDbo::toEntity).toList();
+        return mapper.selectByPlantName(NamedValues.value(plantSpeciesName)).stream().map(CultivarDbo::toEntity).toList();
     }
 }

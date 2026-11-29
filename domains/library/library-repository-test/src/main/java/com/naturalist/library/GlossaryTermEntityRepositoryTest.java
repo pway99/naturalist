@@ -3,6 +3,7 @@ package com.naturalist.library;
 import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Observer;
 
 import java.util.List;
@@ -63,7 +64,7 @@ interface GlossaryTermEntityRepositoryTest
         return new GlossaryTerm(
                 original.name(),
                 // a different term with the same slug, since the name is immutable (nameIsSlugOfTerm)
-                original.name().value().replace('-', ' ').toUpperCase(Locale.ROOT),
+                NamedValues.value(original.name()).replace('-', ' ').toUpperCase(Locale.ROOT),
                 RandomValue.string(),
                 RandomValue.string());
     }

@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -43,7 +44,7 @@ class PlantFeatureAssignmentEntityRepositoryRdbms
     @Override
     protected Optional<OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName>>
     doGetByName(PlantFeatureAssignmentId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString()))
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString()))
                 .map(PlantFeatureAssignmentDbo::toEntity);
     }
 
@@ -51,7 +52,7 @@ class PlantFeatureAssignmentEntityRepositoryRdbms
     protected List<OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName>>
     doGetByNameSet(Set<PlantFeatureAssignmentId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(PlantFeatureAssignmentDbo::toEntity).toList();
     }
 
@@ -105,7 +106,7 @@ class PlantFeatureAssignmentEntityRepositoryRdbms
     @Override
     protected OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName>
     doSave(OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName> entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }
@@ -137,7 +138,7 @@ class PlantFeatureAssignmentEntityRepositoryRdbms
     getByFeatureId(PlantFeatureId featureId) {
         observer().arguments("getByFeatureId", i -> i.entityId(featureId, "featureId"))
                 .throwWhenInvalid();
-        return mapper.selectByFeatureId(featureId.value().toString()).stream()
+        return mapper.selectByFeatureId(NamedValues.value(featureId).toString()).stream()
                 .map(PlantFeatureAssignmentDbo::toEntity).toList();
     }
 }

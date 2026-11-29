@@ -4,6 +4,7 @@ import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.Pages;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.plants.PlantFamily;
@@ -105,10 +106,10 @@ public class PlantsCatalogContribution implements CatalogContribution {
      */
     private Stream<SearchableEntity> plantEntities(List<PlantGenus> allGenera) {
         Map<String, String> genusEpithets = allGenera.stream()
-                .collect(Collectors.toMap(g -> g.name().value(), g -> g.genus().value()));
+                .collect(Collectors.toMap(g -> NamedValues.value(g.name()), g -> NamedValues.value(g.genus())));
         return Pages.stream(ASSEMBLY_PAGE_SIZE, plants::findPage)
                 .map(plant -> toSearchablePlant(
-                        plant, genusEpithets.get(plant.genusName().value())));
+                        plant, genusEpithets.get(NamedValues.value(plant.genusName()))));
     }
 
     private Stream<SearchableEntity> orderEntities() {
@@ -148,9 +149,9 @@ public class PlantsCatalogContribution implements CatalogContribution {
 
     private static Stream<String> tokensFor(PlantSpecies plant, String genusEpithet) {
         Stream.Builder<String> tokens = Stream.builder();
-        tokens.add(plant.name().value());
+        tokens.add(NamedValues.value(plant.name()));
         if (StringUtils.isNotBlank(genusEpithet)) {
-            String species = plant.epithet().value();
+            String species = NamedValues.value(plant.epithet());
             tokens.add(genusEpithet);
             tokens.add(genusEpithet + " " + species);
             tokens.add(genusEpithet.charAt(0) + ". " + species);
@@ -161,24 +162,24 @@ public class PlantsCatalogContribution implements CatalogContribution {
 
     private static Stream<String> tokensFor(PlantOrder orderEntity) {
         Stream.Builder<String> tokens = Stream.builder();
-        tokens.add(orderEntity.name().value());
-        tokens.add(orderEntity.order().value());
+        tokens.add(NamedValues.value(orderEntity.name()));
+        tokens.add(NamedValues.value(orderEntity.order()));
         orderEntity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
         return tokens.build();
     }
 
     private static Stream<String> tokensFor(PlantFamily family) {
         Stream.Builder<String> tokens = Stream.builder();
-        tokens.add(family.name().value());
-        tokens.add(family.family().value());
+        tokens.add(NamedValues.value(family.name()));
+        tokens.add(NamedValues.value(family.family()));
         family.commonNames().forEach(commonName -> tokens.add(commonName.label()));
         return tokens.build();
     }
 
     private static Stream<String> tokensFor(PlantGenus genusEntity) {
         Stream.Builder<String> tokens = Stream.builder();
-        tokens.add(genusEntity.name().value());
-        tokens.add(genusEntity.genus().value());
+        tokens.add(NamedValues.value(genusEntity.name()));
+        tokens.add(NamedValues.value(genusEntity.genus()));
         genusEntity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
         return tokens.build();
     }

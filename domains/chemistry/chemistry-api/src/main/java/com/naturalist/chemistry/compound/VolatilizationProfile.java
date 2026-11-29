@@ -1,6 +1,7 @@
 package com.naturalist.chemistry.compound;
 
 import com.naturalist.chemistry.TemperatureFahrenheit;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
@@ -77,7 +78,7 @@ public record VolatilizationProfile(
         if (lower == null || upper == null || !lower.isValid() || !upper.isValid()) {
             return true;
         }
-        return lower.value().compareTo(upper.value()) <= 0;
+        return NamedValues.value(lower).compareTo(NamedValues.value(upper)) <= 0;
     }
 
     public enum TemperatureAssessment {

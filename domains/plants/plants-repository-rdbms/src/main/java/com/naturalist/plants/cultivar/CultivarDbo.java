@@ -1,6 +1,7 @@
 package com.naturalist.plants.cultivar;
 
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -51,8 +52,8 @@ final class CultivarDbo implements Dbo {
                 .namedEntity(c, "c"))
                 .throwWhenInvalid();
         CultivarDbo d = new CultivarDbo();
-        d.name = c.name().value();
-        d.plantName = c.plantName().value();
+        d.name = NamedValues.value(c.name());
+        d.plantName = NamedValues.value(c.plantName());
         d.commonName = c.commonName();
         d.varietyType = c.varietyType().name();
         d.fruitType = c.fruitType() == null ? null : c.fruitType().name();

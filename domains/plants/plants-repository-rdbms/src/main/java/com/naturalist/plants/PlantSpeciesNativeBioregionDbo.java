@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.biogeography.Bioregion;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -32,7 +33,7 @@ final class PlantSpeciesNativeBioregionDbo implements Dbo {
                 .notNull(bioregion, "bioregion"))
                 .throwWhenInvalid();
         PlantSpeciesNativeBioregionDbo d = new PlantSpeciesNativeBioregionDbo();
-        d.speciesName = speciesName.value();
+        d.speciesName = NamedValues.value(speciesName);
         d.bioregion = bioregion.slug();
         return d;
     }

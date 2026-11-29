@@ -3,6 +3,7 @@ package com.naturalist.plants.heritage;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -39,7 +40,7 @@ class SeedLineageEntityRepositoryRdbms
 
     @Override
     protected Optional<SeedLineage> doGetByName(SeedLineageName name) {
-        return Optional.ofNullable(mapper.selectByName(name.value())).map(SeedLineageDbo::toEntity);
+        return Optional.ofNullable(mapper.selectByName(NamedValues.value(name))).map(SeedLineageDbo::toEntity);
     }
 
     @Override
@@ -103,7 +104,7 @@ class SeedLineageEntityRepositoryRdbms
 
     @Override
     protected SeedLineage doSave(SeedLineage entity) {
-        if (mapper.selectByName(entity.name().value()) != null) doUpdate(entity);
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }
@@ -112,6 +113,6 @@ class SeedLineageEntityRepositoryRdbms
     public List<SeedLineage> getByCultivarName(CultivarName cultivarName) {
         observer().arguments("getByCultivarName", i -> i.entityName(cultivarName, "cultivarName"))
                 .throwWhenInvalid();
-        return mapper.selectByCultivarName(cultivarName.value()).stream().map(SeedLineageDbo::toEntity).toList();
+        return mapper.selectByCultivarName(NamedValues.value(cultivarName)).stream().map(SeedLineageDbo::toEntity).toList();
     }
 }

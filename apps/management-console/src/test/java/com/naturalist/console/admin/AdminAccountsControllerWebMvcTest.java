@@ -6,6 +6,7 @@ import com.naturalist.account.AccountQuery;
 import com.naturalist.account.AccountStatus;
 import com.naturalist.account.AccountTestEntitySource;
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -102,7 +103,7 @@ class AdminAccountsControllerWebMvcTest {
     @Test
     @WithMockUser(roles = "NATURALIST")
     void naturalist_cannotSuspend() throws Exception {
-        String name = account(DURRELL).name().value();
+        String name = NamedValues.value(account(DURRELL).name());
         mockMvc.perform(post("/admin/accounts/" + name + "/suspend").with(csrf()))
                 .andExpect(status().isForbidden());
         assertThat(account(DURRELL).status()).isEqualTo(AccountStatus.ACTIVE);
@@ -120,14 +121,14 @@ class AdminAccountsControllerWebMvcTest {
         String pendingRow = html.substring(pendingAt, html.indexOf("</tr>", pendingAt));
         assertThat(pendingRow)
                 .contains("<td>yes</td>", "browse only", "active")
-                .contains("/admin/accounts/" + account(PENDING).name().value() + "/grant-vision")
+                .contains("/admin/accounts/" + NamedValues.value(account(PENDING).name()) + "/grant-vision")
                 .contains("/suspend")
                 .contains("name=\"_csrf\"");
     }
 
     @Test
     void admin_grantThenRevokeVision_changesAccess() throws Exception {
-        String name = account(PENDING).name().value();
+        String name = NamedValues.value(account(PENDING).name());
 
         mockMvc.perform(post("/admin/accounts/" + name + "/grant-vision").with(csrf())
                 .param("page", "0")
@@ -145,7 +146,7 @@ class AdminAccountsControllerWebMvcTest {
 
     @Test
     void admin_suspendThenReinstate_changesStatus() throws Exception {
-        String name = account(PENDING).name().value();
+        String name = NamedValues.value(account(PENDING).name());
 
         mockMvc.perform(post("/admin/accounts/" + name + "/suspend").with(csrf())
                 .param("page", "2")
@@ -162,7 +163,7 @@ class AdminAccountsControllerWebMvcTest {
 
     @Test
     void admin_postWithoutCsrf_isForbidden() throws Exception {
-        String name = account(PENDING).name().value();
+        String name = NamedValues.value(account(PENDING).name());
         mockMvc.perform(post("/admin/accounts/" + name + "/grant-vision")
                 .with(user("test-admin").roles("ADMIN")))
                 .andExpect(status().isForbidden());
@@ -201,7 +202,7 @@ class AdminAccountsControllerWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(authenticated().withUsername(DURRELL));
 
-        mockMvc.perform(post("/admin/accounts/" + durrell.name().value() + "/suspend").with(csrf())
+        mockMvc.perform(post("/admin/accounts/" + NamedValues.value(durrell.name()) + "/suspend").with(csrf())
                 .with(user("test-admin").roles("ADMIN")))
                 // At least these two; other test classes share this context and its registry.
                 .andExpect(flash().attribute("notice", containsString("live sessions.")));
@@ -230,7 +231,7 @@ class AdminAccountsControllerWebMvcTest {
                 .andExpect(authenticated().withUsername(email))
                 .andReturn().getRequest().getSession();
 
-        mockMvc.perform(post("/admin/accounts/" + account(email).name().value() + "/suspend").with(csrf())
+        mockMvc.perform(post("/admin/accounts/" + NamedValues.value(account(email).name()) + "/suspend").with(csrf())
                 .with(user("test-admin").roles("ADMIN")))
                 .andExpect(flash().attribute("notice", containsString("ended 1 live session.")));
 

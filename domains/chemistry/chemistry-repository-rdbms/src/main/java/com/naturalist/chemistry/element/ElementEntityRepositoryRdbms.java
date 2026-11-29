@@ -3,6 +3,7 @@ package com.naturalist.chemistry.element;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -35,7 +36,7 @@ class ElementEntityRepositoryRdbms
 
     @Override
     protected Optional<Element> doGetByName(ElementName name) {
-        return Optional.ofNullable(mapper.selectByName(name.value())).map(ElementDbo::toEntity);
+        return Optional.ofNullable(mapper.selectByName(NamedValues.value(name))).map(ElementDbo::toEntity);
     }
 
     @Override
@@ -93,7 +94,7 @@ class ElementEntityRepositoryRdbms
 
     @Override
     protected Element doSave(Element entity) {
-        if (mapper.selectByName(entity.name().value()) != null) doUpdate(entity);
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }

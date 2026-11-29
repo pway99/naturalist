@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.test.context.Wired;
@@ -47,7 +48,7 @@ class PlantsEntityRefResolverTest {
         EntityRef original = refTo(PlantSpeciesName.of("thymus-vulgaris"));
 
         EntityRef roundTripped = resolver.resolve(
-                original.domain().value(), resolver.rankOf(original), original.name().value());
+                original.domain().value(), resolver.rankOf(original), NamedValues.value(original.name()));
 
         assertThat(roundTripped).isEqualTo(original);
     }
@@ -63,7 +64,7 @@ class PlantsEntityRefResolverTest {
         EntityRef asSpecies = resolver.resolve("plants", "SPECIES", "citrus");
 
         assertThat(asGenus).isNotEqualTo(asSpecies);
-        assertThat(asGenus.name().value()).isEqualTo(asSpecies.name().value());
+        assertThat(NamedValues.value(asGenus.name())).isEqualTo(NamedValues.value(asSpecies.name()));
     }
 
     /** Plants expresses infraspecific detail as a Cultivar, so there is no subspecies rung. */

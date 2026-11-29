@@ -1,6 +1,7 @@
 package com.naturalist.library;
 
 import com.naturalist.ddd.NamedEntity;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
@@ -47,6 +48,6 @@ public record GlossaryTerm(
         String slug = term.toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "-")
                 .replaceAll("^-+|-+$", "");
-        return slug.equals(name.value());
+        return slug.equals(NamedValues.value(name));
     }
 }

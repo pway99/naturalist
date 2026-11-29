@@ -4,6 +4,7 @@ import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.phytochemistry.role.PhytochemicalRole;
@@ -44,9 +45,9 @@ class PhytochemicalConstituentEntityRepositoryRdbms
 
     @Override
     protected Optional<PhytochemicalConstituent> doGetByName(PhytochemicalConstituentName name) {
-        PhytochemicalConstituentDbo parent = mapper.selectByName(name.value());
+        PhytochemicalConstituentDbo parent = mapper.selectByName(NamedValues.value(name));
         if (parent == null) return Optional.empty();
-        return Optional.of(assemble(List.of(parent), Set.of(name.value())).get(0));
+        return Optional.of(assemble(List.of(parent), Set.of(NamedValues.value(name))).get(0));
     }
 
     @Override
@@ -106,7 +107,7 @@ class PhytochemicalConstituentEntityRepositoryRdbms
     @Override
     public List<PhytochemicalConstituent> getByCompoundName(CompoundName compoundName) {
         observer().arguments("getByCompoundName", i -> i.entityName(compoundName, "compoundName")).throwWhenInvalid();
-        List<String> names = mapper.selectNamesByCompound(compoundName.value());
+        List<String> names = mapper.selectNamesByCompound(NamedValues.value(compoundName));
         if (names.isEmpty()) return List.of();
         return assemble(mapper.selectByNameSet(names), Set.copyOf(names));
     }

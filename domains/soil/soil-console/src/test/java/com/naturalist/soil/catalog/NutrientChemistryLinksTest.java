@@ -7,6 +7,7 @@ import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.chemistry.element.ElementName;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.soil.observation.NutrientName;
 import com.naturalist.soil.observation.Nutrients;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,7 @@ class NutrientChemistryLinksTest {
     }
 
     private static final EntityRefLinker LINKER = ref ->
-            ref.name() instanceof ElementName n ? "/chemistry/elements/" + n.value() : null;
+            ref.name() instanceof ElementName n ? "/chemistry/elements/" + NamedValues.value(n) : null;
 
     private NutrientChemistryLinks links(String... knownSlugs) {
         return NutrientChemistryLinks.of(new StubCatalog(Set.of(knownSlugs)), LINKER);

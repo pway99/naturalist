@@ -3,6 +3,7 @@ package com.naturalist.library;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -34,7 +35,7 @@ class GlossaryTermEntityRepositoryRdbms
 
     @Override
     protected Optional<GlossaryTerm> doGetByName(GlossaryTermName name) {
-        return Optional.ofNullable(mapper.selectByName(name.value())).map(GlossaryTermDbo::toEntity);
+        return Optional.ofNullable(mapper.selectByName(NamedValues.value(name))).map(GlossaryTermDbo::toEntity);
     }
 
     @Override
@@ -92,7 +93,7 @@ class GlossaryTermEntityRepositoryRdbms
 
     @Override
     protected GlossaryTerm doSave(GlossaryTerm entity) {
-        if (mapper.selectByName(entity.name().value()) != null) doUpdate(entity);
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }

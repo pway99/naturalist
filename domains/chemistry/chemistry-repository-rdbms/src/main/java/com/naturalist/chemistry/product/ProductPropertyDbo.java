@@ -1,5 +1,6 @@
 package com.naturalist.chemistry.product;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
@@ -31,7 +32,7 @@ final class ProductPropertyDbo implements Dbo {
                 .notNull(value, "value"))
                 .throwWhenInvalid();
         ProductPropertyDbo d = new ProductPropertyDbo();
-        d.productName = productName.value();
+        d.productName = NamedValues.value(productName);
         d.propertyKey = key;
         d.propertyValue = value;
         return d;

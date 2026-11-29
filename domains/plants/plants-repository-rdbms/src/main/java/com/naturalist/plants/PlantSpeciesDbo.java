@@ -2,6 +2,7 @@ package com.naturalist.plants;
 
 import com.naturalist.biogeography.Bioregion;
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
@@ -46,9 +47,9 @@ final class PlantSpeciesDbo implements Dbo {
                 .namedEntity(s, "s"))
                 .throwWhenInvalid();
         PlantSpeciesDbo d = new PlantSpeciesDbo();
-        d.name = s.name().value();
-        d.genusName = s.genusName().value();
-        d.epithet = s.epithet().value();
+        d.name = NamedValues.value(s.name());
+        d.genusName = NamedValues.value(s.genusName());
+        d.epithet = NamedValues.value(s.epithet());
         d.growthHabit = s.growthHabit().name();
         d.lifeCycle = s.lifeCycle().name();
         Description desc = s.description();

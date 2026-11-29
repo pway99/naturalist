@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -33,7 +34,7 @@ final class InsectGenusCommonNameDbo implements Dbo {
                 .valueObject(commonName, "commonName"))
                 .throwWhenInvalid();
         InsectGenusCommonNameDbo d = new InsectGenusCommonNameDbo();
-        d.genusName = genusName.value();
+        d.genusName = NamedValues.value(genusName);
         d.label = commonName.label();
         d.locale = commonName.locale().toLanguageTag();
         return d;

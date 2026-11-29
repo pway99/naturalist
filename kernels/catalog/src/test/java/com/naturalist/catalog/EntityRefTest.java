@@ -1,5 +1,6 @@
 package com.naturalist.catalog;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantSpeciesName;
@@ -70,7 +71,7 @@ class EntityRefTest {
                 TestPlantsIdentifiers.Plants.Borage.name);
 
         assertThat(ref.displayLabel())
-                .isEqualTo(TestPlantsIdentifiers.Plants.Borage.name.value());
+                .isEqualTo(NamedValues.value(TestPlantsIdentifiers.Plants.Borage.name));
     }
 
     @Test

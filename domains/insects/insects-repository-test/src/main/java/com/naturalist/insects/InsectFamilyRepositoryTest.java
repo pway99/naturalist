@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -77,7 +78,7 @@ interface InsectFamilyRepositoryTest
                 original.name(),
                 InsectOrderName.of("hymenoptera"),
                 // a different spelling with the same slug, since the name is immutable (nameIsSlugOfFamily)
-                TaxonomicFamily.of(original.name().value().toUpperCase(Locale.ROOT)),
+                TaxonomicFamily.of(NamedValues.value(original.name()).toUpperCase(Locale.ROOT)),
                 description(),
                 Set.of(CommonName.of("alt-" + RandomValue.string())),
                 null);

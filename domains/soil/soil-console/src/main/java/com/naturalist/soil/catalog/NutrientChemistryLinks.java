@@ -2,6 +2,7 @@ package com.naturalist.soil.catalog;
 
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.soil.observation.NutrientChemistry;
@@ -72,7 +73,7 @@ public final class NutrientChemistryLinks {
             return null;
         }
         return Nutrients.chemistryOf(nutrient)
-                .map(chemistry -> chemistry.substance().value())
+                .map(chemistry -> NamedValues.value(chemistry.substance()))
                 .flatMap(catalog::findBySlug)
                 .map(linker::linkFor)
                 .orElse(null);
@@ -96,6 +97,6 @@ public final class NutrientChemistryLinks {
     }
 
     private static String describe(NutrientChemistry chemistry) {
-        return chemistry.substance().value() + " — " + chemistry.reportedForm().label();
+        return NamedValues.value(chemistry.substance()) + " — " + chemistry.reportedForm().label();
     }
 }

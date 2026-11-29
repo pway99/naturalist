@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -69,7 +70,7 @@ class InsectFunctionalRoleTransaction {
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
                 .observe(Level.WARN);
         if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
-        mapper.deleteGuilds(entity.id().value().toString());
+        mapper.deleteGuilds(NamedValues.value(entity.id()).toString());
         insertGuilds(entity);
     }
 
@@ -77,12 +78,12 @@ class InsectFunctionalRoleTransaction {
     @Transactional
     void save(InsectFunctionalRole entity) {
         observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
-        if (mapper.selectById(entity.id().value().toString()) != null) update(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) update(entity);
         else insert(entity);
     }
 
     private void insertGuilds(InsectFunctionalRole entity) {
-        String id = entity.id().value().toString();
+        String id = NamedValues.value(entity.id()).toString();
         for (FunctionalGuild guild : entity.guilds()) {
             mapper.insertGuild(InsectFunctionalRoleGuildDbo.from(id, guild));
         }

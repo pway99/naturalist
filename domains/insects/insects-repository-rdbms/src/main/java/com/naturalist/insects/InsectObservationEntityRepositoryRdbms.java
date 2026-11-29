@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.Identification;
@@ -42,7 +43,7 @@ class InsectObservationEntityRepositoryRdbms
 
     @Override
     protected Optional<OrganismObservation<InsectObservationId, InsectRankName>> doGetByName(InsectObservationId id) {
-        InsectObservationDbo dbo = mapper.selectById(id.value().toString());
+        InsectObservationDbo dbo = mapper.selectById(NamedValues.value(id).toString());
         if (dbo == null) return Optional.empty();
         return Optional.of(assemble(List.of(dbo)).get(0));
     }
@@ -51,7 +52,7 @@ class InsectObservationEntityRepositoryRdbms
     protected List<OrganismObservation<InsectObservationId, InsectRankName>> doGetByNameSet(
             Set<InsectObservationId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return assemble(mapper.selectByIdSet(ids));
     }
 
@@ -97,7 +98,7 @@ class InsectObservationEntityRepositoryRdbms
     public List<OrganismObservation<InsectObservationId, InsectRankName>> getByNaturalist(NaturalistName observedBy) {
         observer().arguments("getByNaturalist", i -> i.identifier(observedBy, "observedBy"))
                 .throwWhenInvalid();
-        return assemble(mapper.selectByNaturalist(observedBy.value()));
+        return assemble(mapper.selectByNaturalist(NamedValues.value(observedBy)));
     }
 
     @Override
@@ -111,7 +112,7 @@ class InsectObservationEntityRepositoryRdbms
         List<InsectRankKey> keys = subjects.stream()
                 .map(s -> new InsectRankKey(s.rank().name(), s.value()))
                 .toList();
-        return assemble(mapper.selectByNaturalistAndSubjects(observedBy.value(), keys));
+        return assemble(mapper.selectByNaturalistAndSubjects(NamedValues.value(observedBy), keys));
     }
 
     private List<OrganismObservation<InsectObservationId, InsectRankName>> assemble(List<InsectObservationDbo> parents) {

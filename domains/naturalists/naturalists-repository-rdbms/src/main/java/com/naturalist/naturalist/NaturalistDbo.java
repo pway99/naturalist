@@ -2,6 +2,7 @@ package com.naturalist.naturalist;
 
 import com.naturalist.account.AccountName;
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -28,8 +29,8 @@ final class NaturalistDbo implements Dbo {
         observer.arguments("from", i -> i.namedEntity(naturalist, "naturalist"))
                 .throwWhenInvalid();
         NaturalistDbo d = new NaturalistDbo();
-        d.name = naturalist.name().value();
-        d.accountName = naturalist.account().value();
+        d.name = NamedValues.value(naturalist.name());
+        d.accountName = NamedValues.value(naturalist.account());
         d.publicHandle = naturalist.publicHandle();
         d.givenName = naturalist.givenName();
         d.familyName = naturalist.familyName();

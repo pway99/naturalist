@@ -37,12 +37,12 @@ final class InsectImageDbo implements Dbo {
                 .namedEntity(image, "image"))
                 .throwWhenInvalid();
         InsectImageDbo d = new InsectImageDbo();
-        d.id = image.id().value().toString();
+        d.id = NamedValues.value(image.id()).toString();
         d.parentRank = image.parentName().rank().name();
         d.parentName = image.parentName().value();
         d.dateAdded = image.dateAdded();
-        d.resourceName = image.resourceName().value();
-        d.observationId = image.observationId() == null ? null : image.observationId().value().toString();
+        d.resourceName = NamedValues.value(image.resourceName());
+        d.observationId = image.observationId() == null ? null : NamedValues.value(image.observationId()).toString();
         return d;
     }
 

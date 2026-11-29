@@ -5,6 +5,7 @@ import com.naturalist.clades.CladeTraversal;
 import com.naturalist.clades.Plantae;
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -148,7 +149,7 @@ public class PlantsController {
                         ? speciesPage(plantName, match.get().plant(), model, response)
                         // both slugs in the redirect are validated names, which is why plain concatenation is safe
                         : "redirect:" + pathOf(match.get().found()) + match.get().found().value()
-                        + "?missing=" + plantName.value());
+                        + "?missing=" + NamedValues.value(plantName));
     }
 
     private static String pathOf(PlantRankName name) {
@@ -171,13 +172,13 @@ public class PlantsController {
         }
         PlantSpecies species = plant.species().species();
         List<Cultivar> cultivars = plant.cultivars().stream()
-                .sorted(Comparator.comparing((Cultivar c) -> c.name().value()))
+                .sorted(Comparator.comparing((Cultivar c) -> NamedValues.value(c.name())))
                 .toList();
         List<PlantProgram> programs = plant.programs().stream()
-                .sorted(Comparator.comparing((PlantProgram p) -> p.name().value()))
+                .sorted(Comparator.comparing((PlantProgram p) -> NamedValues.value(p.name())))
                 .toList();
         List<PhytochemicalConstituent> constituents = plant.constituents().stream()
-                .sorted(Comparator.comparing((PhytochemicalConstituent c) -> c.name().value()))
+                .sorted(Comparator.comparing((PhytochemicalConstituent c) -> NamedValues.value(c.name())))
                 .toList();
         model.addAttribute("plant", species);
         model.addAttribute("ecologicalRole", plant.role());
@@ -266,18 +267,18 @@ public class PlantsController {
     }
 
     private static BreadcrumbSegment orderLink(PlantOrder order) {
-        return BreadcrumbSegment.link(order.order().value(),
-                "/plants/orders/" + order.name().value(), "Order");
+        return BreadcrumbSegment.link(NamedValues.value(order.order()),
+                "/plants/orders/" + NamedValues.value(order.name()), "Order");
     }
 
     private static BreadcrumbSegment familyLink(PlantFamily family) {
-        return BreadcrumbSegment.link(family.family().value(),
-                "/plants/families/" + family.name().value(), "Family");
+        return BreadcrumbSegment.link(NamedValues.value(family.family()),
+                "/plants/families/" + NamedValues.value(family.name()), "Family");
     }
 
     private static BreadcrumbSegment genusLink(PlantGenus genus) {
-        return BreadcrumbSegment.link(genus.genus().value(),
-                "/plants/genera/" + genus.name().value(), "Genus");
+        return BreadcrumbSegment.link(NamedValues.value(genus.genus()),
+                "/plants/genera/" + NamedValues.value(genus.name()), "Genus");
     }
 
     /**
@@ -306,15 +307,15 @@ public class PlantsController {
             segments.add(genusLink(plant.genus().genus()));
         }
         if (speciesSubject) {
-            String genusEpithet = plant.genus() != null ? plant.genus().genus().genus().value() + " " : "";
+            String genusEpithet = plant.genus() != null ? NamedValues.value(plant.genus().genus().genus()) + " " : "";
             segments.add(BreadcrumbSegment.current(
-                    genusEpithet + plant.species().species().epithet().value(), "Species"));
+                    genusEpithet + NamedValues.value(plant.species().species().epithet()), "Species"));
         } else if (genusSubject) {
-            segments.add(BreadcrumbSegment.current(plant.genus().genus().genus().value(), "Genus"));
+            segments.add(BreadcrumbSegment.current(NamedValues.value(plant.genus().genus().genus()), "Genus"));
         } else if (familySubject) {
-            segments.add(BreadcrumbSegment.current(plant.family().family().family().value(), "Family"));
+            segments.add(BreadcrumbSegment.current(NamedValues.value(plant.family().family().family()), "Family"));
         } else if (plant.order() != null) {
-            segments.add(BreadcrumbSegment.current(plant.order().order().order().value(), "Order"));
+            segments.add(BreadcrumbSegment.current(NamedValues.value(plant.order().order().order()), "Order"));
         }
         return segments;
     }
@@ -432,7 +433,7 @@ public class PlantsController {
                         .observe(Level.WARN)
                         .isNotValid())
                 .filter(order -> clade.equals(order.placedIn()))
-                .sorted(Comparator.comparing((PlantOrder order) -> order.name().value()))
+                .sorted(Comparator.comparing((PlantOrder order) -> NamedValues.value(order.name())))
                 .toList();
     }
 
@@ -578,7 +579,7 @@ public class PlantsController {
                 .filter(lineage -> !methodObserver.state(c -> c.namedEntity(lineage, "lineage"))
                         .observe(Level.WARN)
                         .isNotValid())
-                .sorted(Comparator.comparing((SeedLineage s) -> s.name().value()))
+                .sorted(Comparator.comparing((SeedLineage s) -> NamedValues.value(s.name())))
                 .toList();
         model.addAttribute("cultivar", cultivar);
         model.addAttribute("lineages", lineages);
@@ -786,7 +787,7 @@ public class PlantsController {
      * the list {@code back}. The caller has already observed why (invalid slug or unknown name).
      */
     private static String notInCatalog(HttpServletResponse response, Model model, EntityName name, String back) {
-        return notInCatalog(response, model, name.value(), back);
+        return notInCatalog(response, model, NamedValues.value(name), back);
     }
 
     /** {@link #notInCatalog(HttpServletResponse, Model, EntityName, String)} for a slug that is not a named value. */

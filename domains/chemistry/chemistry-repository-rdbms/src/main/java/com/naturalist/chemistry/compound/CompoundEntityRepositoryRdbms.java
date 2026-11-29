@@ -5,6 +5,7 @@ import com.naturalist.chemistry.element.PeriodicElement;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 
 import java.util.List;
@@ -41,9 +42,9 @@ class CompoundEntityRepositoryRdbms
 
     @Override
     protected Optional<Compound> doGetByName(CompoundName name) {
-        CompoundDbo parent = mapper.selectByName(name.value());
+        CompoundDbo parent = mapper.selectByName(NamedValues.value(name));
         if (parent == null) return Optional.empty();
-        return Optional.of(assemble(List.of(parent), Set.of(name.value())).get(0));
+        return Optional.of(assemble(List.of(parent), Set.of(NamedValues.value(name))).get(0));
     }
 
     @Override

@@ -10,6 +10,7 @@ import com.naturalist.chemistry.element.ElementName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.garden.CropTypeName;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.library.GlossaryLinker;
@@ -156,7 +157,7 @@ class SoilConsoleTemplateTest {
         NutrientChemistryLinks links = NutrientChemistryLinks.of(
                 new StubElementCatalog(Set.of("calcium", "phosphorus", "boron")),
                 ref -> ref.name() instanceof ElementName n
-                        ? "/chemistry/elements/" + n.value() : null);
+                        ? "/chemistry/elements/" + NamedValues.value(n) : null);
         StringOutput output = new StringOutput();
 
         ConsoleSliceTemplates.create().render("soil/profile.jte",

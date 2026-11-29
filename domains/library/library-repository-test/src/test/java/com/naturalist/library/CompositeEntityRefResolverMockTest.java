@@ -2,6 +2,7 @@ package com.naturalist.library;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectsDomain;
@@ -48,7 +49,7 @@ class CompositeEntityRefResolverMockTest {
             EntityRef roundTripped = composite.resolve(
                     original.domain().value(),
                     composite.rankOf(original),
-                    original.name().value());
+                    NamedValues.value(original.name()));
 
             assertThat(roundTripped).isEqualTo(original);
         }

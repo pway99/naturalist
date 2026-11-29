@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.infrastructure.DomainService;
@@ -41,9 +42,9 @@ class PlantGenusEntityRepositoryRdbms
 
     @Override
     protected Optional<PlantGenus> doGetByName(PlantGenusName name) {
-        PlantGenusDbo parent = mapper.selectByName(name.value());
+        PlantGenusDbo parent = mapper.selectByName(NamedValues.value(name));
         if (parent == null) return Optional.empty();
-        return Optional.of(assemble(List.of(parent), Set.of(name.value())).get(0));
+        return Optional.of(assemble(List.of(parent), Set.of(NamedValues.value(name))).get(0));
     }
 
     @Override
@@ -95,7 +96,7 @@ class PlantGenusEntityRepositoryRdbms
     public List<PlantGenus> getByFamilyName(PlantFamilyName familyName) {
         observer().arguments("getByFamilyName", i -> i.entityName(familyName, "familyName"))
                 .throwWhenInvalid();
-        List<PlantGenusDbo> parents = mapper.selectByFamilyName(familyName.value());
+        List<PlantGenusDbo> parents = mapper.selectByFamilyName(NamedValues.value(familyName));
         Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
         return assemble(parents, names);
     }

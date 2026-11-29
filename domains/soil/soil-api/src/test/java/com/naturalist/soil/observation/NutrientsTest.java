@@ -1,5 +1,6 @@
 package com.naturalist.soil.observation;
 
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,7 +13,7 @@ class NutrientsTest {
         // renders as an unlinked row, which no other test would notice.
         for (NutrientName name : Nutrients.ALL) {
             assertThat(Nutrients.chemistryOf(name))
-                    .as("nutrient '%s' must declare the substance it measures", name.value())
+                    .as("nutrient '%s' must declare the substance it measures", NamedValues.value(name))
                     .isPresent();
         }
     }
@@ -28,7 +29,7 @@ class NutrientsTest {
     void oxideEquivalentsAreMarkedAsSuch() {
         assertThat(Nutrients.chemistryOf(Nutrients.PHOSPHORUS_P2O5).orElseThrow())
                 .satisfies(c -> {
-                    assertThat(c.substance().value()).isEqualTo("phosphorus");
+                    assertThat(NamedValues.value(c.substance())).isEqualTo("phosphorus");
                     assertThat(c.reportedForm()).isEqualTo(ReportedForm.OXIDE_EQUIVALENT);
                 });
         assertThat(Nutrients.chemistryOf(Nutrients.POTASSIUM_EXCHANGEABLE).orElseThrow().reportedForm())
@@ -39,15 +40,15 @@ class NutrientsTest {
     void ionsAreMarkedAsIons() {
         assertThat(Nutrients.chemistryOf(Nutrients.SULFATE).orElseThrow())
                 .satisfies(c -> {
-                    assertThat(c.substance().value()).isEqualTo("sulfur");
+                    assertThat(NamedValues.value(c.substance())).isEqualTo("sulfur");
                     assertThat(c.reportedForm()).isEqualTo(ReportedForm.ION);
                 });
         assertThat(Nutrients.chemistryOf(Nutrients.CHLORIDE).orElseThrow())
                 .satisfies(c -> {
-                    assertThat(c.substance().value()).isEqualTo("chlorine");
+                    assertThat(NamedValues.value(c.substance())).isEqualTo("chlorine");
                     assertThat(c.reportedForm()).isEqualTo(ReportedForm.ION);
                 });
-        assertThat(Nutrients.chemistryOf(Nutrients.NITRATE_N).orElseThrow().substance().value())
+        assertThat(NamedValues.value(Nutrients.chemistryOf(Nutrients.NITRATE_N).orElseThrow().substance()))
                 .isEqualTo("nitrogen");
     }
 
@@ -62,7 +63,7 @@ class NutrientsTest {
 
     @Test
     void micronutrientsReferenceTheirOwnElement() {
-        assertThat(Nutrients.chemistryOf(Nutrients.BORON).orElseThrow().substance().value())
+        assertThat(NamedValues.value(Nutrients.chemistryOf(Nutrients.BORON).orElseThrow().substance()))
                 .isEqualTo("boron");
         assertThat(Nutrients.chemistryOf(Nutrients.ZINC).orElseThrow().reportedForm())
                 .isEqualTo(ReportedForm.ELEMENTAL);

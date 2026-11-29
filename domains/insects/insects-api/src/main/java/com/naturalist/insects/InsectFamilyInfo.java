@@ -2,6 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.clades.Clade;
 import com.naturalist.ddd.NamedEntity;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
@@ -70,7 +71,7 @@ public record InsectFamilyInfo(
      * by {@link #familySlug()}. True when either is null, which their own checks count.
      */
     private boolean nameIsSlugOfFamily() {
-        return name == null || family == null || family.value() == null || familySlug().equals(name.value());
+        return name == null || family == null || NamedValues.value(family) == null || familySlug().equals(NamedValues.value(name));
     }
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */
@@ -78,6 +79,6 @@ public record InsectFamilyInfo(
         Set<CommonName> names = commonNames == null ? Set.of() : commonNames;
         return names.stream().map(CommonName::label).filter(Objects::nonNull)
                 .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()))
-                .orElseGet(() -> family != null ? family.value() : name == null ? "" : name.value());
+                .orElseGet(() -> family != null ? NamedValues.value(family) : name == null ? "" : NamedValues.value(name));
     }
 }

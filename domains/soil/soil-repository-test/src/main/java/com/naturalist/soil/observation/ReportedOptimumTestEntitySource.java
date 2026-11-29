@@ -3,6 +3,7 @@ package com.naturalist.soil.observation;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.ddd.NamedValues;
 
 import java.util.List;
 import java.util.function.Function;
@@ -34,7 +35,7 @@ public class ReportedOptimumTestEntitySource extends TestEntitySource<ReportedOp
 
             @Override
             public Function<ReportedOptimum, ?> valueFunction() {
-                return optimum -> optimum.nutrientName().value() + ":" + optimum.labAnalysisId().value();
+                return optimum -> NamedValues.value(optimum.nutrientName()) + ":" + NamedValues.value(optimum.labAnalysisId());
             }
         });
     }

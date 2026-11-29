@@ -1,6 +1,7 @@
 package com.naturalist.soil;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.test.context.Wired;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.garden.CropTypeName;
@@ -70,9 +71,9 @@ class SoilProfileFactoryTest {
         assertThat(analysis.nutrients().micro().boron().orElseThrow().value())
                 .isEqualByComparingTo("0.0202");
         // ...and the physical characteristics attached.
-        assertThat(analysis.physicalCharacteristics().orElseThrow().pH().value())
+        assertThat(NamedValues.value(analysis.physicalCharacteristics().orElseThrow().pH()))
                 .isEqualByComparingTo("7.2");
-        assertThat(analysis.physicalCharacteristics().orElseThrow().cecMeqPer100g().value())
+        assertThat(NamedValues.value(analysis.physicalCharacteristics().orElseThrow().cecMeqPer100g()))
                 .isEqualByComparingTo("44.9");
     }
 

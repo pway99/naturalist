@@ -46,8 +46,8 @@ final class InsectObservationDbo implements Dbo {
                 .namedEntity(observation, "observation"))
                 .throwWhenInvalid();
         InsectObservationDbo d = new InsectObservationDbo();
-        d.id = observation.id().value().toString();
-        d.observedBy = observation.observedBy().value();
+        d.id = NamedValues.value(observation.id()).toString();
+        d.observedBy = NamedValues.value(observation.observedBy());
         d.subjectRank = observation.subject().rank().name();
         d.subject = observation.subject().value();
         d.observedOn = observation.observedOn();

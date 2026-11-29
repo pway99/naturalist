@@ -1,6 +1,7 @@
 package com.naturalist.chemistry.reaction;
 
 import com.naturalist.chemistry.TemperatureFahrenheit;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
@@ -79,18 +80,18 @@ public record ReactionConditions(
                 .throwWhenInvalid();
         if (!isActiveAt(temp)) return BigDecimal.ZERO;
         if (optimalTempF == null) return BigDecimal.ONE;
-        BigDecimal t = temp.value();
-        BigDecimal opt = optimalTempF.value();
+        BigDecimal t = NamedValues.value(temp);
+        BigDecimal opt = NamedValues.value(optimalTempF);
         int cmp = t.compareTo(opt);
         if (cmp == 0) return BigDecimal.ONE;
         if (cmp < 0 && minTempF != null) {
-            BigDecimal numerator = t.subtract(minTempF.value());
-            BigDecimal denominator = opt.subtract(minTempF.value());
+            BigDecimal numerator = t.subtract(NamedValues.value(minTempF));
+            BigDecimal denominator = opt.subtract(NamedValues.value(minTempF));
             return numerator.divide(denominator, RATE_PRECISION);
         }
         if (cmp > 0 && maxTempF != null) {
-            BigDecimal numerator = maxTempF.value().subtract(t);
-            BigDecimal denominator = maxTempF.value().subtract(opt);
+            BigDecimal numerator = NamedValues.value(maxTempF).subtract(t);
+            BigDecimal denominator = NamedValues.value(maxTempF).subtract(opt);
             return numerator.divide(denominator, RATE_PRECISION);
         }
         return new BigDecimal("0.5");
@@ -120,6 +121,6 @@ public record ReactionConditions(
         if (lower == null || upper == null || !lower.isValid() || !upper.isValid()) {
             return true;
         }
-        return lower.value().compareTo(upper.value()) <= 0;
+        return NamedValues.value(lower).compareTo(NamedValues.value(upper)) <= 0;
     }
 }

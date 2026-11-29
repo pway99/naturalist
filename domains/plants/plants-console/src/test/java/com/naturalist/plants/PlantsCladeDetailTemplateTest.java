@@ -6,6 +6,7 @@ import com.naturalist.clades.Asterids;
 import com.naturalist.clades.CladeTraversal;
 import com.naturalist.clades.Superasterids;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.library.CladeStep;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class PlantsCladeDetailTemplateTest {
         // Superasterids is the "both" case: Caryophyllales is placed directly on it, and it
         // still branches into a narrower Asterids clade reachable from the breadcrumb dropdown.
         PlantOrder caryophyllales = nte.getNamed(PlantOrderTestEntitySource.class).entityStream()
-                .filter(o -> o.name().value().equals("caryophyllales"))
+                .filter(o -> NamedValues.value(o.name()).equals("caryophyllales"))
                 .findFirst().orElseThrow();
         List<CladeStep> trail = CladeTraversal.ancestry(new Superasterids()).reversed().stream()
                 .map(c -> new CladeStep(c.slug(), c.displayName(), Optional.empty()))

@@ -3,6 +3,7 @@ package com.naturalist.soil.observation;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.ddd.NamedValues;
 
 import java.util.List;
 import java.util.function.Function;
@@ -34,7 +35,7 @@ public class ReportedRecommendationTestEntitySource
 
             @Override
             public Function<ReportedRecommendation, ?> valueFunction() {
-                return r -> r.inputName().value() + ":" + r.labAnalysisId().value();
+                return r -> NamedValues.value(r.inputName()) + ":" + NamedValues.value(r.labAnalysisId());
             }
         });
     }

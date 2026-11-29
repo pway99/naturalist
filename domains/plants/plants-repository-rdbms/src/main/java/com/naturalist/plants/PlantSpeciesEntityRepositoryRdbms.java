@@ -4,6 +4,7 @@ import com.naturalist.biogeography.Bioregion;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.infrastructure.DomainService;
@@ -44,9 +45,9 @@ class PlantSpeciesEntityRepositoryRdbms
 
     @Override
     protected Optional<PlantSpecies> doGetByName(PlantSpeciesName name) {
-        PlantSpeciesDbo parent = mapper.selectByName(name.value());
+        PlantSpeciesDbo parent = mapper.selectByName(NamedValues.value(name));
         if (parent == null) return Optional.empty();
-        return Optional.of(assemble(List.of(parent), Set.of(name.value())).get(0));
+        return Optional.of(assemble(List.of(parent), Set.of(NamedValues.value(name))).get(0));
     }
 
     @Override
@@ -98,7 +99,7 @@ class PlantSpeciesEntityRepositoryRdbms
     public List<PlantSpecies> getByGenusName(PlantGenusName genusName) {
         observer().arguments("getByGenusName", i -> i.entityName(genusName, "genusName"))
                 .throwWhenInvalid();
-        List<PlantSpeciesDbo> parents = mapper.selectByGenusName(genusName.value());
+        List<PlantSpeciesDbo> parents = mapper.selectByGenusName(NamedValues.value(genusName));
         Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
         return assemble(parents, names);
     }

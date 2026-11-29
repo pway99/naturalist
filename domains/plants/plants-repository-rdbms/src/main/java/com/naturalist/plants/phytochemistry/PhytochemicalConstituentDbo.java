@@ -2,6 +2,7 @@ package com.naturalist.plants.phytochemistry;
 
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -56,10 +57,10 @@ final class PhytochemicalConstituentDbo implements Dbo {
                 .namedEntity(c, "c"))
                 .throwWhenInvalid();
         PhytochemicalConstituentDbo d = new PhytochemicalConstituentDbo();
-        d.name = c.name().value();
+        d.name = NamedValues.value(c.name());
         d.plantRank = c.plantName().rank().name();
         d.plantName = c.plantName().value();
-        d.compoundName = c.compoundName().value();
+        d.compoundName = NamedValues.value(c.compoundName());
         d.category = c.category().name();
         d.induction = c.induction().name();
         d.notes = c.notes();

@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -24,7 +25,7 @@ class PlantEcologicalRoleCatalogDataTest {
         assertThat(nte.getNamed(PlantEcologicalRoleTestEntitySource.class).entityStream().toList())
                 .allSatisfy(role -> assertThat(ranks.resolves(role.plantName()))
                         .as("role '%s' references %s taxon '%s'",
-                                role.id().value(), role.plantName().rank(),
+                                NamedValues.value(role.id()), role.plantName().rank(),
                                 role.plantName().value())
                         .isTrue());
     }

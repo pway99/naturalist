@@ -10,6 +10,7 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.data.FileName;
@@ -470,18 +471,18 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
 
         if (identifiedRank instanceof InsectSpeciesName && taxonomy.genus() != null) {
             tryCollectRef(InsectGenusName.of(
-                    taxonomy.genus().value().toLowerCase(Locale.ROOT)), refs);
+                    NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT)), refs);
         }
         if ((identifiedRank instanceof InsectSpeciesName
                 || identifiedRank instanceof InsectGenusName)
                 && taxonomy.family() != null) {
             InsectFamilyName familyName = InsectFamilyName.of(
-                    taxonomy.family().value().toLowerCase(Locale.ROOT));
+                    NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT));
             if (!refs.containsKey(familyName)) tryCollectRef(familyName, refs);
         }
         if (!(identifiedRank instanceof InsectOrderName)) {
             InsectOrderName orderName = InsectOrderName.of(
-                    taxonomy.order().value().toLowerCase(Locale.ROOT));
+                    NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
             if (!refs.containsKey(orderName)) tryCollectRef(orderName, refs);
         }
 
@@ -517,17 +518,17 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
         // Check each parent rank -- only enrich if it doesn't already exist
         if (taxonomy.genus() != null) {
             InsectGenusName genusName = InsectGenusName.of(
-                    taxonomy.genus().value().toLowerCase(Locale.ROOT));
-            enrichIfNew(genusName, taxonomy.genus().value(), enrichments);
+                    NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT));
+            enrichIfNew(genusName, NamedValues.value(taxonomy.genus()), enrichments);
         }
         if (taxonomy.family() != null) {
             InsectFamilyName familyName = InsectFamilyName.of(
-                    taxonomy.family().value().toLowerCase(Locale.ROOT));
-            enrichIfNew(familyName, taxonomy.family().value(), enrichments);
+                    NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT));
+            enrichIfNew(familyName, NamedValues.value(taxonomy.family()), enrichments);
         }
         InsectOrderName orderName = InsectOrderName.of(
-                taxonomy.order().value().toLowerCase(Locale.ROOT));
-        enrichIfNew(orderName, taxonomy.order().value(), enrichments);
+                NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
+        enrichIfNew(orderName, NamedValues.value(taxonomy.order()), enrichments);
 
         return enrichments;
     }

@@ -1,5 +1,6 @@
 package com.naturalist.console.usage;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
 import com.naturalist.usage.AlertKind;
@@ -44,7 +45,7 @@ class AlertEmailerTest {
         emailer.send(ALERT);
 
         assertThat(sender.sent).isNotNull();
-        assertThat(sender.sent.to().value()).isEqualTo("alerts@example.com");
+        assertThat(NamedValues.value(sender.sent.to())).isEqualTo("alerts@example.com");
         assertThat(sender.sent.subject()).isEqualTo("[naturalist] WARNING DAILY");
         assertThat(sender.sent.body()).isEqualTo("daily identification budget warning: 40/50 used");
     }

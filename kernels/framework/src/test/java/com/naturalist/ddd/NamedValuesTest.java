@@ -116,13 +116,13 @@ class NamedValuesTest {
         SlugName name = NamedValues.read(SlugName.class, "Not A Slug");
 
         assertThat(name).isNotNull();
-        assertThat(name.value()).isEqualTo("Not A Slug");
+        assertThat(NamedValues.value(name)).isEqualTo("Not A Slug");
         assertThat(name.isValid()).isFalse();
     }
 
     @Test
     void read_decimal_keepsScale() {
-        assertThat(NamedValues.read(Grams.class, "6.50").value()).isEqualTo(new BigDecimal("6.50"));
+        assertThat(NamedValues.value(NamedValues.read(Grams.class, "6.50"))).isEqualTo(new BigDecimal("6.50"));
     }
 
     @Test
@@ -192,7 +192,7 @@ class NamedValuesTest {
     @Test
     void read_decimal_hugeExponent_isNull() {
         assertThat(NamedValues.read(Grams.class, "1e99999")).isNull();
-        assertThat(NamedValues.read(Grams.class, "1.5e3").value()).isEqualTo(new BigDecimal("1.5e3"));
+        assertThat(NamedValues.value(NamedValues.read(Grams.class, "1.5e3"))).isEqualTo(new BigDecimal("1.5e3"));
     }
 
     @Test

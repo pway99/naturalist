@@ -3,6 +3,7 @@ package com.naturalist.console.account;
 import com.naturalist.account.AccessLevel;
 import com.naturalist.account.Account;
 import com.naturalist.account.AccountQuery;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.Naturalist;
 import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
@@ -121,7 +122,7 @@ class RegistrationFlowWebMvcTest {
         // The verification link was emailed — from the configured public origin, not the
         // request's Host (MockMvc's is localhost): a forged Host must never reach the inbox.
         assertThat(emailSender.sent).hasSize(1);
-        assertThat(emailSender.sent.getFirst().to().value()).isEqualTo(email);
+        assertThat(NamedValues.value(emailSender.sent.getFirst().to())).isEqualTo(email);
         assertThat(emailSender.sent.getFirst().body()).contains("http://naturalist.test/verify?token=");
     }
 
@@ -224,7 +225,7 @@ class RegistrationFlowWebMvcTest {
                 .andExpect(authenticated().withUsername("mixed.case@example.com"));
 
         assertThat(accountQuery.getByEmail("mixed.case@example.com")).isPresent();
-        assertThat(emailSender.sent.getFirst().to().value()).isEqualTo("mixed.case@example.com");
+        assertThat(NamedValues.value(emailSender.sent.getFirst().to())).isEqualTo("mixed.case@example.com");
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.naturalist.insects.lifestage;
 import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.habitat.HabitatProfile;
@@ -108,7 +109,7 @@ interface InsectLifeStageEntityRepositoryTest
         List<LifeStage> results = repository().getByParentName(tachinidae);
 
         assertThat(results)
-                .extracting(stage -> stage.name().value())
+                .extracting(stage -> NamedValues.value(stage.name()))
                 .contains("tachinidae-egg");
     }
 

@@ -2,6 +2,7 @@ package com.naturalist.catalog;
 
 import com.naturalist.chemistry.TestChemistryIdentifiers.Compounds;
 import com.naturalist.chemistry.compound.CompoundName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
 import com.naturalist.plants.TestPlantsIdentifiers;
@@ -22,7 +23,7 @@ class UnresolvedReferenceObservationTest {
 
     private static final EntityRef SOURCE = new EntityRef(
             new Plants(), TestPlantsIdentifiers.Plants.CaliforniaPipevine.name);
-    private static final String UNKNOWN_SLUG = Compounds.NotFound.name.value();
+    private static final String UNKNOWN_SLUG = NamedValues.value(Compounds.NotFound.name);
 
     @Test
     void wellFormedObservationPassesInvariants() {

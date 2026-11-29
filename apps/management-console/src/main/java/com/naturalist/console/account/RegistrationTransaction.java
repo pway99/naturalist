@@ -3,6 +3,7 @@ package com.naturalist.console.account;
 import com.naturalist.account.AccountCommand;
 import com.naturalist.account.AccountName;
 import com.naturalist.ddd.EmailAddress;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.EcologicalStage;
 import com.naturalist.naturalist.NaturalistCommand;
 import com.naturalist.naturalist.NaturalistName;
@@ -144,7 +145,7 @@ class RegistrationTransaction {
                 .throwWhenInvalid();
 
         AccountCommand.Registration registration =
-                accountCommand.register(email.value(), passwordEncoder.encode(rawPassword));
+                accountCommand.register(NamedValues.value(email), passwordEncoder.encode(rawPassword));
         NaturalistName naturalist = naturalistCommand.create(
                 registration.account(), publicHandle, givenName, familyName,
                 SELF_REGISTERED_ROLE, SELF_REGISTERED_STAGE, null);

@@ -1,5 +1,6 @@
 package com.naturalist.chemistry.element;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -32,9 +33,9 @@ final class ElementDbo implements Dbo {
                 .namedEntity(e, "e"))
                 .throwWhenInvalid();
         ElementDbo d = new ElementDbo();
-        d.name = e.name().value();
+        d.name = NamedValues.value(e.name());
         d.symbol = e.symbol();
-        d.atomicWeight = e.atomicWeight().value();
+        d.atomicWeight = NamedValues.value(e.atomicWeight());
         d.ionicForm = e.ionicForm();
         d.ionicCharge = e.ionicCharge();
         return d;

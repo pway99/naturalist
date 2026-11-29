@@ -1,6 +1,7 @@
 package com.naturalist.soil.observation;
 
 import com.naturalist.chemistry.element.ElementName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Observer;
 
 import java.util.List;
@@ -146,7 +147,7 @@ public final class Nutrients {
         observer.arguments("printedNameOf", i -> i
                 .entityName(name, "name"))
                 .throwWhenInvalid();
-        return PRINTED_NAMES.getOrDefault(name, name.value());
+        return PRINTED_NAMES.getOrDefault(name, NamedValues.value(name));
     }
 
     /** Every catalogued nutrient, in the order FGL prints them. */

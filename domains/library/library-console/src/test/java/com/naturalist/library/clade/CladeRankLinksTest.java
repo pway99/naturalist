@@ -6,6 +6,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.taxonomy.LinealRank;
 import org.junit.jupiter.api.Test;
 
@@ -67,7 +68,7 @@ class CladeRankLinksTest {
 
     /** Linker stub mapping a ref's slug to a URL, or null for unhandled types. */
     private static EntityRefLinker linkerWith(Map<String, String> urlBySlug) {
-        return ref -> urlBySlug.get(ref.name().value());
+        return ref -> urlBySlug.get(NamedValues.value(ref.name()));
     }
 
     @Test

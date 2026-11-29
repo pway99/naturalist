@@ -3,6 +3,7 @@ package com.naturalist.insects.lifestage;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.data.EntityQueryContractTest;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectGenusName;
@@ -52,7 +53,7 @@ class InsectLifeStageEntityQueryImplTest
         LifeStageCollection collection = query.forParentName(species);
 
         assertThat(collection.stream())
-                .allMatch(stage -> stage.name().parentSlug().equals(species.value()));
+                .allMatch(stage -> stage.name().parentSlug().equals(NamedValues.value(species)));
         assertThat(collection.stream().map(LifeStage::name))
                 .contains(
                         TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.LifeStages.Egg,
@@ -69,7 +70,7 @@ class InsectLifeStageEntityQueryImplTest
 
         assertThat(collection.size()).isGreaterThanOrEqualTo(4);
         assertThat(collection.stream())
-                .allMatch(stage -> stage.name().parentSlug().equals(genus.value()));
+                .allMatch(stage -> stage.name().parentSlug().equals(NamedValues.value(genus)));
     }
 
     @Test
@@ -80,7 +81,7 @@ class InsectLifeStageEntityQueryImplTest
 
         assertThat(collection.size()).isGreaterThanOrEqualTo(4);
         assertThat(collection.stream())
-                .allMatch(stage -> stage.name().parentSlug().equals(family.value()));
+                .allMatch(stage -> stage.name().parentSlug().equals(NamedValues.value(family)));
     }
 
     @Test

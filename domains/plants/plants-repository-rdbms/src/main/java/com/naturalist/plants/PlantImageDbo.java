@@ -40,12 +40,12 @@ final class PlantImageDbo implements Dbo {
                 .namedEntity(img, "img"))
                 .throwWhenInvalid();
         PlantImageDbo d = new PlantImageDbo();
-        d.id = img.id().value().toString();
+        d.id = NamedValues.value(img.id()).toString();
         d.parentRank = img.parentName().rank().name();
         d.parentName = img.parentName().value();
         d.dateAdded = img.dateAdded();
-        d.resourceName = img.resourceName().value();
-        d.observationId = img.observationId() == null ? null : img.observationId().value().toString();
+        d.resourceName = NamedValues.value(img.resourceName());
+        d.observationId = img.observationId() == null ? null : NamedValues.value(img.observationId()).toString();
         return d;
     }
 

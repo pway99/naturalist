@@ -1,5 +1,6 @@
 package com.naturalist.taxonomy;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
@@ -35,9 +36,9 @@ public record TaxonomicClassification(
      * @return the most precise scientific name available for display
      */
     public String binomialName() {
-        if (genus != null && species != null) return genus.value() + " " + species.value();
-        if (genus != null) return genus.value() + " sp.";
-        return family.value() + " sp.";
+        if (genus != null && species != null) return NamedValues.value(genus) + " " + NamedValues.value(species);
+        if (genus != null) return NamedValues.value(genus) + " sp.";
+        return NamedValues.value(family) + " sp.";
     }
 
     /**

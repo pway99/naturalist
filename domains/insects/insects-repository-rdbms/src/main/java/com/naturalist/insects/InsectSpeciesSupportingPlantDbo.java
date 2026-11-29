@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -34,7 +35,7 @@ final class InsectSpeciesSupportingPlantDbo implements Dbo {
                 .notBlank(plant, "plant"))
                 .throwWhenInvalid();
         InsectSpeciesSupportingPlantDbo d = new InsectSpeciesSupportingPlantDbo();
-        d.speciesName = speciesName.value();
+        d.speciesName = NamedValues.value(speciesName);
         d.ordinal = ordinal;
         d.plant = plant;
         return d;

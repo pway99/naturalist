@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -38,14 +39,14 @@ class PlantImageEntityRepositoryRdbms
 
     @Override
     protected Optional<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> doGetByName(PlantImageId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString())).map(PlantImageDbo::toEntity);
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString())).map(PlantImageDbo::toEntity);
     }
 
     @Override
     protected List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> doGetByNameSet(
             Set<PlantImageId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(PlantImageDbo::toEntity).toList();
     }
 
@@ -99,7 +100,7 @@ class PlantImageEntityRepositoryRdbms
     @Override
     protected OrganismImage<PlantImageId, PlantObservationId, PlantRankName> doSave(
             OrganismImage<PlantImageId, PlantObservationId, PlantRankName> entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }

@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -35,31 +36,31 @@ class PlantFamilyCatalogDataTest {
     @Test
     void everyFamilyResolvesToACataloguedOrder() {
         Set<String> orderSlugs = orders().stream()
-                .map(o -> o.name().value())
+                .map(o -> NamedValues.value(o.name()))
                 .collect(Collectors.toSet());
 
         assertThat(families())
                 .allSatisfy(f -> assertThat(orderSlugs)
                         .as("family '%s' references order '%s'",
-                                f.name().value(), f.orderName().value())
-                        .contains(f.orderName().value()));
+                                NamedValues.value(f.name()), NamedValues.value(f.orderName()))
+                        .contains(NamedValues.value(f.orderName())));
     }
 
     @Test
     void everyOrderNameIsAValidSlug() {
         assertThat(orders())
                 .allSatisfy(o -> assertThat(o.name().isValid())
-                        .as("order slug '%s' must be lower-kebab-case", o.name().value())
+                        .as("order slug '%s' must be lower-kebab-case", NamedValues.value(o.name()))
                         .isTrue());
     }
 
     @Test
     void orderSlugIsTheLowercasedOrderEpithet() {
         assertThat(orders())
-                .allSatisfy(o -> assertThat(o.name().value())
+                .allSatisfy(o -> assertThat(NamedValues.value(o.name()))
                         .as("order record '%s' should be slugged from its epithet '%s'",
-                                o.name().value(), o.order().value())
-                        .isEqualTo(o.order().value().toLowerCase(Locale.ROOT)));
+                                NamedValues.value(o.name()), NamedValues.value(o.order()))
+                        .isEqualTo(NamedValues.value(o.order()).toLowerCase(Locale.ROOT)));
     }
 
     @Test
@@ -67,12 +68,12 @@ class PlantFamilyCatalogDataTest {
         // An order with no families is either a stale record or a family the catalog
         // has not authored yet. Both are data gaps worth naming.
         Set<String> referenced = families().stream()
-                .map(f -> f.orderName().value())
+                .map(f -> NamedValues.value(f.orderName()))
                 .collect(Collectors.toSet());
 
         assertThat(orders())
                 .allSatisfy(o -> assertThat(referenced)
-                        .as("order '%s' has no families in the catalog", o.name().value())
-                        .contains(o.name().value()));
+                        .as("order '%s' has no families in the catalog", NamedValues.value(o.name()))
+                        .contains(NamedValues.value(o.name())));
     }
 }

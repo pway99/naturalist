@@ -8,6 +8,7 @@ import com.naturalist.account.AccountQuery;
 import com.naturalist.console.auth.AccountSessions;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -139,7 +140,7 @@ public class AdminAccountsController {
                 .state(i -> i.isTrue(found.isPresent(), "accountKnown"))
                 .observe(Level.WARN);
         if (!known.violations().isEmpty()) {
-            redirect.addFlashAttribute("notice", "No account is named " + account.value() + ".");
+            redirect.addFlashAttribute("notice", "No account is named " + NamedValues.value(account) + ".");
             return back;
         }
         String notice;
@@ -147,7 +148,7 @@ public class AdminAccountsController {
             notice = apply.apply(found.get());
         } catch (AccountNotFoundException goneSinceListed) {
             // Already counted by the command's accountKnown decision; answer without a second count.
-            redirect.addFlashAttribute("notice", "No account is named " + account.value() + ".");
+            redirect.addFlashAttribute("notice", "No account is named " + NamedValues.value(account) + ".");
             return back;
         }
         redirect.addFlashAttribute("notice", notice);

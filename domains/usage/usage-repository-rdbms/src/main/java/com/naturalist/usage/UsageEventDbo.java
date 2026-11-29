@@ -27,9 +27,9 @@ final class UsageEventDbo implements Dbo {
     static UsageEventDbo from(UsageEvent e) {
         observer.arguments("from", i -> i.observable(e, "event")).throwWhenInvalid();
         UsageEventDbo d = new UsageEventDbo();
-        d.id = e.id().value().toString();
-        d.counterName = e.counterName().value();
-        d.naturalist = e.naturalist().value();
+        d.id = NamedValues.value(e.id()).toString();
+        d.counterName = NamedValues.value(e.counterName());
+        d.naturalist = NamedValues.value(e.naturalist());
         d.instant = e.instant();
         return d;
     }

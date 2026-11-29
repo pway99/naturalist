@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -37,13 +38,13 @@ class PlantFeatureEntityRepositoryRdbms
 
     @Override
     protected Optional<PlantFeature> doGetByName(PlantFeatureId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString())).map(PlantFeatureDbo::toEntity);
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString())).map(PlantFeatureDbo::toEntity);
     }
 
     @Override
     protected List<PlantFeature> doGetByNameSet(Set<PlantFeatureId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(PlantFeatureDbo::toEntity).toList();
     }
 
@@ -95,7 +96,7 @@ class PlantFeatureEntityRepositoryRdbms
 
     @Override
     protected PlantFeature doSave(PlantFeature entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }

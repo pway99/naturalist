@@ -3,6 +3,7 @@ package com.naturalist.chemistry.compound;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -38,13 +39,13 @@ class DepictionEntityRepositoryRdbms
 
     @Override
     protected Optional<CompoundDepiction> doGetByName(DepictionId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString())).map(CompoundDepictionDbo::toEntity);
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString())).map(CompoundDepictionDbo::toEntity);
     }
 
     @Override
     protected List<CompoundDepiction> doGetByNameSet(Set<DepictionId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(CompoundDepictionDbo::toEntity).toList();
     }
 
@@ -103,7 +104,7 @@ class DepictionEntityRepositoryRdbms
 
     @Override
     protected CompoundDepiction doSave(CompoundDepiction entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }
@@ -112,7 +113,7 @@ class DepictionEntityRepositoryRdbms
     public Optional<CompoundDepiction> getByCompoundName(CompoundName compoundName) {
         observer().arguments("getByCompoundName", i -> i.identifier(compoundName, "compoundName"))
                 .throwWhenInvalid();
-        return Optional.ofNullable(mapper.selectByCompoundName(compoundName.value()))
+        return Optional.ofNullable(mapper.selectByCompoundName(NamedValues.value(compoundName)))
                 .map(CompoundDepictionDbo::toEntity);
     }
 

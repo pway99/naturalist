@@ -1,6 +1,7 @@
 package com.naturalist.library.concept;
 
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
 import com.naturalist.library.Concept;
@@ -83,6 +84,6 @@ class ConceptsController {
     }
 
     private static String notFound(HttpServletResponse response, Model model, ConceptName name) {
-        return LibraryNotFound.page(response, model, "concept", name.value(), "/concepts");
+        return LibraryNotFound.page(response, model, "concept", NamedValues.value(name), "/concepts");
     }
 }

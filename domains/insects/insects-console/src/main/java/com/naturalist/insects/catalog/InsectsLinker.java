@@ -2,6 +2,7 @@ package com.naturalist.insects.catalog;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectGenusName;
@@ -30,10 +31,10 @@ public class InsectsLinker implements EntityRefLinker {
             return null;
         }
         return switch (ref.name()) {
-            case InsectSpeciesName n -> "/insects/" + n.value();
-            case InsectGenusName n -> "/insects/genera/" + n.value();
-            case InsectFamilyName n -> "/insects/families/" + n.value();
-            case InsectOrderName n -> "/insects/orders/" + n.value();
+            case InsectSpeciesName n -> "/insects/" + NamedValues.value(n);
+            case InsectGenusName n -> "/insects/genera/" + NamedValues.value(n);
+            case InsectFamilyName n -> "/insects/families/" + NamedValues.value(n);
+            case InsectOrderName n -> "/insects/orders/" + NamedValues.value(n);
             default -> null;
         };
     }

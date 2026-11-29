@@ -3,6 +3,7 @@ package com.naturalist.spring;
 import com.naturalist.ddd.EntityId;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValue;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.NumericNamedValue;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.convert.ConversionException;
@@ -83,7 +84,7 @@ class NamedValueConversionTest {
 
     @Test
     void slug_convertsThroughTheStrategy() {
-        assertThat(registered().convert("Not A Slug", SlugName.class).value()).isEqualTo("Not A Slug");
+        assertThat(NamedValues.value(registered().convert("Not A Slug", SlugName.class))).isEqualTo("Not A Slug");
     }
 
     @Test
@@ -96,11 +97,11 @@ class NamedValueConversionTest {
 
     @Test
     void numeric_converts() {
-        assertThat(registered().convert("6.50", Grams.class).value()).isEqualTo(new BigDecimal("6.50"));
+        assertThat(NamedValues.value(registered().convert("6.50", Grams.class))).isEqualTo(new BigDecimal("6.50"));
     }
 
     @Test
     void recordNamedValue_converts() {
-        assertThat(registered().convert("a.jpg", Label.class).value()).isEqualTo("a.jpg");
+        assertThat(NamedValues.value(registered().convert("a.jpg", Label.class))).isEqualTo("a.jpg");
     }
 }

@@ -97,22 +97,22 @@ class NamedValueDeserializerTest {
 
     @Test
     void entityName_supertypeWinsOverSubtypeCreator() throws Exception {
-        assertThat(mapper.readValue("\"bee\"", SlugName.class).value()).isEqualTo("bee");
+        assertThat(NamedValues.value(mapper.readValue("\"bee\"", SlugName.class))).isEqualTo("bee");
     }
 
     @Test
     void namedValue_interfaceAnnotationApplies() throws Exception {
-        assertThat(mapper.readValue("\"x\"", Label.class).value()).isEqualTo("x");
+        assertThat(NamedValues.value(mapper.readValue("\"x\"", Label.class))).isEqualTo("x");
     }
 
     @Test
     void numeric_fromNumberToken_keepsScale() throws Exception {
-        assertThat(mapper.readValue("6.50", Grams.class).value()).isEqualTo(new BigDecimal("6.50"));
+        assertThat(NamedValues.value(mapper.readValue("6.50", Grams.class))).isEqualTo(new BigDecimal("6.50"));
     }
 
     @Test
     void numeric_fromStringToken() throws Exception {
-        assertThat(mapper.readValue("\"6.5\"", Grams.class).value()).isEqualTo(new BigDecimal("6.5"));
+        assertThat(NamedValues.value(mapper.readValue("\"6.5\"", Grams.class))).isEqualTo(new BigDecimal("6.5"));
     }
 
     @Test
@@ -126,12 +126,12 @@ class NamedValueDeserializerTest {
                 {"slug":"a","label":"b","grams":1.25,"id":"%s","slugs":["c"],"bySlot":{"k":"d"}}
                 """.formatted(V7), Holder.class);
 
-        assertThat(holder.slug().value()).isEqualTo("a");
-        assertThat(holder.label().value()).isEqualTo("b");
-        assertThat(holder.grams().value()).isEqualTo(new BigDecimal("1.25"));
-        assertThat(holder.id().value()).isEqualTo(UUID.fromString(V7));
+        assertThat(NamedValues.value(holder.slug())).isEqualTo("a");
+        assertThat(NamedValues.value(holder.label())).isEqualTo("b");
+        assertThat(NamedValues.value(holder.grams())).isEqualTo(new BigDecimal("1.25"));
+        assertThat(NamedValues.value(holder.id())).isEqualTo(UUID.fromString(V7));
         assertThat(holder.slugs()).extracting(SlugName::value).containsExactly("c");
-        assertThat(holder.bySlot().get("k").value()).isEqualTo("d");
+        assertThat(NamedValues.value(holder.bySlot().get("k"))).isEqualTo("d");
     }
 
     @Test

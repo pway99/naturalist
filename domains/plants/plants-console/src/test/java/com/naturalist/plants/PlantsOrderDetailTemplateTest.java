@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 import gg.jte.TemplateEngine;
 import com.naturalist.data.NaturalistTestExtension;
@@ -37,7 +38,7 @@ class PlantsOrderDetailTemplateTest {
             template.render("plants/orders/detail.jte",
                     Map.of("order", order, "children", children), output);
             assertThat(output.toString())
-                    .as("rendered output for %s", order.name().value())
+                    .as("rendered output for %s", NamedValues.value(order.name()))
                     .isNotBlank();
         }
     }
@@ -46,7 +47,7 @@ class PlantsOrderDetailTemplateTest {
     void orderDetail_rendersFamilyCardsWhenTheOrderHasThem() {
         TemplateEngine template = ConsoleSliceTemplates.create();
         PlantOrder lamiales = nte.getNamed(PlantOrderTestEntitySource.class).entityStream()
-                .filter(o -> o.name().value().equals("lamiales"))
+                .filter(o -> NamedValues.value(o.name()).equals("lamiales"))
                 .findFirst()
                 .orElseThrow();
         List<PlantTaxonView> children = nte.getNamed(PlantFamilyTestEntitySource.class).entityStream()

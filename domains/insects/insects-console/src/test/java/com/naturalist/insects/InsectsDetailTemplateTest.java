@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.spring.console.ConsoleSliceTemplates;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.OrganismImage;
@@ -86,7 +87,7 @@ class InsectsDetailTemplateTest {
 
         assertThat(species.commonNames()).isEmpty();
         assertThat(output.toString()).contains("<h1>" + species.binomial(genus) + "</h1>")
-                .doesNotContain("<h1>" + species.name().value() + "</h1>");
+                .doesNotContain("<h1>" + NamedValues.value(species.name()) + "</h1>");
     }
 
     @Test

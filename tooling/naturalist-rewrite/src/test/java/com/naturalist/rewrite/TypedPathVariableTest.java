@@ -58,6 +58,12 @@ class TypedPathVariableTest implements RewriteTest {
             import java.math.BigDecimal;
             public interface NumericNamedValue extends NamedValue<BigDecimal> { }
             """;
+    private static final String NAMED_VALUES = """
+            package com.naturalist.ddd;
+            public final class NamedValues {
+                public static String value(EntityName name) { return null; }
+            }
+            """;
     private static final String SLUG = """
             package com.naturalist.x;
             import com.naturalist.ddd.EntityName;
@@ -90,7 +96,7 @@ class TypedPathVariableTest implements RewriteTest {
     }
 
     private static final String[] FIXTURES = {WEB, GET_MAPPING, POST_MAPPING, PATH_VARIABLE, REQUEST_PARAM,
-            ENTITY_NAME, ENTITY_ID, NAMED_VALUE, NUMERIC_NAMED_VALUE, SLUG, THING_ID, GRAMS};
+            ENTITY_NAME, ENTITY_ID, NAMED_VALUE, NUMERIC_NAMED_VALUE, NAMED_VALUES, SLUG, THING_ID, GRAMS};
 
     private static SourceSpecs[] withTypes(SourceSpecs... subjects) {
         String[] fixtures = FIXTURES;
@@ -279,13 +285,14 @@ class TypedPathVariableTest implements RewriteTest {
                         """
                                 package com.naturalist.x;
                                 
+                                import com.naturalist.ddd.NamedValues;
                                 import org.springframework.web.bind.annotation.GetMapping;
                                 import org.springframework.web.bind.annotation.PathVariable;
                                 
                                 class Controller {
                                     @GetMapping("/{name}")
                                     String detail(@PathVariable String name) {
-                                        return Slug.of(name).value();
+                                        return NamedValues.value(Slug.of(name));
                                     }
                                 }
                                 """)));

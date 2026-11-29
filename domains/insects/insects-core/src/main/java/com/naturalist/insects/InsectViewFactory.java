@@ -2,6 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -91,7 +92,7 @@ class InsectViewFactory {
                 .map(InsectSpeciesName.class::cast)
                 .collect(Collectors.toSet());
         List<InsectSpeciesInfo> sorted = insectQuery.species().findByNameSet(observed).stream()
-                .sorted(Comparator.comparing((InsectSpeciesInfo s) -> s.name().value()))
+                .sorted(Comparator.comparing((InsectSpeciesInfo s) -> NamedValues.value(s.name())))
                 .toList();
         int pageSize = request.pageSize();
         // long math: a huge ?page= must clamp to an empty page, not overflow the int offset.
@@ -158,7 +159,7 @@ class InsectViewFactory {
         Page<InsectOrderInfo> page = insectQuery.orders().findPage(request);
         List<InsectOrderInfo> content = validOnly(methodObserver, page.content(), "order");
         return rankCards(page, content, o -> o.name(), InsectOrderInfo::displayName,
-                o -> o.order().value(), o -> null, Map.of());
+                o -> NamedValues.value(o.order()), o -> null, Map.of());
     }
 
     Page<InsectViews.RankCard> familyCards(PageRequest request) {
@@ -169,9 +170,9 @@ class InsectViewFactory {
         Set<InsectOrderName> orderNames = content.stream().map(InsectFamilyInfo::orderName).collect(Collectors.toSet());
         Map<InsectRankName, String> labels = content.isEmpty() ? Map.of()
                 : insectQuery.orders().findByNameSet(orderNames).stream()
-                .collect(Collectors.toMap(InsectOrderInfo::name, o -> o.order().value()));
+                .collect(Collectors.toMap(InsectOrderInfo::name, o -> NamedValues.value(o.order())));
         return rankCards(page, content, f -> f.name(), InsectFamilyInfo::displayName,
-                f -> f.family().value(), InsectFamilyInfo::orderName, labels);
+                f -> NamedValues.value(f.family()), InsectFamilyInfo::orderName, labels);
     }
 
     Page<InsectViews.RankCard> genusCards(PageRequest request) {
@@ -182,9 +183,9 @@ class InsectViewFactory {
         Set<InsectFamilyName> familyNames = content.stream().map(InsectGenusInfo::familyName).collect(Collectors.toSet());
         Map<InsectRankName, String> labels = content.isEmpty() ? Map.of()
                 : insectQuery.families().findByNameSet(familyNames).stream()
-                .collect(Collectors.toMap(InsectFamilyInfo::name, f -> f.family().value()));
+                .collect(Collectors.toMap(InsectFamilyInfo::name, f -> NamedValues.value(f.family())));
         return rankCards(page, content, g -> g.name(), InsectGenusInfo::displayName,
-                g -> g.genus().value(), InsectGenusInfo::familyName, labels);
+                g -> NamedValues.value(g.genus()), InsectGenusInfo::familyName, labels);
     }
 
     /**

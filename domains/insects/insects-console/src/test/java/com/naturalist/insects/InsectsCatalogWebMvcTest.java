@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageUpload;
 import org.junit.jupiter.api.Test;
@@ -129,7 +130,7 @@ class InsectsCatalogWebMvcTest {
     @Test
     void image_servesStoredUpload() throws Exception {
         FileName name = InsectsControllerTestConfig.IMAGE_STORE.store("insects", ImageUpload.of(TINY_JPEG));
-        mockMvc.perform(get("/insects/images/" + name.value()))
+        mockMvc.perform(get("/insects/images/" + NamedValues.value(name)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("image/jpeg"))
                 .andExpect(header().string("Cache-Control", containsString("immutable")))
@@ -183,7 +184,7 @@ class InsectsCatalogWebMvcTest {
                 .forNaturalist(NaturalistName.of("pat-way")).stream().findFirst().orElseThrow().id();
 
         mockMvc.perform(post("/insects/battus-philenor/notes")
-                .param("observationId", id.value().toString())
+                .param("observationId", NamedValues.value(id).toString())
                 .param("notes", "overwritten")
                 .requestAttr(CURRENT_NATURALIST, "mallory"))
                 .andExpect(status().is3xxRedirection())
@@ -196,7 +197,7 @@ class InsectsCatalogWebMvcTest {
     @Test
     void updateNotes_unknownId_redirectsNotSaved() throws Exception {
         mockMvc.perform(post("/insects/battus-philenor/notes")
-                .param("observationId", InsectObservationId.create().value().toString())
+                .param("observationId", NamedValues.value(InsectObservationId.create()).toString())
                 .param("notes", "overwritten")
                 .requestAttr(CURRENT_NATURALIST, "pat-way"))
                 .andExpect(status().is3xxRedirection())
@@ -206,7 +207,7 @@ class InsectsCatalogWebMvcTest {
     @Test
     void updateNotes_notSaved_fromFamilyPage_keepsTheQueryString() throws Exception {
         mockMvc.perform(post("/insects/papilionidae/notes")
-                .param("observationId", InsectObservationId.create().value().toString())
+                .param("observationId", NamedValues.value(InsectObservationId.create()).toString())
                 .param("notes", "overwritten")
                 .param("returnPath", "/insects/families/papilionidae?lens=on")
                 .requestAttr(CURRENT_NATURALIST, "pat-way"))
@@ -233,7 +234,7 @@ class InsectsCatalogWebMvcTest {
                 .forNaturalist(NaturalistName.of("pat-way")).stream().findFirst().orElseThrow().id();
 
         mockMvc.perform(post("/insects/battus-philenor/notes")
-                .param("observationId", id.value().toString())
+                .param("observationId", NamedValues.value(id).toString())
                 .param("notes", "revised")
                 .requestAttr(CURRENT_NATURALIST, "pat-way"))
                 .andExpect(status().is3xxRedirection());
@@ -315,7 +316,7 @@ class InsectsCatalogWebMvcTest {
     @Test
     void tile_servesTheStoredTile() throws Exception {
         FileName name = InsectsControllerTestConfig.IMAGE_STORE.store("insects", ImageUpload.of(largeJpeg()));
-        byte[] body = mockMvc.perform(get("/insects/images/tile/" + name.value()))
+        byte[] body = mockMvc.perform(get("/insects/images/tile/" + NamedValues.value(name)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("image/jpeg"))
                 .andExpect(header().string("Cache-Control", containsString("immutable")))

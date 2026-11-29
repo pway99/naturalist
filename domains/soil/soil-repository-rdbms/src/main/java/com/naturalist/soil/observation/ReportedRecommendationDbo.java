@@ -40,9 +40,9 @@ final class ReportedRecommendationDbo implements Dbo {
                 .namedEntity(r, "recommendation"))
                 .throwWhenInvalid();
         ReportedRecommendationDbo d = new ReportedRecommendationDbo();
-        d.id = r.id().value().toString();
-        d.inputName = r.inputName().value();
-        d.labAnalysisId = r.labAnalysisId().value().toString();
+        d.id = NamedValues.value(r.id()).toString();
+        d.inputName = NamedValues.value(r.inputName());
+        d.labAnalysisId = NamedValues.value(r.labAnalysisId()).toString();
         switch (r.amount()) {
             case RecommendedAmount.Quantity q -> {
                 d.amountKind = "QUANTITY";

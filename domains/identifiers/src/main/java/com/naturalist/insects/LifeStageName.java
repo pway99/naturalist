@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Observer;
 
 /**
@@ -21,7 +22,7 @@ public final class LifeStageName extends EntityName {
                 .notNull(species, "species")
                 .notNull(kind, "kind"))
                 .throwWhenInvalid();
-        return new LifeStageName(species.value() + "-" + kind.slug());
+        return new LifeStageName(NamedValues.value(species) + "-" + kind.slug());
     }
 
     public static LifeStageName of(InsectGenusName genus, LifeStageKind kind) {
@@ -29,7 +30,7 @@ public final class LifeStageName extends EntityName {
                 .notNull(genus, "genus")
                 .notNull(kind, "kind"))
                 .throwWhenInvalid();
-        return new LifeStageName(genus.value() + "-" + kind.slug());
+        return new LifeStageName(NamedValues.value(genus) + "-" + kind.slug());
     }
 
     public static LifeStageName of(InsectFamilyName family, LifeStageKind kind) {
@@ -37,7 +38,7 @@ public final class LifeStageName extends EntityName {
                 .notNull(family, "family")
                 .notNull(kind, "kind"))
                 .throwWhenInvalid();
-        return new LifeStageName(family.value() + "-" + kind.slug());
+        return new LifeStageName(NamedValues.value(family) + "-" + kind.slug());
     }
 
     public static LifeStageName of(String value) {

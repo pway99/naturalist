@@ -39,7 +39,7 @@ final class InsectFunctionalRoleDbo implements Dbo {
                 .namedEntity(role, "role"))
                 .throwWhenInvalid();
         InsectFunctionalRoleDbo d = new InsectFunctionalRoleDbo();
-        d.id = role.id().value().toString();
+        d.id = NamedValues.value(role.id()).toString();
         d.parentRank = role.parentName().rank().name();
         d.parentName = role.parentName().value();
         d.beneficial = role.beneficial();

@@ -5,6 +5,7 @@ import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.MatchKind;
 import com.naturalist.catalog.SearchResults;
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,7 +52,7 @@ class CatalogConfigurationTest {
         SearchResults results = catalog.search("aristolochia-californica");
         assertThat(results.stream())
                 .anySatisfy(hit -> {
-                    assertThat(hit.target().name().value()).isEqualTo("aristolochia-californica");
+                    assertThat(NamedValues.value(hit.target().name())).isEqualTo("aristolochia-californica");
                     assertThat(hit.kind()).isEqualTo(MatchKind.EXACT_SLUG);
                 });
     }
@@ -61,7 +62,7 @@ class CatalogConfigurationTest {
         SearchResults results = catalog.search("Aristolochia");
         assertThat(results.stream())
                 .anySatisfy(hit ->
-                        assertThat(hit.target().name().value()).isEqualTo("aristolochia-californica"));
+                        assertThat(NamedValues.value(hit.target().name())).isEqualTo("aristolochia-californica"));
     }
 
     @Test

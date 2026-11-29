@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.Clade;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
@@ -163,33 +164,33 @@ public class InsectsController {
     private List<AncestorIntro> introsForFamily(InsectOrderInfo order) {
         return List.of(
                 classInsectaIntro(),
-                intro("Order " + order.order().value(), "intro-order-open", order.description()));
+                intro("Order " + NamedValues.value(order.order()), "intro-order-open", order.description()));
     }
 
     private List<AncestorIntro> introsForGenus(InsectOrderInfo order, InsectFamilyInfo family) {
         return List.of(
                 classInsectaIntro(),
-                intro("Order " + order.order().value(), "intro-order-open", order.description()),
-                intro("Family " + family.family().value(), "intro-family-open", family.description()));
+                intro("Order " + NamedValues.value(order.order()), "intro-order-open", order.description()),
+                intro("Family " + NamedValues.value(family.family()), "intro-family-open", family.description()));
     }
 
     private List<AncestorIntro> introsForSpecies(InsectOrderInfo order, InsectFamilyInfo family,
                                                  InsectGenusInfo genus) {
         return List.of(
                 classInsectaIntro(),
-                intro("Order " + order.order().value(), "intro-order-open", order.description()),
-                intro("Family " + family.family().value(), "intro-family-open", family.description()),
-                intro("Genus " + genus.genus().value(), "intro-genus-open", genus.description()));
+                intro("Order " + NamedValues.value(order.order()), "intro-order-open", order.description()),
+                intro("Family " + NamedValues.value(family.family()), "intro-family-open", family.description()),
+                intro("Genus " + NamedValues.value(genus.genus()), "intro-genus-open", genus.description()));
     }
 
     private List<AncestorIntro> introsForLifeStages(InsectOrderInfo order, InsectFamilyInfo family,
                                                     InsectGenusInfo genus, InsectSpeciesInfo species) {
-        String binomial = genus.genus().value() + " " + species.epithet().value();
+        String binomial = NamedValues.value(genus.genus()) + " " + NamedValues.value(species.epithet());
         return List.of(
                 classInsectaIntro(),
-                intro("Order " + order.order().value(), "intro-order-open", order.description()),
-                intro("Family " + family.family().value(), "intro-family-open", family.description()),
-                intro("Genus " + genus.genus().value(), "intro-genus-open", genus.description()),
+                intro("Order " + NamedValues.value(order.order()), "intro-order-open", order.description()),
+                intro("Family " + NamedValues.value(family.family()), "intro-family-open", family.description()),
+                intro("Genus " + NamedValues.value(genus.genus()), "intro-genus-open", genus.description()),
                 intro("Species " + binomial, "intro-species-open", species.description()));
     }
 
@@ -246,15 +247,15 @@ public class InsectsController {
 
     private List<BreadcrumbSegment> breadcrumbToOrder(InsectOrderInfo order) {
         ArrayList<BreadcrumbSegment> segments = new ArrayList<>(cladePrefix());
-        segments.add(BreadcrumbSegment.current(order.order().value(), "Order"));
+        segments.add(BreadcrumbSegment.current(NamedValues.value(order.order()), "Order"));
         return segments;
     }
 
     private List<BreadcrumbSegment> breadcrumbToFamily(InsectFamilyInfo family, InsectOrderInfo order) {
         ArrayList<BreadcrumbSegment> segments = new ArrayList<>(cladePrefix());
-        segments.add(BreadcrumbSegment.link(order.order().value(),
-                "/insects/orders/" + order.name().value(), "Order"));
-        segments.add(BreadcrumbSegment.current(family.family().value(), "Family"));
+        segments.add(BreadcrumbSegment.link(NamedValues.value(order.order()),
+                "/insects/orders/" + NamedValues.value(order.name()), "Order"));
+        segments.add(BreadcrumbSegment.current(NamedValues.value(family.family()), "Family"));
         return segments;
     }
 
@@ -262,11 +263,11 @@ public class InsectsController {
                                                       InsectFamilyInfo family,
                                                       InsectOrderInfo order) {
         ArrayList<BreadcrumbSegment> segments = new ArrayList<>(cladePrefix());
-        segments.add(BreadcrumbSegment.link(order.order().value(),
-                "/insects/orders/" + order.name().value(), "Order"));
-        segments.add(BreadcrumbSegment.link(family.family().value(),
-                "/insects/families/" + family.name().value(), "Family"));
-        segments.add(BreadcrumbSegment.current(genus.genus().value(), "Genus"));
+        segments.add(BreadcrumbSegment.link(NamedValues.value(order.order()),
+                "/insects/orders/" + NamedValues.value(order.name()), "Order"));
+        segments.add(BreadcrumbSegment.link(NamedValues.value(family.family()),
+                "/insects/families/" + NamedValues.value(family.name()), "Family"));
+        segments.add(BreadcrumbSegment.current(NamedValues.value(genus.genus()), "Genus"));
         return segments;
     }
 
@@ -275,14 +276,14 @@ public class InsectsController {
                                                         InsectFamilyInfo family,
                                                         InsectOrderInfo order) {
         ArrayList<BreadcrumbSegment> segments = new ArrayList<>(cladePrefix());
-        segments.add(BreadcrumbSegment.link(order.order().value(),
-                "/insects/orders/" + order.name().value(), "Order"));
-        segments.add(BreadcrumbSegment.link(family.family().value(),
-                "/insects/families/" + family.name().value(), "Family"));
-        segments.add(BreadcrumbSegment.link(genus.genus().value(),
-                "/insects/genera/" + genus.name().value(), "Genus"));
+        segments.add(BreadcrumbSegment.link(NamedValues.value(order.order()),
+                "/insects/orders/" + NamedValues.value(order.name()), "Order"));
+        segments.add(BreadcrumbSegment.link(NamedValues.value(family.family()),
+                "/insects/families/" + NamedValues.value(family.name()), "Family"));
+        segments.add(BreadcrumbSegment.link(NamedValues.value(genus.genus()),
+                "/insects/genera/" + NamedValues.value(genus.name()), "Genus"));
         segments.add(BreadcrumbSegment.current(
-                genus.genus().value() + " " + species.epithet().value(), "Species"));
+                NamedValues.value(genus.genus()) + " " + NamedValues.value(species.epithet()), "Species"));
         return segments;
     }
 
@@ -372,8 +373,8 @@ public class InsectsController {
                         .observable(o, "order"))
                         .observe(Level.WARN)
                         .isNotValid())
-                .sorted(Comparator.comparing((InsectOrderInfo o) -> o.order().value()))
-                .map(o -> new CladeTaxonCard("/insects/orders/" + o.name().value(), o.order().value()))
+                .sorted(Comparator.comparing((InsectOrderInfo o) -> NamedValues.value(o.order())))
+                .map(o -> new CladeTaxonCard("/insects/orders/" + NamedValues.value(o.name()), NamedValues.value(o.order())))
                 .toList();
     }
 
@@ -385,8 +386,8 @@ public class InsectsController {
                         .observable(f, "family"))
                         .observe(Level.WARN)
                         .isNotValid())
-                .sorted(Comparator.comparing((InsectFamilyInfo f) -> f.family().value()))
-                .map(f -> new CladeTaxonCard("/insects/families/" + f.name().value(), f.family().value()))
+                .sorted(Comparator.comparing((InsectFamilyInfo f) -> NamedValues.value(f.family())))
+                .map(f -> new CladeTaxonCard("/insects/families/" + NamedValues.value(f.name()), NamedValues.value(f.family())))
                 .toList();
     }
 
@@ -398,8 +399,8 @@ public class InsectsController {
                         .observable(g, "genus"))
                         .observe(Level.WARN)
                         .isNotValid())
-                .sorted(Comparator.comparing((InsectGenusInfo g) -> g.genus().value()))
-                .map(g -> new CladeTaxonCard("/insects/genera/" + g.name().value(), g.genus().value()))
+                .sorted(Comparator.comparing((InsectGenusInfo g) -> NamedValues.value(g.genus())))
+                .map(g -> new CladeTaxonCard("/insects/genera/" + NamedValues.value(g.name()), NamedValues.value(g.genus())))
                 .toList();
     }
 
@@ -426,9 +427,9 @@ public class InsectsController {
                     String genusEpithet = methodObserver.state(i -> i
                             .observable(genus, "genus"))
                             .observe(Level.WARN)
-                            .whenValid(() -> genus.genus().value(), () -> "");
-                    return new CladeTaxonCard("/insects/" + s.name().value(),
-                            (genusEpithet + " " + s.epithet().value()).trim());
+                            .whenValid(() -> NamedValues.value(genus.genus()), () -> "");
+                    return new CladeTaxonCard("/insects/" + NamedValues.value(s.name()),
+                            (genusEpithet + " " + NamedValues.value(s.epithet())).trim());
                 })
                 .sorted(Comparator.comparing(CladeTaxonCard::name))
                 .toList();
@@ -436,34 +437,34 @@ public class InsectsController {
 
     private List<InsectCladeAnchors.LineageEntry> lineageToOrder(InsectOrderInfo order) {
         return List.of(new InsectCladeAnchors.LineageEntry(
-                order.name().value(), order.order().value()));
+                NamedValues.value(order.name()), NamedValues.value(order.order())));
     }
 
     private List<InsectCladeAnchors.LineageEntry> lineageToFamily(InsectFamilyInfo family, InsectOrderInfo order) {
         return List.of(
-                new InsectCladeAnchors.LineageEntry(family.name().value(), family.family().value()),
-                new InsectCladeAnchors.LineageEntry(order.name().value(), order.order().value()));
+                new InsectCladeAnchors.LineageEntry(NamedValues.value(family.name()), NamedValues.value(family.family())),
+                new InsectCladeAnchors.LineageEntry(NamedValues.value(order.name()), NamedValues.value(order.order())));
     }
 
     private List<InsectCladeAnchors.LineageEntry> lineageToGenus(InsectGenusInfo genus,
                                                                  InsectFamilyInfo family,
                                                                  InsectOrderInfo order) {
         return List.of(
-                new InsectCladeAnchors.LineageEntry(genus.name().value(), genus.genus().value()),
-                new InsectCladeAnchors.LineageEntry(family.name().value(), family.family().value()),
-                new InsectCladeAnchors.LineageEntry(order.name().value(), order.order().value()));
+                new InsectCladeAnchors.LineageEntry(NamedValues.value(genus.name()), NamedValues.value(genus.genus())),
+                new InsectCladeAnchors.LineageEntry(NamedValues.value(family.name()), NamedValues.value(family.family())),
+                new InsectCladeAnchors.LineageEntry(NamedValues.value(order.name()), NamedValues.value(order.order())));
     }
 
     private List<InsectCladeAnchors.LineageEntry> lineageToSpecies(InsectSpeciesInfo species,
                                                                    InsectGenusInfo genus,
                                                                    InsectFamilyInfo family,
                                                                    InsectOrderInfo order) {
-        String binomial = genus.genus().value() + " " + species.epithet().value();
+        String binomial = NamedValues.value(genus.genus()) + " " + NamedValues.value(species.epithet());
         return List.of(
-                new InsectCladeAnchors.LineageEntry(species.name().value(), binomial),
-                new InsectCladeAnchors.LineageEntry(genus.name().value(), genus.genus().value()),
-                new InsectCladeAnchors.LineageEntry(family.name().value(), family.family().value()),
-                new InsectCladeAnchors.LineageEntry(order.name().value(), order.order().value()));
+                new InsectCladeAnchors.LineageEntry(NamedValues.value(species.name()), binomial),
+                new InsectCladeAnchors.LineageEntry(NamedValues.value(genus.name()), NamedValues.value(genus.genus())),
+                new InsectCladeAnchors.LineageEntry(NamedValues.value(family.name()), NamedValues.value(family.family())),
+                new InsectCladeAnchors.LineageEntry(NamedValues.value(order.name()), NamedValues.value(order.order())));
     }
 
     @GetMapping
@@ -1054,7 +1055,7 @@ public class InsectsController {
      * the list {@code back}. The caller has already observed why (invalid slug or unknown name).
      */
     private static String notFound(HttpServletResponse response, Model model, EntityName name, String back) {
-        return notFound(response, model, name.value(), back);
+        return notFound(response, model, NamedValues.value(name), back);
     }
 
     /** {@link #notFound(HttpServletResponse, Model, EntityName, String)} for a slug that is not a named value. */

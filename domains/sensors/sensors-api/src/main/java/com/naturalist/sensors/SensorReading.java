@@ -1,6 +1,7 @@
 package com.naturalist.sensors;
 
 import com.naturalist.ddd.Entity;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.measurements.ElectricalConductivity;
 import com.naturalist.measurements.MoisturePercent;
 import com.naturalist.observability.Constraints;
@@ -98,7 +99,7 @@ public record SensorReading(
      * @return {@code true} if moisture is at or below the trigger threshold
      */
     public boolean isBelowWateringTrigger(BigDecimal triggerThresholdPercent) {
-        return moisturePercent.value().compareTo(triggerThresholdPercent) <= 0;
+        return NamedValues.value(moisturePercent).compareTo(triggerThresholdPercent) <= 0;
     }
 
     /**
@@ -113,8 +114,8 @@ public record SensorReading(
      * @return {@code true} if moisture is within 5% above the trigger threshold
      */
     public boolean isApproachingWateringTrigger(BigDecimal triggerThresholdPercent) {
-        return moisturePercent.value().compareTo(triggerThresholdPercent) > 0
-                && moisturePercent.value().compareTo(triggerThresholdPercent.add(new BigDecimal("5.0"))) <= 0;
+        return NamedValues.value(moisturePercent).compareTo(triggerThresholdPercent) > 0
+                && NamedValues.value(moisturePercent).compareTo(triggerThresholdPercent.add(new BigDecimal("5.0"))) <= 0;
     }
 
     /**
@@ -143,7 +144,7 @@ public record SensorReading(
      * @return {@code true} if EC is present and exceeds 2.0 dS/m
      */
     public boolean isEcElevated() {
-        return ecDsPerMeter != null && ecDsPerMeter.value().compareTo(new BigDecimal("2.0")) > 0;
+        return ecDsPerMeter != null && NamedValues.value(ecDsPerMeter).compareTo(new BigDecimal("2.0")) > 0;
     }
 
     @Override

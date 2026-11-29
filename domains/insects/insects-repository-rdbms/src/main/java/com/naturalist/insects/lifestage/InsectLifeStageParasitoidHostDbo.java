@@ -1,5 +1,6 @@
 package com.naturalist.insects.lifestage;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -30,7 +31,7 @@ final class InsectLifeStageParasitoidHostDbo implements Dbo {
         InsectLifeStageParasitoidHostDbo d = new InsectLifeStageParasitoidHostDbo();
         d.lifeStageName = lifeStageName;
         d.ordinal = ordinal;
-        d.speciesName = species.value();
+        d.speciesName = NamedValues.value(species);
         return d;
     }
 

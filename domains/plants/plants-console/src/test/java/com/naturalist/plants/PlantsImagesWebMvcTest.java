@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observation.ImageUpload;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
@@ -41,7 +42,7 @@ class PlantsImagesWebMvcTest {
     @Test
     void image_servesStoredUpload() throws Exception {
         FileName name = PlantsControllerTestConfig.IMAGE_STORE.store("plants", ImageUpload.of(TINY_JPEG));
-        mockMvc.perform(MockMvcRequestBuilders.get("/plants/images/" + name.value()))
+        mockMvc.perform(MockMvcRequestBuilders.get("/plants/images/" + NamedValues.value(name)))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.content().contentType("image/jpeg"))
                 .andExpect(MockMvcResultMatchers.header().string("Cache-Control", Matchers.containsString("immutable")))
@@ -62,7 +63,7 @@ class PlantsImagesWebMvcTest {
     @Test
     void tile_servesTheStoredTile() throws Exception {
         FileName name = PlantsControllerTestConfig.IMAGE_STORE.store("plants", ImageUpload.of(largeJpeg()));
-        byte[] body = mockMvc.perform(MockMvcRequestBuilders.get("/plants/images/tile/" + name.value()))
+        byte[] body = mockMvc.perform(MockMvcRequestBuilders.get("/plants/images/tile/" + NamedValues.value(name)))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.content().contentType("image/jpeg"))
                 .andExpect(MockMvcResultMatchers.header().string("Cache-Control", Matchers.containsString("immutable")))

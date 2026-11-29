@@ -9,6 +9,7 @@ import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestDataHelper;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
@@ -75,7 +76,7 @@ public class PlantFeatureAssignmentTestEntitySource
 
                     @Override
                     public Function<OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName>, ?> valueFunction() {
-                        return a -> a.featureId().value() + ":"
+                        return a -> NamedValues.value(a.featureId()) + ":"
                                 + a.rankName().value();
                     }
                 });

@@ -1,5 +1,6 @@
 package com.naturalist.notification.spring;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
 import com.naturalist.observability.MethodObserver;
@@ -52,7 +53,7 @@ public final class SmtpEmailSender implements EmailSender {
         send.arguments(i -> i.valueObject(message, "message")).throwWhenInvalid();
         SimpleMailMessage mail = new SimpleMailMessage();
         mail.setFrom(fromAddress);
-        mail.setTo(message.to().value());
+        mail.setTo(NamedValues.value(message.to()));
         mail.setSubject(message.subject());
         mail.setText(message.body());
 
@@ -69,7 +70,7 @@ public final class SmtpEmailSender implements EmailSender {
         } catch (MailException transportFailure) {
             LOG.log(Level.WARNING,
                     "[email:smtp] delivery to {0} failed; swallowed (best-effort). subject: {1}",
-                    message.to().value(), message.subject());
+                    NamedValues.value(message.to()), message.subject());
             return false;
         }
     }

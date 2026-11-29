@@ -1,6 +1,7 @@
 package com.naturalist.soil.event;
 
 import com.naturalist.ddd.Entity;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.measurements.PrecipitationInches;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
@@ -99,7 +100,7 @@ public record PrecipitationEvent(
         observer.arguments("estimatedVolumeGallons", i -> i
                 .atLeast(targetAreaSqft, BigDecimal.ZERO, "targetAreaSqft"))
                 .throwWhenInvalid();
-        return totalInches.value()
+        return NamedValues.value(totalInches)
                 .multiply(targetAreaSqft)
                 .multiply(GALLONS_PER_INCH_PER_SQFT)
                 .setScale(2, RoundingMode.HALF_UP);

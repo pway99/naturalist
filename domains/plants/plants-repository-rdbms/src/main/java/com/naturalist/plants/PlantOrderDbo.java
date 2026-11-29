@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.clades.Clade;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
@@ -44,8 +45,8 @@ final class PlantOrderDbo implements Dbo {
                 .namedEntity(o, "o"))
                 .throwWhenInvalid();
         PlantOrderDbo d = new PlantOrderDbo();
-        d.name = o.name().value();
-        d.taxonomicOrder = o.order().value();
+        d.name = NamedValues.value(o.name());
+        d.taxonomicOrder = NamedValues.value(o.order());
         d.placedIn = o.placedIn() == null ? null : o.placedIn().slug();
         Description desc = o.description();
         d.descriptionPreschool = desc.preschool();

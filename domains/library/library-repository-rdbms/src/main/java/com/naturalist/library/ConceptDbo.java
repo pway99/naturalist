@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -33,7 +34,7 @@ final class ConceptDbo implements Dbo {
                 .namedEntity(c, "concept"))
                 .throwWhenInvalid();
         ConceptDbo d = new ConceptDbo();
-        d.name = c.name().value();
+        d.name = NamedValues.value(c.name());
         d.title = c.title();
         Description desc = c.description();
         d.descriptionPreschool = desc.preschool();

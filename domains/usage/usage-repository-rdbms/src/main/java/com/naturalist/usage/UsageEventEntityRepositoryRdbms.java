@@ -3,6 +3,7 @@ package com.naturalist.usage;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -35,13 +36,13 @@ class UsageEventEntityRepositoryRdbms
 
     @Override
     protected Optional<UsageEvent> doGetByName(UsageEventId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString())).map(UsageEventDbo::toEntity);
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString())).map(UsageEventDbo::toEntity);
     }
 
     @Override
     protected List<UsageEvent> doGetByNameSet(Set<UsageEventId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(UsageEventDbo::toEntity).toList();
     }
 
@@ -93,7 +94,7 @@ class UsageEventEntityRepositoryRdbms
 
     @Override
     protected UsageEvent doSave(UsageEvent entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }
@@ -105,7 +106,7 @@ class UsageEventEntityRepositoryRdbms
                 .identifierOrNull(naturalist, "naturalist")
                 .notNull(since, "since"))
                 .throwWhenInvalid();
-        return mapper.findByCounterSince(counter.value(), naturalist == null ? null : naturalist.value(), since)
+        return mapper.findByCounterSince(NamedValues.value(counter), naturalist == null ? null : NamedValues.value(naturalist), since)
                 .stream().map(UsageEventDbo::toEntity).toList();
     }
 }

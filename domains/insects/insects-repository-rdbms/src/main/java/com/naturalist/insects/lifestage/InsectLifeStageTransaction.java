@@ -1,5 +1,6 @@
 package com.naturalist.insects.lifestage;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.habitat.HabitatZone;
@@ -75,7 +76,7 @@ class InsectLifeStageTransaction {
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
                 .observe(Level.WARN);
         if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
-        String name = entity.name().value();
+        String name = NamedValues.value(entity.name());
         mapper.deleteWindows(name);
         mapper.deleteHabitatZones(name);
         mapper.deleteHabitatLayers(name);
@@ -89,12 +90,12 @@ class InsectLifeStageTransaction {
     @Transactional
     void save(LifeStage entity) {
         observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
-        if (mapper.selectByName(entity.name().value()) != null) update(entity);
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) update(entity);
         else insert(entity);
     }
 
     private void insertChildren(LifeStage s) {
-        String name = s.name().value();
+        String name = NamedValues.value(s.name());
         List<StagePhenology.ActivityWindow> windows = s.phenology().windows();
         for (int i = 0; i < windows.size(); i++) {
             mapper.insertWindow(InsectLifeStageWindowDbo.from(name, i, windows.get(i)));

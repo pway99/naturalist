@@ -3,6 +3,7 @@ package com.naturalist.chemistry.catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -54,7 +55,7 @@ public record BackReferencesViewModel(List<Group> groups) {
                 if (url == null) {
                     continue;
                 }
-                links.add(new Link(ref.name().value(), url));
+                links.add(new Link(NamedValues.value(ref.name()), url));
             }
             if (!links.isEmpty()) {
                 built.add(new Group(displayNameFor(entry.getKey()), List.copyOf(links)));

@@ -3,6 +3,7 @@ package com.naturalist.garden;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -38,13 +39,13 @@ class PlantingEntityRepositoryRdbms
 
     @Override
     protected Optional<Planting> doGetByName(PlantingId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString())).map(PlantingDbo::toEntity);
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString())).map(PlantingDbo::toEntity);
     }
 
     @Override
     protected List<Planting> doGetByNameSet(Set<PlantingId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(PlantingDbo::toEntity).toList();
     }
 
@@ -98,7 +99,7 @@ class PlantingEntityRepositoryRdbms
 
     @Override
     protected Planting doSave(Planting entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }
@@ -107,14 +108,14 @@ class PlantingEntityRepositoryRdbms
     public List<Planting> getByZoneName(ZoneName zoneName) {
         observer().arguments("getByZoneName", i -> i.entityName(zoneName, "zoneName"))
                 .throwWhenInvalid();
-        return mapper.selectByZoneName(zoneName.value()).stream().map(PlantingDbo::toEntity).toList();
+        return mapper.selectByZoneName(NamedValues.value(zoneName)).stream().map(PlantingDbo::toEntity).toList();
     }
 
     @Override
     public List<Planting> getBySubZoneName(SubZoneName subZoneName) {
         observer().arguments("getBySubZoneName", i -> i.entityName(subZoneName, "subZoneName"))
                 .throwWhenInvalid();
-        return mapper.selectBySubZoneName(subZoneName.value()).stream().map(PlantingDbo::toEntity).toList();
+        return mapper.selectBySubZoneName(NamedValues.value(subZoneName)).stream().map(PlantingDbo::toEntity).toList();
     }
 
     @Override

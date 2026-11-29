@@ -7,6 +7,7 @@ import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.SearchHit;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.chemistry.ChemistryDomain;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.plants.PlantsDomain;
 import org.springframework.stereotype.Controller;
@@ -54,7 +55,7 @@ public class SearchController {
             if (url == null) {
                 continue;
             }
-            String slug = ref.name().value();
+            String slug = NamedValues.value(ref.name());
             String matchedHint = hit.matchedToken().equalsIgnoreCase(slug) ? null : hit.matchedToken();
             grouped.computeIfAbsent(ref.domain(), d -> new ArrayList<>())
                     .add(new Link(slug, url, matchedHint));

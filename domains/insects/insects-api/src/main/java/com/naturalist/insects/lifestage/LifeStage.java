@@ -3,6 +3,7 @@ package com.naturalist.insects.lifestage;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.naturalist.ddd.NamedEntity;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.insects.InsectRankName;
 import com.naturalist.insects.LifeStageKind;
@@ -51,7 +52,7 @@ public sealed interface LifeStage extends NamedEntity<LifeStageName>
      * their own constraints report.
      */
     default boolean nameMatchesParentAndKind() {
-        if (name() == null || name().value() == null || parentName() == null || kind() == null) return true;
-        return name().value().equals(parentName().value() + "-" + kind().slug());
+        if (name() == null || NamedValues.value(name()) == null || parentName() == null || kind() == null) return true;
+        return NamedValues.value(name()).equals(parentName().value() + "-" + kind().slug());
     }
 }

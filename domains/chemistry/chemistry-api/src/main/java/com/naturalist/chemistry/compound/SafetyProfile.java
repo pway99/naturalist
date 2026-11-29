@@ -1,6 +1,7 @@
 package com.naturalist.chemistry.compound;
 
 import com.naturalist.chemistry.TemperatureFahrenheit;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
@@ -62,7 +63,7 @@ public record SafetyProfile(
                 || !minApplicationTempF.isValid() || !maxApplicationTempF.isValid()) {
             return true;
         }
-        return minApplicationTempF.value().compareTo(maxApplicationTempF.value()) <= 0;
+        return NamedValues.value(minApplicationTempF).compareTo(NamedValues.value(maxApplicationTempF)) <= 0;
     }
 
     public enum HazardLevel {

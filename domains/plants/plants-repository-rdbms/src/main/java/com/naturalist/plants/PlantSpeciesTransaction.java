@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.biogeography.Bioregion;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.fieldnotes.CommonName;
@@ -77,7 +78,7 @@ class PlantSpeciesTransaction {
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
                 .observe(Level.WARN);
         if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
-        String name = entity.name().value();
+        String name = NamedValues.value(entity.name());
         mapper.deleteCommonNames(name);
         mapper.deleteNativeBioregions(name);
         insertChildren(entity);
@@ -87,7 +88,7 @@ class PlantSpeciesTransaction {
     @Transactional
     void save(PlantSpecies entity) {
         observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
-        if (mapper.selectByName(entity.name().value()) != null) update(entity);
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) update(entity);
         else insert(entity);
     }
 

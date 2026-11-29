@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.fieldnotes.CommonName;
@@ -70,7 +71,7 @@ class InsectOrderTransaction {
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
                 .observe(Level.WARN);
         if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
-        mapper.deleteCommonNames(entity.name().value());
+        mapper.deleteCommonNames(NamedValues.value(entity.name()));
         insertChildren(entity);
     }
 
@@ -78,7 +79,7 @@ class InsectOrderTransaction {
     @Transactional
     void save(InsectOrderInfo entity) {
         observer.arguments("save", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
-        if (mapper.selectByName(entity.name().value()) != null) update(entity);
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) update(entity);
         else insert(entity);
     }
 

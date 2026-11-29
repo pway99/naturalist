@@ -3,6 +3,7 @@ package com.naturalist.usage;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.ddd.NamedValues;
 
 import java.util.List;
 import java.util.function.Function;
@@ -25,7 +26,7 @@ public class UsageAlertTestEntitySource extends TestEntitySource<UsageAlertId, U
 
             @Override
             public Function<UsageAlert, ?> valueFunction() {
-                return alert -> alert.counter().value()
+                return alert -> NamedValues.value(alert.counter())
                         + ":" + alert.scope()
                         + ":" + alert.kind()
                         + ":" + alert.period();

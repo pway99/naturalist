@@ -1,6 +1,7 @@
 package com.naturalist.plants.management;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.plants.PlantRankResolution;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -25,7 +26,7 @@ class PlantProgramCatalogDataTest {
         assertThat(nte.getNamed(PlantProgramTestEntitySource.class).entityStream().toList())
                 .allSatisfy(program -> assertThat(ranks.resolves(program.plantName()))
                         .as("program '%s' references %s taxon '%s'",
-                                program.name().value(), program.plantName().rank(),
+                                NamedValues.value(program.name()), program.plantName().rank(),
                                 program.plantName().value())
                         .isTrue());
     }

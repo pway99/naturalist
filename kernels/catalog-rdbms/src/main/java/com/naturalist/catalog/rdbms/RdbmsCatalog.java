@@ -9,6 +9,7 @@ import com.naturalist.catalog.SearchHit;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.catalog.UnresolvedSearchObservation;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilient;
@@ -80,7 +81,7 @@ final class RdbmsCatalog implements Catalog {
                 .sorted(Comparator
                         .comparingInt((SearchHit h) -> h.kind().ordinal())
                         .thenComparing(h -> -bestSim.getOrDefault(h.target(), 0.0))
-                        .thenComparing(h -> h.target().name().value()))
+                        .thenComparing(h -> NamedValues.value(h.target().name())))
                 .toList();
         return SearchResults.of(hits);
     }

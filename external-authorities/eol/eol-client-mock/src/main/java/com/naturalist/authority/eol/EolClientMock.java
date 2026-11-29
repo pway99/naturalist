@@ -6,6 +6,7 @@ import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.ResilienceExempt;
 
@@ -41,7 +42,7 @@ public class EolClientMock implements ExternalAuthority {
     public Set<AuthorityReference> lookup(EntityName subject) {
         observer.arguments("lookup", a -> a.notNull(subject, "subject")).throwWhenInvalid();
         return entitySource().entityStream()
-                .filter(entry -> entry.name().equals(subject.value()))
+                .filter(entry -> entry.name().equals(NamedValues.value(subject)))
                 .findFirst()
                 .map(entry -> Set.of(new AuthorityReference(Eol.SOURCE, Eol.deepLink(entry.pageId()))))
                 .orElse(Set.of());
@@ -53,7 +54,7 @@ public class EolClientMock implements ExternalAuthority {
                 .valueObject(ref, "ref"))
                 .throwWhenInvalid();
         return new AuthorityContent(ref,
-                "Stub authority content for " + ref.url().value()
+                "Stub authority content for " + NamedValues.value(ref.url())
                         + ". This is placeholder text from the EOL mock client.");
     }
 

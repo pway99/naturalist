@@ -38,9 +38,9 @@ final class ReportedOptimumDbo implements Dbo {
                 .namedEntity(o, "optimum"))
                 .throwWhenInvalid();
         ReportedOptimumDbo d = new ReportedOptimumDbo();
-        d.id = o.id().value().toString();
-        d.nutrientName = o.nutrientName().value();
-        d.labAnalysisId = o.labAnalysisId().value().toString();
+        d.id = NamedValues.value(o.id()).toString();
+        d.nutrientName = NamedValues.value(o.nutrientName());
+        d.labAnalysisId = NamedValues.value(o.labAnalysisId()).toString();
         switch (o.range()) {
             case OptimumRange.Closed c -> {
                 d.rangeShape = "CLOSED";

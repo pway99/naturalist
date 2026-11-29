@@ -5,6 +5,7 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectOrderName;
@@ -121,7 +122,7 @@ interface CitationAssociationEntityRepositoryTest
         List<CitationAssociation> result = repository().getBySubject(lepidoptera);
 
         assertThat(result).hasSize(1);
-        assertThat(result.getFirst().citationName().value())
+        assertThat(NamedValues.value(result.getFirst().citationName()))
                 .isEqualTo("eol-lepidoptera-747");
     }
 

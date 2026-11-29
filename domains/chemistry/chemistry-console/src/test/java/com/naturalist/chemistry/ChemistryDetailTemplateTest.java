@@ -1,5 +1,6 @@
 package com.naturalist.chemistry;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 import gg.jte.TemplateEngine;
 import com.naturalist.chemistry.compound.Compound;
@@ -31,7 +32,7 @@ class ChemistryDetailTemplateTest {
             StringOutput output = new StringOutput();
             template.render("chemistry/detail.jte", Map.of("compound", compound), output);
             assertThat(output.toString())
-                    .as("rendered output for %s", compound.name().value())
+                    .as("rendered output for %s", NamedValues.value(compound.name()))
                     .isNotBlank();
         }
     }
@@ -39,7 +40,7 @@ class ChemistryDetailTemplateTest {
     @Test
     void detail_linksConstituentElementsThatAreCatalogued() {
         Compound gypsum = nte.getNamed(CompoundTestEntitySource.class).entityStream()
-                .filter(c -> c.name().value().equals("calcium-sulfate-dihydrate"))
+                .filter(c -> NamedValues.value(c.name()).equals("calcium-sulfate-dihydrate"))
                 .findFirst().orElseThrow();
         StringOutput output = new StringOutput();
 
@@ -57,7 +58,7 @@ class ChemistryDetailTemplateTest {
     @Test
     void detail_leavesUncataloguedElementsAsPlainText() {
         Compound gypsum = nte.getNamed(CompoundTestEntitySource.class).entityStream()
-                .filter(c -> c.name().value().equals("calcium-sulfate-dihydrate"))
+                .filter(c -> NamedValues.value(c.name()).equals("calcium-sulfate-dihydrate"))
                 .findFirst().orElseThrow();
         StringOutput output = new StringOutput();
 

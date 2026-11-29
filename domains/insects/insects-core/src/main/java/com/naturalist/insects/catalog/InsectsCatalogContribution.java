@@ -4,6 +4,7 @@ import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.Pages;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.insects.InsectFamilyInfo;
@@ -144,7 +145,7 @@ public class InsectsCatalogContribution implements CatalogContribution {
     private static Stream<String> tokensFor(InsectSpeciesInfo entity,
                                             Map<InsectGenusName, InsectGenusInfo> genusByName) {
         Stream.Builder<String> tokens = Stream.builder();
-        tokens.add(entity.name().value());
+        tokens.add(NamedValues.value(entity.name()));
         // Every species has a non-null genusName + epithet after the TaxonomicClassification
         // collapse — referential integrity to the parent genus record is enforced by the
         // species's invariants. A missing parent here would be a catalog data error: counted, and the
@@ -154,10 +155,10 @@ public class InsectsCatalogContribution implements CatalogContribution {
                 .observe(Level.WARN)
                 .isNotValid()) {
             TaxonomicGenus genusEpithet = parentGenus.genus();
-            String speciesEpithet = entity.epithet().value();
-            tokens.add(genusEpithet.value());
-            tokens.add(genusEpithet.value() + " " + speciesEpithet);
-            tokens.add(genusEpithet.value().charAt(0) + ". " + speciesEpithet);
+            String speciesEpithet = NamedValues.value(entity.epithet());
+            tokens.add(NamedValues.value(genusEpithet));
+            tokens.add(NamedValues.value(genusEpithet) + " " + speciesEpithet);
+            tokens.add(NamedValues.value(genusEpithet).charAt(0) + ". " + speciesEpithet);
         }
         entity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
         return tokens.build();
@@ -165,16 +166,16 @@ public class InsectsCatalogContribution implements CatalogContribution {
 
     private static Stream<String> tokensFor(InsectFamilyInfo entity) {
         Stream.Builder<String> tokens = Stream.builder();
-        tokens.add(entity.name().value());
-        tokens.add(entity.family().value());
+        tokens.add(NamedValues.value(entity.name()));
+        tokens.add(NamedValues.value(entity.family()));
         entity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
         return tokens.build();
     }
 
     private static Stream<String> tokensFor(InsectGenusInfo entity) {
         Stream.Builder<String> tokens = Stream.builder();
-        tokens.add(entity.name().value());
-        tokens.add(entity.genus().value());
+        tokens.add(NamedValues.value(entity.name()));
+        tokens.add(NamedValues.value(entity.genus()));
         entity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
         return tokens.build();
     }
@@ -194,8 +195,8 @@ public class InsectsCatalogContribution implements CatalogContribution {
 
     private static Stream<String> tokensFor(InsectOrderInfo entity) {
         Stream.Builder<String> tokens = Stream.builder();
-        tokens.add(entity.name().value());
-        tokens.add(entity.order().value());
+        tokens.add(NamedValues.value(entity.name()));
+        tokens.add(NamedValues.value(entity.order()));
         entity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
         return tokens.build();
     }

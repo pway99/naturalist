@@ -2,6 +2,7 @@ package com.naturalist.plants.phytochemistry;
 
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.plants.PlantRankName;
 
 /**
@@ -62,7 +63,7 @@ public final class PhytochemicalConstituentName extends EntityName {
      * @throws NullPointerException if either argument is null
      */
     public static PhytochemicalConstituentName of(PlantRankName plantName, CompoundName compoundName) {
-        return new PhytochemicalConstituentName(plantName.value() + "-" + compoundName.value());
+        return new PhytochemicalConstituentName(plantName.value() + "-" + NamedValues.value(compoundName));
     }
 
     @Override

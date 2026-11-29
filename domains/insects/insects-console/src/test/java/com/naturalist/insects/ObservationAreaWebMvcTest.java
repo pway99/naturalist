@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageUpload;
@@ -72,7 +73,7 @@ class ObservationAreaWebMvcTest {
                 .file(photo(PLAIN_JPEG))
                 .param("areaLat", "1092")
                 .param("areaLon", "-2945")
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor"));
 
@@ -85,7 +86,7 @@ class ObservationAreaWebMvcTest {
 
         mockMvc.perform(multipart("/insects/battus-philenor/images")
                 .file(photo(PORTLAND_JPEG))
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor"));
 
@@ -110,7 +111,7 @@ class ObservationAreaWebMvcTest {
     void addImage_noGps_noCell_areaIsNull() throws Exception {
         mockMvc.perform(multipart("/insects/battus-philenor/images")
                 .file(photo(PLAIN_JPEG))
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor"));
 
@@ -140,7 +141,7 @@ class ObservationAreaWebMvcTest {
                 .file(photo(PLAIN_JPEG))
                 .param("areaLat", "1092")
                 .param("areaLon", "-2945")
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor"));
 
@@ -153,7 +154,7 @@ class ObservationAreaWebMvcTest {
 
         standalone(commandOver(identification)).perform(multipart("/insects/identify")
                 .file(photo(PORTLAND_JPEG))
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection());
 
         // The controller never reads the photo's EXIF: with nothing posted it claims no area, and the
@@ -170,7 +171,7 @@ class ObservationAreaWebMvcTest {
                 .file(photo(PLAIN_JPEG))
                 .param("areaLat", "0")
                 .param("areaLon", "4320")
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/identify?error=area"));
 
@@ -179,7 +180,7 @@ class ObservationAreaWebMvcTest {
 
     @Test
     void detail_rendersAreaError() throws Exception {
-        mockMvc.perform(get("/insects/battus-philenor?error=area").requestAttr(CURRENT_NATURALIST, ME.value()))
+        mockMvc.perform(get("/insects/battus-philenor?error=area").requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("The area could not be read; the photo was not added.")));
     }
@@ -190,7 +191,7 @@ class ObservationAreaWebMvcTest {
 
         MockMultipartHttpServletRequestBuilder request = multipart("/insects/battus-philenor/images")
                 .file(photo(PLAIN_JPEG))
-                .requestAttr(CURRENT_NATURALIST, ME.value());
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME));
         if (areaLat != null) {
             request.param("areaLat", areaLat);
         }

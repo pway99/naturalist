@@ -10,6 +10,7 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.EntityNameSet;
 import com.naturalist.ddd.Named;
 import com.naturalist.ddd.NamedValue;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.constraints.AggregateOrNullConstraint;
@@ -398,7 +399,7 @@ public class Constraints {
     public <T> Constraints webAddress(T t, Function<T, WebAddress> valueFunction, String name) {
         return add(new WebAddressFormatConstraint<>(t, o -> {
             WebAddress address = valueFunction.apply(o);
-            return address == null ? null : address.value();
+            return address == null ? null : NamedValues.value(address);
         }, name));
     }
 

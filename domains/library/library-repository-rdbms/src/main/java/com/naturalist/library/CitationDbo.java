@@ -5,6 +5,7 @@ import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.Citation;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -48,12 +49,12 @@ final class CitationDbo implements Dbo {
                 .namedEntity(c, "citation"))
                 .throwWhenInvalid();
         CitationDbo d = new CitationDbo();
-        d.name = c.name().value();
+        d.name = NamedValues.value(c.name());
         d.title = c.title();
         AuthorityReference ref = c.authorityReference();
         d.authoritySourceId = ref.source().id();
         d.authoritySourceDisplayName = ref.source().displayName();
-        d.authorityUrl = ref.url() == null ? null : ref.url().value();
+        d.authorityUrl = ref.url() == null ? null : NamedValues.value(ref.url());
         switch (c) {
             case OnlineSource os -> {
                 d.kind = ONLINE_SOURCE;

@@ -2,6 +2,7 @@ package com.naturalist.authority.eol;
 
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
@@ -24,9 +25,9 @@ class EolCitationTest {
                 2024,
                 Instant.parse("2024-03-15T00:00:00Z"));
 
-        assertThat(citation.name().value()).isEqualTo("eol-battus-philenor-1188585");
+        assertThat(NamedValues.value(citation.name())).isEqualTo("eol-battus-philenor-1188585");
         assertThat(citation.authorityReference().source()).isEqualTo(Eol.SOURCE);
-        assertThat(citation.authorityReference().url().value())
+        assertThat(NamedValues.value(citation.authorityReference().url()))
                 .isEqualTo("https://eol.org/pages/1188585");
         assertThat(citation.title()).isEqualTo("Battus philenor — Encyclopedia of Life");
         assertThat(citation.author()).isEqualTo("EOL Curators");

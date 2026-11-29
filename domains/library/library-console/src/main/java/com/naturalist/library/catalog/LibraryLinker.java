@@ -2,6 +2,7 @@ package com.naturalist.library.catalog;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.ConceptName;
 import com.naturalist.observability.Level;
@@ -27,7 +28,7 @@ public class LibraryLinker implements EntityRefLinker {
             return null;
         }
         return switch (ref.name()) {
-            case ConceptName n -> "/concepts/" + n.value();
+            case ConceptName n -> "/concepts/" + NamedValues.value(n);
             default -> null;
         };
     }

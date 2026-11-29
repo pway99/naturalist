@@ -1,5 +1,6 @@
 package com.naturalist.plants.heritage;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -49,8 +50,8 @@ final class SeedLineageDbo implements Dbo {
                 .namedEntity(s, "s"))
                 .throwWhenInvalid();
         SeedLineageDbo d = new SeedLineageDbo();
-        d.name = s.name().value();
-        d.cultivarName = s.cultivarName().value();
+        d.name = NamedValues.value(s.name());
+        d.cultivarName = NamedValues.value(s.cultivarName());
         d.adaptationStartYear = s.adaptationStartYear();
         d.selectionCriteria = s.selectionCriteria();
         d.notes = s.notes();

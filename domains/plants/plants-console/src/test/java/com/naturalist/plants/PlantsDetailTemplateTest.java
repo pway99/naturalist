@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 import gg.jte.TemplateEngine;
 import com.naturalist.data.NaturalistTestExtension;
@@ -28,7 +29,7 @@ class PlantsDetailTemplateTest {
             StringOutput output = new StringOutput();
             template.render("plants/detail.jte", Map.of("plant", plant), output);
             assertThat(output.toString())
-                    .as("rendered output for %s", plant.name().value())
+                    .as("rendered output for %s", NamedValues.value(plant.name()))
                     .isNotBlank();
         }
     }

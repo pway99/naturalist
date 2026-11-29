@@ -3,6 +3,7 @@ package com.naturalist.soil.observation;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -37,14 +38,14 @@ class ReportedRecommendationEntityRepositoryRdbms
 
     @Override
     protected Optional<ReportedRecommendation> doGetByName(ReportedRecommendationId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString()))
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString()))
                 .map(ReportedRecommendationDbo::toEntity);
     }
 
     @Override
     protected List<ReportedRecommendation> doGetByNameSet(Set<ReportedRecommendationId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(ReportedRecommendationDbo::toEntity).toList();
     }
 
@@ -97,7 +98,7 @@ class ReportedRecommendationEntityRepositoryRdbms
 
     @Override
     protected ReportedRecommendation doSave(ReportedRecommendation entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }
@@ -106,7 +107,7 @@ class ReportedRecommendationEntityRepositoryRdbms
     public List<ReportedRecommendation> getByLabAnalysisId(LabAnalysisId labAnalysisId) {
         observer().arguments("getByLabAnalysisId", i -> i.identifier(labAnalysisId, "labAnalysisId"))
                 .throwWhenInvalid();
-        return mapper.selectByLabAnalysisId(labAnalysisId.value().toString()).stream()
+        return mapper.selectByLabAnalysisId(NamedValues.value(labAnalysisId).toString()).stream()
                 .map(ReportedRecommendationDbo::toEntity).toList();
     }
 
@@ -115,7 +116,7 @@ class ReportedRecommendationEntityRepositoryRdbms
         observer().arguments("getByLabAnalysisIds", i -> i.identifierSet(labAnalysisIds, "labAnalysisIds"))
                 .throwWhenInvalid();
         if (labAnalysisIds.isEmpty()) return List.of();
-        List<String> ids = labAnalysisIds.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = labAnalysisIds.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByLabAnalysisIds(ids).stream().map(ReportedRecommendationDbo::toEntity).toList();
     }
 
@@ -123,7 +124,7 @@ class ReportedRecommendationEntityRepositoryRdbms
     public List<ReportedRecommendation> getByInputName(RecommendedInputName inputName) {
         observer().arguments("getByInputName", i -> i.entityName(inputName, "inputName"))
                 .throwWhenInvalid();
-        return mapper.selectByInputName(inputName.value()).stream()
+        return mapper.selectByInputName(NamedValues.value(inputName)).stream()
                 .map(ReportedRecommendationDbo::toEntity).toList();
     }
 }

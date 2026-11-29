@@ -4,6 +4,7 @@ import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 
 import java.util.List;
@@ -39,9 +40,9 @@ class ProductEntityRepositoryRdbms
 
     @Override
     protected Optional<Product> doGetByName(ProductName name) {
-        ProductDbo parent = mapper.selectByName(name.value());
+        ProductDbo parent = mapper.selectByName(NamedValues.value(name));
         if (parent == null) return Optional.empty();
-        return Optional.of(assemble(List.of(parent), Set.of(name.value())).get(0));
+        return Optional.of(assemble(List.of(parent), Set.of(NamedValues.value(name))).get(0));
     }
 
     @Override
@@ -93,7 +94,7 @@ class ProductEntityRepositoryRdbms
     public List<Product> getByCompoundName(CompoundName compoundName) {
         observer().arguments("getByCompoundName", i -> i.identifier(compoundName, "compoundName"))
                 .throwWhenInvalid();
-        List<String> productNames = mapper.selectProductNamesByCompoundName(compoundName.value());
+        List<String> productNames = mapper.selectProductNamesByCompoundName(NamedValues.value(compoundName));
         if (productNames.isEmpty()) return List.of();
         return assemble(mapper.selectByNameSet(productNames), Set.copyOf(productNames));
     }

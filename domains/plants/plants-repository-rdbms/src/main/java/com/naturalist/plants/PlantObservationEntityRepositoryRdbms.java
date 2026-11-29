@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.Identification;
@@ -43,7 +44,7 @@ class PlantObservationEntityRepositoryRdbms
 
     @Override
     protected Optional<OrganismObservation<PlantObservationId, PlantRankName>> doGetByName(PlantObservationId id) {
-        PlantObservationDbo dbo = mapper.selectById(id.value().toString());
+        PlantObservationDbo dbo = mapper.selectById(NamedValues.value(id).toString());
         if (dbo == null) return Optional.empty();
         return Optional.of(assemble(List.of(dbo)).get(0));
     }
@@ -52,7 +53,7 @@ class PlantObservationEntityRepositoryRdbms
     protected List<OrganismObservation<PlantObservationId, PlantRankName>> doGetByNameSet(
             Set<PlantObservationId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return assemble(mapper.selectByIdSet(ids));
     }
 
@@ -98,7 +99,7 @@ class PlantObservationEntityRepositoryRdbms
     public List<OrganismObservation<PlantObservationId, PlantRankName>> getByNaturalist(NaturalistName observedBy) {
         observer().arguments("getByNaturalist", i -> i.identifier(observedBy, "observedBy"))
                 .throwWhenInvalid();
-        return assemble(mapper.selectByNaturalist(observedBy.value()));
+        return assemble(mapper.selectByNaturalist(NamedValues.value(observedBy)));
     }
 
     @Override
@@ -112,7 +113,7 @@ class PlantObservationEntityRepositoryRdbms
         List<ObservationSubjectKey> keys = subjects.stream()
                 .map(s -> new ObservationSubjectKey(s.rank().name(), s.value()))
                 .toList();
-        return assemble(mapper.selectByNaturalistAndSubjects(observedBy.value(), keys));
+        return assemble(mapper.selectByNaturalistAndSubjects(NamedValues.value(observedBy), keys));
     }
 
     /** Assemble observations from parent rows + one batched candidate load, grouped/ordered by ordinal. */

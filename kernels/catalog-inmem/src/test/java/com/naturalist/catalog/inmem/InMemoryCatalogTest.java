@@ -12,6 +12,7 @@ import com.naturalist.catalog.CatalogContribution.SearchableEntity;
 import com.naturalist.chemistry.TestChemistryIdentifiers.Compounds;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.TestInsectsIdentifiers.InsectSpecies;
@@ -374,7 +375,7 @@ class InMemoryCatalogTest {
         Catalog catalog = CatalogAssembly.from(contribution(new Plants(),
                 entity(BORAGE, "borago officinalis")));
 
-        assertThat(catalog.findBySlug(BORAGE.name().value())).contains(BORAGE);
+        assertThat(catalog.findBySlug(NamedValues.value(BORAGE.name()))).contains(BORAGE);
     }
 
     @Test
@@ -382,8 +383,8 @@ class InMemoryCatalogTest {
         Catalog catalog = CatalogAssembly.from(contribution(new Plants(),
                 entity(BORAGE, "borage")));
 
-        assertThat(catalog.findBySlug(BORAGE.name().value().toUpperCase())).contains(BORAGE);
-        assertThat(catalog.findBySlug("  " + BORAGE.name().value() + "  ")).contains(BORAGE);
+        assertThat(catalog.findBySlug(NamedValues.value(BORAGE.name()).toUpperCase())).contains(BORAGE);
+        assertThat(catalog.findBySlug("  " + NamedValues.value(BORAGE.name()) + "  ")).contains(BORAGE);
     }
 
     @Test
@@ -411,9 +412,9 @@ class InMemoryCatalogTest {
         // findBySlug resolves to the slug owner, never the token holder.
         Catalog catalog = CatalogAssembly.from(
                 contribution(new Chemistry(), entity(THYMOL, "extra")),
-                contribution(new Plants(), entity(BORAGE, THYMOL.name().value())));
+                contribution(new Plants(), entity(BORAGE, NamedValues.value(THYMOL.name()))));
 
-        assertThat(catalog.findBySlug(THYMOL.name().value())).contains(THYMOL);
+        assertThat(catalog.findBySlug(NamedValues.value(THYMOL.name()))).contains(THYMOL);
     }
 
     // -----------------------------------------------------------------

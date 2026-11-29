@@ -42,8 +42,8 @@ final class EmailVerificationTokenDbo implements Dbo {
                 .namedEntity(t, "token"))
                 .throwWhenInvalid();
         EmailVerificationTokenDbo d = new EmailVerificationTokenDbo();
-        d.id = t.id().value().toString();
-        d.account = t.account().value();
+        d.id = NamedValues.value(t.id()).toString();
+        d.account = NamedValues.value(t.account());
         d.tokenHash = t.tokenHash();
         d.purpose = t.purpose().name();
         d.expiresAt = t.expiresAt();

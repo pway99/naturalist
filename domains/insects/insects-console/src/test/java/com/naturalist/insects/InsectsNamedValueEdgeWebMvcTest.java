@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
@@ -136,7 +137,7 @@ class InsectsNamedValueEdgeWebMvcTest {
 
     @Test
     void observe_nameNotASlug_redirectsToTheListWithAnError_andRecordsNothing() throws Exception {
-        mockMvc.perform(post("/insects/" + NOT_A_SLUG + "/observe").requestAttr(CURRENT_NATURALIST, ME.value()))
+        mockMvc.perform(post("/insects/" + NOT_A_SLUG + "/observe").requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/species?error=name"));
 
@@ -162,7 +163,7 @@ class InsectsNamedValueEdgeWebMvcTest {
     void updateNotes_missingId_redirectsBack_andIsCounted() throws Exception {
         mockMvc.perform(post("/insects/battus-philenor/notes")
                 .param("notes", "new")
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor?error=observation"));
 
@@ -174,9 +175,9 @@ class InsectsNamedValueEdgeWebMvcTest {
         InsectObservationId id = InsectsControllerTestConfig.INSECTS.insectCommand().sightings().record(SPECIES, ME, "old");
 
         mockMvc.perform(post("/insects/battus-philenor/notes")
-                .param("observationId", id.value().toString())
+                .param("observationId", NamedValues.value(id).toString())
                 .param("notes", "new")
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(redirectedUrl("/insects/battus-philenor"));
 
         assertThat(InsectsControllerTestConfig.INSECTS.insectQuery().observations().getByName(id)
@@ -188,7 +189,7 @@ class InsectsNamedValueEdgeWebMvcTest {
         mockMvc.perform(post("/insects/battus-philenor/notes")
                 .param("observationId", observationId)
                 .param("notes", "new")
-                .requestAttr(CURRENT_NATURALIST, ME.value()))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor?error=observation"));
 
@@ -199,12 +200,12 @@ class InsectsNamedValueEdgeWebMvcTest {
 
     @Test
     void rankPages_renderTheObservationError() throws Exception {
-        mockMvc.perform(get("/insects/battus-philenor?error=observation").requestAttr(CURRENT_NATURALIST, ME.value()))
+        mockMvc.perform(get("/insects/battus-philenor?error=observation").requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("That observation could not be found; nothing was saved.")));
         // the message sits in the photo gallery, beside the notes form it answers; the seed family has no photos
         // at its own rank, so the page only has to render with the parameter
-        mockMvc.perform(get("/insects/families/papilionidae?error=observation").requestAttr(CURRENT_NATURALIST, ME.value()))
+        mockMvc.perform(get("/insects/families/papilionidae?error=observation").requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk());
     }
 

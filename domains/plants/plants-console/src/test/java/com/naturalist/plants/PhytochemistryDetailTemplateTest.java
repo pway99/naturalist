@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 import gg.jte.TemplateEngine;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituent;
 import com.naturalist.plants.phytochemistry.PlantPhytochemicalConstituentTestEntitySource;
 import gg.jte.output.StringOutput;
@@ -32,7 +33,7 @@ class PhytochemistryDetailTemplateTest {
             template.render("plants/phytochemistry/detail.jte",
                     Map.of("constituent", constituent), output);
             assertThat(output.toString())
-                    .as("rendered output for %s", constituent.name().value())
+                    .as("rendered output for %s", NamedValues.value(constituent.name()))
                     .isNotBlank();
         }
     }

@@ -3,6 +3,7 @@ package com.naturalist.library;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Observer;
 
 import java.util.List;
@@ -44,9 +45,9 @@ public class CitationAssociationTestEntitySource
 
                     @Override
                     public Function<CitationAssociation, ?> valueFunction() {
-                        return a -> a.citationName().value() + ":"
+                        return a -> NamedValues.value(a.citationName()) + ":"
                                 + a.subject().domain().value() + ":"
-                                + a.subject().name().value();
+                                + NamedValues.value(a.subject().name());
                     }
                 });
     }

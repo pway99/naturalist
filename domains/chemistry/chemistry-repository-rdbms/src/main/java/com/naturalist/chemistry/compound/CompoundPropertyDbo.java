@@ -1,5 +1,6 @@
 package com.naturalist.chemistry.compound;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
@@ -31,7 +32,7 @@ final class CompoundPropertyDbo implements Dbo {
                 .notNull(value, "value"))
                 .throwWhenInvalid();
         CompoundPropertyDbo d = new CompoundPropertyDbo();
-        d.compoundName = compoundName.value();
+        d.compoundName = NamedValues.value(compoundName);
         d.propertyKey = key;
         d.propertyValue = value;
         return d;

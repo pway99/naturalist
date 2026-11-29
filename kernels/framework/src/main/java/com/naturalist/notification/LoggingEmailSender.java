@@ -1,5 +1,6 @@
 package com.naturalist.notification;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Observer;
 
 import java.lang.System.Logger;
@@ -29,6 +30,6 @@ public final class LoggingEmailSender implements EmailSender {
         LOG.log(Level.INFO,
                 "[email:log-only] no mail transport configured — message not sent."
                         + "\n  to: {0}\n  subject: {1}\n  body:\n{2}",
-                message.to().value(), message.subject(), message.body());
+                NamedValues.value(message.to()), message.subject(), message.body());
     }
 }

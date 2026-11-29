@@ -2,6 +2,7 @@ package com.naturalist.observation.filesystem;
 
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.EntityId;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.InvariantObservation;
@@ -179,14 +180,14 @@ public final class FilesystemImageStore implements ImageStore {
                 .notNull(variant, "variant"))
                 .throwWhenInvalid();
         methodObserver.state(i -> i
-                .isTrue(resolvable(space, name.value()), "resolvable"))
+                .isTrue(resolvable(space, NamedValues.value(name)), "resolvable"))
                 .throwWhenInvalid();
         Path spaceDirectory = root.resolve(space).normalize();
         Path directory = variant == ImageVariant.TILE ? spaceDirectory.resolve(TILES) : spaceDirectory;
         // Cannot leave the root: a valid FileName is one segment (no '/', '\', NUL or ".."), and spaceWithinRoot
         // refuses any other space. CodeQL's java/path-injection cannot follow a guard through the Observer's lambda
         // and throwWhenInvalid(), so it reports find's read as a data-flow false positive (dismissed on GitHub).
-        Path file = directory.resolve(name.value()).normalize();
+        Path file = directory.resolve(NamedValues.value(name)).normalize();
         methodObserver.state(i -> i
                 .isTrue(spaceDirectory.startsWith(root.normalize()), "spaceWithinRoot"))
                 .throwWhenInvalid();
@@ -240,15 +241,15 @@ public final class FilesystemImageStore implements ImageStore {
                 .namedValue(name, "name"))
                 .throwWhenInvalid();
         methodObserver.state(i -> i
-                .isTrue(resolvable(space, name.value()), "resolvable"))
+                .isTrue(resolvable(space, NamedValues.value(name)), "resolvable"))
                 .throwWhenInvalid();
         Path directory = root.resolve(space).normalize();
         // Cannot leave the root, for the reason read gives; CodeQL cannot follow that guard through the Observer.
-        Path file = directory.resolve(name.value()).normalize();
+        Path file = directory.resolve(NamedValues.value(name)).normalize();
         methodObserver.state(i -> i
                 .isTrue(directory.startsWith(root.normalize()), "spaceWithinRoot"))
                 .throwWhenInvalid();
-        Path tile = directory.resolve(TILES).resolve(name.value()).normalize();
+        Path tile = directory.resolve(TILES).resolve(NamedValues.value(name)).normalize();
         try {
             resilience.timeout(STRATEGY).execute(() -> {
                 try {

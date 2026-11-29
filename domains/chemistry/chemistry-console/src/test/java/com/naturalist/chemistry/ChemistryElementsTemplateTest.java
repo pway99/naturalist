@@ -1,5 +1,6 @@
 package com.naturalist.chemistry;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.chemistry.element.Element;
@@ -46,7 +47,7 @@ class ChemistryElementsTemplateTest {
             ConsoleSliceTemplates.create().render("chemistry/elements/detail.jte",
                     Map.of("element", element), output);
             assertThat(output.toString())
-                    .as("rendered output for %s", element.name().value())
+                    .as("rendered output for %s", NamedValues.value(element.name()))
                     .isNotBlank();
         }
     }

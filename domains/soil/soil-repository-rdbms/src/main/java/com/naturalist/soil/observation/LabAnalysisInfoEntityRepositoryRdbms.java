@@ -3,6 +3,7 @@ package com.naturalist.soil.observation;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -37,13 +38,13 @@ class LabAnalysisInfoEntityRepositoryRdbms
 
     @Override
     protected Optional<LabAnalysisInfo> doGetByName(LabAnalysisId id) {
-        return Optional.ofNullable(mapper.selectById(id.value().toString())).map(LabAnalysisInfoDbo::toEntity);
+        return Optional.ofNullable(mapper.selectById(NamedValues.value(id).toString())).map(LabAnalysisInfoDbo::toEntity);
     }
 
     @Override
     protected List<LabAnalysisInfo> doGetByNameSet(Set<LabAnalysisId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> ids = nameSet.stream().map(id -> id.value().toString()).toList();
+        List<String> ids = nameSet.stream().map(id -> NamedValues.value(id).toString()).toList();
         return mapper.selectByIdSet(ids).stream().map(LabAnalysisInfoDbo::toEntity).toList();
     }
 
@@ -95,7 +96,7 @@ class LabAnalysisInfoEntityRepositoryRdbms
 
     @Override
     protected LabAnalysisInfo doSave(LabAnalysisInfo entity) {
-        if (mapper.selectById(entity.id().value().toString()) != null) doUpdate(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }
@@ -104,7 +105,7 @@ class LabAnalysisInfoEntityRepositoryRdbms
     public List<LabAnalysisInfo> getBySoilProfileName(SoilProfileName soilProfileName) {
         observer().arguments("getBySoilProfileName", i -> i.entityName(soilProfileName, "soilProfileName"))
                 .throwWhenInvalid();
-        return mapper.selectBySoilProfileName(soilProfileName.value()).stream()
+        return mapper.selectBySoilProfileName(NamedValues.value(soilProfileName)).stream()
                 .map(LabAnalysisInfoDbo::toEntity).toList();
     }
 }

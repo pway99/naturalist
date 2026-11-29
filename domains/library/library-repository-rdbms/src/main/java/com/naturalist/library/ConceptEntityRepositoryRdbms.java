@@ -3,6 +3,7 @@ package com.naturalist.library;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
@@ -35,7 +36,7 @@ class ConceptEntityRepositoryRdbms
 
     @Override
     protected Optional<Concept> doGetByName(ConceptName name) {
-        return Optional.ofNullable(mapper.selectByName(name.value())).map(ConceptDbo::toEntity);
+        return Optional.ofNullable(mapper.selectByName(NamedValues.value(name))).map(ConceptDbo::toEntity);
     }
 
     @Override
@@ -93,7 +94,7 @@ class ConceptEntityRepositoryRdbms
 
     @Override
     protected Concept doSave(Concept entity) {
-        if (mapper.selectByName(entity.name().value()) != null) doUpdate(entity);
+        if (mapper.selectByName(NamedValues.value(entity.name())) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }

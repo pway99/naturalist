@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observation.test.ImageFixtures;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -48,7 +49,7 @@ class ObserveWebMvcTest {
     }
 
     /** A well-formed species slug the catalog does not hold. */
-    private static final String UNKNOWN = TestInsectsIdentifiers.InsectSpecies.NotFound.name.value();
+    private static final String UNKNOWN = NamedValues.value(TestInsectsIdentifiers.InsectSpecies.NotFound.name);
 
     @Test
     void observe_unknownSpecies_answersNotFound() throws Exception {

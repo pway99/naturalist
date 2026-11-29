@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
@@ -44,10 +45,10 @@ class PlantTaxonViewTest {
     void dispatchesAcrossSealedPermits() {
         PlantTaxonView view = PlantTaxonView.FamilyView.of(asteraceae());
         String tag = switch (view) {
-            case PlantTaxonView.OrderView v -> "order:" + v.order().name().value();
-            case PlantTaxonView.FamilyView v -> "family:" + v.family().name().value();
-            case PlantTaxonView.GenusView v -> "genus:" + v.genus().name().value();
-            case PlantTaxonView.SpeciesView v -> "species:" + v.species().name().value();
+            case PlantTaxonView.OrderView v -> "order:" + NamedValues.value(v.order().name());
+            case PlantTaxonView.FamilyView v -> "family:" + NamedValues.value(v.family().name());
+            case PlantTaxonView.GenusView v -> "genus:" + NamedValues.value(v.genus().name());
+            case PlantTaxonView.SpeciesView v -> "species:" + NamedValues.value(v.species().name());
         };
         assertThat(tag).isEqualTo("family:asteraceae");
     }

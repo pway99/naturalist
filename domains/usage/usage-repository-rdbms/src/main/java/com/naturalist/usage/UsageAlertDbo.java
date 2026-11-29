@@ -33,8 +33,8 @@ final class UsageAlertDbo implements Dbo {
     static UsageAlertDbo from(UsageAlert a) {
         observer.arguments("from", i -> i.observable(a, "alert")).throwWhenInvalid();
         UsageAlertDbo d = new UsageAlertDbo();
-        d.id = a.id().value().toString();
-        d.counter = a.counter().value();
+        d.id = NamedValues.value(a.id()).toString();
+        d.counter = NamedValues.value(a.counter());
         d.scope = a.scope().name();
         d.kind = a.kind().name();
         d.period = a.period();

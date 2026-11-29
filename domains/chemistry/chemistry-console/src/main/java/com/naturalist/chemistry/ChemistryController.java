@@ -16,6 +16,7 @@ import com.naturalist.chemistry.product.ProductQuery;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.Named;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -120,7 +121,7 @@ public class ChemistryController {
                         .namedEntity(e, "element"))
                         .observe(Level.WARN)
                         .isNotValid())
-                .map(e -> e.name().value())
+                .map(e -> NamedValues.value(e.name()))
                 .collect(Collectors.toSet());
         model.addAttribute("compound", compound);
         model.addAttribute("hasDepiction", depiction.isPresent());
@@ -240,7 +241,7 @@ public class ChemistryController {
                         .namedEntity(c, "compound"))
                         .observe(Level.WARN)
                         .isNotValid())
-                .sorted(Comparator.comparing((Compound c) -> c.name().value()))
+                .sorted(Comparator.comparing((Compound c) -> NamedValues.value(c.name())))
                 .toList();
         model.addAttribute("product", product.get());
         model.addAttribute("compounds", compounds);

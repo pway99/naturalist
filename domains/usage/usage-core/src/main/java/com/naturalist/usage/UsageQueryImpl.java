@@ -1,5 +1,6 @@
 package com.naturalist.usage;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
@@ -81,7 +82,7 @@ class UsageQueryImpl implements UsageQuery {
         Instant dailyStart = dailyRule == null ? now : UsageWindows.windowStart(dailyRule, now);
         Map<String, Long> byUser = all.stream()
                 .filter(e -> !e.instant().isBefore(dailyStart))
-                .collect(Collectors.groupingBy(e -> e.naturalist().value(), Collectors.counting()));
+                .collect(Collectors.groupingBy(e -> NamedValues.value(e.naturalist()), Collectors.counting()));
         List<UsageSnapshot.UserUsage> users = byUser.entrySet().stream()
                 .map(e -> new UsageSnapshot.UserUsage(e.getKey(), e.getValue().intValue(), userLimit))
                 .toList();

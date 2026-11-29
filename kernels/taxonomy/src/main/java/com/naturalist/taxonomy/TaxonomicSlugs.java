@@ -1,5 +1,7 @@
 package com.naturalist.taxonomy;
 
+import com.naturalist.ddd.NamedValues;
+
 import java.util.Locale;
 import java.util.Objects;
 
@@ -22,28 +24,28 @@ final class TaxonomicSlugs {
 
     static String familySlug(TaxonomicFamily family) {
         Objects.requireNonNull(family, "family");
-        return kebab(family.value());
+        return kebab(NamedValues.value(family));
     }
 
     static String genusSlug(TaxonomicGenus genus) {
         Objects.requireNonNull(genus, "genus");
-        return kebab(genus.value());
+        return kebab(NamedValues.value(genus));
     }
 
     static String orderSlug(TaxonomicOrder order) {
         Objects.requireNonNull(order, "order");
-        return kebab(order.value());
+        return kebab(NamedValues.value(order));
     }
 
     static String binomial(TaxonomicGenus genus, TaxonomicSpecies species) {
         Objects.requireNonNull(genus, "genus");
         Objects.requireNonNull(species, "species");
-        return kebab(genus.value()) + "-" + kebab(species.value());
+        return kebab(NamedValues.value(genus)) + "-" + kebab(NamedValues.value(species));
     }
 
     static String trinomial(TaxonomicGenus genus, TaxonomicSpecies species, TaxonomicSubspecies subspecies) {
         Objects.requireNonNull(subspecies, "subspecies");
-        return binomial(genus, species) + "-" + kebab(subspecies.value());
+        return binomial(genus, species) + "-" + kebab(NamedValues.value(subspecies));
     }
 
     private static String kebab(String value) {

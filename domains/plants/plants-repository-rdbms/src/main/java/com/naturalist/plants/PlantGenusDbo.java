@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
@@ -45,10 +46,10 @@ final class PlantGenusDbo implements Dbo {
                 .namedEntity(g, "g"))
                 .throwWhenInvalid();
         PlantGenusDbo d = new PlantGenusDbo();
-        d.name = g.name().value();
-        d.familyName = g.familyName().value();
-        d.taxonomicFamily = g.family().value();
-        d.taxonomicGenus = g.genus().value();
+        d.name = NamedValues.value(g.name());
+        d.familyName = NamedValues.value(g.familyName());
+        d.taxonomicFamily = NamedValues.value(g.family());
+        d.taxonomicGenus = NamedValues.value(g.genus());
         Description desc = g.description();
         d.descriptionPreschool = desc.preschool();
         d.descriptionElementary = desc.elementary();

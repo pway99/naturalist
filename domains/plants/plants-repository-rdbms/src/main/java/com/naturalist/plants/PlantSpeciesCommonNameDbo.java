@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -33,7 +34,7 @@ final class PlantSpeciesCommonNameDbo implements Dbo {
                 .valueObject(commonName, "commonName"))
                 .throwWhenInvalid();
         PlantSpeciesCommonNameDbo d = new PlantSpeciesCommonNameDbo();
-        d.speciesName = speciesName.value();
+        d.speciesName = NamedValues.value(speciesName);
         d.label = commonName.label();
         d.locale = commonName.locale().toLanguageTag();
         return d;
