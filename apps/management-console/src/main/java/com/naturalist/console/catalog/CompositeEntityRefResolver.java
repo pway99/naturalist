@@ -69,6 +69,8 @@ public class CompositeEntityRefResolver implements EntityRefResolver {
 
     @Override
     public DomainId domain() {
+        // nothing should ask a composite for its one domain; a caller that does is counted, then refused
+        observer.state("domain", s -> s.isTrue(false, "singleDomain")).observe(Level.WARN);
         throw new UnsupportedOperationException(
                 "A composite resolver speaks for several domains: " + byDomainSlug.keySet());
     }

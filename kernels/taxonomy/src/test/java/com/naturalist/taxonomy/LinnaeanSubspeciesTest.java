@@ -1,5 +1,7 @@
 package com.naturalist.taxonomy;
 
+import com.naturalist.exception.InvariantViolationException;
+
 import com.naturalist.ddd.Named;
 import com.naturalist.observability.Constraints;
 import org.junit.jupiter.api.Test;
@@ -24,7 +26,7 @@ class LinnaeanSubspeciesTest {
                 new TaxonomicGenus("Battus"),
                 new TaxonomicSpecies("philenor"),
                 null);
-        assertThatThrownBy(broken::trinomialSlug).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(broken::trinomialSlug).isInstanceOf(InvariantViolationException.class);
     }
 
     private static LinnaeanSubspecies<TestParent> subspecies(String genus, String species, String subspecies) {

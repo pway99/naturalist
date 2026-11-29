@@ -1,5 +1,7 @@
 package com.naturalist.taxonomy;
 
+import com.naturalist.exception.InvariantViolationException;
+
 import com.naturalist.ddd.EntityName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +33,7 @@ class LinnaeanGenusTest {
         LinnaeanGenus<TestFamilyName> broken = new TestGenus(
                 new TestFamilyName("halictidae"),
                 null);
-        assertThatThrownBy(broken::genusSlug).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(broken::genusSlug).isInstanceOf(InvariantViolationException.class);
     }
 
     @Test

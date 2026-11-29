@@ -1,6 +1,5 @@
 package com.naturalist.observability;
 
-import com.naturalist.ddd.Named;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.LinkedHashSet;
@@ -18,8 +17,9 @@ import java.util.function.Consumer;
  *       {@link InvariantObservation#throwWhenInvalid()} throws
  *       {@link com.naturalist.exception.InvariantViolationException} carrying every violation
  *       in a single pass.</li>
- *   <li><b>Method-body observation.</b> {@link #namedEntity(Named, String)} and
- *       {@link #observable(Observable, String)} produce an {@link InvariantObservation} for
+ *   <li><b>Method-body observation.</b> {@link MethodObserver#namedEntity} and
+ *       {@link MethodObserver#observable}, reached through {@link #forMethod(String)}, produce an
+ *       {@link InvariantObservation} for
  *       state the method has constructed or received — the method's own results, not
  *       external input. The terminal operation follows the producer/consumer rule
  *       (ADR-017): a producer observing its own output emits metrics via
@@ -159,7 +159,7 @@ public class Observer {
      * }</pre>
      *
      * <p>To walk an acquired {@link Observable}'s own declared invariants rather than the facts
-     * this method depends on, use {@link #observable(Observable, String)}.
+     * this method depends on, use {@link MethodObserver#observable} through {@link #forMethod(String)}.
      */
     public InvariantObservation state(String methodName, Consumer<? extends Constraints> constraintConsumer) {
         return constraintBatch(methodName, constraintConsumer, ObservationKind.STATE);
@@ -174,43 +174,6 @@ public class Observer {
 
         String scope = referenceClass.getSimpleName() + "." + methodName;
         return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, kind);
-    }
-
-    // ---------------------------------------------------------------------------------
-    // Method-body observation — the method's own results, not external input
-    // ---------------------------------------------------------------------------------
-
-    /**
-     * Observe a named entity within a method body. Walks the entity's full constraint
-     * graph. Returns an {@link InvariantObservation} the caller can inspect.
-     *
-     * <p>Terminal-operation choice follows the producer/consumer rule (ADR-017):
-     * producers emitting their own output call {@link InvariantObservation#observe(Level)};
-     * only consumers acting on received state may call
-     * {@link InvariantObservation#throwWhenInvalid()}.
-     */
-    public InvariantObservation namedEntity(Named<?> entity, String label) {
-        return observable(entity, label);
-    }
-
-    /**
-     * Observe any named {@link Observable} within a method body. Walks the observable's
-     * full constraint graph. A {@code null} observable produces a single failing
-     * {@code notNull} constraint. To check specific facts this method depends on rather than
-     * the observable's own invariants, use {@link #state(String, Consumer)}.
-     */
-    public InvariantObservation observable(Observable observable, String label) {
-        String scope = referenceClass.getSimpleName() + "." + label;
-        if (observable == null) {
-            Constraints accumulator = new Constraints();
-            accumulator.notNull(this, ignored -> null, label);
-            return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, ObservationKind.STATE);
-        }
-        Constraints accumulator = new Constraints();
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        Consumer<Constraints> consumer = (Consumer) observable.invariants();
-        consumer.accept(accumulator);
-        return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, ObservationKind.STATE);
     }
 
     // ---------------------------------------------------------------------------------

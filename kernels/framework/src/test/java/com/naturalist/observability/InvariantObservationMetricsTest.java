@@ -171,10 +171,11 @@ class InvariantObservationMetricsTest {
     @Test
     void observable_tagsKindState() {
         Observer.forClass(InvariantObservationMetricsTest.class)
+                .forMethod("observable_tagsKindState")
                 .observable(null, "fetched")
                 .observe(Level.WARN);
 
-        Counter counter = check("InvariantObservationMetricsTest.fetched.fetched", "violated");
+        Counter counter = check("InvariantObservationMetricsTest.observable_tagsKindState.fetched.fetched", "violated");
         assertThat(counter.getId().getTag("kind")).isEqualTo("state");
     }
 

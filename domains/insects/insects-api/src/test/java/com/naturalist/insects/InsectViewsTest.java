@@ -23,12 +23,12 @@ class InsectViewsTest {
         InsectViews.Viewer viewer = new InsectViews.Viewer(
                 true, InsectEntityCollections.ImageCollection.empty(), Map.of(InsectImageId.create(), observation));
 
-        assertThatThrownBy(() -> observer.observable(viewer, "viewer").throwWhenInvalid())
+        assertThatThrownBy(() -> observer.forMethod("viewer_rejectsObservationKeyedByForeignImage").observable(viewer, "viewer").throwWhenInvalid())
                 .isInstanceOf(InvariantViolationException.class);
     }
 
     @Test
     void viewer_anonymousIsValid() {
-        assertThat(observer.observable(InsectViews.Viewer.anonymous(), "viewer").violations()).isEmpty();
+        assertThat(observer.forMethod("viewer_anonymousIsValid").observable(InsectViews.Viewer.anonymous(), "viewer").violations()).isEmpty();
     }
 }

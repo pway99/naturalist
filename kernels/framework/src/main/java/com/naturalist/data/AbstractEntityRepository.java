@@ -80,36 +80,36 @@ public abstract class AbstractEntityRepository<
 
     @Override
     public final void insert(ENTITY entity) {
-        MethodObserver insert = observer.forMethod("insert");
-        insert.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("insert");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         try {
             doInsert(entity);
         } catch (RuntimeException e) {
-            insert.noticeError("inserted", e, Handling.RETHROWN);
+            methodObserver.noticeError("doInsert", e, Handling.RETHROWN);
             throw e;
         }
     }
 
     @Override
     public final void update(ENTITY entity) {
-        MethodObserver update = observer.forMethod("update");
-        update.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("update");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         try {
             doUpdate(entity);
         } catch (RuntimeException e) {
-            update.noticeError("updated", e, Handling.RETHROWN);
+            methodObserver.noticeError("doUpdate", e, Handling.RETHROWN);
             throw e;
         }
     }
 
     @Override
     public final ENTITY save(ENTITY entity) {
-        MethodObserver save = observer.forMethod("save");
-        save.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("save");
+        methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         try {
             return doSave(entity);
         } catch (RuntimeException e) {
-            save.noticeError("saved", e, Handling.RETHROWN);
+            methodObserver.noticeError("doSave", e, Handling.RETHROWN);
             throw e;
         }
     }

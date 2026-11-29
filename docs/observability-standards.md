@@ -143,6 +143,12 @@ The rules hold for every class under `src/main`, test-support code included: `fr
 the `*-repository-test` mocks and seed DTOs, and the `*-test-context` facades and doubles. Code
 under `src/test` is out of scope. Decided 2026-11-27.
 
+One narrowing for `kernels/framework-test` (Pat, 2026-11-28): it never runs in production, so its
+counts reach no dashboard. It **throws** on an invalid configuration or operation, so the developer
+or agent running the test sees it at once, and it never swallows a failure; counting before the
+throw (an observation, a `noticeError`) is optional there. The `*-repository-test` mocks and the
+`*-test-context` doubles stand in for production adapters and keep the full rules.
+
 JUnit test classes are out of scope wherever they live, the contract-test interfaces
 (`*EntityRepositoryTest`) in a `-repository-test/src/main` included, default methods and all: a
 test throws to fail, and nobody monitors metrics from unit or integration tests. Test doubles,
@@ -534,7 +540,7 @@ recognise, null and blank included, instead of throwing. For an enum, use
 know what each needs. No type gets a made-up `UNRECOGNISED` member: the value sets are often
 biological, and a fake member would sit among the real ones.
 
-A record's wither (`withStatus`, `withPublicHandle`, `withConsumedAt`) is construction too: it takes the new value unchecked and never throws, and the caller observes the record it gets back, as it observes one it built (`namedEntity(reinstated, "reinstated")`). A wither is not a callable method under J7 (Pat, 2026-11-28).
+A static factory that only assembles a record from its parts (`Eol.citation`) is construction too, and so is a record's wither (`withStatus`, `withPublicHandle`, `withConsumedAt`): it takes the new value unchecked and never throws, and the caller observes the record it gets back, as it observes one it built (`namedEntity(reinstated, "reinstated")`). Neither is a callable method under J7 (Pat, 2026-11-28).
 
 **Exemption: edge-only view records.** A record that a controller builds only to hand to its own
 template or JSON response (`UsageController.Gauge`, `UsageController.UsageReport`) declares no

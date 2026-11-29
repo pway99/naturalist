@@ -2,6 +2,7 @@ package com.naturalist.habitat;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
@@ -46,6 +47,8 @@ public record HabitatProfile(
         @Nullable Set<VerticalLayer> layers
 ) implements ValueObject {
 
+    private static final Observer observer = Observer.forClass(HabitatProfile.class);
+
     /**
      * Whether this profile includes the given zone.
      *
@@ -53,6 +56,7 @@ public record HabitatProfile(
      * @return {@code true} if {@code zones} contains {@code zone}
      */
     public boolean occupies(HabitatZone zone) {
+        observer.arguments("occupies", i -> i.notNull(zone, "zone")).throwWhenInvalid();
         return zones.contains(zone);
     }
 
@@ -64,6 +68,7 @@ public record HabitatProfile(
      * @return {@code true} if {@code layers} is non-null and contains {@code layer}
      */
     public boolean operatesIn(VerticalLayer layer) {
+        observer.arguments("operatesIn", i -> i.notNull(layer, "layer")).throwWhenInvalid();
         return layers != null && layers.contains(layer);
     }
 
@@ -75,6 +80,7 @@ public record HabitatProfile(
      * @return {@code true} if moisture has been characterised and matches {@code regime}
      */
     public boolean hasMoistureRegime(MoistureRegime regime) {
+        observer.arguments("hasMoistureRegime", i -> i.notNull(regime, "regime")).throwWhenInvalid();
         return regime.equals(moisture);
     }
 
@@ -86,6 +92,7 @@ public record HabitatProfile(
      * @return {@code true} if light has been characterised and matches {@code regime}
      */
     public boolean hasLightRegime(LightRegime regime) {
+        observer.arguments("hasLightRegime", i -> i.notNull(regime, "regime")).throwWhenInvalid();
         return regime.equals(light);
     }
 

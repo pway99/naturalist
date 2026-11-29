@@ -502,7 +502,8 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
             if (!filePath.contains("/target/classes/")) return null;
             return Paths.get(filePath.replace("/target/classes/", "/src/main/resources/"));
         } catch (URISyntaxException e) {
-            return null;
+            // test support throws on a bad setup so whoever runs it sees it at once
+            throw new IllegalStateException("cannot resolve the source path of " + relativePath, e);
         }
     }
 

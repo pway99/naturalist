@@ -58,10 +58,10 @@ public record InsectOrderInfo(
 
     /**
      * Whether {@code name} is the slug of the scientific name ({@code "lepidoptera"} from {@code "Lepidoptera"}),
-     * by {@link #orderSlug()}. True when either is null, which their own checks count.
+     * by {@link #orderSlug()}. True when either is null, or the epithet is invalid, which their own checks count.
      */
     private boolean nameIsSlugOfOrder() {
-        return name == null || order == null || NamedValues.value(order) == null || orderSlug().equals(NamedValues.value(name));
+        return name == null || order == null || !order.isValid() || orderSlug().equals(NamedValues.value(name));
     }
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */
