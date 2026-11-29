@@ -8,8 +8,10 @@ import com.naturalist.catalog.ReferenceRouting;
 import com.naturalist.catalog.SearchHit;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilient;
 
@@ -52,6 +54,7 @@ final class RdbmsCatalog implements Catalog {
     @Override
     public SearchResults search(String text) {
         if (StringUtils.isBlank(text) || text.trim().length() < 2) return SearchResults.empty();
+        MethodObserver methodObserver = observer.forMethod("search");
         String q = text.trim();
         List<CatalogTokenRow> rows = mapper.search(q);
 
@@ -61,7 +64,14 @@ final class RdbmsCatalog implements Catalog {
         for (CatalogTokenRow row : rows) {
             EntityRef ref = toRef(row);
             if (ref == null) continue;
-            MatchKind kind = MatchKind.valueOf(row.kind);
+            if (methodObserver.state(s -> s
+                    .notBlank(row.kind, "kind")
+                    .enumValue(row.kind, MatchKind.class, "kind"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue; // the mapper's CASE and MatchKind have drifted apart
+            }
+            MatchKind kind = Enums.named(MatchKind.class, row.kind);
             MatchKind prev = bestKind.get(ref);
             if (prev == null || kind.ordinal() < prev.ordinal()) {
                 bestKind.put(ref, kind);
@@ -70,7 +80,7 @@ final class RdbmsCatalog implements Catalog {
             }
         }
 
-        observer.state("search", s -> s.isFalse(bestKind.isEmpty(), "resolved")).observe(Level.INFO);
+        methodObserver.state(s -> s.isFalse(bestKind.isEmpty(), "resolved")).observe(Level.INFO);
         if (bestKind.isEmpty()) {
             return SearchResults.empty();
         }
