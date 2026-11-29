@@ -109,6 +109,12 @@ class NutrientChemistryLinksTest {
     }
 
     @Test
+    void anUnreadableNutrientIsAnsweredAsNoLinkAndNoTitle() {
+        assertThat(links("calcium").linkFor(null)).isNull();
+        assertThat(links("calcium").titleFor(null)).isEmpty();
+    }
+
+    @Test
     void noneLinksNothing() {
         assertThat(NutrientChemistryLinks.none().linkFor(Nutrients.CALCIUM_SOLUBLE)).isNull();
         assertThat(NutrientChemistryLinks.none().titleFor(Nutrients.CALCIUM_SOLUBLE)).isEmpty();

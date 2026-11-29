@@ -2,8 +2,10 @@ package com.naturalist.soil;
 
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.library.GlossaryTerm;
 import com.naturalist.library.GlossaryTermQuery;
 import com.naturalist.library.GlossaryLinker;
 import com.naturalist.observability.Level;
@@ -50,9 +52,14 @@ public class SoilsController {
         this.soilProfileQuery = soilProfileQuery;
         // Vocabulary for the inline definition popovers on the profile page. Same glossary the
         // insect Field Marks link against; loaded from the shared in-memory library context.
-        this.glossaryLinker = GlossaryLinker.of(glossaryTermQuery
-                .findPage(PageRequest.first(PageRequest.MAX_PAGE_SIZE))
-                .content());
+        // A missing or invalid page is counted and read as no vocabulary: the pages render without popovers.
+        Page<GlossaryTerm> glossaryPage = glossaryTermQuery.findPage(PageRequest.first(PageRequest.MAX_PAGE_SIZE));
+        this.glossaryLinker = GlossaryLinker.of(observer.state("constructor", i -> i
+                .valueObject(glossaryPage, "glossaryPage"))
+                .observe(Level.WARN)
+                .isNotValid()
+                ? List.of()
+                : glossaryPage.content());
         // Nutrient rows link to the substance each measures, resolved through the
         // cross-domain catalog seam — soil-console never depends on chemistry.
         this.chemistryLinks = NutrientChemistryLinks.of(catalog, linker);
@@ -66,10 +73,16 @@ public class SoilsController {
     @GetMapping("/profiles")
     String profiles(Model model) {
         MethodObserver methodObserver = observer.forMethod("profiles");
-        // a list answers what it can: an invalid stored info, or a profile that does not assemble or assembles invalid,
-        // is counted and left out
-        List<SoilProfile> profiles = soilProfileInfoQuery
-                .findPage(PageRequest.console(0)).content().stream()
+        // a list answers what it can: a missing or invalid page is counted and read as empty; an invalid stored info,
+        // or a profile that does not assemble or assembles invalid, is counted and left out
+        Page<SoilProfileInfo> infoPage = soilProfileInfoQuery.findPage(PageRequest.console(0));
+        List<SoilProfileInfo> infos = methodObserver.state(i -> i
+                .valueObject(infoPage, "infoPage"))
+                .observe(Level.WARN)
+                .isNotValid()
+                ? List.of()
+                : infoPage.content();
+        List<SoilProfile> profiles = infos.stream()
                 .filter(info -> !methodObserver.state(i -> i
                         .namedEntity(info, "info"))
                         .observe(Level.WARN)
