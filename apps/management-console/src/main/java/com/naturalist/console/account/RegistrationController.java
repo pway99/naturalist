@@ -210,7 +210,7 @@ class RegistrationController {
     }
 
     /** The verify page, answering a redeemed link. */
-    private static String verifyResult(Model model, boolean success, String message) {
+    private static String verifyResult(Model model, Boolean success, String message) {
         model.addAttribute("confirm", false);
         model.addAttribute("success", success);
         model.addAttribute("message", message);

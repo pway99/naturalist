@@ -128,7 +128,7 @@ public final class FilesystemImageStore implements ImageStore {
                 }
                 // a guard on fitJpeg's contract: it answers bytes or throws
                 InvariantObservation decodes = methodObserver.state(i -> i
-                        .isTrue(tile != null, "decodable"))
+                        .isTrue(tile != null, "tileEncoded"))
                         .observe(Level.WARN);
                 if (!decodes.violations().isEmpty()) {
                     return decodes;
