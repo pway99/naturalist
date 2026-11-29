@@ -1,5 +1,8 @@
 package com.naturalist.clades;
 
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
+
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -16,6 +19,8 @@ import java.util.List;
  * appear here at runtime with no change to this file.
  */
 public final class CladeCatalog {
+
+    private static final Observer observer = Observer.forClass(CladeCatalog.class);
 
     private CladeCatalog() {
     }
@@ -39,6 +44,7 @@ public final class CladeCatalog {
         try {
             return (Clade) permit.getDeclaredConstructor().newInstance();
         } catch (ReflectiveOperationException e) {
+            observer.noticeError("instantiate", "reflectiveNewInstance", e, Handling.WRAPPED);
             throw new IllegalStateException("Cannot instantiate clade permit: " + permit, e);
         }
     }

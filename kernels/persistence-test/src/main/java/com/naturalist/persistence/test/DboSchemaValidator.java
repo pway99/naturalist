@@ -1,5 +1,7 @@
 package com.naturalist.persistence.test;
 
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
 
@@ -35,6 +37,8 @@ import java.util.jar.JarFile;
  * schema built from {@code schema.sql} to pin the DDL, the metadata, and the database together.
  */
 public final class DboSchemaValidator {
+
+    private static final Observer observer = Observer.forClass(DboSchemaValidator.class);
 
     private DboSchemaValidator() {
     }
@@ -210,8 +214,9 @@ public final class DboSchemaValidator {
         try {
             Class<?> c = Class.forName(className, false, Thread.currentThread().getContextClassLoader());
             if (c.isAnnotationPresent(DboSchema.class)) out.add(c);
-        } catch (Throwable ignored) {
-            // A class that can't load is not a DBO we care about; skip it.
+        } catch (Throwable unloadable) {
+            // A class that cannot load is not a DBO we care about; skip it.
+            observer.noticeError("load", "classLoad", unloadable, Handling.SWALLOWED);
         }
     }
 }
