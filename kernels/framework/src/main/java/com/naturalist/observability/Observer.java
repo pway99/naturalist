@@ -240,7 +240,7 @@ public class Observer {
      *
      * <pre>{@code
      * } catch (IOException e) {
-     *     observer.noticeError("lookup", "readable", e, Handling.WRAPPED);
+     *     observer.noticeError("lookup", "fileRead", e, Handling.WRAPPED);
      *     throw new IllegalStateException("secret file could not be read: " + path, e);
      * }
      * }</pre>

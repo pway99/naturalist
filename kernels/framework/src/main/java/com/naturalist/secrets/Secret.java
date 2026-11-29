@@ -24,7 +24,7 @@ public final class Secret {
     }
 
     public static Secret of(String value) {
-        OBSERVER.arguments("of", i -> i.notBlank(value, "value")).throwWhenInvalid();
+        observer.arguments("of", i -> i.notBlank(value, "value")).throwWhenInvalid();
         return new Secret(value);
     }
 
@@ -39,7 +39,7 @@ public final class Secret {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest).substring(0, 8);
         } catch (NoSuchAlgorithmException e) {
-            OBSERVER.noticeError("fingerprint", "sha256Available", e, Handling.WRAPPED);
+            observer.noticeError("fingerprint", "digestSha256", e, Handling.WRAPPED);
             throw new IllegalStateException("SHA-256 is unavailable", e);
         }
     }
@@ -60,5 +60,5 @@ public final class Secret {
         return "Secret[" + fingerprint() + "]";
     }
 
-    private static final Observer OBSERVER = Observer.forClass(Secret.class);
+    private static final Observer observer = Observer.forClass(Secret.class);
 }

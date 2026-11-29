@@ -120,7 +120,7 @@ public final class FilesystemImageStore implements ImageStore {
                 } catch (IllegalArgumentException undecodable) {
                     // the header read but the image did not decode: a refusal of the user's photo, which fitJpeg does
                     // not count, counted once just below (decodable, WARN); an encode fault (ReencodeFailedException)
-                    // is a fault, counted by fitJpeg (encoded), and propagates
+                    // is a fault, counted by fitJpeg (jpegEncode), and propagates
                 }
                 boolean decodable = tile != null;
                 InvariantObservation decodes = methodObserver.state(i -> i
@@ -136,7 +136,7 @@ public final class FilesystemImageStore implements ImageStore {
                         Files.createDirectories(tiles);
                     }
                 } catch (IOException e) {
-                    methodObserver.noticeError("tilesDirectory", e, Handling.WRAPPED);
+                    methodObserver.noticeError("directoryCreate", e, Handling.WRAPPED);
                     throw new UncheckedIOException(e);
                 }
                 // The tile lands first, so the photo is never there without it. Each is written to a temporary file in
@@ -156,8 +156,8 @@ public final class FilesystemImageStore implements ImageStore {
                 return null;
             }));
         } catch (UncheckedIOException | ReencodeFailedException | InvariantViolationException noticed) {
-            // counted where it was thrown: a failed tiles directory or write (tilesDirectory, replaced), an image that
-            // would not decode (decodable), a decoded image fitJpeg could not re-encode (encoded), or fitJpeg's own
+            // counted where it was thrown: a failed tiles directory or write (directoryCreate, fileWrite), an image that
+            // would not decode (decodable), a decoded image fitJpeg could not re-encode (jpegEncode), or fitJpeg's own
             // argument check; any other IllegalStateException (a cancelled bulkhead permit wait) is counted below
             abandoned.set(true);
             discard(methodObserver, photoFile, tileFile);
@@ -165,7 +165,7 @@ public final class FilesystemImageStore implements ImageStore {
         } catch (RuntimeException e) {
             abandoned.set(true);
             discard(methodObserver, photoFile, tileFile);
-            methodObserver.noticeError("stored", e, Handling.RETHROWN);
+            methodObserver.noticeError("bulkheadExecute", e, Handling.RETHROWN);
             throw e;
         }
         return FileName.of(name);
@@ -199,10 +199,10 @@ public final class FilesystemImageStore implements ImageStore {
             found = Optional.ofNullable(resilience.bulkhead(STRATEGY).execute(
                     () -> resilience.timeout(STRATEGY).execute(() -> find(methodObserver, file, name))));
         } catch (UncheckedIOException noticed) {
-            // an unreadable file was counted by find (found)
+            // an unreadable file was counted by find (fileRead)
             throw noticed;
         } catch (RuntimeException e) {
-            methodObserver.noticeError("read", e, Handling.RETHROWN);
+            methodObserver.noticeError("bulkheadExecute", e, Handling.RETHROWN);
             throw e;
         }
         if (variant == ImageVariant.TILE && found.isEmpty()) {
@@ -255,15 +255,15 @@ public final class FilesystemImageStore implements ImageStore {
                     Files.deleteIfExists(file);
                     Files.deleteIfExists(tile);
                 } catch (IOException e) {
-                    methodObserver.noticeError("removed", e, Handling.WRAPPED);
+                    methodObserver.noticeError("fileDelete", e, Handling.WRAPPED);
                     throw new UncheckedIOException(e);
                 }
             });
         } catch (UncheckedIOException noticed) {
-            // a failed removal was counted where it was thrown (removed)
+            // a failed removal was counted where it was thrown (fileDelete)
             throw noticed;
         } catch (RuntimeException e) {
-            methodObserver.noticeError("deleted", e, Handling.RETHROWN);
+            methodObserver.noticeError("timeoutExecute", e, Handling.RETHROWN);
             throw e;
         }
     }
@@ -307,7 +307,7 @@ public final class FilesystemImageStore implements ImageStore {
                 Files.deleteIfExists(file);
             } catch (IOException | RuntimeException failed) {
                 // the original failure is rethrown by the caller; this one is observed, never thrown
-                methodObserver.noticeError("discarded", failed, Handling.SWALLOWED);
+                methodObserver.noticeError("fileDelete", failed, Handling.SWALLOWED);
             }
         }
     }
@@ -329,7 +329,7 @@ public final class FilesystemImageStore implements ImageStore {
             }
             return new StoredImage(servedMediaType(head, name), size, () -> Files.newInputStream(file));
         } catch (IOException e) {
-            methodObserver.noticeError("found", e, Handling.WRAPPED);
+            methodObserver.noticeError("fileRead", e, Handling.WRAPPED);
             throw new UncheckedIOException(e);
         }
     }
@@ -385,7 +385,7 @@ public final class FilesystemImageStore implements ImageStore {
         try (Stream<Path> entries = Files.list(directory)) {
             photos = entries.filter(Files::isRegularFile).sorted().toList();
         } catch (IOException e) {
-            methodObserver.noticeError("listed", e, Handling.WRAPPED);
+            methodObserver.noticeError("directoryList", e, Handling.WRAPPED);
             throw new UncheckedIOException(e);
         }
         int downscaled = 0;
@@ -435,7 +435,7 @@ public final class FilesystemImageStore implements ImageStore {
             Files.write(temporary, bytes);
             Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            methodObserver.noticeError("replaced", e, Handling.WRAPPED);
+            methodObserver.noticeError("fileWrite", e, Handling.WRAPPED);
             throw new UncheckedIOException(e);
         } finally {
             if (temporary != null) {
@@ -457,10 +457,10 @@ public final class FilesystemImageStore implements ImageStore {
             bytes = Files.readAllBytes(photoFile);
         } catch (NoSuchFileException vanished) {
             // removed since conform listed it (a delete racing the run): nothing is left to conform, and the rest carry on
-            methodObserver.noticeError("read", vanished, Handling.SWALLOWED);
+            methodObserver.noticeError("fileRead", vanished, Handling.SWALLOWED);
             return new Conformed(false, false, false);
         } catch (IOException e) {
-            methodObserver.noticeError("read", e, Handling.WRAPPED);
+            methodObserver.noticeError("fileRead", e, Handling.WRAPPED);
             throw new UncheckedIOException(e);
         }
         Optional<PhotoScaler.Dimensions> header = PhotoScaler.declared(bytes);
@@ -492,7 +492,7 @@ public final class FilesystemImageStore implements ImageStore {
                             .observe(Level.WARN);
                     return new Conformed(false, false, true);
                 } catch (ReencodeFailedException fault) {
-                    // already counted by fitJpeg (encoded); wrapped, not counted again, only so the failure that stops the
+                    // already counted by fitJpeg (jpegEncode); wrapped, not counted again, only so the failure that stops the
                     // run names the photo an operator has to find
                     throw new ReencodeFailedException("photo could not be re-encoded: " + photoFile, fault);
                 }
@@ -500,7 +500,7 @@ public final class FilesystemImageStore implements ImageStore {
                 try {
                     Files.createDirectories(tiles);
                 } catch (IOException e) {
-                    methodObserver.noticeError("tilesDirectory", e, Handling.WRAPPED);
+                    methodObserver.noticeError("directoryCreate", e, Handling.WRAPPED);
                     throw new UncheckedIOException(e);
                 }
                 if (tile != null) {
@@ -512,12 +512,12 @@ public final class FilesystemImageStore implements ImageStore {
                 return new Conformed(!keepsBytes, tile != null, false);
             }));
         } catch (UncheckedIOException | ReencodeFailedException | InvariantViolationException noticed) {
-            // counted where it was thrown: a failed tiles directory or write (tilesDirectory, replaced), a decoded image
-            // fitJpeg could not re-encode (encoded, named with its file above), or fitJpeg's own argument check; any other
+            // counted where it was thrown: a failed tiles directory or write (directoryCreate, fileWrite), a decoded image
+            // fitJpeg could not re-encode (jpegEncode, named with its file above), or fitJpeg's own argument check; any other
             // IllegalStateException (a cancelled bulkhead permit wait) is counted below
             throw noticed;
         } catch (RuntimeException e) {
-            methodObserver.noticeError("conformed", e, Handling.RETHROWN);
+            methodObserver.noticeError("bulkheadExecute", e, Handling.RETHROWN);
             throw e;
         }
     }

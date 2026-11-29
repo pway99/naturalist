@@ -19,7 +19,7 @@ class PlantFamilyTest {
 
     @Test
     void fullyPopulatedFamilyIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedFamilyIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedFamilyIsValid");
         PlantFamily family = new PlantFamily(
                 PlantFamilyName.of("lamiaceae"),
                 PlantOrderName.of("lamiales"),
@@ -27,14 +27,14 @@ class PlantFamilyTest {
                 description(),
                 Set.of(CommonName.of("mint family")));
 
-        InvariantObservation result = mo.namedEntity(family, "family");
+        InvariantObservation result = methodObserver.namedEntity(family, "family");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void emptyCommonNamesIsValid() {
-        MethodObserver mo = observer.forMethod("emptyCommonNamesIsValid");
+        MethodObserver methodObserver = observer.forMethod("emptyCommonNamesIsValid");
         PlantFamily family = new PlantFamily(
                 PlantFamilyName.of("aristolochiaceae"),
                 PlantOrderName.of("piperales"),
@@ -42,19 +42,19 @@ class PlantFamilyTest {
                 description(),
                 Set.of());
 
-        InvariantObservation result = mo.namedEntity(family, "family");
+        InvariantObservation result = methodObserver.namedEntity(family, "family");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         PlantFamily family = new PlantFamily(null, null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(family, "family");
+        InvariantObservation result = methodObserver.namedEntity(family, "family");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".family.name",
                         ".family.orderName",

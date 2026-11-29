@@ -13,10 +13,10 @@ class PlantFeatureTest {
 
     @Test
     void validFeature_hasNoInvariantViolations() {
-        MethodObserver mo = observer.forMethod("validFeature_hasNoInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("validFeature_hasNoInvariantViolations");
         PlantFeature f = PlantFeature.of(PlantFeatureId.create(), "opposite leaves");
 
-        InvariantObservation result = mo.observable(f, "feature");
+        InvariantObservation result = methodObserver.observable(f, "feature");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -29,12 +29,12 @@ class PlantFeatureTest {
 
     @Test
     void nullComponents_reportViolations() {
-        MethodObserver mo = observer.forMethod("nullComponents_reportViolations");
+        MethodObserver methodObserver = observer.forMethod("nullComponents_reportViolations");
         PlantFeature f = new PlantFeature(null, null);
 
-        InvariantObservation result = mo.observable(f, "feature");
+        InvariantObservation result = methodObserver.observable(f, "feature");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".feature.id");
     }
 }

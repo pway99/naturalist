@@ -27,59 +27,59 @@ class PlantMatchTest {
 
     @Test
     void genusFallbackIsConsistent() {
-        MethodObserver mo = observer.forMethod("genusFallbackIsConsistent");
+        MethodObserver methodObserver = observer.forMethod("genusFallbackIsConsistent");
         PlantMatch match = new PlantMatch(
                 PlantSpeciesName.of("thymus-vulgaris"), PlantGenusName.of("thymus"), thymusPlant());
 
-        InvariantObservation result = mo.observable(match, "match");
+        InvariantObservation result = methodObserver.observable(match, "match");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint())).isEmpty();
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint())).isEmpty();
     }
 
     @Test
     void exactMatchIsConsistent() {
-        MethodObserver mo = observer.forMethod("exactMatchIsConsistent");
+        MethodObserver methodObserver = observer.forMethod("exactMatchIsConsistent");
         PlantMatch match = new PlantMatch(PlantGenusName.of("thymus"), PlantGenusName.of("thymus"), thymusPlant());
 
-        InvariantObservation result = mo.observable(match, "match");
+        InvariantObservation result = methodObserver.observable(match, "match");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint())).isEmpty();
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint())).isEmpty();
         assertThat(match.exact()).isTrue();
     }
 
     @Test
     void plantNotCarryingFoundIsRefused() {
-        MethodObserver mo = observer.forMethod("plantNotCarryingFoundIsRefused");
+        MethodObserver methodObserver = observer.forMethod("plantNotCarryingFoundIsRefused");
         PlantMatch match = new PlantMatch(
                 PlantGenusName.of("salvia"), PlantGenusName.of("salvia"), thymusPlant());
 
-        InvariantObservation result = mo.observable(match, "match");
+        InvariantObservation result = methodObserver.observable(match, "match");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".match.plantIsFound");
     }
 
     @Test
     void foundBelowAskedIsRefused() {
-        MethodObserver mo = observer.forMethod("foundBelowAskedIsRefused");
+        MethodObserver methodObserver = observer.forMethod("foundBelowAskedIsRefused");
         PlantMatch match = new PlantMatch(
                 PlantGenusName.of("thymus"), PlantSpeciesName.of("thymus-vulgaris"), thymusPlant());
 
-        InvariantObservation result = mo.observable(match, "match");
+        InvariantObservation result = methodObserver.observable(match, "match");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".match.foundIsAskedOrItsGenus");
     }
 
     @Test
     void foundGenusOfAnotherSpeciesIsRefused() {
-        MethodObserver mo = observer.forMethod("foundGenusOfAnotherSpeciesIsRefused");
+        MethodObserver methodObserver = observer.forMethod("foundGenusOfAnotherSpeciesIsRefused");
         PlantMatch match = new PlantMatch(
                 PlantSpeciesName.of("quercus-alba"), PlantGenusName.of("thymus"), thymusPlant());
 
-        InvariantObservation result = mo.observable(match, "match");
+        InvariantObservation result = methodObserver.observable(match, "match");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".match.foundIsAskedOrItsGenus");
     }
 
@@ -99,12 +99,12 @@ class PlantMatchTest {
 
     @Test
     void invalidAsked_isViolated_notThrown() {
-        MethodObserver mo = observer.forMethod("invalidAsked_isViolated_notThrown");
+        MethodObserver methodObserver = observer.forMethod("invalidAsked_isViolated_notThrown");
         PlantMatch match = new PlantMatch(PlantSpeciesName.of("Not_A_Slug"), PlantGenusName.of("thymus"), thymusPlant());
 
-        InvariantObservation result = mo.observable(match, "match");
+        InvariantObservation result = methodObserver.observable(match, "match");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint())).contains(".match.foundIsAskedOrItsGenus");
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint())).contains(".match.foundIsAskedOrItsGenus");
     }
 
     private static Plant thymusPlant() {

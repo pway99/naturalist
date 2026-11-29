@@ -101,9 +101,9 @@ class SoilProfileFactory {
      * out, and the rest of the profile assembles. A second physical row for one analysis, or a second reading of
      * one nutrient, breaks the 1:1 grain the DDL enforces: it is counted and the first is kept.
      */
-    private List<LabAnalysis> assembleAnalyses(SoilProfileName name, MethodObserver buildByNameObserver) {
+    private List<LabAnalysis> assembleAnalyses(SoilProfileName name, MethodObserver methodObserver) {
         List<LabAnalysisInfo> infos = attributable(labAnalysisInfoQuery.forSoilProfileName(name).stream().toList(),
-                LabAnalysisInfo::id, "analysisIdRead", buildByNameObserver);
+                LabAnalysisInfo::id, "analysisIdRead", methodObserver);
         if (infos.isEmpty()) {
             return List.of();
         }
@@ -111,29 +111,29 @@ class SoilProfileFactory {
 
         Map<LabAnalysisId, List<NutrientReading>> readingsByAnalysis =
                 attributable(nutrientReadingQuery.forLabAnalysisIds(ids).stream().toList(),
-                        NutrientReading::labAnalysisId, "readingAnalysisIdRead", buildByNameObserver).stream()
+                        NutrientReading::labAnalysisId, "readingAnalysisIdRead", methodObserver).stream()
                         .collect(Collectors.groupingBy(NutrientReading::labAnalysisId));
         Map<LabAnalysisId, SoilPhysicalCharacteristics> physicalByAnalysis =
                 attributable(physicalCharacteristicsQuery.forLabAnalysisIds(ids).stream().toList(),
-                        SoilPhysicalCharacteristics::labAnalysisId, "physicalAnalysisIdRead", buildByNameObserver)
+                        SoilPhysicalCharacteristics::labAnalysisId, "physicalAnalysisIdRead", methodObserver)
                         .stream()
                         .collect(Collectors.toMap(SoilPhysicalCharacteristics::labAnalysisId,
                                 Function.identity(),
-                                (first, second) -> keepFirst(first, "onePhysicalRowPerAnalysis", buildByNameObserver)));
+                                (first, second) -> keepFirst(first, "onePhysicalRowPerAnalysis", methodObserver)));
         Map<LabAnalysisId, List<ReportedOptimum>> optimaByAnalysis =
                 attributable(reportedOptimumQuery.forLabAnalysisIds(ids).stream().toList(),
-                        ReportedOptimum::labAnalysisId, "optimumAnalysisIdRead", buildByNameObserver).stream()
+                        ReportedOptimum::labAnalysisId, "optimumAnalysisIdRead", methodObserver).stream()
                         .collect(Collectors.groupingBy(ReportedOptimum::labAnalysisId));
         Map<LabAnalysisId, List<ReportedRecommendation>> recommendationsByAnalysis =
                 attributable(reportedRecommendationQuery.forLabAnalysisIds(ids).stream().toList(),
-                        ReportedRecommendation::labAnalysisId, "recommendationAnalysisIdRead", buildByNameObserver)
+                        ReportedRecommendation::labAnalysisId, "recommendationAnalysisIdRead", methodObserver)
                         .stream()
                         .collect(Collectors.groupingBy(ReportedRecommendation::labAnalysisId));
 
         return infos.stream()
                 .map(info -> new LabAnalysis(
                         info,
-                        assemblePanel(readingsByAnalysis.getOrDefault(info.id(), List.of()), buildByNameObserver),
+                        assemblePanel(readingsByAnalysis.getOrDefault(info.id(), List.of()), methodObserver),
                         Optional.ofNullable(physicalByAnalysis.get(info.id())),
                         // Beside the panel, never inside it — the readings are measurement, these are
                         // the lab's targets for the submitted crop and the advice it gave about them.
@@ -149,10 +149,10 @@ class SoilProfileFactory {
      * degraded one: the slots name the FGL tomato panel, and another crop's panel legitimately
      * omits rows.
      */
-    private NutrientPanel assemblePanel(List<NutrientReading> readings, MethodObserver buildByNameObserver) {
+    private NutrientPanel assemblePanel(List<NutrientReading> readings, MethodObserver methodObserver) {
         Map<NutrientName, NutrientReading> byName = readings.stream()
                 .collect(Collectors.toMap(NutrientReading::nutrientName, Function.identity(),
-                        (first, second) -> keepFirst(first, "oneReadingPerNutrient", buildByNameObserver)));
+                        (first, second) -> keepFirst(first, "oneReadingPerNutrient", methodObserver)));
         return new NutrientPanel(
                 new PrimaryNutrients(
                         slot(byName, Nutrients.NITRATE_N),
@@ -183,9 +183,9 @@ class SoilProfileFactory {
 
     /** The rows whose analysis id read, each one that did not counted under {@code constraint} at WARN. */
     private static <T> List<T> attributable(List<T> rows, Function<T, LabAnalysisId> analysisIdOf, String constraint,
-                                            MethodObserver buildByNameObserver) {
+                                            MethodObserver methodObserver) {
         return rows.stream()
-                .filter(row -> !buildByNameObserver.state(s -> s
+                .filter(row -> !methodObserver.state(s -> s
                         .notNull(analysisIdOf.apply(row), constraint))
                         .observe(Level.WARN)
                         .isNotValid())
@@ -193,8 +193,8 @@ class SoilProfileFactory {
     }
 
     /** The first of two rows that share a key the grain makes unique, the second counted under {@code constraint}. */
-    private static <T> T keepFirst(T first, String constraint, MethodObserver buildByNameObserver) {
-        buildByNameObserver.refused(constraint)
+    private static <T> T keepFirst(T first, String constraint, MethodObserver methodObserver) {
+        methodObserver.refused(constraint)
                 .observe(Level.WARN);
         return first;
     }

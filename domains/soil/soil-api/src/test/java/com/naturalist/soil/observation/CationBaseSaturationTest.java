@@ -16,10 +16,10 @@ class CationBaseSaturationTest {
     /** Box 1 (CH 2671853-001) — a real, well-formed base-saturation profile. */
     @Test
     void validSaturationHasNoViolations() {
-        MethodObserver mo = observer.forMethod("validSaturationHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("validSaturationHasNoViolations");
         CationBaseSaturation saturation = box1();
 
-        InvariantObservation result = mo.observable(saturation, "saturation");
+        InvariantObservation result = methodObserver.observable(saturation, "saturation");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -56,12 +56,12 @@ class CationBaseSaturationTest {
 
     @Test
     void nullComponentsProduceOneViolationPerField() {
-        MethodObserver mo = observer.forMethod("nullComponentsProduceOneViolationPerField");
+        MethodObserver methodObserver = observer.forMethod("nullComponentsProduceOneViolationPerField");
         CationBaseSaturation saturation = new CationBaseSaturation(null, null, null, null, null, false);
 
-        InvariantObservation result = mo.observable(saturation, "saturation");
+        InvariantObservation result = methodObserver.observable(saturation, "saturation");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".saturation.calciumPct",
                         ".saturation.magnesiumPct",
@@ -72,7 +72,7 @@ class CationBaseSaturationTest {
 
     @Test
     void percentageAboveOneHundredIsRejected() {
-        MethodObserver mo = observer.forMethod("percentageAboveOneHundredIsRejected");
+        MethodObserver methodObserver = observer.forMethod("percentageAboveOneHundredIsRejected");
         CationBaseSaturation saturation = new CationBaseSaturation(
                 new BigDecimal("150.0"),
                 BigDecimal.ZERO,
@@ -81,9 +81,9 @@ class CationBaseSaturationTest {
                 BigDecimal.ZERO,
                 false);
 
-        InvariantObservation result = mo.observable(saturation, "saturation");
+        InvariantObservation result = methodObserver.observable(saturation, "saturation");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".saturation.calciumPct");
     }
 

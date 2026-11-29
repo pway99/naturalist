@@ -231,7 +231,7 @@ tests:
   - name: a first failed photo delete warns, then clears
     interval: 1m
     input_series:
-      - series: 'naturalist_invariant_check_total{outcome="violated", kind="caught", handling="wrapped", name="FilesystemImageStore.delete.removed"}'
+      - series: 'naturalist_invariant_check_total{outcome="violated", kind="caught", handling="wrapped", name="FilesystemImageStore.delete.fileDelete"}'
         values: "_x5 1x30"
     alert_rule_test:
       - eval_time: 3m
@@ -242,9 +242,9 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: ticket
-              name: FilesystemImageStore.delete.removed
+              name: FilesystemImageStore.delete.fileDelete
             exp_annotations:
-              summary: "A photo file could not be deleted (FilesystemImageStore.delete.removed), so it stays on disk."
+              summary: "A photo file could not be deleted (FilesystemImageStore.delete.fileDelete), so it stays on disk."
       - eval_time: 25m
         alertname: PhotoDeleteFailed
         exp_alerts: []
@@ -252,7 +252,7 @@ tests:
   - name: a half-written file left by a failed store warns as it keeps happening
     interval: 1m
     input_series:
-      - series: 'naturalist_invariant_check_total{outcome="violated", kind="caught", handling="swallowed", name="FilesystemImageStore.store.discarded"}'
+      - series: 'naturalist_invariant_check_total{outcome="violated", kind="caught", handling="swallowed", name="FilesystemImageStore.store.fileDelete"}'
         values: "1x20 2+1x10"
     alert_rule_test:
       - eval_time: 15m
@@ -263,16 +263,16 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: ticket
-              name: FilesystemImageStore.store.discarded
+              name: FilesystemImageStore.store.fileDelete
             exp_annotations:
-              summary: "A photo file could not be deleted (FilesystemImageStore.store.discarded), so it stays on disk."
+              summary: "A photo file could not be deleted (FilesystemImageStore.store.fileDelete), so it stays on disk."
 
   - name: other caught image-store failures are not failed deletes
     interval: 1m
     input_series:
-      - series: 'naturalist_invariant_check_total{outcome="violated", kind="caught", handling="wrapped", name="FilesystemImageStore.read.found"}'
+      - series: 'naturalist_invariant_check_total{outcome="violated", kind="caught", handling="wrapped", name="FilesystemImageStore.read.fileRead"}'
         values: "_x5 1+1x30"
-      - series: 'naturalist_invariant_check_total{outcome="violated", kind="caught", handling="swallowed", name="InsectPhotoCommandImpl.add.storedDiscarded"}'
+      - series: 'naturalist_invariant_check_total{outcome="violated", kind="caught", handling="swallowed", name="InsectPhotoCommandImpl.add.fileDelete"}'
         values: "_x5 1+1x30"
     alert_rule_test:
       - eval_time: 6m

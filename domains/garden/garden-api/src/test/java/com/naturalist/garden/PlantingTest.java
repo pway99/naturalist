@@ -28,9 +28,9 @@ class PlantingTest {
 
     @Test
     void aFinishedPlantingHasNoViolations() {
-        MethodObserver mo = observer.forMethod("aFinishedPlantingHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("aFinishedPlantingHasNoViolations");
 
-        InvariantObservation result = mo.observable(
+        InvariantObservation result = methodObserver.observable(
                 tomato(PULLED, SubZoneName.of("backyard-south"), 12), "planting");
 
         assertThat(result.violations()).isEmpty();
@@ -39,9 +39,9 @@ class PlantingTest {
     /** Still growing, whole bed, uncounted — every nullable at once. */
     @Test
     void aBareActivePlantingHasNoViolations() {
-        MethodObserver mo = observer.forMethod("aBareActivePlantingHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("aBareActivePlantingHasNoViolations");
 
-        InvariantObservation result = mo.observable(tomato(null, null, null), "planting");
+        InvariantObservation result = methodObserver.observable(tomato(null, null, null), "planting");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -73,23 +73,23 @@ class PlantingTest {
 
     @Test
     void aPlantingRemovedBeforeItWasPlantedIsRejected() {
-        MethodObserver mo = observer.forMethod("aPlantingRemovedBeforeItWasPlantedIsRejected");
+        MethodObserver methodObserver = observer.forMethod("aPlantingRemovedBeforeItWasPlantedIsRejected");
         Planting backwards = new Planting(PlantingId.create(), PlantSpeciesName.of("solanum-lycopersicum"),
                 null, ZoneName.of("backyard"), null, null, PULLED, PLANTED, null);
 
-        InvariantObservation result = mo.observable(backwards, "planting");
+        InvariantObservation result = methodObserver.observable(backwards, "planting");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".planting.removedNotBeforePlanted");
     }
 
     @Test
     void aPlantingOfNoPlantsIsRejected() {
-        MethodObserver mo = observer.forMethod("aPlantingOfNoPlantsIsRejected");
+        MethodObserver methodObserver = observer.forMethod("aPlantingOfNoPlantsIsRejected");
 
-        InvariantObservation result = mo.observable(tomato(null, null, 0), "planting");
+        InvariantObservation result = methodObserver.observable(tomato(null, null, 0), "planting");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".planting.plantCount");
     }
 
@@ -109,24 +109,24 @@ class PlantingTest {
      */
     @Test
     void aPlantingNamingNeitherPlantNorVarietyIsRejected() {
-        MethodObserver mo = observer.forMethod("aPlantingNamingNeitherPlantNorVarietyIsRejected");
+        MethodObserver methodObserver = observer.forMethod("aPlantingNamingNeitherPlantNorVarietyIsRejected");
         Planting nothing = new Planting(PlantingId.create(), null, null, ZoneName.of("box-1"),
                 null, null, PLANTED, null, null);
 
-        InvariantObservation result = mo.observable(nothing, "planting");
+        InvariantObservation result = methodObserver.observable(nothing, "planting");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".planting.plantOrCultivarKnown");
     }
 
     /** Knowing only the variety is enough — plants can resolve its species. */
     @Test
     void aPlantingNamingOnlyTheVarietyIsValid() {
-        MethodObserver mo = observer.forMethod("aPlantingNamingOnlyTheVarietyIsValid");
+        MethodObserver methodObserver = observer.forMethod("aPlantingNamingOnlyTheVarietyIsValid");
         Planting varietyOnly = new Planting(PlantingId.create(), null,
                 CultivarName.of("amish-paste"), ZoneName.of("backyard"), null, null,
                 PLANTED, null, null);
 
-        assertThat(mo.observable(varietyOnly, "planting").violations()).isEmpty();
+        assertThat(methodObserver.observable(varietyOnly, "planting").violations()).isEmpty();
     }
 }

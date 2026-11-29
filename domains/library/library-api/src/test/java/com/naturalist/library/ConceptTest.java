@@ -15,25 +15,25 @@ class ConceptTest {
 
     @Test
     void validConceptPassesAllInvariants() {
-        MethodObserver mo = observer.forMethod("validConceptPassesAllInvariants");
+        MethodObserver methodObserver = observer.forMethod("validConceptPassesAllInvariants");
         Concept concept = new Concept(
                 ConceptName.of("clade"),
                 "What is a clade?",
                 description());
 
-        InvariantObservation result = mo.namedEntity(concept, "concept");
+        InvariantObservation result = methodObserver.namedEntity(concept, "concept");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullComponentsProduceExpectedInvariantViolations() {
-        MethodObserver mo = observer.forMethod("nullComponentsProduceExpectedInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("nullComponentsProduceExpectedInvariantViolations");
         Concept concept = new Concept(null, null, null);
 
-        InvariantObservation result = mo.namedEntity(concept, "concept");
+        InvariantObservation result = methodObserver.namedEntity(concept, "concept");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".concept.name",
                         ".concept.title",

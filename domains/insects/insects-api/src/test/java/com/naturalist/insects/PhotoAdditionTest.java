@@ -21,61 +21,61 @@ class PhotoAdditionTest {
 
     @Test
     void validWithObservation_hasNoViolations() {
-        MethodObserver mo = observer.forMethod("validWithObservation_hasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("validWithObservation_hasNoViolations");
         PhotoAddition addition = new PhotoAddition(image(OBSERVATION_ID), observation());
 
-        InvariantObservation result = mo.observable(addition, "photoAddition");
+        InvariantObservation result = methodObserver.observable(addition, "photoAddition");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void validWithoutObservation_hasNoViolations() {
-        MethodObserver mo = observer.forMethod("validWithoutObservation_hasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("validWithoutObservation_hasNoViolations");
         PhotoAddition addition = new PhotoAddition(image(null), null);
 
-        InvariantObservation result = mo.observable(addition, "photoAddition");
+        InvariantObservation result = methodObserver.observable(addition, "photoAddition");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullImageReportsViolation() {
-        MethodObserver mo = observer.forMethod("nullImageReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("nullImageReportsViolation");
         PhotoAddition addition = new PhotoAddition(null, observation());
 
-        InvariantObservation result = mo.observable(addition, "photoAddition");
+        InvariantObservation result = methodObserver.observable(addition, "photoAddition");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".photoAddition.image");
     }
 
     @Test
     void mismatchedObservationIdReportsViolation() {
-        MethodObserver mo = observer.forMethod("mismatchedObservationIdReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("mismatchedObservationIdReportsViolation");
         InsectObservationId differentObsId = InsectObservationId.create();
         PhotoAddition addition = new PhotoAddition(image(differentObsId), observation());
 
-        InvariantObservation result = mo.observable(addition, "photoAddition");
+        InvariantObservation result = methodObserver.observable(addition, "photoAddition");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".photoAddition.imageObservationIdMatchesObservation");
     }
 
     @Test
     void imageWithObservationIdButNoObservationReportsViolation() {
-        MethodObserver mo = observer.forMethod("imageWithObservationIdButNoObservationReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("imageWithObservationIdButNoObservationReportsViolation");
         PhotoAddition addition = new PhotoAddition(image(OBSERVATION_ID), null);
 
-        InvariantObservation result = mo.observable(addition, "photoAddition");
+        InvariantObservation result = methodObserver.observable(addition, "photoAddition");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".photoAddition.imageObservationIdMatchesObservation");
     }
 
     @Test
     void mismatchedSubjectReportsViolation() {
-        MethodObserver mo = observer.forMethod("mismatchedSubjectReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("mismatchedSubjectReportsViolation");
         OrganismObservation<InsectObservationId, InsectRankName> wrongSubject = new OrganismObservation<InsectObservationId, InsectRankName>(
                 OBSERVATION_ID,
                 NaturalistName.of("pat"),
@@ -84,15 +84,15 @@ class PhotoAdditionTest {
                 null, null, null, null);
         PhotoAddition addition = new PhotoAddition(image(OBSERVATION_ID), wrongSubject);
 
-        InvariantObservation result = mo.observable(addition, "photoAddition");
+        InvariantObservation result = methodObserver.observable(addition, "photoAddition");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".photoAddition.observationSubjectMatchesImageParent");
     }
 
     @Test
     void genusRankImage_validWithObservation() {
-        MethodObserver mo = observer.forMethod("genusRankImage_validWithObservation");
+        MethodObserver methodObserver = observer.forMethod("genusRankImage_validWithObservation");
         InsectGenusName genusName = InsectGenusName.of("vanessa");
         InsectObservationId obsId = InsectObservationId.create();
         OrganismImage<InsectImageId, InsectObservationId, InsectRankName> genusImage = new OrganismImage<InsectImageId, InsectObservationId, InsectRankName>(
@@ -103,7 +103,7 @@ class PhotoAdditionTest {
                 Instant.now(), null, null, null, null);
         PhotoAddition addition = new PhotoAddition(genusImage, genusObservation);
 
-        InvariantObservation result = mo.observable(addition, "photoAddition");
+        InvariantObservation result = methodObserver.observable(addition, "photoAddition");
 
         assertThat(result.violations()).isEmpty();
     }

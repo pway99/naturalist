@@ -58,8 +58,8 @@ public record ImageUpload(byte[] bytes) implements ValueObject {
      * observed, never thrown and never handed on.
      */
     public Optional<Coordinates> gps() {
-        MethodObserver m = observer.forMethod("gps");
-        return ImageMetadataSegments.exifTiff(bytes, m).flatMap(tiff -> ImageMetadataSegments.gps(tiff, m));
+        MethodObserver methodObserver = observer.forMethod("gps");
+        return ImageMetadataSegments.exifTiff(bytes, methodObserver).flatMap(tiff -> ImageMetadataSegments.gps(tiff, methodObserver));
     }
 
     /**
@@ -139,7 +139,7 @@ public record ImageUpload(byte[] bytes) implements ValueObject {
      * tag holds; one outside 1 to 8 is the caller's to treat as 1.
      */
     public Optional<Integer> orientation() {
-        MethodObserver m = observer.forMethod("orientation");
-        return ImageMetadataSegments.exifTiff(bytes, m).flatMap(tiff -> ImageMetadataSegments.orientation(tiff, m));
+        MethodObserver methodObserver = observer.forMethod("orientation");
+        return ImageMetadataSegments.exifTiff(bytes, methodObserver).flatMap(tiff -> ImageMetadataSegments.orientation(tiff, methodObserver));
     }
 }

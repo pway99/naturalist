@@ -20,10 +20,10 @@ class InsectTaxonTest {
 
     @Test
     void speciesIsValid() {
-        MethodObserver mo = observer.forMethod("speciesIsValid");
+        MethodObserver methodObserver = observer.forMethod("speciesIsValid");
         InsectSpecies taxon = InsectSpecies.of(validSpecies());
 
-        InvariantObservation result = mo.observable(taxon, "agg");
+        InvariantObservation result = methodObserver.observable(taxon, "agg");
 
         assertThat(result.violations()).isEmpty();
         assertThat(taxon.name()).isEqualTo(taxon.info().name());
@@ -31,21 +31,21 @@ class InsectTaxonTest {
 
     @Test
     void speciesIsNotValid() {
-        MethodObserver mo = observer.forMethod("speciesIsNotValid");
+        MethodObserver methodObserver = observer.forMethod("speciesIsNotValid");
         InsectSpecies taxon = new InsectSpecies(null, null);
 
-        InvariantObservation result = mo.observable(taxon, "agg");
+        InvariantObservation result = methodObserver.observable(taxon, "agg");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".agg.info", ".agg.images");
     }
 
     @Test
     void genusIsValid() {
-        MethodObserver mo = observer.forMethod("genusIsValid");
+        MethodObserver methodObserver = observer.forMethod("genusIsValid");
         InsectGenus taxon = InsectGenus.of(validGenus());
 
-        InvariantObservation result = mo.observable(taxon, "agg");
+        InvariantObservation result = methodObserver.observable(taxon, "agg");
 
         assertThat(result.violations()).isEmpty();
         assertThat(taxon.name()).isEqualTo(taxon.info().name());
@@ -53,21 +53,21 @@ class InsectTaxonTest {
 
     @Test
     void genusIsNotValid() {
-        MethodObserver mo = observer.forMethod("genusIsNotValid");
+        MethodObserver methodObserver = observer.forMethod("genusIsNotValid");
         InsectGenus taxon = new InsectGenus(null, null);
 
-        InvariantObservation result = mo.observable(taxon, "agg");
+        InvariantObservation result = methodObserver.observable(taxon, "agg");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".agg.info", ".agg.images");
     }
 
     @Test
     void familyIsValid() {
-        MethodObserver mo = observer.forMethod("familyIsValid");
+        MethodObserver methodObserver = observer.forMethod("familyIsValid");
         InsectFamily taxon = InsectFamily.of(validFamily());
 
-        InvariantObservation result = mo.observable(taxon, "agg");
+        InvariantObservation result = methodObserver.observable(taxon, "agg");
 
         assertThat(result.violations()).isEmpty();
         assertThat(taxon.name()).isEqualTo(taxon.info().name());
@@ -75,33 +75,33 @@ class InsectTaxonTest {
 
     @Test
     void familyIsNotValid() {
-        MethodObserver mo = observer.forMethod("familyIsNotValid");
+        MethodObserver methodObserver = observer.forMethod("familyIsNotValid");
         InsectFamily taxon = new InsectFamily(null, null);
 
-        InvariantObservation result = mo.observable(taxon, "agg");
+        InvariantObservation result = methodObserver.observable(taxon, "agg");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".agg.info", ".agg.images");
     }
 
     @Test
     void orderIsValid() {
-        MethodObserver mo = observer.forMethod("orderIsValid");
+        MethodObserver methodObserver = observer.forMethod("orderIsValid");
         InsectOrder taxon = InsectOrder.of(validOrder());
 
-        InvariantObservation result = mo.observable(taxon, "agg");
+        InvariantObservation result = methodObserver.observable(taxon, "agg");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void orderIsNotValid() {
-        MethodObserver mo = observer.forMethod("orderIsNotValid");
+        MethodObserver methodObserver = observer.forMethod("orderIsNotValid");
         InsectOrder taxon = new InsectOrder(null, null);
 
-        InvariantObservation result = mo.observable(taxon, "agg");
+        InvariantObservation result = methodObserver.observable(taxon, "agg");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".agg.info", ".agg.images");
     }
 

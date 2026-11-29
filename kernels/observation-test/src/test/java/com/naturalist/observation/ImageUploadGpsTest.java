@@ -76,8 +76,8 @@ class ImageUploadGpsTest {
     void jpeg_exifWithoutGpsIfd_isEmpty() {
         byte[] image = jpeg(app1Exif(ByteOrder.BIG_ENDIAN, 6, null, null));
         assertThat(ImageUpload.of(image).gps()).isEmpty();
-        MethodObserver m = observer.forMethod("jpeg_exifWithoutGpsIfd_isEmpty");
-        assertThat(ImageMetadataSegments.exifTiff(image, m).flatMap(t -> ImageMetadataSegments.orientation(t, m)))
+        MethodObserver methodObserver = observer.forMethod("jpeg_exifWithoutGpsIfd_isEmpty");
+        assertThat(ImageMetadataSegments.exifTiff(image, methodObserver).flatMap(t -> ImageMetadataSegments.orientation(t, methodObserver)))
                 .contains(6);
         assertThat(totalViolations()).isZero();
     }

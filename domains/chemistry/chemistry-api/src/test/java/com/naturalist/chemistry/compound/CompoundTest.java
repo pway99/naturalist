@@ -21,10 +21,10 @@ class CompoundTest {
 
     @Test
     void compoundIsValid() {
-        MethodObserver mo = observer.forMethod("compoundIsValid");
+        MethodObserver methodObserver = observer.forMethod("compoundIsValid");
         Compound c = validCompound();
 
-        InvariantObservation result = mo.observable(c, "c");
+        InvariantObservation result = methodObserver.observable(c, "c");
 
         assertThat(result.violations())
                 .isEmpty();
@@ -32,12 +32,12 @@ class CompoundTest {
 
     @Test
     void compoundIsNotValid() {
-        MethodObserver mo = observer.forMethod("compoundIsNotValid");
+        MethodObserver methodObserver = observer.forMethod("compoundIsNotValid");
         Compound c = new Compound(null, null, null, null, null, null, null, false, false, null);
 
-        InvariantObservation observation = mo.namedEntity(c, "c");
+        InvariantObservation observation = methodObserver.namedEntity(c, "c");
 
-        assertThat(observation.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(observation.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".c.bioavailability",
                         ".c.commonName",
                         ".c.name",

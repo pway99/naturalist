@@ -314,7 +314,7 @@ class PhotoScalerTest {
         }
 
         Counter encoded = meters.find("naturalist.invariant.check")
-                .tag("name", "PhotoScaler.fitJpeg.encoded")
+                .tag("name", "PhotoScaler.fitJpeg.jpegEncode")
                 .tag("handling", "wrapped")
                 .tag("level", Level.ERROR.tagValue())
                 .counter();

@@ -24,7 +24,7 @@ class PlantFeatureAssignmentTest {
 
     @Test
     void validAssignment_hasNoInvariantViolations() {
-        MethodObserver mo = observer.forMethod("validAssignment_hasNoInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("validAssignment_hasNoInvariantViolations");
         OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName> a =
                 OrganismFeatureAssignment.of(
                         PlantFeatureAssignmentId.create(),
@@ -32,20 +32,20 @@ class PlantFeatureAssignmentTest {
                         PlantFamilyName.of("asteraceae"),
                         0);
 
-        InvariantObservation result = mo.observable(a, "assignment");
+        InvariantObservation result = methodObserver.observable(a, "assignment");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullComponents_reportViolations() {
-        MethodObserver mo = observer.forMethod("nullComponents_reportViolations");
+        MethodObserver methodObserver = observer.forMethod("nullComponents_reportViolations");
         OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName> a =
                 new OrganismFeatureAssignment<>(null, null, null, 0);
 
-        InvariantObservation result = mo.observable(a, "assignment");
+        InvariantObservation result = methodObserver.observable(a, "assignment");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".assignment.id", ".assignment.featureId", ".assignment.rankName");
     }
 

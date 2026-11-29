@@ -90,12 +90,12 @@ public final class TurnstileChallengeVerifier implements ChallengeVerifier {
 
     @Override
     public ChallengeVerdict verify(ChallengeSubmission submission) {
-        MethodObserver m = observer.forMethod("verify");
-        m.arguments(i -> i.valueObject(submission, "submission")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("verify");
+        methodObserver.arguments(i -> i.valueObject(submission, "submission")).throwWhenInvalid();
         ChallengeVerdict verdict = StringUtils.isBlank(submission.token())
                 ? ChallengeVerdict.failed("missing-token")
                 : verifyWithVendor(submission);
-        observeDecision(m, verdict);
+        observeDecision(methodObserver, verdict);
         return verdict;
     }
 
@@ -172,9 +172,9 @@ public final class TurnstileChallengeVerifier implements ChallengeVerifier {
         return codes;
     }
 
-    private void observeDecision(MethodObserver m, ChallengeVerdict verdict) {
+    private void observeDecision(MethodObserver methodObserver, ChallengeVerdict verdict) {
         List<String> reasons = verdict.reasons();
-        m.state((Constraints c) -> c
+        methodObserver.state((Constraints c) -> c
                 .isTrue(verdict.outcome() != ChallengeVerdict.Outcome.FAILED, "challengePassed")
                 .isTrue(verdict.outcome() != ChallengeVerdict.Outcome.UNAVAILABLE, "serviceAvailable")
                 .isTrue(!reasons.contains(ACTION_MISMATCH), "actionMatches")

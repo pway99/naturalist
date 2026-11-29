@@ -16,32 +16,32 @@ class CladeStepTest {
 
     @Test
     void validStepWithRank() {
-        MethodObserver mo = observer.forMethod("validStepWithRank");
+        MethodObserver methodObserver = observer.forMethod("validStepWithRank");
         CladeStep step = new CladeStep("animalia", "Animalia", Optional.of(LinealRank.KINGDOM));
 
-        InvariantObservation result = mo.observable(step, "step");
+        InvariantObservation result = methodObserver.observable(step, "step");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void validStepWithoutRank() {
-        MethodObserver mo = observer.forMethod("validStepWithoutRank");
+        MethodObserver methodObserver = observer.forMethod("validStepWithoutRank");
         CladeStep step = new CladeStep("holometabola", "Holometabola", Optional.empty());
 
-        InvariantObservation result = mo.observable(step, "step");
+        InvariantObservation result = methodObserver.observable(step, "step");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullComponentsProduceExpectedViolations() {
-        MethodObserver mo = observer.forMethod("nullComponentsProduceExpectedViolations");
+        MethodObserver methodObserver = observer.forMethod("nullComponentsProduceExpectedViolations");
         CladeStep step = new CladeStep(null, null, null);
 
-        InvariantObservation result = mo.observable(step, "step");
+        InvariantObservation result = methodObserver.observable(step, "step");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".step.cladeSlug",
                         ".step.displayName",

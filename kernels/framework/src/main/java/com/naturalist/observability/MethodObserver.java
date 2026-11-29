@@ -21,9 +21,9 @@ import org.apache.commons.lang3.StringUtils;
  * private static final Observer observer = Observer.forClass(CompoundTest.class);
  *
  * @Test void compoundIsValid() {
- *     MethodObserver mo = observer.forMethod("compoundIsValid");
+ *     MethodObserver methodObserver = observer.forMethod("compoundIsValid");
  *     Compound c = ...;
- *     InvariantObservation result = mo.observable(c, "c");
+ *     InvariantObservation result = methodObserver.observable(c, "c");
  *     assertThat(result.violations()).isEmpty();
  * }
  * }</pre>
@@ -148,7 +148,7 @@ public class MethodObserver {
      *
      * <pre>{@code
      * } catch (RuntimeException e) {
-     *     insert.noticeError("inserted", e, Handling.RETHROWN);
+     *     methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
      *     throw e;
      * }
      * }</pre>

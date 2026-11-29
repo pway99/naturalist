@@ -27,8 +27,8 @@ public final class RdbmsCatalogAssembly {
                                Map<String, Function<String, EntityName>> nameReconstructors,
                                List<EntityReferences<?>> providers,
                                Resilience resilience) {
-        MethodObserver m = observer.forMethod("from");
-        m.arguments(i -> i
+        MethodObserver methodObserver = observer.forMethod("from");
+        methodObserver.arguments(i -> i
                 .notNull(mapper, "mapper")
                 .notNull(domains, "domains")
                 .notNull(nameReconstructors, "nameReconstructors")
@@ -38,7 +38,7 @@ public final class RdbmsCatalogAssembly {
         Map<String, DomainId> bySlug = new LinkedHashMap<>();
         for (DomainId d : domains) {
             DomainId prev = bySlug.putIfAbsent(d.value(), d);
-            m.arguments(i -> i
+            methodObserver.state(i -> i
                     .isTrue(prev == null || prev.equals(d), "uniqueDomainSlug"))
                     .throwWhenInvalid();
         }

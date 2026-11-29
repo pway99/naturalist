@@ -13,36 +13,36 @@ class ProvenanceTest {
 
     @Test
     void fullyPopulatedProvenanceIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedProvenanceIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedProvenanceIsValid");
         Provenance provenance = new Provenance(
                 "Nick's family",
                 "Calabria, Italy",
                 50,
                 "carried to California in the 1970s");
 
-        InvariantObservation result = mo.observable(provenance, "provenance");
+        InvariantObservation result = methodObserver.observable(provenance, "provenance");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullSourceNotesIsValid() {
-        MethodObserver mo = observer.forMethod("nullSourceNotesIsValid");
+        MethodObserver methodObserver = observer.forMethod("nullSourceNotesIsValid");
         Provenance provenance = new Provenance("Baker Creek", "Mansfield, Missouri", 3, null);
 
-        InvariantObservation result = mo.observable(provenance, "provenance");
+        InvariantObservation result = methodObserver.observable(provenance, "provenance");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void blankOriginatorAndLocationAreInvalid() {
-        MethodObserver mo = observer.forMethod("blankOriginatorAndLocationAreInvalid");
+        MethodObserver methodObserver = observer.forMethod("blankOriginatorAndLocationAreInvalid");
         Provenance provenance = new Provenance("  ", "", 0, null);
 
-        InvariantObservation result = mo.observable(provenance, "provenance");
+        InvariantObservation result = methodObserver.observable(provenance, "provenance");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".provenance.originator",
                         ".provenance.originLocation");
@@ -50,12 +50,12 @@ class ProvenanceTest {
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         Provenance provenance = new Provenance(null, null, 0, null);
 
-        InvariantObservation result = mo.observable(provenance, "provenance");
+        InvariantObservation result = methodObserver.observable(provenance, "provenance");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".provenance.originator",
                         ".provenance.originLocation");

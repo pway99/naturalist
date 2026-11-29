@@ -19,7 +19,7 @@ public final class FileSecretProvider implements SecretProvider {
     private final Path directory;
 
     public FileSecretProvider(Path directory) {
-        OBSERVER.arguments("constructor", i -> i
+        observer.arguments("constructor", i -> i
                 .notNull(directory, "directory"))
                 .throwWhenInvalid();
         this.directory = directory;
@@ -27,22 +27,22 @@ public final class FileSecretProvider implements SecretProvider {
 
     @Override
     public Optional<Secret> lookup(SecretName name) {
-        MethodObserver lookup = OBSERVER.forMethod("lookup");
-        lookup.arguments(i -> i
+        MethodObserver methodObserver = observer.forMethod("lookup");
+        methodObserver.arguments(i -> i
                 .notNull(name, "name"))
                 .throwWhenInvalid();
         Path path = directory.resolve(name.value());
         if (Files.notExists(path)) {
             return Optional.empty();
         }
-        lookup.state(s -> s
+        methodObserver.state(s -> s
                 .isTrue(Files.isRegularFile(path), "regularFile"))
                 .throwWhenInvalid();
         try {
             String value = stripTrailingLineBreaks(Files.readString(path, StandardCharsets.UTF_8));
             return value.isBlank() ? Optional.empty() : Optional.of(Secret.of(value));
         } catch (IOException e) {
-            lookup.noticeError("readable", e, Handling.WRAPPED);
+            methodObserver.noticeError("fileRead", e, Handling.WRAPPED);
             throw new IllegalStateException("secret file could not be read: " + path, e);
         }
     }
@@ -60,5 +60,5 @@ public final class FileSecretProvider implements SecretProvider {
         return text.substring(0, end);
     }
 
-    private static final Observer OBSERVER = Observer.forClass(FileSecretProvider.class);
+    private static final Observer observer = Observer.forClass(FileSecretProvider.class);
 }

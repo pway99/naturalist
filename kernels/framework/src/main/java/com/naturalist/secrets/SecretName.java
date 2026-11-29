@@ -22,7 +22,7 @@ public record SecretName(String value) {
     private static final Pattern KEBAB_CASE = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
 
     public SecretName {
-        OBSERVER.arguments("constructor", i -> i
+        observer.arguments("constructor", i -> i
                 .isTrue(value != null && KEBAB_CASE.matcher(value).matches(), "kebabCase"))
                 .throwWhenInvalid();
     }
@@ -41,5 +41,5 @@ public record SecretName(String value) {
         return value;
     }
 
-    private static final Observer OBSERVER = Observer.forClass(SecretName.class);
+    private static final Observer observer = Observer.forClass(SecretName.class);
 }

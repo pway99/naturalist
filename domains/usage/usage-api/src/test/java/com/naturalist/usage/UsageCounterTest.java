@@ -15,7 +15,7 @@ class UsageCounterTest {
 
     @Test
     void fullyPopulatedCalendarDayCounterIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedCalendarDayCounterIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedCalendarDayCounterIsValid");
         UsageCounter counter = new UsageCounter(
                 UsageCounterId.create(),
                 UsageCounterName.of("identification"),
@@ -25,14 +25,14 @@ class UsageCounterTest {
                 10,
                 true);
 
-        InvariantObservation result = mo.namedEntity(counter, "counter");
+        InvariantObservation result = methodObserver.namedEntity(counter, "counter");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void fullyPopulatedSinceCounterIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedSinceCounterIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedSinceCounterIsValid");
         UsageCounter counter = new UsageCounter(
                 UsageCounterId.create(),
                 UsageCounterName.of("identification"),
@@ -42,14 +42,14 @@ class UsageCounterTest {
                 650,
                 true);
 
-        InvariantObservation result = mo.namedEntity(counter, "counter");
+        InvariantObservation result = methodObserver.namedEntity(counter, "counter");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void sinceWindowWithNullSinceReportsViolation() {
-        MethodObserver mo = observer.forMethod("sinceWindowWithNullSinceReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("sinceWindowWithNullSinceReportsViolation");
         UsageCounter counter = new UsageCounter(
                 UsageCounterId.create(),
                 UsageCounterName.of("identification"),
@@ -59,20 +59,20 @@ class UsageCounterTest {
                 650,
                 true);
 
-        InvariantObservation result = mo.namedEntity(counter, "counter");
+        InvariantObservation result = methodObserver.namedEntity(counter, "counter");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".counter.sinceWindowHasStart");
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         UsageCounter counter = new UsageCounter(null, null, null, null, null, 0, false);
 
-        InvariantObservation result = mo.namedEntity(counter, "counter");
+        InvariantObservation result = methodObserver.namedEntity(counter, "counter");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".counter.id",
                         ".counter.counterName",
@@ -82,7 +82,7 @@ class UsageCounterTest {
 
     @Test
     void negativeLimitReportsViolation() {
-        MethodObserver mo = observer.forMethod("negativeLimitReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("negativeLimitReportsViolation");
         UsageCounter counter = new UsageCounter(
                 UsageCounterId.create(),
                 UsageCounterName.of("identification"),
@@ -92,9 +92,9 @@ class UsageCounterTest {
                 -1,
                 true);
 
-        InvariantObservation result = mo.namedEntity(counter, "counter");
+        InvariantObservation result = methodObserver.namedEntity(counter, "counter");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".counter.limit");
     }
 

@@ -44,11 +44,11 @@ class BioregionTest {
 
     @Test
     void everyPermitDescriptionPassesInvariants() {
-        MethodObserver mo = observer.forMethod("everyPermitDescriptionPassesInvariants");
+        MethodObserver methodObserver = observer.forMethod("everyPermitDescriptionPassesInvariants");
         for (Bioregion region : ALL) {
             Description description = region.description();
 
-            InvariantObservation result = mo.observable(description, region.slug());
+            InvariantObservation result = methodObserver.observable(description, region.slug());
 
             assertThat(result.violations())
                     .as("description for %s", region.slug())

@@ -101,10 +101,10 @@ public final class NamedValues {
         } catch (InvocationTargetException e) {
             // the factory itself threw: count its own exception, not the reflective wrapper
             Throwable thrown = e.getCause() != null ? e.getCause() : e;
-            methodObserver.noticeError("built", thrown, Handling.WRAPPED);
+            methodObserver.noticeError("factoryInvoke", thrown, Handling.WRAPPED);
             throw new IllegalStateException("could not build " + type.getName() + " through of(...)", thrown);
         } catch (IllegalAccessException e) {
-            methodObserver.noticeError("built", e, Handling.WRAPPED);
+            methodObserver.noticeError("factoryInvoke", e, Handling.WRAPPED);
             throw new IllegalStateException("could not build " + type.getName() + " through of(...)", e);
         }
     }

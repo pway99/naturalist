@@ -17,7 +17,7 @@ class CladeViewTest {
 
     @Test
     void validViewPassesAllInvariants() {
-        MethodObserver mo = observer.forMethod("validViewPassesAllInvariants");
+        MethodObserver methodObserver = observer.forMethod("validViewPassesAllInvariants");
         CladeView view = new CladeView(
                 new CladeStep("lepidoptera", "Lepidoptera", Optional.of(LinealRank.ORDER)),
                 List.of(
@@ -26,19 +26,19 @@ class CladeViewTest {
                 List.of(
                         new CladeStep("papilionoidea", "Papilionoidea", Optional.empty())));
 
-        InvariantObservation result = mo.observable(view, "view");
+        InvariantObservation result = methodObserver.observable(view, "view");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullComponentsProduceExpectedViolations() {
-        MethodObserver mo = observer.forMethod("nullComponentsProduceExpectedViolations");
+        MethodObserver methodObserver = observer.forMethod("nullComponentsProduceExpectedViolations");
         CladeView view = new CladeView(null, null, null);
 
-        InvariantObservation result = mo.observable(view, "view");
+        InvariantObservation result = methodObserver.observable(view, "view");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".view.subject",
                         ".view.ancestry",

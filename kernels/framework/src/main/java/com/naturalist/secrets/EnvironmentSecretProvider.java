@@ -14,7 +14,7 @@ public final class EnvironmentSecretProvider implements SecretProvider {
     private final Map<String, String> environment;
 
     public EnvironmentSecretProvider(Map<String, String> environment) {
-        OBSERVER.arguments("constructor", i -> i
+        observer.arguments("constructor", i -> i
                 .notNull(environment, "environment"))
                 .throwWhenInvalid();
         this.environment = Map.copyOf(environment);
@@ -26,7 +26,7 @@ public final class EnvironmentSecretProvider implements SecretProvider {
 
     @Override
     public Optional<Secret> lookup(SecretName name) {
-        OBSERVER.arguments("lookup", i -> i
+        observer.arguments("lookup", i -> i
                 .notNull(name, "name"))
                 .throwWhenInvalid();
         String value = environment.get(name.environmentVariable());
@@ -38,5 +38,5 @@ public final class EnvironmentSecretProvider implements SecretProvider {
         return "environment";
     }
 
-    private static final Observer OBSERVER = Observer.forClass(EnvironmentSecretProvider.class);
+    private static final Observer observer = Observer.forClass(EnvironmentSecretProvider.class);
 }

@@ -197,10 +197,10 @@ class ObserverMethodNameTest implements RewriteTest {
                                 import com.naturalist.observability.Observer;
                                 
                                 class G {
-                                    private static final Observer OBSERVER = Observer.forClass(G.class);
+                                    private static final Observer observer = Observer.forClass(G.class);
                                 
                                     void renamed() {
-                                        OBSERVER.forMethod("before");
+                                        observer.forMethod("before");
                                     }
                                 }
                                 """,
@@ -210,10 +210,10 @@ class ObserverMethodNameTest implements RewriteTest {
                                 import com.naturalist.observability.Observer;
                                 
                                 class G {
-                                    private static final Observer OBSERVER = Observer.forClass(G.class);
+                                    private static final Observer observer = Observer.forClass(G.class);
                                 
                                     void renamed() {
-                                        /*~~(%s)~~>*/OBSERVER.forMethod("before");
+                                        /*~~(%s)~~>*/observer.forMethod("before");
                                     }
                                 }
                                 """.formatted(ObserverMethodName.message("before", "renamed")))));

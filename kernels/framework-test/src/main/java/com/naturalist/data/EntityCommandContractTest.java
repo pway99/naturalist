@@ -111,8 +111,8 @@ public interface EntityCommandContractTest<
         E persisted = byName.get();
         assertEntityEquals(persisted, entity);
 
-        MethodObserver mo = observer.forMethod("insert_newEntity_isRetrievableByName");
-        assertThat(mo.namedEntity(persisted, "persisted").violations()).isEmpty();
+        MethodObserver methodObserver = observer.forMethod("insert_newEntity_isRetrievableByName");
+        assertThat(methodObserver.namedEntity(persisted, "persisted").violations()).isEmpty();
     }
 
     // =========================================================================
@@ -142,7 +142,7 @@ public interface EntityCommandContractTest<
         assertThat(persisted.key()).isEqualTo(original.key());
         assertEntityEquals(persisted, modified);
 
-        MethodObserver mo = observer.forMethod("update_existingEntity_isRetrievableWithNewValues");
-        assertThat(mo.namedEntity(persisted, "persisted").violations()).isEmpty();
+        MethodObserver methodObserver = observer.forMethod("update_existingEntity_isRetrievableWithNewValues");
+        assertThat(methodObserver.namedEntity(persisted, "persisted").violations()).isEmpty();
     }
 }
