@@ -1,6 +1,6 @@
 # Edge backstop (B1, B3): design memo
 
-**Status:** for Pat's review, 2026-11-29. Nothing built.
+**Status:** decided 2026-11-29 (see Decisions). Nothing built.
 **Closes:** standards known gap "No edge handler or backstop (B1, B3)"; follow-ups C14.
 
 ## Problem
@@ -130,3 +130,20 @@ covers handler, template and filter failures, never double counts, and the name 
 4. Is a **weak identity set** in `Observer` acceptable as the kernel's first shared mutable state?
    The alternative is to mark the throwable with a suppressed sentinel, which mutates the
    exception and shows up in stack traces.
+
+## Decisions (Pat, 2026-11-29)
+
+- **Option B, without noticed-tracking.** One replacement `ErrorController` at `/error` in
+  `apps/management-console`. It counts **every** exception that reaches it, whether or not
+  something upstream already noticed it: "counting an exception multiple times is fine, each
+  counter should be tagged by the class and method, that should allow us to estimate the code-path
+  which lead to the exception." There is no weak identity set in `Observer`, the kernel stays
+  stateless, and B3's "count only what nothing else counted" is replaced by this ruling in the
+  standards.
+- **Name:** the backstop notices under `unhandled.` plus the first
+  `com.naturalist` frame's `Class.method` (bounded by the code base), `Handling.SWALLOWED`. ("unhandled": no handler mapped it; it may well have been noticed upstream too.)
+- **Response:** 500 with the self-contained friendly page (no layout, no model); an empty body
+  for a non-HTML request; nothing written when the response is already committed.
+- **Spring's own 4xx** (unmapped 404, 405, a 400 from conversion) are counted at `INFO` as
+  `status404` / `status405` / `status400`. A 403 from `ObservedAccessDeniedHandler` arrives with no
+  exception and is answered, not counted again.

@@ -85,3 +85,12 @@ C10), so that it adds no extra pass over the code.
 3. Should Integer constants follow `Account.MAX_PASSWORD_HASH_LENGTH`'s `Integer` (M16), or should
    they be `int`? A constant is never "missing", but M16 is worded for parameters and components
    only.
+
+## Decisions (Pat, 2026-11-29)
+
+- P1, I3/P4, I9, I10 and I6/I8 are settled; struck from the follow-ups.
+- **L3b: option A.** The entity publishes each width as an `Integer` constant (following
+  `Account.MAX_PASSWORD_HASH_LENGTH`); the entity's `invariants()` and the Dbo use it. Each rdbms
+  IT inserts a value at the maximum length per sized column, which guards the DDL. No width-sync
+  recipe. (The `Dbo.from` sweep it was to ride along with is already done, so this is its own pass,
+  domain by domain.)

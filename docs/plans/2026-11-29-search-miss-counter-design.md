@@ -1,6 +1,6 @@
 # PL-22 query-tagged search-miss counter (M9b): design memo
 
-**Status:** for Pat's review, 2026-11-29. Nothing built.
+**Status:** decided 2026-11-29 (see Decisions). Nothing built.
 **Source:** `docs/notes/parking-lot.md` PL-22; `docs/plans/catalog-kernel.md` M9b.
 
 ## Problem
@@ -84,3 +84,12 @@ the overall miss rate on the invariant meter.
    into `__unshaped__`.
 3. Is **256 per process** enough, given that a deploy resets it?
 4. Should the `search.resolved` `INFO` count stay alongside, or is it now redundant?
+
+## Decisions (Pat, 2026-11-29)
+
+- **Option B**, `SearchMisses` in `kernels/catalog`, its own meter `naturalist.catalog.search_miss`.
+- **Shape filter:** lowercase letters, **digits**, spaces and hyphens, at most 40 characters, and
+  **at most 3 digits** (so "4-spotted" and "7-spot" pass and a phone number does not); anything
+  else is `__unshaped__`.
+- 256 distinct values per process, then `__overflow__`. The untagged `search.resolved` count stays
+  as the overall miss rate. `UnresolvedSearchObservation` is deleted. PL-22 closes when it ships.

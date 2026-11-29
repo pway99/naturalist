@@ -1,6 +1,6 @@
 # Observe-and-filter: design memo
 
-**Status:** for Pat's review, 2026-11-29. Nothing built.
+**Status:** decided 2026-11-29 (see Decisions). Nothing built.
 **Closes:** the M14 walk exemption ("for now, a collection ... may skip the whole-collection
 check"); work-tracker small backlog; follow-ups D17.
 
@@ -107,3 +107,14 @@ elements, drop nulls) is deliberately different.
    domain converts in its own sweep?
 3. Should `BehavioralCollection` also leave out *invalid* elements (not just nulls) through this
    predicate? The memo assumes no, per your 2026-11-27 ruling.
+
+## Decisions (Pat, 2026-11-29)
+
+- **Option A:** `MethodObserver.validState` / `validArguments` predicates (plus `Observer`
+  overloads taking the method name).
+- **Migration:** rewrite only where the recipe stays simple. `ObserveAndFilter` rewrites the exact
+  one-constraint shape `.filter(x -> !<mo>.state(s -> s.K(x, "l")).observe(L).isNotValid())` (and
+  `arguments`); any other shape (several constraints, a block lambda) is only **marked**, and
+  those sites are edited by hand. If even the simple rewrite proves complex, the recipe is a
+  search marker only and every site is edited by hand.
+- **`BehavioralCollection` stays as is** (drops nulls, keeps invalid elements; ruling of 2026-11-27).

@@ -1,6 +1,6 @@
 # PL-23 CladeName: design memo
 
-**Status:** for Pat's review, 2026-11-29. Nothing built.
+**Status:** decided 2026-11-29 (see Decisions). Nothing built.
 **Source:** `docs/notes/parking-lot.md` PL-23; standards B1 ("The one exception is a slug with
 no name type"); follow-ups B7 (arm `TypedPathVariable`).
 
@@ -91,3 +91,14 @@ main is the `RegistrationController.submit` exception.
 2. Should the same diff type `guild` (enum binding) and `updateNotes`'s `name` (`InsectRankName`),
    so that a strict "no `@PathVariable String`" rule is possible? Or should that wait for the
    B7 arming?
+
+## Decisions (Pat, 2026-11-29)
+
+- **Option A:** `CladeName` in `kernels/clades`, `Clade.find(CladeName)`; the three clade handlers
+  bind `@PathVariable CladeName slug`. `Clade.slug()` stays the `String` `@JsonValue`; its callers
+  are unchanged. B1's clade exception is removed and PL-23 closes.
+- **Same change types the other two `@PathVariable String`s:** `updateNotes` binds
+  `InsectRankName`; `guild` binds its enum through a converter built on `Enums.named` (null for an
+  unknown value, the parameter `required = false`, the handler counts it), since Spring's own enum
+  converter refuses with an uncounted 400. Afterwards no `@PathVariable String` remains, and
+  `TypedPathVariable` can be tightened to refuse one.
