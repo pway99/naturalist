@@ -44,18 +44,28 @@ public final class Pages {
      * @param <E>      the entity type
      */
     public static <E> Stream<E> stream(Integer pageSize, Function<PageRequest, Page<E>> loader) {
-        observer.arguments("stream", i -> i
+        MethodObserver methodObserver = observer.forMethod("stream");
+        methodObserver.arguments(i -> i
                 .inRange(pageSize, 1, PageRequest.MAX_PAGE_SIZE, "pageSize")
                 .notNull(loader, "loader"))
                 .throwWhenInvalid();
-        Page<E> first = loader.apply(PageRequest.first(pageSize));
+        Page<E> first = loaded(methodObserver, loader.apply(PageRequest.first(pageSize)));
         return Stream.iterate(
                 first,
                 Objects::nonNull,
                 page -> page.hasNext()
-                        ? loader.apply(PageRequest.of(page.pageNumber() + 1, pageSize))
+                        ? loaded(methodObserver, loader.apply(PageRequest.of(page.pageNumber() + 1, pageSize)))
                         : null)
                 .flatMap(page -> page.content().stream());
+    }
+
+    /**
+     * A page the loader handed back, refused when it is missing or fails its invariants: a null page would
+     * silently end the catalog early, and a null {@code content} would throw inside the stream, uncounted.
+     */
+    private static <E> Page<E> loaded(MethodObserver methodObserver, Page<E> page) {
+        methodObserver.state(s -> s.valueObject(page, "page")).throwWhenInvalid();
+        return page;
     }
 
     /**

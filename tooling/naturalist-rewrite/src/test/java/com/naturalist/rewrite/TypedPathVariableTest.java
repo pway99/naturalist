@@ -255,30 +255,24 @@ class TypedPathVariableTest implements RewriteTest {
     }
 
     @Test
-    void namedValueEdgesComposite_includesTheRecipe_andEnforceArchitectureDoesNotYet() {
-        String controller = """
-                package com.naturalist.x;
-                import org.springframework.web.bind.annotation.GetMapping;
-                import org.springframework.web.bind.annotation.PathVariable;
-                class Controller {
-                    @GetMapping("/{name}")
-                    String detail(@PathVariable String name) {
-                        return Slug.of(name).value();
-                    }
-                }
-                """;
-        rewriteRun(spec -> spec.recipeFromResources("com.naturalist.NamedValueEdges"),
-                withTypes(srcMainJava(java(controller, """
-                        package com.naturalist.x;
-                        import org.springframework.web.bind.annotation.GetMapping;
-                        import org.springframework.web.bind.annotation.PathVariable;
-                        class Controller {
-                            @GetMapping("/{name}")
-                            String detail(/*~~(%s)~~>*/@PathVariable String name) {
-                                return Slug.of(name).value();
+    void leavesAnExemptParameterAlone() {
+        rewriteRun(withTypes(srcMainJava(java(
+                """
+                        package com.naturalist.console.account;
+                        import org.springframework.web.bind.annotation.PostMapping;
+                        import org.springframework.web.bind.annotation.RequestParam;
+                        import com.naturalist.x.Slug;
+                        class RegistrationController {
+                            @PostMapping("/register")
+                            String submit(@RequestParam String email) {
+                                return Slug.of(email).value();
                             }
                         }
-                        """.formatted(TypedPathVariable.TYPED)))));
+                        """))));
+    }
+
+    @Test
+    void enforceArchitecture_includesTheRecipe() {
         rewriteRun(spec -> spec.recipeFromResources("com.naturalist.EnforceArchitecture")
                         .parser(ProjectStyles.parser(FIXTURES)),
                 srcMainJava(java(
@@ -295,6 +289,20 @@ class TypedPathVariableTest implements RewriteTest {
                                         return NamedValues.value(Slug.of(name));
                                     }
                                 }
-                                """)));
+                                """,
+                        """
+                                package com.naturalist.x;
+                                
+                                import com.naturalist.ddd.NamedValues;
+                                import org.springframework.web.bind.annotation.GetMapping;
+                                import org.springframework.web.bind.annotation.PathVariable;
+                                
+                                class Controller {
+                                    @GetMapping("/{name}")
+                                    String detail(/*~~(%s)~~>*/@PathVariable String name) {
+                                        return NamedValues.value(Slug.of(name));
+                                    }
+                                }
+                                """.formatted(TypedPathVariable.TYPED))));
     }
 }
