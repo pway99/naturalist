@@ -1,6 +1,6 @@
 # Old kernel rows (P1, I3/P4, I9, I10, I6/I8, L3b): design memo
 
-**Status:** for Pat's review, 2026-11-29. Nothing built for L3b; the other rows are already
+**Status:** decided 2026-11-29; L3b built (option A: `Naturalist`, `Account`, `EmailVerificationToken`, `UsageAlert`). The other rows are already
 settled.
 **Source:** the rows in the obs-review coordinator notes (2026-11-27), and follow-ups D18.
 
