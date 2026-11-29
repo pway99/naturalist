@@ -4,6 +4,7 @@ import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.soil.observation.NutrientChemistry;
 import com.naturalist.soil.observation.NutrientName;
@@ -63,16 +64,26 @@ public final class NutrientChemistryLinks {
 
     /**
      * The console URL for the substance this nutrient measures, or {@code null} when any
-     * of the three steps above has no answer.
+     * of the three steps above has no answer (or the nutrient is not a valid name, counted at WARN).
      */
     public String linkFor(NutrientName nutrient) {
-        observer.arguments("linkFor", i -> i
+        // a template rendering a row carries on: an unreadable nutrient is counted and answered as no link
+        MethodObserver methodObserver = observer.forMethod("linkFor");
+        if (methodObserver.arguments(i -> i
                 .entityName(nutrient, "nutrient"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
         if (catalog == null) {
             return null;
         }
+        // a declared chemistry that does not hold is counted and answered as no link
         return Nutrients.chemistryOf(nutrient)
+                .filter(chemistry -> !methodObserver.state(s -> s
+                        .valueObject(chemistry, "chemistry"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(chemistry -> NamedValues.value(chemistry.substance()))
                 .flatMap(catalog::findBySlug)
                 .map(linker::linkFor)
@@ -82,16 +93,26 @@ public final class NutrientChemistryLinks {
     /**
      * A phrase naming the substance and the form the lab printed — the link's title, so a
      * reader following "Phosphorus-P₂O₅" to phosphorus knows the value was an oxide
-     * equivalent. Empty when the nutrient declares no chemistry.
+     * equivalent. Empty when the nutrient declares no chemistry (or is not a valid name, counted at WARN).
      */
     public String titleFor(NutrientName nutrient) {
-        observer.arguments("titleFor", i -> i
+        // a template rendering a row carries on: an unreadable nutrient is counted and answered as no title
+        MethodObserver methodObserver = observer.forMethod("titleFor");
+        if (methodObserver.arguments(i -> i
                 .entityName(nutrient, "nutrient"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return "";
+        }
         if (catalog == null) {
             return "";
         }
+        // a declared chemistry that does not hold is counted and answered as no title
         return Nutrients.chemistryOf(nutrient)
+                .filter(chemistry -> !methodObserver.state(s -> s
+                        .valueObject(chemistry, "chemistry"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(NutrientChemistryLinks::describe)
                 .orElse("");
     }

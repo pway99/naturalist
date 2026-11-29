@@ -1,6 +1,5 @@
 package com.naturalist.usage;
 
-import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -86,24 +85,34 @@ public class UsageController {
      * refusal; the edge counts only the id it could not read.
      */
     @PostMapping("/admin/usage/alerts/{id}/ack")
-    String acknowledge(@PathVariable String id) {
-        UsageAlertId alertId = NamedValues.read(UsageAlertId.class, id);
-        if (observer.state("acknowledge", s -> s.entityId(alertId, "id"))
+    String acknowledge(@PathVariable(required = false) UsageAlertId id) {
+        // an id whose text does not read converts to null: required = false lets it reach this check
+        if (observer.arguments("acknowledge", i -> i
+                .entityId(id, "id"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return "redirect:/admin/usage?error=" + NOT_ACKNOWLEDGED;
         }
         try {
-            usageCommand.acknowledge(alertId);
+            usageCommand.acknowledge(id);
         } catch (InvariantViolationException notAcknowledgeable) {
             return "redirect:/admin/usage?error=" + NOT_ACKNOWLEDGED;
         }
         return "redirect:/admin/usage";
     }
 
-    /** The active alerts that observe valid; each invalid one is counted at WARN and left off the page. */
+    /**
+     * The active alerts that observe valid; each invalid one is counted at WARN and left off the page. A missing list is
+     * counted at WARN and read as no alerts.
+     */
     private List<UsageAlert> validAlerts(MethodObserver methodObserver) {
-        return usageQuery.activeAlerts().stream()
+        List<UsageAlert> alerts = usageQuery.activeAlerts();
+        if (methodObserver.state(s -> s.notNull(alerts, "alerts"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
+        return alerts.stream()
                 .filter(alert -> !methodObserver.state(s -> s.observable(alert, "alert"))
                         .observe(Level.WARN)
                         .isNotValid())

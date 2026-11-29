@@ -2,6 +2,7 @@ package com.naturalist.soil;
 
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.library.GlossaryTermQuery;
@@ -66,10 +67,16 @@ public class SoilsController {
     @GetMapping("/profiles")
     String profiles(Model model) {
         MethodObserver methodObserver = observer.forMethod("profiles");
-        // a list answers what it can: an invalid stored info, or a profile that does not assemble or assembles invalid,
-        // is counted and left out
-        List<SoilProfile> profiles = soilProfileInfoQuery
-                .findPage(PageRequest.console(0)).content().stream()
+        // a list answers what it can: a missing or invalid page is counted and read as empty; an invalid stored info,
+        // or a profile that does not assemble or assembles invalid, is counted and left out
+        Page<SoilProfileInfo> infoPage = soilProfileInfoQuery.findPage(PageRequest.console(0));
+        List<SoilProfileInfo> infos = methodObserver.state(i -> i
+                .valueObject(infoPage, "infoPage"))
+                .observe(Level.WARN)
+                .isNotValid()
+                ? List.of()
+                : infoPage.content();
+        List<SoilProfile> profiles = infos.stream()
                 .filter(info -> !methodObserver.state(i -> i
                         .namedEntity(info, "info"))
                         .observe(Level.WARN)

@@ -39,16 +39,14 @@ class DepictionRenderer {
         methodObserver.arguments(i -> i
                 .observable(depiction, "depiction"))
                 .throwWhenInvalid();
-        return svgCache.computeIfAbsent(depiction.id(), key -> render(depiction.smiles(), methodObserver));
-    }
-
-    private @Nullable String render(String smiles, MethodObserver renderSvgObserver) {
-        try {
-            IAtomContainer molecule = smilesParser.parseSmiles(smiles);
-            return depictionGenerator.depict(molecule).toSvgStr();
-        } catch (CDKException e) {
-            renderSvgObserver.noticeError("smilesRender", e, Handling.SWALLOWED);
-            return null;
-        }
+        return svgCache.computeIfAbsent(depiction.id(), key -> {
+            try {
+                IAtomContainer molecule = smilesParser.parseSmiles(depiction.smiles());
+                return depictionGenerator.depict(molecule).toSvgStr();
+            } catch (CDKException | RuntimeException e) {
+                methodObserver.noticeError("smilesRender", e, Handling.SWALLOWED);
+                return null;
+            }
+        });
     }
 }
