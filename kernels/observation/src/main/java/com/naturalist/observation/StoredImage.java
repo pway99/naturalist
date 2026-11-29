@@ -2,6 +2,8 @@ package com.naturalist.observation;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,6 +23,8 @@ import java.util.function.Consumer;
  * closes.
  */
 public record StoredImage(String mediaType, Long size, Content content) implements ValueObject {
+
+    private static final Observer observer = Observer.forClass(StoredImage.class);
 
     @Override
     public Consumer<? extends Constraints> invariants() {
@@ -44,6 +48,7 @@ public record StoredImage(String mediaType, Long size, Content content) implemen
         try (InputStream in = content.open()) {
             return in.readAllBytes();
         } catch (IOException e) {
+            observer.noticeError("readAllBytes", "streamRead", e, Handling.WRAPPED);
             throw new UncheckedIOException(e);
         }
     }

@@ -26,19 +26,23 @@ final class Resilience4jBulkhead implements Bulkhead {
 
     @Override
     public <T> T execute(Supplier<T> supplier) {
+        MethodObserver methodObserver = observer.forMethod("execute");
+        methodObserver.arguments(i -> i.notNull(supplier, "supplier")).throwWhenInvalid();
         try {
             return delegate.executeSupplier(supplier);
         } catch (io.github.resilience4j.bulkhead.BulkheadFullException full) {
-            throw refused(observer.forMethod("execute"));
+            throw refused(methodObserver);
         }
     }
 
     @Override
     public void execute(Runnable runnable) {
+        MethodObserver methodObserver = observer.forMethod("execute");
+        methodObserver.arguments(i -> i.notNull(runnable, "runnable")).throwWhenInvalid();
         try {
             delegate.executeRunnable(runnable);
         } catch (io.github.resilience4j.bulkhead.BulkheadFullException full) {
-            throw refused(observer.forMethod("execute"));
+            throw refused(methodObserver);
         }
     }
 

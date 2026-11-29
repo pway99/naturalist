@@ -1258,9 +1258,7 @@ public class InsectsController {
         StoredImage stored = found.orElseThrow();
         // the store sniffed the media type and hands back the bytes; a blank or unparsable type, or no content, is ours to fix
         if (methodObserver.state(i -> i
-                .notBlank(stored.mediaType(), "storedMediaType")
-                .atLeast(stored.size(), 0L, "storedSize")
-                .notNull(stored.content(), "storedContent"))
+                .valueObject(stored, "stored"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return notFound();
