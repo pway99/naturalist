@@ -13,13 +13,17 @@ class ObserverMethodNameTest implements RewriteTest {
 
     private static final String OBSERVER = """
             package com.naturalist.observability;
+            import java.util.function.BiConsumer;
             import java.util.function.Consumer;
+            import java.util.function.Predicate;
             public final class Observer {
                 public static Observer forClass(Class<?> c) { return new Observer(); }
                 public MethodObserver forMethod(String methodName) { return new MethodObserver(); }
                 public Object arguments(String methodName, Consumer<Object> constraints) { return null; }
                 public Object state(String methodName, Consumer<Object> constraints) { return null; }
                 public void noticeError(String methodName, String name, Throwable failure, Object handling) { }
+                public <T> Predicate<T> validState(String methodName, Object level, BiConsumer<Object, T> check) { return null; }
+                public <T> Predicate<T> validArguments(String methodName, Object level, BiConsumer<Object, T> check) { return null; }
             }
             """;
     private static final String METHOD_OBSERVER = """
@@ -51,6 +55,8 @@ class ObserverMethodNameTest implements RewriteTest {
                                 OBSERVER.arguments("before", c -> { });
                                 OBSERVER.state("before", c -> { });
                                 OBSERVER.noticeError("before", "failed", e, null);
+                                OBSERVER.validState("before", null, (c, v) -> { });
+                                OBSERVER.validArguments("before", null, (c, v) -> { });
                             }
                         }
                         """,
@@ -64,6 +70,8 @@ class ObserverMethodNameTest implements RewriteTest {
                                 /*~~(%1$s)~~>*/OBSERVER.arguments("before", c -> { });
                                 /*~~(%1$s)~~>*/OBSERVER.state("before", c -> { });
                                 /*~~(%1$s)~~>*/OBSERVER.noticeError("before", "failed", e, null);
+                                /*~~(%1$s)~~>*/OBSERVER.validState("before", null, (c, v) -> { });
+                                /*~~(%1$s)~~>*/OBSERVER.validArguments("before", null, (c, v) -> { });
                             }
                         }
                         """.formatted(ObserverMethodName.message("before", "renamed"))))));

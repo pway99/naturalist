@@ -16,7 +16,7 @@ import java.util.Set;
  * Marks an {@code Observer} observation whose method name is not the method it runs in. The name scopes the
  * {@code naturalist.invariant.check} metric ({@code Class.method.constraint}); a method renamed without its
  * observation goes on counting under a method that no longer exists. {@code forMethod}, {@code arguments},
- * {@code state}, {@code refused} and {@code noticeError} take the name of the nearest enclosing method (a lambda is part of the
+ * {@code state}, {@code refused}, {@code validState}, {@code validArguments} and {@code noticeError} take the name of the nearest enclosing method (a lambda is part of the
  * method it is written in; an anonymous class's method is a method of its own), and {@code "constructor"} in a
  * constructor, a record's compact one included. A name that is not a string literal is not checked, and neither
  * is {@code MethodObserver.noticeError}, whose first argument names the failure, not the method.
@@ -28,7 +28,8 @@ public class ObserverMethodName extends Recipe {
 
     private static final String OBSERVER = "com.naturalist.observability.Observer";
 
-    private static final Set<String> NAMED_BY_METHOD = Set.of("forMethod", "arguments", "state", "refused", "noticeError");
+    private static final Set<String> NAMED_BY_METHOD = Set.of("forMethod", "arguments", "state", "refused", "noticeError",
+            "validState", "validArguments");
 
     static String message(String observed, String expected) {
         return "observes as \"" + observed + "\" inside " + expected + ": an observation names the method it runs in";
@@ -41,7 +42,7 @@ public class ObserverMethodName extends Recipe {
 
     @Override
     public String getDescription() {
-        return "Marks an `Observer` `forMethod` / `arguments` / `state` / `noticeError` call whose method name is "
+        return "Marks an `Observer` `forMethod` / `arguments` / `state` / `refused` / `validState` / `validArguments` / `noticeError` call whose method name is "
                 + "not the enclosing method's (or `constructor`).";
     }
 

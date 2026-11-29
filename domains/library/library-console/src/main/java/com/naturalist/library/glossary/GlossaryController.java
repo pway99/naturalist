@@ -37,10 +37,8 @@ class GlossaryController {
                 .findPage(PageRequest.first(PageRequest.MAX_PAGE_SIZE))
                 .content().stream()
                 // a list answers what it can: an invalid stored term is counted and left out
-                .filter(term -> !observer.state("list", i -> i
-                        .observable(term, "term"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("list", Level.WARN, (i, term) -> i
+                        .observable(term, "term")))
                 .sorted(Comparator.comparing(GlossaryTerm::term, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         model.addAttribute("terms", terms);

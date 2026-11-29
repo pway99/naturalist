@@ -40,10 +40,8 @@ class ConceptsController {
                 .findPage(PageRequest.first(PageRequest.MAX_PAGE_SIZE))
                 .content().stream()
                 // a list answers what it can: an invalid stored concept is counted and left out
-                .filter(concept -> !observer.state("list", i -> i
-                        .observable(concept, "concept"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(observer.validState("list", Level.WARN, (i, concept) -> i
+                        .observable(concept, "concept")))
                 .sorted(Comparator.comparing(Concept::title))
                 .toList();
         model.addAttribute("concepts", concepts);

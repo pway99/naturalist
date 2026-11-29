@@ -90,10 +90,7 @@ public final class Pages {
             return new Page<>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
         }
         List<T> valid = page.content().stream()
-                .filter(row -> !methodObserver.state(s -> s
-                        .namedEntity(row, kind))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, kind)))
                 .toList();
         return new Page<>(valid, page.pageNumber(), page.pageSize(), page.pagesAheadKnown(),
                 page.moreBeyondLookahead());

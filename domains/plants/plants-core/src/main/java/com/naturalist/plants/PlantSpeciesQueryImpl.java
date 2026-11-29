@@ -46,9 +46,7 @@ class PlantSpeciesQueryImpl
                 .throwWhenInvalid();
         // a list request answers what it can: a stored genus that fails its invariants is counted and left out
         Set<PlantGenusName> genusNames = genusQuery.forFamilyName(familyName).stream()
-                .filter(genus -> !methodObserver.state(i -> i.namedEntity(genus, "genus"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, genus) -> i.namedEntity(genus, "genus")))
                 .map(PlantGenus::name)
                 .collect(Collectors.toSet());
         return forGenusNames(genusNames);

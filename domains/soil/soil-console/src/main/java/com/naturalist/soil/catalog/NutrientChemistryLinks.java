@@ -80,10 +80,8 @@ public final class NutrientChemistryLinks {
         }
         // a declared chemistry that does not hold is counted and answered as no link
         return Nutrients.chemistryOf(nutrient)
-                .filter(chemistry -> !methodObserver.state(s -> s
-                        .valueObject(chemistry, "chemistry"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (s, chemistry) -> s
+                        .valueObject(chemistry, "chemistry")))
                 .map(chemistry -> NamedValues.value(chemistry.substance()))
                 .flatMap(catalog::findBySlug)
                 .map(linker::linkFor)
@@ -109,10 +107,8 @@ public final class NutrientChemistryLinks {
         }
         // a declared chemistry that does not hold is counted and answered as no title
         return Nutrients.chemistryOf(nutrient)
-                .filter(chemistry -> !methodObserver.state(s -> s
-                        .valueObject(chemistry, "chemistry"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (s, chemistry) -> s
+                        .valueObject(chemistry, "chemistry")))
                 .map(NutrientChemistryLinks::describe)
                 .orElse("");
     }

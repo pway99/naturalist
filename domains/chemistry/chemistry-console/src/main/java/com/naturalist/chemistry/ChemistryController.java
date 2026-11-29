@@ -86,10 +86,8 @@ public class ChemistryController {
                 .isNotValid()
                 ? Set.of()
                 : depicted.stream()
-                .filter(n -> !methodObserver.state(s -> s
-                        .entityName(n, "depictedCompound"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (s, n) -> s
+                        .entityName(n, "depictedCompound")))
                 .map(CompoundName::value)
                 .collect(Collectors.toSet());
         model.addAttribute("compoundsPage", compoundsPage);
@@ -126,10 +124,8 @@ public class ChemistryController {
         CompoundName compoundName = compound.name();
         // an invalid stored depiction is counted and shown as none, as the depiction endpoint answers it
         Optional<CompoundDepiction> depiction = compoundQuery.depictions().getByCompoundName(compoundName)
-                .filter(d -> !methodObserver.state(c -> c
-                        .observable(d, "depiction"))
-                        .observe(Level.WARN)
-                        .isNotValid());
+                .filter(methodObserver.validState(Level.WARN, (c, d) -> c
+                        .observable(d, "depiction")));
         BackReferencesViewModel backReferences = BackReferencesViewModel.from(catalog.findReferencesTo(compoundName), linker);
         // a missing or invalid element page is counted and read as no links; a stored element that fails its
         // invariants is counted and left out of the links
@@ -141,10 +137,8 @@ public class ChemistryController {
                 ? List.of()
                 : elements.content();
         Set<String> linkableElements = elementRows.stream()
-                .filter(e -> !methodObserver.state(c -> c
-                        .namedEntity(e, "element"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (c, e) -> c
+                        .namedEntity(e, "element")))
                 .map(e -> NamedValues.value(e.name()))
                 .collect(Collectors.toSet());
         model.addAttribute("compound", compound);
@@ -258,10 +252,8 @@ public class ChemistryController {
         }
         // a stored compound that fails its invariants is counted and left out of the formulation list
         List<Compound> compounds = compoundQuery.compounds().findByNameSet(product.get().compounds()).stream()
-                .filter(c -> !methodObserver.state(s -> s
-                        .namedEntity(c, "compound"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (s, c) -> s
+                        .namedEntity(c, "compound")))
                 .sorted(Comparator.comparing((Compound c) -> NamedValues.value(c.name())))
                 .toList();
         model.addAttribute("product", product.get());

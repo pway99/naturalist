@@ -57,19 +57,13 @@ class PlantAncestryResolver {
         MethodObserver methodObserver = observer.forMethod("parentOf");
         return switch (rankName) {
             case PlantSpeciesName s -> speciesQuery.getByName(s)
-                    .filter(species -> !methodObserver.state(i -> i.namedEntity(species, "species"))
-                            .observe(Level.WARN)
-                            .isNotValid())
+                    .filter(methodObserver.validState(Level.WARN, (i, species) -> i.namedEntity(species, "species")))
                     .map(PlantSpecies::genusName);
             case PlantGenusName g -> genusQuery.getByName(g)
-                    .filter(genus -> !methodObserver.state(i -> i.namedEntity(genus, "genus"))
-                            .observe(Level.WARN)
-                            .isNotValid())
+                    .filter(methodObserver.validState(Level.WARN, (i, genus) -> i.namedEntity(genus, "genus")))
                     .map(PlantGenus::familyName);
             case PlantFamilyName f -> familyQuery.getByName(f)
-                    .filter(family -> !methodObserver.state(i -> i.namedEntity(family, "family"))
-                            .observe(Level.WARN)
-                            .isNotValid())
+                    .filter(methodObserver.validState(Level.WARN, (i, family) -> i.namedEntity(family, "family")))
                     .map(PlantFamily::orderName);
             case PlantOrderName o -> Optional.empty();
         };

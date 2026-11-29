@@ -195,9 +195,7 @@ class InsectViewFactory {
     private static <E extends Observable> List<E> validOnly(MethodObserver methodObserver, List<E> entities,
                                                             String label) {
         return entities.stream()
-                .filter(e -> !methodObserver.state(s -> s.observable(e, label))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.observable(e, label)))
                 .toList();
     }
 

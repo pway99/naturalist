@@ -78,9 +78,7 @@ public class ChemistryCompoundReferences implements EntityReferences<CompoundNam
         ProductCollection matches = products.findByCompoundName(target);
         // a stored product that fails its invariants is counted and left out, so no ref carries a null name
         return matches.stream()
-                .filter(product -> !methodObserver.state(i -> i.namedEntity(product, "product"))
-                        .observe(Level.WARN)
-                        .isNotValid())
+                .filter(methodObserver.validState(Level.WARN, (i, product) -> i.namedEntity(product, "product")))
                 .map(product -> new EntityRef(DOMAIN, product.name()));
     }
 }
