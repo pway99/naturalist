@@ -14,8 +14,7 @@ import org.openrewrite.marker.SearchResult;
  * Marks {@code UUID.fromString} inside a {@code *Dbo} class. A Dbo reads a stored id with
  * {@code NamedValues.read(<Id>.class, text)}, which answers null for text that is not a UUID, and
  * its invariants count that ({@code idIsUuid}); {@code UUID.fromString} throws on the same text,
- * uncounted (J1, J4). Report-only until every domain's Dbos are clean; it then joins
- * {@code EnforceArchitecture}.
+ * uncounted (J1, J4). Part of {@code EnforceArchitecture}.
  */
 public class NoUuidParseInDbo extends Recipe {
     public static final String MESSAGE = "parses a stored id with UUID.fromString, which throws uncounted; read it with NamedValues.read (J4)";
