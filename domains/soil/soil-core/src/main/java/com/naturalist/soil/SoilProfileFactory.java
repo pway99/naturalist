@@ -194,8 +194,7 @@ class SoilProfileFactory {
 
     /** The first of two rows that share a key the grain makes unique, the second counted under {@code constraint}. */
     private static <T> T keepFirst(T first, String constraint, MethodObserver buildByNameObserver) {
-        buildByNameObserver.state(s -> s
-                .isTrue(false, constraint))
+        buildByNameObserver.refused(constraint)
                 .observe(Level.WARN);
         return first;
     }

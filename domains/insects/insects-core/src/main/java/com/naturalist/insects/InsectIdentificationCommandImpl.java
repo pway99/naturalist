@@ -227,7 +227,7 @@ class InsectIdentificationCommandImpl implements InsectCommand.IdentificationCom
      */
     private IdentificationRefused refusal(MethodObserver methodObserver, NaturalistName naturalist, String check,
                                           IdentificationRefused refused) {
-        methodObserver.state(i -> i.isTrue(false, check)).observe(Level.WARN);
+        methodObserver.refused(check).observe(Level.WARN);
         try {
             budget.refused(naturalist);
         } catch (RuntimeException e) {

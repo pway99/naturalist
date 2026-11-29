@@ -165,6 +165,22 @@ public class Observer {
         return constraintBatch(methodName, constraintConsumer, ObservationKind.STATE);
     }
 
+    /**
+     * Record a decision {@code methodName} has already made: it refuses, or carries on without, what
+     * {@code name} names. The observation always fails; the call site picks the terminal operation, as with
+     * {@link #state(String, Consumer)}, and it is the same {@code naturalist.invariant.check} series
+     * ({@code kind=state}, {@code constraint=<name>}, {@code outcome=violated}) that
+     * {@code state(m, s -> s.isTrue(false, name))} emitted, so alerts on the name keep firing (PL-21).
+     *
+     * <pre>{@code
+     * observer.refused("domain", "singleDomain").observe(Level.WARN);
+     * throw new UnsupportedOperationException(...);
+     * }</pre>
+     */
+    public InvariantObservation refused(String methodName, String name) {
+        return state(methodName, s -> s.isTrue(false, name));
+    }
+
     private InvariantObservation constraintBatch(String methodName, Consumer<? extends Constraints> constraintConsumer,
                                                  ObservationKind kind) {
         Constraints accumulator = new Constraints();

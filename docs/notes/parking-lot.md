@@ -169,15 +169,6 @@ Either way, add `PhytochemicalConstituentQuery.forPlantAndCompound(plant, compou
 
 ---
 
-## PL-21 — An explicit API for a decision already made (`isTrue(false, …)`)
-
-**Raised:** 2026-11-28.
-**Where:** Surfaced by the insects observability review, in the `identifyObserver` row. Code that has already refused something records the refusal as a forced violation: `methodObserver.state(i -> i.isTrue(false, check)).observe(Level.WARN)`. Examples are `InsectIdentificationCommandImpl.refusal` (`withinRate`, `notBusy`, `withinBudget`) and `NoOpExternalAuthority.fetchContent` (`issuedByThisAuthority`). The standards' known gaps already list the same idiom under M12 (`FilesystemImageStore.store`). It works, but it reads as a constraint that can't hold, rather than as a record of a decision. Pat wants that case made explicit.
-**Blocking:** No.
-**Resolution path:** Kernels pass. Add a `MethodObserver` method that records a decision against the caller, e.g. `refused(String name, Level level)`, plus the matching throwing form if one is needed. It emits the same `naturalist.invariant.check` series with `outcome="violated"`, so alerts keyed on the name keep firing. Add a rewrite recipe in `tooling/naturalist-rewrite` that turns `state(i -> i.isTrue(false, X))` into the new method, and add it to `EnforceArchitecture`. The scope half of the same row (a `MethodObserver` parameter that carries the caller's scope is named `<caller>Observer`) is a naming rule in M13, not part of this entry.
-
----
-
 ## PL-22 — Which searches find nothing: the query-tagged miss counter (M9b)
 
 **Raised:** 2026-11-29.

@@ -361,8 +361,10 @@ Do not use the by-function form when the direct-value form suffices — the func
 **Predicate constraints** — `isTrue(boolean, name)` / `isFalse(boolean, name)` — carry a complex condition under the
 name of the method that computes it (`isTrue(family.belongsToOrder(order), "familyBelongsToOrder")`,
 `isFalse(token.isConsumed(), "isConsumed")`), so the metric tag names something a reviewer can open. Use them for
-cross-field invariants and for an operation's *decisions*: observe the decision at `WARN` via
-`observer.forMethod(m).state(...).observe(Level.WARN)` before throwing the exception the operation already throws.
+cross-field invariants and for an operation's *decisions* still being made. A decision already made (a refusal, a
+carry-on) is recorded with `methodObserver.refused("<name>").observe(Level.WARN)` (or `observer.refused("<method>",
+"<name>")`) before throwing the exception the operation already throws; it emits the same series a forced
+`isTrue(false, …)` did, and the `RefusedDecision` recipe rewrites that old form (PL-21).
 
 **Arguments vs state.** `arguments(...)` is for values the *caller passed* — the method's boundary contract, always
 `throwWhenInvalid()`. `state(...)` takes the same constraint lambda for values the method *acquired or computed during
@@ -388,9 +390,9 @@ exception carrying `e` as the cause. It never throws, so the catch keeps its own
 `m.noticeError("jsonSerialize", e, Handling.WRAPPED); throw new IllegalStateException("...", e);`,
 `m.noticeError("sqlInsert", e, Handling.RETHROWN); throw e;` or
 `m.noticeError("httpGet", e, Handling.SWALLOWED); return FALLBACK;`. The name is the call that failed, never a
-past-tense result (`docs/observability-standards.md`, J3). Never write `state(s -> s.isTrue(false, "<name>"))` in a catch: it
+past-tense result (`docs/observability-standards.md`, J3). Never record a caught failure with `refused(...)` at `ERROR` (or the old `state(s -> s.isTrue(false, "<name>"))`): it
 reads as a check that can never hold, and `throwWhenInvalid()` there drops the caught exception (it takes no cause).
-A constraint stays right when the catch turns the failure into a *decision* observed below `ERROR` (a WARN refusal,
+`refused(...)` is right when the catch turns the failure into a *decision* observed below `ERROR` (a WARN refusal,
 an INFO signal such as `ImageMetadataSegments`); `noticeError` is always `ERROR`.
 
 **One `MethodObserver` per method.** A method that observes more than once — its arguments, then a decision, then the
