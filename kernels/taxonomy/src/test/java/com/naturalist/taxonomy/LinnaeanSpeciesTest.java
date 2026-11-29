@@ -1,5 +1,7 @@
 package com.naturalist.taxonomy;
 
+import com.naturalist.exception.InvariantViolationException;
+
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
@@ -35,7 +37,7 @@ class LinnaeanSpeciesTest {
                 new TestGenusName("aristolochia"),
                 null,
                 new TaxonomicSpecies("californica"));
-        assertThatThrownBy(broken::binomialSlug).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(broken::binomialSlug).isInstanceOf(InvariantViolationException.class);
     }
 
     @Test
@@ -44,7 +46,7 @@ class LinnaeanSpeciesTest {
                 new TestGenusName("aristolochia"),
                 new TaxonomicGenus("Aristolochia"),
                 null);
-        assertThatThrownBy(broken::binomialSlug).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(broken::binomialSlug).isInstanceOf(InvariantViolationException.class);
     }
 
     @Test

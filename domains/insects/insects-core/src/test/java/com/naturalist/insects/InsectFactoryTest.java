@@ -56,7 +56,7 @@ class InsectFactoryTest {
         assertThat(insect.observations()).isNotNull();
         assertThat(insect.lifeStages()).isNotNull();
         // Verify invariants pass for the fully assembled read model
-        assertThat(observer.observable(insect, "insect").violations()).isEmpty();
+        assertThat(observer.forMethod("buildByName_speciesName_returnsFullyPopulatedInsect").observable(insect, "insect").violations()).isEmpty();
     }
 
     @Test

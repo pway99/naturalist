@@ -2,6 +2,8 @@ package com.naturalist.console.catalog;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
@@ -10,7 +12,8 @@ import java.util.List;
 /**
  * App-shell composite that walks every per-domain {@link EntityRefLinker}
  * Spring discovered and returns the first non-null URL. Returns {@code null}
- * when no linker recognises the ref — consumers render that as "no link"
+ * when no linker recognises the ref, and for a null or invalid ref (counted once
+ * here at {@code WARN}) — consumers render that as "no link"
  * (the panel drops the entry, the renderer falls back to plain text).
  * <p>
  * The walking order is registration order, which Spring derives from
@@ -23,6 +26,8 @@ import java.util.List;
 @Primary
 public class CompositeEntityRefLinker implements EntityRefLinker {
 
+    private static final Observer observer = Observer.forClass(CompositeEntityRefLinker.class);
+
     private final List<EntityRefLinker> delegates;
 
     CompositeEntityRefLinker(List<EntityRefLinker> delegates) {
@@ -33,7 +38,8 @@ public class CompositeEntityRefLinker implements EntityRefLinker {
 
     @Override
     public String linkFor(EntityRef ref) {
-        if (ref == null) {
+        // a bad ref is counted once here, not once per domain linker, and still answers "no link"
+        if (observer.arguments("linkFor", i -> i.valueObject(ref, "ref")).observe(Level.WARN).isNotValid()) {
             return null;
         }
         for (EntityRefLinker delegate : delegates) {

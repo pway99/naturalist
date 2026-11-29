@@ -40,7 +40,7 @@ public class EolClientMock implements ExternalAuthority {
 
     @Override
     public Set<AuthorityReference> lookup(EntityName subject) {
-        observer.arguments("lookup", a -> a.notNull(subject, "subject")).throwWhenInvalid();
+        observer.arguments("lookup", a -> a.entityName(subject, "subject")).throwWhenInvalid();
         return entitySource().entityStream()
                 .filter(entry -> entry.name().equals(NamedValues.value(subject)))
                 .findFirst()

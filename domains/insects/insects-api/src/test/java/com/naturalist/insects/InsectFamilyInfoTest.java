@@ -76,6 +76,11 @@ class InsectFamilyInfoTest {
     }
 
     @Test
+    void nameIsSlugOfFamily_countsAnInvalidFamilyInsteadOfThrowing() {
+        assertThat(violationsOf(new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), TaxonomicFamily.of("papilionidae"), ruleDescription(), Set.of(), null))).containsExactly(".entity.family");
+    }
+
+    @Test
     void nameIsSlugOfFamily_isViolatedWhenTheNameSpellsAnotherTaxon() {
         assertThat(violationsOf(new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), TaxonomicFamily.of("Nymphalidae"), ruleDescription(), Set.of(), null))).containsExactly(".entity.nameIsSlugOfFamily");
     }

@@ -68,10 +68,10 @@ public record InsectFamilyInfo(
 
     /**
      * Whether {@code name} is the slug of the scientific name ({@code "lepidoptera"} from {@code "Lepidoptera"}),
-     * by {@link #familySlug()}. True when either is null, which their own checks count.
+     * by {@link #familySlug()}. True when either is null, or the epithet is invalid, which their own checks count.
      */
     private boolean nameIsSlugOfFamily() {
-        return name == null || family == null || NamedValues.value(family) == null || familySlug().equals(NamedValues.value(name));
+        return name == null || family == null || !family.isValid() || familySlug().equals(NamedValues.value(name));
     }
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */
