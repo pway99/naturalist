@@ -36,8 +36,9 @@ import java.util.Optional;
  * Once the account is known, {@link Level#WARN}: {@code account} and {@code naturalist} (a stored
  * row that fails its own invariants), {@code naturalistLinked} (an orphaned account — a
  * data-integrity hole) and {@code accountActive} (a suspended account trying to get back in,
- * worth a look by whoever suspended it). A login without {@code accountKnown} or
- * {@code naturalistLinked} is refused as not found.
+ * worth a look by whoever suspended it). A login without {@code accountKnown}, a valid
+ * {@code account} or {@code naturalistLinked} is refused as not found: login fails closed on a
+ * stored account that fails its own invariants.
  * Spring's {@code DaoAuthenticationProvider} hides "user not found"
  * from the caller as bad credentials; these metrics are where the distinction survives, so an
  * operator can tell email enumeration from password guessing. The downstream outcome of the
@@ -92,27 +93,29 @@ class NaturalistUserDetailsService implements UserDetailsService {
                 .state(i -> i.emailAddress(email, "username"))
                 .throwWhenInvalid(Level.INFO, () -> new UsernameNotFoundException(username));
         Optional<Account> found = accountQuery.getByEmail(email.value());
-        Optional<Naturalist> naturalist = found.flatMap(a -> naturalistQuery.byAccount(a.name()));
 
         // What the caller sent is signal, counted at INFO (B1); an attack shows as its rate.
         methodObserver
                 .state(i -> i.isPresent(found, "accountKnown"))
-                .observe(Level.INFO);
-        // One name per case: the account's own checks run only when there is an account. A broken
-        // row or link is the maintainer's, and a suspended account trying to get back in is worth
-        // a look: both are counted at WARN.
+                .throwWhenInvalid(Level.INFO, () -> new UsernameNotFoundException(username));
+        // Login fails closed: only an account that holds its own invariants resolves. A stored row
+        // that fails them is the maintainer's, counted at WARN, and refused as not found — a null
+        // status must never read as "not suspended".
         methodObserver
-                .state(i -> i
-                        .when(found.isPresent(), c -> c
-                                .namedEntity(found.get(), "account")
-                                .isTrue(found.get().isActive(), "accountActive")
-                                .isPresent(naturalist, "naturalistLinked")
-                                .namedEntityOrNull(naturalist.orElse(null), "naturalist")))
+                .state(i -> i.namedEntity(found.get(), "account"))
+                .throwWhenInvalid(Level.WARN, () -> new UsernameNotFoundException(username));
+        // A suspended account trying to get back in is worth a look: counted at WARN, and left to
+        // Spring's lock check. A broken link or row is the maintainer's, also WARN.
+        methodObserver
+                .state(i -> i.isTrue(found.get().isActive(), "accountActive"))
                 .observe(Level.WARN);
-
-        if (!resolvesToNaturalist(found, naturalist)) {
-            throw new UsernameNotFoundException(username);
-        }
+        Optional<Naturalist> naturalist = naturalistQuery.byAccount(found.get().name());
+        methodObserver
+                .state(i -> i.isPresent(naturalist, "naturalistLinked"))
+                .throwWhenInvalid(Level.WARN, () -> new UsernameNotFoundException(username));
+        methodObserver
+                .state(i -> i.namedEntity(naturalist.get(), "naturalist"))
+                .observe(Level.WARN);
         Account resolved = found.get();
         return new NaturalistPrincipal(
                 naturalist.get().name(),
@@ -122,10 +125,5 @@ class NaturalistUserDetailsService implements UserDetailsService {
                 resolved.access() == AccessLevel.VISION,
                 resolved.emailVerified(),
                 resolved.status() != AccountStatus.SUSPENDED);
-    }
-
-    /** A login resolves to a principal only through a known account linked to a naturalist. */
-    private static boolean resolvesToNaturalist(Optional<Account> found, Optional<Naturalist> naturalist) {
-        return found.isPresent() && naturalist.isPresent();
     }
 }

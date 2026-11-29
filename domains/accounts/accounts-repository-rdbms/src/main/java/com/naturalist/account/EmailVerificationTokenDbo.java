@@ -1,5 +1,7 @@
 package com.naturalist.account;
 
+import com.naturalist.ddd.Enums;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -9,7 +11,6 @@ import com.naturalist.persistence.Fk;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 // id is unwrapped to its String form (like EntityName -> String): MyBatis has no UUID type
@@ -53,10 +54,10 @@ final class EmailVerificationTokenDbo implements Dbo {
     EmailVerificationToken toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new EmailVerificationToken(
-                EmailVerificationTokenId.of(UUID.fromString(id)),
+                NamedValues.read(EmailVerificationTokenId.class, id),
                 AccountName.of(account),
                 tokenHash,
-                TokenPurpose.valueOf(purpose),
+                Enums.named(TokenPurpose.class, purpose),
                 expiresAt,
                 consumedAt);
     }
@@ -65,6 +66,7 @@ final class EmailVerificationTokenDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .notBlank(id, "id")
+                .isTrue(NamedValues.read(EmailVerificationTokenId.class, id) != null, "idIsUuid")
                 .kebabFormat(account, "account")
                 .notBlank(tokenHash, "tokenHash")
                 .maxLength(tokenHash, EmailVerificationToken.MAX_TOKEN_HASH_LENGTH, "tokenHash")

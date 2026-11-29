@@ -1,7 +1,11 @@
 package com.naturalist.account;
 
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
+
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Write port for accounts. Passwords arrive already-encoded (the app's {@code PasswordEncoder}) —
@@ -11,7 +15,14 @@ import java.util.Set;
 public interface AccountCommand {
 
     /** The outcome of {@link #register}: the minted account handle, and the raw token to email. */
-    record Registration(AccountName account, String rawToken) {
+    record Registration(AccountName account, String rawToken) implements ValueObject {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .entityName(account, "account")
+                    .notBlank(rawToken, "rawToken");
+        }
     }
 
     /**
@@ -70,5 +81,5 @@ public interface AccountCommand {
      * hold against them (the linked {@code Naturalist}). Throws {@code InvariantViolationException}
      * unless {@code 1 <= limit <= PageRequest.MAX_PAGE_SIZE}.
      */
-    Set<AccountName> purgeLapsedRegistrations(int limit);
+    Set<AccountName> purgeLapsedRegistrations(Integer limit);
 }

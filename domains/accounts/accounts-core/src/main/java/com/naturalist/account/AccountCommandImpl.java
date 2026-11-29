@@ -13,9 +13,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Plain {@code @DomainService} write command (ADR-010 style; mirrors {@code UsageCommandImpl}).
@@ -94,6 +94,7 @@ class AccountCommandImpl implements AccountCommand {
         Account created = new Account(
                 name, email, passwordHash, false, AccessLevel.BROWSE_ONLY, AccountStatus.ACTIVE);
         SecureTokens.MintedToken minted = secureTokens.mint();
+        methodObserver.state(i -> i.valueObject(minted, "minted")).throwWhenInvalid();
         EmailVerificationToken token = new EmailVerificationToken(
                 EmailVerificationTokenId.create(),
                 name,
@@ -121,7 +122,11 @@ class AccountCommandImpl implements AccountCommand {
         Instant now = clock.instant();
         EmailVerificationToken token = redeemableToken(methodObserver, rawToken, TokenPurpose.VERIFY_EMAIL, now);
         EmailVerificationToken consumed = token.withConsumedAt(now);
-        methodObserver.namedEntity(consumed, "consumedToken").throwWhenInvalid();
+        methodObserver
+                .state(i -> i
+                        .namedEntity(consumed, "consumedToken")
+                        .notNull(consumed, EmailVerificationToken::consumedAt, "consumedAt"))
+                .throwWhenInvalid();
         tokens.update(consumed);
 
         Account account = activeAccount(methodObserver, token.account());
@@ -182,17 +187,24 @@ class AccountCommandImpl implements AccountCommand {
         MethodObserver methodObserver = observer.forMethod("beginPasswordReset");
         methodObserver.arguments(i -> i.email(email, "email")).throwWhenInvalid();
         Optional<Account> account = accounts.getByEmail(email);
-        // The caller answers identically either way (no enumeration through the response);
-        // the metric is the only place an unknown email is distinguishable — which is the point.
-        InvariantObservation decision = methodObserver
-                .state(i -> i
-                        .isTrue(account.isPresent(), "emailRegistered")
-                        .namedEntityOrNull(account.orElse(null), "account"))
+        // The caller answers identically in every case (no enumeration through the response);
+        // the metrics are the only place an unknown email or a broken account is distinguishable.
+        // An unknown email is what the caller sent, so INFO (B1); a stored account that fails its
+        // own invariants is the maintainer's, so WARN, and it gets no reset mail.
+        InvariantObservation registered = methodObserver
+                .state(i -> i.isPresent(account, "emailRegistered"))
+                .observe(Level.INFO);
+        if (!registered.violations().isEmpty()) {
+            return Optional.empty();
+        }
+        InvariantObservation valid = methodObserver
+                .state(i -> i.namedEntity(account.get(), "account"))
                 .observe(Level.WARN);
-        if (!decision.violations().isEmpty()) {
+        if (!valid.violations().isEmpty()) {
             return Optional.empty();
         }
         SecureTokens.MintedToken minted = secureTokens.mint();
+        methodObserver.state(i -> i.valueObject(minted, "minted")).throwWhenInvalid();
         EmailVerificationToken token = new EmailVerificationToken(
                 EmailVerificationTokenId.create(),
                 account.get().name(),
@@ -217,7 +229,11 @@ class AccountCommandImpl implements AccountCommand {
         Instant now = clock.instant();
         EmailVerificationToken token = redeemableToken(methodObserver, rawToken, TokenPurpose.RESET_PASSWORD, now);
         EmailVerificationToken consumed = token.withConsumedAt(now);
-        methodObserver.namedEntity(consumed, "consumedToken").throwWhenInvalid();
+        methodObserver
+                .state(i -> i
+                        .namedEntity(consumed, "consumedToken")
+                        .notNull(consumed, EmailVerificationToken::consumedAt, "consumedAt"))
+                .throwWhenInvalid();
         tokens.update(consumed);
 
         Account account = activeAccount(methodObserver, token.account());
@@ -234,17 +250,26 @@ class AccountCommandImpl implements AccountCommand {
      * {@code purged} (so the count of that name is how many were purged), and
      * {@code stillUnverified} records whether every candidate was still unverified at the
      * delete — a {@code false} is a registration verified in the moment between the two.
+     *
+     * <p>Each lapsed account read is observed as {@code lapsed} at WARN. One that fails its
+     * invariants is suspect and is purged all the same (Pat, 2026-11-28); only an account with no
+     * name is left out, since the deletes address accounts by name — it is counted under
+     * {@code lapsed} and never throws.
      */
     @Override
     @Transactional
-    public Set<AccountName> purgeLapsedRegistrations(int limit) {
+    public Set<AccountName> purgeLapsedRegistrations(Integer limit) {
         MethodObserver methodObserver = observer.forMethod("purgeLapsedRegistrations");
         methodObserver.arguments(i -> i.inRange(limit, 1, PageRequest.MAX_PAGE_SIZE, "limit")).throwWhenInvalid();
 
         Page<Account> lapsed = accounts.getLapsedRegistrations(clock.instant(), PageRequest.first(limit));
-        Set<AccountName> candidates = lapsed.content().stream()
-                .map(Account::name)
-                .collect(Collectors.toUnmodifiableSet());
+        Set<AccountName> candidates = new HashSet<>();
+        for (Account account : lapsed.content()) {
+            methodObserver.namedEntity(account, "lapsed").observe(Level.WARN);
+            if (account != null && account.name() != null) {
+                candidates.add(account.name());
+            }
+        }
         if (candidates.isEmpty()) {
             return Set.of();
         }
@@ -253,7 +278,7 @@ class AccountCommandImpl implements AccountCommand {
 
         methodObserver.state(i -> i.isTrue(deleted.equals(candidates), "stillUnverified")).observe(Level.WARN);
         for (Account account : lapsed.content()) {
-            if (deleted.contains(account.name())) {
+            if (account != null && account.name() != null && deleted.contains(account.name())) {
                 methodObserver.namedEntity(account, "purged").observe(Level.INFO);
             }
         }
@@ -262,8 +287,9 @@ class AccountCommandImpl implements AccountCommand {
 
     /**
      * Resolves a raw token to one that may be redeemed for {@code purpose} now, observing the
-     * five ways it can fail under five names — {@code tokenKnown}, {@code token} (a stored token
-     * that fails its own invariants), {@code hasPurpose}, {@code isConsumed}, {@code isExpired} —
+     * five ways it can fail under five names, in two steps — first {@code tokenKnown} and
+     * {@code token} (a stored token that fails its own invariants), then {@code hasPurpose},
+     * {@code isConsumed} and {@code isExpired} on a token known to be whole —
      * while throwing the one unchanged {@link InvalidTokenException} message, so the caller learns
      * nothing the metrics do.
      */
@@ -276,16 +302,23 @@ class AccountCommandImpl implements AccountCommand {
                 .throwWhenInvalid();
         Optional<EmailVerificationToken> found = tokens.getByTokenHash(secureTokens.hash(rawToken));
         EmailVerificationToken token = found.orElse(null);
-        InvariantObservation decision = methodObserver
+        // A stored token that fails its own invariants answers exactly like an unknown one, and
+        // is refused before its rules run on it (M3).
+        InvariantObservation known = methodObserver
                 .state(i -> i
                         .isTrue(found.isPresent(), "tokenKnown")
-                        .namedEntityOrNull(token, "token")
-                        .whenNotNull(token, c -> c
-                                .isTrue(token.hasPurpose(purpose), "hasPurpose")
-                                .isFalse(token.isConsumed(), "isConsumed")
-                                .isFalse(token.isExpired(now), "isExpired")))
+                        .namedEntityOrNull(token, "token"))
                 .observe(Level.WARN);
-        if (!decision.violations().isEmpty()) {
+        if (!known.violations().isEmpty()) {
+            throw new InvalidTokenException("invalid token");
+        }
+        InvariantObservation redeemable = methodObserver
+                .state(i -> i
+                        .isTrue(token.hasPurpose(purpose), "hasPurpose")
+                        .isFalse(token.isConsumed(), "isConsumed")
+                        .isFalse(token.isExpired(now), "isExpired"))
+                .observe(Level.WARN);
+        if (!redeemable.violations().isEmpty()) {
             throw new InvalidTokenException("invalid token");
         }
         return token;

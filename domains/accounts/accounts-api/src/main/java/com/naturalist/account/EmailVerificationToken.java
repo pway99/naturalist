@@ -50,6 +50,7 @@ public record EmailVerificationToken(
     }
 
     public boolean hasPurpose(TokenPurpose expected) {
+        observer.arguments("hasPurpose", i -> i.notNull(expected, "expected")).throwWhenInvalid();
         return purpose == expected;
     }
 
