@@ -162,17 +162,21 @@ class PackagedJarIT {
 
     /**
      * Log-only mode reports a turnstile violation at startup, so this counter has a value with no traffic.
-     * It only reaches the scrape if Boot's registry joined the global one the kernel emits through.
+     * It only reaches the scrape if Boot's registry joined the global one the kernel emits through. The
+     * observer counts only failures (ON_FAILURE), so the one series to expect is the violated one: the
+     * name and the outcome are asserted on the same line.
      */
     @Test
     void theManagementPort_servesTheInvariantCounter() throws Exception {
         HttpResponse<String> scrape = getFromPort(managementPort, "/actuator/prometheus");
 
         assertThat(scrape.statusCode()).as(log()).isEqualTo(200);
-        assertThat(scrape.body())
-                .contains("naturalist_invariant_check_total{")
-                .contains("name=\"ChallengeConfiguration.challengeVerifier.turnstile\"")
-                .contains("outcome=\"violated\"");
+        assertThat(scrape.body().lines())
+                .as(log())
+                .anySatisfy(line -> assertThat(line)
+                        .startsWith("naturalist_invariant_check_total{")
+                        .contains("name=\"ChallengeConfiguration.challengeVerifier.turnstile\"")
+                        .contains("outcome=\"violated\""));
     }
 
     /** The storage alerts in deploy/prometheus/alerts.yml read these, for the image store's file system. */

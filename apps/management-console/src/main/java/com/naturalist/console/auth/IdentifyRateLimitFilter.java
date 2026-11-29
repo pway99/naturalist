@@ -39,9 +39,8 @@ import java.util.Objects;
  * this filter only keeps one address from spending them all. What "client" means is ADR-027
  * D4: the container-rewritten remote address, never a header the app reads.
  *
- * <p>The decision is observed in {@link Observer.MonitoringMode#ALWAYS} as
- * {@code withinClientRate} -- the violations the flood signal, the valid rows the identify
- * baseline. Nothing is logged: the client key is personal data and is never a metric tag
+ * <p>The decision is observed as {@code withinClientRate}, in the default {@code ON_FAILURE} mode
+ * (M11): each violation is the flood signal. Nothing is logged: the client key is personal data and is never a metric tag
  * (unbounded cardinality), so the observer's count is the whole record of the address. A refusal
  * of a signed-in naturalist is also recorded against that naturalist through
  * {@link IdentificationBudget#refused} -- the name and the time, for client relations; an
@@ -57,8 +56,7 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
     private static final RequestMatcher IDENTIFY = PathPatternRequestMatcher.withDefaults()
             .matcher(HttpMethod.POST, "/{domain:[a-z]+}/identify");
 
-    private static final Observer observer =
-            Observer.forClass(IdentifyRateLimitFilter.class, Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer = Observer.forClass(IdentifyRateLimitFilter.class);
 
     private final RateLimiter perClient;
     private final CurrentNaturalist currentNaturalist;

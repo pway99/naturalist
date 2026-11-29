@@ -24,7 +24,7 @@ import java.util.Objects;
  * durable record of the alert either way. A message that does not build valid (the configured
  * alert address is unset or not an address) is counted here and answered {@code false} too, so
  * the senders' refusal never ends the job's tick with alerts left claimed. So is an alert that
- * fails its own invariants: only a missing one is refused.
+ * is missing or fails its own invariants: {@code send}'s contract answers "not sent" for it.
  */
 @Component
 class AlertEmailer {
@@ -42,8 +42,7 @@ class AlertEmailer {
     /** Emails {@code alert}; {@code true} when the sender delivered it, {@code false} when it did not or could not. */
     boolean send(UsageAlert alert) {
         MethodObserver methodObserver = observer.forMethod("send");
-        methodObserver.arguments(i -> i.notNull(alert, "alert")).throwWhenInvalid();
-        if (methodObserver.state(s -> s.observable(alert, "alert"))
+        if (methodObserver.arguments(i -> i.observable(alert, "alert"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return false;

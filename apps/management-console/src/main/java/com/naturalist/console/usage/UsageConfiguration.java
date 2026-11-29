@@ -1,5 +1,6 @@
 package com.naturalist.console.usage;
 
+import com.naturalist.observability.Observer;
 import com.naturalist.usage.WarningPercent;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -36,9 +37,14 @@ import java.time.Clock;
 @EnableScheduling
 class UsageConfiguration {
 
+    private static final Observer observer = Observer.forClass(UsageConfiguration.class);
+
     @Bean
     WarningPercent usageWarningPercent(UsageProperties properties) {
-        return new WarningPercent(properties.warningPercent());
+        WarningPercent warningPercent = new WarningPercent(properties.warningPercent());
+        observer.state("usageWarningPercent", s -> s.valueObject(warningPercent, "warningPercent"))
+                .throwWhenInvalid();
+        return warningPercent;
     }
 
     @Bean

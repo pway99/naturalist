@@ -28,8 +28,7 @@ import org.apache.commons.lang3.StringUtils;
 @EnableConfigurationProperties(ChallengeProperties.class)
 class ChallengeConfiguration {
 
-    private static final Observer observer =
-            Observer.forClass(ChallengeConfiguration.class, Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer = Observer.forClass(ChallengeConfiguration.class);
 
     @Bean
     ChallengeVerifier challengeVerifier(SecretProvider secrets, ChallengeProperties properties, Resilience resilience) {

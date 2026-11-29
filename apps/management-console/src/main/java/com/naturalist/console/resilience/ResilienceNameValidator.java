@@ -1,5 +1,7 @@
 package com.naturalist.console.resilience;
 
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
 import org.springframework.boot.ApplicationArguments;
@@ -63,6 +65,8 @@ import java.util.TreeSet;
  */
 final class ResilienceNameValidator implements ApplicationRunner {
 
+    private static final Observer observer = Observer.forClass(ResilienceNameValidator.class);
+
     private final ApplicationContext context;
     private final Resilience resilience;
 
@@ -117,6 +121,7 @@ final class ResilienceNameValidator implements ApplicationRunner {
             Class<?> type = context.getType(beanName, false);
             return type == null ? null : ClassUtils.getUserClass(type);
         } catch (RuntimeException unresolvable) {
+            observer.noticeError("beanType", "getType", unresolvable, Handling.SWALLOWED);
             // Abstract or otherwise unresolvable definitions carry no runtime
             // call site. Skipping them cannot hide a declaration: an inert
             // definition is never invoked.

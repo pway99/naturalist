@@ -33,8 +33,7 @@ import org.springframework.mail.MailSender;
 @EnableConfigurationProperties(EmailProperties.class)
 class EmailConfiguration {
 
-    private static final Observer observer =
-            Observer.forClass(EmailConfiguration.class, Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer = Observer.forClass(EmailConfiguration.class);
 
     @Bean
     EmailSender emailSender(ObjectProvider<MailSender> mailSender, EmailProperties properties) {
