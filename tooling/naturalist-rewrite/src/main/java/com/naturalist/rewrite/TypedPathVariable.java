@@ -33,12 +33,20 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *       it. A {@code String}-backed name never converts to {@code null}, so it may stay required.</li>
  * </ul>
  *
- * <p>Handler methods (a Spring {@code @*Mapping}) in main source only. Report-only until every controller is
- * converted; then it joins {@code EnforceArchitecture}.
+ * <p>Handler methods (a Spring {@code @*Mapping}) in main source only. Part of {@code EnforceArchitecture}
+ * since 2026-11-29. {@link #EXEMPT} lists the parameters the standards rule an exception (B1), each by
+ * {@code ClassFqn#method(parameter)}.
  */
 public class TypedPathVariable extends Recipe {
     public static final String TYPED = "a handler parameter read straight into a named value takes that type: Spring converts it through NamedValues";
     public static final String REQUIRED = "an id or numeric named-value handler parameter is required = false or Optional: Spring refuses a required one whose text does not read, an uncounted 400";
+
+    /**
+     * Parameters kept as {@code String} by a ruling. {@code RegistrationController#submit(email)}: the
+     * challenge is verified before the address is read into a typed name (B1 exception, ADR-027 D7).
+     */
+    static final Set<String> EXEMPT = Set.of(
+            "com.naturalist.console.account.RegistrationController#submit(email)");
 
     private static final String WEB = "org.springframework.web.bind.annotation.";
     private static final Set<String> MAPPINGS = Set.of(
@@ -100,6 +108,9 @@ public class TypedPathVariable extends Recipe {
                     JavaType type = param.getType();
                     if (TypeUtils.isString(type)) {
                         String name = param.getVariables().getFirst().getSimpleName();
+                        if (exempt(md, name)) {
+                            return p;
+                        }
                         return body != null && readIntoNamedValue(body, name) ? SearchResult.found(param, TYPED) : p;
                     }
                     if (MAY_READ_NULL.stream().anyMatch(s -> TypeUtils.isAssignableTo(s, type))
@@ -108,6 +119,12 @@ public class TypedPathVariable extends Recipe {
                     }
                     return p;
                 }));
+            }
+
+            private boolean exempt(J.MethodDeclaration md, String parameter) {
+                J.ClassDeclaration owner = getCursor().firstEnclosing(J.ClassDeclaration.class);
+                return owner != null && owner.getType() != null && EXEMPT.contains(
+                        owner.getType().getFullyQualifiedName() + "#" + md.getSimpleName() + "(" + parameter + ")");
             }
         };
     }
