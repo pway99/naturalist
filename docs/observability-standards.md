@@ -143,7 +143,7 @@ Each tool's blind spots are in its `cannotSee` field. A finding that rests on on
 ## Rules
 
 Each rule has a statement, a **test**, real examples from the repo, and its kind. Examples are
-shown with the standard variable names (M13), even where the repo code doesn't use them yet.
+shown with the standard variable names (M13).
 
 The rules hold for every class under `src/main`, test-support code included: `framework-test`,
 the `*-repository-test` mocks and seed DTOs, and the `*-test-context` facades and doubles. Code
@@ -204,7 +204,7 @@ Right: a caught failure is noticed, then wrapped with its cause.
 ```java
 // FileSecretProvider.lookup
 } catch (IOException e) {
-    methodObserver.noticeError("readable", e, Handling.WRAPPED);
+    methodObserver.noticeError("fileRead", e, Handling.WRAPPED);
     throw new IllegalStateException("secret file could not be read: " + path, e);
 }
 ```
@@ -273,6 +273,8 @@ The name is the call that failed: the kind of call, then what it does (`sqlInser
 `fileWrite`, `httpPost`, `jsonSerialize`). Never a past-tense result such as `inserted`: on a
 dashboard it reads as a count of successes. When one handler covers two calls of the same kind,
 add what each one touches (`sqlInsertParent`). Every path through one catch uses the same name.
+The `NoticeNameNamesTheCall` recipe (in `EnforceArchitecture`) marks a name literal ending in
+`-ed` or `-able`, or an irregular past tense such as `found` or `read` (2026-11-29).
 
 A failure the catch turns into a decision (a `WARN` refusal, an `INFO` signal) is recorded as one
 instead (J2): `methodObserver.refused("notBusy").observe(Level.WARN)`. Never record a caught failure
@@ -285,11 +287,11 @@ Right:
 ```java
 // InsectIdentificationCommandImpl.reserveStoreAndCatalogue
 } catch (RuntimeException e) {
-    observer.noticeError("reserveStoreAndCatalogue", "catalogued", e, Handling.RETHROWN);
+    observer.noticeError("reserveStoreAndCatalogue", "catalogue", e, Handling.RETHROWN);
     try {
         imageStore.delete(SPACE, storedFileName);
     } catch (RuntimeException deleteFailure) {
-        observer.noticeError("reserveStoreAndCatalogue", "storedDiscarded", deleteFailure,
+        observer.noticeError("reserveStoreAndCatalogue", "fileDelete", deleteFailure,
                 Handling.SWALLOWED);
         e.addSuppressed(deleteFailure);
     }
@@ -406,7 +408,7 @@ A constraint's name becomes the metric tag and the alert, so it has to explain i
 - a decision or cross-field rule is named after the predicate method it calls, so a reviewer can
   open it (`isFalse(token.isConsumed(), "isConsumed")`), or after the condition that must hold
   (`"emailUnregistered"`, `"withinBudget"`);
-- a caught failure is named after what was being attempted (`"readable"`, `"catalogued"`).
+- a caught failure is named after the call that failed (`"fileRead"`, `"sqlInsert"`).
 
 **Test.** *Read only the tag `Class.method.name`. Can you say what happened without opening the
 code?*
@@ -620,7 +622,7 @@ reviewer checks it.
 | M10 | Inside `invariants()`, use the direct-value form (`notNull(bar, "bar")`), not the by-function form on `this`. |
 | M11 | `accounts-core`, console authentication and registration construct their `Observer` with `MonitoringMode.ALWAYS`; everything else uses the default `ON_FAILURE`. In the console that is `ChallengeGate`, `UnverifiedAccountPurgeTransaction` and `AccountSessions`, plus `SmtpEmailSender`, which sends the verification mail (its valid `delivered` rows are the delivery baseline). Startup configuration (`ChallengeConfiguration`, `EmailConfiguration`), `IdentifyRateLimitFilter`, `ObservedAccessDeniedHandler` and `ClientKey` stay `ON_FAILURE` (Pat, 2026-11-29). |
 | M12 | A decision already made is recorded with `refused(name)` (`MethodObserver`) or `refused(method, name)` (`Observer`), never as a constraint that cannot hold (`state(s -> s.isTrue(false, name))`); the `RefusedDecision` recipe rewrites the old form (PL-21, 2026-11-29). A `catch` uses `refused` only when it turns the failure into a decision (J2, J3); otherwise it notices. |
-| M13 | The class's `Observer` field is named `observer` (not `OBSERVER`). A method's `MethodObserver` local is named `methodObserver` (not `m`, and not the method's name). A helper's `MethodObserver` parameter is named `methodObserver` too, unless the helper also has a `methodObserver` of its own: the parameter that carries the caller's scope is then named `<caller>Observer` (`reserveStoreAndCatalogue(MethodObserver identifyObserver, …)` counts the budget refusal as `identify.withinBudget` and its own failures through its `methodObserver`). Pat, 2026-11-28. |
+| M13 | The class's `Observer` field is named `observer` (not `OBSERVER`). A method's `MethodObserver` local is named `methodObserver` (not `m`, and not the method's name). A helper's `MethodObserver` parameter is named `methodObserver` too, unless the helper also has a `methodObserver` of its own: the parameter that carries the caller's scope is then named `<caller>Observer` (`reserveStoreAndCatalogue(MethodObserver identifyObserver, …)` counts the budget refusal as `identify.withinBudget` and its own failures through its `methodObserver`). Pat, 2026-11-28. The `ObserverVariableName` recipe (in `EnforceArchitecture`) renames all three and every reference, and marks a rename it cannot make safely: a non-private field, a name already taken in scope, two `MethodObserver` locals in one method, or a caller-scoped parameter with no single caller in its file (2026-11-29). |
 | M14 | A value of a framework kind is observed with its kind's constraint, which checks null and the type's `invariants()`: `valueObject`, `identifier`, `entityName`, `entityId`, `namedValue`, `observable`, `aggregate`, `readModel` (and their `OrNull` / collection forms). A `NamedValue` (`FileName`, `EmailAddress`) is one of these kinds: `namedValue(name, "name")` checks null and `isValid()`. Not a bare `notNull`, and never a hand-written `== null` check that skips or returns. Example: `DomainId` is a `ValueObject`, so `recordSlug` observes `valueObject(domain, "domain")` instead of `if (domain == null) return;`. Two exemptions (Pat, 2026-11-28). A match guard inside a read filter, which only decides whether an element matches and leads to no response of its own, may test null by hand: `x.parent() != null && names.contains(x.parent())`. And a helper that reads one part of a record its caller has already observed with the record's kind checks that part with `notNull`, not the part's own kind: the caller's count already covers the record (`InsectLifeStages.stagesOf` checks `notNull`, observes at `WARN` and answers `List.of()`). The same holds for a record's own method that reads one part of one of its components: it checks the component and that part with `notNull` and refuses only what would break here, since the component's full rules are the record's `invariants()`' job (`Compound.isChelated` checks `notNull(bioavailability)` and its `chelateEnhanced` flag, not `valueObject(bioavailability)`; Pat, 2026-11-28). For now, a collection of a framework kind whose elements are each checked with their own kind and left out on failure may skip the whole-collection check, which would refuse every element for one bad one: `ChemistryController.list` checks `notNull(depicted)` and then `entityName` on each name (Pat, 2026-11-29; an observe-and-filter constraint is on the work tracker's small backlog). |
 | M15 | A `catch` calls `noticeError` at most once, and never pairs it with a constraint observation for the same exception (P2). Judged inside the one handler; layers elsewhere do not matter. |
 | M16 | Parameters and record components use `java.lang` wrapper types (`Integer`, `Long`, `Boolean`, ...), not primitives, so a missing value arrives as null and the argument observation counts it (J7). Exception: a bodiless adapter interface (a MyBatis mapper method) has no body to observe in and keeps primitives; its only caller checks the values first (a repository method taking a checked `PageRequest`). Decided 2026-11-27. Second exemption: a flag whose domain `CLAUDE.md` defines an absent value as `false` stays a primitive `boolean`, since absence is a rule there, not a lost value (chemistry `Compound.omriListed` / `cdfaRegistered`; Pat, 2026-11-28). So does a `@ConfigurationProperties` switch whose absent value is `false`, the safe side (`ChallengeProperties.logOnly`, `EmailProperties.logOnly`; Pat, 2026-11-29). |
@@ -631,18 +633,13 @@ reviewer checks it.
 These are where the code does not meet the standards yet. The reviewer reports them inside a
 changed method under *existing code*, and does not repeat them when it meets them elsewhere. The
 sweeps of 2026-11-29 closed the gaps for rdbms insert catches, enums mapped with `valueOf`, Dbo
-reads and Dbo `from` self-checks, and caught failures observed as constraints (M12).
+reads and Dbo `from` self-checks, caught failures observed as constraints (M12), `noticeError`
+names in the past tense (J3) and Observer variable names (M13).
 
-- **`noticeError` names in the past tense (J3).** Names written before 2026-11-27 name a result
-  (`readable`, `catalogued`, `stored`, `conformed`, `serialized`) instead of the call that failed. A
-  later sweep renames them; the examples in this document that still use them predate the rule.
 - **No edge handler or backstop (B1, B3).** There is no `@ControllerAdvice` or error controller in
   the code. Unexpected exceptions become Spring's default 500. There is no message bus yet.
 - **Unobserved throws (J1).** The observe-every-throw sweep stopped at slice 3 (PR #3); slices 4–8
   are scheduled (2026-11-29). `PlantsEntityRefResolver` is one remaining example.
-- **Observer variable names (M13).** 9 `Observer` fields are named `OBSERVER`, and most
-  `MethodObserver` locals are named `m` or after their method. A tool can rename them all; until
-  then, the reviewer reports M13 only inside changed methods.
 - **Primitive parameters and record components (M16).** Added 2026-11-27; existing code has not
   been swept. The reviewer reports M16 only inside changed methods and on record components a
   change adds or edits.

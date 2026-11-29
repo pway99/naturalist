@@ -16,9 +16,9 @@ class RecommendedAmountTest {
     /** Box 1's potassium row: {@code 11.2 Lbs/1000 SqFt}. */
     @Test
     void quantityHasNoViolations() {
-        MethodObserver mo = observer.forMethod("quantityHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("quantityHasNoViolations");
 
-        InvariantObservation result = mo.observable(
+        InvariantObservation result = methodObserver.observable(
                 new RecommendedAmount.Quantity(new BigDecimal("11.2")), "amount");
 
         assertThat(result.violations()).isEmpty();
@@ -27,19 +27,19 @@ class RecommendedAmountTest {
     /** Box 1's Lime Requirement: {@code 0 Tons/AF}. A computed zero is a real answer. */
     @Test
     void quantityOfZeroHasNoViolations() {
-        MethodObserver mo = observer.forMethod("quantityOfZeroHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("quantityOfZeroHasNoViolations");
 
         InvariantObservation result =
-                mo.observable(new RecommendedAmount.Quantity(BigDecimal.ZERO), "amount");
+                methodObserver.observable(new RecommendedAmount.Quantity(BigDecimal.ZERO), "amount");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void noneHasNoViolations() {
-        MethodObserver mo = observer.forMethod("noneHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("noneHasNoViolations");
 
-        InvariantObservation result = mo.observable(new RecommendedAmount.None(), "amount");
+        InvariantObservation result = methodObserver.observable(new RecommendedAmount.None(), "amount");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -47,9 +47,9 @@ class RecommendedAmountTest {
     /** Both reports' Gypsum Requirement: {@code < 0.50 Tons/AF}. */
     @Test
     void belowDetectionLimitHasNoViolations() {
-        MethodObserver mo = observer.forMethod("belowDetectionLimitHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("belowDetectionLimitHasNoViolations");
 
-        InvariantObservation result = mo.observable(
+        InvariantObservation result = methodObserver.observable(
                 new RecommendedAmount.BelowDetectionLimit(new BigDecimal("0.50")), "amount");
 
         assertThat(result.violations()).isEmpty();
@@ -57,12 +57,12 @@ class RecommendedAmountTest {
 
     @Test
     void negativeQuantityIsRejected() {
-        MethodObserver mo = observer.forMethod("negativeQuantityIsRejected");
+        MethodObserver methodObserver = observer.forMethod("negativeQuantityIsRejected");
 
-        InvariantObservation result = mo.observable(
+        InvariantObservation result = methodObserver.observable(
                 new RecommendedAmount.Quantity(new BigDecimal("-1")), "amount");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".amount.value");
     }
 
@@ -72,21 +72,21 @@ class RecommendedAmountTest {
      */
     @Test
     void nonPositiveDetectionLimitIsRejected() {
-        MethodObserver mo = observer.forMethod("nonPositiveDetectionLimitIsRejected");
+        MethodObserver methodObserver = observer.forMethod("nonPositiveDetectionLimitIsRejected");
 
-        InvariantObservation result = mo.observable(
+        InvariantObservation result = methodObserver.observable(
                 new RecommendedAmount.BelowDetectionLimit(BigDecimal.ZERO), "amount");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".amount.limit");
     }
 
     @Test
     void missingValuesProduceAViolation() {
-        MethodObserver mo = observer.forMethod("missingValuesProduceAViolation");
+        MethodObserver methodObserver = observer.forMethod("missingValuesProduceAViolation");
 
-        assertThat(mo.observable(new RecommendedAmount.Quantity(null), "amount")
-                .violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(methodObserver.observable(new RecommendedAmount.Quantity(null), "amount")
+                .violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".amount.value");
     }
 }

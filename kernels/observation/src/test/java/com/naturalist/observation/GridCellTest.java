@@ -74,9 +74,9 @@ class GridCellTest {
         assertThat(GridCell.of(0, -4321).isValid()).isFalse();
         assertThat(GridCell.of(0, 0).isValid()).isTrue();
 
-        MethodObserver mo = observer.forMethod("outOfRangeIndices_construct_butAreNotValid");
-        InvariantObservation result = mo.observable(GridCell.of(2160, -4321), "cell");
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        MethodObserver methodObserver = observer.forMethod("outOfRangeIndices_construct_butAreNotValid");
+        InvariantObservation result = methodObserver.observable(GridCell.of(2160, -4321), "cell");
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".cell.latIndex", ".cell.lonIndex");
     }
 
@@ -93,12 +93,12 @@ class GridCellTest {
 
     @Test
     void coordinates_outOfRange_failInvariants() {
-        MethodObserver mo = observer.forMethod("coordinates_outOfRange_failInvariants");
-        assertThat(mo.observable(new Coordinates(91, 0), "point").violationNamesRemovingPrefix(mo.observationPoint()))
+        MethodObserver methodObserver = observer.forMethod("coordinates_outOfRange_failInvariants");
+        assertThat(methodObserver.observable(new Coordinates(91, 0), "point").violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".point.latitude");
-        assertThat(mo.observable(new Coordinates(0, -181), "point").violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(methodObserver.observable(new Coordinates(0, -181), "point").violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".point.longitude");
-        assertThat(mo.observable(new Coordinates(45.52, -122.68), "point").violations()).isEmpty();
+        assertThat(methodObserver.observable(new Coordinates(45.52, -122.68), "point").violations()).isEmpty();
     }
 
     @Test

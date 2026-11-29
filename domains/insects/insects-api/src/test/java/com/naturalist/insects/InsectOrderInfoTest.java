@@ -21,7 +21,7 @@ class InsectOrderInfoTest {
 
     @Test
     void validOrderPassesAllInvariants() {
-        MethodObserver mo = observer.forMethod("validOrderPassesAllInvariants");
+        MethodObserver methodObserver = observer.forMethod("validOrderPassesAllInvariants");
         InsectOrderInfo order = new InsectOrderInfo(
                 InsectOrderName.of("diptera"),
                 TaxonomicOrder.of("Diptera"),
@@ -29,20 +29,20 @@ class InsectOrderInfoTest {
                 Set.of(),
                 null);
 
-        InvariantObservation result = mo.namedEntity(order, "order");
+        InvariantObservation result = methodObserver.namedEntity(order, "order");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullComponentsProduceExpectedInvariantViolations() {
-        MethodObserver mo = observer.forMethod("nullComponentsProduceExpectedInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("nullComponentsProduceExpectedInvariantViolations");
         InsectOrderInfo order = new InsectOrderInfo(
                 null, null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(order, "order");
+        InvariantObservation result = methodObserver.namedEntity(order, "order");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".order.name",
                         ".order.order",
@@ -126,7 +126,7 @@ class InsectOrderInfoTest {
 
     /** The names of every violation the Observer finds walking {@code entity}, without the observation prefix. */
     private static Set<String> violationsOf(Observable entity) {
-        MethodObserver mo = Observer.forClass(InsectOrderInfoTest.class).forMethod("violationsOf");
-        return mo.observable(entity, "entity").violationNamesRemovingPrefix(mo.observationPoint());
+        MethodObserver methodObserver = Observer.forClass(InsectOrderInfoTest.class).forMethod("violationsOf");
+        return methodObserver.observable(entity, "entity").violationNamesRemovingPrefix(methodObserver.observationPoint());
     }
 }

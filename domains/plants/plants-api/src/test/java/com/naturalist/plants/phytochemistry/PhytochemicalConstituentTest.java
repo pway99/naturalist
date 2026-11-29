@@ -20,12 +20,12 @@ class PhytochemicalConstituentTest {
 
     @Test
     void fullyPopulatedConstituentIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedConstituentIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedConstituentIsValid");
         PhytochemicalConstituent constituent = constituent(
                 Set.of(new PhytochemicalRole.HerbivoreDeterrent()),
                 Set.of(PlantTissue.LEAF, PlantTissue.ROOT));
 
-        InvariantObservation result = mo.namedEntity(constituent, "constituent");
+        InvariantObservation result = methodObserver.namedEntity(constituent, "constituent");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -35,49 +35,49 @@ class PhytochemicalConstituentTest {
         // A constituent with no role is data without a story — "not yet
         // characterised" is expressed by the absence of the record, not by an
         // empty role set on a present one.
-        MethodObserver mo = observer.forMethod("emptyRolesIsInvalid");
+        MethodObserver methodObserver = observer.forMethod("emptyRolesIsInvalid");
         PhytochemicalConstituent constituent = constituent(Set.of(), Set.of(PlantTissue.LEAF));
 
-        InvariantObservation result = mo.namedEntity(constituent, "constituent");
+        InvariantObservation result = methodObserver.namedEntity(constituent, "constituent");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".constituent.roles");
     }
 
     @Test
     void emptyTissuesIsInvalid() {
         // Unknown tissue is recorded as WHOLE_PLANT, never as an empty set.
-        MethodObserver mo = observer.forMethod("emptyTissuesIsInvalid");
+        MethodObserver methodObserver = observer.forMethod("emptyTissuesIsInvalid");
         PhytochemicalConstituent constituent = constituent(
                 Set.of(new PhytochemicalRole.HerbivoreDeterrent()), Set.of());
 
-        InvariantObservation result = mo.namedEntity(constituent, "constituent");
+        InvariantObservation result = methodObserver.namedEntity(constituent, "constituent");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".constituent.tissues");
     }
 
     @Test
     void wholePlantTissueIsTheEncodingForUnknown() {
-        MethodObserver mo = observer.forMethod("wholePlantTissueIsTheEncodingForUnknown");
+        MethodObserver methodObserver = observer.forMethod("wholePlantTissueIsTheEncodingForUnknown");
         PhytochemicalConstituent constituent = constituent(
                 Set.of(new PhytochemicalRole.HerbivoreDeterrent()),
                 Set.of(PlantTissue.WHOLE_PLANT));
 
-        InvariantObservation result = mo.namedEntity(constituent, "constituent");
+        InvariantObservation result = methodObserver.namedEntity(constituent, "constituent");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         PhytochemicalConstituent constituent =
                 new PhytochemicalConstituent(null, null, null, null, null, null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(constituent, "constituent");
+        InvariantObservation result = methodObserver.namedEntity(constituent, "constituent");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".constituent.name",
                         ".constituent.plantName",

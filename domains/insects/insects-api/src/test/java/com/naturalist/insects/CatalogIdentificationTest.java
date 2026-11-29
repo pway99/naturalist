@@ -30,68 +30,68 @@ class CatalogIdentificationTest {
 
     @Test
     void validCatalogIdentificationHasNoViolations() {
-        MethodObserver mo = observer.forMethod("validCatalogIdentificationHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("validCatalogIdentificationHasNoViolations");
         CatalogIdentification id = validCatalogIdentification();
 
-        InvariantObservation result = mo.observable(id, "catalogIdentification");
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullIdentifiedEntityReportsViolation() {
-        MethodObserver mo = observer.forMethod("nullIdentifiedEntityReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("nullIdentifiedEntityReportsViolation");
         CatalogIdentification id = new CatalogIdentification(
                 null, taxonomy(), image(), observation(), List.of(), List.of(), Map.of());
 
-        InvariantObservation result = mo.observable(id, "catalogIdentification");
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".catalogIdentification.identifiedEntity");
     }
 
     @Test
     void nullTaxonomyReportsViolation() {
-        MethodObserver mo = observer.forMethod("nullTaxonomyReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("nullTaxonomyReportsViolation");
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()), null, image(), observation(),
                 List.of(), List.of(), Map.of());
 
-        InvariantObservation result = mo.observable(id, "catalogIdentification");
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".catalogIdentification.taxonomy");
     }
 
     @Test
     void nullImageReportsViolation() {
-        MethodObserver mo = observer.forMethod("nullImageReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("nullImageReportsViolation");
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()), taxonomy(), null, observation(),
                 List.of(), List.of(), Map.of());
 
-        InvariantObservation result = mo.observable(id, "catalogIdentification");
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".catalogIdentification.image");
     }
 
     @Test
     void nullObservationReportsViolation() {
-        MethodObserver mo = observer.forMethod("nullObservationReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("nullObservationReportsViolation");
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()), taxonomy(), image(), null,
                 List.of(), List.of(), Map.of());
 
-        InvariantObservation result = mo.observable(id, "catalogIdentification");
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".catalogIdentification.observation");
     }
 
     @Test
     void mismatchedImageParentReportsViolation() {
-        MethodObserver mo = observer.forMethod("mismatchedImageParentReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("mismatchedImageParentReportsViolation");
         OrganismImage<InsectImageId, InsectObservationId, InsectRankName> wrongParent = new OrganismImage<InsectImageId, InsectObservationId, InsectRankName>(
                 InsectImageId.create(),
                 InsectSpeciesName.of("wrong-species"),
@@ -102,15 +102,15 @@ class CatalogIdentificationTest {
                 new IdentifiedRankEntity.Species(species()), taxonomy(), wrongParent, observation(),
                 List.of(), List.of(), Map.of());
 
-        InvariantObservation result = mo.observable(id, "catalogIdentification");
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".catalogIdentification.imageParentMatchesIdentifiedRank");
     }
 
     @Test
     void mismatchedObservationSubjectReportsViolation() {
-        MethodObserver mo = observer.forMethod("mismatchedObservationSubjectReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("mismatchedObservationSubjectReportsViolation");
         OrganismObservation<InsectObservationId, InsectRankName> wrongSubject = new OrganismObservation<InsectObservationId, InsectRankName>(
                 OBSERVATION_ID,
                 NaturalistName.of("pat"),
@@ -121,15 +121,15 @@ class CatalogIdentificationTest {
                 new IdentifiedRankEntity.Species(species()), taxonomy(), image(), wrongSubject,
                 List.of(), List.of(), Map.of());
 
-        InvariantObservation result = mo.observable(id, "catalogIdentification");
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".catalogIdentification.observationSubjectMatchesIdentifiedRank");
     }
 
     @Test
     void mismatchedImageObservationIdReportsViolation() {
-        MethodObserver mo = observer.forMethod("mismatchedImageObservationIdReportsViolation");
+        MethodObserver methodObserver = observer.forMethod("mismatchedImageObservationIdReportsViolation");
         InsectObservationId differentObservationId = InsectObservationId.create();
         OrganismImage<InsectImageId, InsectObservationId, InsectRankName> imageWithWrongObsId = new OrganismImage<InsectImageId, InsectObservationId, InsectRankName>(
                 InsectImageId.create(),
@@ -141,9 +141,9 @@ class CatalogIdentificationTest {
                 new IdentifiedRankEntity.Species(species()), taxonomy(), imageWithWrongObsId, observation(),
                 List.of(), List.of(), Map.of());
 
-        InvariantObservation result = mo.observable(id, "catalogIdentification");
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".catalogIdentification.imageObservationIdMatchesObservation");
     }
 

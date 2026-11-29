@@ -182,7 +182,7 @@ class NamedValuesTest {
                 .hasCauseInstanceOf(IllegalArgumentException.class);
 
         Counter built = meters.find("naturalist.invariant.check")
-                .tag("name", "NamedValues.read.built")
+                .tag("name", "NamedValues.read.factoryInvoke")
                 .tag("exception", "IllegalArgumentException")
                 .counter();
         assertThat(built).isNotNull();

@@ -129,11 +129,11 @@ class CladeViewFactoryTest {
 
     @Test
     void builtTree_hasNoInvariantViolations() {
-        MethodObserver mo = observer.forMethod("builtTree_hasNoInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("builtTree_hasNoInvariantViolations");
 
         CladeQuery.CladeTreeNode tree = factory.buildTree();
 
-        assertThat(mo.observable(tree, "tree").violations()).isEmpty();
+        assertThat(methodObserver.observable(tree, "tree").violations()).isEmpty();
     }
 
     private CladeStep stepBySlug(CladeView view, String slug) {

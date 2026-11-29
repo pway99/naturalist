@@ -59,7 +59,7 @@ class AdultStageTest {
     }
 
     private static Set<String> violationsOf(AdultStage adult) {
-        MethodObserver mo = observer.forMethod("violationsOf");
-        return mo.observable(adult, "adult").violationNamesRemovingPrefix(mo.observationPoint());
+        MethodObserver methodObserver = observer.forMethod("violationsOf");
+        return methodObserver.observable(adult, "adult").violationNamesRemovingPrefix(methodObserver.observationPoint());
     }
 }

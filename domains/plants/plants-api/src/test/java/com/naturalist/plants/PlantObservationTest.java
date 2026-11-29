@@ -17,7 +17,7 @@ class PlantObservationTest {
 
     @Test
     void fullyPopulatedObservationIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedObservationIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedObservationIsValid");
         OrganismObservation<PlantObservationId, PlantRankName> observation =
                 new OrganismObservation<>(
                         PlantObservationId.create(),
@@ -29,7 +29,7 @@ class PlantObservationTest {
                         null,
                         null);
 
-        InvariantObservation result = mo.namedEntity(observation, "observation");
+        InvariantObservation result = methodObserver.namedEntity(observation, "observation");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -37,7 +37,7 @@ class PlantObservationTest {
     @Test
     void nullNotesAndLocationAreValid() {
         // notes and location are nullable-by-design — an observation can be a bare sighting.
-        MethodObserver mo = observer.forMethod("nullNotesAndLocationAreValid");
+        MethodObserver methodObserver = observer.forMethod("nullNotesAndLocationAreValid");
         OrganismObservation<PlantObservationId, PlantRankName> observation =
                 new OrganismObservation<>(
                         PlantObservationId.create(),
@@ -49,20 +49,20 @@ class PlantObservationTest {
                         null,
                         null);
 
-        InvariantObservation result = mo.namedEntity(observation, "observation");
+        InvariantObservation result = methodObserver.namedEntity(observation, "observation");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         OrganismObservation<PlantObservationId, PlantRankName> observation =
                 new OrganismObservation<>(null, null, null, null, null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(observation, "observation");
+        InvariantObservation result = methodObserver.namedEntity(observation, "observation");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".observation.id",
                         ".observation.observedBy",

@@ -16,7 +16,7 @@ class CultivarTest {
 
     @Test
     void fullyPopulatedCultivarIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedCultivarIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedCultivarIsValid");
         Cultivar cultivar = new Cultivar(
                 CultivarName.of("italian-pear-nicks"),
                 PlantSpeciesName.of("solanum-lycopersicum"),
@@ -28,7 +28,7 @@ class CultivarTest {
                 "50+ year family lineage",
                 "founding generation of the Sacramento Valley adaptation program");
 
-        InvariantObservation result = mo.namedEntity(cultivar, "cultivar");
+        InvariantObservation result = methodObserver.namedEntity(cultivar, "cultivar");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -37,7 +37,7 @@ class CultivarTest {
     void nullFruitTypeIsValidForNonFruitingCultivars() {
         // Leaf herbs (basil, parsley) carry a null fruitType — the enum is
         // tomato-specific and a non-fruiting cultivar has nothing to say here.
-        MethodObserver mo = observer.forMethod("nullFruitTypeIsValidForNonFruitingCultivars");
+        MethodObserver methodObserver = observer.forMethod("nullFruitTypeIsValidForNonFruitingCultivars");
         Cultivar cultivar = new Cultivar(
                 CultivarName.of("genovese-basil"),
                 PlantSpeciesName.of("ocimum-basilicum"),
@@ -49,14 +49,14 @@ class CultivarTest {
                 null,
                 null);
 
-        InvariantObservation result = mo.namedEntity(cultivar, "cultivar");
+        InvariantObservation result = methodObserver.namedEntity(cultivar, "cultivar");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void blankCommonNameIsInvalid() {
-        MethodObserver mo = observer.forMethod("blankCommonNameIsInvalid");
+        MethodObserver methodObserver = observer.forMethod("blankCommonNameIsInvalid");
         Cultivar cultivar = new Cultivar(
                 CultivarName.of("amish-paste"),
                 PlantSpeciesName.of("solanum-lycopersicum"),
@@ -68,20 +68,20 @@ class CultivarTest {
                 null,
                 null);
 
-        InvariantObservation result = mo.namedEntity(cultivar, "cultivar");
+        InvariantObservation result = methodObserver.namedEntity(cultivar, "cultivar");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".cultivar.commonName");
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         Cultivar cultivar = new Cultivar(null, null, null, null, null, null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(cultivar, "cultivar");
+        InvariantObservation result = methodObserver.namedEntity(cultivar, "cultivar");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".cultivar.name",
                         ".cultivar.plantName",

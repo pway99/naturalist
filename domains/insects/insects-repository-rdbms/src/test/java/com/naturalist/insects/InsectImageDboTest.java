@@ -55,7 +55,7 @@ class InsectImageDboTest {
     }
 
     private static Set<String> violationsOf(OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image) {
-        MethodObserver mo = observer.forMethod("violationsOf");
-        return mo.observable(image, "image").violationNamesRemovingPrefix(mo.observationPoint());
+        MethodObserver methodObserver = observer.forMethod("violationsOf");
+        return methodObserver.observable(image, "image").violationNamesRemovingPrefix(methodObserver.observationPoint());
     }
 }

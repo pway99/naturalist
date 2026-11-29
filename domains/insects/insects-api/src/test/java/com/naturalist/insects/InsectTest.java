@@ -201,36 +201,36 @@ class InsectTest {
 
     @Test
     void emptyAggregateIsValid() {
-        MethodObserver mo = observer.forMethod("emptyAggregateIsValid");
+        MethodObserver methodObserver = observer.forMethod("emptyAggregateIsValid");
         Insect insect = Insect.empty();
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void fullyIdentifiedAggregateIsValid() {
-        MethodObserver mo = observer.forMethod("fullyIdentifiedAggregateIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyIdentifiedAggregateIsValid");
         Insect insect = Insect.empty()
                 .withOrder(order())
                 .withFamily(family())
                 .withGenus(genus())
                 .withSpecies(species());
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void familyRootedAggregateIsValid() {
-        MethodObserver mo = observer.forMethod("familyRootedAggregateIsValid");
+        MethodObserver methodObserver = observer.forMethod("familyRootedAggregateIsValid");
         Insect insect = Insect.empty()
                 .withOrder(order())
                 .withFamily(family());
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -239,7 +239,7 @@ class InsectTest {
 
     @Test
     void nullObservationsReportsObservationsViolation() {
-        MethodObserver mo = observer.forMethod("nullObservationsReportsObservationsViolation");
+        MethodObserver methodObserver = observer.forMethod("nullObservationsReportsObservationsViolation");
         Insect insect = new Insect(
                 null,
                 null, null, null, null,
@@ -249,15 +249,15 @@ class InsectTest {
                 null,
                 List.of());
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".insect.observations");
     }
 
     @Test
     void nullLifeStagesReportsLifeStagesViolation() {
-        MethodObserver mo = observer.forMethod("nullLifeStagesReportsLifeStagesViolation");
+        MethodObserver methodObserver = observer.forMethod("nullLifeStagesReportsLifeStagesViolation");
         Insect insect = new Insect(
                 ImageCollection.empty(),
                 null, null, null, null,
@@ -267,15 +267,15 @@ class InsectTest {
                 null,
                 List.of());
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".insect.lifeStages");
     }
 
     @Test
     void speciesPresentWithoutGenusReportsSpeciesGenusViolation() {
-        MethodObserver mo = observer.forMethod("speciesPresentWithoutGenusReportsSpeciesGenusViolation");
+        MethodObserver methodObserver = observer.forMethod("speciesPresentWithoutGenusReportsSpeciesGenusViolation");
         Insect insect = new Insect(
                 ImageCollection.empty(),
                 order(),
@@ -288,15 +288,15 @@ class InsectTest {
                 null,
                 List.of());
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".insect.species:genus");
     }
 
     @Test
     void genusPresentWithoutFamilyReportsGenusFamilyViolation() {
-        MethodObserver mo = observer.forMethod("genusPresentWithoutFamilyReportsGenusFamilyViolation");
+        MethodObserver methodObserver = observer.forMethod("genusPresentWithoutFamilyReportsGenusFamilyViolation");
         Insect insect = new Insect(
                 ImageCollection.empty(),
                 order(),
@@ -309,15 +309,15 @@ class InsectTest {
                 null,
                 List.of());
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".insect.genus:family");
     }
 
     @Test
     void familyPresentWithoutOrderReportsFamilyOrderViolation() {
-        MethodObserver mo = observer.forMethod("familyPresentWithoutOrderReportsFamilyOrderViolation");
+        MethodObserver methodObserver = observer.forMethod("familyPresentWithoutOrderReportsFamilyOrderViolation");
         Insect insect = new Insect(
                 ImageCollection.empty(),
                 null,
@@ -330,21 +330,21 @@ class InsectTest {
                 null,
                 List.of());
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".insect.family:order");
     }
 
     @Test
     void withSpeciesOnOrderOnlyAggregateConstructsButReportsAncestorViolations() {
-        MethodObserver mo = observer.forMethod("withSpeciesOnOrderOnlyAggregateConstructsButReportsAncestorViolations");
+        MethodObserver methodObserver = observer.forMethod("withSpeciesOnOrderOnlyAggregateConstructsButReportsAncestorViolations");
         Insect orderOnly = Insect.empty().withOrder(order());
 
         Insect attempted = orderOnly.withSpecies(species());
 
-        InvariantObservation result = mo.observable(attempted, "attempted");
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        InvariantObservation result = methodObserver.observable(attempted, "attempted");
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".attempted.species:genus");
     }
 
@@ -352,7 +352,7 @@ class InsectTest {
 
     @Test
     void familyWithMismatchedOrderFkReportsFamilyBelongsToOrderViolation() {
-        MethodObserver mo = observer.forMethod("familyWithMismatchedOrderFkReportsFamilyBelongsToOrderViolation");
+        MethodObserver methodObserver = observer.forMethod("familyWithMismatchedOrderFkReportsFamilyBelongsToOrderViolation");
         InsectFamily mismatched = InsectFamily.of(new InsectFamilyInfo(
                 familyName(),
                 InsectOrderName.of("diptera"),
@@ -364,15 +364,15 @@ class InsectTest {
                 .withOrder(order())
                 .withFamily(mismatched);
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".insect.familyBelongsToOrder");
     }
 
     @Test
     void genusWithMismatchedFamilyFkReportsGenusBelongsToFamilyViolation() {
-        MethodObserver mo = observer.forMethod("genusWithMismatchedFamilyFkReportsGenusBelongsToFamilyViolation");
+        MethodObserver methodObserver = observer.forMethod("genusWithMismatchedFamilyFkReportsGenusBelongsToFamilyViolation");
         InsectGenus mismatched = InsectGenus.of(new InsectGenusInfo(
                 genusName(),
                 InsectFamilyName.of("syrphidae"),
@@ -385,15 +385,15 @@ class InsectTest {
                 .withFamily(family())
                 .withGenus(mismatched);
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".insect.genusBelongsToFamily");
     }
 
     @Test
     void speciesWithMismatchedGenusFkReportsSpeciesBelongsToGenusViolation() {
-        MethodObserver mo = observer.forMethod("speciesWithMismatchedGenusFkReportsSpeciesBelongsToGenusViolation");
+        MethodObserver methodObserver = observer.forMethod("speciesWithMismatchedGenusFkReportsSpeciesBelongsToGenusViolation");
         InsectSpecies mismatched = InsectSpecies.of(new InsectSpeciesInfo(
                 speciesName(),
                 InsectGenusName.of("empoasca"),
@@ -409,9 +409,9 @@ class InsectTest {
                 .withGenus(genus())
                 .withSpecies(mismatched);
 
-        InvariantObservation result = mo.observable(insect, "insect");
+        InvariantObservation result = methodObserver.observable(insect, "insect");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".insect.speciesBelongsToGenus");
     }
 
@@ -422,8 +422,8 @@ class InsectTest {
         // A structurally invalid features view (null subject) surfaces under ".features".
         OrganismFeatureView<InsectRankName, InsectFeature> badFeatures = new OrganismFeatureView<>(null, List.of());
         Insect insect = Insect.empty().withFeatures(badFeatures);
-        MethodObserver mo = observer.forMethod("featuresDescent_reportsNestedViolations");
-        assertThat(mo.observable(insect, "insect").violationNamesRemovingPrefix(mo.observationPoint()))
+        MethodObserver methodObserver = observer.forMethod("featuresDescent_reportsNestedViolations");
+        assertThat(methodObserver.observable(insect, "insect").violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".insect.features.subject");
     }
 
@@ -432,8 +432,8 @@ class InsectTest {
     @Test
     void childrenNull_reportsInvariantViolation() {
         Insect insect = Insect.empty().withChildren(null);
-        MethodObserver mo = observer.forMethod("childrenNull_reportsInvariantViolation");
-        assertThat(mo.observable(insect, "insect").violationNamesRemovingPrefix(mo.observationPoint()))
+        MethodObserver methodObserver = observer.forMethod("childrenNull_reportsInvariantViolation");
+        assertThat(methodObserver.observable(insect, "insect").violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".insect.children");
     }
 
@@ -609,7 +609,7 @@ class InsectTest {
 
     /** The names of every violation the Observer finds walking {@code entity}, without the observation prefix. */
     private static Set<String> violationsOf(Observable entity) {
-        MethodObserver mo = Observer.forClass(InsectTest.class).forMethod("violationsOf");
-        return mo.observable(entity, "entity").violationNamesRemovingPrefix(mo.observationPoint());
+        MethodObserver methodObserver = Observer.forClass(InsectTest.class).forMethod("violationsOf");
+        return methodObserver.observable(entity, "entity").violationNamesRemovingPrefix(methodObserver.observationPoint());
     }
 }

@@ -14,22 +14,22 @@ class SamplingProtocolTest {
     /** The protocol intended for the August 2026 sampling: eight probe cores, mixed evenly. */
     @Test
     void evenCompositeOfEightCoresHasNoViolations() {
-        MethodObserver mo = observer.forMethod("evenCompositeOfEightCoresHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("evenCompositeOfEightCoresHasNoViolations");
         SamplingProtocol protocol = new SamplingProtocol(8, SamplingProtocol.SamplingTool.SOIL_PROBE,
                 SamplingProtocol.CompositingMethod.EVEN_COMPOSITE);
 
-        InvariantObservation result = mo.observable(protocol, "protocol");
+        InvariantObservation result = methodObserver.observable(protocol, "protocol");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void singleCoreOfOneSubsampleHasNoViolations() {
-        MethodObserver mo = observer.forMethod("singleCoreOfOneSubsampleHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("singleCoreOfOneSubsampleHasNoViolations");
         SamplingProtocol protocol = new SamplingProtocol(1, SamplingProtocol.SamplingTool.AUGER,
                 SamplingProtocol.CompositingMethod.SINGLE_CORE);
 
-        InvariantObservation result = mo.observable(protocol, "protocol");
+        InvariantObservation result = methodObserver.observable(protocol, "protocol");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -40,24 +40,24 @@ class SamplingProtocolTest {
      */
     @Test
     void singleCoreWithSeveralSubsamplesIsRejected() {
-        MethodObserver mo = observer.forMethod("singleCoreWithSeveralSubsamplesIsRejected");
+        MethodObserver methodObserver = observer.forMethod("singleCoreWithSeveralSubsamplesIsRejected");
         SamplingProtocol protocol = new SamplingProtocol(8, SamplingProtocol.SamplingTool.AUGER,
                 SamplingProtocol.CompositingMethod.SINGLE_CORE);
 
-        InvariantObservation result = mo.observable(protocol, "protocol");
+        InvariantObservation result = methodObserver.observable(protocol, "protocol");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".protocol.singleCoreImpliesOneSubsample");
     }
 
     @Test
     void emptyProtocolProducesOneViolationPerField() {
-        MethodObserver mo = observer.forMethod("emptyProtocolProducesOneViolationPerField");
+        MethodObserver methodObserver = observer.forMethod("emptyProtocolProducesOneViolationPerField");
         SamplingProtocol protocol = new SamplingProtocol(0, null, null);
 
-        InvariantObservation result = mo.observable(protocol, "protocol");
+        InvariantObservation result = methodObserver.observable(protocol, "protocol");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".protocol.subsampleCount",
                         ".protocol.tool",

@@ -21,16 +21,16 @@ class NutrientPanelTest {
 
     @Test
     void panelMissingEveryNutrientHasNoViolations() {
-        MethodObserver mo = observer.forMethod("panelMissingEveryNutrientHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("panelMissingEveryNutrientHasNoViolations");
 
-        InvariantObservation result = mo.observable(emptyPanel(), "panel");
+        InvariantObservation result = methodObserver.observable(emptyPanel(), "panel");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void panelReportingSomeNutrientsHasNoViolations() {
-        MethodObserver mo = observer.forMethod("panelReportingSomeNutrientsHasNoViolations");
+        MethodObserver methodObserver = observer.forMethod("panelReportingSomeNutrientsHasNoViolations");
         NutrientPanel panel = new NutrientPanel(
                 new PrimaryNutrients(
                         Optional.of(reading(Nutrients.NITRATE_N, "1.36")),
@@ -40,7 +40,7 @@ class NutrientPanelTest {
                 emptyPanel().secondary(),
                 emptyPanel().micro());
 
-        InvariantObservation result = mo.observable(panel, "panel");
+        InvariantObservation result = methodObserver.observable(panel, "panel");
 
         assertThat(result.violations()).isEmpty();
         assertThat(panel.primary().nitrateN()).isPresent();
@@ -70,10 +70,10 @@ class NutrientPanelTest {
     /** A null slot is a caller slip, not a third state — it normalises to absent. */
     @Test
     void nullSlotNormalisesToEmpty() {
-        MethodObserver mo = observer.forMethod("nullSlotNormalisesToEmpty");
+        MethodObserver methodObserver = observer.forMethod("nullSlotNormalisesToEmpty");
         PrimaryNutrients primary = new PrimaryNutrients(null, null, null, null);
 
-        InvariantObservation result = mo.observable(
+        InvariantObservation result = methodObserver.observable(
                 new NutrientPanel(primary, emptyPanel().secondary(), emptyPanel().micro()), "panel");
 
         assertThat(result.violations()).isEmpty();

@@ -24,12 +24,12 @@ public interface SecretProvider {
 
     /** The secret, or {@link MissingSecretException} naming the secret and this source. */
     default Secret require(SecretName name) {
-        MethodObserver require = Observer.forClass(getClass()).forMethod("require");
-        require.arguments(i -> i
+        MethodObserver methodObserver = Observer.forClass(getClass()).forMethod("require");
+        methodObserver.arguments(i -> i
                 .notNull(name, "name"))
                 .throwWhenInvalid();
         Optional<Secret> found = lookup(name);
-        require.state(s -> s
+        methodObserver.state(s -> s
                 .isTrue(found.isPresent(), "present"))
                 .observe(Level.ERROR);
         return found.orElseThrow(() -> new MissingSecretException(name, source()));

@@ -94,7 +94,7 @@ Expected: compilation fails — `NamedValues` / `NamedValueDeserializer` do not 
 - Observations, through one `methodObserver` for `"read"`: `arguments(i -> i.notNull(type, "type")).throwWhenInvalid()`; then `state(i -> i.isTrue(factory.isPresent(), "factoryFound")).throwWhenInvalid()`.
 - `null` text → `null` (after the checks above).
 - Value conversion, no exception caught: `String` as is; `BigDecimal` when `text.strip()` matches `[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,9})?`, else `null`; `UUID` when it matches `[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`, else `null`.
-- `ReflectiveOperationException` on invoke → `methodObserver.noticeError("built", e, Handling.WRAPPED)`, then throw `IllegalStateException` with the cause.
+- `ReflectiveOperationException` on invoke → `methodObserver.noticeError("factoryInvoke", e, Handling.WRAPPED)`, then throw `IllegalStateException` with the cause.
 
 - [ ] **Step 4: Implement `NamedValueDeserializer` and annotate the supertypes**
 

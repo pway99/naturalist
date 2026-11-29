@@ -26,27 +26,27 @@ class IdentificationTest {
 
     @Test
     void outOfRangeConfidenceViolatesInvariant() {
-        MethodObserver mo = observer.forMethod("outOfRangeConfidenceViolatesInvariant");
+        MethodObserver methodObserver = observer.forMethod("outOfRangeConfidenceViolatesInvariant");
         Identification id = new Identification(1.5, "wing venation", List.of());
 
-        assertThatThrownBy(() -> mo.observable(id, "id").throwWhenInvalid())
+        assertThatThrownBy(() -> methodObserver.observable(id, "id").throwWhenInvalid())
                 .isInstanceOf(InvariantViolationException.class);
     }
 
     @Test
     void runnerUpWithoutConfidenceIsValid() {
-        MethodObserver mo = observer.forMethod("runnerUpWithoutConfidenceIsValid");
+        MethodObserver methodObserver = observer.forMethod("runnerUpWithoutConfidenceIsValid");
         Identification.Candidate candidate = new Identification.Candidate("Danaus gilippus", null, null);
 
-        assertThat(mo.observable(candidate, "candidate").isNotValid()).isFalse();
+        assertThat(methodObserver.observable(candidate, "candidate").isNotValid()).isFalse();
     }
 
     @Test
     void runnerUpWithOutOfRangeConfidenceViolatesInvariant() {
-        MethodObserver mo = observer.forMethod("runnerUpWithOutOfRangeConfidenceViolatesInvariant");
+        MethodObserver methodObserver = observer.forMethod("runnerUpWithOutOfRangeConfidenceViolatesInvariant");
         Identification.Candidate candidate = new Identification.Candidate("Danaus gilippus", null, 1.2);
 
-        assertThatThrownBy(() -> mo.observable(candidate, "candidate").throwWhenInvalid())
+        assertThatThrownBy(() -> methodObserver.observable(candidate, "candidate").throwWhenInvalid())
                 .isInstanceOf(InvariantViolationException.class);
     }
 }

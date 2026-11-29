@@ -186,10 +186,10 @@ class InvariantObservationMetricsTest {
     @Test
     void noticeError_countsOneErrorViolation_taggedWithTheException() {
         Observer observer = Observer.forClass(InvariantObservationMetricsTest.class);
-        observer.forMethod("noticeError_countsOneErrorViolation_taggedWithTheException").noticeError("stored", new UncheckedIOException(new IOException("disk")), Handling.RETHROWN);
-        observer.noticeError("noticeError_countsOneErrorViolation_taggedWithTheException", "stored", new IllegalStateException("boom"), Handling.WRAPPED);
+        observer.forMethod("noticeError_countsOneErrorViolation_taggedWithTheException").noticeError("fileWrite", new UncheckedIOException(new IOException("disk")), Handling.RETHROWN);
+        observer.noticeError("noticeError_countsOneErrorViolation_taggedWithTheException", "fileWrite", new IllegalStateException("boom"), Handling.WRAPPED);
 
-        Counter io = meters.find(CHECK).tag("name", "InvariantObservationMetricsTest.noticeError_countsOneErrorViolation_taggedWithTheException.stored")
+        Counter io = meters.find(CHECK).tag("name", "InvariantObservationMetricsTest.noticeError_countsOneErrorViolation_taggedWithTheException.fileWrite")
                 .tag("class", "InvariantObservationMetricsTest")
                 .tag("method", "noticeError_countsOneErrorViolation_taggedWithTheException")
                 .tag("exception", "UncheckedIOException")
@@ -200,7 +200,7 @@ class InvariantObservationMetricsTest {
                 .counter();
         assertThat(io).isNotNull();
         assertThat(io.count()).isEqualTo(1);
-        Counter state = meters.find(CHECK).tag("name", "InvariantObservationMetricsTest.noticeError_countsOneErrorViolation_taggedWithTheException.stored")
+        Counter state = meters.find(CHECK).tag("name", "InvariantObservationMetricsTest.noticeError_countsOneErrorViolation_taggedWithTheException.fileWrite")
                 .tag("exception", "IllegalStateException")
                 .tag("handling", "wrapped")
                 .tag("kind", "caught")

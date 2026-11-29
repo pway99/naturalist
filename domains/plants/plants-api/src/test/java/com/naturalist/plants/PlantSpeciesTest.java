@@ -20,10 +20,10 @@ class PlantSpeciesTest {
 
     @Test
     void fullyPopulatedPlantIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedPlantIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedPlantIsValid");
         PlantSpecies plant = plant(GrowthHabit.VINE, LifeCycle.PERENNIAL);
 
-        InvariantObservation result = mo.namedEntity(plant, "plant");
+        InvariantObservation result = methodObserver.namedEntity(plant, "plant");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -33,7 +33,7 @@ class PlantSpeciesTest {
         // An empty nativeBioregions set means "no asserted native range", not
         // "unknown" — it is a legal encoding, not a missing value. Same for
         // commonNames: "no asserted vernacular name yet".
-        MethodObserver mo = observer.forMethod("emptyBioregionsAndCommonNamesAreValid");
+        MethodObserver methodObserver = observer.forMethod("emptyBioregionsAndCommonNamesAreValid");
         PlantSpecies plant = new PlantSpecies(
                 PlantSpeciesName.of("borago-officinalis"),
                 PlantGenusName.of("borago"),
@@ -44,19 +44,19 @@ class PlantSpeciesTest {
                 Set.of(),
                 Set.of());
 
-        InvariantObservation result = mo.namedEntity(plant, "plant");
+        InvariantObservation result = methodObserver.namedEntity(plant, "plant");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         PlantSpecies plant = new PlantSpecies(null, null, null, null, null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(plant, "plant");
+        InvariantObservation result = methodObserver.namedEntity(plant, "plant");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".plant.name",
                         ".plant.genusName",

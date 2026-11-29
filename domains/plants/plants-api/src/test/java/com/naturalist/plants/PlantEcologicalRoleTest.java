@@ -15,13 +15,13 @@ class PlantEcologicalRoleTest {
 
     @Test
     void speciesRankRoleIsValid() {
-        MethodObserver mo = observer.forMethod("speciesRankRoleIsValid");
+        MethodObserver methodObserver = observer.forMethod("speciesRankRoleIsValid");
         PlantEcologicalRole role = new PlantEcologicalRole(
                 PlantEcologicalRoleId.create(),
                 PlantSpeciesName.of("aristolochia-californica"),
                 Set.of(PlantRole.KEYSTONE_HOST, PlantRole.POLLINATOR_SUPPORT));
 
-        InvariantObservation result = mo.observable(role, "role");
+        InvariantObservation result = methodObserver.observable(role, "role");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -30,26 +30,26 @@ class PlantEcologicalRoleTest {
     void genusRankRoleIsValid() {
         // The whole point of the cross-rank key: a bed of unidentified salvia still
         // supports pollinators, and the record can say so without inventing a species.
-        MethodObserver mo = observer.forMethod("genusRankRoleIsValid");
+        MethodObserver methodObserver = observer.forMethod("genusRankRoleIsValid");
         PlantEcologicalRole role = new PlantEcologicalRole(
                 PlantEcologicalRoleId.create(),
                 PlantGenusName.of("salvia"),
                 Set.of(PlantRole.POLLINATOR_SUPPORT));
 
-        InvariantObservation result = mo.observable(role, "role");
+        InvariantObservation result = methodObserver.observable(role, "role");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void familyRankRoleIsValid() {
-        MethodObserver mo = observer.forMethod("familyRankRoleIsValid");
+        MethodObserver methodObserver = observer.forMethod("familyRankRoleIsValid");
         PlantEcologicalRole role = new PlantEcologicalRole(
                 PlantEcologicalRoleId.create(),
                 PlantFamilyName.of("lamiaceae"),
                 Set.of(PlantRole.POLLINATOR_SUPPORT));
 
-        InvariantObservation result = mo.observable(role, "role");
+        InvariantObservation result = methodObserver.observable(role, "role");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -58,26 +58,26 @@ class PlantEcologicalRoleTest {
     void emptyRolesIsInvalid() {
         // A role record with no role has nothing to say. "Not characterised yet" is the
         // absence of a record, never a present record carrying an empty set.
-        MethodObserver mo = observer.forMethod("emptyRolesIsInvalid");
+        MethodObserver methodObserver = observer.forMethod("emptyRolesIsInvalid");
         PlantEcologicalRole role = new PlantEcologicalRole(
                 PlantEcologicalRoleId.create(),
                 PlantSpeciesName.of("borago-officinalis"),
                 Set.of());
 
-        InvariantObservation result = mo.observable(role, "role");
+        InvariantObservation result = methodObserver.observable(role, "role");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".role.roles");
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         PlantEcologicalRole role = new PlantEcologicalRole(null, null, null);
 
-        InvariantObservation result = mo.observable(role, "role");
+        InvariantObservation result = methodObserver.observable(role, "role");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".role.id", ".role.plantName", ".role.roles");
     }
 

@@ -16,10 +16,10 @@ class PlantProgramTest {
 
     @Test
     void constraintBearingProgramIsValid() {
-        MethodObserver mo = observer.forMethod("constraintBearingProgramIsValid");
+        MethodObserver methodObserver = observer.forMethod("constraintBearingProgramIsValid");
         PlantProgram program = program("never apply pesticide to this plant", null);
 
-        InvariantObservation result = mo.namedEntity(program, "program");
+        InvariantObservation result = methodObserver.namedEntity(program, "program");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -28,22 +28,22 @@ class PlantProgramTest {
     void pureScheduleProgramIsValid() {
         // The two program shapes: constraint-bearing and pure-schedule. A null
         // constraint is the legal encoding of the latter, not a missing field.
-        MethodObserver mo = observer.forMethod("pureScheduleProgramIsValid");
+        MethodObserver methodObserver = observer.forMethod("pureScheduleProgramIsValid");
         PlantProgram program = program(null, "inspect weekly April through June");
 
-        InvariantObservation result = mo.namedEntity(program, "program");
+        InvariantObservation result = methodObserver.namedEntity(program, "program");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         PlantProgram program = new PlantProgram(null, null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(program, "program");
+        InvariantObservation result = methodObserver.namedEntity(program, "program");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".program.name",
                         ".program.plantName",

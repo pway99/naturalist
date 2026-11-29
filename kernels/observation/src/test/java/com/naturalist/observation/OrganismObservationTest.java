@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class OrganismObservationTest {
 
-    private static final Observer OBSERVER = Observer.forClass(OrganismObservationTest.class);
+    private static final Observer observer = Observer.forClass(OrganismObservationTest.class);
 
     static final class FakeObsId extends EntityId {
         private FakeObsId(UUID v) {
@@ -91,38 +91,38 @@ class OrganismObservationTest {
 
     @Test
     void area_isOptional() {
-        MethodObserver mo = OBSERVER.forMethod("area_isOptional");
+        MethodObserver methodObserver = observer.forMethod("area_isOptional");
 
-        InvariantObservation result = mo.namedEntity(observationIn(null), "observation");
+        InvariantObservation result = methodObserver.namedEntity(observationIn(null), "observation");
 
         // the fake subject is not a real identifier, so the only thing proved here is that a null area is no violation
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .doesNotContain(".observation.area");
     }
 
     @Test
     void notes_overMaxLength_isViolation() {
-        MethodObserver mo = OBSERVER.forMethod("notes_overMaxLength_isViolation");
+        MethodObserver methodObserver = observer.forMethod("notes_overMaxLength_isViolation");
         String tooLong = "a".repeat(OrganismObservation.MAX_NOTES_LENGTH + 1);
 
-        InvariantObservation result = mo.namedEntity(observationIn(null).withNotes(tooLong), "observation");
+        InvariantObservation result = methodObserver.namedEntity(observationIn(null).withNotes(tooLong), "observation");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".observation.notes");
     }
 
     @Test
     void notes_atMaxLengthOrNull_isNoViolation() {
-        MethodObserver mo = OBSERVER.forMethod("notes_atMaxLengthOrNull_isNoViolation");
+        MethodObserver methodObserver = observer.forMethod("notes_atMaxLengthOrNull_isNoViolation");
         String atMax = "a".repeat(OrganismObservation.MAX_NOTES_LENGTH);
 
-        InvariantObservation nullNotes = mo.namedEntity(observationIn(null), "nullNotes");
-        InvariantObservation maxNotes = mo.namedEntity(observationIn(null).withNotes(atMax), "maxNotes");
+        InvariantObservation nullNotes = methodObserver.namedEntity(observationIn(null), "nullNotes");
+        InvariantObservation maxNotes = methodObserver.namedEntity(observationIn(null).withNotes(atMax), "maxNotes");
 
         // the fake subject is not a real identifier, so only the notes violation is asserted absent
-        assertThat(nullNotes.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(nullNotes.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .doesNotContain(".nullNotes.notes");
-        assertThat(maxNotes.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(maxNotes.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .doesNotContain(".maxNotes.notes");
     }
 

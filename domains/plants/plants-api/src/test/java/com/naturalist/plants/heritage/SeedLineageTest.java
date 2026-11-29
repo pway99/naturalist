@@ -16,22 +16,22 @@ class SeedLineageTest {
 
     @Test
     void fullyPopulatedLineageIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedLineageIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedLineageIsValid");
         SeedLineage lineage = lineage(2026);
 
-        InvariantObservation result = mo.namedEntity(lineage, "lineage");
+        InvariantObservation result = methodObserver.namedEntity(lineage, "lineage");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         SeedLineage lineage = new SeedLineage(null, null, null, null, 0, null, null);
 
-        InvariantObservation result = mo.namedEntity(lineage, "lineage");
+        InvariantObservation result = methodObserver.namedEntity(lineage, "lineage");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".lineage.name",
                         ".lineage.cultivarName",

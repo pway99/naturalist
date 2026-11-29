@@ -15,14 +15,14 @@ class InsectFunctionalRoleTest {
 
     @Test
     void roleWithSpeciesParentAndPopulatedGuildsIsValid() {
-        MethodObserver mo = observer.forMethod("roleWithSpeciesParentAndPopulatedGuildsIsValid");
+        MethodObserver methodObserver = observer.forMethod("roleWithSpeciesParentAndPopulatedGuildsIsValid");
         InsectFunctionalRole role = new InsectFunctionalRole(
                 InsectFunctionalRoleId.create(),
                 InsectSpeciesName.of("battus-philenor"),
                 Set.of(FunctionalGuild.KEYSTONE, FunctionalGuild.POLLINATOR),
                 true);
 
-        InvariantObservation result = mo.observable(role, "role");
+        InvariantObservation result = methodObserver.observable(role, "role");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -32,28 +32,28 @@ class InsectFunctionalRoleTest {
         // Cross-rank: a genus-level role assignment is the whole point of
         // this entity. The same record shape, just a different InsectRankName
         // permit on parentName.
-        MethodObserver mo = observer.forMethod("roleWithGenusParentIsValid");
+        MethodObserver methodObserver = observer.forMethod("roleWithGenusParentIsValid");
         InsectFunctionalRole role = new InsectFunctionalRole(
                 InsectFunctionalRoleId.create(),
                 InsectGenusName.of("empoasca"),
                 Set.of(FunctionalGuild.FOOD_WEB),
                 false);
 
-        InvariantObservation result = mo.observable(role, "role");
+        InvariantObservation result = methodObserver.observable(role, "role");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void roleWithFamilyParentIsValid() {
-        MethodObserver mo = observer.forMethod("roleWithFamilyParentIsValid");
+        MethodObserver methodObserver = observer.forMethod("roleWithFamilyParentIsValid");
         InsectFunctionalRole role = new InsectFunctionalRole(
                 InsectFunctionalRoleId.create(),
                 InsectFamilyName.of("syrphidae"),
                 Set.of(FunctionalGuild.POLLINATOR, FunctionalGuild.PREDATOR),
                 true);
 
-        InvariantObservation result = mo.observable(role, "role");
+        InvariantObservation result = methodObserver.observable(role, "role");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -64,27 +64,27 @@ class InsectFunctionalRoleTest {
         // point of the entity is to carry the structured ecological role.
         // "Not yet documented" is expressed by the absence of the role
         // record, not by an empty set on a present record.
-        MethodObserver mo = observer.forMethod("emptyGuildsIsInvalid");
+        MethodObserver methodObserver = observer.forMethod("emptyGuildsIsInvalid");
         InsectFunctionalRole role = new InsectFunctionalRole(
                 InsectFunctionalRoleId.create(),
                 InsectSpeciesName.of("battus-philenor"),
                 Set.of(),
                 false);
 
-        InvariantObservation result = mo.observable(role, "role");
+        InvariantObservation result = methodObserver.observable(role, "role");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".role.guilds");
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         InsectFunctionalRole role = new InsectFunctionalRole(null, null, null, false);
 
-        InvariantObservation result = mo.observable(role, "role");
+        InvariantObservation result = methodObserver.observable(role, "role");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".role.id", ".role.parentName", ".role.guilds");
     }
 }

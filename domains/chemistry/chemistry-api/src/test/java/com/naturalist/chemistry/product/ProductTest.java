@@ -17,22 +17,22 @@ class ProductTest {
 
     @Test
     void productIsValid() {
-        MethodObserver mo = observer.forMethod("productIsValid");
+        MethodObserver methodObserver = observer.forMethod("productIsValid");
         Product p = validProduct();
 
-        InvariantObservation result = mo.namedEntity(p, "p");
+        InvariantObservation result = methodObserver.namedEntity(p, "p");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void productIsNotValid() {
-        MethodObserver mo = observer.forMethod("productIsNotValid");
+        MethodObserver methodObserver = observer.forMethod("productIsNotValid");
         Product p = new Product(null, null, null, null);
 
-        InvariantObservation observation = mo.namedEntity(p, "p");
+        InvariantObservation observation = methodObserver.namedEntity(p, "p");
 
-        assertThat(observation.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(observation.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".p.name", ".p.displayName", ".p.compounds", ".p.properties");
     }
 

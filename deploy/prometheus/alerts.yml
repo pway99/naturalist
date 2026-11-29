@@ -151,15 +151,15 @@ groups:
           summary: "Under 5% of the disk under {{ $labels.path }} is free. Uploads and the database stop when it is full."
 
       # A photo or tile the image store could not delete stays on disk, and nothing removes it later.
-      # Counted once, by the store, whoever asked for the delete: delete.removed (an I/O failure),
-      # delete.deleted (a timeout), and <method>.discarded (a half-written file left by a failed store).
+      # Counted once, by the store, whoever asked for the delete: <method>.fileDelete (an I/O failure: delete
+      # removing the file, store or conform discarding a half-written one) and delete.timeoutExecute (a timeout).
       - alert: PhotoDeleteFailed
         expr: |
-          sum by (name) (increase(naturalist_invariant_check_total{kind="caught", name=~"FilesystemImageStore\\.(delete\\.(removed|deleted)|[a-z]+\\.discarded)"}[10m])) > 0
+          sum by (name) (increase(naturalist_invariant_check_total{kind="caught", name=~"FilesystemImageStore\\.([a-z]+\\.fileDelete|delete\\.timeoutExecute)"}[10m])) > 0
           or
           sum by (name) (
-            naturalist_invariant_check_total{kind="caught", name=~"FilesystemImageStore\\.(delete\\.(removed|deleted)|[a-z]+\\.discarded)"}
-            unless naturalist_invariant_check_total{kind="caught", name=~"FilesystemImageStore\\.(delete\\.(removed|deleted)|[a-z]+\\.discarded)"} offset 10m
+            naturalist_invariant_check_total{kind="caught", name=~"FilesystemImageStore\\.([a-z]+\\.fileDelete|delete\\.timeoutExecute)"}
+            unless naturalist_invariant_check_total{kind="caught", name=~"FilesystemImageStore\\.([a-z]+\\.fileDelete|delete\\.timeoutExecute)"} offset 10m
           )
         labels:
           severity: ticket

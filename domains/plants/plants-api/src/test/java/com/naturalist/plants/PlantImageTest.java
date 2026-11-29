@@ -17,7 +17,7 @@ class PlantImageTest {
 
     @Test
     void fullyPopulatedImageIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedImageIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedImageIsValid");
         OrganismImage<PlantImageId, PlantObservationId, PlantRankName> image = new OrganismImage<PlantImageId, PlantObservationId, PlantRankName>(
                 PlantImageId.create(),
                 PlantSpeciesName.of("solanum-lycopersicum"),
@@ -25,7 +25,7 @@ class PlantImageTest {
                 FileName.of("IMG_9313.HEIC"),
                 PlantObservationId.create());
 
-        InvariantObservation result = mo.namedEntity(image, "image");
+        InvariantObservation result = methodObserver.namedEntity(image, "image");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -33,7 +33,7 @@ class PlantImageTest {
     @Test
     void nullObservationIdIsValid() {
         // observationId is nullable-by-design — a shared catalog image has no owning observation.
-        MethodObserver mo = observer.forMethod("nullObservationIdIsValid");
+        MethodObserver methodObserver = observer.forMethod("nullObservationIdIsValid");
         OrganismImage<PlantImageId, PlantObservationId, PlantRankName> image = new OrganismImage<PlantImageId, PlantObservationId, PlantRankName>(
                 PlantImageId.create(),
                 PlantGenusName.of("trifolium"),
@@ -41,20 +41,20 @@ class PlantImageTest {
                 FileName.of("IMG_9264.HEIC"),
                 null);
 
-        InvariantObservation result = mo.namedEntity(image, "image");
+        InvariantObservation result = methodObserver.namedEntity(image, "image");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         OrganismImage<PlantImageId, PlantObservationId, PlantRankName> image =
                 new OrganismImage<PlantImageId, PlantObservationId, PlantRankName>(null, null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(image, "image");
+        InvariantObservation result = methodObserver.namedEntity(image, "image");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".image.id",
                         ".image.parentName",

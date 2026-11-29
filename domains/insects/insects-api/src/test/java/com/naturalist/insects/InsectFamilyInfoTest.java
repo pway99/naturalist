@@ -99,7 +99,7 @@ class InsectFamilyInfoTest {
 
     /** The names of every violation the Observer finds walking {@code entity}, without the observation prefix. */
     private static Set<String> violationsOf(Observable entity) {
-        MethodObserver mo = Observer.forClass(InsectFamilyInfoTest.class).forMethod("violationsOf");
-        return mo.observable(entity, "entity").violationNamesRemovingPrefix(mo.observationPoint());
+        MethodObserver methodObserver = Observer.forClass(InsectFamilyInfoTest.class).forMethod("violationsOf");
+        return methodObserver.observable(entity, "entity").violationNamesRemovingPrefix(methodObserver.observationPoint());
     }
 }

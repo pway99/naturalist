@@ -27,8 +27,8 @@ class PlantTest {
                 new com.naturalist.fieldnotes.Description("a", "b", "c", "d"),
                 java.util.Set.of());
         Plant plant = Plant.empty().withGenus(PlantTaxonView.GenusView.of(thymus));
-        MethodObserver mo = observer.forMethod("childRankWithoutAncestor_reportsAncestorPresenceViolation");
-        assertThat(mo.observable(plant, "plant").violationNamesRemovingPrefix(mo.observationPoint()))
+        MethodObserver methodObserver = observer.forMethod("childRankWithoutAncestor_reportsAncestorPresenceViolation");
+        assertThat(methodObserver.observable(plant, "plant").violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".plant.genus:family");
     }
 
@@ -93,9 +93,9 @@ class PlantTest {
 
     @Test
     void nullChildren_reportsViolation() {
-        MethodObserver mo = observer.forMethod("nullChildren_reportsViolation");
+        MethodObserver methodObserver = observer.forMethod("nullChildren_reportsViolation");
         Plant plant = Plant.empty().withChildren(null);
-        assertThat(mo.observable(plant, "plant").violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(methodObserver.observable(plant, "plant").violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".plant.children");
     }
 
@@ -128,9 +128,9 @@ class PlantTest {
 
     @Test
     void nullCultivars_reportsViolation() {
-        MethodObserver mo = observer.forMethod("nullCultivars_reportsViolation");
+        MethodObserver methodObserver = observer.forMethod("nullCultivars_reportsViolation");
         Plant plant = Plant.empty().withCultivars(null);
-        assertThat(mo.observable(plant, "plant").violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(methodObserver.observable(plant, "plant").violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".plant.cultivars");
     }
 }

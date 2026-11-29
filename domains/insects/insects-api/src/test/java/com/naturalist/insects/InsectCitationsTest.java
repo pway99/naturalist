@@ -29,7 +29,7 @@ class InsectCitationsTest {
 
     @Test
     void validView_hasNoInvariantViolations() {
-        MethodObserver mo = observer.forMethod("validView_hasNoInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("validView_hasNoInvariantViolations");
 
         InsectCitations view = new InsectCitations(
                 InsectSpeciesName.of("battus-philenor"),
@@ -39,24 +39,24 @@ class InsectCitationsTest {
                         InsectOrderName.of("lepidoptera"),
                         "EOL page")));
 
-        InvariantObservation result = mo.observable(view, "view");
+        InvariantObservation result = methodObserver.observable(view, "view");
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullComponents_reportInvariantViolations() {
-        MethodObserver mo = observer.forMethod("nullComponents_reportInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("nullComponents_reportInvariantViolations");
 
         InsectCitations view = new InsectCitations(null, null);
 
-        InvariantObservation result = mo.observable(view, "view");
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        InvariantObservation result = methodObserver.observable(view, "view");
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".view.subject", ".view.citations");
     }
 
     @Test
     void validRankedCitation_hasNoInvariantViolations() {
-        MethodObserver mo = observer.forMethod("validRankedCitation_hasNoInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("validRankedCitation_hasNoInvariantViolations");
 
         InsectCitations.RankedCitation rc = new InsectCitations.RankedCitation(
                 citation("eol-battus-philenor-130502", "Battus philenor",
@@ -64,19 +64,19 @@ class InsectCitationsTest {
                 InsectFamilyName.of("papilionidae"),
                 null);
 
-        InvariantObservation result = mo.observable(rc, "rankedCitation");
+        InvariantObservation result = methodObserver.observable(rc, "rankedCitation");
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullRankedCitationComponents_reportInvariantViolations() {
-        MethodObserver mo = observer.forMethod("nullRankedCitationComponents_reportInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("nullRankedCitationComponents_reportInvariantViolations");
 
         InsectCitations.RankedCitation rc = new InsectCitations.RankedCitation(
                 null, null, null);
 
-        InvariantObservation result = mo.observable(rc, "rankedCitation");
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        InvariantObservation result = methodObserver.observable(rc, "rankedCitation");
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".rankedCitation.citation", ".rankedCitation.attachedAt");
     }
 }

@@ -680,7 +680,7 @@ class FilesystemImageStoreTest {
         assertThat(report.unchanged()).isEqualTo(1);
         assertThat(Files.exists(vanishing)).isFalse();
         Counter skipped = meters.find("naturalist.invariant.check")
-                .tag("name", "FilesystemImageStore.conform.read")
+                .tag("name", "FilesystemImageStore.conform.fileRead")
                 .tag("kind", "caught")
                 .tag("handling", "swallowed")
                 .counter();
@@ -775,7 +775,7 @@ class FilesystemImageStoreTest {
         }
 
         Counter stored = meters.find("naturalist.invariant.check")
-                .tag("name", "FilesystemImageStore.store.stored")
+                .tag("name", "FilesystemImageStore.store.bulkheadExecute")
                 .tag("kind", "caught")
                 .tag("handling", "rethrown")
                 .counter();
@@ -802,7 +802,7 @@ class FilesystemImageStoreTest {
         }
 
         Counter conformed = meters.find("naturalist.invariant.check")
-                .tag("name", "FilesystemImageStore.conform.conformed")
+                .tag("name", "FilesystemImageStore.conform.bulkheadExecute")
                 .tag("kind", "caught")
                 .tag("handling", "rethrown")
                 .counter();

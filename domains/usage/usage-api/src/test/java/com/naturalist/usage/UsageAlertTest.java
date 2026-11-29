@@ -15,7 +15,7 @@ class UsageAlertTest {
 
     @Test
     void fullyPopulatedAlertIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedAlertIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedAlertIsValid");
         UsageAlert alert = new UsageAlert(
                 UsageAlertId.create(),
                 UsageCounterName.of("identification"),
@@ -27,19 +27,19 @@ class UsageAlertTest {
                 false,
                 false);
 
-        InvariantObservation result = mo.namedEntity(alert, "alert");
+        InvariantObservation result = methodObserver.namedEntity(alert, "alert");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         UsageAlert alert = new UsageAlert(null, null, null, null, null, null, null, false, false);
 
-        InvariantObservation result = mo.namedEntity(alert, "alert");
+        InvariantObservation result = methodObserver.namedEntity(alert, "alert");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".alert.id",
                         ".alert.counter",
@@ -53,19 +53,19 @@ class UsageAlertTest {
     /** A period names a window of the alert's scope: a daily alert's period is a UTC date, a monthly one's a month. */
     @Test
     void periodThatDoesNotMatchTheScopeIsInvalid() {
-        MethodObserver mo = observer.forMethod("periodThatDoesNotMatchTheScopeIsInvalid");
+        MethodObserver methodObserver = observer.forMethod("periodThatDoesNotMatchTheScopeIsInvalid");
 
-        assertThat(mo.namedEntity(alert(AlertScope.DAILY, "monthly-2026-08"), "alert")
-                .violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(methodObserver.namedEntity(alert(AlertScope.DAILY, "monthly-2026-08"), "alert")
+                .violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".alert.periodMatchesScope");
-        assertThat(mo.namedEntity(alert(AlertScope.MONTHLY, "daily-2026-08-25"), "alert")
-                .violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(methodObserver.namedEntity(alert(AlertScope.MONTHLY, "daily-2026-08-25"), "alert")
+                .violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".alert.periodMatchesScope");
-        assertThat(mo.namedEntity(alert(AlertScope.DAILY, "daily-2026-08"), "alert")
-                .violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(methodObserver.namedEntity(alert(AlertScope.DAILY, "daily-2026-08"), "alert")
+                .violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .as("a daily period names a whole date")
                 .containsExactly(".alert.periodMatchesScope");
-        assertThat(mo.namedEntity(alert(AlertScope.MONTHLY, "monthly-2026-08"), "alert").violations()).isEmpty();
+        assertThat(methodObserver.namedEntity(alert(AlertScope.MONTHLY, "monthly-2026-08"), "alert").violations()).isEmpty();
     }
 
     private static UsageAlert alert(AlertScope scope, String period) {

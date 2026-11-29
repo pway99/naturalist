@@ -16,7 +16,7 @@ class CitationAssociationTest {
 
     @Test
     void validCitationAssociation_hasNoInvariantViolations() {
-        MethodObserver mo = observer.forMethod("validCitationAssociation_hasNoInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("validCitationAssociation_hasNoInvariantViolations");
 
         CitationAssociation association = new CitationAssociation(
                 CitationAssociationId.create(),
@@ -24,18 +24,18 @@ class CitationAssociationTest {
                 new EntityRef(new TestDomainId(), CitationName.of("some-entity")),
                 null);
 
-        InvariantObservation result = mo.observable(association, "association");
+        InvariantObservation result = methodObserver.observable(association, "association");
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullComponents_reportInvariantViolations() {
-        MethodObserver mo = observer.forMethod("nullComponents_reportInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("nullComponents_reportInvariantViolations");
 
         CitationAssociation association = new CitationAssociation(null, null, null, null);
 
-        InvariantObservation result = mo.observable(association, "association");
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        InvariantObservation result = methodObserver.observable(association, "association");
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".association.id", ".association.citationName", ".association.subject");
     }
 

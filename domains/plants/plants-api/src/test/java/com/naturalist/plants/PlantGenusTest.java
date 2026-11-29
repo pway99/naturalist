@@ -20,9 +20,9 @@ class PlantGenusTest {
 
     @Test
     void fullyPopulatedGenusIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedGenusIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedGenusIsValid");
 
-        InvariantObservation result = mo.namedEntity(thymus(), "genus");
+        InvariantObservation result = methodObserver.namedEntity(thymus(), "genus");
 
         assertThat(result.violations()).isEmpty();
     }
@@ -31,7 +31,7 @@ class PlantGenusTest {
     void familyNameIsRequired() {
         // The upward typed FK is what makes a genus record navigable — a genus
         // with no parent family is not a partial record, it is an invalid one.
-        MethodObserver mo = observer.forMethod("familyNameIsRequired");
+        MethodObserver methodObserver = observer.forMethod("familyNameIsRequired");
         PlantGenus genus = new PlantGenus(
                 PlantGenusName.of("thymus"),
                 null,
@@ -40,20 +40,20 @@ class PlantGenusTest {
                 description(),
                 Set.of());
 
-        InvariantObservation result = mo.namedEntity(genus, "genus");
+        InvariantObservation result = methodObserver.namedEntity(genus, "genus");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".genus.familyName");
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         PlantGenus genus = new PlantGenus(null, null, null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(genus, "genus");
+        InvariantObservation result = methodObserver.namedEntity(genus, "genus");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".genus.name",
                         ".genus.familyName",

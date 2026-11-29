@@ -18,7 +18,7 @@ public final class LifeStageName extends EntityName {
     }
 
     public static LifeStageName of(InsectSpeciesName species, LifeStageKind kind) {
-        OBSERVER.arguments("of", i -> i
+        observer.arguments("of", i -> i
                 .notNull(species, "species")
                 .notNull(kind, "kind"))
                 .throwWhenInvalid();
@@ -26,7 +26,7 @@ public final class LifeStageName extends EntityName {
     }
 
     public static LifeStageName of(InsectGenusName genus, LifeStageKind kind) {
-        OBSERVER.arguments("of", i -> i
+        observer.arguments("of", i -> i
                 .notNull(genus, "genus")
                 .notNull(kind, "kind"))
                 .throwWhenInvalid();
@@ -34,7 +34,7 @@ public final class LifeStageName extends EntityName {
     }
 
     public static LifeStageName of(InsectFamilyName family, LifeStageKind kind) {
-        OBSERVER.arguments("of", i -> i
+        observer.arguments("of", i -> i
                 .notNull(family, "family")
                 .notNull(kind, "kind"))
                 .throwWhenInvalid();
@@ -69,11 +69,11 @@ public final class LifeStageName extends EntityName {
 
     private int lastHyphenIndex() {
         int idx = value().lastIndexOf('-');
-        OBSERVER.state("lastHyphenIndex", s -> s
+        observer.state("lastHyphenIndex", s -> s
                 .isTrue(idx >= 0, "stageKindComponent"))
                 .throwWhenInvalid();
         return idx;
     }
 
-    private static final Observer OBSERVER = Observer.forClass(LifeStageName.class);
+    private static final Observer observer = Observer.forClass(LifeStageName.class);
 }

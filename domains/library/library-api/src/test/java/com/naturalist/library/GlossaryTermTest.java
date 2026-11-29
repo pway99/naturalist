@@ -13,40 +13,40 @@ class GlossaryTermTest {
 
     @Test
     void validGlossaryTermPassesAllInvariants() {
-        MethodObserver mo = observer.forMethod("validGlossaryTermPassesAllInvariants");
+        MethodObserver methodObserver = observer.forMethod("validGlossaryTermPassesAllInvariants");
         GlossaryTerm term = new GlossaryTerm(
                 GlossaryTermName.of("conspicuous"),
                 "Conspicuous",
                 "Easily seen; standing out at a glance.",
                 "Marks are ordered conspicuous to diagnostic.");
 
-        InvariantObservation result = mo.namedEntity(term, "glossaryTerm");
+        InvariantObservation result = methodObserver.namedEntity(term, "glossaryTerm");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullExampleIsPermitted() {
-        MethodObserver mo = observer.forMethod("nullExampleIsPermitted");
+        MethodObserver methodObserver = observer.forMethod("nullExampleIsPermitted");
         GlossaryTerm term = new GlossaryTerm(
                 GlossaryTermName.of("diagnostic"),
                 "Diagnostic",
                 "Decisive for identification; the clinching feature.",
                 null);
 
-        InvariantObservation result = mo.namedEntity(term, "glossaryTerm");
+        InvariantObservation result = methodObserver.namedEntity(term, "glossaryTerm");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullRequiredComponentsProduceExpectedInvariantViolations() {
-        MethodObserver mo = observer.forMethod("nullRequiredComponentsProduceExpectedInvariantViolations");
+        MethodObserver methodObserver = observer.forMethod("nullRequiredComponentsProduceExpectedInvariantViolations");
         GlossaryTerm term = new GlossaryTerm(null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(term, "glossaryTerm");
+        InvariantObservation result = methodObserver.namedEntity(term, "glossaryTerm");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".glossaryTerm.name",
                         ".glossaryTerm.term",
@@ -55,30 +55,30 @@ class GlossaryTermTest {
 
     @Test
     void nameThatIsTheSlugOfAMultiWordTermIsValid() {
-        MethodObserver mo = observer.forMethod("nameThatIsTheSlugOfAMultiWordTermIsValid");
+        MethodObserver methodObserver = observer.forMethod("nameThatIsTheSlugOfAMultiWordTermIsValid");
         GlossaryTerm term = new GlossaryTerm(
                 GlossaryTermName.of("field-mark"),
                 "Field mark",
                 "A visible feature that tells one species from another.",
                 null);
 
-        InvariantObservation result = mo.namedEntity(term, "glossaryTerm");
+        InvariantObservation result = methodObserver.namedEntity(term, "glossaryTerm");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nameThatIsNotTheSlugOfTheTermIsReported() {
-        MethodObserver mo = observer.forMethod("nameThatIsNotTheSlugOfTheTermIsReported");
+        MethodObserver methodObserver = observer.forMethod("nameThatIsNotTheSlugOfTheTermIsReported");
         GlossaryTerm term = new GlossaryTerm(
                 GlossaryTermName.of("electrical-conductivity"),
                 "EC",
                 "How readily soil water carries an electric current.",
                 null);
 
-        InvariantObservation result = mo.namedEntity(term, "glossaryTerm");
+        InvariantObservation result = methodObserver.namedEntity(term, "glossaryTerm");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".glossaryTerm.nameIsSlugOfTerm");
     }
 }

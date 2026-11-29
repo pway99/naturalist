@@ -159,10 +159,10 @@ public final class CatalogAssembly {
     private static void recordSlug(Map<String, DomainId> bySlug, DomainId domain) {
         if (domain == null) return;
         DomainId previous = bySlug.putIfAbsent(domain.value(), domain);
-        OBSERVER.arguments("recordSlug", i -> i
+        observer.state("recordSlug", i -> i
                 .isTrue(previous == null || previous.equals(domain), "uniqueDomainSlug"))
                 .throwWhenInvalid();
     }
 
-    private static final Observer OBSERVER = Observer.forClass(CatalogAssembly.class);
+    private static final Observer observer = Observer.forClass(CatalogAssembly.class);
 }

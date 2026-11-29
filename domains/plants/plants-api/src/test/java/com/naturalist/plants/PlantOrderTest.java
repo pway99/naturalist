@@ -20,7 +20,7 @@ class PlantOrderTest {
 
     @Test
     void fullyPopulatedOrderIsValid() {
-        MethodObserver mo = observer.forMethod("fullyPopulatedOrderIsValid");
+        MethodObserver methodObserver = observer.forMethod("fullyPopulatedOrderIsValid");
         PlantOrder order = new PlantOrder(
                 PlantOrderName.of("lamiales"),
                 TaxonomicOrder.of("Lamiales"),
@@ -28,14 +28,14 @@ class PlantOrderTest {
                 Set.of(CommonName.of("mint order")),
                 new Magnoliids());
 
-        InvariantObservation result = mo.namedEntity(order, "order");
+        InvariantObservation result = methodObserver.namedEntity(order, "order");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void emptyCommonNamesAndNullPlacedInAreValid() {
-        MethodObserver mo = observer.forMethod("emptyCommonNamesAndNullPlacedInAreValid");
+        MethodObserver methodObserver = observer.forMethod("emptyCommonNamesAndNullPlacedInAreValid");
         PlantOrder order = new PlantOrder(
                 PlantOrderName.of("piperales"),
                 TaxonomicOrder.of("Piperales"),
@@ -43,19 +43,19 @@ class PlantOrderTest {
                 Set.of(),
                 null);
 
-        InvariantObservation result = mo.namedEntity(order, "order");
+        InvariantObservation result = methodObserver.namedEntity(order, "order");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void allNullComponentsReportEveryViolation() {
-        MethodObserver mo = observer.forMethod("allNullComponentsReportEveryViolation");
+        MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
         PlantOrder order = new PlantOrder(null, null, null, null, null);
 
-        InvariantObservation result = mo.namedEntity(order, "order");
+        InvariantObservation result = methodObserver.namedEntity(order, "order");
 
-        assertThat(result.violationNamesRemovingPrefix(mo.observationPoint()))
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(
                         ".order.name",
                         ".order.order",

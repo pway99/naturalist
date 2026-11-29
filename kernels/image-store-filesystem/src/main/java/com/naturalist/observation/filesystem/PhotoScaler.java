@@ -110,7 +110,7 @@ final class PhotoScaler {
      * @throws IllegalArgumentException when the image fails to decode: a refusal of the input, which this method does
      *         not count, so the caller that refuses the photo counts it once, below {@code ERROR}
      * @throws ReencodeFailedException when the decoded image cannot be drawn upright or encoded (or no JPEG writer is
-     *         available): a fault, noticed here at {@code ERROR} as {@code encoded}, so a caller passes it on uncounted
+     *         available): a fault, noticed here at {@code ERROR} as {@code jpegEncode}, so a caller passes it on uncounted
      */
     static byte[] fitJpeg(byte[] bytes, Dimensions declared, int edge, int orientation) {
         MethodObserver methodObserver = observer.forMethod("fitJpeg");
@@ -133,7 +133,7 @@ final class PhotoScaler {
         try {
             return encodeJpeg(upright(source, tag, orientedWidth, orientedHeight, edge));
         } catch (IOException | RuntimeException e) {
-            methodObserver.noticeError("encoded", e, Handling.WRAPPED);
+            methodObserver.noticeError("jpegEncode", e, Handling.WRAPPED);
             throw new ReencodeFailedException("decoded image could not be re-encoded", e);
         }
     }
