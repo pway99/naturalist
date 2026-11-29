@@ -51,6 +51,16 @@ class AlertEmailerTest {
     }
 
     /** Captures the single {@link EmailMessage} passed to {@code send}. */
+    /** An unset alert address is a message that cannot go out: answered false, nothing handed to the sender. */
+    @Test
+    void unsetAlertAddressIsNotDelivered() {
+        RecordingEmailSender sender = new RecordingEmailSender();
+        AlertEmailer emailer = new AlertEmailer(sender, new UsageProperties(80, " "));
+
+        assertThat(emailer.send(ALERT)).isFalse();
+        assertThat(sender.sent).isNull();
+    }
+
     private static final class RecordingEmailSender implements EmailSender {
         private EmailMessage sent;
 

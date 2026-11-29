@@ -3,6 +3,9 @@ package com.naturalist.console.usage;
 import com.naturalist.ddd.EmailAddress;
 import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.usage.UsageAlert;
 import org.springframework.stereotype.Component;
 
@@ -16,10 +19,14 @@ import org.springframework.stereotype.Component;
  * contract) and passes on the sender's answer: {@code false} when the email did not go out.
  * {@link AlertDispatchJob}, the only caller, then gives the alert back so the next tick tries
  * again; the persisted {@link UsageAlert} row (see {@code UsageQuery#activeAlerts()}) stays the
- * durable record of the alert either way.
+ * durable record of the alert either way. A message that does not build valid (the configured
+ * alert address is unset or not an address) is counted here and answered {@code false} too, so
+ * the senders' refusal never ends the job's tick with alerts left claimed.
  */
 @Component
 class AlertEmailer {
+
+    private static final Observer observer = Observer.forClass(AlertEmailer.class);
 
     private final EmailSender emailSender;
     private final UsageProperties properties;
@@ -29,11 +36,19 @@ class AlertEmailer {
         this.properties = properties;
     }
 
-    /** Emails {@code alert}; {@code true} when the sender delivered it. */
+    /** Emails {@code alert}; {@code true} when the sender delivered it, {@code false} when it did not or could not. */
     boolean send(UsageAlert alert) {
-        return emailSender.send(new EmailMessage(
+        MethodObserver methodObserver = observer.forMethod("send");
+        methodObserver.arguments(i -> i.observable(alert, "alert")).throwWhenInvalid();
+        EmailMessage message = new EmailMessage(
                 EmailAddress.of(properties.alertEmail()),
                 "[naturalist] " + alert.kind() + " " + alert.scope(),
-                alert.message()));
+                alert.message());
+        if (methodObserver.state(s -> s.valueObject(message, "message"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return false;
+        }
+        return emailSender.send(message);
     }
 }
