@@ -8,7 +8,6 @@ import com.naturalist.console.admin.AdminProperties;
 import com.naturalist.ddd.EmailAddress;
 import com.naturalist.naturalist.Naturalist;
 import com.naturalist.naturalist.NaturalistQuery;
-import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -98,31 +97,25 @@ class NaturalistUserDetailsService implements UserDetailsService {
         // What the caller sent is signal, counted at INFO (B1); an attack shows as its rate.
         methodObserver
                 .state(i -> i.isPresent(found, "accountKnown"))
-                .observe(Level.INFO);
+                .throwWhenInvalid(Level.INFO, () -> new UsernameNotFoundException(username));
         // Login fails closed: only an account that holds its own invariants resolves. A stored row
         // that fails them is the maintainer's, counted at WARN, and refused as not found — a null
         // status must never read as "not suspended".
-        InvariantObservation account = methodObserver
-                .state(i -> i
-                        .when(found.isPresent(), c -> c
-                                .namedEntity(found.get(), "account")))
-                .observe(Level.WARN);
-        if (found.isEmpty() || !account.violations().isEmpty()) {
-            throw new UsernameNotFoundException(username);
-        }
-        Optional<Naturalist> naturalist = naturalistQuery.byAccount(found.get().name());
-        // One name per case. A broken link is the maintainer's, and a suspended account trying to
-        // get back in is worth a look: both are counted at WARN.
         methodObserver
-                .state(i -> i
-                        .isTrue(found.get().isActive(), "accountActive")
-                        .isPresent(naturalist, "naturalistLinked")
-                        .namedEntityOrNull(naturalist.orElse(null), "naturalist"))
+                .state(i -> i.namedEntity(found.get(), "account"))
+                .throwWhenInvalid(Level.WARN, () -> new UsernameNotFoundException(username));
+        // A suspended account trying to get back in is worth a look: counted at WARN, and left to
+        // Spring's lock check. A broken link or row is the maintainer's, also WARN.
+        methodObserver
+                .state(i -> i.isTrue(found.get().isActive(), "accountActive"))
                 .observe(Level.WARN);
-
-        if (naturalist.isEmpty()) {
-            throw new UsernameNotFoundException(username);
-        }
+        Optional<Naturalist> naturalist = naturalistQuery.byAccount(found.get().name());
+        methodObserver
+                .state(i -> i.isPresent(naturalist, "naturalistLinked"))
+                .throwWhenInvalid(Level.WARN, () -> new UsernameNotFoundException(username));
+        methodObserver
+                .state(i -> i.namedEntity(naturalist.get(), "naturalist"))
+                .observe(Level.WARN);
         Account resolved = found.get();
         return new NaturalistPrincipal(
                 naturalist.get().name(),

@@ -94,6 +94,7 @@ class AccountCommandImpl implements AccountCommand {
         Account created = new Account(
                 name, email, passwordHash, false, AccessLevel.BROWSE_ONLY, AccountStatus.ACTIVE);
         SecureTokens.MintedToken minted = secureTokens.mint();
+        methodObserver.state(i -> i.valueObject(minted, "minted")).throwWhenInvalid();
         EmailVerificationToken token = new EmailVerificationToken(
                 EmailVerificationTokenId.create(),
                 name,
@@ -104,7 +105,6 @@ class AccountCommandImpl implements AccountCommand {
         // Both are observed before either is written, so a bad one is refused here, not in the repository.
         methodObserver
                 .state(i -> i
-                        .valueObject(minted, "minted")
                         .namedEntity(created, "created")
                         .namedEntity(token, "verificationToken"))
                 .throwWhenInvalid();
@@ -204,6 +204,7 @@ class AccountCommandImpl implements AccountCommand {
             return Optional.empty();
         }
         SecureTokens.MintedToken minted = secureTokens.mint();
+        methodObserver.state(i -> i.valueObject(minted, "minted")).throwWhenInvalid();
         EmailVerificationToken token = new EmailVerificationToken(
                 EmailVerificationTokenId.create(),
                 account.get().name(),
@@ -211,11 +212,7 @@ class AccountCommandImpl implements AccountCommand {
                 TokenPurpose.RESET_PASSWORD,
                 clock.instant().plus(RESET_TTL),
                 null);
-        methodObserver
-                .state(i -> i
-                        .valueObject(minted, "minted")
-                        .namedEntity(token, "resetToken"))
-                .throwWhenInvalid();
+        methodObserver.namedEntity(token, "resetToken").throwWhenInvalid();
         tokens.insert(token);
         return Optional.of(minted.rawValue());
     }
