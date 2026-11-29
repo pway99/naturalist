@@ -28,14 +28,15 @@ import org.apache.commons.lang3.StringUtils;
 @EnableConfigurationProperties(ChallengeProperties.class)
 class ChallengeConfiguration {
 
-    private final Observer observer = Observer.forClass(ChallengeConfiguration.class, Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer =
+            Observer.forClass(ChallengeConfiguration.class, Observer.MonitoringMode.ALWAYS);
 
     @Bean
     ChallengeVerifier challengeVerifier(SecretProvider secrets, ChallengeProperties properties, Resilience resilience) {
         boolean secret = secrets.lookup(TurnstileChallengeVerifier.CREDENTIAL).isPresent();
         boolean logOnly = properties.logOnly();
         boolean siteKey = StringUtils.isNotBlank(properties.siteKey());
-        observer.forMethod("challengeVerifier").state((Constraints c) -> c
+        observer.state("challengeVerifier", (Constraints c) -> c
                 .isTrue(secret || logOnly, "secretConfigured")
                 .isTrue(secret, "turnstile")
                 .isTrue(!secret || siteKey, "siteKeyConfigured")).observe(Level.WARN);

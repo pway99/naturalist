@@ -14,6 +14,8 @@ import org.springframework.security.authentication.event.AuthenticationFailureLo
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 /**
  * Observes every authentication attempt Spring Security decides. Boot publishes an
  * {@code AuthenticationSuccessEvent} or an {@code AbstractAuthenticationFailureEvent} for each
@@ -42,11 +44,13 @@ import org.springframework.stereotype.Component;
 @Component
 class AuthenticationEventObserver implements ApplicationListener<AbstractAuthenticationEvent> {
 
-    private final Observer observer = Observer.forClass(getClass(), Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer =
+            Observer.forClass(AuthenticationEventObserver.class, Observer.MonitoringMode.ALWAYS);
+
     private final AdminProperties admin;
 
     AuthenticationEventObserver(AdminProperties admin) {
-        this.admin = admin;
+        this.admin = Objects.requireNonNull(admin, "admin");
     }
 
     @Override
@@ -58,15 +62,14 @@ class AuthenticationEventObserver implements ApplicationListener<AbstractAuthent
         }
         boolean failed = event instanceof AbstractAuthenticationFailureEvent;
         boolean targetsAdmin = admin.username().equals(event.getAuthentication().getName());
-        observer.forMethod("onApplicationEvent")
-                .state(i -> i
-                        .isFalse(failed, "authenticationFailed")
-                        .isFalse(event instanceof AuthenticationFailureBadCredentialsEvent, "badCredentials")
-                        .isFalse(event instanceof AuthenticationFailureLockedEvent, "suspendedAccountAttempt")
-                        .isFalse(event instanceof AuthenticationFailureDisabledEvent, "disabledAccountAttempt")
-                        .isFalse(event instanceof AuthenticationFailureExpiredEvent, "expiredAccountAttempt")
-                        .isFalse(event instanceof AuthenticationFailureCredentialsExpiredEvent, "expiredCredentialsAttempt")
-                        .isFalse(failed && targetsAdmin, "adminAuthenticationFailed"))
+        observer.state("onApplicationEvent", i -> i
+                .isFalse(failed, "authenticationFailed")
+                .isFalse(event instanceof AuthenticationFailureBadCredentialsEvent, "badCredentials")
+                .isFalse(event instanceof AuthenticationFailureLockedEvent, "suspendedAccountAttempt")
+                .isFalse(event instanceof AuthenticationFailureDisabledEvent, "disabledAccountAttempt")
+                .isFalse(event instanceof AuthenticationFailureExpiredEvent, "expiredAccountAttempt")
+                .isFalse(event instanceof AuthenticationFailureCredentialsExpiredEvent, "expiredCredentialsAttempt")
+                .isFalse(failed && targetsAdmin, "adminAuthenticationFailed"))
                 .observe(Level.WARN);
     }
 }

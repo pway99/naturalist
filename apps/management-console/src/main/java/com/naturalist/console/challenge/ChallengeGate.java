@@ -5,9 +5,12 @@ import com.naturalist.challenge.ChallengeVerdict;
 import com.naturalist.challenge.ChallengeVerifier;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
+
+import java.util.Objects;
 
 /**
  * What a form endpoint needs from the bot challenge: read the widget's token off the request and
@@ -25,21 +28,29 @@ public class ChallengeGate {
     /** The form field the widget writes its token into. */
     static final String TOKEN_FIELD = "cf-turnstile-response";
 
-    private final Observer observer = Observer.forClass(ChallengeGate.class, Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer =
+            Observer.forClass(ChallengeGate.class, Observer.MonitoringMode.ALWAYS);
+
     private final ChallengeVerifier verifier;
     private final String siteKey;
 
     ChallengeGate(ChallengeVerifier verifier, ChallengeProperties properties) {
-        this.verifier = verifier;
+        this.verifier = Objects.requireNonNull(verifier, "verifier");
+        Objects.requireNonNull(properties, "properties");
         this.siteKey = properties.siteKey() == null ? "" : properties.siteKey().strip();
     }
 
     /** The verdict for this request's token under {@code action}, which the widget also declares. */
     public ChallengeVerdict verify(HttpServletRequest request, String action) {
+        MethodObserver methodObserver = observer.forMethod("verify");
+        methodObserver.arguments(i -> i
+                .notNull(request, "request")
+                .notBlank(action, "action"))
+                .throwWhenInvalid();
         String token = request.getParameter(TOKEN_FIELD);
         boolean withinLength = token == null || token.length() <= ChallengeSubmission.MAX_TOKEN_LENGTH;
-        observer.forMethod("verify").state((Constraints c) -> c.isTrue(withinLength, "tokenWithinLength"))
-                .observe(Level.WARN);
+        methodObserver.state((Constraints c) -> c.isTrue(withinLength, "tokenWithinLength"))
+                .observe(Level.INFO);
         if (!withinLength) {
             return ChallengeVerdict.failed("token-too-long");
         }

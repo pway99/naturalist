@@ -1,7 +1,6 @@
 package com.naturalist.console.auth;
 
 import com.naturalist.observability.Level;
-import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
 import com.naturalist.resilience.RateLimiter;
@@ -15,6 +14,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Objects;
 
 /**
  * Two ceilings on authentication attempts, ahead of Spring's login filter. {@code POST /login}
@@ -43,12 +43,14 @@ final class LoginRateLimitFilter extends OncePerRequestFilter {
     static final String STRATEGY = "auth.login";
     static final String CLIENT_STRATEGY = "auth.login.client";
 
-    private final Observer observer = Observer.forClass(getClass(), Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer =
+            Observer.forClass(LoginRateLimitFilter.class, Observer.MonitoringMode.ALWAYS);
 
     private final RateLimiter limiter;
     private final RateLimiter perClient;
 
     public LoginRateLimitFilter(Resilience resilience) {
+        Objects.requireNonNull(resilience, "resilience");
         this.limiter = resilience.rateLimiter(STRATEGY);
         this.perClient = resilience.rateLimiter(CLIENT_STRATEGY);
     }
@@ -59,12 +61,11 @@ final class LoginRateLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        MethodObserver doFilterInternal = observer.forMethod("doFilterInternal");
         String client = ClientKey.of(request);
         boolean clientPermitted = acquire(perClient.forKey(client));
         // The system-wide permit is only spent once the client's own budget allowed the attempt.
         boolean permitted = !clientPermitted || acquire(limiter);
-        doFilterInternal.state(i -> i
+        observer.state("doFilterInternal", i -> i
                 .isTrue(clientPermitted, "withinClientRate")
                 .isTrue(permitted, "withinRate"))
                 .observe(Level.WARN);

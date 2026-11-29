@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -30,7 +31,7 @@ public class AdminDomainServicesController {
     private final ApplicationContext applicationContext;
 
     AdminDomainServicesController(ApplicationContext applicationContext) {
-        this.applicationContext = applicationContext;
+        this.applicationContext = Objects.requireNonNull(applicationContext, "applicationContext");
     }
 
     @GetMapping("/admin/domain-services")

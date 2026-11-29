@@ -12,6 +12,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * by {@link AlertEmailer}.
  */
 @ConfigurationProperties("naturalist.usage")
-public record UsageProperties(int warningPercent,
+public record UsageProperties(Integer warningPercent,
                               String alertEmail) {
 }

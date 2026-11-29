@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Controller
 public class SearchController {
@@ -28,8 +29,8 @@ public class SearchController {
     private final Map<DomainId, String> domainDisplayNames;
 
     SearchController(Catalog catalog, EntityRefLinker linker) {
-        this.catalog = catalog;
-        this.linker = linker;
+        this.catalog = Objects.requireNonNull(catalog, "catalog");
+        this.linker = Objects.requireNonNull(linker, "linker");
         this.domainDisplayNames = Map.of(
                 new PlantsDomain(), "Plants",
                 new ChemistryDomain(), "Chemistry",

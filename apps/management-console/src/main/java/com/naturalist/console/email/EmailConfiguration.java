@@ -4,7 +4,6 @@ import com.naturalist.notification.EmailSender;
 import com.naturalist.notification.LoggingEmailSender;
 import com.naturalist.notification.spring.SmtpEmailSender;
 import com.naturalist.observability.Level;
-import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -34,17 +33,17 @@ import org.springframework.mail.MailSender;
 @EnableConfigurationProperties(EmailProperties.class)
 class EmailConfiguration {
 
-    private final Observer observer = Observer.forClass(EmailConfiguration.class, Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer =
+            Observer.forClass(EmailConfiguration.class, Observer.MonitoringMode.ALWAYS);
 
     @Bean
     EmailSender emailSender(ObjectProvider<MailSender> mailSender, EmailProperties properties) {
         MailSender transport = mailSender.getIfAvailable();
         boolean smtp = transport != null;
         boolean logOnly = properties.logOnly();
-        MethodObserver emailSender = observer.forMethod("emailSender");
         // Both decisions are observed: a log-only deployment shows up as a standing `smtp`
         // violation on the dashboard; a deployment with neither trips `transportConfigured`.
-        emailSender.state(i -> i
+        observer.state("emailSender", i -> i
                 .isTrue(smtp || logOnly, "transportConfigured")
                 .isTrue(smtp, "smtp")).observe(Level.WARN);
         if (smtp) {

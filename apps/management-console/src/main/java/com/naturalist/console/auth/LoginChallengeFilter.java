@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Objects;
 
 /**
  * The bot challenge on {@code POST /login}, between {@link LoginRateLimitFilter} and Spring's login
@@ -30,7 +31,7 @@ public final class LoginChallengeFilter extends OncePerRequestFilter {
     private final ChallengeGate challenge;
 
     public LoginChallengeFilter(ChallengeGate challenge) {
-        this.challenge = challenge;
+        this.challenge = Objects.requireNonNull(challenge, "challenge");
     }
 
     @Override

@@ -8,6 +8,8 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import java.util.Objects;
+
 /**
  * Publishes the current session identity and CSRF token as plain request attributes for
  * the shared {@code layout/page.jte} header, which is compiled against every domain-console
@@ -34,7 +36,7 @@ public class NaturalistHeaderInterceptor implements HandlerInterceptor {
     private final UsageQuery usageQuery;
 
     NaturalistHeaderInterceptor(UsageQuery usageQuery) {
-        this.usageQuery = usageQuery;
+        this.usageQuery = Objects.requireNonNull(usageQuery, "usageQuery");
     }
 
     @Override

@@ -1,7 +1,6 @@
 package com.naturalist.console.auth;
 
 import com.naturalist.observability.Level;
-import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
 import com.naturalist.resilience.RateLimiter;
@@ -18,6 +17,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+
+import java.util.Objects;
 
 /**
  * A per-client ceiling on identification, ahead of the controllers: every
@@ -56,7 +57,8 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
     private static final RequestMatcher IDENTIFY = PathPatternRequestMatcher.withDefaults()
             .matcher(HttpMethod.POST, "/{domain:[a-z]+}/identify");
 
-    private final Observer observer = Observer.forClass(getClass(), Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer =
+            Observer.forClass(IdentifyRateLimitFilter.class, Observer.MonitoringMode.ALWAYS);
 
     private final RateLimiter perClient;
     private final CurrentNaturalist currentNaturalist;
@@ -64,9 +66,9 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
 
     public IdentifyRateLimitFilter(Resilience resilience, CurrentNaturalist currentNaturalist,
                                    IdentificationBudget budget) {
-        this.perClient = resilience.rateLimiter(STRATEGY);
-        this.currentNaturalist = currentNaturalist;
-        this.budget = budget;
+        this.perClient = Objects.requireNonNull(resilience, "resilience").rateLimiter(STRATEGY);
+        this.currentNaturalist = Objects.requireNonNull(currentNaturalist, "currentNaturalist");
+        this.budget = Objects.requireNonNull(budget, "budget");
     }
 
     @Override
@@ -76,9 +78,8 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        MethodObserver doFilterInternal = observer.forMethod("doFilterInternal");
         boolean clientPermitted = acquire(perClient.forKey(ClientKey.of(request)));
-        doFilterInternal.state(i -> i.isTrue(clientPermitted, "withinClientRate"))
+        observer.state("doFilterInternal", i -> i.isTrue(clientPermitted, "withinClientRate"))
                 .observe(Level.WARN);
         if (!clientPermitted) {
             currentNaturalist.name().ifPresent(budget::refused);

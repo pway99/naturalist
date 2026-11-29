@@ -81,7 +81,7 @@ public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
         try {
             delegate.handle(request, response, denied);
         } catch (IOException | ServletException failed) {
-            methodObserver.noticeError("forbiddenAnswered", failed, Handling.RETHROWN);
+            methodObserver.noticeError("forbiddenResponseWrite", failed, Handling.RETHROWN);
             throw failed;
         }
     }

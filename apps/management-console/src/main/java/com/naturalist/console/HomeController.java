@@ -8,13 +8,15 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.Objects;
+
 @Controller
 class HomeController {
 
     private final ChallengeGate challenge;
 
     HomeController(ChallengeGate challenge) {
-        this.challenge = challenge;
+        this.challenge = Objects.requireNonNull(challenge, "challenge");
     }
 
     @GetMapping("/")
