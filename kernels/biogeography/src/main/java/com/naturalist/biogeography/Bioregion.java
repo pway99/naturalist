@@ -3,8 +3,9 @@ package com.naturalist.biogeography;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 
 /**
@@ -35,9 +36,9 @@ import java.util.Optional;
  *
  * <h2>Jackson</h2>
  * Serialised as the {@link #slug()} string ({@link JsonValue}); deserialised
- * via {@link #of(String)} ({@link JsonCreator}). An unknown slug is observed
- * at ERROR and thrown as an {@code InvariantViolationException}; a caller
- * probing a slug that may not be a bioregion uses {@link #find(String)}.
+ * via {@link #of(String)} ({@link JsonCreator}). An unknown slug answers null,
+ * counted at {@code WARN}; a caller probing a slug that may not be a bioregion
+ * uses {@link #find(String)}.
  */
 public sealed interface Bioregion
         permits SacramentoValley,
@@ -54,17 +55,23 @@ public sealed interface Bioregion
 
     Description description();
 
+    /**
+     * The bioregion whose slug is {@code slug}, or null, counted at {@code WARN}, when no bioregion
+     * has it (a blank or null slug included). Jackson reads {@code nativeBioregions} through this, so
+     * a stale slug in a catalog file builds the record with a null element and its consumer decides
+     * (C1, J4), instead of failing the whole load. {@link #find(String)} asks the same question
+     * without counting.
+     */
     @JsonCreator
-    static Bioregion of(String slug) {
-        MethodObserver m = Observer.forClass(Bioregion.class).forMethod("of");
-        m.arguments(i -> i
-                .notBlank(slug, "slug"))
-                .throwWhenInvalid();
+    static @Nullable Bioregion of(String slug) {
         Optional<Bioregion> found = find(slug);
-        m.state(s -> s
+        if (Observer.forClass(Bioregion.class).state("of", s -> s
                 .isPresent(found, "bioregion"))
-                .throwWhenInvalid();
-        return found.orElseThrow();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        return found.get();
     }
 
     /**

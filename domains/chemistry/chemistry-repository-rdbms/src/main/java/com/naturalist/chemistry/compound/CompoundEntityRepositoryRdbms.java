@@ -104,7 +104,7 @@ class CompoundEntityRepositoryRdbms
                         Collectors.mapping(CompoundConstituentElementDbo::toElement, Collectors.toSet())));
         Map<String, Map<String, String>> properties = mapper.selectProperties(names).stream()
                 .collect(Collectors.groupingBy(p -> p.compoundName,
-                        Collectors.toMap(p -> p.propertyKey, p -> p.propertyValue)));
+                        Collectors.toMap(p -> p.propertyKey, CompoundPropertyDbo::toValue)));
 
         return parents.stream()
                 .map(p -> p.toEntity(
