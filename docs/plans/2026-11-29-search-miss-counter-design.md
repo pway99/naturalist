@@ -1,6 +1,7 @@
 # PL-22 query-tagged search-miss counter (M9b): design memo
 
-**Status:** decided 2026-11-29 (see Decisions). Nothing built.
+**Status:** decided 2026-11-29 (see Decisions). Built 2026-11-29: `SearchMisses` in
+`kernels/catalog`; PL-22 resolved.
 **Source:** `docs/notes/parking-lot.md` PL-22; `docs/plans/catalog-kernel.md` M9b.
 
 ## Problem

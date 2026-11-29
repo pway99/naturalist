@@ -7,6 +7,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityReferences;
 import com.naturalist.catalog.MatchKind;
 import com.naturalist.catalog.SearchHit;
+import com.naturalist.catalog.SearchMisses;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.catalog.CatalogContribution.SearchableEntity;
 import com.naturalist.chemistry.TestChemistryIdentifiers.Compounds;
@@ -20,6 +21,9 @@ import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.TestPlantsIdentifiers;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -288,6 +292,26 @@ class InMemoryCatalogTest {
         SearchResults results = catalog.search("zzz-no-such-thing");
 
         assertThat(results.stream()).isEmpty();
+    }
+
+    @Test
+    void aMissIsCountedUnderItsNormalizedQueryAndAHitIsNot() {
+        Catalog catalog = CatalogAssembly.from(contribution(new Plants(),
+                entity(BORAGE, "borage")));
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            catalog.search("  Wollemi Pine ");
+            catalog.search("borage");
+
+            Counter miss = meters.find(SearchMisses.METER).tag("query", "wollemi pine").counter();
+            assertThat(miss).isNotNull();
+            assertThat(miss.count()).isEqualTo(1);
+            Counter hit = meters.find(SearchMisses.METER).tag("query", "borage").counter();
+            assertThat(hit == null ? 0 : hit.count()).isZero();
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
     }
 
     @Test

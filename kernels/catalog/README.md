@@ -34,12 +34,16 @@ domain is a change in that domain, never a kernel edit.
 `SearchResults`, `SearchHit`, and `MatchKind` carry search output with
 deterministic ordering. `EntityRefLinker` turns a reference into a console URL.
 
-**Observability for the empty case.** A search with no hits is counted as the
-`search` state check `resolved` at INFO, without its query.
-`UnresolvedSearchObservation` is the event for the planned query-tagged miss
-counter (M9b, not built; PL-22), and `UnresolvedReferenceObservation` the
-inverse-direction one — the signal that a domain has something the catalog
-cannot yet resolve.
+**Observability for the empty case.** A search with no hits is counted twice.
+The `search` state check `resolved` at INFO is the overall miss rate, without
+the query. `SearchMisses` is the growth signal: it counts the miss on its own
+meter, `naturalist.catalog.search.miss` (Prometheus
+`naturalist_catalog_search_miss_total`), tagged with the query when the query
+is shaped like a name (ASCII letters, digits, spaces and hyphens, at most 40
+characters and 3 digits; anything else is `__unshaped__`), and caps the tag at
+256 distinct values per process (`__overflow__` after that). Both adapters call
+it. `UnresolvedReferenceObservation` is the inverse-direction signal: a domain
+has something the catalog cannot yet resolve.
 
 ---
 
