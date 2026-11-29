@@ -42,19 +42,13 @@ final class CompositeEntityRefResolverMock implements EntityRefResolver {
     private final Map<String, EntityRefResolver> byDomainSlug;
 
     CompositeEntityRefResolverMock(List<EntityRefResolver> delegates) {
-        if (delegates == null || delegates.isEmpty()) {
-            throw new IllegalArgumentException("A composite needs at least one delegate resolver");
-        }
+        MethodObserver methodObserver = observer.forMethod("constructor");
+        methodObserver.arguments(i -> i.notEmpty(delegates, "delegates")).throwWhenInvalid();
         Map<String, EntityRefResolver> index = new LinkedHashMap<>();
         for (EntityRefResolver delegate : delegates) {
             String slug = delegate.domain().value();
             EntityRefResolver previous = index.put(slug, delegate);
-            if (previous != null) {
-                throw new IllegalArgumentException(
-                        "Two resolvers claim the citation subject domain '" + slug + "': "
-                                + previous.getClass().getName() + " and "
-                                + delegate.getClass().getName());
-            }
+            methodObserver.state(i -> i.isTrue(previous == null, "uniqueDomain")).throwWhenInvalid();
         }
         this.byDomainSlug = Map.copyOf(index);
     }

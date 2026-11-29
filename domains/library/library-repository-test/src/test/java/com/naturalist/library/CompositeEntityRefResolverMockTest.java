@@ -84,15 +84,15 @@ class CompositeEntityRefResolverMockTest {
     void twoDelegatesClaimingOneSlugIsRejectedAtConstruction() {
         assertThatThrownBy(() -> new CompositeEntityRefResolverMock(List.of(
                 new InsectsEntityRefResolverMock(), new InsectsEntityRefResolverMock())))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Two resolvers claim the citation subject domain 'insects'");
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("[CompositeEntityRefResolverMock.constructor.uniqueDomain]");
     }
 
     @Test
     void anEmptyDelegateListIsRejected() {
         assertThatThrownBy(() -> new CompositeEntityRefResolverMock(List.of()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("at least one delegate");
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("[CompositeEntityRefResolverMock.constructor.delegates]");
     }
 
     @Test
