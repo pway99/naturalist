@@ -50,6 +50,37 @@ class UsageAlertTest {
                         ".alert.at");
     }
 
+    /** A period names a window of the alert's scope: a daily alert's period is a UTC date, a monthly one's a month. */
+    @Test
+    void periodThatDoesNotMatchTheScopeIsInvalid() {
+        MethodObserver mo = observer.forMethod("periodThatDoesNotMatchTheScopeIsInvalid");
+
+        assertThat(mo.namedEntity(alert(AlertScope.DAILY, "monthly-2026-08"), "alert")
+                .violationNamesRemovingPrefix(mo.observationPoint()))
+                .containsExactly(".alert.periodMatchesScope");
+        assertThat(mo.namedEntity(alert(AlertScope.MONTHLY, "daily-2026-08-25"), "alert")
+                .violationNamesRemovingPrefix(mo.observationPoint()))
+                .containsExactly(".alert.periodMatchesScope");
+        assertThat(mo.namedEntity(alert(AlertScope.DAILY, "daily-2026-08"), "alert")
+                .violationNamesRemovingPrefix(mo.observationPoint()))
+                .as("a daily period names a whole date")
+                .containsExactly(".alert.periodMatchesScope");
+        assertThat(mo.namedEntity(alert(AlertScope.MONTHLY, "monthly-2026-08"), "alert").violations()).isEmpty();
+    }
+
+    private static UsageAlert alert(AlertScope scope, String period) {
+        return new UsageAlert(
+                UsageAlertId.create(),
+                UsageCounterName.of("identification"),
+                scope,
+                AlertKind.WARNING,
+                period,
+                "identification budget warning: 40/50 used",
+                Instant.parse("2026-08-25T15:00:00Z"),
+                false,
+                false);
+    }
+
     @Test
     void withEmailedReturnsNewInstanceLeavingOriginalUnchanged() {
         UsageAlert alert = new UsageAlert(

@@ -74,8 +74,9 @@ class RegistrationChallengeWebMvcTest {
         final List<EmailMessage> sent = new CopyOnWriteArrayList<>();
 
         @Override
-        public void send(EmailMessage message) {
+        public boolean send(EmailMessage message) {
             sent.add(message);
+            return true;
         }
     }
 

@@ -22,15 +22,22 @@ package com.naturalist.notification;
  *       which is what lets the auth flows run end-to-end with no SMTP server — and the SMTP
  *       adapter sends it and swallows transport failures.</li>
  * </ul>
+ *
+ * <p>Never throwing is not the same as never telling: {@link #send} answers whether the message was
+ * delivered, so a caller that can try again (the usage alert job gives a failed alert back and
+ * retries it on the next tick) can, and a caller that cannot (a registration link the user can
+ * request again) ignores the answer.
  */
 public interface EmailSender {
 
     /**
      * Sends {@code message}.
      *
+     * @return {@code true} when the message was handed on as this sender is configured to, {@code false} when a
+     *         transport failure was swallowed and the message did not go out
      * @throws com.naturalist.exception.InvariantViolationException if {@code message} fails
      *         its {@link EmailMessage#invariants()}; delivery failures never propagate
      *         (see the type javadoc)
      */
-    void send(EmailMessage message);
+    boolean send(EmailMessage message);
 }

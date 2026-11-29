@@ -15,7 +15,7 @@ import java.util.List;
  * bypasses these public-bucket rules entirely. The narrow {@link IdentificationBudget}
  * seam insects depends on forwards its single {@code reserve} method to this port.
  *
- * <p>{@link #reserve}, {@link #acknowledge}, and {@link #claimUnsentAlerts} are
+ * <p>{@link #reserve}, {@link #acknowledge}, {@link #claimUnsentAlerts} and {@link #releaseClaim} are
  * {@code synchronized} on the adapter instance: the reserve algorithm is
  * check-then-insert across several repository round trips (including a gated
  * {@link UsageQuery#reserveState} call), so the synchronization boundary — not the
@@ -34,6 +34,15 @@ public interface UsageCommand {
      * alerts just claimed, so the caller can hand them to the mailer exactly once.
      */
     List<UsageAlert> claimUnsentAlerts();
+
+    /**
+     * Gives back the claim on alert {@code id}: marks it {@code emailed=false} again, so the next
+     * {@link #claimUnsentAlerts()} returns it. The caller does this when the email it claimed the alert for did not go
+     * out.
+     *
+     * @throws com.naturalist.exception.InvariantViolationException if {@code id} is not a stored, valid alert
+     */
+    void releaseClaim(UsageAlertId id);
 
     /**
      * Records that {@code naturalist} was refused an identification: one
