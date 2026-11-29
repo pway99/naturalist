@@ -178,6 +178,7 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(status().isOk());
 
         assertThat(violated("PlantsController.cladeDetail.clade")).isZero();
+        assertThat(violated("PlantsController.stepsFor.cladeViewFound")).isZero();
         assertThat(violated("PlantsController.stepsFor.cladeView")).isZero();
     }
 
