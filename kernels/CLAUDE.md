@@ -137,6 +137,8 @@ The evolutionary tree of life as a curated, controlled vocabulary. `Clade` is a
 four-level Durrell `Description`, and an `Optional<Clade>` parent reference
 (`Optional.empty()` at Eukaryota). The shape mirrors `biogeography.Bioregion`
 — adding a clade is a deliberate kernel PR, not free-text data entry.
+`CladeName` is the clade slug as a typed name: a URL binds it (`@PathVariable CladeName slug`)
+and `Clade.find(CladeName)` looks it up; `Clade.slug()` stays the `String` it serialises as.
 
 ```java
 import com.naturalist.clades.Clade;

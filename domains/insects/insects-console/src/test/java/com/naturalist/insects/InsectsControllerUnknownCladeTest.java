@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.library.CladeQuery;
 import com.naturalist.library.CladeView;
@@ -100,7 +101,7 @@ class InsectsControllerUnknownCladeTest {
         ExtendedModelMap model = new ExtendedModelMap();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        String view = controller().cladeDetail("lepidoptera", response, model);
+        String view = controller().cladeDetail(CladeName.of("lepidoptera"), response, model);
 
         assertThat(view).isEqualTo("insects/clades/detail");
         assertThat(response.getStatus()).isEqualTo(200);

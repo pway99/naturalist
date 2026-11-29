@@ -173,6 +173,19 @@ class PlantsNamedValueEdgeWebMvcTest {
     }
 
     @Test
+    void cladeDetail_slugNotASlug_isNotFound_andIsCounted() throws Exception {
+        mockMvc.perform(get("/plants/clades/Not_A_Clade"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("Not_A_Clade")))
+                .andExpect(content().string(containsString("href=\"/plants/orders\"")));
+
+        assertThat(violated("PlantsController.cladeDetail.slug")).isEqualTo(1.0);
+        assertThat(levelOf("PlantsController.cladeDetail.slug")).as("a malformed slug is a signal, not a fault")
+                .isEqualTo("info");
+        assertThat(violated("PlantsController.cladeDetail.clade")).as("no lookup ran").isZero();
+    }
+
+    @Test
     void cladeDetail_plantClade_rendersThePage_andCountsNothing() throws Exception {
         mockMvc.perform(get("/plants/clades/angiosperms"))
                 .andExpect(status().isOk());

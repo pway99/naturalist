@@ -3,6 +3,8 @@ package com.naturalist.library.clade;
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
 import com.naturalist.library.CladeQuery;
@@ -60,10 +62,10 @@ public class CladesController {
     }
 
     @GetMapping("/clades/{slug}")
-    String detail(@PathVariable String slug, HttpServletResponse response, Model model) {
+    String detail(@PathVariable CladeName slug, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("detail");
         if (methodObserver.arguments(i -> i
-                .kebabFormat(slug, "slug"))
+                .entityName(slug, "slug"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notFound(response, model, slug);
@@ -71,10 +73,10 @@ public class CladesController {
         // Insecta is the single class owned by the insects catalog; its
         // tree-of-life page would list only the few insect orders modelled as
         // clades, so send the naturalist to the full catalog instead.
-        if ("insecta".equals(slug)) {
+        if (CladeName.of("insecta").equals(slug)) {
             return "redirect:/insects/orders";
         }
-        Optional<CladeView> view = cladeQuery.getBySlug(slug);
+        Optional<CladeView> view = cladeQuery.getBySlug(NamedValues.value(slug));
         if (methodObserver.state(i -> i
                 .isPresent(view, "knownSlug"))
                 .observe(Level.INFO)
@@ -118,7 +120,7 @@ public class CladesController {
      * Clade descriptions live on the Clade sealed permits in the clades kernel,
      * accessed indirectly through the kernel's static API.
      */
-    private String[] findCladeDescription(String slug) {
+    private String[] findCladeDescription(CladeName slug) {
         Optional<Clade> found = Clade.find(slug);
         // a guard: every CladeView slug names a kernel Clade, so this fails only if that contract breaks
         if (observer.state("findCladeDescription", i -> i
@@ -136,7 +138,7 @@ public class CladesController {
         };
     }
 
-    private static String notFound(HttpServletResponse response, Model model, String slug) {
-        return LibraryNotFound.page(response, model, "clade", slug, "/clades");
+    private static String notFound(HttpServletResponse response, Model model, CladeName slug) {
+        return LibraryNotFound.page(response, model, "clade", NamedValues.value(slug), "/clades");
     }
 }

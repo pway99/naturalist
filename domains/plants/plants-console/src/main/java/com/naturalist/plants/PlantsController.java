@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
 import com.naturalist.clades.CladeTraversal;
 import com.naturalist.clades.Plantae;
 import com.naturalist.data.FileName;
@@ -418,13 +419,20 @@ public class PlantsController {
      * the plants-domain counterpart to the shared {@code /clades/{slug}} tree-of-life
      * page — where that one lists child clades, this one lists plant orders — so the
      * Tree of Life breadcrumb navigates plant records and never leaves the console.
-     * Animal clades redirect to the insects console. A slug that names no clade is the not-found page, counted at
-     * INFO: a stale link or a probe, nothing of ours to fix (standards B1).
+     * Animal clades redirect to the insects console. A slug that is not kebab case, or names no clade, is the
+     * not-found page, each counted at INFO: a stale link or a probe, nothing of ours to fix (standards B1).
      */
     @GetMapping("/clades/{slug}")
-    String cladeDetail(@PathVariable String slug, HttpServletResponse response, Model model) {
+    String cladeDetail(@PathVariable CladeName slug, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("cladeDetail");
+        if (methodObserver.arguments(c -> c
+                .entityName(slug, "slug"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notInCatalog(response, model, slug, "/plants/orders");
+        }
         Optional<Clade> found = Clade.find(slug);
-        if (observer.state("cladeDetail", c -> c
+        if (methodObserver.state(c -> c
                 .isPresent(found, "clade"))
                 .observe(Level.INFO)
                 .isNotValid()) {
@@ -432,7 +440,8 @@ public class PlantsController {
         }
         Clade clade = found.get();
         if (PlantCladeTree.isAnimal(clade)) {
-            return "redirect:/insects/clades/" + slug;
+            // a checked kebab-case slug, which is why plain concatenation is safe
+            return "redirect:/insects/clades/" + clade.slug();
         }
         model.addAttribute("clade", clade);
         model.addAttribute("orders", ordersPlacedAt(clade));

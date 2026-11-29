@@ -29,9 +29,13 @@ public final class NamedValueConversion implements GenericConverter {
             new ConvertiblePair(String.class, EntityId.class),
             new ConvertiblePair(String.class, NamedValue.class));
 
-    /** Registers the conversion; ahead of Spring's own {@code of(String)} lookup, which cannot build an id. */
+    /**
+     * Registers the conversion, ahead of Spring's own {@code of(String)} lookup, which cannot build an id; and
+     * {@link EnumConversion}, ahead of Spring's enum conversion, which refuses an unknown name with an uncounted 400.
+     */
     public static void register(ConverterRegistry registry) {
         registry.addConverter(new NamedValueConversion());
+        registry.addConverter(new EnumConversion());
     }
 
     @Override

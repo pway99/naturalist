@@ -1,13 +1,13 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.ddd.EntityName;
-import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -56,7 +56,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -323,17 +322,25 @@ public class InsectsController {
      * shared browser. Plant clades bounce to the plants console; an unknown slug is answered with the not-found page.
      */
     @GetMapping("/clades/{slug}")
-    String cladeDetail(@PathVariable String slug, HttpServletResponse response, Model model) {
+    String cladeDetail(@PathVariable CladeName slug, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("cladeDetail");
+        if (methodObserver.arguments(i -> i
+                .entityName(slug, "slug"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, "clade", NamedValues.value(slug), "/insects/orders");
+        }
         Optional<Clade> found = Clade.find(slug);
-        if (observer.state("cladeDetail", i -> i
+        if (methodObserver.state(i -> i
                 .isPresent(found, "knownSlug"))
                 .observe(Level.INFO)
                 .isNotValid()) {
-            return notFound(response, model, "clade", slug, "/insects/orders");
+            return notFound(response, model, "clade", NamedValues.value(slug), "/insects/orders");
         }
         Clade clade = found.get();
         if (CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Plantae)) {
-            return "redirect:/plants/clades/" + slug;
+            // a checked kebab-case slug, which is why plain concatenation is safe
+            return "redirect:/plants/clades/" + clade.slug();
         }
         Description description = clade.description();
         model.addAttribute("clade", clade);
@@ -343,7 +350,7 @@ public class InsectsController {
         model.addAttribute("species", speciesPlacedAt(clade));
         model.addAttribute("childClades", CladeCatalog.childrenOf(clade));
         model.addAttribute("breadcrumb", cladeTaxonomicPrefix(clade));
-        model.addAttribute("cladeTrail", cladeTrailAt(slug));
+        model.addAttribute("cladeTrail", cladeTrailAt(clade.slug()));
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
         model.addAttribute("descriptionSecondary", descriptionRenderer.render(description.secondary()));
@@ -817,30 +824,29 @@ public class InsectsController {
         return "insects/genus";
     }
 
+    /**
+     * The catalog records in one functional guild. {@code guild} is read by its exact constant name
+     * ({@code EnumConversion}); a name that is no guild arrives as {@code null}, is counted at INFO and answered with
+     * the not-found page, which names what the URL asked for.
+     */
     @GetMapping("/guild/{guild}")
-    String guild(@PathVariable String guild, HttpServletResponse response, Model model) {
+    String guild(@PathVariable(name = "guild", required = false) @Nullable FunctionalGuild guild,
+                 HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("guild");
         if (methodObserver.arguments(i -> i
-                .notBlank(guild, "guild"))
+                .notNull(guild, "guild"))
                 .observe(Level.INFO)
                 .isNotValid()) {
-            return notFound(response, model, "guild", String.valueOf(guild), "/insects/orders");
+            return notFound(response, model, "guild", lastPathSegment(request), "/insects/orders");
         }
-        FunctionalGuild selected = Enums.named(FunctionalGuild.class, guild.toUpperCase(Locale.ROOT));
-        if (methodObserver.state(i -> i
-                .notNull(selected, "knownGuild"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return notFound(response, model, "guild", guild, "/insects/orders");
-        }
-        List<InsectFunctionalRole> roles = insectQuery.functionalRoles().getByGuild(selected).sortedByParentName().stream()
+        List<InsectFunctionalRole> roles = insectQuery.functionalRoles().getByGuild(guild).sortedByParentName().stream()
                 // a stored role failing its invariants is left out of the list and counted to fix
                 .filter(role -> !methodObserver.state(i -> i
                         .observable(role, "role"))
                         .observe(Level.WARN)
                         .isNotValid())
                 .toList();
-        model.addAttribute("selectedGuild", selected);
+        model.addAttribute("selectedGuild", guild);
         model.addAttribute("guilds", FunctionalGuild.values());
         model.addAttribute("roles", roles);
         model.addAttribute("ancestorIntros", classOnlyIntros());
@@ -1068,6 +1074,14 @@ public class InsectsController {
     }
 
     /**
+     * The last segment of the request's path, as the URL spelled it: what a not-found page names when the path
+     * variable did not convert ({@code null}) and so cannot say what was asked for.
+     */
+    private static String lastPathSegment(HttpServletRequest request) {
+        return StringUtils.substringAfterLast(request.getRequestURI(), "/");
+    }
+
+    /**
      * The not-found page for a {@code kind} of thing other than an insect ({@code "guild"}, {@code "clade"}): it
      * reads "No {@code kind} named {@code name} is in the catalog."
      */
@@ -1091,8 +1105,14 @@ public class InsectsController {
                 .violations().isEmpty();
     }
 
+    /**
+     * Saves a sighting's notes. Every rank page posts here, so {@code name} is the slug of whichever page the form is
+     * on; it is bound as an {@link InsectSpeciesName} because the path sits in the species pages' namespace
+     * ({@code /insects/{name}}) and the slug is read only to build that fallback URL: no rank is carried in the path
+     * to choose an {@link InsectRankName} permit by.
+     */
     @PostMapping("/{name}/notes")
-    String updateNotes(@PathVariable String name,
+    String updateNotes(@PathVariable InsectSpeciesName name,
                        @RequestParam(name = "observationId", required = false) @Nullable InsectObservationId observationId,
                        @RequestParam("notes") String notes,
                        @RequestParam(value = "returnPath", required = false) String returnPath,
@@ -1100,7 +1120,7 @@ public class InsectsController {
         MethodObserver methodObserver = observer.forMethod("updateNotes");
         // a malformed name is never put in a URL: the fallback is the species list instead of its page
         String fallback = methodObserver.arguments(i -> i
-                .kebabFormat(name, "name"))
+                .entityName(name, "name"))
                 .observe(Level.INFO)
                 .whenValid(() -> "/insects/" + name, () -> "/insects/species");
         // a return path off this console's insect pages is refused: the caller lands on the fallback

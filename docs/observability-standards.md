@@ -494,9 +494,10 @@ parameters such as `GridCell.of(lat, lon)`.
 A slug in a URL path is bound as its typed name, `@PathVariable CompoundName name`, and checked
 with `arguments(...)`; `NamedValueConversion` (`adapters/spring-runtime`) does the conversion, as
 in the insects and soil consoles. A handler never takes a `String` and builds the name itself
-(`CompoundName.of(name)`) before checking it: the check would then be on a value it computed. The
-one exception is a slug with no name type (a clade page, until the clades kernel has one), which
-stays a `String` checked with `kebabFormat` (PL-23). Pat, 2026-11-29.
+(`CompoundName.of(name)`) before checking it: the check would then be on a value it computed. A
+clade page binds `@PathVariable CladeName slug` (`kernels/clades`), and an enum in a path binds as
+the enum, read by `EnumConversion` (`Enums.named`: `null` for an unknown name, so the parameter is
+`required = false` and the handler counts it). Pat, 2026-11-29.
 
 The level says who has something to fix:
 
