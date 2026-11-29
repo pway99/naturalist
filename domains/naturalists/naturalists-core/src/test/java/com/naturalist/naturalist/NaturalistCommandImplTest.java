@@ -2,12 +2,16 @@ package com.naturalist.naturalist;
 
 import com.naturalist.account.AccountName;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
-
-import java.util.NoSuchElementException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,6 +31,19 @@ class NaturalistCommandImplTest {
 
     @Wired
     NaturalistCommand command;
+
+    private SimpleMeterRegistry meters;
+
+    @BeforeEach
+    void addMeters() {
+        meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+    }
+
+    @AfterEach
+    void removeMeters() {
+        Metrics.removeRegistry(meters);
+    }
 
     @Test
     void create_persistsNaturalistAndReturnsMintedName() {
@@ -108,6 +125,12 @@ class NaturalistCommandImplTest {
     @Test
     void rename_rejectsUnknownNaturalist() {
         assertThatThrownBy(() -> command.rename(NaturalistName.of("nobody-here"), "New Handle"))
-                .isInstanceOf(NoSuchElementException.class);
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessageContaining("nobody-here");
+
+        Counter refused = meters.find("naturalist.invariant.check")
+                .tag("name", "NaturalistCommandImpl.rename.naturalistExists").tag("outcome", "violated").counter();
+        assertThat(refused).isNotNull();
+        assertThat(refused.count()).isEqualTo(1.0);
     }
 }

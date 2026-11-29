@@ -1,6 +1,7 @@
 package com.naturalist.naturalist;
 
 import com.naturalist.account.AccountName;
+import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -67,7 +68,9 @@ class NaturalistCommandImpl implements NaturalistCommand {
         Optional<Naturalist> existing = naturalists.getByName(name);
         methodObserver.state(i -> i.isTrue(existing.isPresent(), "naturalistExists"))
                 .observe(Level.WARN);
-        Naturalist renamed = existing.orElseThrow().withPublicHandle(newPublicHandle);
+        Naturalist renamed = existing
+                .orElseThrow(() -> new EntityNotFoundException(name))
+                .withPublicHandle(newPublicHandle);
         methodObserver.state(i -> i.namedEntity(renamed, "renamed"))
                 .throwWhenInvalid();
         naturalists.update(renamed);

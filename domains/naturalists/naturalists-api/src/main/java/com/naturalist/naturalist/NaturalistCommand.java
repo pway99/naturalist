@@ -29,7 +29,8 @@ public interface NaturalistCommand {
 
     /**
      * Renames the naturalist's public handle. Throws {@code InvariantViolationException}
-     * if either argument is invalid, or a not-found exception if {@code name} is unknown.
+     * if either argument is invalid, or {@link com.naturalist.exception.EntityNotFoundException}
+     * if {@code name} is unknown.
      */
     void rename(NaturalistName name, String newPublicHandle);
 
