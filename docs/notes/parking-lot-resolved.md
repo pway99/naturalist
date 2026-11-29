@@ -134,3 +134,13 @@ During 200 concurrent large downloads, a phone-sized photo served at p50 63 ms /
 **Resolved:** 2026-11-29. `MethodObserver.refused(name)` and `Observer.refused(method, name)` return the always-failing observation `state(s -> s.isTrue(false, name))` did (same series, `kind=state`), and the call site keeps its terminal. The `RefusedDecision` recipe in `EnforceArchitecture` rewrites the old form; it leaves `arguments(s -> s.isTrue(false, …))` alone, since moving that to `refused` would change its `kind` tag (one site, `InsectsController` `capturedAt`). No level parameter and no separate throwing form: `.observe(level)` / `.throwWhenInvalid()` already say it. Standards M12 and kernels/CLAUDE.md updated.
 
 ---
+
+## PL-23 — A typed name for a clade slug
+
+**Raised:** 2026-11-29.
+**Where:** Surfaced by the consoles observability pass. Pat ruled that a slug in a URL path binds as its typed name (`@PathVariable FooName`, checked with `arguments(...)`, B1). The clade pages (`/insects/clades/{slug}`, `/plants/clades/{slug}`, the library clade pages) cannot: the clades kernel has no `EntityName` for a clade, and `Clade.find(String)` takes the raw slug. They stay `@PathVariable String slug` checked with `kebabFormat`, the one exception B1 names.
+**Blocking:** No.
+**Resolution path:** Add a `CladeName` (an `EntityName` subtype, kept in `kernels/clades` per the kernel-entity-name rule) and `Clade.find(CladeName)`, register it with `NamedValueConversion`, bind it in the three consoles, and drop the exception from B1.
+**Resolved:** 2026-11-29, per [`plans/2026-11-29-clade-name-design.md`](../plans/2026-11-29-clade-name-design.md) (option A). `CladeName` (`kernels/clades`) and `Clade.find(CladeName)`; `Clade.slug()` stays the `String` `@JsonValue`. The three clade handlers bind `@PathVariable CladeName slug` and check `entityName(slug, "slug")` at INFO before the lookup (the insects handler had no argument check). No registration was needed: `NamedValueConversion` converts any `EntityName`. The same change typed the other two `@PathVariable String`s: `InsectsController.guild` binds `FunctionalGuild` through the new `EnumConversion` (`Enums.named`, `null` for an unknown name, `required = false`, counted as `guild.guild`), and `updateNotes` binds `InsectSpeciesName` (not `InsectRankName`: the path carries no rank to pick a permit by). B1's exception sentence is gone; no `@PathVariable String` remains in main.
+
+---

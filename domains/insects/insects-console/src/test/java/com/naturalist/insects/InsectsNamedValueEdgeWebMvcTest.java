@@ -150,6 +150,66 @@ class InsectsNamedValueEdgeWebMvcTest {
     }
 
     @Test
+    void cladeDetail_slugNotASlug_isNotFound_andIsCounted() throws Exception {
+        mockMvc.perform(get("/insects/clades/Not_A_Clade"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("Not_A_Clade")))
+                .andExpect(content().string(containsString("href=\"/insects/orders\"")));
+
+        assertThat(violated("InsectsController.cladeDetail.slug")).isEqualTo(1.0);
+        assertThat(levelOf("InsectsController.cladeDetail.slug")).as("a malformed slug is a signal, not a fault")
+                .isEqualTo("info");
+        assertThat(violated("InsectsController.cladeDetail.knownSlug")).as("no lookup ran").isZero();
+    }
+
+    @Test
+    void cladeDetail_unknownSlug_isNotFound_andIsCountedAtInfo() throws Exception {
+        mockMvc.perform(get("/insects/clades/unobtainium-clade"))
+                .andExpect(status().isNotFound());
+
+        assertThat(violated("InsectsController.cladeDetail.knownSlug")).isEqualTo(1.0);
+        assertThat(levelOf("InsectsController.cladeDetail.knownSlug")).isEqualTo("info");
+        assertThat(violated("InsectsController.cladeDetail.slug")).isZero();
+    }
+
+    @Test
+    void cladeDetail_knownSlug_rendersThePage_andCountsNothing() throws Exception {
+        mockMvc.perform(get("/insects/clades/holometabola")).andExpect(status().isOk());
+
+        assertThat(violated("InsectsController.cladeDetail")).isZero();
+    }
+
+    @Test
+    void guild_unknownName_isNotFound_andIsCountedAtInfo() throws Exception {
+        mockMvc.perform(get("/insects/guild/xx-not-a-guild"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("No guild named <code>xx-not-a-guild</code>")));
+
+        assertThat(violated("InsectsController.guild.guild")).isEqualTo(1.0);
+        assertThat(levelOf("InsectsController.guild.guild")).as("a guild we lack is a signal, not a fault")
+                .isEqualTo("info");
+    }
+
+    @Test
+    void guild_knownName_rendersThePage_andCountsNothing() throws Exception {
+        mockMvc.perform(get("/insects/guild/POLLINATOR")).andExpect(status().isOk());
+
+        assertThat(violated("InsectsController.guild")).isZero();
+    }
+
+    @Test
+    void updateNotes_nameNotASlug_fallsBackToTheSpeciesList_andIsCounted() throws Exception {
+        mockMvc.perform(post("/insects/" + NOT_A_SLUG + "/notes")
+                .param("notes", "new")
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/insects/species?error=observation"));
+
+        assertThat(violated("InsectsController.updateNotes.name")).isEqualTo(1.0);
+        assertThat(levelOf("InsectsController.updateNotes.name")).isEqualTo("info");
+    }
+
+    @Test
     void updateNotes_malformedId_redirectsBack_andIsCounted() throws Exception {
         assertIdRefused("not-a-uuid");
     }

@@ -2,6 +2,7 @@ package com.naturalist.clades;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -114,6 +115,18 @@ public sealed interface Clade
      * caller that asks whether a slug names a clade; {@link #of(String)} is for a slug that must.
      */
     static Optional<Clade> find(String slug) {
+        return findBySlug(slug);
+    }
+
+    /**
+     * The clade named {@code name}, or empty when no clade has its slug (a malformed or null name included). For a
+     * handler that has bound a URL's slug as a {@link CladeName} and checked it; the lookup itself does not count.
+     */
+    static Optional<Clade> find(@Nullable CladeName name) {
+        return findBySlug(NamedValues.value(name));
+    }
+
+    private static Optional<Clade> findBySlug(@Nullable String slug) {
         if (slug == null) {
             return Optional.empty();
         }
