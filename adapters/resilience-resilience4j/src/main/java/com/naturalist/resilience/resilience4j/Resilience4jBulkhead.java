@@ -1,10 +1,22 @@
 package com.naturalist.resilience.resilience4j;
 
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Bulkhead;
+import com.naturalist.resilience.BulkheadFullException;
 
 import java.util.function.Supplier;
 
+/**
+ * Bridges the kernel {@link Bulkhead} to Resilience4j. A full bulkhead is refused with the kernel's
+ * {@link BulkheadFullException}, counted here first (J2) as the {@code execute} decision
+ * {@code withinCapacity[<bulkhead>]} at WARN, so a caller that does not count its own refusal is
+ * still seen. Callers keep their own endpoint-named counts.
+ */
 final class Resilience4jBulkhead implements Bulkhead {
+
+    private static final Observer observer = Observer.forClass(Resilience4jBulkhead.class);
 
     private final io.github.resilience4j.bulkhead.Bulkhead delegate;
 
@@ -14,21 +26,30 @@ final class Resilience4jBulkhead implements Bulkhead {
 
     @Override
     public <T> T execute(Supplier<T> supplier) {
+        MethodObserver methodObserver = observer.forMethod("execute");
+        methodObserver.arguments(i -> i.notNull(supplier, "supplier")).throwWhenInvalid();
         try {
             return delegate.executeSupplier(supplier);
         } catch (io.github.resilience4j.bulkhead.BulkheadFullException full) {
-            throw new com.naturalist.resilience.BulkheadFullException(
-                    "Bulkhead full for strategy '" + delegate.getName() + "'", delegate.getName());
+            throw refused(methodObserver);
         }
     }
 
     @Override
     public void execute(Runnable runnable) {
+        MethodObserver methodObserver = observer.forMethod("execute");
+        methodObserver.arguments(i -> i.notNull(runnable, "runnable")).throwWhenInvalid();
         try {
             delegate.executeRunnable(runnable);
         } catch (io.github.resilience4j.bulkhead.BulkheadFullException full) {
-            throw new com.naturalist.resilience.BulkheadFullException(
-                    "Bulkhead full for strategy '" + delegate.getName() + "'", delegate.getName());
+            throw refused(methodObserver);
         }
+    }
+
+    /** Counts the refusal under the caller's scope and builds the kernel exception it throws. */
+    private BulkheadFullException refused(MethodObserver methodObserver) {
+        String name = delegate.getName();
+        methodObserver.state(s -> s.isTrue(false, "withinCapacity[" + name + "]")).observe(Level.WARN);
+        return new BulkheadFullException("Bulkhead full for strategy '" + name + "'", name);
     }
 }

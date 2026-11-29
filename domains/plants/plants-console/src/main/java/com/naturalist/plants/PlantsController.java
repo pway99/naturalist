@@ -763,7 +763,9 @@ public class PlantsController {
             found = imageStore.read(space, filename, variant);
         } catch (BulkheadFullException busy) {
             // the store's read cap is full: the browser retries this one photo
-            methodObserver.noticeError("imageStoreRead", busy, Handling.SWALLOWED);
+            methodObserver.state(i -> i
+                    .isTrue(false, "notBusy"))
+                    .observe(Level.WARN);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .header(HttpHeaders.RETRY_AFTER, "1")
                     .cacheControl(CacheControl.noStore())
@@ -780,8 +782,7 @@ public class PlantsController {
         // the store sniffed the media type itself and opens the content: a stored image without either is ours to fix,
         // answered as not found
         if (methodObserver.state(i -> i
-                .notBlank(stored.mediaType(), "mediaType")
-                .notNull(stored.content(), "content"))
+                .valueObject(stored, "stored"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return notFound();

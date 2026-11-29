@@ -187,6 +187,15 @@ Either way, add `PhytochemicalConstituentQuery.forPlantAndCompound(plant, compou
 
 ---
 
+## PL-23 — A typed name for a clade slug
+
+**Raised:** 2026-11-29.
+**Where:** Surfaced by the consoles observability pass. Pat ruled that a slug in a URL path binds as its typed name (`@PathVariable FooName`, checked with `arguments(...)`, B1). The clade pages (`/insects/clades/{slug}`, `/plants/clades/{slug}`, the library clade pages) cannot: the clades kernel has no `EntityName` for a clade, and `Clade.find(String)` takes the raw slug. They stay `@PathVariable String slug` checked with `kebabFormat`, the one exception B1 names.
+**Blocking:** No.
+**Resolution path:** Add a `CladeName` (an `EntityName` subtype, kept in `kernels/clades` per the kernel-entity-name rule) and `Clade.find(CladeName)`, register it with `NamedValueConversion`, bind it in the three consoles, and drop the exception from B1.
+
+---
+
 ## Conventions
 
 - New entries get the next `PL-N` ID; numbers are never reused.
