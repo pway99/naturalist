@@ -5,6 +5,7 @@ import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.library.GlossaryTerm;
 import com.naturalist.library.GlossaryTermQuery;
 import com.naturalist.library.GlossaryLinker;
 import com.naturalist.observability.Level;
@@ -51,9 +52,14 @@ public class SoilsController {
         this.soilProfileQuery = soilProfileQuery;
         // Vocabulary for the inline definition popovers on the profile page. Same glossary the
         // insect Field Marks link against; loaded from the shared in-memory library context.
-        this.glossaryLinker = GlossaryLinker.of(glossaryTermQuery
-                .findPage(PageRequest.first(PageRequest.MAX_PAGE_SIZE))
-                .content());
+        // A missing or invalid page is counted and read as no vocabulary: the pages render without popovers.
+        Page<GlossaryTerm> glossaryPage = glossaryTermQuery.findPage(PageRequest.first(PageRequest.MAX_PAGE_SIZE));
+        this.glossaryLinker = GlossaryLinker.of(observer.state("constructor", i -> i
+                .valueObject(glossaryPage, "glossaryPage"))
+                .observe(Level.WARN)
+                .isNotValid()
+                ? List.of()
+                : glossaryPage.content());
         // Nutrient rows link to the substance each measures, resolved through the
         // cross-domain catalog seam — soil-console never depends on chemistry.
         this.chemistryLinks = NutrientChemistryLinks.of(catalog, linker);

@@ -49,7 +49,12 @@ public class UsageController {
     String usage(@RequestParam(name = "error", required = false) String error, Model model) {
         MethodObserver methodObserver = observer.forMethod("usage");
         UsageSnapshot snapshot = usageQuery.snapshot();
-        int warning = warningPercent.value();
+        // a warning percent that does not hold is counted and the gauges are left off; the startup check is the gate,
+        // this is the guard
+        boolean warningHolds = !methodObserver.state(s -> s
+                .valueObject(warningPercent, "warningPercent"))
+                .observe(Level.WARN)
+                .isNotValid();
 
         model.addAttribute("alerts", validAlerts(methodObserver));
         if (methodObserver.state(s -> s.readModel(snapshot, "snapshot"))
@@ -61,10 +66,11 @@ public class UsageController {
             model.addAttribute("snapshotUnavailable", true);
         } else {
             model.addAttribute("snapshot", snapshot);
-            model.addAttribute("gauges", List.of(
-                    gauge("Daily", snapshot.dailyUsed(), snapshot.dailyLimit(), warning),
-                    gauge("Monthly", snapshot.monthlyUsed(), snapshot.monthlyLimit(), warning)
-            ));
+            model.addAttribute("gauges", warningHolds
+                    ? List.of(
+                    gauge("Daily", snapshot.dailyUsed(), snapshot.dailyLimit(), warningPercent.value()),
+                    gauge("Monthly", snapshot.monthlyUsed(), snapshot.monthlyLimit(), warningPercent.value()))
+                    : List.of());
         }
         model.addAttribute("notAcknowledged", NOT_ACKNOWLEDGED.equals(error));
         return "admin/usage";
