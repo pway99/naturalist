@@ -1,5 +1,10 @@
 package com.naturalist.account;
 
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
+
+import java.util.function.Consumer;
+
 /**
  * Mints and hashes single-use secrets for {@link EmailVerificationToken}s.
  *
@@ -15,7 +20,14 @@ package com.naturalist.account;
 public interface SecureTokens {
 
     /** A freshly minted secret: the raw value to email, and the hash to persist. */
-    record MintedToken(String rawValue, String hash) {
+    record MintedToken(String rawValue, String hash) implements ValueObject {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notBlank(rawValue, "rawValue")
+                    .notBlank(hash, "hash");
+        }
     }
 
     /** Generates a new high-entropy secret and its hash. */
