@@ -1,6 +1,7 @@
 package com.naturalist.console.resilience;
 
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
@@ -84,7 +85,10 @@ final class ResilienceNameValidator implements ApplicationRunner {
                 unresolved.put(name, sites);
             }
         });
-        if (!unresolved.isEmpty()) {
+        // a startup check: the throw stops the boot, and the count names why
+        if (observer.state("run", i -> i.isTrue(unresolved.isEmpty(), "allNamesRegistered"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             throw new IllegalStateException(message(unresolved, registered));
         }
     }

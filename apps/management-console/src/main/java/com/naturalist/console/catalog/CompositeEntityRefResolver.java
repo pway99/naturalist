@@ -59,12 +59,7 @@ public class CompositeEntityRefResolver implements EntityRefResolver {
             }
             String slug = delegate.domain().value();
             EntityRefResolver previous = index.put(slug, delegate);
-            if (previous != null) {
-                throw new IllegalStateException(
-                        "Two resolvers claim the citation subject domain '" + slug + "': "
-                                + previous.getClass().getName() + " and "
-                                + delegate.getClass().getName());
-            }
+            observer.state("constructor", i -> i.isTrue(previous == null, "uniqueDomain")).throwWhenInvalid();
         }
         this.byDomainSlug = Map.copyOf(index);
     }
