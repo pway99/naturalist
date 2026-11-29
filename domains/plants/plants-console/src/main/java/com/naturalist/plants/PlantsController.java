@@ -5,6 +5,7 @@ import com.naturalist.clades.CladeTraversal;
 import com.naturalist.clades.Plantae;
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.Named;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -114,8 +115,9 @@ public class PlantsController {
     @GetMapping("/species")
     String species(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("species");
-        Page<PlantSpecies> plantsPage =
-                plantQuery.species().findPage(PageRequest.console(pageOrFirst(methodObserver, page)));
+        PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
+        Page<PlantSpecies> plantsPage = validRows(methodObserver, request,
+                plantQuery.species().findPage(request), "species");
         model.addAttribute("plantsPage", plantsPage);
         // Roles are a separate cross-rank record, so the badges need a lookup rather than
         // an accessor. Keyed by slug because the template holds a PlantSpecies, not a rank name.
@@ -141,15 +143,25 @@ public class PlantsController {
             return notInCatalog(response, model, plantName, "/plants/species");
         }
         Optional<PlantMatch> match = plantQuery.findByName(plantName);
-        return methodObserver.state(c -> c
+        if (methodObserver.state(c -> c
                 .isPresent(match, "plant"))
                 .observe(Level.INFO)
-                .whenNotValid(() -> notInCatalog(response, model, plantName, "/plants/species"))
-                .otherwise(() -> match.get().exact()
-                        ? speciesPage(plantName, match.get().plant(), model, response)
-                        // both slugs in the redirect are validated names, which is why plain concatenation is safe
-                        : "redirect:" + pathOf(match.get().found()) + match.get().found().value()
-                        + "?missing=" + NamedValues.value(plantName));
+                .isNotValid()) {
+            return notInCatalog(response, model, plantName, "/plants/species");
+        }
+        PlantMatch found = match.get();
+        if (methodObserver.state(c -> c
+                .valueObject(found, "match"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // the catalog answered, but with an invalid match: counted to fix, answered as not found
+            return notInCatalog(response, model, plantName, "/plants/species");
+        }
+        return found.exact()
+                ? speciesPage(plantName, found.plant(), model, response)
+                // both slugs in the redirect are validated names, which is why plain concatenation is safe
+                : "redirect:" + pathOf(found.found()) + found.found().value()
+                + "?missing=" + NamedValues.value(plantName);
     }
 
     private static String pathOf(PlantRankName name) {
@@ -220,7 +232,11 @@ public class PlantsController {
      * can cross into the animal kingdom there.
      */
     private List<CladeStep> catalogCladeRoot() {
+        // an order that fails its invariants is counted and left out, so it does not shape the row
         List<Clade> orderClades = Pages.stream(1000, plantQuery.orders()::findPage)
+                .filter(order -> !observer.state("catalogCladeRoot", i -> i.namedEntity(order, "order"))
+                        .observe(Level.WARN)
+                        .isNotValid())
                 .map(PlantOrder::placedIn)
                 .filter(clade -> clade != null)
                 .toList();
@@ -233,14 +249,21 @@ public class PlantsController {
      * no view for is our own data out of step, counted to fix; the page still renders, without its Tree of Life row.
      */
     private List<CladeStep> stepsFor(Clade clade) {
+        MethodObserver methodObserver = observer.forMethod("stepsFor");
         Optional<CladeView> found = cladeQuery.getBySlug(clade.slug());
-        if (observer.state("stepsFor", c -> c
-                .isPresent(found, "cladeView"))
+        if (methodObserver.state(c -> c
+                .isPresent(found, "cladeViewFound"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return List.of();
         }
         CladeView view = found.get();
+        if (methodObserver.state(c -> c
+                .readModel(view, "cladeView"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
         ArrayList<CladeStep> steps = new ArrayList<CladeStep>(view.ancestry());
         steps.add(view.subject());
         return steps;
@@ -341,8 +364,9 @@ public class PlantsController {
 
     @GetMapping("/orders")
     String orderList(@RequestParam(defaultValue = "0") Integer page, Model model) {
-        int requested = pageOrFirst(observer.forMethod("orderList"), page);
-        Page<PlantOrder> ordersPage = plantQuery.orders().findPage(PageRequest.console(requested));
+        MethodObserver methodObserver = observer.forMethod("orderList");
+        PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
+        Page<PlantOrder> ordersPage = validRows(methodObserver, request, plantQuery.orders().findPage(request), "order");
         model.addAttribute("ordersPage", ordersPage);
         model.addAttribute("breadcrumb", plantaeRoot());
         model.addAttribute("cladeTrail", catalogCladeRoot());
@@ -426,10 +450,9 @@ public class PlantsController {
      * reached through the breadcrumb dropdowns.
      */
     private List<PlantOrder> ordersPlacedAt(Clade clade) {
-        MethodObserver methodObserver = observer.forMethod("ordersPlacedAt");
         // a list answers what it can: a stored order that fails its invariants is counted and left out
         return Pages.stream(1000, plantQuery.orders()::findPage)
-                .filter(order -> !methodObserver.state(i -> i.namedEntity(order, "order"))
+                .filter(order -> !observer.state("ordersPlacedAt", i -> i.namedEntity(order, "order"))
                         .observe(Level.WARN)
                         .isNotValid())
                 .filter(order -> clade.equals(order.placedIn()))
@@ -439,8 +462,9 @@ public class PlantsController {
 
     @GetMapping("/families")
     String familyList(@RequestParam(defaultValue = "0") Integer page, Model model) {
-        int requested = pageOrFirst(observer.forMethod("familyList"), page);
-        Page<PlantFamily> familiesPage = plantQuery.families().findPage(PageRequest.console(requested));
+        MethodObserver methodObserver = observer.forMethod("familyList");
+        PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
+        Page<PlantFamily> familiesPage = validRows(methodObserver, request, plantQuery.families().findPage(request), "family");
         model.addAttribute("familiesPage", familiesPage);
         model.addAttribute("breadcrumb", plantaeRoot());
         model.addAttribute("cladeTrail", catalogCladeRoot());
@@ -656,9 +680,10 @@ public class PlantsController {
 
     @GetMapping("/phytochemistry")
     String phytochemistryList(@RequestParam(defaultValue = "0") Integer page, Model model) {
-        int requested = pageOrFirst(observer.forMethod("phytochemistryList"), page);
-        Page<PhytochemicalConstituent> constituentsPage =
-                phytochemicalConstituentQuery.findPage(PageRequest.console(requested));
+        MethodObserver methodObserver = observer.forMethod("phytochemistryList");
+        PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
+        Page<PhytochemicalConstituent> constituentsPage = validRows(methodObserver, request,
+                phytochemicalConstituentQuery.findPage(request), "constituent");
         model.addAttribute("constituentsPage", constituentsPage);
         return "plants/phytochemistry/list";
     }
@@ -752,9 +777,11 @@ public class PlantsController {
             return notFound();
         }
         StoredImage stored = found.orElseThrow();
-        // the store sniffed the media type itself: a stored image without one is ours to fix, answered as not found
+        // the store sniffed the media type itself and opens the content: a stored image without either is ours to fix,
+        // answered as not found
         if (methodObserver.state(i -> i
-                .notBlank(stored.mediaType(), "mediaType"))
+                .notBlank(stored.mediaType(), "mediaType")
+                .notNull(stored.content(), "content"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return notFound();
@@ -809,6 +836,29 @@ public class PlantsController {
                 .isNotValid()
                 ? 0
                 : page;
+    }
+
+    /**
+     * The page with every stored row that fails its invariants counted at WARN and left out; the paging
+     * (number, size, what lies ahead) is the read's own, so the page links stay as they were. A missing or
+     * invalid page is counted and answered as an empty page at the requested position.
+     */
+    private static <T extends Named<?>> Page<T> validRows(MethodObserver methodObserver, PageRequest request,
+                                                          Page<T> page, String kind) {
+        if (methodObserver.state(s -> s
+                .valueObject(page, kind + "Page"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return new Page<T>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
+        }
+        List<T> valid = page.content().stream()
+                .filter(row -> !methodObserver.state(s -> s
+                        .namedEntity(row, kind))
+                        .observe(Level.WARN)
+                        .isNotValid())
+                .toList();
+        return new Page<T>(valid, page.pageNumber(), page.pageSize(), page.pagesAheadKnown(),
+                page.moreBeyondLookahead());
     }
 
     /** An uncached 404: the photo may be written later, so the miss must not be remembered. */
