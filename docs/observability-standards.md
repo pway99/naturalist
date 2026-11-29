@@ -534,6 +534,12 @@ biological, and a fake member would sit among the real ones.
 
 A record's wither (`withStatus`, `withPublicHandle`, `withConsumedAt`) is construction too: it takes the new value unchecked and never throws, and the caller observes the record it gets back, as it observes one it built (`namedEntity(reinstated, "reinstated")`). A wither is not a callable method under J7 (Pat, 2026-11-28).
 
+**Exemption: edge-only view records.** A record that a controller builds only to hand to its own
+template or JSON response (`UsageController.Gauge`, `UsageController.UsageReport`) declares no
+`invariants()`. Its parts were read through domain types that were observed already, and nothing
+outside that controller reads it. A record that crosses into a core module, or is read back from
+storage or JSON, is not a view record and P6 applies in full (Pat, 2026-11-28).
+
 The signal comes from the layers around the lookup. On the read path from the database:
 
 1. MyBatis maps the column into the Dbo as stored.
