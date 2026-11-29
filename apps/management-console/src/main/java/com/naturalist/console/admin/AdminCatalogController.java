@@ -3,6 +3,9 @@ package com.naturalist.console.admin;
 import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityReferences;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 /**
@@ -31,9 +35,14 @@ import java.util.TreeMap;
  * page that triggers a fan-out on every render is the wrong shape.
  * "Did my contribution get picked up?" is answered by presence in the
  * list; counts and live invocations are future enhancements.
+ *
+ * <p>A bean whose {@link DomainId} is missing or invalid is observed at {@code WARN}
+ * ({@code catalog.domain}) and left off the page, so the rest still shows.
  */
 @Controller
 public class AdminCatalogController {
+
+    private static final Observer observer = Observer.forClass(AdminCatalogController.class);
 
     private final List<DomainId> domains;
     private final List<CatalogContribution> contributions;
@@ -42,24 +51,32 @@ public class AdminCatalogController {
     AdminCatalogController(List<DomainId> domains,
                            List<CatalogContribution> contributions,
                            List<EntityReferences<?>> providers) {
-        this.domains = domains;
-        this.contributions = contributions;
-        this.providers = providers;
+        this.domains = Objects.requireNonNull(domains, "domains");
+        this.contributions = Objects.requireNonNull(contributions, "contributions");
+        this.providers = Objects.requireNonNull(providers, "providers");
     }
 
     @GetMapping("/admin/catalog")
     String catalog(Model model) {
+        MethodObserver methodObserver = observer.forMethod("catalog");
         Map<String, DomainGroup> bySlug = new TreeMap<>();
         for (DomainId domain : domains) {
-            groupFor(bySlug, domain);
+            if (valid(methodObserver, domain)) {
+                groupFor(bySlug, domain);
+            }
         }
         for (CatalogContribution contribution : contributions) {
-            groupFor(bySlug, contribution.domain())
-                    .contributions.add(Bean.from(contribution.getClass()));
+            DomainId domain = contribution.domain();
+            if (valid(methodObserver, domain)) {
+                groupFor(bySlug, domain).contributions.add(Bean.from(contribution.getClass()));
+            }
         }
         for (EntityReferences<?> provider : providers) {
-            groupFor(bySlug, provider.domain())
-                    .providers.add(Provider.from(provider.getClass(), provider.referenceType()));
+            DomainId domain = provider.domain();
+            if (valid(methodObserver, domain)) {
+                groupFor(bySlug, domain)
+                        .providers.add(Provider.from(provider.getClass(), provider.referenceType()));
+            }
         }
 
         List<DomainGroup> groups = new ArrayList<>(bySlug.values());
@@ -71,6 +88,13 @@ public class AdminCatalogController {
         }
         model.addAttribute("groups", groups);
         return "admin/catalog";
+    }
+
+    /** Observes a bean's domain at {@code WARN}; an invalid one is left off the page. */
+    private static boolean valid(MethodObserver methodObserver, DomainId domain) {
+        return !methodObserver.state(s -> s.valueObject(domain, "domain"))
+                .observe(Level.WARN)
+                .isNotValid();
     }
 
     private static DomainGroup groupFor(Map<String, DomainGroup> bySlug, DomainId domain) {

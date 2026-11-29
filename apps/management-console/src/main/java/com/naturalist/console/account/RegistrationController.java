@@ -14,6 +14,8 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
 import com.naturalist.observability.Constraint;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -36,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -62,6 +65,10 @@ class RegistrationController {
     /** The action the widget declares and the vendor echoes back (ADR-027 D6). */
     private static final String CHALLENGE_ACTION = "register";
 
+    /** ALWAYS: registration (M11); the valid rows are the baseline a burst of bare links stands out against. */
+    private static final Observer observer =
+            Observer.forClass(RegistrationController.class, Observer.MonitoringMode.ALWAYS);
+
     private final RegistrationTransaction registration;
     private final ChallengeGate challenge;
     private final EmailSender emailSender;
@@ -79,13 +86,13 @@ class RegistrationController {
                            UserDetailsService userDetailsService,
                            AccountCommand accountCommand,
                            AccountSessions accountSessions) {
-        this.registration = registration;
-        this.challenge = challenge;
-        this.emailSender = emailSender;
-        this.emailProperties = emailProperties;
-        this.userDetailsService = userDetailsService;
-        this.accountCommand = accountCommand;
-        this.accountSessions = accountSessions;
+        this.registration = Objects.requireNonNull(registration, "registration");
+        this.challenge = Objects.requireNonNull(challenge, "challenge");
+        this.emailSender = Objects.requireNonNull(emailSender, "emailSender");
+        this.emailProperties = Objects.requireNonNull(emailProperties, "emailProperties");
+        this.userDetailsService = Objects.requireNonNull(userDetailsService, "userDetailsService");
+        this.accountCommand = Objects.requireNonNull(accountCommand, "accountCommand");
+        this.accountSessions = Objects.requireNonNull(accountSessions, "accountSessions");
     }
 
     @GetMapping("/register")
@@ -170,7 +177,9 @@ class RegistrationController {
     @GetMapping("/verify")
     String verifyPrompt(@RequestParam(value = "token", required = false) String token,
                         HttpServletRequest request, Model model) {
-        if (StringUtils.isBlank(token)) {
+        if (observer.arguments("verifyPrompt", i -> i.notBlank(token, "token"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             model.addAttribute("confirm", false);
             model.addAttribute("success", false);
             model.addAttribute("message", "This verification link is missing its token.");

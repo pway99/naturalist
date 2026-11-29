@@ -118,7 +118,7 @@ class NaturalistUserDetailsService implements UserDetailsService {
                 .throwWhenInvalid(Level.WARN, () -> new UsernameNotFoundException(username));
         methodObserver
                 .state(i -> i.namedEntity(naturalist.get(), "naturalist"))
-                .observe(Level.WARN);
+                .throwWhenInvalid(Level.WARN, () -> new UsernameNotFoundException(username));
         Account resolved = found.get();
         return new NaturalistPrincipal(
                 naturalist.get().name(),

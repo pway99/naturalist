@@ -9,6 +9,8 @@ import com.naturalist.observability.Observer;
 import com.naturalist.usage.UsageAlert;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 /**
  * Sends {@link UsageAlert}s through the shared {@link EmailSender} seam (task D1). Transport
  * presence/absence and delivery-failure handling live in the port's implementations
@@ -21,7 +23,8 @@ import org.springframework.stereotype.Component;
  * again; the persisted {@link UsageAlert} row (see {@code UsageQuery#activeAlerts()}) stays the
  * durable record of the alert either way. A message that does not build valid (the configured
  * alert address is unset or not an address) is counted here and answered {@code false} too, so
- * the senders' refusal never ends the job's tick with alerts left claimed.
+ * the senders' refusal never ends the job's tick with alerts left claimed. So is an alert that
+ * is missing or fails its own invariants: {@code send}'s contract answers "not sent" for it.
  */
 @Component
 class AlertEmailer {
@@ -32,14 +35,18 @@ class AlertEmailer {
     private final UsageProperties properties;
 
     AlertEmailer(EmailSender emailSender, UsageProperties properties) {
-        this.emailSender = emailSender;
-        this.properties = properties;
+        this.emailSender = Objects.requireNonNull(emailSender, "emailSender");
+        this.properties = Objects.requireNonNull(properties, "properties");
     }
 
     /** Emails {@code alert}; {@code true} when the sender delivered it, {@code false} when it did not or could not. */
     boolean send(UsageAlert alert) {
         MethodObserver methodObserver = observer.forMethod("send");
-        methodObserver.arguments(i -> i.observable(alert, "alert")).throwWhenInvalid();
+        if (methodObserver.arguments(i -> i.observable(alert, "alert"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return false;
+        }
         EmailMessage message = new EmailMessage(
                 EmailAddress.of(properties.alertEmail()),
                 "[naturalist] " + alert.kind() + " " + alert.scope(),

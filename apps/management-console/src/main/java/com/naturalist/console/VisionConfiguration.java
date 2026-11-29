@@ -24,12 +24,12 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(VisionProperties.class)
 class VisionConfiguration {
 
-    private final Observer observer = Observer.forClass(VisionConfiguration.class, Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer = Observer.forClass(VisionConfiguration.class);
 
     @Bean
     VisionService visionService(VisionProperties properties, SecretProvider secrets, Resilience resilience) {
         boolean anthropic = "anthropic".equals(properties.provider());
-        observer.forMethod("visionService").state(i -> i.isTrue(anthropic, "provider")).observe(Level.WARN);
+        observer.state("visionService", i -> i.isTrue(anthropic, "provider")).observe(Level.WARN);
         if (!anthropic) {
             return new NoOpVisionService();
         }

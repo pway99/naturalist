@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * App-shell composite that walks every per-domain {@link EntityRefLinker}
@@ -31,7 +32,7 @@ public class CompositeEntityRefLinker implements EntityRefLinker {
     private final List<EntityRefLinker> delegates;
 
     CompositeEntityRefLinker(List<EntityRefLinker> delegates) {
-        this.delegates = delegates.stream()
+        this.delegates = Objects.requireNonNull(delegates, "delegates").stream()
                 .filter(l -> l != this)
                 .toList();
     }

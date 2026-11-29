@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -39,8 +40,9 @@ import java.util.function.Function;
  * authority until the naturalist next signs in.
  *
  * <p>Each change checks its input at the edge before calling the command (B1): an account name
- * that is not a valid slug, or one that names no account, is observed at {@code WARN} and answered
- * with a redirect that carries the message. An account that disappears between that check and
+ * that is not a valid slug, or one that names no account, is observed at {@code INFO} and answered
+ * with a redirect that carries the message. A negative {@code page} is observed at {@code INFO} too,
+ * and answered with the first page. An account that disappears between that check and
  * the command is refused by the command, which already counted it ({@code accountKnown}), so the
  * edge answers without counting it again.
  */
@@ -55,15 +57,18 @@ public class AdminAccountsController {
 
     AdminAccountsController(AccountQuery accountQuery, AccountCommand accountCommand,
                             AccountSessions accountSessions) {
-        this.accountQuery = accountQuery;
-        this.accountCommand = accountCommand;
-        this.accountSessions = accountSessions;
+        this.accountQuery = Objects.requireNonNull(accountQuery, "accountQuery");
+        this.accountCommand = Objects.requireNonNull(accountCommand, "accountCommand");
+        this.accountSessions = Objects.requireNonNull(accountSessions, "accountSessions");
     }
 
     @GetMapping("/admin/accounts")
-    String accounts(@RequestParam(value = "page", defaultValue = "0") int page,
+    String accounts(@RequestParam(value = "page", defaultValue = "0") Integer page,
                     HttpServletRequest request, Model model) {
-        Page<Account> accounts = accountQuery.findPage(PageRequest.console(Math.max(0, page)));
+        int shown = observer.arguments("accounts", i -> i.atLeast(page, 0, "page"))
+                .observe(Level.INFO)
+                .isNotValid() ? 0 : page;
+        Page<Account> accounts = accountQuery.findPage(PageRequest.console(shown));
         model.addAttribute("accounts", accounts);
         if (!model.containsAttribute("notice")) {
             model.addAttribute("notice", "");
@@ -77,7 +82,7 @@ public class AdminAccountsController {
 
     @PostMapping("/admin/accounts/{account}/grant-vision")
     String grantVision(@PathVariable("account") AccountName account,
-                       @RequestParam(value = "page", defaultValue = "0") int page,
+                       @RequestParam(value = "page", defaultValue = "0") Integer page,
                        RedirectAttributes redirect) {
         return change(observer.forMethod("grantVision"), account, page, redirect,
                 found -> {
@@ -88,7 +93,7 @@ public class AdminAccountsController {
 
     @PostMapping("/admin/accounts/{account}/revoke-vision")
     String revokeVision(@PathVariable("account") AccountName account,
-                        @RequestParam(value = "page", defaultValue = "0") int page,
+                        @RequestParam(value = "page", defaultValue = "0") Integer page,
                         RedirectAttributes redirect) {
         return change(observer.forMethod("revokeVision"), account, page, redirect,
                 found -> {
@@ -99,7 +104,7 @@ public class AdminAccountsController {
 
     @PostMapping("/admin/accounts/{account}/suspend")
     String suspend(@PathVariable("account") AccountName account,
-                   @RequestParam(value = "page", defaultValue = "0") int page,
+                   @RequestParam(value = "page", defaultValue = "0") Integer page,
                    RedirectAttributes redirect) {
         return change(observer.forMethod("suspend"), account, page, redirect,
                 found -> {
@@ -112,7 +117,7 @@ public class AdminAccountsController {
 
     @PostMapping("/admin/accounts/{account}/reinstate")
     String reinstate(@PathVariable("account") AccountName account,
-                     @RequestParam(value = "page", defaultValue = "0") int page,
+                     @RequestParam(value = "page", defaultValue = "0") Integer page,
                      RedirectAttributes redirect) {
         return change(observer.forMethod("reinstate"), account, page, redirect,
                 found -> {
@@ -125,20 +130,23 @@ public class AdminAccountsController {
      * The shared shape of the four changes: refuse a malformed or unknown account at the edge,
      * apply the change (which returns the notice to show), and redirect back to the page the operator was on with a notice.
      */
-    private String change(MethodObserver methodObserver, AccountName account, int page,
+    private String change(MethodObserver methodObserver, AccountName account, Integer page,
                           RedirectAttributes redirect, Function<Account, String> apply) {
-        String back = "redirect:/admin/accounts?page=" + Math.max(0, page);
+        int backPage = methodObserver.arguments(i -> i.atLeast(page, 0, "page"))
+                .observe(Level.INFO)
+                .isNotValid() ? 0 : page;
+        String back = "redirect:/admin/accounts?page=" + backPage;
         InvariantObservation wellFormed = methodObserver
                 .arguments(i -> i.entityName(account, "account"))
-                .observe(Level.WARN);
+                .observe(Level.INFO);
         if (!wellFormed.violations().isEmpty()) {
             redirect.addFlashAttribute("notice", "That is not a valid account name.");
             return back;
         }
         Optional<Account> found = accountQuery.getByName(account);
         InvariantObservation known = methodObserver
-                .state(i -> i.isTrue(found.isPresent(), "accountKnown"))
-                .observe(Level.WARN);
+                .state(i -> i.isPresent(found, "accountKnown"))
+                .observe(Level.INFO);
         if (!known.violations().isEmpty()) {
             redirect.addFlashAttribute("notice", "No account is named " + NamedValues.value(account) + ".");
             return back;

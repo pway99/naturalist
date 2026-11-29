@@ -51,8 +51,7 @@ public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
     /** The admin console, which needs {@code ROLE_ADMIN}. */
     public static final String ADMIN = "/admin/**";
 
-    private static final Observer observer =
-            Observer.forClass(ObservedAccessDeniedHandler.class, Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer = Observer.forClass(ObservedAccessDeniedHandler.class);
 
     private final RequestMatcher identify = posts(IDENTIFY);
     private final RequestMatcher memberWrites = posts(MEMBER_WRITES);
@@ -81,7 +80,7 @@ public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
         try {
             delegate.handle(request, response, denied);
         } catch (IOException | ServletException failed) {
-            methodObserver.noticeError("forbiddenAnswered", failed, Handling.RETHROWN);
+            methodObserver.noticeError("forbiddenResponseWrite", failed, Handling.RETHROWN);
             throw failed;
         }
     }

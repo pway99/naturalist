@@ -1,5 +1,7 @@
 package com.naturalist.console.auth;
 
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -27,6 +29,8 @@ public final class ClientKey {
     /** What a request with no remote address (a test harness, an in-process call) limits under. */
     static final String UNKNOWN = "unknown";
 
+    private static final Observer observer = Observer.forClass(ClientKey.class);
+
     private static final int IPV6_BYTES = 16;
     private static final int IPV6_PREFIX_BYTES = 8;
 
@@ -34,6 +38,7 @@ public final class ClientKey {
     }
 
     public static String of(HttpServletRequest request) {
+        observer.arguments("of", i -> i.notNull(request, "request")).throwWhenInvalid();
         String address = request.getRemoteAddr();
         return StringUtils.isBlank(address) ? UNKNOWN : keyOf(address);
     }
@@ -44,6 +49,7 @@ public final class ClientKey {
      * IPv4 or anything that does not parse as an IP literal stays exactly as given.
      */
     static String keyOf(String address) {
+        observer.arguments("keyOf", i -> i.notBlank(address, "address")).throwWhenInvalid();
         if (address.indexOf(':') < 0) {
             return address;
         }
@@ -58,6 +64,7 @@ public final class ClientKey {
             System.arraycopy(bytes, 0, prefix, 0, IPV6_PREFIX_BYTES);
             return InetAddress.getByAddress(prefix).getHostAddress() + "/64";
         } catch (IllegalArgumentException | UnknownHostException notALiteral) {
+            observer.noticeError("keyOf", "inetAddressParse", notALiteral, Handling.SWALLOWED);
             return address;
         }
     }

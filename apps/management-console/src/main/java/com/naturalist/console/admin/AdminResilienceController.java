@@ -6,6 +6,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -25,7 +26,7 @@ public class AdminResilienceController {
     private final Resilience resilience;
 
     AdminResilienceController(Resilience resilience) {
-        this.resilience = resilience;
+        this.resilience = Objects.requireNonNull(resilience, "resilience");
     }
 
     @GetMapping("/admin/resilience")

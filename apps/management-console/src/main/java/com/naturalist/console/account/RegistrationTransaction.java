@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 
 /**
  * Composes public self-registration across two domains at the app root — the one place
@@ -77,7 +78,8 @@ class RegistrationTransaction {
     private static final EcologicalStage SELF_REGISTERED_STAGE = EcologicalStage.CURIOUS;
 
     /** ALWAYS: registration is an attack surface — the valid rows are the baseline the violations stand out against. */
-    private final Observer observer = Observer.forClass(getClass(), Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer =
+            Observer.forClass(RegistrationTransaction.class, Observer.MonitoringMode.ALWAYS);
     private final AccountCommand accountCommand;
     private final NaturalistCommand naturalistCommand;
     private final PasswordEncoder passwordEncoder;
@@ -88,9 +90,10 @@ class RegistrationTransaction {
                             NaturalistCommand naturalistCommand,
                             PasswordEncoder passwordEncoder,
                             Resilience resilience) {
-        this.accountCommand = accountCommand;
-        this.naturalistCommand = naturalistCommand;
-        this.passwordEncoder = passwordEncoder;
+        this.accountCommand = Objects.requireNonNull(accountCommand, "accountCommand");
+        this.naturalistCommand = Objects.requireNonNull(naturalistCommand, "naturalistCommand");
+        this.passwordEncoder = Objects.requireNonNull(passwordEncoder, "passwordEncoder");
+        Objects.requireNonNull(resilience, "resilience");
         this.registrations = resilience.rateLimiter(RATE_STRATEGY);
         this.registrationsPerClient = resilience.rateLimiter(CLIENT_RATE_STRATEGY);
     }
@@ -117,12 +120,12 @@ class RegistrationTransaction {
     @Transactional
     Result register(String clientKey, EmailAddress email, String rawPassword, String publicHandle,
                     String givenName, @Nullable String familyName) {
-        MethodObserver register = observer.forMethod("register");
+        MethodObserver methodObserver = observer.forMethod("register");
 
-        register.arguments(i -> i.notBlank(clientKey, "clientKey")).throwWhenInvalid();
+        methodObserver.arguments(i -> i.notBlank(clientKey, "clientKey")).throwWhenInvalid();
         boolean clientPermitted = acquirePermit(registrationsPerClient.forKey(clientKey));
         boolean permitted = !clientPermitted || acquirePermit(registrations);
-        register.state(i -> i
+        methodObserver.state(i -> i
                 .isTrue(clientPermitted, "withinClientRate")
                 .isTrue(permitted, "withinRate"))
                 .observe(Level.WARN);
@@ -133,7 +136,7 @@ class RegistrationTransaction {
             throw new RateLimitExceededException("registration rate limit exceeded", RATE_STRATEGY);
         }
 
-        register.arguments(i -> i
+        methodObserver.arguments(i -> i
                 .emailAddress(email, "email")
                 .notBlank(rawPassword, "password")
                 .whenNotNull(rawPassword, c -> c

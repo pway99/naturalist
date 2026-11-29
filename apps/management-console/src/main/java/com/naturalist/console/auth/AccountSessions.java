@@ -8,6 +8,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The live sessions of signed-in accounts, held in Spring's {@link SessionRegistry}. A form login
@@ -30,7 +31,7 @@ public class AccountSessions {
     private final SessionRegistry sessionRegistry;
 
     AccountSessions(SessionRegistry sessionRegistry) {
-        this.sessionRegistry = sessionRegistry;
+        this.sessionRegistry = Objects.requireNonNull(sessionRegistry, "sessionRegistry");
     }
 
     /** Records the request's session as a live session of {@code principal}; call after any session-id rotation. */

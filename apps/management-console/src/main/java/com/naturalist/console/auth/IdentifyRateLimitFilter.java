@@ -1,7 +1,6 @@
 package com.naturalist.console.auth;
 
 import com.naturalist.observability.Level;
-import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
 import com.naturalist.resilience.RateLimiter;
@@ -18,6 +17,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+
+import java.util.Objects;
 
 /**
  * A per-client ceiling on identification, ahead of the controllers: every
@@ -38,9 +39,8 @@ import java.io.IOException;
  * this filter only keeps one address from spending them all. What "client" means is ADR-027
  * D4: the container-rewritten remote address, never a header the app reads.
  *
- * <p>The decision is observed in {@link Observer.MonitoringMode#ALWAYS} as
- * {@code withinClientRate} -- the violations the flood signal, the valid rows the identify
- * baseline. Nothing is logged: the client key is personal data and is never a metric tag
+ * <p>The decision is observed as {@code withinClientRate}, in the default {@code ON_FAILURE} mode
+ * (M11): each violation is the flood signal. Nothing is logged: the client key is personal data and is never a metric tag
  * (unbounded cardinality), so the observer's count is the whole record of the address. A refusal
  * of a signed-in naturalist is also recorded against that naturalist through
  * {@link IdentificationBudget#refused} -- the name and the time, for client relations; an
@@ -56,7 +56,7 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
     private static final RequestMatcher IDENTIFY = PathPatternRequestMatcher.withDefaults()
             .matcher(HttpMethod.POST, "/{domain:[a-z]+}/identify");
 
-    private final Observer observer = Observer.forClass(getClass(), Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer = Observer.forClass(IdentifyRateLimitFilter.class);
 
     private final RateLimiter perClient;
     private final CurrentNaturalist currentNaturalist;
@@ -64,9 +64,9 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
 
     public IdentifyRateLimitFilter(Resilience resilience, CurrentNaturalist currentNaturalist,
                                    IdentificationBudget budget) {
-        this.perClient = resilience.rateLimiter(STRATEGY);
-        this.currentNaturalist = currentNaturalist;
-        this.budget = budget;
+        this.perClient = Objects.requireNonNull(resilience, "resilience").rateLimiter(STRATEGY);
+        this.currentNaturalist = Objects.requireNonNull(currentNaturalist, "currentNaturalist");
+        this.budget = Objects.requireNonNull(budget, "budget");
     }
 
     @Override
@@ -76,9 +76,8 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        MethodObserver doFilterInternal = observer.forMethod("doFilterInternal");
         boolean clientPermitted = acquire(perClient.forKey(ClientKey.of(request)));
-        doFilterInternal.state(i -> i.isTrue(clientPermitted, "withinClientRate"))
+        observer.state("doFilterInternal", i -> i.isTrue(clientPermitted, "withinClientRate"))
                 .observe(Level.WARN);
         if (!clientPermitted) {
             currentNaturalist.name().ifPresent(budget::refused);

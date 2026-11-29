@@ -1,6 +1,7 @@
 package com.naturalist.console.auth;
 
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Observer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,11 +22,17 @@ import java.util.List;
  * present only once the account's email is verified: it gates the member writes (sightings,
  * photos, notes), so a never-verified registration owns no content and can be purged whole
  * (launch item 1.5).
+ * <p>
+ * The constructor refuses a principal Spring Security could not use: a missing or invalid
+ * {@code naturalistName}, or a blank {@code email} (the username) or {@code passwordHash}. The
+ * authorities are built here and always hold {@code ROLE_NATURALIST}.
  */
 public final class NaturalistPrincipal implements UserDetails {
 
     /** The authority a verified email carries; {@code SecurityConfiguration} requires it for member writes. */
     public static final String VERIFIED = "VERIFIED";
+
+    private static final Observer observer = Observer.forClass(NaturalistPrincipal.class);
 
     private final NaturalistName naturalistName;
     private final String givenName;
@@ -37,6 +44,11 @@ public final class NaturalistPrincipal implements UserDetails {
     public NaturalistPrincipal(NaturalistName naturalistName, String givenName, String email,
                                String passwordHash, boolean hasVision, boolean emailVerified,
                                boolean accountNonLocked) {
+        observer.arguments("constructor", i -> i
+                .entityName(naturalistName, "naturalistName")
+                .notBlank(email, "email")
+                .notBlank(passwordHash, "passwordHash"))
+                .throwWhenInvalid();
         this.naturalistName = naturalistName;
         this.givenName = givenName;
         this.email = email;
