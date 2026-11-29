@@ -1,6 +1,6 @@
 # Edge backstop (B1, B3): design memo
 
-**Status:** decided 2026-11-29 (see Decisions). Nothing built.
+**Status:** built 2026-11-29 as `ConsoleErrorController` (see Decisions).
 **Closes:** standards known gap "No edge handler or backstop (B1, B3)"; follow-ups C14.
 
 ## Problem

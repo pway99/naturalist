@@ -68,9 +68,9 @@ The `level` tag says who has to act. `Level`'s Javadoc carries the same rules.
   `invariants()`. A lookup from a string returns null for a value it does not recognise. The
   consumer observes and
   either carries on, when the invalid part is not involved, or throws.
-- **P7. Each edge has a backstop.** A last-resort handler at every web and bus edge notices any
-  exception nobody noticed and returns a defined response. Each time the backstop fires, an
-  observation is missing nearer the cause, and fixing that is a defect to fix at the source.
+- **P7. Each edge has a backstop.** A last-resort handler at every web and bus edge notices every
+  exception that reaches it and returns a defined response. Each time the backstop fires, no
+  handler mapped the failure to a response, and that is a defect to fix at the source.
 - **P8. Production teaches.** Observe state as it moves, so an unexpected invariant break is
   counted during a rolling deployment instead of waiting for manual QA.
 
@@ -550,10 +550,28 @@ observer.arguments("deserialize", i -> i
 
 **Kind:** Tool (it exists, and every edge is covered).
 
-A last-resort handler at each web and bus edge notices any exception that nothing noticed, and
-returns a defined response instead of a 500 (P7). It does not count exceptions that are already
-noticed (refusals and noticed failures), so every backstop count means something went
-unnoticed.
+A last-resort handler at each web and bus edge notices **every** exception that reaches it, and
+returns a defined response instead of the framework's error page (P7). It counts an exception even
+when something upstream already noticed it: the backstop count, tagged with where the exception
+was thrown, and the upstream counts together trace the code path that led there (Pat,
+2026-11-29). A backstop count means no handler mapped the failure to a response.
+
+The web edge is `ConsoleErrorController` in `apps/management-console`, the app's one `/error`
+mapping (it replaces Boot's `BasicErrorController`). It covers handler, template and filter
+failures alike:
+
+- An exception with a 5xx status is noticed as `unhandled.` plus the `Class.method` of the first
+  `com.naturalist` frame (`ConsoleErrorController.error.unhandled.InsectsController.identify`),
+  `Handling.SWALLOWED`. The caller gets a 500 with a self-contained page (no layout, no model), or
+  an empty body when it did not ask for HTML. Nothing is written to a response already committed.
+- Spring's own 4xx answers (an unmapped path, a wrong method, a value that did not convert) are
+  counted at `INFO` as `status404`, `status405`, `status400`. A 403 is not counted again: the
+  security chain's `ObservedAccessDeniedHandler` counted it under the rule that refused it.
+- A 5xx with no exception (our code called `sendError(500)`) is counted at `WARN` as `status500`.
+  A direct request for `/error`, which arrives with no error status, is answered and counted as a
+  404.
+
+There is no message bus yet; when one arrives, its listener gets a backstop of its own.
 
 ### Construction rules
 
@@ -634,10 +652,9 @@ These are where the code does not meet the standards yet. The reviewer reports t
 changed method under *existing code*, and does not repeat them when it meets them elsewhere. The
 sweeps of 2026-11-29 closed the gaps for rdbms insert catches, enums mapped with `valueOf`, Dbo
 reads and Dbo `from` self-checks, caught failures observed as constraints (M12), `noticeError`
-names in the past tense (J3) and Observer variable names (M13).
+names in the past tense (J3) and Observer variable names (M13). The edge backstop (B3,
+`ConsoleErrorController`) closed the missing-backstop gap the same day.
 
-- **No edge handler or backstop (B1, B3).** There is no `@ControllerAdvice` or error controller in
-  the code. Unexpected exceptions become Spring's default 500. There is no message bus yet.
 - **Unobserved throws (J1).** The observe-every-throw sweep stopped at slice 3 (PR #3); slices 4–8
   are scheduled (2026-11-29). `PlantsEntityRefResolver` is one remaining example.
 - **Primitive parameters and record components (M16).** Added 2026-11-27; existing code has not
