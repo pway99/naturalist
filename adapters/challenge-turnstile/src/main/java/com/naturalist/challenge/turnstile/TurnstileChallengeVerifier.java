@@ -8,6 +8,7 @@ import com.naturalist.challenge.ChallengeVerdict;
 import com.naturalist.challenge.ChallengeVerifier;
 import com.naturalist.ddd.EntityId;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -65,7 +66,6 @@ public final class TurnstileChallengeVerifier implements ChallengeVerifier {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    private static final System.Logger LOG = System.getLogger(TurnstileChallengeVerifier.class.getName());
 
     private final Observer observer = Observer.forClass(getClass(), Observer.MonitoringMode.ALWAYS);
 
@@ -107,7 +107,7 @@ public final class TurnstileChallengeVerifier implements ChallengeVerifier {
                             resilience.retry(STRATEGY).execute(() -> exchange(submission, idempotencyKey))));
         } catch (RuntimeException e) {
             // Covers the facade's own timeout and open-breaker exceptions, whose types belong to the vendor adapter.
-            LOG.log(System.Logger.Level.WARNING, "[challenge] verification unavailable: {0}", e.getClass().getSimpleName());
+            observer.noticeError("verifyWithVendor", "vendorVerify", e, Handling.SWALLOWED);
             return ChallengeVerdict.unavailable("service-unavailable");
         }
     }

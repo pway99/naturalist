@@ -4,14 +4,13 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.springframework.mail.MailException;
 import org.springframework.mail.MailSender;
 import org.springframework.mail.SimpleMailMessage;
 
-import java.lang.System.Logger;
-import java.lang.System.Logger.Level;
 import java.util.Objects;
 
 /**
@@ -38,7 +37,6 @@ import java.util.Objects;
  */
 public final class SmtpEmailSender implements EmailSender {
 
-    private static final Logger LOG = System.getLogger(SmtpEmailSender.class.getName());
 
     private static final Observer observer = Observer.forClass(SmtpEmailSender.class, Observer.MonitoringMode.ALWAYS);
     private final MailSender mailSender;
@@ -59,22 +57,19 @@ public final class SmtpEmailSender implements EmailSender {
         mail.setSubject(message.subject());
         mail.setText(message.body());
 
-        boolean delivered = deliver(mail, message);
+        boolean delivered = deliver(mail);
         methodObserver.state(i -> i.isTrue(delivered, "delivered"))
-                .observe(com.naturalist.observability.Level.WARN);
+                .observe(Level.WARN);
         return delivered;
     }
 
     /** Best-effort transport call: {@code false} on a swallowed {@link MailException}, noticed under {@code deliver}. */
-    private boolean deliver(SimpleMailMessage mail, EmailMessage message) {
+    private boolean deliver(SimpleMailMessage mail) {
         try {
             mailSender.send(mail);
             return true;
         } catch (MailException transportFailure) {
             observer.noticeError("deliver", "mailSend", transportFailure, Handling.SWALLOWED);
-            LOG.log(Level.WARNING,
-                    "[email:smtp] delivery to {0} failed; swallowed (best-effort). subject: {1}",
-                    NamedValues.value(message.to()), message.subject());
             return false;
         }
     }
