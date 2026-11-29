@@ -23,7 +23,7 @@ import java.util.function.Consumer;
  *       state the method has constructed or received — the method's own results, not
  *       external input. The terminal operation follows the producer/consumer rule
  *       (ADR-017): a producer observing its own output emits metrics via
- *       {@link InvariantObservation#observe()} and returns the value so the consumer
+ *       {@link InvariantObservation#observe(Level)} and returns the value so the consumer
  *       retains control over the data flow. Only a consumer observing a value it received
  *       may choose {@link InvariantObservation#throwWhenInvalid()}. Argument validation
  *       always throws — it is the producer's boundary contract.</li>
@@ -185,7 +185,7 @@ public class Observer {
      * graph. Returns an {@link InvariantObservation} the caller can inspect.
      *
      * <p>Terminal-operation choice follows the producer/consumer rule (ADR-017):
-     * producers emitting their own output call {@link InvariantObservation#observe()};
+     * producers emitting their own output call {@link InvariantObservation#observe(Level)};
      * only consumers acting on received state may call
      * {@link InvariantObservation#throwWhenInvalid()}.
      */

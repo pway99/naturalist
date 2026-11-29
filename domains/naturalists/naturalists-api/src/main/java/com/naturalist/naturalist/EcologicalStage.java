@@ -6,7 +6,7 @@ package com.naturalist.naturalist;
  * <p>
  * Gerald Durrell held that the same ecological truth can be expressed at four
  * distinct levels of resolution, each simultaneously valid and non-contradictory.
- * The {@link com.naturalist.fieldnotes.Description} ValueObject captures all four
+ * The {@code Description} ValueObject captures all four
  * levels for every catalog entity. {@code EcologicalStage} captures where a
  * particular {@link Naturalist} currently sits in that progression — which
  * resolution of truth is most accessible to them.

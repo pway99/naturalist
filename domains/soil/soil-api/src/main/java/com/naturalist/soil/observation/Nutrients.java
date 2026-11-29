@@ -14,7 +14,7 @@ import java.util.Optional;
  * <p>
  * The {@link NutrientName} constants here are the well-known names; because {@code NutrientName}
  * is a slug, a lab that reports a nutrient not listed here still round-trips as a reading — it
- * simply has no known category until added ({@link #isKnown(NutrientName)} is false).
+ * simply has no known category until added (no {@link #of(NutrientCategory)} list includes it).
  */
 public final class Nutrients {
 

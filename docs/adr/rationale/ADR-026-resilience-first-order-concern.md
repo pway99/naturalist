@@ -125,7 +125,7 @@ question *"What resilience strategy does this introduce or rely on?"*.
 Reviewers reject PRs that do not.
 
 The full policy and reviewer checklist live in
-[`docs/resilience-policy.md`](../resilience-policy.md).
+[`docs/resilience-policy.md`](../../resilience-policy.md).
 
 ### Build-time compliance gate (M9)
 

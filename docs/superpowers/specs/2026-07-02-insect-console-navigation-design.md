@@ -3,7 +3,7 @@
 **Status:** Approved (brainstorm), ready for implementation plan
 **Date:** 2026-07-02
 **Related:** [`2026-06-29-dual-strategy-clade-navigation-design`](2026-06-29-dual-strategy-clade-navigation-design.md),
-[`2026-06-29-dual-strategy-breadcrumb`](../../plans/2026-06-29-dual-strategy-breadcrumb.md) (library dual-breadcrumb effort this reuses)
+[`2026-06-29-dual-strategy-breadcrumb`](../../plans/archive/2026-06-29-dual-strategy-breadcrumb.md) (library dual-breadcrumb effort this reuses)
 
 ## Goal
 

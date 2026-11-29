@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-07
 **Status:** Approved design; implementation plan to follow.
-**Source critique:** [`docs/notes/2026-06-03-insect-aggregate-bounded-context-review.md`](../notes/2026-06-03-insect-aggregate-bounded-context-review.md)
+**Source critique:** [`docs/notes/2026-06-03-insect-aggregate-bounded-context-review.md`](../../notes/2026-06-03-insect-aggregate-bounded-context-review.md)
 (items R8, R1, R6).
 
 ## Problem

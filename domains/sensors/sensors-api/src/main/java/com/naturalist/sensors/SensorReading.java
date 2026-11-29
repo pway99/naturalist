@@ -15,7 +15,7 @@ import java.util.function.Consumer;
 /**
  * An immutable timestamped soil moisture measurement from an Ecowitt capacitance sensor.
  * <p>
- * {@code SensorReading} is a child entity within the {@link com.naturalist.soil.SoilProfile}
+ * {@code SensorReading} is a child entity within the {@code SoilProfile}
  * aggregate. It records both the raw hardware measurement and the firmware-derived
  * volumetric percentage. Because the garden's worm casting / coco coir blend has
  * different dielectric properties than the mineral soil used for factory calibration,

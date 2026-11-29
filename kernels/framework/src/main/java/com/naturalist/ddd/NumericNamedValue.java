@@ -48,7 +48,7 @@ import java.math.RoundingMode;
  * }</pre>
  *
  * @see NamedValue
- * @see NamedValueConstraints
+ * @see com.naturalist.observability.constraints.NamedValueConstraints
  */
 public interface NumericNamedValue extends NamedValue<BigDecimal> {
 

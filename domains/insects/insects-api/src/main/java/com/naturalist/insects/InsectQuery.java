@@ -80,10 +80,10 @@ public interface InsectQuery {
         SpeciesCollection forGenusName(InsectGenusName genusName);
 
         /**
-         * Members of a family, joined on the species's typed {@link InsectSpeciesInfo#familyName()}
-         * upward FK (e.g. {@code battus-philenor} → {@code papilionidae}). Species without
-         * a catalogued parent family carry a {@code null} {@code familyName} and are absent
-         * from the result.
+         * Members of a family, resolved through its genera: each species joins on its typed
+         * {@link InsectSpeciesInfo#genusName()} upward FK, and each genus on its family (e.g.
+         * {@code battus-philenor} → {@code battus} → {@code papilionidae}). Species whose genus
+         * is not catalogued under the family are absent from the result.
          */
         SpeciesCollection forFamilyName(InsectFamilyName familyName);
 

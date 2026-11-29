@@ -20,7 +20,7 @@ symbol, atomic weight, ionic form, and charge, but:
   missing**, and five of those six are micronutrients the lab reports.
 - the chemistry console has no element route at all — only compounds and products.
   `ChemistryTestContext` does not expose `elementQuery()`, and
-  [`ChemistryLinker`](../../domains/chemistry/chemistry-console/src/main/java/com/naturalist/chemistry/console/catalog/ChemistryLinker.java)
+  [`ChemistryLinker`](../../domains/chemistry/chemistry-console/src/main/java/com/naturalist/chemistry/catalog/ChemistryLinker.java)
   has no `ElementName` case.
 - `ChemistryCatalogContribution` contributes compounds and products, so elements are not
   even searchable.
@@ -182,7 +182,7 @@ says so on the profile page ("Each cation is reported as two fractions…").
 ### Console resolution
 
 `NutrientChemistryLinks` in `soil-console`, modelled on
-[`CladeRankLinks`](../../domains/library/library-console/src/main/java/com/naturalist/library/console/clade/CladeRankLinks.java):
+[`CladeRankLinks`](../../domains/library/library-console/src/main/java/com/naturalist/library/clade/CladeRankLinks.java):
 
 ```java
 Nutrients.chemistryOf(name)

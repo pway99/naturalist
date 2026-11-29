@@ -125,7 +125,7 @@ UI lens over a shared catalog. Two mechanisms:
 - **Session-identity seam** — the console learns who is acting from the
   `"naturalist.currentNaturalistName"` request attribute (written by
   `NaturalistHeaderInterceptor`, read as `currentNaturalist(...)` in
-  [InsectsController](../../domains/insects/insects-console/src/main/java/com/naturalist/insects/console/InsectsController.java);
+  [InsectsController](../../domains/insects/insects-console/src/main/java/com/naturalist/insects/InsectsController.java);
   console modules must **not** import Spring Security — the `page.jte` classpath invariant).
   On the future create-property write path, `owner` is set from this seam.
 - **`PropertiesByOwner` query** — the tenancy-scoping read port ("the properties, and thus

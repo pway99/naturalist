@@ -3,7 +3,7 @@
 **Date:** 2026-06-07
 **Status:** Approved design; implementation plan to follow.
 **Origin:** Bounded-context review
-[`docs/notes/2026-06-03-insect-aggregate-bounded-context-review.md`](../notes/2026-06-03-insect-aggregate-bounded-context-review.md)
+[`docs/notes/2026-06-03-insect-aggregate-bounded-context-review.md`](../../notes/2026-06-03-insect-aggregate-bounded-context-review.md)
 ("kernel gap: no read-model/projection type") and the R7 fork.
 
 ## Problem

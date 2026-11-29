@@ -4,7 +4,7 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.taxonomy.LinealRank;
 
 /**
- * Strongly typed natural key for {@link PlantSpecies} entities — the <b>species-rank</b>
+ * Strongly typed natural key for {@code PlantSpecies} entities — the <b>species-rank</b>
  * permit of {@link PlantRankName}.
  * <p>
  * The slug is a stable, URL-safe identifier, normally the lowercased binomial.

@@ -20,7 +20,7 @@
 - **Bean uniqueness:** exactly one `@DomainService` bean per repository interface. The rdms class is annotated; the mock is de-annotated.
 - **No new dependencies.** `insects-repository-rdms` depends only on `insects-repository-test` (which transitively supplies `insects-api`, `framework`, `framework-test`).
 - **Temporary DAG inversion is intended.** `insects-repository-rdms` → `insects-repository-test` is a bounded, named exception, severed when the real SQL body lands.
-- **Build:** verify with `mvn clean install` from the repo root — a new module plus classpath changes; per project convention incremental builds leave stale classes ([kernel change → clean install](../../MEMORY.md)).
+- **Build:** verify with `mvn clean install` from the repo root — a new module plus classpath changes; per project convention incremental builds leave stale classes (kernel change → clean install).
 - **Git:** print commit commands; commit only when the user says so. Keep the `Co-Authored-By` footer. Trunk-based — branch, do not open a PR unless asked.
 
 ---

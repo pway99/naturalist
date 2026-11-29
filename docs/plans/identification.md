@@ -486,7 +486,7 @@ separately.
 Row #10 in [`docs/work-tracker.md`](../work-tracker.md):
 
 > **Identification roadmap** — Plan (sketch) — *active — Phase 0
-> next* — [`plans/identification.md`](plans/identification.md) —
+> next* — [`plans/identification.md`](identification.md) —
 > *Multi-week. Per-domain start in `insects`. Phase 0 reorganizes
 > under-identified records to their actual rank AND ships family/genus
 > console views; Phase 1 establishes the external-source kernel seam

@@ -21,7 +21,7 @@ class CitationAssociationRepositoryMockTest implements CitationAssociationEntity
      * on every call site that builds one (see {@code InsectIdentificationCommandImpl}), so
      * its real identity for dedup purposes is the {@code citationName+subject} unique
      * constraint declared by {@link CitationAssociationTestEntitySource}, not the id.
-     * {@link EntityRepository#save} must resolve that: a second save colliding only on
+     * {@link com.naturalist.data.EntityRepository#save} must resolve that: a second save colliding only on
      * the unique constraint updates the existing row in place -- same id, new note --
      * rather than throwing {@code UniqueConstraintException} or silently creating a
      * second row for the same {@code (citationName, subject)} pair.

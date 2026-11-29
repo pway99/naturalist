@@ -14,7 +14,7 @@ import java.util.function.Function;
  * <table>(<name>)} — so the eventual rdbms adapter can translate each
  * {@code ForeignKeyConstraint} mechanically. The kernel's in-memory enforcer
  * runs on every {@code insert} / {@code update} via
- * {@link TestEntitySource#preSaveChecks(Observable, Object)}.
+ * {@link TestEntitySource#preSaveChecks(com.naturalist.ddd.Named, Object)}.
  *
  * <h2>Cross-domain limitation</h2>
  * Resolution goes through {@link NaturalistDatabase#getNamed} on a

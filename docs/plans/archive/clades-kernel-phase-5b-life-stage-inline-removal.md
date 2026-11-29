@@ -1,6 +1,6 @@
 # Phase 5b — Life-Stage Inline Removal & Resolver Walk-Up
 
-A follow-up slice of [`clades-kernel.md`](clades-kernel.md). Closes the residual
+A follow-up slice of [`clades-kernel.md`](../clades-kernel.md). Closes the residual
 work Phase 5 deliberately deferred: removes the inline `egg / larva / pupa /
 adult` value-object copies from `InsectSpecies` / `InsectGenus` / `InsectFamily`,
 extends the clade resolver to inherit `placedIn` up the Linnaean parent chain,
@@ -12,7 +12,7 @@ and adds write-time clade validation to the `LifeStage` repository.
 > `@Nullable EggStage / LarvaStage / PupaStage / AdultStage` fields on the
 > three rank records as deliberate duplicates of the entries already in
 > `life-stages.json`. PL-1's resolution note in
-> [`parking-lot-resolved.md`](../notes/parking-lot-resolved.md) explicitly
+> [`parking-lot-resolved.md`](../../notes/parking-lot-resolved.md) explicitly
 > said those inline fields *"will be removed per-organism via PL-2."* PL-2
 > turned out to be a different concern (per-organism rank corrections) and
 > closed 2026-05-24 without touching the inline fields. This plan picks up
@@ -51,7 +51,7 @@ Three PRs, landed in order:
 | -- | --------------------------------------------------- | ---------------------------------------------------------------- |
 | 1  | Resolver walk-up                                    | Kernel-only. New `InsectLifeStages.stagesOf(species, genus, family, order)` overload that picks first non-null `placedIn` walking species → genus → family → order, then traverses the clade DAG from there. No consumer changes. |
 | 2  | Detail-page migration + inline drop                 | `detail.jte` rewritten with nested `<details class="ancestor-intro">` collapsibles matching the rank-context pattern. Controller adds a `stages` list to the model (rank chain already loaded). Inline `EggStage / LarvaStage / PupaStage / AdultStage` fields removed from **all four** rank records (`InsectSpecies`, `InsectGenus`, `InsectFamily`, `InsectOrder`). Inline JSON nodes removed from `insect-species.json` (the only catalog file that actually populated them — 6 species × 4 stages = 24 nodes). |
-| 3  | ~~Write-time clade validation~~                     | **CANCELLED 2026-05-31.** Original plan was to add cross-record clade validation to `LifeStageEntityRepository.insert(...)` — wrong layer, violates `domains/CLAUDE.md`'s rule that *"a repository has exactly four responsibilities ... no logic."* The invariant moves to the new `Insect` aggregate's `invariants()`; see [`insect-aggregate.md`](insect-aggregate.md) Phase 3. Phase 5b's effective scope is now PRs 1 + 2 only. |
+| 3  | ~~Write-time clade validation~~                     | **CANCELLED 2026-05-31.** Original plan was to add cross-record clade validation to `LifeStageEntityRepository.insert(...)` — wrong layer, violates `domains/CLAUDE.md`'s rule that *"a repository has exactly four responsibilities ... no logic."* The invariant moves to the new `Insect` aggregate's `invariants()`; see [`insect-aggregate.md`](../insect-aggregate.md) Phase 3. Phase 5b's effective scope is now PRs 1 + 2 only. |
 
 ---
 
@@ -274,7 +274,7 @@ flows naturally from the record changes.
 >
 > The invariant ("every `LifeStage.kind()` ∈ resolved `Metaboly.stages()`
 > for the organism's clade chain") moves to the new `Insect` aggregate's
-> `invariants()` — see [`insect-aggregate.md`](insect-aggregate.md)
+> `invariants()` — see [`insect-aggregate.md`](../insect-aggregate.md)
 > Phase 3. Phase 5b's effective scope is now PRs 1 + 2 only; PR 3 is
 > not executed.
 >
@@ -434,11 +434,11 @@ None remaining. The brainstorming session resolved:
 
 ## Work-tracker slot
 
-Row to add to [`docs/work-tracker.md`](../work-tracker.md):
+Row to add to [`docs/work-tracker.md`](../../work-tracker.md):
 
 > **Clades kernel — Phase 5b (life-stage inline removal)** — Slice plan
 > — *active — PR 1 next* —
-> [`plans/clades-kernel-phase-5b-life-stage-inline-removal.md`](plans/clades-kernel-phase-5b-life-stage-inline-removal.md)
+> [`plans/clades-kernel-phase-5b-life-stage-inline-removal.md`](clades-kernel-phase-5b-life-stage-inline-removal.md)
 > — *Removes the inline `egg / larva / pupa / adult` value-object copies
 > from the three rank records, extends the clade resolver to walk up the
 > Linnaean parent chain, and adds write-time clade validation to the

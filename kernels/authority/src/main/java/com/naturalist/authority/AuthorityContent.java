@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 /**
  * Textual content retrieved from an external authority's page for a given
  * reference. Used as grounded source material for Durrell description
- * generation — the {@link com.naturalist.textgeneration.TextGenerationService}
+ * generation — the {@code TextGenerationService}
  * reshapes this content into four levels rather than generating from
  * training data.
  */

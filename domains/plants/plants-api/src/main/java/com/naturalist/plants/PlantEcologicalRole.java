@@ -24,7 +24,7 @@ import java.util.function.Consumer;
  * <p>
  * <b>Why this is not a component on the rank records.</b> Insects made exactly this move
  * in PL-11 — functional ecology came off {@code InsectSpeciesInfo} onto the cross-rank
- * {@link com.naturalist.insects.InsectFunctionalRole}, for the same reason. This record is
+ * {@code InsectFunctionalRole}, for the same reason. This record is
  * the plants-side counterpart; where insects splits guilds from a {@code beneficial} flag,
  * plants carries a single {@link PlantRole} set, because {@code PlantRole} already mixes
  * ecological function ({@code NITROGEN_FIXER}, {@code KEYSTONE_HOST}) with horticultural

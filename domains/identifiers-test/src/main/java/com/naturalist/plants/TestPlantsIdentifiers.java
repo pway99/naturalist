@@ -99,7 +99,7 @@ public class TestPlantsIdentifiers {
         private PlantOrders() {
         }
 
-        /** Fictitious identifier for the {@link com.naturalist.plants.PlantOrder} scope. */
+        /** Fictitious identifier for the {@code PlantOrder} scope. */
         public static class NotFound {
             public static final PlantOrderName name = PlantOrderName.of("unobtainium-ales");
         }
@@ -133,7 +133,7 @@ public class TestPlantsIdentifiers {
         }
 
         /**
-         * Fictitious identifier for the {@link com.naturalist.plants.PlantFamily}
+         * Fictitious identifier for the {@code PlantFamily}
          * scope — guaranteed absent from any catalog.
          */
         public static class NotFound {
@@ -208,7 +208,7 @@ public class TestPlantsIdentifiers {
         }
 
         /**
-         * Fictitious identifier for the {@link com.naturalist.plants.PlantGenus}
+         * Fictitious identifier for the {@code PlantGenus}
          * scope — guaranteed absent from any catalog.
          */
         public static class NotFound {

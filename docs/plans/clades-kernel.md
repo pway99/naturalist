@@ -11,7 +11,7 @@ phased delivery, no per-step TDD recipe. Each phase is promoted to its own
 slice plan when its predecessor lands.
 
 > **Plan history.** Imported 2026-05-12 from a separate research chat that
-> worked through the LifeStage modelling fork [PL-1](../notes/parking-lot.md#pl-1--lifestage-modeling-dual-home-problem)
+> worked through the LifeStage modelling fork [PL-1](../notes/parking-lot-resolved.md#pl-1--lifestage-modeling-dual-home-problem)
 > raised on 2026-05-10. The work-tracker's prior one-line "add Clade and
 > Rank to kernels/taxonomy" framing is superseded by the dual-DAG
 > decomposition documented below.
@@ -78,9 +78,9 @@ each stage*. Phase 5 reshapes the keying — stage-kind comes from the
 clade's `Metaboly`, the per-organism record carries the description —
 but the per-organism record does not disappear.
 
-**Closes** [PL-1](../notes/parking-lot.md#pl-1--lifestage-modeling-dual-home-problem)
+**Closes** [PL-1](../notes/parking-lot-resolved.md#pl-1--lifestage-modeling-dual-home-problem)
 when Phase 5 lands. Unblocks
-[PL-2](../notes/parking-lot.md#pl-2--slice-2-green-lacewing-rank-correction-paused)
+[PL-2](../notes/parking-lot-resolved.md#pl-2--per-organism-rank-corrections-closed-out-2026-05-24)
 (green-lacewing rank correction) at the same point: the resume shape
 becomes "replace inline life-stage duplicates with clade references."
 
@@ -188,7 +188,7 @@ and a few related Papilionidae. The clade DAG only contributes the stage
 | 3     | Add `placedIn: Clade` to taxon entities             | ✅ done `5e67c1b` (slice plan: [`phase-3.md`](archive/clades-kernel/phase-3.md)) | —          |
 | 4     | Place insects into the clade DAG                    | ✅ done `1cfd9ba` (slice plan: [`phase-4.md`](archive/clades-kernel/phase-4.md)) | —          |
 | 5     | Route life-stage queries through the clade resolver | ✅ done `ad7d7c7` (slice plan: [`phase-5.md`](archive/clades-kernel/phase-5.md)); closes PL-1 | —          |
-| 5b    | Inline life-stage removal + resolver walk-up        | active — PR 1 next (slice plan: [`clades-kernel-phase-5b-life-stage-inline-removal.md`](clades-kernel-phase-5b-life-stage-inline-removal.md)) | Phase 5 ✅ |
+| 5b    | Inline life-stage removal + resolver walk-up        | active — PR 1 next (slice plan: [`clades-kernel-phase-5b-life-stage-inline-removal.md`](archive/clades-kernel-phase-5b-life-stage-inline-removal.md)) | Phase 5 ✅ |
 | 6     | Extend to plants when needed                        | deferred   | Plant identification work demanding it                                  |
 
 ---
@@ -303,7 +303,7 @@ the refactor entirely — see "Out of scope" section).
   `InsectSpecies` / `InsectGenus` / `InsectFamily` as value-object
   duplicates, remove those duplicates once the resolver is wired in.
   Removal is a separate change from the resolver introduction.
-- Unblocks [PL-2](../notes/parking-lot.md#pl-2--slice-2-green-lacewing-rank-correction-paused).
+- Unblocks [PL-2](../notes/parking-lot-resolved.md#pl-2--per-organism-rank-corrections-closed-out-2026-05-24).
   Slice 2 resumes as "replace inline duplicates with clade references"
   — much smaller per-organism work because the per-organism description
   records already exist independently of the inline copies that would
@@ -388,7 +388,7 @@ work demanding it. Deferred until then.
 Row in [`docs/work-tracker.md`](../work-tracker.md):
 
 > **Clades kernel + life-stage refactor** — Plan (sketch) — *active —
-> Phase 1 next* — [`plans/clades-kernel.md`](plans/clades-kernel.md) —
+> Phase 1 next* — [`plans/clades-kernel.md`](clades-kernel.md) —
 > *Multi-week. Introduces a Clade DAG alongside the existing Rank DAG;
 > moves life-stage modelling from value-objects to traversal-based
 > resolution. Phase 1 stands up the kernel; Phases 2–4 wire trait

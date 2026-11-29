@@ -89,7 +89,7 @@ differently, or deliberately defers).
    `garden.Planting` nor a plants-side observation: a new top-of-DAG **`known-organisms`**
    domain with a single `KnownOrganism` entity (cross-domain `EntityRef` subject, owner,
    nickname, optional location). See
-   [`2026-08-18-known-organisms-design.md`](2026-08-18-known-organisms-design.md).
+   [`2026-08-18-known-organisms-design.md`](../superpowers/specs/2026-08-18-known-organisms-design.md).
    **Build not yet scheduled.**
 9. **Images + vision identification** — the MVP feature (images stay on device). Depends on
    the write side and a decision on the collection unit.

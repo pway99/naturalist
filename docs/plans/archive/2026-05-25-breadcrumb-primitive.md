@@ -8,7 +8,7 @@
 
 **Tech Stack:** Java 21 records, JTE templates, CSS, Spring MVC controller
 
-**Spec:** [`docs/superpowers/specs/2026-05-25-breadcrumb-primitive-design.md`](../superpowers/specs/2026-05-25-breadcrumb-primitive-design.md)
+**Spec:** [`docs/superpowers/specs/2026-05-25-breadcrumb-primitive-design.md`](../../superpowers/specs/2026-05-25-breadcrumb-primitive-design.md)
 
 ---
 

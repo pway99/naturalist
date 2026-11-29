@@ -1,7 +1,7 @@
 # PL-14 — Rank-Polymorphic `InsectAggregate`
 
 > **Status:** drafted 2026-05-23, executing in-session. Picks up the parking-lot
-> entry [PL-14](../notes/parking-lot.md#pl-14--rank-polymorphic-insectaggregate).
+> entry [PL-14](../../notes/parking-lot-resolved.md#pl-14--rank-polymorphic-insectaggregate).
 
 **Goal.** Let `InsectAggregate` root at whichever rank a naturalist's
 identification confidence allows — species, genus, or family — mirroring the

@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * <p>
  * The {@link EcologicalStage} field captures where this person currently sits in
  * the Durrell learning progression. The application layer uses it to select the
- * appropriate {@link com.naturalist.fieldnotes.Description} level when presenting
+ * appropriate {@code Description} level when presenting
  * catalog knowledge — surfacing wonder for the young visitor, mechanism for the
  * practitioner, full taxonomy for the keeper reviewing nematode application notes.
  * <p>

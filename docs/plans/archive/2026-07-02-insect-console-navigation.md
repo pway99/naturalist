@@ -8,7 +8,7 @@
 
 **Tech Stack:** Java 21 records, JTE templates, CSS (single stylesheet), JUnit 5 + AssertJ, the `clades`/`taxonomy` kernels, and the `library` domain read surface (`CladeQuery`/`CladeView`/`CladeStep`).
 
-**Design source:** [`docs/superpowers/specs/2026-07-02-insect-console-navigation-design.md`](../superpowers/specs/2026-07-02-insect-console-navigation-design.md)
+**Design source:** [`docs/superpowers/specs/2026-07-02-insect-console-navigation-design.md`](../../superpowers/specs/2026-07-02-insect-console-navigation-design.md)
 
 ## Global Constraints
 

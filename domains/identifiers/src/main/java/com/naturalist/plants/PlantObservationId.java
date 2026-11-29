@@ -4,7 +4,7 @@ import com.naturalist.ddd.EntityId;
 
 import java.util.UUID;
 
-/** Surrogate UUIDv7 identity for a plant {@link com.naturalist.observation.OrganismObservation}. */
+/** Surrogate UUIDv7 identity for a plant {@code OrganismObservation}. */
 public final class PlantObservationId extends EntityId {
 
     private PlantObservationId(UUID value) {

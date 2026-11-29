@@ -2,7 +2,7 @@
 
 Promotes the `kernels/bibliography` + `LiteratureReference` line item from
 **Phase 2** of the identification roadmap
-([`identification.md`](identification.md)) to its own design. Renames it
+([`identification.md`](../identification.md)) to its own design. Renames it
 based on brainstorming: the citation concern (the shape of a cited
 source) joins `kernels/authority`; the domain is `library` (the
 naturalist's reference collection).

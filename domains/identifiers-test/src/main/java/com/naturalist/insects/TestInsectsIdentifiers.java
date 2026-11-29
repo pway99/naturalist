@@ -26,7 +26,7 @@ public class TestInsectsIdentifiers {
         }
 
         /**
-         * Fictitious identifier for the {@link com.naturalist.insects.InsectOrderInfo}
+         * Fictitious identifier for the {@code InsectOrderInfo}
          * scope — guaranteed absent from any catalog.
          */
         public static class NotFound {
@@ -52,7 +52,7 @@ public class TestInsectsIdentifiers {
         }
 
         /**
-         * Fictitious identifier for the {@link com.naturalist.insects.InsectFamilyInfo}
+         * Fictitious identifier for the {@code InsectFamilyInfo}
          * scope — guaranteed absent from any catalog.
          */
         public static class NotFound {
@@ -171,7 +171,7 @@ public class TestInsectsIdentifiers {
         }
 
         /**
-         * Fictitious identifier for the {@link com.naturalist.insects.InsectGenusInfo}
+         * Fictitious identifier for the {@code InsectGenusInfo}
          * scope — guaranteed absent from any catalog.
          */
         public static class NotFound {
@@ -267,7 +267,7 @@ public class TestInsectsIdentifiers {
 
         /**
          * Fictitious identifier for the cross-rank
-         * {@link com.naturalist.insects.InsectFunctionalRole} scope —
+         * {@code InsectFunctionalRole} scope —
          * guaranteed absent from any catalog. The scope sits at the top
          * level rather than nested inside a rank because functional-role
          * records attach to records at any rank via {@code InsectRankName},

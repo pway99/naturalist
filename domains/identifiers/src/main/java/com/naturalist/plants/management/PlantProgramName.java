@@ -3,7 +3,7 @@ package com.naturalist.plants.management;
 import com.naturalist.ddd.EntityName;
 
 /**
- * Strongly typed natural key for {@link com.naturalist.plants.management.PlantProgram}
+ * Strongly typed natural key for {@code PlantProgram}
  * — a named plant management program.
  * <p>
  * The slug describes the program itself, not the plant it governs — e.g.

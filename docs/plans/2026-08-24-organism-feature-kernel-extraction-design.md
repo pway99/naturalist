@@ -10,8 +10,8 @@ Insects and plants each carry a fully parallel "feature" stack — a diagnostic
 trait attached to a taxonomic rank, grouped up the lineage into a read-side
 view. The two stacks are near byte-for-byte identical, differing only in the
 concrete `EntityId`/`RankName` type parameters. This is the same
-per-domain-mirror that motivated the [OrganismObservation](../../MEMORY.md)
-and [OrganismImage](../../MEMORY.md) kernel extractions (ADR-020), and it is the
+per-domain-mirror that motivated the OrganismObservation
+and OrganismImage kernel extractions (ADR-020), and it is the
 **higher-value** of the two feature-extraction candidates evaluated on
 2026-08-24 (the bare `Feature` record on its own is trivial and was *not*
 worth extracting alone; the assignment + view + query stack is).
@@ -133,7 +133,7 @@ matching is ever wanted, revisit as a separate slice.
 Once the capability surfaces them, the current insect duplicates should be
 reconciled by **merge-and-repoint** (move `FeatureAssignment`s onto the
 surviving feature id, then retire the redundant feature) — a deliberate data
-migration, **not** a deletion of signal ([pressure tests are signals](../../MEMORY.md)).
+migration, **not** a deletion of signal (pressure tests are signals).
 Do this as a distinct, reviewed step, not silently inside the extraction.
 
 ## Resolved decisions (2026-08-24)
@@ -158,7 +158,7 @@ Do this as a distinct, reviewed step, not silently inside the extraction.
 ## Open decisions (need a call before implementation)
 2. **`@DomainService` discrepancy.** `PlantFeatureQueryImpl` carries
    `@DomainService`; `InsectFeatureQueryImpl` does not. There is a known landmine
-   here — [factory-backed queries must not carry `@DomainService`](../../MEMORY.md)
+   here — factory-backed queries must not carry `@DomainService`
    (breaks app-context startup). Reconcile to one convention during extraction and
    verify the console `@SpringBootTest`s still start.
 3. **Reverse lookup in the generic port.** Insects has

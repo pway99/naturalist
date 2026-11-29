@@ -13,11 +13,11 @@ slice plan when its predecessor lands.
 
 > **Plan history.** Imported 2026-05-31 from a brainstorming session that
 > surfaced two intertwined motivators: (a) the species-detail controller in
-> [`InsectsController.detail(...)`](../../domains/insects/insects-console/src/main/java/com/naturalist/insects/console/InsectsController.java)
+> [`InsectsController.detail(...)`](../../domains/insects/insects-console/src/main/java/com/naturalist/insects/InsectsController.java)
 > repeats `insectQuery.X.getByName(...).orElseThrow()` chain-walks across
 > every rank-aware route — an unstated *"if a rank exists, its parent FKs
 > resolve"* invariant living in the controller; (b) the cancelled Phase 5b
-> PR 3 ([`clades-kernel-phase-5b-life-stage-inline-removal.md`](clades-kernel-phase-5b-life-stage-inline-removal.md))
+> PR 3 ([`clades-kernel-phase-5b-life-stage-inline-removal.md`](archive/clades-kernel-phase-5b-life-stage-inline-removal.md))
 > tried to put a cross-record clade-conformance invariant on
 > `LifeStageEntityRepository.insert(...)` — a layering violation per
 > `domains/CLAUDE.md`: *"A repository has exactly four responsibilities
@@ -88,7 +88,7 @@ naturalist identifies the organism (and extend the observation set via
 type; the loaded state differs.
 
 **Cancels** Phase 5b PR 3 in
-[`clades-kernel-phase-5b-life-stage-inline-removal.md`](clades-kernel-phase-5b-life-stage-inline-removal.md).
+[`clades-kernel-phase-5b-life-stage-inline-removal.md`](archive/clades-kernel-phase-5b-life-stage-inline-removal.md).
 That PR proposed write-time clade validation on
 `LifeStageEntityRepository`; the layering was wrong. When the
 clade-conformance invariant is added, it goes on `Insect.invariants()`,
@@ -412,7 +412,7 @@ module's concern).
 Row to add to [`docs/work-tracker.md`](../work-tracker.md):
 
 > **Insect aggregate** — Plan (sketch) — *active — Phase 1 next* —
-> [`plans/insect-aggregate.md`](plans/insect-aggregate.md) — *New
+> [`plans/insect-aggregate.md`](insect-aggregate.md) — *New
 > top-level aggregate composing the rank chain + observations +
 > life-stages; the legitimate home for cross-record clade invariants
 > Phase 5b PR 3 was trying to place on the wrong layer. Multi-phase:

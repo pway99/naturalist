@@ -45,7 +45,7 @@ public abstract class Transaction<A extends Aggregate> {
      *
      * @param aggregate the aggregate to persist; must pass its own
      *                  {@link com.naturalist.observability.Observable#invariants()}
-     * @throws com.naturalist.observability.InvariantViolationException
+     * @throws com.naturalist.exception.InvariantViolationException
      *         if any invariant on the aggregate fails
      */
     @Transactional

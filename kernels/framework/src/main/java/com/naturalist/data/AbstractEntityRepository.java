@@ -23,7 +23,7 @@ import java.util.Set;
  * <p>{@code doSave} has no default implementation here — unlike {@code doInsert}/
  * {@code doUpdate}, resolving it correctly requires knowledge of the adapter's own
  * unique constraints (see {@link EntityRepository#save} for the full contract), which
- * this class does not have. {@link AbstractTestEntityRepository} supplies the
+ * this class does not have. {@code AbstractTestEntityRepository} supplies the
  * in-memory implementation by delegating to {@code TestEntitySource#save}, which does
  * have that knowledge via {@code uniqueConstraints()}.
  *

@@ -1,7 +1,7 @@
 # Authority Seam — Identification Phase 1 (Design)
 
 Promotes **Phase 1** of the identification roadmap
-([`identification.md`](identification.md)) to its own design. Phase 0
+([`identification.md`](../identification.md)) to its own design. Phase 0
 (taxonomic reorganization + family/genus console) is complete; this is
 the next slice.
 
@@ -10,7 +10,7 @@ the EOL fixture client (`external-authorities/eol/eol-client-mock`),
 *only*. No console, no storage on `InsectSpecies`, no real HTTP client,
 no bibliography shape. The port lands ahead of its consumer — a
 sanctioned shape under the kernel-testing convention
-([`kernels/CLAUDE.md`](../../kernels/CLAUDE.md), "No immediate consumer").
+([`kernels/CLAUDE.md`](../../../kernels/CLAUDE.md), "No immediate consumer").
 
 ---
 
@@ -244,7 +244,7 @@ public final class EolClientMock implements ExternalAuthority {
 ## Testing (kernel-test convention)
 
 No live consumer yet, so per
-[`kernels/CLAUDE.md`](../../kernels/CLAUDE.md) we write direct tests
+[`kernels/CLAUDE.md`](../../../kernels/CLAUDE.md) we write direct tests
 that document the semantics; they fold into the real consumer's tests
 once the console arrives.
 
@@ -310,7 +310,7 @@ and `eol-client-mock` — are registered in the root `pom.xml` module list.
 
 ## Work-tracker correction (do alongside this slice)
 
-[`work-tracker.md`](../work-tracker.md) currently labels
+[`work-tracker.md`](../../work-tracker.md) currently labels
 `kernels/bibliography` as a Phase 1 candidate (lines 16, 24). The
 source-of-truth roadmap places it in Phase 2. Update the tracker so
 "current phase" reads *Phase 1 — `kernels/authority` port + EOL mock
