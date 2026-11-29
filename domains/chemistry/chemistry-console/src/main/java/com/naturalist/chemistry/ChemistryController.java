@@ -15,9 +15,9 @@ import com.naturalist.chemistry.product.ProductName;
 import com.naturalist.chemistry.product.ProductQuery;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.data.Pages;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.EntityNameSet;
-import com.naturalist.ddd.Named;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -76,7 +76,7 @@ public class ChemistryController {
     String list(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("list");
         PageRequest request = pageRequest(methodObserver, page);
-        Page<Compound> compoundsPage = validRows(methodObserver, request,
+        Page<Compound> compoundsPage = Pages.validRows(methodObserver, request,
                 compoundQuery.compounds().findPage(request), "compound");
         // a missing set is counted and read as no depictions; a stored name that fails is counted and left out
         EntityNameSet<CompoundName> depicted = compoundQuery.depictions().allDepictedCompounds();
@@ -192,7 +192,7 @@ public class ChemistryController {
     String elementList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("elementList");
         PageRequest request = pageRequest(methodObserver, page);
-        Page<Element> elementsPage = validRows(methodObserver, request, elementQuery.findPage(request), "element");
+        Page<Element> elementsPage = Pages.validRows(methodObserver, request, elementQuery.findPage(request), "element");
         model.addAttribute("elementsPage", elementsPage);
         return "chemistry/elements/list";
     }
@@ -228,7 +228,7 @@ public class ChemistryController {
     String productList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("productList");
         PageRequest request = pageRequest(methodObserver, page);
-        Page<Product> productsPage = validRows(methodObserver, request, productQuery.findPage(request), "product");
+        Page<Product> productsPage = Pages.validRows(methodObserver, request, productQuery.findPage(request), "product");
         model.addAttribute("productsPage", productsPage);
         return "chemistry/products/list";
     }
@@ -276,29 +276,6 @@ public class ChemistryController {
                 .observe(Level.INFO)
                 .isNotValid();
         return PageRequest.console(pageRefused ? 0 : page);
-    }
-
-    /**
-     * The page with every stored row that fails its invariants counted at WARN and left out; the paging
-     * (number, size, what lies ahead) is the read's own, so the page links stay as they were. A missing or
-     * invalid page is counted and answered as an empty page at the requested position.
-     */
-    private static <T extends Named<?>> Page<T> validRows(MethodObserver methodObserver, PageRequest request,
-                                                          Page<T> page, String kind) {
-        if (methodObserver.state(s -> s
-                .valueObject(page, kind + "Page"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return new Page<>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
-        }
-        List<T> valid = page.content().stream()
-                .filter(row -> !methodObserver.state(s -> s
-                        .namedEntity(row, kind))
-                        .observe(Level.WARN)
-                        .isNotValid())
-                .toList();
-        return new Page<>(valid, page.pageNumber(), page.pageSize(), page.pagesAheadKnown(),
-                page.moreBeyondLookahead());
     }
 
     private static String notFound(HttpServletResponse response, Model model, String kind, EntityName name,

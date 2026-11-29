@@ -3,6 +3,7 @@ package com.naturalist.observation;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.io.IOException;
@@ -45,10 +46,12 @@ public record StoredImage(String mediaType, Long size, Content content) implemen
      * serving, which streams {@link #content()}.
      */
     public byte[] readAllBytes() {
+        MethodObserver methodObserver = observer.forMethod("readAllBytes");
+        methodObserver.state(s -> s.notNull(content, "content")).throwWhenInvalid();
         try (InputStream in = content.open()) {
             return in.readAllBytes();
         } catch (IOException e) {
-            observer.noticeError("readAllBytes", "streamRead", e, Handling.WRAPPED);
+            methodObserver.noticeError("streamRead", e, Handling.WRAPPED);
             throw new UncheckedIOException(e);
         }
     }
