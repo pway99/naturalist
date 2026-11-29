@@ -5,7 +5,6 @@ import com.naturalist.clades.CladeTraversal;
 import com.naturalist.clades.Plantae;
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.EntityName;
-import com.naturalist.ddd.Named;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -116,7 +115,7 @@ public class PlantsController {
     String species(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("species");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<PlantSpecies> plantsPage = validRows(methodObserver, request,
+        Page<PlantSpecies> plantsPage = Pages.validRows(methodObserver, request,
                 plantQuery.species().findPage(request), "species");
         model.addAttribute("plantsPage", plantsPage);
         // Roles are a separate cross-rank record, so the badges need a lookup rather than
@@ -366,7 +365,7 @@ public class PlantsController {
     String orderList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("orderList");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<PlantOrder> ordersPage = validRows(methodObserver, request, plantQuery.orders().findPage(request), "order");
+        Page<PlantOrder> ordersPage = Pages.validRows(methodObserver, request, plantQuery.orders().findPage(request), "order");
         model.addAttribute("ordersPage", ordersPage);
         model.addAttribute("breadcrumb", plantaeRoot());
         model.addAttribute("cladeTrail", catalogCladeRoot());
@@ -464,7 +463,7 @@ public class PlantsController {
     String familyList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("familyList");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<PlantFamily> familiesPage = validRows(methodObserver, request, plantQuery.families().findPage(request), "family");
+        Page<PlantFamily> familiesPage = Pages.validRows(methodObserver, request, plantQuery.families().findPage(request), "family");
         model.addAttribute("familiesPage", familiesPage);
         model.addAttribute("breadcrumb", plantaeRoot());
         model.addAttribute("cladeTrail", catalogCladeRoot());
@@ -682,7 +681,7 @@ public class PlantsController {
     String phytochemistryList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("phytochemistryList");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<PhytochemicalConstituent> constituentsPage = validRows(methodObserver, request,
+        Page<PhytochemicalConstituent> constituentsPage = Pages.validRows(methodObserver, request,
                 phytochemicalConstituentQuery.findPage(request), "constituent");
         model.addAttribute("constituentsPage", constituentsPage);
         return "plants/phytochemistry/list";
@@ -837,29 +836,6 @@ public class PlantsController {
                 .isNotValid()
                 ? 0
                 : page;
-    }
-
-    /**
-     * The page with every stored row that fails its invariants counted at WARN and left out; the paging
-     * (number, size, what lies ahead) is the read's own, so the page links stay as they were. A missing or
-     * invalid page is counted and answered as an empty page at the requested position.
-     */
-    private static <T extends Named<?>> Page<T> validRows(MethodObserver methodObserver, PageRequest request,
-                                                          Page<T> page, String kind) {
-        if (methodObserver.state(s -> s
-                .valueObject(page, kind + "Page"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return new Page<T>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
-        }
-        List<T> valid = page.content().stream()
-                .filter(row -> !methodObserver.state(s -> s
-                        .namedEntity(row, kind))
-                        .observe(Level.WARN)
-                        .isNotValid())
-                .toList();
-        return new Page<T>(valid, page.pageNumber(), page.pageSize(), page.pagesAheadKnown(),
-                page.moreBeyondLookahead());
     }
 
     /** An uncached 404: the photo may be written later, so the miss must not be remembered. */
