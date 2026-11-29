@@ -29,8 +29,8 @@ public record UsageAlert(
         Boolean acknowledged
 ) implements Entity<UsageAlertId> {
 
-    /** The longest period slug the store holds. */
-    public static final int MAX_PERIOD_LENGTH = 64;
+    /** The longest period slug the store holds (the {@code usage_alert.period} column). */
+    public static final Integer MAX_PERIOD_LENGTH = 64;
 
     private static final Pattern DAILY_PERIOD = Pattern.compile("daily-\\d{4}-\\d{2}-\\d{2}");
     private static final Pattern MONTHLY_PERIOD = Pattern.compile("monthly-\\d{4}-\\d{2}");

@@ -40,6 +40,15 @@ public record Naturalist(
         @Nullable String notes
 ) implements NamedEntity<NaturalistName> {
 
+    /** The longest public handle the store holds (the {@code naturalist.public_handle} column). */
+    public static final Integer MAX_PUBLIC_HANDLE_LENGTH = 64;
+
+    /** The longest given name the store holds (the {@code naturalist.given_name} column). */
+    public static final Integer MAX_GIVEN_NAME_LENGTH = 100;
+
+    /** The longest family name the store holds (the {@code naturalist.family_name} column). */
+    public static final Integer MAX_FAMILY_NAME_LENGTH = 100;
+
     /**
      * Whether this naturalist can lead others in ecological observation.
      * True for TEACHER role only.
@@ -85,11 +94,11 @@ public record Naturalist(
                 .entityName(name, "name")
                 .entityName(account, "account")
                 .notBlank(publicHandle, "publicHandle")
-                .maxLength(publicHandle, 64, "publicHandle")
+                .maxLength(publicHandle, MAX_PUBLIC_HANDLE_LENGTH, "publicHandle")
                 .notBlank(givenName, "givenName")
-                .maxLength(givenName, 100, "givenName")
+                .maxLength(givenName, MAX_GIVEN_NAME_LENGTH, "givenName")
                 .isTrue(familyName == null || !familyName.isBlank(), "familyNameNotBlank")
-                .maxLength(familyName, 100, "familyName")
+                .maxLength(familyName, MAX_FAMILY_NAME_LENGTH, "familyName")
                 .notNull(role, "role")
                 .notNull(stage, "stage");
     }
