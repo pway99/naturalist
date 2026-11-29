@@ -80,7 +80,7 @@ class UsageCommandImpl implements UsageCommand {
             for (UsageQuery.CounterUsage cu : state.counters()) {
                 UsageCounter rule = cu.rule();
                 if (methodObserver.state(s -> s
-                        .isTrue(cu.used() < rule.limit(), "withinBudget"))
+                        .atMost(cu.used(), rule.limit() - 1, "withinBudget"))
                         .observe(Level.WARN)
                         .isNotValid()) {
                     if (rule.scope() == UsageScope.GLOBAL) {

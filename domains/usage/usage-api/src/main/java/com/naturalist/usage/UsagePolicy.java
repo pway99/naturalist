@@ -1,6 +1,5 @@
 package com.naturalist.usage;
 
-import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
 public final class UsagePolicy {
@@ -26,15 +25,5 @@ public final class UsagePolicy {
                 .atLeast(limit, 0, "limit"))
                 .throwWhenInvalid();
         return "%s identification budget %s: %d/%d used".formatted(scope.name().toLowerCase(), kind, used, limit);
-    }
-
-    /** The alert scope of a budget limit; a limit kind with no alert scope is refused, counted at WARN. */
-    public static AlertScope scopeOf(LimitKind limitKind) {
-        observer.arguments("scopeOf", i -> i
-                .notNull(limitKind, "limitKind")
-                .isTrue(limitKind == LimitKind.DAILY || limitKind == LimitKind.MONTHLY, "hasAlertScope"))
-                .throwWhenInvalid(Level.WARN, () -> new IllegalArgumentException(
-                        "No alert scope for limit kind: " + limitKind));
-        return limitKind == LimitKind.DAILY ? AlertScope.DAILY : AlertScope.MONTHLY;
     }
 }
