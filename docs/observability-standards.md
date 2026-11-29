@@ -532,6 +532,8 @@ recognise, null and blank included, instead of throwing. For an enum, use
 know what each needs. No type gets a made-up `UNRECOGNISED` member: the value sets are often
 biological, and a fake member would sit among the real ones.
 
+A record's wither (`withStatus`, `withPublicHandle`, `withConsumedAt`) is construction too: it takes the new value unchecked and never throws, and the caller observes the record it gets back, as it observes one it built (`namedEntity(reinstated, "reinstated")`). A wither is not a callable method under J7 (Pat, 2026-11-28).
+
 The signal comes from the layers around the lookup. On the read path from the database:
 
 1. MyBatis maps the column into the Dbo as stored.
@@ -607,12 +609,6 @@ changed method under *existing code*, and does not repeat them when it meets the
   counted, since 2026-11-28).
 - **Unobserved throws (J1).** The observe-every-throw sweep is on hold at slice 3 (PR #3) until
   these standards are agreed. `PlantsEntityRefResolver` is one remaining example.
-- **Decision observed by the consumer, not the decider (J2).** `UsageCommandImpl.reserve` must
-  observe the budget refusal itself, as `withinBudget`. `InsectIdentificationCommandImpl` keeps its
-  own `identify.withinBudget` count. When usage counts, the `IdentificationBudgetSpent` alert in
-  `deploy/prometheus/alerts.yml` (and its test series in `alerts.test.yml`) moves from
-  `name=~".*\\.withinBudget"` to the exact `name="UsageCommandImpl.reserve.withinBudget"`, so
-  one refusal pages once. Scheduled for the usage review (batch 3).
 - **Caught failures observed as constraints (M12).** `FilesystemImageStore.store` observes its
   caught failures with `state(i -> i.isTrue(false, "stored")).observe(ERROR)` instead of
   `noticeError(..., Handling.RETHROWN)`; the other `isTrue(false, …)` sites predate `noticeError`.
