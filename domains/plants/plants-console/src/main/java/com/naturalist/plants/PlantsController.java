@@ -781,6 +781,7 @@ public class PlantsController {
         // answered as not found
         if (methodObserver.state(i -> i
                 .notBlank(stored.mediaType(), "mediaType")
+                .atLeast(stored.size(), 0L, "size")
                 .notNull(stored.content(), "content"))
                 .observe(Level.WARN)
                 .isNotValid()) {

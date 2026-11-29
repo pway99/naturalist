@@ -81,6 +81,7 @@ settled 2026-11-25.
 - Kaname engine issues #1 and #2 (kaname-evaluators), waiting on the engine team.
 - `rewrite-recipe-bom` 3.38.0 is skipped in `dependabot.yml` (`4c3755e7`), because it imports `org.openrewrite:rewrite-bom:8.91.0`, which was still 404 on Maven Central. The other nine build-plugin bumps merged as PR #16 (`760799fc`). Lift the skip once 8.91.0 is published.
 - Egress proxy minors (WI-3 review, fix forward): `deploy/egress-proxy/start.sh` renders `SMTP_HOST`/`SMTP_PORT` unvalidated (a space or `|` in `.env` breaks or widens the rule); the `inward` list lacks `0.0.0.0/8`, `100.64.0.0/10`, `::1`, `::ffff:0:0/96`; a mail host given as an IP address can never match (`dstdomain -n`), undocumented; `check.sh` always fails two checks locally (app also on `default`).
+- Observe-and-filter for an `Observable` collection: a constraint that walks each element, counts and leaves out the invalid ones, and keeps the rest, so a page like `ChemistryController.list` (`EntityNameSet depicted`) can use the collection's own kind instead of `notNull` plus a per-element `entityName`. Until it exists, M14 exempts that hand-written walk (Pat, 2026-11-29).
 - The Anthropic adapters' tests check construction only; nothing pins the request shape, and the v3 `Authorization: Bearer` header has not met the live API (launch phase 4 does).
 
 ## Worktrees and branches
