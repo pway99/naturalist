@@ -43,7 +43,11 @@ public final class Pages {
      *                 or {@code query::findPage}
      * @param <E>      the entity type
      */
-    public static <E> Stream<E> stream(int pageSize, Function<PageRequest, Page<E>> loader) {
+    public static <E> Stream<E> stream(Integer pageSize, Function<PageRequest, Page<E>> loader) {
+        observer.arguments("stream", i -> i
+                .inRange(pageSize, 1, PageRequest.MAX_PAGE_SIZE, "pageSize")
+                .notNull(loader, "loader"))
+                .throwWhenInvalid();
         Page<E> first = loader.apply(PageRequest.first(pageSize));
         return Stream.iterate(
                 first,
