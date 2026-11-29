@@ -160,7 +160,9 @@ with no observation in the same method) but cannot decide them.
 **Startup assembly is exempt.** Code that runs only while the application is being wired
 (composition roots, `*Assembly.from` factories, registry validation at startup) fails the
 deploy if it throws. That failure cannot reach a user as a 500 and cannot go unseen, so J1 does
-not ask it to notice exceptions it lets through.
+not ask it to notice exceptions it lets through. A one-shot tool run by hand, such as
+`apps/test-db-seeder` and the `*RdbmsSeed` classes it calls, is exempt for the same reason: a
+failure stops the run with a stack trace in front of whoever started it (Pat, 2026-11-28).
 
 Every exception that leaves or is swallowed by our code is noticed (P2). That happens in
 one of three ways:
