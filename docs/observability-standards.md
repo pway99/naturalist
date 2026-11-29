@@ -128,9 +128,15 @@ does not confuse same-named methods and does not match comments.
 | C1 | Where are project enums mapped with `valueOf`? | `jvm_find_method` with `methodName: valueOf` |
 | M5, M6, M7 | Any `Objects.requireNonNull`, logger, or `io.micrometer` use in the diff's units? | `jvm_find_method` / `jvm_find_type` on those owners |
 
-The census does not see Observer calls. It shows where a failure is handled and how the handler
-exits, and the reviewer then reads that handler with `java_class_source` to check its
-`noticeError` or constraint. The census also reports the log level a handler uses, which flags M6.
+The census shows where a failure is handled, how the handler exits, and (since engine rc11) every
+call the handler makes. Pass `callTarget: "com.naturalist.observability.Observer#noticeError"` (or
+`...MethodObserver#noticeError`) to list each handler's calls with their constant arguments: the
+notice's name and its `Handling` constant sit beside the handler's `exit`, so J3 is read straight off
+the answer. A target the handlers never call is refused with the targets they do call
+(`candidates`), which is itself the answer "no handler here notices". The reviewer reads a handler
+with `java_class_source` only when the census cannot see the call: a notice inside a lambda or a
+nested class, a name held in a local, or a constraint (`state(...)`) rather than `noticeError`. The
+census also reports the log level a handler uses, which flags M6.
 Each tool's blind spots are in its `cannotSee` field. A finding that rests on one of them is marked
 *uncertain*.
 
