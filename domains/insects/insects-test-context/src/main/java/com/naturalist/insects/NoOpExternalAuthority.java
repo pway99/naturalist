@@ -33,8 +33,7 @@ final class NoOpExternalAuthority implements ExternalAuthority {
     @Override
     public AuthorityContent fetchContent(AuthorityReference ref) {
         // This authority issues no references, so any reference reaching here is refused, counted.
-        observer.state("fetchContent", s -> s
-                .isTrue(false, "issuedByThisAuthority"))
+        observer.refused("fetchContent", "issuedByThisAuthority")
                 .throwWhenInvalid();
         throw new UnsupportedOperationException(
                 "NoOpExternalAuthority confirms nothing, so no reference of its own reaches fetchContent: " + ref);

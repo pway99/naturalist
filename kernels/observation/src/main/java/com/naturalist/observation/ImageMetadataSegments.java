@@ -570,7 +570,7 @@ final class ImageMetadataSegments {
     }
 
     private static void violation(MethodObserver m, String name) {
-        m.state(c -> c.isTrue(false, name)).observe(Level.INFO);
+        m.refused(name).observe(Level.INFO);
     }
 
     // ---- reading ------------------------------------------------------------------------------

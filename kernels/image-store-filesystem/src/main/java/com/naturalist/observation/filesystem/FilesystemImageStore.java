@@ -208,8 +208,7 @@ public final class FilesystemImageStore implements ImageStore {
         if (variant == ImageVariant.TILE && found.isEmpty()) {
             // A tile is written with its photo and conform backfills the rest: a missing one is a defect to
             // see, and the photo is never served in its place.
-            methodObserver.state(i -> i
-                    .isTrue(false, "tilePresent"))
+            methodObserver.refused("tilePresent")
                     .observe(Level.WARN);
         }
         return found;
@@ -489,8 +488,7 @@ public final class FilesystemImageStore implements ImageStore {
                 } catch (IllegalArgumentException undecodable) {
                     // the header decoded but the image did not: left as it is, like a file whose header does not decode;
                     // a decoded image that cannot be re-encoded is a fault (ReencodeFailedException) and stops the run
-                    methodObserver.state(i -> i
-                            .isTrue(false, "decodable"))
+                    methodObserver.refused("decodable")
                             .observe(Level.WARN);
                     return new Conformed(false, false, true);
                 } catch (ReencodeFailedException fault) {

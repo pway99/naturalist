@@ -34,7 +34,7 @@ class ConditionalObservationTest {
     void whenValid_violation_answersOnNotValid_only() {
         AtomicInteger validRan = new AtomicInteger();
 
-        String answer = OBSERVER.state(i -> i.isTrue(false, "violated"))
+        String answer = OBSERVER.refused("violated")
                 .whenValid(() -> {
                     validRan.incrementAndGet();
                     return "page";
@@ -54,7 +54,7 @@ class ConditionalObservationTest {
     void whenNotValid_violation_answersTheRefusal_only() {
         AtomicInteger validRan = new AtomicInteger();
 
-        String answer = OBSERVER.state(i -> i.isTrue(false, "violated"))
+        String answer = OBSERVER.refused("violated")
                 .whenNotValid(() -> "refused")
                 .otherwise(() -> {
                     validRan.incrementAndGet();

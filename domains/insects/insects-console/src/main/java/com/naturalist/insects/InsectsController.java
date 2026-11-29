@@ -1035,8 +1035,7 @@ public class InsectsController {
             return "redirect:/insects/" + name + "?error=image";
         } catch (BulkheadFullException busy) {
             // the store's write cap is full -- a refusal like identify's notBusy: nothing is stored, the naturalist tries again
-            methodObserver.state(i -> i
-                    .isTrue(false, "notBusy"))
+            methodObserver.refused("notBusy")
                     .observe(Level.WARN);
             return "redirect:/insects/" + name + "?error=busy";
         }
@@ -1240,8 +1239,7 @@ public class InsectsController {
             found = imageStore.read(space, filename, variant);
         } catch (BulkheadFullException busy) {
             // the store's read cap is full: the browser retries this one photo
-            methodObserver.state(i -> i
-                    .isTrue(false, "notBusy"))
+            methodObserver.refused("notBusy")
                     .observe(Level.WARN);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .header(HttpHeaders.RETRY_AFTER, "1")

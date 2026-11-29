@@ -49,7 +49,7 @@ final class Resilience4jBulkhead implements Bulkhead {
     /** Counts the refusal under the caller's scope and builds the kernel exception it throws. */
     private BulkheadFullException refused(MethodObserver methodObserver) {
         String name = delegate.getName();
-        methodObserver.state(s -> s.isTrue(false, "withinCapacity[" + name + "]")).observe(Level.WARN);
+        methodObserver.refused("withinCapacity[" + name + "]").observe(Level.WARN);
         return new BulkheadFullException("Bulkhead full for strategy '" + name + "'", name);
     }
 }

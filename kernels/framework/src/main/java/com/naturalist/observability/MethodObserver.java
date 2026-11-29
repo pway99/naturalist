@@ -102,6 +102,19 @@ public class MethodObserver {
         return constraintBatch(constraintConsumer, ObservationKind.STATE);
     }
 
+    /**
+     * Record a decision this method has already made — see {@link Observer#refused(String, String)}. The
+     * observation always fails; the call site picks the terminal operation.
+     *
+     * <pre>{@code
+     * methodObserver.refused("notBusy").observe(Level.WARN);
+     * return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)...
+     * }</pre>
+     */
+    public InvariantObservation refused(String name) {
+        return state(s -> s.isTrue(false, name));
+    }
+
     private InvariantObservation constraintBatch(Consumer<? extends Constraints> constraintConsumer,
                                                  ObservationKind kind) {
         Constraints accumulator = new Constraints();

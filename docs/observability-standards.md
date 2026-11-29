@@ -274,8 +274,9 @@ The name is the call that failed: the kind of call, then what it does (`sqlInser
 dashboard it reads as a count of successes. When one handler covers two calls of the same kind,
 add what each one touches (`sqlInsertParent`). Every path through one catch uses the same name.
 
-A failure the catch turns into a decision (a `WARN` refusal, an `INFO` signal) stays a constraint
-instead (J2). Never write `state(s -> s.isTrue(false, "<name>"))` for a caught failure.
+A failure the catch turns into a decision (a `WARN` refusal, an `INFO` signal) is recorded as one
+instead (J2): `methodObserver.refused("notBusy").observe(Level.WARN)`. Never record a caught failure
+with `refused` at `ERROR`: that is what `noticeError` is for.
 
 **Test.** *Read the catch's last statement. Does the `Handling` describe it?*
 
@@ -618,7 +619,7 @@ reviewer checks it.
 | M9 | Range and sign checks use `atLeast` / `atMost` / `greaterThan` / `inRange`, never `isTrue(x >= n, ...)`. |
 | M10 | Inside `invariants()`, use the direct-value form (`notNull(bar, "bar")`), not the by-function form on `this`. |
 | M11 | `accounts-core`, console authentication and registration construct their `Observer` with `MonitoringMode.ALWAYS`; everything else uses the default `ON_FAILURE`. In the console that is `ChallengeGate`, `UnverifiedAccountPurgeTransaction` and `AccountSessions`, plus `SmtpEmailSender`, which sends the verification mail (its valid `delivered` rows are the delivery baseline). Startup configuration (`ChallengeConfiguration`, `EmailConfiguration`), `IdentifyRateLimitFilter`, `ObservedAccessDeniedHandler` and `ClientKey` stay `ON_FAILURE` (Pat, 2026-11-29). |
-| M12 | A `catch` never observes with `isTrue(false, ...)` unless the catch turns the failure into a decision (J2, J3). |
+| M12 | A decision already made is recorded with `refused(name)` (`MethodObserver`) or `refused(method, name)` (`Observer`), never as a constraint that cannot hold (`state(s -> s.isTrue(false, name))`); the `RefusedDecision` recipe rewrites the old form (PL-21, 2026-11-29). A `catch` uses `refused` only when it turns the failure into a decision (J2, J3); otherwise it notices. |
 | M13 | The class's `Observer` field is named `observer` (not `OBSERVER`). A method's `MethodObserver` local is named `methodObserver` (not `m`, and not the method's name). A helper's `MethodObserver` parameter is named `methodObserver` too, unless the helper also has a `methodObserver` of its own: the parameter that carries the caller's scope is then named `<caller>Observer` (`reserveStoreAndCatalogue(MethodObserver identifyObserver, …)` counts the budget refusal as `identify.withinBudget` and its own failures through its `methodObserver`). Pat, 2026-11-28. |
 | M14 | A value of a framework kind is observed with its kind's constraint, which checks null and the type's `invariants()`: `valueObject`, `identifier`, `entityName`, `entityId`, `namedValue`, `observable`, `aggregate`, `readModel` (and their `OrNull` / collection forms). A `NamedValue` (`FileName`, `EmailAddress`) is one of these kinds: `namedValue(name, "name")` checks null and `isValid()`. Not a bare `notNull`, and never a hand-written `== null` check that skips or returns. Example: `DomainId` is a `ValueObject`, so `recordSlug` observes `valueObject(domain, "domain")` instead of `if (domain == null) return;`. Two exemptions (Pat, 2026-11-28). A match guard inside a read filter, which only decides whether an element matches and leads to no response of its own, may test null by hand: `x.parent() != null && names.contains(x.parent())`. And a helper that reads one part of a record its caller has already observed with the record's kind checks that part with `notNull`, not the part's own kind: the caller's count already covers the record (`InsectLifeStages.stagesOf` checks `notNull`, observes at `WARN` and answers `List.of()`). The same holds for a record's own method that reads one part of one of its components: it checks the component and that part with `notNull` and refuses only what would break here, since the component's full rules are the record's `invariants()`' job (`Compound.isChelated` checks `notNull(bioavailability)` and its `chelateEnhanced` flag, not `valueObject(bioavailability)`; Pat, 2026-11-28). For now, a collection of a framework kind whose elements are each checked with their own kind and left out on failure may skip the whole-collection check, which would refuse every element for one bad one: `ChemistryController.list` checks `notNull(depicted)` and then `entityName` on each name (Pat, 2026-11-29; an observe-and-filter constraint is on the work tracker's small backlog). |
 | M15 | A `catch` calls `noticeError` at most once, and never pairs it with a constraint observation for the same exception (P2). Judged inside the one handler; layers elsewhere do not matter. |
@@ -628,37 +629,20 @@ reviewer checks it.
 ## Known gaps today
 
 These are where the code does not meet the standards yet. The reviewer reports them inside a
-changed method under *existing code*, and does not repeat them when it meets them elsewhere.
+changed method under *existing code*, and does not repeat them when it meets them elsewhere. The
+sweeps of 2026-11-29 closed the gaps for rdbms insert catches, enums mapped with `valueOf`, Dbo
+reads and Dbo `from` self-checks, and caught failures observed as constraints (M12).
 
-- **Dbos do not observe their row on read (J4, C1).** Outside `insects` lifestage, no Dbo's mapping
-  to the entity observes `observable(this, "row")` at `WARN`, so a stored value the code no longer
-  recognises in a nullable column is counted nowhere. Reference: `InsectLifeStageDbo.toEntity`.
 - **`noticeError` names in the past tense (J3).** Names written before 2026-11-27 name a result
   (`readable`, `catalogued`, `stored`, `conformed`, `serialized`) instead of the call that failed. A
   later sweep renames them; the examples in this document that still use them predate the rule.
-- **Rdbms insert catches do not notice (P2, M15).** Most `*Transaction` and `*EntityRepositoryRdbms`
-  inserts catch the mapper's exception, turn a unique violation into `PrimaryKeyConstraintException`
-  and rethrow anything else, with no `noticeError`. Each path notices it once:
-  `noticeError("sqlInsert", e, Handling.WRAPPED)` before the translated throw, `Handling.RETHROWN`
-  before `throw e`. Reference: `InsectLifeStageTransaction.insert`.
 - **No edge handler or backstop (B1, B3).** There is no `@ControllerAdvice` or error controller in
   the code. Unexpected exceptions become Spring's default 500. There is no message bus yet.
-- **Enums mapped with `valueOf` (C1).** `AccountDbo`, `EmailVerificationTokenDbo`, `CompoundDbo`,
-  `CompoundConstituentElementDbo` and others throw on an unknown value instead of returning
-  null. `Bioregion.of` refuses an unknown slug instead of returning null (`Clade.of` answers null,
-  counted, since 2026-11-28).
-- **Unobserved throws (J1).** The observe-every-throw sweep is on hold at slice 3 (PR #3) until
-  these standards are agreed. `PlantsEntityRefResolver` is one remaining example.
-- **Caught failures observed as constraints (M12).** `FilesystemImageStore.store` observes its
-  caught failures with `state(i -> i.isTrue(false, "stored")).observe(ERROR)` instead of
-  `noticeError(..., Handling.RETHROWN)`; the other `isTrue(false, …)` sites predate `noticeError`.
+- **Unobserved throws (J1).** The observe-every-throw sweep stopped at slice 3 (PR #3); slices 4–8
+  are scheduled (2026-11-29). `PlantsEntityRefResolver` is one remaining example.
 - **Observer variable names (M13).** 9 `Observer` fields are named `OBSERVER`, and most
   `MethodObserver` locals are named `m` or after their method. A tool can rename them all; until
   then, the reviewer reports M13 only inside changed methods.
-
-- **Dbos re-check what they built (J4).** Most `*Dbo.from(...)` factories end in
-  `state(i -> i.observable(d, "dbo")).throwWhenInvalid()`. The insects life-stage Dbos are fixed;
-  the rest are reported as existing code.
 - **Primitive parameters and record components (M16).** Added 2026-11-27; existing code has not
   been swept. The reviewer reports M16 only inside changed methods and on record components a
   change adds or edits.
