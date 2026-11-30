@@ -73,6 +73,24 @@ class PlantGenusTest {
                 Set.of(CommonName.of("thyme")));
     }
 
+    /** A common name past {@link CommonName#MAX_LABEL_LENGTH} is reported by the genus's own invariants. */
+    @Test
+    void overLongCommonNameIsReported() {
+        MethodObserver methodObserver = observer.forMethod("overLongCommonNameIsReported");
+        PlantGenus genus = new PlantGenus(
+                PlantGenusName.of("thymus"),
+                PlantFamilyName.of("lamiaceae"),
+                TaxonomicFamily.of("Lamiaceae"),
+                TaxonomicGenus.of("Thymus"),
+                description(),
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))));
+
+        InvariantObservation result = methodObserver.namedEntity(genus, "genus");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".genus.commonNames.[0].label");
+    }
+
     private static Description description() {
         return new Description(
                 RandomValue.string(), RandomValue.string(),

@@ -78,6 +78,23 @@ class PlantOrderTest {
         assertThat(order.placedIn()).isNull();
     }
 
+    /** A common name past {@link CommonName#MAX_LABEL_LENGTH} is reported by the order's own invariants. */
+    @Test
+    void overLongCommonNameIsReported() {
+        MethodObserver methodObserver = observer.forMethod("overLongCommonNameIsReported");
+        PlantOrder order = new PlantOrder(
+                PlantOrderName.of("lamiales"),
+                TaxonomicOrder.of("Lamiales"),
+                description(),
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))),
+                null);
+
+        InvariantObservation result = methodObserver.namedEntity(order, "order");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".order.commonNames.[0].label");
+    }
+
     private static Description description() {
         return new Description(
                 RandomValue.string(), RandomValue.string(),

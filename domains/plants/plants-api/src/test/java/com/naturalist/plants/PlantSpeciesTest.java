@@ -89,6 +89,26 @@ class PlantSpeciesTest {
     }
 
 
+    /** A common name past {@link CommonName#MAX_LABEL_LENGTH} is reported by the species's own invariants. */
+    @Test
+    void overLongCommonNameIsReported() {
+        MethodObserver methodObserver = observer.forMethod("overLongCommonNameIsReported");
+        PlantSpecies plant = new PlantSpecies(
+                PlantSpeciesName.of("aristolochia-californica"),
+                PlantGenusName.of("aristolochia"),
+                TaxonomicSpecies.of("californica"),
+                description(),
+                GrowthHabit.VINE,
+                LifeCycle.PERENNIAL,
+                Set.of(new SacramentoValley()),
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))));
+
+        InvariantObservation result = methodObserver.namedEntity(plant, "plant");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".plant.commonNames.[0].label");
+    }
+
     private static Description description() {
         return new Description(
                 RandomValue.string(), RandomValue.string(),

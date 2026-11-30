@@ -46,6 +46,6 @@ public record PlantFamily(
                 .namedValue(family, "family")
                 .maxLength(family, TaxonomicFamily::value, MAX_FAMILY_LENGTH, "family")
                 .valueObject(description, "description")
-                .notNull(commonNames, "commonNames");
+                .valueObjectCollection(commonNames, "commonNames");
     }
 }

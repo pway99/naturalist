@@ -59,6 +59,6 @@ public record PlantOrder(
                 .namedValue(order, "order")
                 .maxLength(order, TaxonomicOrder::value, MAX_ORDER_LENGTH, "order")
                 .valueObject(description, "description")
-                .notNull(commonNames, "commonNames");
+                .valueObjectCollection(commonNames, "commonNames");
     }
 }
