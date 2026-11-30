@@ -18,6 +18,7 @@ import com.naturalist.secrets.SecretProvider;
 import com.naturalist.vision.Image;
 import com.naturalist.vision.ImageMetadata;
 import com.naturalist.vision.ToolSchema;
+import com.naturalist.vision.UnreadableImageException;
 import com.naturalist.vision.VisionExchange;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
@@ -121,7 +122,7 @@ class AnthropicVisionServiceTest {
         Metrics.addRegistry(meters);
         try {
             assertThatThrownBy(() -> service.identify(image(broken), TOOL, "Identify."))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isExactlyInstanceOf(UnreadableImageException.class)
                     .hasCauseInstanceOf(IOException.class);
         } finally {
             Metrics.removeRegistry(meters);

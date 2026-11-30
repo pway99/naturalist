@@ -3,6 +3,7 @@ package com.naturalist.vision.anthropic;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.vision.UnreadableImageException;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -34,7 +35,7 @@ import java.util.Iterator;
  * quality {@code 0.85}. An image already within the limit, and WebP (which the JDK cannot
  * decode, so it stays bounded only by {@code ImageUpload.MAX_BYTES}), pass through as the same
  * array. Bytes the decoder rejects are counted and refused with an
- * {@link IllegalArgumentException}, so they never reach the model. EXIF orientation is not
+ * {@link UnreadableImageException}, so they never reach the model. EXIF orientation is not
  * applied (parked as PL-17). No image library is added for this.
  *
  * <p>Decoding is bounded by the header, not the upload size: a few kilobytes of PNG can declare
@@ -66,12 +67,16 @@ final class ImageDownscaler {
     /**
      * Fits {@code bytes} within {@link #MAX_EDGE}: the same array and media type when there is
      * nothing to do, or a newly encoded JPEG when the image was larger. Throws
-     * {@link IllegalArgumentException} (counted as {@code imageDecode}) when the bytes do not
-     * decode, and {@link IllegalStateException} (counted as {@code imageEncode}) when the decoded
-     * image cannot be re-encoded.
+     * {@link UnreadableImageException} (counted as {@code imageDecode}) when the bytes do not
+     * decode, which a caller answers as a bad photo, and {@link IllegalStateException} (counted
+     * as {@code imageEncode}) when the decoded image cannot be re-encoded, a fault of ours.
      */
     static Sized fit(byte[] bytes, String mediaType) {
         MethodObserver methodObserver = observer.forMethod("fit");
+        methodObserver.arguments(i -> i
+                .notNull(bytes, "bytes")
+                .notBlank(mediaType, "mediaType"))
+                .throwWhenInvalid();
         ImageDownscaler.Sized unchanged = new Sized(bytes, mediaType);
         BufferedImage decoded;
         int width;
@@ -98,9 +103,9 @@ final class ImageDownscaler {
                 reader.dispose();
             }
         } catch (IOException | RuntimeException undecodable) {
-            // bytes the decoder rejects must never reach the model: counted, then refused
+            // bytes the decoder rejects must never reach the model: counted, then refused as the photo's fault
             methodObserver.noticeError("imageDecode", undecodable, Handling.WRAPPED);
-            throw new IllegalArgumentException("image does not decode: " + mediaType, undecodable);
+            throw new UnreadableImageException("image does not decode: " + mediaType, undecodable);
         }
         try {
             return new Sized(encodeJpeg(scale(decoded, width, height)), "image/jpeg");

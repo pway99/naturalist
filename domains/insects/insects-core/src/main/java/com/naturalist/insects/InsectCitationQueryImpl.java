@@ -101,7 +101,10 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
 
         Set<CitationName> names = pending.stream().map(PendingCitation::citationName).collect(Collectors.toSet());
         Map<CitationName, Citation> resolved = new LinkedHashMap<>();
-        for (Citation c : citationQuery.findByNameSet(names).stream().toList()) {
+        // A citation the library hands back invalid is counted and left out; its association then dangles below.
+        for (Citation c : citationQuery.findByNameSet(names).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, c) -> s.namedEntity(c, "citation")))
+                .toList()) {
             resolved.put(c.name(), c);
         }
 
