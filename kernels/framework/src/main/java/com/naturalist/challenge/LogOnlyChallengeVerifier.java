@@ -14,7 +14,7 @@ import com.naturalist.observability.Observer;
 public final class LogOnlyChallengeVerifier implements ChallengeVerifier {
     private static final System.Logger LOG = System.getLogger(LogOnlyChallengeVerifier.class.getName());
 
-    private final Observer observer = Observer.forClass(getClass());
+    private static final Observer observer = Observer.forClass(LogOnlyChallengeVerifier.class);
 
     @Override
     public ChallengeVerdict verify(ChallengeSubmission submission) {

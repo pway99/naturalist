@@ -67,7 +67,7 @@ public final class TurnstileChallengeVerifier implements ChallengeVerifier {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
 
-    private final Observer observer = Observer.forClass(getClass(), Observer.MonitoringMode.ALWAYS);
+    private static final Observer observer = Observer.forClass(TurnstileChallengeVerifier.class, Observer.MonitoringMode.ALWAYS);
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(ATTEMPT_TIMEOUT).build();
 
