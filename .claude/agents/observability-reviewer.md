@@ -52,7 +52,10 @@ You review one change for observability. You report; you never fix.
    answer, or the retry also times out or fails, stop calling the engine: carry on with Read and
    git alone and use the `Engine unavailable` report form below, naming the call that failed.
 3. **Scope.** (Path mode: see Inputs.) From the diff, keep only files under `src/main/java`. Tests (`src/test/**`), docs,
-   templates and poms are out of scope. For each kept file, map the changed line ranges to their
+   templates and poms are out of scope. So is build-time tooling: skip every file under
+   `tooling/naturalist-rewrite` on purpose, in diff and path mode alike, and report nothing
+   there (the standards exempt it). A diff that changes only tooling Java is
+   `No findings: no production Java changed.` For each kept file, map the changed line ranges to their
    enclosing methods (`java_file_outline` gives each member's start/end lines). A *changed method*
    is one with an added, edited or deleted line. Judge each changed method in its post-change form,
    so a deleted observation shows up as a missing one.
@@ -79,7 +82,12 @@ You review one change for observability. You report; you never fix.
      on their callers, and so may a protected hook whose only caller is a `final` method of its
      abstract base that checks those arguments first (`AbstractEntityRepository.getByName` →
      `doGetByName`); confirm both with `jvm_find_method`. The `Constraints` builder methods and
-     `Enums.named` are exempt (J7, framework exemptions);
+     `Enums.named` are exempt (J7, framework exemptions), and so is every argument a framework
+     supplies to a callback we implement, not only a web handler's (`Model`, `HttpServletRequest`):
+     a Jackson deserializer's `JsonParser` / `DeserializationContext`, a Spring `Converter`'s
+     source, a servlet filter's request, response and `FilterChain`, and the like. What the
+     callback reads out of them (request-bound values, a deserializer's node fields) is still
+     checked (B1, B2);
    - edges and Jackson (B1–B3), value types and enums (C1), mechanical rules (M1–M17), and
      levels (an `observe(Level.ERROR)` at a call site is a finding; see *Levels*).
    For the handlers in the diff's units, call the census once per notice owner with

@@ -165,6 +165,11 @@ The same narrowing covers code that runs only in development mode and never in t
 `JteConfiguration`'s dev-mode template resolver (`gg.jte.development-mode`, used by
 `spring-boot:run` and tests) throws `TemplateNotFoundException` without counting it (Pat, 2026-11-29).
 
+Build-time tooling is exempt (Pat, 2026-11-29). The OpenRewrite recipes in
+`tooling/naturalist-rewrite` run inside Maven while the build checks the code; they never run in
+the application, so their counts would reach no dashboard, and a failure stops the build in front
+of whoever ran it. They are not held to these rules, and the reviewer skips them on purpose.
+
 JUnit test classes are out of scope wherever they live, the contract-test interfaces
 (`*EntityRepositoryTest`) in a `-repository-test/src/main` included, default methods and all: a
 test throws to fail, and nobody monitors metrics from unit or integration tests. Test doubles,
@@ -461,11 +466,19 @@ machinery and cannot check themselves without recursing (the method name is a li
 site, and `ObserverMethodName` checks it; Pat, 2026-11-28), and `Enums.named`, a hot-path lookup
 whose `type` is always a class literal at the call site. The null-safe accessors `NamedValues.value(...)` take a
 null on purpose: answering null for it is what they are for (Pat, 2026-11-28). So do the readers that rebuild a value from stored columns without throwing (`NamedValues.read`, `InsectRankName.read`, `PlantRankName.read`): a Dbo's `toEntity` passes them its raw columns, and the row's own invariants observe those columns, so the reader answers null or a value as given and counts nothing (Pat, 2026-11-28). Both take a null only from a caller that passes one on
-purpose. A third: the arguments a web framework supplies to a handler method itself (`Model`,
-`HttpServletRequest`, `HttpServletResponse`, `RedirectAttributes`, `Principal`, `BindingResult`,
-...) are not checked. Spring never passes them null, and if it did, the request would already have
-failed inside the framework. Arguments bound from the request (path variables, request
-parameters, bodies, headers) are the caller's input and are still checked. Decided 2026-11-27.
+purpose. A third: the arguments a framework supplies to a callback we implement are not checked.
+That covers every framework callback, not only web handlers (widened by Pat, 2026-11-29): a web
+handler's `Model`, `HttpServletRequest`, `HttpServletResponse`, `RedirectAttributes`, `Principal`,
+`BindingResult`; a Jackson `JsonDeserializer`'s `JsonParser` and `DeserializationContext` (and a
+serializer's `JsonGenerator` and `SerializerProvider`); a Spring `Converter`'s or `Formatter`'s
+source; a servlet `Filter`'s request, response and `FilterChain`; a Spring Security handler's
+request, response and exception; a JUnit extension's `ExtensionContext`; and so on. The framework
+never passes them null, and if it did, the call would already have failed inside the framework.
+What the callback reads *out of* those arguments is still input: the arguments bound from the
+request (path variables, request parameters, bodies, headers) are the caller's input and are still
+checked (B1), and a deserializer still observes the fields it reads from the node (B2). A
+converter that answers null for a value it does not recognise (`EnumConversion`) leaves the count
+to the handler it feeds (B1). Decided 2026-11-27.
 
 **A missing value must be able to arrive as null.** A parameter or record component typed as a
 primitive (`int`, `long`, `boolean`) cannot say "missing": an absent JSON field or unset column
