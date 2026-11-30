@@ -149,7 +149,7 @@ services:
 
   # Sends the alerts. Each overlay chooses where: compose.override.yaml or compose.production.yaml.
   alertmanager:
-    image: prom/alertmanager:v0.35.0
+    image: prom/alertmanager:v0.35.1
     restart: unless-stopped
     volumes:
       - ./deploy/alertmanager:/etc/alertmanager/config:ro
