@@ -4,6 +4,7 @@ import com.naturalist.ddd.Aggregate;
 import com.naturalist.measurements.AreaSquareFeet;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.zone.subzone.PestPressureRecord;
 import com.naturalist.zone.subzone.SubZone;
@@ -215,7 +216,9 @@ public record Zone(
      * A name no SubZone of this Zone holds still gets the record: it is attached to a new SubZone of that name,
      * which records nothing else about the sub-zone (no position, area or surface habitat risk), so the zone's
      * {@link #invariants()} report it under {@code subZones}. A missing name or record has nothing to attach:
-     * it is counted at {@code WARN} and this Zone is returned unchanged.
+     * it is counted at {@code WARN} and this Zone is returned unchanged. So is a malformed Zone, one with no
+     * {@code zoneInfo} or no {@code subZones} to attach to: its state is counted at {@code WARN} and it is
+     * returned as it is.
      *
      * @param subZoneName the natural key of the target SubZone
      * @param record      the pest pressure record to append, as given
@@ -223,9 +226,17 @@ public record Zone(
      * attach
      */
     public Zone withPestPressureRecord(SubZoneName subZoneName, PestPressureRecord record) {
-        if (observer.arguments("withPestPressureRecord", i -> i
+        MethodObserver methodObserver = observer.forMethod("withPestPressureRecord");
+        if (methodObserver.arguments(i -> i
                 .notNull(subZoneName, "subZoneName")
                 .notNull(record, "record"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return this;
+        }
+        if (methodObserver.state(s -> s
+                .notNull(zoneInfo, "zoneInfo")
+                .notNull(subZones, "subZones"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return this;
