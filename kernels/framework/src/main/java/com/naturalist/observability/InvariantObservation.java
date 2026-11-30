@@ -108,6 +108,26 @@ public class InvariantObservation {
     }
 
     /**
+     * Emit metrics as {@link #throwWhenInvalid()} does, violations at {@link Level#ERROR}, and throw
+     * {@code refusal}'s exception instead of {@link InvariantViolationException} if any invariant is violated: for a
+     * refusal that keeps its own exception type, such as a wiring defect (the application was assembled without the
+     * adapter or strategy a call needs). The supplier runs only on a violation; a null supplier, or one that supplies
+     * null, throws {@link InvariantViolationException} instead, so a refusal is never lost:
+     *
+     * <pre>{@code
+     * observer.refused("identify", "visionConfigured")
+     *         .throwWhenInvalid(() -> new UnsupportedOperationException("VisionService is not configured"));
+     * }</pre>
+     */
+    public void throwWhenInvalid(Supplier<? extends RuntimeException> refusal) {
+        emitMetrics(Level.ERROR, Level.INFO);
+        if (isNotValid()) {
+            RuntimeException thrown = refusal == null ? null : refusal.get();
+            throw thrown != null ? thrown : new InvariantViolationException(scope, violations());
+        }
+    }
+
+    /**
      * Emit metrics at the call site's {@code level} and throw {@code refusal}'s exception if any invariant is
      * violated: for an edge whose framework takes its answer as an exception (Spring Security's
      * {@code UsernameNotFoundException} from a {@code UserDetailsService}). The exception is the framework's

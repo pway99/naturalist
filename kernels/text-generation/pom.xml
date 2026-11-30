@@ -18,5 +18,12 @@
             <groupId>com.naturalist</groupId>
             <artifactId>vision</artifactId>
         </dependency>
+
+        <!-- TEST DEPENDENCIES -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>framework-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

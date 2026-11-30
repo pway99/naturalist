@@ -5,8 +5,10 @@ import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.naturalist.ddd.Enums;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 
@@ -14,21 +16,26 @@ import java.io.IOException;
  * Reads a {@code {"rank":…,"value":…}} object and rebuilds the typed permit via the
  * {@link RankNameReconstructor} injected on the mapper. Fails loudly if no reconstructor
  * was registered — a mapper reading observation JSON must supply one. The node's fields are its
- * arguments (B2): a missing or stale {@code rank}, or a {@code value} that is not a slug, is refused
- * here with a count, since every record holding a {@link RankName} requires one (J4).
+ * arguments (B2), and the lookup follows C1: a missing or stale {@code rank}, or a {@code value}
+ * that is not a slug, is counted at {@code WARN} and answered {@code null}. Every record holding a
+ * {@link RankName} requires one, so its {@code invariants()} refuse the null for the consumer
+ * that reads it (J4).
  */
 public class RankNameDeserializer extends JsonDeserializer<RankName> {
     @Override
-    public RankName deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+    public @Nullable RankName deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
         MethodObserver methodObserver = observer.forMethod("deserialize");
         JsonNode node = p.readValueAsTree();
         String rankText = node.path("rank").asText(null);
         String slug = node.path("value").asText(null);
-        methodObserver.arguments(i -> i
+        if (methodObserver.arguments(i -> i
                 .notBlank(rankText, "rank")
                 .enumValue(rankText, LinealRank.class, "rank")
                 .kebabFormat(slug, "value"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
         Object injected = ctxt.findInjectableValue(
                 RankNameReconstructor.class.getName(), null, null);
         methodObserver.state(s -> s

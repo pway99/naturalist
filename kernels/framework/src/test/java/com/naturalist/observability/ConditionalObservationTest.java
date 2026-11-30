@@ -13,14 +13,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ConditionalObservationTest {
 
-    private static final MethodObserver OBSERVER =
+    private static final MethodObserver methodObserver =
             Observer.forClass(ConditionalObservationTest.class).forMethod("observe");
 
     @Test
     void whenValid_noViolation_answersOnValid_only() {
         AtomicInteger notValidRan = new AtomicInteger();
 
-        String answer = OBSERVER.state(i -> i.isTrue(true, "held"))
+        String answer = methodObserver.state(i -> i.isTrue(true, "held"))
                 .whenValid(() -> "page", () -> {
                     notValidRan.incrementAndGet();
                     return "refused";
@@ -34,7 +34,7 @@ class ConditionalObservationTest {
     void whenValid_violation_answersOnNotValid_only() {
         AtomicInteger validRan = new AtomicInteger();
 
-        String answer = OBSERVER.refused("violated")
+        String answer = methodObserver.refused("violated")
                 .whenValid(() -> {
                     validRan.incrementAndGet();
                     return "page";
@@ -46,15 +46,15 @@ class ConditionalObservationTest {
 
     @Test
     void isNotValid_answersWhetherAnyConstraintWasViolated() {
-        assertThat(OBSERVER.arguments(i -> i.isTrue(true, "held")).isNotValid()).isFalse();
-        assertThat(OBSERVER.arguments(i -> i.isTrue(true, "held").isTrue(false, "violated")).isNotValid()).isTrue();
+        assertThat(methodObserver.arguments(i -> i.isTrue(true, "held")).isNotValid()).isFalse();
+        assertThat(methodObserver.arguments(i -> i.isTrue(true, "held").isTrue(false, "violated")).isNotValid()).isTrue();
     }
 
     @Test
     void whenNotValid_violation_answersTheRefusal_only() {
         AtomicInteger validRan = new AtomicInteger();
 
-        String answer = OBSERVER.refused("violated")
+        String answer = methodObserver.refused("violated")
                 .whenNotValid(() -> "refused")
                 .otherwise(() -> {
                     validRan.incrementAndGet();
@@ -69,7 +69,7 @@ class ConditionalObservationTest {
     void whenNotValid_noViolation_answersOtherwise_only() {
         AtomicInteger notValidRan = new AtomicInteger();
 
-        String answer = OBSERVER.state(i -> i.isTrue(true, "held"))
+        String answer = methodObserver.state(i -> i.isTrue(true, "held"))
                 .whenNotValid(() -> {
                     notValidRan.incrementAndGet();
                     return "refused";
@@ -84,7 +84,7 @@ class ConditionalObservationTest {
     void isTrueByFunction_nullParent_passes_andThePredicateNeverRuns() {
         AtomicInteger ran = new AtomicInteger();
 
-        InvariantObservation observation = OBSERVER.state(i -> i
+        InvariantObservation observation = methodObserver.state(i -> i
                 .notNull(null, "parent")
                 .isTrue((String) null, value -> ran.incrementAndGet() > 0, "predicate"));
 
@@ -94,7 +94,7 @@ class ConditionalObservationTest {
 
     @Test
     void isTrueByFunction_failingPredicate_isViolated() {
-        InvariantObservation observation = OBSERVER.state(i -> i
+        InvariantObservation observation = methodObserver.state(i -> i
                 .isTrue("", String::isEmpty, "isEmpty")
                 .isTrue("", value -> !value.isEmpty(), "notEmpty"));
 

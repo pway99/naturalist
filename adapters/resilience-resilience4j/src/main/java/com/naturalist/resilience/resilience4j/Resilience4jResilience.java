@@ -1,7 +1,6 @@
 package com.naturalist.resilience.resilience4j;
 
 import com.naturalist.exception.UnconfiguredResilienceException;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Bulkhead;
@@ -39,7 +38,9 @@ import java.util.function.Function;
  * {@link UnconfiguredResilienceException}. An unconfigured strategy is a
  * deployment defect — the composition root never registered configs for a
  * name domain code referenced — and the adapter refuses to serve an
- * unprotected fall-back. Resilience4j's own metrics cover the configured paths.
+ * unprotected fall-back. Being a wiring defect, the refusal is counted at
+ * {@code ERROR} through {@code throwWhenInvalid}. Resilience4j's own metrics
+ * cover the configured paths.
  */
 public final class Resilience4jResilience implements Resilience {
 
@@ -103,45 +104,40 @@ public final class Resilience4jResilience implements Resilience {
     @Override
     public Retry retry(String name) {
         Retry r = retries.get(name);
-        if (observer.state("retry", i -> i.notNull(r, "configured")).observe(Level.WARN).isNotValid()) {
-            throw new UnconfiguredResilienceException("retry", name);
-        }
+        observer.state("retry", i -> i.notNull(r, "configured"))
+                .throwWhenInvalid(() -> new UnconfiguredResilienceException("retry", name));
         return r;
     }
 
     @Override
     public Timeout timeout(String name) {
         Timeout t = timeouts.get(name);
-        if (observer.state("timeout", i -> i.notNull(t, "configured")).observe(Level.WARN).isNotValid()) {
-            throw new UnconfiguredResilienceException("timeout", name);
-        }
+        observer.state("timeout", i -> i.notNull(t, "configured"))
+                .throwWhenInvalid(() -> new UnconfiguredResilienceException("timeout", name));
         return t;
     }
 
     @Override
     public CircuitBreaker circuitBreaker(String name) {
         CircuitBreaker b = breakers.get(name);
-        if (observer.state("circuitBreaker", i -> i.notNull(b, "configured")).observe(Level.WARN).isNotValid()) {
-            throw new UnconfiguredResilienceException("circuit-breaker", name);
-        }
+        observer.state("circuitBreaker", i -> i.notNull(b, "configured"))
+                .throwWhenInvalid(() -> new UnconfiguredResilienceException("circuit-breaker", name));
         return b;
     }
 
     @Override
     public Bulkhead bulkhead(String name) {
         Bulkhead b = bulkheads.get(name);
-        if (observer.state("bulkhead", i -> i.notNull(b, "configured")).observe(Level.WARN).isNotValid()) {
-            throw new UnconfiguredResilienceException("bulkhead", name);
-        }
+        observer.state("bulkhead", i -> i.notNull(b, "configured"))
+                .throwWhenInvalid(() -> new UnconfiguredResilienceException("bulkhead", name));
         return b;
     }
 
     @Override
     public RateLimiter rateLimiter(String name) {
         RateLimiter r = rateLimiters.get(name);
-        if (observer.state("rateLimiter", i -> i.notNull(r, "configured")).observe(Level.WARN).isNotValid()) {
-            throw new UnconfiguredResilienceException("rate-limiter", name);
-        }
+        observer.state("rateLimiter", i -> i.notNull(r, "configured"))
+                .throwWhenInvalid(() -> new UnconfiguredResilienceException("rate-limiter", name));
         return r;
     }
 

@@ -46,8 +46,8 @@ The `level` tag says who has to act. `Level`'s Javadoc carries the same rules.
 
 | Level | Means | Who sets it |
 |---|---|---|
-| `ERROR` | An exception was thrown: `throwWhenInvalid()`, or `noticeError`. | The framework only. A call site never passes `ERROR` to `observe(...)`; a count with no throw is a contradiction. The one throw counted below `ERROR` is `throwWhenInvalid(level, refusal)`, at an edge whose framework takes its answer as an exception (M1). |
-| `WARN` | Something is wrong: invalid data, broken logic, a business rule saying no (J2), a value our own code produced that fails its invariants. The maintainer triages. | The call site, with `observe(Level.WARN)`. |
+| `ERROR` | An exception was thrown: `throwWhenInvalid()`, or `noticeError`. A wiring defect is `ERROR` too: the application was assembled wrong (a call reaching an unwired default such as `NoOpVisionService`, a lookup of a resilience strategy the composition root never registered), so the code refuses through `throwWhenInvalid()`, or `throwWhenInvalid(() -> refusal)` to keep its own exception type, never through a `WARN` decision (J2). | The framework only. A call site never passes `ERROR` to `observe(...)`; a count with no throw is a contradiction. The one throw counted below `ERROR` is `throwWhenInvalid(level, refusal)`, at an edge whose framework takes its answer as an exception (M1). |
+| `WARN` | Something is wrong: invalid data, broken logic, a business rule saying no (a genuine refusal, J2), a value our own code produced that fails its invariants. The maintainer triages. | The call site, with `observe(Level.WARN)`. |
 | `INFO` | Signal, not a problem: what callers ask for that we lack (B1), a restricted path in use (J5). No action needed. | The call site, with `observe(Level.INFO)`. |
 
 ## Principles
@@ -165,6 +165,11 @@ The same narrowing covers code that runs only in development mode and never in t
 `JteConfiguration`'s dev-mode template resolver (`gg.jte.development-mode`, used by
 `spring-boot:run` and tests) throws `TemplateNotFoundException` without counting it (Pat, 2026-11-29).
 
+Build-time tooling is exempt (Pat, 2026-11-29). The OpenRewrite recipes in
+`tooling/naturalist-rewrite` run inside Maven while the build checks the code; they never run in
+the application, so their counts would reach no dashboard, and a failure stops the build in front
+of whoever ran it. They are not held to these rules, and the reviewer skips them on purpose.
+
 JUnit test classes are out of scope wherever they live, the contract-test interfaces
 (`*EntityRepositoryTest`) in a `-repository-test/src/main` included, default methods and all: a
 test throws to fail, and nobody monitors metrics from unit or integration tests. Test doubles,
@@ -234,6 +239,22 @@ The fix is an `arguments(...)` constraint on `domain` (`isTrue(PLANTS.value().eq
 When an operation refuses because a business rule says no, it observes that decision with a
 predicate-named `state(...)` at `WARN` before throwing. The thrown exception and its message do
 not change. A branch that neither refuses nor fails is not a decision under this rule.
+
+**A wiring defect is not a decision.** The `WARN` before the throw covers only a genuine refusal:
+a rule saying no to a request the application was built to serve. When the refusal means the
+application was assembled wrong (an unwired default reached, a strategy looked up that nobody
+registered), no request could have succeeded, so it is a defect, not a decision: refuse through
+`throwWhenInvalid()` and count at `ERROR` (Levels). Keep its own exception with
+`throwWhenInvalid(() -> refusal)`:
+
+```java
+// Resilience4jResilience.retry
+Retry r = retries.get(name);
+observer.state("retry", i -> i.notNull(r, "configured"))
+        .throwWhenInvalid(() -> new UnconfiguredResilienceException("retry", name));
+```
+
+Pat, 2026-11-29.
 
 **Test.** *Does this branch end in a refusal the caller will see? If yes, is there a `state(...)`
 just before it whose name says the reason?*
@@ -445,11 +466,19 @@ machinery and cannot check themselves without recursing (the method name is a li
 site, and `ObserverMethodName` checks it; Pat, 2026-11-28), and `Enums.named`, a hot-path lookup
 whose `type` is always a class literal at the call site. The null-safe accessors `NamedValues.value(...)` take a
 null on purpose: answering null for it is what they are for (Pat, 2026-11-28). So do the readers that rebuild a value from stored columns without throwing (`NamedValues.read`, `InsectRankName.read`, `PlantRankName.read`): a Dbo's `toEntity` passes them its raw columns, and the row's own invariants observe those columns, so the reader answers null or a value as given and counts nothing (Pat, 2026-11-28). Both take a null only from a caller that passes one on
-purpose. A third: the arguments a web framework supplies to a handler method itself (`Model`,
-`HttpServletRequest`, `HttpServletResponse`, `RedirectAttributes`, `Principal`, `BindingResult`,
-...) are not checked. Spring never passes them null, and if it did, the request would already have
-failed inside the framework. Arguments bound from the request (path variables, request
-parameters, bodies, headers) are the caller's input and are still checked. Decided 2026-11-27.
+purpose. A third: the arguments a framework supplies to a callback we implement are not checked.
+That covers every framework callback, not only web handlers (widened by Pat, 2026-11-29): a web
+handler's `Model`, `HttpServletRequest`, `HttpServletResponse`, `RedirectAttributes`, `Principal`,
+`BindingResult`; a Jackson `JsonDeserializer`'s `JsonParser` and `DeserializationContext` (and a
+serializer's `JsonGenerator` and `SerializerProvider`); a Spring `Converter`'s or `Formatter`'s
+source; a servlet `Filter`'s request, response and `FilterChain`; a Spring Security handler's
+request, response and exception; a JUnit extension's `ExtensionContext`; and so on. The framework
+never passes them null, and if it did, the call would already have failed inside the framework.
+What the callback reads *out of* those arguments is still input: the arguments bound from the
+request (path variables, request parameters, bodies, headers) are the caller's input and are still
+checked (B1), and a deserializer still observes the fields it reads from the node (B2). A
+converter that answers null for a value it does not recognise (`EnumConversion`) leaves the count
+to the handler it feeds (B1). Decided 2026-11-27.
 
 **A missing value must be able to arrive as null.** A parameter or record component typed as a
 primitive (`int`, `long`, `boolean`) cannot say "missing": an absent JSON field or unset column
@@ -543,19 +572,24 @@ deserialized values; domain and kernel code never deserialize an inbound request
 never catch, wrap or notice an inbound Jackson error.
 
 **Our own deserializers are the exception.** A custom `JsonDeserializer` we write takes control of
-deserialization and knows the target model's requirements, so it treats the `JsonNode` as its
-argument: it observes the fields it reads with `arguments(...)` before using them (`notBlank`,
-`kebabFormat` for a slug, and so on), and `throwWhenInvalid()` refuses bad input with a count.
+deserialization and knows the target model's requirements, so it treats what it reads as its
+argument and observes it with `arguments(...)` before using it. Input it cannot read at all, a
+token of the wrong shape, is refused with a count by `throwWhenInvalid()`:
 
 ```java
-JsonNode node = p.readValueAsTree();
-String rankText = node.path("rank").asText(null);
-String slug = node.path("value").asText(null);
+// NamedValueDeserializer.deserialize
+JsonToken token = p.currentToken();
 observer.arguments("deserialize", i -> i
-                .notBlank(rankText, "rank")
-                .kebabFormat(slug, "value"))
+                .isTrue(token != null && token.isScalarValue(), "scalarToken"))
         .throwWhenInvalid();
+return NamedValues.read(type, p.getValueAsString());
 ```
+
+A value it can read but does not recognise (an unknown enum name, a slug that is not kebab-case) is
+a lookup under C1: it is counted at `WARN` and answered null, and the record that holds it refuses
+the null in its `invariants()` for the consumer to decide (`RankNameDeserializer` checks `rank`
+with `notBlank` and `enumValue`, and `value` with `kebabFormat`, ends in `observe(Level.WARN)`
+and returns null when either fails; Pat, 2026-11-29).
 
 #### B3. Each edge has a backstop
 
@@ -639,19 +673,19 @@ reviewer checks it.
 
 | ID | Rule |
 |---|---|
-| M1 | `arguments(...)` always ends in `throwWhenInvalid()` (a Dbo's mapping to the entity checks its arguments only with `notNull`: J4), except at an edge that answers a refusal instead of throwing, which ends its check (`arguments(...)` or `state(...)`) in `observe(Level.INFO)` for the caller's input and its lookup, or `observe(Level.WARN)` for a value our own code handed the edge (B1). When the edge's framework takes that answer as an exception (a Spring Security `UserDetailsService` answers "not found" with `UsernameNotFoundException`), the check ends in `throwWhenInvalid(level, () -> refusal)` instead, at the level `observe` would use: the throw is the framework's control flow, not a failure. Example: `NaturalistUserDetailsService.loadUserByUsername`. A container's constructor or lookup, or a read-side assembler, that can carry on with what it was given ends its argument check in `observe(Level.WARN)` and does not throw: it leaves out what it cannot hold or use, and keeps the rest, valid or not, for the consumer to observe (J4). Examples: the `BehavioralCollection` constructor (a null collection becomes empty, null elements are left out), `BehavioralMap.elementsForKey`, `FeatureViewAssembler.assemble` (an assignment without an ordinal sorts last), and a per-domain `EntityRefLinker.linkFor` (`LibraryLinker`, `InsectsLinker`, `CompositeEntityRefLinker`), whose contract already answers null as "no link" (Pat, 2026-11-29). The same holds for any method whose contract answers "not done" for an invalid parameter (null, `false`, empty): it checks the parameter with `arguments(...)`, ends in `observe(Level.WARN)` and answers, with no separate throwing `notNull` (`AlertEmailer.send` returns `false`; Pat, 2026-11-29). |
+| M1 | `arguments(...)` always ends in `throwWhenInvalid()` (a Dbo's mapping to the entity checks its arguments only with `notNull`: J4), except at an edge that answers a refusal instead of throwing, which ends its check (`arguments(...)` or `state(...)`) in `observe(Level.INFO)` for the caller's input and its lookup, or `observe(Level.WARN)` for a value our own code handed the edge (B1). When the edge's framework takes that answer as an exception (a Spring Security `UserDetailsService` answers "not found" with `UsernameNotFoundException`), the check ends in `throwWhenInvalid(level, () -> refusal)` instead, at the level `observe` would use: the throw is the framework's control flow, not a failure. Example: `NaturalistUserDetailsService.loadUserByUsername`. A container's constructor or lookup, or a read-side assembler, that can carry on with what it was given ends its argument check in `observe(Level.WARN)` and does not throw: it leaves out what it cannot hold or use, and keeps the rest, valid or not, for the consumer to observe (J4). Examples: the `BehavioralCollection` constructor (a null collection becomes empty, null elements are left out), `BehavioralMap.elementsForKey`, `FeatureViewAssembler.assemble` (an assignment without an ordinal sorts last), and a per-domain `EntityRefLinker.linkFor` (`LibraryLinker`, `InsectsLinker`, `CompositeEntityRefLinker`), whose contract already answers null as "no link" (Pat, 2026-11-29). The same holds for any method whose contract answers "not done" for an invalid parameter (null, `false`, empty): it checks the parameter with `arguments(...)`, ends in `observe(Level.WARN)` and answers, with no separate throwing `notNull` (`AlertEmailer.send` returns `false`; Pat, 2026-11-29). So does a deserializer that answers null for a value it does not recognise (C1, B2: `RankNameDeserializer`; Pat, 2026-11-29). |
 | M2 | An `arguments(...)` lambda references only the method's parameters (or elements of them). Anything the method acquired goes through `state(...)`, and so does anything it calculated, even from its parameters alone (a map lookup, a `putIfAbsent` result, a value object built from several parameters such as `GridCell.of(lat, lon)`): observing a calculated value as an argument would be misleading. This holds when the check is a refusal too: where the value came from decides the kind, not what the check does with it (`state(i -> i.isTrue(spaceWithinRoot(space), "spaceWithinRoot")).throwWhenInvalid()`). |
 | M3 | Checks made at the same point are one chained call, one constraint per line. Split only when a later check needs a value the earlier one guarantees, or when the checks' failures lead to different responses (one falls back and carries on, another returns early): each response reads one observation's result. `Constraints.when` does not replace the split: it gates whether a check is added, not what a failure does. Example: `InsectsController.collectionLens`. Pat, 2026-11-28. |
 | M4 | A method that observes once calls `observer.arguments("method", ...)` / `observer.state("method", ...)` / `observer.noticeError("method", ...)` directly. A method that observes two or more times gets one `MethodObserver methodObserver = observer.forMethod("method")` and routes everything through it. A helper that observes on its own behalf uses its own method name. A helper shared to avoid duplication (DRY) may instead take the caller's `MethodObserver` as a parameter, so each observation is tagged with the caller's name; it never takes a method-name string. |
 | M5 | No `Objects.requireNonNull` or hand-written null check that throws. Constructors validate through `observer.arguments("constructor", ...)`. Exception: an object the application context builds (a bean: an `@DomainService`, a Spring component, a `*QueryImpl` / `*CommandImpl` / `*Transaction` / factory / controller that the composition root or the test graph wires) checks its injected constructor dependencies with a plain `Objects.requireNonNull` and no Observer. A null there stops the context from loading, so the metric would never reach the actuator or be scraped. Example: `AbstractEntityCommand`. The same plain check covers a `TestEntitySource` constructor: `NaturalistDatabase.getNamed` is its only builder (no other code may construct one), and it builds the source lazily, by reflection, passing itself, so the database is never null unless that rule is broken. Decided 2026-11-27. |
 | M6 | No logging in domain, kernel or adapter code (adapters added 2026-11-29, Pat: the counter is the signal, and a log line may carry personal data such as an address). The maintainer does not read logs, so a log line informs nobody. Exemption: a port's log-only default, whose whole job is to write to the log (`LoggingEmailSender` prints the verification or reset link in dev and CI so a developer can finish the flow; Pat, 2026-11-28). |
 | M7 | Only `com.naturalist.observability.Metric` touches `io.micrometer`. |
-| M8 | `Observer` fields are `static final`. Checked on every class the change touches. An interface cannot hold a private field, so an interface's static method may build its Observer inline: `Observer.forClass(Clade.class).forMethod("of")`. An abstract base class whose observations must be tagged with the concrete subclass holds an instance field, `private final Observer observer = Observer.forClass(getClass());`, and hands it to subclasses through a `protected observer()` accessor; its subclasses use `observer()` and declare no Observer of their own (`AbstractEntityRepository`). |
+| M8 | `Observer` fields are `static final`. Checked on every class the change touches. An interface cannot hold a private field, so an interface's static method may build its Observer inline: `Observer.forClass(Clade.class).forMethod("of")`. An abstract base class whose observations must be tagged with the concrete subclass holds an instance field, `private final Observer observer = Observer.forClass(getClass());`, and hands it to subclasses through a `protected observer()` accessor; its subclasses use `observer()` and declare no Observer of their own (`AbstractEntityRepository`). The `ObserverFieldStaticFinal` recipe (in `EnforceArchitecture`) marks an `Observer` field in main source that is not `static final`; it leaves an interface's field (static final implicitly) and that abstract-base shape, a `final` instance field of an `abstract` class built with `Observer.forClass(getClass(), …)` at its declaration or in a constructor (`AbstractEntityQuery`, 2026-11-29). |
 | M9 | Range and sign checks use `atLeast` / `atMost` / `greaterThan` / `inRange`, never `isTrue(x >= n, ...)`. |
 | M10 | Inside `invariants()`, use the direct-value form (`notNull(bar, "bar")`), not the by-function form on `this`. |
-| M11 | `accounts-core`, console authentication and registration construct their `Observer` with `MonitoringMode.ALWAYS`; everything else uses the default `ON_FAILURE`. In the console that is `ChallengeGate`, `UnverifiedAccountPurgeTransaction` and `AccountSessions`, plus `SmtpEmailSender`, which sends the verification mail (its valid `delivered` rows are the delivery baseline). Startup configuration (`ChallengeConfiguration`, `EmailConfiguration`), `IdentifyRateLimitFilter`, `ObservedAccessDeniedHandler` and `ClientKey` stay `ON_FAILURE` (Pat, 2026-11-29). |
+| M11 | `accounts-core`, console authentication and registration construct their `Observer` with `MonitoringMode.ALWAYS`; everything else uses the default `ON_FAILURE`. In the console that is `ChallengeGate`, `UnverifiedAccountPurgeTransaction` and `AccountSessions`, plus `SmtpEmailSender`, which sends the verification mail (its valid `delivered` rows are the delivery baseline). The `TurnstileChallengeVerifier` adapter (`adapters/challenge-turnstile`) is security-critical and uses `ALWAYS` too, through its `static final` field (M8): it decides whether a registration or login challenge passed, so its held rows are the baseline its refusals are read against (Pat, 2026-11-29). Startup configuration (`ChallengeConfiguration`, `EmailConfiguration`), `IdentifyRateLimitFilter`, `ObservedAccessDeniedHandler` and `ClientKey` stay `ON_FAILURE` (Pat, 2026-11-29). |
 | M12 | A decision already made is recorded with `refused(name)` (`MethodObserver`) or `refused(method, name)` (`Observer`), never as a constraint that cannot hold (`state(s -> s.isTrue(false, name))`); the `RefusedDecision` recipe rewrites the old form (PL-21, 2026-11-29). A `catch` uses `refused` only when it turns the failure into a decision (J2, J3); otherwise it notices. |
-| M13 | The class's `Observer` field is named `observer` (not `OBSERVER`). A method's `MethodObserver` local is named `methodObserver` (not `m`, and not the method's name). A helper's `MethodObserver` parameter is named `methodObserver` too, unless the helper also has a `methodObserver` of its own: the parameter that carries the caller's scope is then named `<caller>Observer` (`reserveStoreAndCatalogue(MethodObserver identifyObserver, …)` counts the budget refusal as `identify.withinBudget` and its own failures through its `methodObserver`). Pat, 2026-11-28. The `ObserverVariableName` recipe (in `EnforceArchitecture`) renames all three and every reference, and marks a rename it cannot make safely: a non-private field, a name already taken in scope, two `MethodObserver` locals in one method, or a caller-scoped parameter with no single caller in its file (2026-11-29). |
+| M13 | The class's `Observer` field is named `observer` (not `OBSERVER`). A method's `MethodObserver` local is named `methodObserver` (not `m`, and not the method's name), and so is a class's single `MethodObserver` field (`ImageMetadataSegments.Blocks`; Pat, 2026-11-29). A helper's `MethodObserver` parameter is named `methodObserver` too, unless the helper also has a `methodObserver` of its own: the parameter that carries the caller's scope is then named `<caller>Observer` (`reserveStoreAndCatalogue(MethodObserver identifyObserver, …)` counts the budget refusal as `identify.withinBudget` and its own failures through its `methodObserver`). Pat, 2026-11-28. The `ObserverVariableName` recipe (in `EnforceArchitecture`) renames all four and every reference, and marks a rename it cannot make safely: a non-private field, a name already taken in scope (for a `MethodObserver` field, a method with a `methodObserver` of its own that reads the field without `this.`), two `MethodObserver` locals in one method, or a caller-scoped parameter with no single caller in its file (2026-11-29). |
 | M14 | A value of a framework kind is observed with its kind's constraint, which checks null and the type's `invariants()`: `valueObject`, `identifier`, `entityName`, `entityId`, `namedValue`, `observable`, `aggregate`, `readModel` (and their `OrNull` / collection forms). A `NamedValue` (`FileName`, `EmailAddress`) is one of these kinds: `namedValue(name, "name")` checks null and `isValid()`. Not a bare `notNull`, and never a hand-written `== null` check that skips or returns. Example: `DomainId` is a `ValueObject`, so `recordSlug` observes `valueObject(domain, "domain")` instead of `if (domain == null) return;`. Two exemptions (Pat, 2026-11-28). A match guard inside a read filter, which only decides whether an element matches and leads to no response of its own, may test null by hand: `x.parent() != null && names.contains(x.parent())`. And a helper that reads one part of a record its caller has already observed with the record's kind checks that part with `notNull`, not the part's own kind: the caller's count already covers the record (`InsectLifeStages.stagesOf` checks `notNull`, observes at `WARN` and answers `List.of()`). The same holds for a record's own method that reads one part of one of its components: it checks the component and that part with `notNull` and refuses only what would break here, since the component's full rules are the record's `invariants()`' job (`Compound.isChelated` checks `notNull(bioavailability)` and its `chelateEnhanced` flag, not `valueObject(bioavailability)`; Pat, 2026-11-28). A consumer that leaves out invalid elements filters with `validState` / `validArguments`, and skips the whole-collection check, which would refuse every element for one bad one: `ChemistryController.list` checks `notNull(depicted)` and then filters with `methodObserver.validState(Level.WARN, (s, n) -> s.entityName(n, "depictedCompound"))`, which counts each failing element under the caller's scope and leaves it out. `validArguments` is the same for the elements of a parameter (M2). The `ObserveAndFilter` recipe (in `EnforceArchitecture`) rewrites a hand-written `filter(x -> !mo.state(s -> s.K(x, "l")).observe(L).isNotValid())` to the predicate and marks every other `filter` that tests `isNotValid()` (Pat, 2026-11-29). |
 | M15 | A `catch` calls `noticeError` at most once, and never pairs it with a constraint observation for the same exception (P2). Judged inside the one handler; layers elsewhere do not matter. |
 | M16 | Parameters and record components use `java.lang` wrapper types (`Integer`, `Long`, `Boolean`, ...), not primitives, so a missing value arrives as null and the argument observation counts it (J7). Exception: a bodiless adapter interface (a MyBatis mapper method) has no body to observe in and keeps primitives; its only caller checks the values first (a repository method taking a checked `PageRequest`). Decided 2026-11-27. Second exemption: a flag whose domain `CLAUDE.md` defines an absent value as `false` stays a primitive `boolean`, since absence is a rule there, not a lost value (chemistry `Compound.omriListed` / `cdfaRegistered`; Pat, 2026-11-28). So does a `@ConfigurationProperties` switch whose absent value is `false`, the safe side (`ChallengeProperties.logOnly`, `EmailProperties.logOnly`; Pat, 2026-11-29). |

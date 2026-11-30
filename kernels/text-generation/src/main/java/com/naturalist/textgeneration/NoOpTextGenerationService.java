@@ -1,6 +1,5 @@
 package com.naturalist.textgeneration;
 
-import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.vision.ToolResult;
 import com.naturalist.vision.ToolSchema;
@@ -14,9 +13,10 @@ public class NoOpTextGenerationService implements TextGenerationService {
 
     @Override
     public ToolResult generate(ToolSchema tool, String systemPrompt, String userPrompt) {
-        // a call reaching the default is a wiring defect: counted before it fails
-        observer.refused("generate", "textGenerationConfigured").observe(Level.WARN);
-        throw new UnsupportedOperationException(
-                "TextGenerationService is not wired — configure an adapter.");
+        // a call reaching the default is a wiring defect (the app was assembled wrong): refused at ERROR
+        observer.refused("generate", "textGenerationConfigured")
+                .throwWhenInvalid(() -> new UnsupportedOperationException(
+                        "TextGenerationService is not wired — configure an adapter."));
+        return null; // unreachable: refused always fails
     }
 }

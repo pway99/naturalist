@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.io.UncheckedIOException;
 import java.io.IOException;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -113,6 +114,38 @@ class InvariantObservationMetricsTest {
         assertThat(violated.count()).isEqualTo(1);
         assertThat(violated.getId().getTag("level")).isEqualTo("warn");
         assertThat(check(checkName(method, "present"), "held").getId().getTag("level")).isEqualTo("info");
+    }
+
+    @Test
+    void throwWhenInvalidWithRefusal_throwsTheSuppliedExceptionAndTagsViolatedError() {
+        String method = "throwWhenInvalidWithRefusal_throwsTheSuppliedExceptionAndTagsViolatedError";
+        assertThatThrownBy(() -> oneHeldOneViolated(Observer.MonitoringMode.ALWAYS, method)
+                .throwWhenInvalid(() -> new IllegalStateException("unwired")))
+                .isExactlyInstanceOf(IllegalStateException.class)
+                .hasMessage("unwired");
+
+        Counter violated = check(checkName(method, "absent"), "violated");
+        assertThat(violated.count()).isEqualTo(1);
+        assertThat(violated.getId().getTag("level")).isEqualTo("error");
+        assertThat(check(checkName(method, "present"), "held").getId().getTag("level")).isEqualTo("info");
+    }
+
+    @Test
+    void throwWhenInvalidWithRefusal_whenValid_throwsNothing() {
+        Observer.forClass(InvariantObservationMetricsTest.class)
+                .state("throwWhenInvalidWithRefusal_whenValid_throwsNothing", s -> s.notNull("value", "present"))
+                .throwWhenInvalid(() -> new IllegalStateException("unwired"));
+    }
+
+    @Test
+    void throwWhenInvalidWithRefusal_withoutARefusal_throwsInvariantViolationException() {
+        String method = "throwWhenInvalidWithRefusal_withoutARefusal_throwsInvariantViolationException";
+        assertThatThrownBy(() -> oneHeldOneViolated(Observer.MonitoringMode.ON_FAILURE, method)
+                .throwWhenInvalid((Supplier<RuntimeException>) null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> oneHeldOneViolated(Observer.MonitoringMode.ON_FAILURE, method)
+                .throwWhenInvalid(() -> null))
+                .isInstanceOf(InvariantViolationException.class);
     }
 
     @Test
