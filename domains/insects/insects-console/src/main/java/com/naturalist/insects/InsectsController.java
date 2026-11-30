@@ -590,8 +590,8 @@ public class InsectsController {
             // the store refused the photo's body (counted there), before any budget was reserved -- nothing is stored
             return "redirect:/insects/identify?error=image";
         } catch (UnreadableImageException unreadable) {
-            // vision could not decode the photo (counted there, as imageDecode); the reservation stays spent and the
-            // command deleted the stored upload -- the same answer as a photo the store refuses
+            // vision could not read the photo (counted there, as readerAvailable, pixels or imageDecode); the reservation
+            // stays spent and the command deleted the stored upload -- the same answer as a photo the store refuses
             return "redirect:/insects/identify?error=image";
         }
     }

@@ -2,6 +2,7 @@ package com.naturalist.vision.anthropic;
 
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
+import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.vision.UnreadableImageException;
 import com.sun.management.ThreadMXBean;
 import io.micrometer.core.instrument.Counter;
@@ -30,8 +31,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * {@link ImageDownscaler#fit} bounds what one identification ships to the vendor: a decodable
  * image larger than {@link ImageDownscaler#MAX_EDGE} on its longest edge is re-encoded as a
- * JPEG at that edge; small images, WebP and declared pixel bombs pass through as the same
- * array; bytes the decoder rejects are counted and refused, so they never reach the model.
+ * JPEG at that edge; a small image that decodes (WebP too) passes through as the same array; bytes
+ * no reader recognises, a declared pixel bomb and bytes the decoder rejects are counted and refused,
+ * so they never reach the model.
  */
 class ImageDownscalerTest {
 
@@ -74,14 +76,68 @@ class ImageDownscalerTest {
         assertThat(ImageDownscaler.fit(jpeg, "image/jpeg").bytes()).isSameAs(jpeg);
     }
 
+    /** WebP decodes through the TwelveMonkeys plug-in on the runtime classpath; a small one goes as uploaded. */
     @Test
-    void webp_passesThroughUnchanged() {
-        byte[] webp = new byte[64];
-        System.arraycopy("RIFF".getBytes(US_ASCII), 0, webp, 0, 4);
-        System.arraycopy("WEBP".getBytes(US_ASCII), 0, webp, 8, 4);
+    void smallWebp_passesThroughUnchanged() {
+        byte[] webp = ImageFixtures.webp(false, false);
         ImageDownscaler.Sized sized = ImageDownscaler.fit(webp, "image/webp");
         assertThat(sized.bytes()).isSameAs(webp);
         assertThat(sized.mediaType()).isEqualTo("image/webp");
+    }
+
+    /**
+     * A WebP container with no image chunk in it: the WebP plug-in does not take it as WebP, so no reader recognises
+     * the bytes, and they are refused (counted as {@code readerAvailable}) rather than sent.
+     */
+    @Test
+    void webpContainerWithNoImage_isCountedAndRefused() {
+        byte[] webp = new byte[64];
+        System.arraycopy("RIFF".getBytes(US_ASCII), 0, webp, 0, 4);
+        System.arraycopy("WEBP".getBytes(US_ASCII), 0, webp, 8, 4);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(() -> ImageDownscaler.fit(webp, "image/webp"))
+                    .isExactlyInstanceOf(UnreadableImageException.class);
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+        assertThat(refusals(meters, "readerAvailable")).isEqualTo(1.0);
+    }
+
+    /** Bytes no {@code ImageReader} recognises never reach the model: refused, counted as {@code readerAvailable}. */
+    @Test
+    void bytesNoReaderRecognises_areCountedAndRefused() {
+        byte[] unknown = "not an image at all, just text".getBytes(US_ASCII);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(() -> ImageDownscaler.fit(unknown, "image/jpeg"))
+                    .isExactlyInstanceOf(UnreadableImageException.class);
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+        assertThat(refusals(meters, "readerAvailable")).isEqualTo(1.0);
+        assertThat(meters.find("naturalist.invariant.check").tag("name", "ImageDownscaler.fit.imageDecode").counter())
+                .as("no decode was tried, so none failed").isNull();
+    }
+
+    /**
+     * A small image whose header reads but whose body is corrupt is decoded too, so it is refused rather than sent:
+     * {@code fit} no longer decodes only the images it scales.
+     */
+    @Test
+    void smallImageWithACorruptBody_isCountedAndRefused() {
+        byte[] corrupt = ImageFixtures.corruptBodyPng();
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(() -> ImageDownscaler.fit(corrupt, "image/png"))
+                    .isExactlyInstanceOf(UnreadableImageException.class);
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+        assertThat(decodeFailures(meters)).isEqualTo(1.0);
     }
 
     @Test
@@ -110,12 +166,6 @@ class ImageDownscalerTest {
         assertThat(decode.count()).as("decode failure count").isEqualTo(1.0);
     }
 
-    /**
-     * A decompression bomb: a few hundred bytes whose header declares 20000 x 20000 pixels.
-     * Decoding it would allocate a 400 MB raster before the missing pixel data is noticed;
-     * {@code fit} reads the header only, sees the declared size is past
-     * {@link ImageDownscaler#MAX_PIXELS}, and passes the bytes through.
-     */
     /** A missing image or media type is refused with a count before any decode is tried. */
     @Test
     void missingBytesOrBlankMediaType_isCountedAndRefused() {
@@ -144,18 +194,31 @@ class ImageDownscalerTest {
         }
     }
 
+    /**
+     * A decompression bomb: a few hundred bytes whose header declares 20000 x 20000 pixels.
+     * Decoding it would allocate a 400 MB raster before the missing pixel data is noticed;
+     * {@code fit} reads the header only, sees the declared size is past
+     * {@link ImageDownscaler#MAX_PIXELS}, and refuses it, counted as {@code pixels}.
+     */
     @Test
-    void pngDeclaringHugeDimensions_passesThrough_withoutAllocatingItsRaster() throws IOException {
+    void pngDeclaringHugeDimensions_isCountedAndRefused_withoutAllocatingItsRaster() throws IOException {
         byte[] bomb = pngHeaderOnly(20_000, 20_000);
         ThreadMXBean threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         long thread = Thread.currentThread().threadId();
-        long before = threads.getThreadAllocatedBytes(thread);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        long allocated;
+        try {
+            long before = threads.getThreadAllocatedBytes(thread);
+            assertThatThrownBy(() -> ImageDownscaler.fit(bomb, "image/png"))
+                    .isExactlyInstanceOf(UnreadableImageException.class);
+            allocated = threads.getThreadAllocatedBytes(thread) - before;
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
 
-        ImageDownscaler.Sized sized = ImageDownscaler.fit(bomb, "image/png");
-
-        long allocated = threads.getThreadAllocatedBytes(thread) - before;
-        assertThat(sized.bytes()).isSameAs(bomb);
         assertThat(allocated).as("bytes allocated while fitting the bomb").isLessThan(64L * 1024 * 1024);
+        assertThat(refusals(meters, "pixels")).isEqualTo(1.0);
     }
 
     /** A large image just under {@link ImageDownscaler#MAX_PIXELS} is still decoded and scaled. */
@@ -165,6 +228,30 @@ class ImageDownscalerTest {
         BufferedImage out = ImageIO.read(new ByteArrayInputStream(sized.bytes()));
         assertThat(out.getWidth()).isEqualTo(1568);
         assertThat(out.getHeight()).isEqualTo(1176);
+    }
+
+    /** The {@code imageDecode} failures {@code fit} noticed: caught, wrapped, at ERROR. */
+    private static double decodeFailures(SimpleMeterRegistry meters) {
+        Counter decode = meters.find("naturalist.invariant.check")
+                .tag("name", "ImageDownscaler.fit.imageDecode")
+                .tag("kind", "caught")
+                .tag("handling", "wrapped")
+                .tag("level", Level.ERROR.tagValue())
+                .counter();
+        assertThat(decode).as("decode failure count").isNotNull();
+        return decode.count();
+    }
+
+    /** The refusals of an unreadable photo {@code fit} observed under {@code check}: state, violated, at WARN. */
+    private static double refusals(SimpleMeterRegistry meters, String check) {
+        Counter refused = meters.find("naturalist.invariant.check")
+                .tag("name", "ImageDownscaler.fit." + check)
+                .tag("kind", "state")
+                .tag("outcome", "violated")
+                .tag("level", Level.WARN.tagValue())
+                .counter();
+        assertThat(refused).as(check).isNotNull();
+        return refused.count();
     }
 
     private static byte[] png(int width, int height, int type) throws IOException {
