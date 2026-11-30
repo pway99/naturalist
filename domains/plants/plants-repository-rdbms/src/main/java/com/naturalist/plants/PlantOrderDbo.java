@@ -71,7 +71,7 @@ final class PlantOrderDbo implements Dbo {
                         descriptionSecondary,
                         descriptionUniversity),
                 commonNames,
-                Clade.find(placedIn).orElse(null));
+                placedIn == null ? null : Clade.find(placedIn).orElse(null));
     }
 
     @Override

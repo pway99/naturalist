@@ -96,11 +96,11 @@ public sealed interface Clade
      * The clade whose slug is {@code slug}, or null, counted at {@code WARN}, when no clade has it
      * (a blank or null slug included). Jackson reads {@code placedIn} through this, so a stale slug in
      * a catalog file builds the record with no clade and its consumer decides (C1, J4), instead of
-     * failing the whole load. {@link #find(String)} asks the same question without counting.
+     * failing the whole load. It counts only its own lookup, not {@link #find(String)}'s argument check.
      */
     @JsonCreator
     static @Nullable Clade of(String slug) {
-        Optional<Clade> found = find(slug);
+        Optional<Clade> found = findBySlug(slug);
         if (Observer.forClass(Clade.class).state("of", s -> s
                 .isPresent(found, "clade"))
                 .observe(Level.WARN)
@@ -111,18 +111,25 @@ public sealed interface Clade
     }
 
     /**
-     * The clade whose slug is {@code slug}, or empty when no clade has it (null included). For a
-     * caller that asks whether a slug names a clade; {@link #of(String)} is for a slug that must.
+     * The clade whose slug is {@code slug}, or empty when no clade has it. For a caller that asks whether a slug
+     * names a clade; {@link #of(String)} is for a slug that must. A null, blank or non-kebab slug is counted at
+     * {@code WARN} ({@code Clade.find.slug}) and answers empty; a well-formed slug no clade holds is not counted.
      */
-    static Optional<Clade> find(String slug) {
+    static Optional<Clade> find(@Nullable String slug) {
+        Observer.forClass(Clade.class).arguments("find", i -> i
+                .kebabFormat(slug, "slug"))
+                .observe(Level.WARN);
         return findBySlug(slug);
     }
 
     /**
-     * The clade named {@code name}, or empty when no clade has its slug (a malformed or null name included). For a
-     * handler that has bound a URL's slug as a {@link CladeName} and checked it; the lookup itself does not count.
+     * The clade named {@code name}, or empty when no clade has its slug. A null or malformed name is counted at
+     * {@code WARN} ({@code Clade.find.name}) and answers empty; a well-formed name no clade holds is not counted.
      */
     static Optional<Clade> find(@Nullable CladeName name) {
+        Observer.forClass(Clade.class).arguments("find", i -> i
+                .entityName(name, "name"))
+                .observe(Level.WARN);
         return findBySlug(NamedValues.value(name));
     }
 
