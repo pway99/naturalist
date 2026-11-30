@@ -8,7 +8,10 @@ import org.springframework.core.convert.support.DefaultConversionService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** A request's text reads an enum constant by its exact name, and an unknown name is null, not a conversion failure. */
+/**
+ * A request's text reads an enum constant by its name in any case ({@code /insects/guild/pollinator}), and an unknown
+ * name is null, not a conversion failure.
+ */
 class EnumConversionTest {
 
     enum Guild {
@@ -42,7 +45,15 @@ class EnumConversionTest {
     }
 
     @Test
-    void nameIsExact() {
-        assertThat(registered().convert("pollinator", Guild.class)).isNull();
+    void nameInAnyCase_convertsToItsConstant() {
+        assertThat(registered().convert("pollinator", Guild.class)).isEqualTo(Guild.POLLINATOR);
+        assertThat(registered().convert("Predator", Guild.class)).isEqualTo(Guild.PREDATOR);
+    }
+
+    @Test
+    void blankOrMissing_isNull() {
+        assertThat(registered().convert("", Guild.class)).isNull();
+        assertThat(new EnumConversion().convert(null, TypeDescriptor.valueOf(String.class),
+                TypeDescriptor.valueOf(Guild.class))).isNull();
     }
 }

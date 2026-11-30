@@ -198,6 +198,13 @@ class InsectsNamedValueEdgeWebMvcTest {
     }
 
     @Test
+    void guild_lowercaseName_rendersThePage_andCountsNothing() throws Exception {
+        mockMvc.perform(get("/insects/guild/pollinator")).andExpect(status().isOk());
+
+        assertThat(violated("InsectsController.guild")).isZero();
+    }
+
+    @Test
     void updateNotes_nameNotASlug_fallsBackToTheSpeciesList_andIsCounted() throws Exception {
         mockMvc.perform(post("/insects/" + NOT_A_SLUG + "/notes")
                 .param("notes", "new")
