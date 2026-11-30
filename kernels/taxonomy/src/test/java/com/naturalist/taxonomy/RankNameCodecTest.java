@@ -5,11 +5,38 @@ import com.fasterxml.jackson.databind.InjectableValues;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RankNameCodecTest {
+
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+
+    @BeforeEach
+    void bindMeters() {
+        Metrics.addRegistry(meters);
+    }
+
+    @AfterEach
+    void unbindMeters() {
+        Metrics.removeRegistry(meters);
+    }
+
+    private void assertCountedAtWarn(String constraint) {
+        Counter counter = meters.find("naturalist.invariant.check")
+                .tag("name", "RankNameDeserializer.deserialize." + constraint)
+                .tag("outcome", "violated")
+                .counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1);
+        assertThat(counter.getId().getTag("level")).isEqualTo("warn");
+    }
 
     /** A stand-in typed permit — models a domain rank name for the codec test. */
     record FakeSpeciesName(String value) implements RankName {
@@ -51,5 +78,41 @@ class RankNameCodecTest {
         assertThat(decoded.subject()).isInstanceOf(FakeSpeciesName.class);
         assertThat(decoded.subject().value()).isEqualTo("battus-philenor");
         assertThat(decoded.subject().rank()).isEqualTo(LinealRank.SPECIES);
+    }
+
+    @Test
+    void unknownRank_answersNullAndCountsAtWarn() throws Exception {
+        Holder decoded = mapperWithReconstructor()
+                .readValue("{\"subject\":{\"rank\":\"GALAXY\",\"value\":\"battus-philenor\"}}", Holder.class);
+
+        assertThat(decoded.subject()).isNull();
+        assertCountedAtWarn("rank");
+    }
+
+    @Test
+    void missingRank_answersNullAndCountsAtWarn() throws Exception {
+        Holder decoded = mapperWithReconstructor()
+                .readValue("{\"subject\":{\"value\":\"battus-philenor\"}}", Holder.class);
+
+        assertThat(decoded.subject()).isNull();
+        assertCountedAtWarn("rank");
+    }
+
+    @Test
+    void slugThatIsNotKebab_answersNullAndCountsAtWarn() throws Exception {
+        Holder decoded = mapperWithReconstructor()
+                .readValue("{\"subject\":{\"rank\":\"SPECIES\",\"value\":\"Battus Philenor\"}}", Holder.class);
+
+        assertThat(decoded.subject()).isNull();
+        assertCountedAtWarn("value");
+    }
+
+    @Test
+    void missingSlug_answersNullAndCountsAtWarn() throws Exception {
+        Holder decoded = mapperWithReconstructor()
+                .readValue("{\"subject\":{\"rank\":\"SPECIES\"}}", Holder.class);
+
+        assertThat(decoded.subject()).isNull();
+        assertCountedAtWarn("value");
     }
 }

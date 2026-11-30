@@ -568,19 +568,24 @@ deserialized values; domain and kernel code never deserialize an inbound request
 never catch, wrap or notice an inbound Jackson error.
 
 **Our own deserializers are the exception.** A custom `JsonDeserializer` we write takes control of
-deserialization and knows the target model's requirements, so it treats the `JsonNode` as its
-argument: it observes the fields it reads with `arguments(...)` before using them (`notBlank`,
-`kebabFormat` for a slug, and so on), and `throwWhenInvalid()` refuses bad input with a count.
+deserialization and knows the target model's requirements, so it treats what it reads as its
+argument and observes it with `arguments(...)` before using it. Input it cannot read at all, a
+token of the wrong shape, is refused with a count by `throwWhenInvalid()`:
 
 ```java
-JsonNode node = p.readValueAsTree();
-String rankText = node.path("rank").asText(null);
-String slug = node.path("value").asText(null);
+// NamedValueDeserializer.deserialize
+JsonToken token = p.currentToken();
 observer.arguments("deserialize", i -> i
-                .notBlank(rankText, "rank")
-                .kebabFormat(slug, "value"))
+                .isTrue(token != null && token.isScalarValue(), "scalarToken"))
         .throwWhenInvalid();
+return NamedValues.read(type, p.getValueAsString());
 ```
+
+A value it can read but does not recognise (an unknown enum name, a slug that is not kebab-case) is
+a lookup under C1: it is counted at `WARN` and answered null, and the record that holds it refuses
+the null in its `invariants()` for the consumer to decide (`RankNameDeserializer` checks `rank`
+with `notBlank` and `enumValue`, and `value` with `kebabFormat`, ends in `observe(Level.WARN)`
+and returns null when either fails; Pat, 2026-11-29).
 
 #### B3. Each edge has a backstop
 
@@ -664,7 +669,7 @@ reviewer checks it.
 
 | ID | Rule |
 |---|---|
-| M1 | `arguments(...)` always ends in `throwWhenInvalid()` (a Dbo's mapping to the entity checks its arguments only with `notNull`: J4), except at an edge that answers a refusal instead of throwing, which ends its check (`arguments(...)` or `state(...)`) in `observe(Level.INFO)` for the caller's input and its lookup, or `observe(Level.WARN)` for a value our own code handed the edge (B1). When the edge's framework takes that answer as an exception (a Spring Security `UserDetailsService` answers "not found" with `UsernameNotFoundException`), the check ends in `throwWhenInvalid(level, () -> refusal)` instead, at the level `observe` would use: the throw is the framework's control flow, not a failure. Example: `NaturalistUserDetailsService.loadUserByUsername`. A container's constructor or lookup, or a read-side assembler, that can carry on with what it was given ends its argument check in `observe(Level.WARN)` and does not throw: it leaves out what it cannot hold or use, and keeps the rest, valid or not, for the consumer to observe (J4). Examples: the `BehavioralCollection` constructor (a null collection becomes empty, null elements are left out), `BehavioralMap.elementsForKey`, `FeatureViewAssembler.assemble` (an assignment without an ordinal sorts last), and a per-domain `EntityRefLinker.linkFor` (`LibraryLinker`, `InsectsLinker`, `CompositeEntityRefLinker`), whose contract already answers null as "no link" (Pat, 2026-11-29). The same holds for any method whose contract answers "not done" for an invalid parameter (null, `false`, empty): it checks the parameter with `arguments(...)`, ends in `observe(Level.WARN)` and answers, with no separate throwing `notNull` (`AlertEmailer.send` returns `false`; Pat, 2026-11-29). |
+| M1 | `arguments(...)` always ends in `throwWhenInvalid()` (a Dbo's mapping to the entity checks its arguments only with `notNull`: J4), except at an edge that answers a refusal instead of throwing, which ends its check (`arguments(...)` or `state(...)`) in `observe(Level.INFO)` for the caller's input and its lookup, or `observe(Level.WARN)` for a value our own code handed the edge (B1). When the edge's framework takes that answer as an exception (a Spring Security `UserDetailsService` answers "not found" with `UsernameNotFoundException`), the check ends in `throwWhenInvalid(level, () -> refusal)` instead, at the level `observe` would use: the throw is the framework's control flow, not a failure. Example: `NaturalistUserDetailsService.loadUserByUsername`. A container's constructor or lookup, or a read-side assembler, that can carry on with what it was given ends its argument check in `observe(Level.WARN)` and does not throw: it leaves out what it cannot hold or use, and keeps the rest, valid or not, for the consumer to observe (J4). Examples: the `BehavioralCollection` constructor (a null collection becomes empty, null elements are left out), `BehavioralMap.elementsForKey`, `FeatureViewAssembler.assemble` (an assignment without an ordinal sorts last), and a per-domain `EntityRefLinker.linkFor` (`LibraryLinker`, `InsectsLinker`, `CompositeEntityRefLinker`), whose contract already answers null as "no link" (Pat, 2026-11-29). The same holds for any method whose contract answers "not done" for an invalid parameter (null, `false`, empty): it checks the parameter with `arguments(...)`, ends in `observe(Level.WARN)` and answers, with no separate throwing `notNull` (`AlertEmailer.send` returns `false`; Pat, 2026-11-29). So does a deserializer that answers null for a value it does not recognise (C1, B2: `RankNameDeserializer`; Pat, 2026-11-29). |
 | M2 | An `arguments(...)` lambda references only the method's parameters (or elements of them). Anything the method acquired goes through `state(...)`, and so does anything it calculated, even from its parameters alone (a map lookup, a `putIfAbsent` result, a value object built from several parameters such as `GridCell.of(lat, lon)`): observing a calculated value as an argument would be misleading. This holds when the check is a refusal too: where the value came from decides the kind, not what the check does with it (`state(i -> i.isTrue(spaceWithinRoot(space), "spaceWithinRoot")).throwWhenInvalid()`). |
 | M3 | Checks made at the same point are one chained call, one constraint per line. Split only when a later check needs a value the earlier one guarantees, or when the checks' failures lead to different responses (one falls back and carries on, another returns early): each response reads one observation's result. `Constraints.when` does not replace the split: it gates whether a check is added, not what a failure does. Example: `InsectsController.collectionLens`. Pat, 2026-11-28. |
 | M4 | A method that observes once calls `observer.arguments("method", ...)` / `observer.state("method", ...)` / `observer.noticeError("method", ...)` directly. A method that observes two or more times gets one `MethodObserver methodObserver = observer.forMethod("method")` and routes everything through it. A helper that observes on its own behalf uses its own method name. A helper shared to avoid duplication (DRY) may instead take the caller's `MethodObserver` as a parameter, so each observation is tagged with the caller's name; it never takes a method-name string. |
