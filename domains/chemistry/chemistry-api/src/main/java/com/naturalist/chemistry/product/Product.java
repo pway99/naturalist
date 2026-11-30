@@ -30,6 +30,12 @@ public record Product(
         Map<String, String> properties
 ) implements NamedEntity<ProductName> {
 
+    /** The longest display name the store holds (the {@code product.display_name} column). */
+    public static final Integer MAX_DISPLAY_NAME_LENGTH = 128;
+
+    /** The longest property key the store holds (the {@code product_property.property_key} column). */
+    public static final Integer MAX_PROPERTY_KEY_LENGTH = 64;
+
     private static final Observer observer = Observer.forClass(Product.class);
 
     public Optional<String> property(String key) {
@@ -44,8 +50,16 @@ public record Product(
         return i -> i
                 .entityName(name, "name")
                 .notBlank(displayName, "displayName")
+                .maxLength(displayName, MAX_DISPLAY_NAME_LENGTH, "displayName")
                 .notEmpty(compounds, "compounds")
                 .entityNameCollection(compounds, "compounds")
-                .notNull(properties, "properties");
+                .notNull(properties, "properties")
+                .isTrue(propertyKeysWithinMaxLength(), "propertyKeysWithinMaxLength");
+    }
+
+    /** Every property key fits {@link #MAX_PROPERTY_KEY_LENGTH}; a missing map fails in {@code notNull} instead. */
+    private boolean propertyKeysWithinMaxLength() {
+        return properties == null
+                || properties.keySet().stream().allMatch(key -> key == null || key.length() <= MAX_PROPERTY_KEY_LENGTH);
     }
 }

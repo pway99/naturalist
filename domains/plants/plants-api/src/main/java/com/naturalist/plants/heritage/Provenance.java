@@ -25,11 +25,19 @@ public record Provenance(
         @Nullable String sourceNotes
 ) implements ValueObject {
 
+    /** The longest originator the store holds (the {@code seed_lineage.provenance_originator} column). */
+    public static final Integer MAX_ORIGINATOR_LENGTH = 128;
+
+    /** The longest origin location the store holds (the {@code seed_lineage.provenance_origin_location} column). */
+    public static final Integer MAX_ORIGIN_LOCATION_LENGTH = 128;
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notBlank(originator, "originator")
+                .maxLength(originator, MAX_ORIGINATOR_LENGTH, "originator")
                 .notBlank(originLocation, "originLocation")
+                .maxLength(originLocation, MAX_ORIGIN_LOCATION_LENGTH, "originLocation")
                 .atLeast(estimatedGenerations, 0, "estimatedGenerations");
     }
 }

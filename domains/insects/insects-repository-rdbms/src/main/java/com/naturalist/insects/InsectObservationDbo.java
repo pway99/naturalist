@@ -90,7 +90,7 @@ final class InsectObservationDbo implements Dbo {
         return c -> c
                 .notBlank(id, "id")
                 .kebabFormat(observedBy, "observedBy")
-                .maxLength(observedBy, 64, "observedBy")
+                .maxLength(observedBy, NaturalistName.MAX_LENGTH, "observedBy")
                 .notBlank(subjectRank, "subjectRank")
                 .maxLength(subjectRank, 16, "subjectRank")
                 .isTrue(InsectRankName.read(subjectRank, subject) != null, "isInsectRank")

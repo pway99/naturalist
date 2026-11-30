@@ -32,6 +32,9 @@ public record InsectFeature(
         @UniqueValue String value
 ) implements Entity<InsectFeatureId> {
 
+    /** The longest field mark the store holds (the {@code insect_feature.value} column). */
+    public static final Integer MAX_VALUE_LENGTH = 255;
+
     public InsectFeature {
         if (value != null) {
             value = value.trim().toLowerCase();
@@ -46,6 +49,7 @@ public record InsectFeature(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityId(id, "id")
-                .notBlank(value, "value");
+                .notBlank(value, "value")
+                .maxLength(value, MAX_VALUE_LENGTH, "value");
     }
 }

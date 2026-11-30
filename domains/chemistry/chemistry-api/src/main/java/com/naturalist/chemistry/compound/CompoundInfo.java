@@ -40,6 +40,9 @@ public record CompoundInfo(
         Set<PeriodicElement> constituentElements
 ) implements ValueObject {
 
+    /** The longest formula the store holds (the {@code compound.formula} column). */
+    public static final Integer MAX_FORMULA_LENGTH = 64;
+
     public boolean isPHNeutral() {
         return phCharacter == PhCharacter.NEUTRAL;
     }
@@ -53,6 +56,7 @@ public record CompoundInfo(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notBlank(formula, "formula")
+                .maxLength(formula, MAX_FORMULA_LENGTH, "formula")
                 .namedValueOrNull(molecularWeight, "molecularWeight")
                 .notNull(phCharacter, "phCharacter")
                 .notNull(chemicalNature, "chemicalNature")

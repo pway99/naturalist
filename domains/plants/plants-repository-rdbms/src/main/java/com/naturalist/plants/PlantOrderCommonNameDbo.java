@@ -51,8 +51,8 @@ final class PlantOrderCommonNameDbo implements Dbo {
         return c -> c
                 .kebabFormat(orderName, "orderName")
                 .notBlank(label, "label")
-                .maxLength(label, 128, "label")
+                .maxLength(label, CommonName.MAX_LABEL_LENGTH, "label")
                 .notBlank(locale, "locale")
-                .maxLength(locale, 35, "locale");
+                .maxLength(locale, CommonName.MAX_LOCALE_LENGTH, "locale");
     }
 }

@@ -46,6 +46,6 @@ final class InsectLifeStageParasitoidHostDbo implements Dbo {
                 .kebabFormat(lifeStageName, "lifeStageName")
                 .atLeast(ordinal, 0, "ordinal")
                 .kebabFormat(speciesName, "speciesName")
-                .maxLength(speciesName, 64, "speciesName");
+                .maxLength(speciesName, InsectSpeciesName.MAX_LENGTH, "speciesName");
     }
 }

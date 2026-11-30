@@ -59,7 +59,7 @@ final class CompoundDepictionDbo implements Dbo {
                 .isTrue(NamedValues.read(DepictionId.class, id) != null, "idIsUuid")
                 .kebabFormat(compoundName, "compoundName")
                 .notBlank(smiles, "smiles")
-                .maxLength(smiles, 512, "smiles")
+                .maxLength(smiles, CompoundDepiction.MAX_SMILES_LENGTH, "smiles")
                 .notBlank(note, "note");
     }
 }

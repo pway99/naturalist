@@ -60,6 +60,9 @@ public record PlantSpecies(
         Set<CommonName> commonNames
 ) implements NamedEntity<PlantSpeciesName> {
 
+    /** The longest epithet the store holds (the {@code plant_species.epithet} column). */
+    public static final Integer MAX_EPITHET_LENGTH = 128;
+
     private static final Observer observer = Observer.forClass(PlantSpecies.class);
 
     /**
@@ -76,6 +79,7 @@ public record PlantSpecies(
                 .entityName(name, "name")
                 .entityName(genusName, "genusName")
                 .namedValue(epithet, "epithet")
+                .maxLength(epithet, TaxonomicSpecies::value, MAX_EPITHET_LENGTH, "epithet")
                 .valueObject(description, "description")
                 .notNull(growthHabit, "growthHabit")
                 .notNull(lifeCycle, "lifeCycle")

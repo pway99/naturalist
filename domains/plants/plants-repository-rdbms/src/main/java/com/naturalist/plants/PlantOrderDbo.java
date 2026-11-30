@@ -80,7 +80,7 @@ final class PlantOrderDbo implements Dbo {
                 .kebabFormat(name, "name")
                 .maxLength(name, 64, "name")
                 .notBlank(taxonomicOrder, "taxonomicOrder")
-                .maxLength(taxonomicOrder, 128, "taxonomicOrder")
+                .maxLength(taxonomicOrder, PlantOrder.MAX_ORDER_LENGTH, "taxonomicOrder")
                 .whenNotNull(placedIn, p -> p.isTrue(Clade.find(placedIn).isPresent(), "isClade"))
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")

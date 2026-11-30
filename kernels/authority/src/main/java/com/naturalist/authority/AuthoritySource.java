@@ -12,10 +12,18 @@ import java.util.function.Consumer;
  */
 public record AuthoritySource(String id, String displayName) implements ValueObject {
 
+    /** The longest source id the store holds (the {@code citation.authority_source_id} column). */
+    public static final Integer MAX_ID_LENGTH = 64;
+
+    /** The longest display name the store holds (the {@code citation.authority_source_display_name} column). */
+    public static final Integer MAX_DISPLAY_NAME_LENGTH = 128;
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notBlank(id, "id")
-                .notBlank(displayName, "displayName");
+                .maxLength(id, MAX_ID_LENGTH, "id")
+                .notBlank(displayName, "displayName")
+                .maxLength(displayName, MAX_DISPLAY_NAME_LENGTH, "displayName");
     }
 }

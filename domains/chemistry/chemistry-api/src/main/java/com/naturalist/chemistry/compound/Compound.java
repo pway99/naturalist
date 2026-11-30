@@ -46,6 +46,12 @@ public record Compound(
         Map<String, String> properties
 ) implements NamedEntity<CompoundName> {
 
+    /** The longest common name the store holds (the {@code compound.common_name} column). */
+    public static final Integer MAX_COMMON_NAME_LENGTH = 128;
+
+    /** The longest property key the store holds (the {@code compound_property.property_key} column). */
+    public static final Integer MAX_PROPERTY_KEY_LENGTH = 64;
+
     private static final Observer observer = Observer.forClass(Compound.class);
 
     public Compound withSafety(@Nullable SafetyProfile safety) {
@@ -240,11 +246,19 @@ public record Compound(
         return i -> i
                 .entityName(name, "name")
                 .notBlank(commonName, "commonName")
+                .maxLength(commonName, MAX_COMMON_NAME_LENGTH, "commonName")
                 .valueObject(compoundInfo, "compoundInfo")
                 .valueObject(solubility, "solubility")
                 .valueObject(bioavailability, "bioavailability")
                 .valueObjectOrNull(volatilization, "volatilization")
                 .valueObjectOrNull(safety, "safety")
-                .notNull(properties, "properties");
+                .notNull(properties, "properties")
+                .isTrue(propertyKeysWithinMaxLength(), "propertyKeysWithinMaxLength");
+    }
+
+    /** Every property key fits {@link #MAX_PROPERTY_KEY_LENGTH}; a missing map fails in {@code notNull} instead. */
+    private boolean propertyKeysWithinMaxLength() {
+        return properties == null
+                || properties.keySet().stream().allMatch(key -> key == null || key.length() <= MAX_PROPERTY_KEY_LENGTH);
     }
 }

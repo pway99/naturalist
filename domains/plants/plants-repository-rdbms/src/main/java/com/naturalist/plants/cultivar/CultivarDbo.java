@@ -93,7 +93,7 @@ final class CultivarDbo implements Dbo {
                 .maxLength(name, 64, "name")
                 .kebabFormat(plantName, "plantName")
                 .notBlank(commonName, "commonName")
-                .maxLength(commonName, 128, "commonName")
+                .maxLength(commonName, Cultivar.MAX_COMMON_NAME_LENGTH, "commonName")
                 .notBlank(varietyType, "varietyType")
                 .maxLength(varietyType, 32, "varietyType")
                 .enumValue(varietyType, VarietyType.class, "varietyType")

@@ -23,6 +23,12 @@ public record Element(
         Integer ionicCharge
 ) implements NamedEntity<ElementName> {
 
+    /** The longest symbol the store holds (the {@code element.symbol} column). */
+    public static final Integer MAX_SYMBOL_LENGTH = 8;
+
+    /** The longest ionic form the store holds (the {@code element.ionic_form} column). */
+    public static final Integer MAX_IONIC_FORM_LENGTH = 64;
+
     private static final Observer observer = Observer.forClass(Element.class);
 
     public boolean isCation() {
@@ -67,6 +73,8 @@ public record Element(
         return i -> i
                 .entityName(name, "name")
                 .notBlank(symbol, "symbol")
+                .maxLength(symbol, MAX_SYMBOL_LENGTH, "symbol")
+                .maxLength(ionicForm, MAX_IONIC_FORM_LENGTH, "ionicForm")
                 .namedValue(atomicWeight, "atomicWeight")
                 .notNull(ionicCharge, "ionicCharge");
     }
