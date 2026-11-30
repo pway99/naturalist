@@ -162,7 +162,7 @@ public record Zone(
      */
     public Optional<SubZone> subZone(SubZoneName subZoneName) {
         return subZones.stream()
-                .filter(s -> s.name().equals(subZoneName))
+                .filter(s -> s != null && s.name() != null && s.name().equals(subZoneName))
                 .findFirst();
     }
 
@@ -192,16 +192,26 @@ public record Zone(
      * Returns a new Zone with the given SubZone replacing the existing SubZone of the
      * same identity, or appended if no matching SubZone currently exists.
      *
+     * A wither (C1): it never throws. A null or nameless SubZone in this Zone matches nothing and is kept as it
+     * is, for the zone's {@link #invariants()} to report under {@code subZones}. A missing {@code updated} has
+     * nothing to insert: it is counted at {@code WARN} and this Zone is returned unchanged.
+     *
      * @param updated the SubZone to insert or replace; matched by {@link SubZone#name()}
-     * @return a new Zone containing the updated SubZone list
+     * @return a new Zone containing the updated SubZone list, or this Zone when there is nothing to insert
      */
     public Zone withUpdatedSubZone(SubZone updated) {
+        if (observer.arguments("withUpdatedSubZone", i -> i
+                .notNull(updated, "updated"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return this;
+        }
         boolean replaced = subZones.stream()
-                .anyMatch(s -> s.name().equals(updated.name()));
+                .anyMatch(s -> s != null && s.name() != null && s.name().equals(updated.name()));
 
         List<SubZone> newSubZones = replaced
                 ? subZones.stream()
-                .map(s -> s.name().equals(updated.name()) ? updated : s)
+                .map(s -> s != null && s.name() != null && s.name().equals(updated.name()) ? updated : s)
                 .toList()
                 : Stream.concat(subZones.stream(), Stream.of(updated)).toList();
 
@@ -218,7 +228,8 @@ public record Zone(
      * {@link #invariants()} report it under {@code subZones}. A missing name or record has nothing to attach:
      * it is counted at {@code WARN} and this Zone is returned unchanged. So is a malformed Zone, one with no
      * {@code zoneInfo} or no {@code subZones} to attach to: its state is counted at {@code WARN} and it is
-     * returned as it is.
+     * returned as it is. A null or nameless SubZone in the list matches nothing and is carried on as given, for
+     * the zone's {@link #invariants()} to report.
      *
      * @param subZoneName the natural key of the target SubZone
      * @param record      the pest pressure record to append, as given
