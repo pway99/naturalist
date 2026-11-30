@@ -1,0 +1,15 @@
+# The project's import style for the Kaname Engine, written by `--style --import`.
+# `--style --sync` re-reads the source; an option not listed is decided by KE's heuristics.
+source:
+  kind: EDITORCONFIG
+  path: '.editorconfig'
+  sha256: d01b0448d2c72e36178b7bbe8ba6ba5d7730b0ce1aba4ec15abb85cfc4edc59e
+  importedAt: '2026-11-30T04:58:07.813475Z'
+  engineVersion: '0.1.0-rc11 (ac1731b5dbcb)'
+options:
+  imports.importLayoutTable: '*,|,javax.**,java.**,|,$*'
+  imports.classCountToUseImportOnDemand: 999
+  imports.namesCountToUseImportOnDemand: 999
+  imports.packagesToUseImportOnDemand: ''
+  imports.layoutStaticImportsSeparately: true
+  imports.useSingleClassImports: true

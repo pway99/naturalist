@@ -1,5 +1,11 @@
 root = true
 
+# Read by IntelliJ (ij_* keys) and by the Kaname Engine (project_style / project_style_import).
+# Java values mirror the OpenRewrite styles the root pom activates for `mvn rewrite:run`:
+# org.openrewrite.java.IntelliJ (IntelliJ's defaults, so only the overrides are spelled out)
+# then com.naturalist.Style (tooling/naturalist-rewrite/.../META-INF/rewrite/naturalist.yml).
+# Change the two together.
+
 [*]
 charset = utf-8
 end_of_line = lf
@@ -13,3 +19,19 @@ indent_size = 2
 
 [*.md]
 trim_trailing_whitespace = false
+ij_markdown_wrap_text_if_long = false
+ij_markdown_wrap_text_on_typing = false
+ij_markdown_format_tables = false
+
+[*.java]
+indent_size = 4
+tab_width = 4
+ij_continuation_indent_size = 8
+# Never fold into a star import (rewrite sets both counts to Integer.MAX_VALUE).
+ij_java_use_single_class_imports = true
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 999
+ij_java_packages_to_use_import_on_demand =
+# Rewrite layout: all other, <blank>, javax.*, java.*, <blank>, static all other.
+ij_java_layout_static_imports_separately = true
+ij_java_imports_layout = *,|,javax.**,java.**,|,$*
