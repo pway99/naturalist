@@ -216,20 +216,28 @@ Before declaring any development task complete, run the architectural-enforcemen
 gate in addition to `mvn verify`:
 
 ```bash
-mvn install -DskipTests && mvn rewrite:dryRun -Drewrite.failOnDryRunResults=true
+mvn install -DskipTests && mvn rewrite:run
 ```
 
+Run it without `-q` (quiet mode hides why a run failed), and do not end the command with a
+trailing check such as `ls` or `tail`, whose exit code would become the command's status. Then
+review `git diff`: keep the fixes it applied, and fix by hand every marker it left (a `/*~~>*/`
+or `/*~~(...)~~>*/` comment in the source) — a marker is a finding, never something to commit.
+Run `rewrite:run` a second time only when you edited by hand to resolve markers; it is clean
+when that run changes nothing.
+
 This runs the `com.naturalist.EnforceArchitecture` OpenRewrite recipes
-(`tooling/naturalist-rewrite`) across the whole reactor's source and fails on any
-pending fix or marker — the invariants ArchUnit cannot reach repo-wide (e.g. acquire
+(`tooling/naturalist-rewrite`) across the whole reactor's source and applies every
+pending fix or marks what it cannot fix — the invariants ArchUnit cannot reach repo-wide (e.g. acquire
 `TestEntitySource` via `NaturalistDatabase#getNamed`, obtain the test database from a
 `@RegisterExtension NaturalistTestExtension` field, never cache a `TestEntitySource`
 in a field). It also includes `com.naturalist.EnforceQueryHygiene` (`NoSelectInIteration`,
-armed 2026-08-23), which fails on a repository/query select invoked inside a loop or a
+armed 2026-08-23), which marks a repository/query select invoked inside a loop or a
 per-element stream op — the static N+1 backstop to the runtime select-count gate. It also runs `NoSystemGetenv` and `NoNamedCredentials` (ADR-028): only
 `com.naturalist.secrets` may read the process environment, and no Java source may name a
 credential. Run the credential grep from the non-negotiables alongside it.
-Developers auto-apply the fixable ones with `mvn rewrite:run`. Design:
+`mvn rewrite:dryRun -Drewrite.failOnDryRunResults=true` is the same check as a report that
+changes nothing. Design:
 [`docs/plans/2026-08-23-naturalist-rewrite-enforcement-design.md`](docs/plans/2026-08-23-naturalist-rewrite-enforcement-design.md).
 
 Then the observability review. Before declaring complete any task that changed `src/main/java`,
