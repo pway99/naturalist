@@ -1,9 +1,12 @@
 package com.naturalist.vision.anthropic;
 
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.vision.UnreadableImageException;
+import org.jspecify.annotations.Nullable;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -29,19 +32,19 @@ import java.util.Iterator;
  * larger is resized on their side and billed as if it were not, so sending it costs upload
  * time and nothing else.
  *
- * <p>A decodable image (JPEG, PNG and GIF through the JDK's own {@code ImageIO}) whose
- * longest edge exceeds {@link #MAX_EDGE} is scaled so that edge is exactly {@link #MAX_EDGE},
- * flattened onto white (so an alpha channel survives as a JPEG) and re-encoded as a JPEG at
- * quality {@code 0.85}. An image already within the limit, and WebP (which the JDK cannot
- * decode, so it stays bounded only by {@code ImageUpload.MAX_BYTES}), pass through as the same
- * array. Bytes the decoder rejects are counted and refused with an
- * {@link UnreadableImageException}, so they never reach the model. EXIF orientation is not
- * applied (parked as PL-17). No image library is added for this.
+ * <p>Every image is decoded (JPEG, PNG and GIF through the JDK's own {@code ImageIO}; WebP through
+ * the TwelveMonkeys {@code ImageIO} plug-in on the runtime classpath, which this class never names).
+ * One whose longest edge exceeds {@link #MAX_EDGE} is scaled so that edge is exactly
+ * {@link #MAX_EDGE}, flattened onto white (so an alpha channel survives as a JPEG) and re-encoded as
+ * a JPEG at quality {@code 0.85}; one already within the limit passes through as the same array.
+ * An image that cannot be read never reaches the model: it is refused with an
+ * {@link UnreadableImageException}, counted as {@code readerAvailable} (no reader recognises the
+ * bytes) or {@code pixels} (see below) at {@code WARN}, or as {@code imageDecode} when the reader
+ * rejects the header or body. EXIF orientation is not applied (parked as PL-17).
  *
  * <p>Decoding is bounded by the header, not the upload size: a few kilobytes of PNG can declare
  * a raster of gigabytes. The declared dimensions are read first; past {@link #MAX_PIXELS} the
- * bytes pass through undecoded (the vendor refuses what it cannot use, at no charge), and below
- * it a large image is decoded with source subsampling, so the raster held is never much more
+ * image is refused undecoded, and below it a large image is decoded with source subsampling, so the raster held is never much more
  * than twice {@link #MAX_EDGE} on its longest edge. The stream is cached in memory, never in a
  * temporary file.
  */
@@ -67,9 +70,10 @@ final class ImageDownscaler {
     /**
      * Fits {@code bytes} within {@link #MAX_EDGE}: the same array and media type when there is
      * nothing to do, or a newly encoded JPEG when the image was larger. Throws
-     * {@link UnreadableImageException} (counted as {@code imageDecode}) when the bytes do not
-     * decode, which a caller answers as a bad photo, and {@link IllegalStateException} (counted
-     * as {@code imageEncode}) when the decoded image cannot be re-encoded, a fault of ours.
+     * {@link UnreadableImageException} (counted as {@code readerAvailable}, {@code pixels} or
+     * {@code imageDecode}) when the bytes cannot be read, which a caller answers as a bad
+     * photo, and {@link IllegalStateException} (counted as {@code imageEncode}) when the decoded
+     * image cannot be re-encoded, a fault of ours.
      */
     static Sized fit(byte[] bytes, String mediaType) {
         MethodObserver methodObserver = observer.forMethod("fit");
@@ -77,28 +81,54 @@ final class ImageDownscaler {
                 .notNull(bytes, "bytes")
                 .notBlank(mediaType, "mediaType"))
                 .throwWhenInvalid();
-        ImageDownscaler.Sized unchanged = new Sized(bytes, mediaType);
-        BufferedImage decoded;
-        int width;
-        int height;
+        Read read = read(methodObserver, bytes, mediaType);
+        Long pixels = read == null ? null : read.pixels();
+        // the photo's fault, decided before any decode: no reader recognises the bytes, or the header declares a raster
+        // past the limit; refused so the bytes never reach the model
+        InvariantObservation readable = methodObserver.state(i -> i
+                .isTrue(read != null, "readerAvailable")
+                .atMostOrNull(pixels, MAX_PIXELS, "pixels"))
+                .observe(Level.WARN);
+        if (readable.isNotValid()) {
+            throw new UnreadableImageException("image cannot be read: " + mediaType);
+        }
+        if (Math.max(read.width(), read.height()) <= MAX_EDGE) {
+            return new Sized(bytes, mediaType);
+        }
+        try {
+            return new Sized(encodeJpeg(scale(read.image(), read.width(), read.height())), "image/jpeg");
+        } catch (IOException | RuntimeException unencodable) {
+            // the photo decoded; our own scaling or JPEG encoding failed, a fault rather than the photo's
+            methodObserver.noticeError("imageEncode", unencodable, Handling.WRAPPED);
+            throw new IllegalStateException("decoded image could not be re-encoded as JPEG", unencodable);
+        }
+    }
+
+    /**
+     * What one reader made of the bytes: the declared size and, when that size is within {@link #MAX_PIXELS}, the
+     * decoded image (subsampled when its longest edge is past {@link #MAX_EDGE}); null when no reader recognises them.
+     * A header or body the reader rejects is counted as {@code imageDecode} and refused here.
+     */
+    private static @Nullable Read read(MethodObserver methodObserver, byte[] bytes, String mediaType) {
         try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
             if (!readers.hasNext()) {
-                return unchanged;
+                return null;
             }
             ImageReader reader = readers.next();
             try {
                 reader.setInput(in, true, true);
-                width = reader.getWidth(0);
-                height = reader.getHeight(0);
-                int longest = Math.max(width, height);
-                if (longest <= MAX_EDGE || (long) width * height > MAX_PIXELS) {
-                    return unchanged;
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if ((long) width * height > MAX_PIXELS) {
+                    // never decoded: fit refuses it on the declared size alone
+                    return new Read(width, height, null);
                 }
+                // every image is decoded, the small ones too, so a body that does not decode is refused, not sent
                 ImageReadParam param = reader.getDefaultReadParam();
-                int step = Math.max(1, longest / MAX_EDGE);
+                int step = Math.max(1, Math.max(width, height) / MAX_EDGE);
                 param.setSourceSubsampling(step, step, 0, 0);
-                decoded = reader.read(0, param);
+                return new Read(width, height, reader.read(0, param));
             } finally {
                 reader.dispose();
             }
@@ -107,12 +137,13 @@ final class ImageDownscaler {
             methodObserver.noticeError("imageDecode", undecodable, Handling.WRAPPED);
             throw new UnreadableImageException("image does not decode: " + mediaType, undecodable);
         }
-        try {
-            return new Sized(encodeJpeg(scale(decoded, width, height)), "image/jpeg");
-        } catch (IOException | RuntimeException unencodable) {
-            // the photo decoded; our own scaling or JPEG encoding failed, a fault rather than the photo's
-            methodObserver.noticeError("imageEncode", unencodable, Handling.WRAPPED);
-            throw new IllegalStateException("decoded image could not be re-encoded as JPEG", unencodable);
+    }
+
+    /** The size a header declares, and the image decoded from it unless that size is past {@link #MAX_PIXELS}. */
+    private record Read(Integer width, Integer height, @Nullable BufferedImage image) {
+
+        long pixels() {
+            return (long) width * height;
         }
     }
 

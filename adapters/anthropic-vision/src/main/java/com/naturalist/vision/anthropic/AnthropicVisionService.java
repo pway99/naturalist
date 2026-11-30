@@ -55,9 +55,9 @@ import org.apache.commons.lang3.StringUtils;
  * Before encoding, the image passes through {@link ImageDownscaler#fit}: a decodable image
  * larger than {@value ImageDownscaler#MAX_EDGE}&nbsp;px on its longest edge is sent as a JPEG
  * at that edge, and the media type sent is the one that describes the bytes actually sent.
- * WebP goes as uploaded, bounded by {@code ImageUpload.MAX_BYTES}; bytes the decoder rejects
- * are counted and refused there with an {@link com.naturalist.vision.UnreadableImageException},
- * before any request is built.
+ * Bytes no reader recognises, a header declaring more than {@value ImageDownscaler#MAX_PIXELS}
+ * pixels and bytes the decoder rejects are counted and refused there with an
+ * {@link com.naturalist.vision.UnreadableImageException}, before any request is built.
  *
  * <h2>Resilience</h2>
  * The HTTP call is bounded by the {@value #STRATEGY} timeout, applied through the
