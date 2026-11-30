@@ -208,9 +208,9 @@ public record Zone(
     }
 
     /**
-     * Returns a new Zone with a pest pressure record appended to the named SubZone. A wither (C1): it never throws
-     * on what it is given, and it hands the record on as given, so the consumer observing the zone it gets back
-     * decides about it.
+     * Returns a new Zone with a pest pressure record appended to the named SubZone. A wither (C1): it never throws,
+     * and its "cannot hold" check is {@code notNull} only (M14, Pat 2026-11-29): it hands the record on as given,
+     * and the {@code invariants()} of the consumer observing the zone it gets back judge it.
      * <p>
      * A name no SubZone of this Zone holds still gets the record: it is attached to a new SubZone of that name,
      * which records nothing else about the sub-zone (no position, area or surface habitat risk), so the zone's
