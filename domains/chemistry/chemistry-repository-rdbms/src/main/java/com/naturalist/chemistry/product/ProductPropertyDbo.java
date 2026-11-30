@@ -53,7 +53,7 @@ final class ProductPropertyDbo implements Dbo {
         return c -> c
                 .kebabFormat(productName, "productName")
                 .notBlank(propertyKey, "propertyKey")
-                .maxLength(propertyKey, 64, "propertyKey")
+                .maxLength(propertyKey, Product.MAX_PROPERTY_KEY_LENGTH, "propertyKey")
                 .notNull(propertyValue, "propertyValue");
     }
 }

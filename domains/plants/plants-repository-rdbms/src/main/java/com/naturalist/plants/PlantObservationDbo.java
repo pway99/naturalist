@@ -98,7 +98,7 @@ final class PlantObservationDbo implements Dbo {
         return c -> c
                 .isTrue(NamedValues.read(PlantObservationId.class, id) != null, "id")
                 .kebabFormat(observedBy, "observedBy")
-                .maxLength(observedBy, 64, "observedBy")
+                .maxLength(observedBy, NaturalistName.MAX_LENGTH, "observedBy")
                 .notBlank(subjectRank, "subjectRank")
                 .maxLength(subjectRank, 16, "subjectRank")
                 .enumValue(subjectRank, LinealRank.class, "subjectRank")

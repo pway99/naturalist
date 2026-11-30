@@ -35,12 +35,16 @@ public record PlantFamily(
         Set<CommonName> commonNames
 ) implements NamedEntity<PlantFamilyName>, LinnaeanFamily<PlantOrderName> {
 
+    /** The longest taxonomic family the store holds (the {@code plant_family.taxonomic_family} column). */
+    public static final Integer MAX_FAMILY_LENGTH = 128;
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
                 .entityName(orderName, "orderName")
                 .namedValue(family, "family")
+                .maxLength(family, TaxonomicFamily::value, MAX_FAMILY_LENGTH, "family")
                 .valueObject(description, "description")
                 .notNull(commonNames, "commonNames");
     }

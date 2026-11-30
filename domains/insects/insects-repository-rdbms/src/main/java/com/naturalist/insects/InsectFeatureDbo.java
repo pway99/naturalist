@@ -46,7 +46,7 @@ final class InsectFeatureDbo implements Dbo {
         return c -> c
                 .notBlank(id, "id")
                 .notBlank(value, "value")
-                .maxLength(value, 255, "value")
+                .maxLength(value, InsectFeature.MAX_VALUE_LENGTH, "value")
                 .isTrue(NamedValues.read(InsectFeatureId.class, id) != null, "idIsUuid");
     }
 }

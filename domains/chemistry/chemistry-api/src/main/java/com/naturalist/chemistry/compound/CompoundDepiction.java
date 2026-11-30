@@ -42,12 +42,16 @@ public record CompoundDepiction(
         String note
 ) implements Entity<DepictionId> {
 
+    /** The longest SMILES string the store holds (the {@code compound_depiction.smiles} column). */
+    public static final Integer MAX_SMILES_LENGTH = 512;
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityId(id, "id")
                 .entityName(compoundName, "compoundName")
                 .notBlank(smiles, "smiles")
+                .maxLength(smiles, MAX_SMILES_LENGTH, "smiles")
                 .notBlank(note, "note");
     }
 }

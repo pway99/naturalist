@@ -53,8 +53,8 @@ final class ProductDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .kebabFormat(name, "name")
-                .maxLength(name, 96, "name")
+                .maxLength(name, ProductName.MAX_LENGTH, "name")
                 .notBlank(displayName, "displayName")
-                .maxLength(displayName, 128, "displayName");
+                .maxLength(displayName, Product.MAX_DISPLAY_NAME_LENGTH, "displayName");
     }
 }

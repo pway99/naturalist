@@ -14,6 +14,9 @@ import com.naturalist.ddd.EntityName;
  */
 public final class NaturalistName extends EntityName {
 
+    /** The longest value this name holds. */
+    public static final Integer MAX_LENGTH = 64;
+
     private NaturalistName(String value) {
         super(value);
     }
@@ -33,6 +36,6 @@ public final class NaturalistName extends EntityName {
 
     @Override
     protected int maxLength() {
-        return 64;
+        return MAX_LENGTH;
     }
 }

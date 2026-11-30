@@ -46,6 +46,6 @@ final class InsectLifeStageNectarSourceDbo implements Dbo {
                 .kebabFormat(lifeStageName, "lifeStageName")
                 .atLeast(ordinal, 0, "ordinal")
                 .kebabFormat(plantName, "plantName")
-                .maxLength(plantName, 64, "plantName");
+                .maxLength(plantName, PlantSpeciesName.MAX_LENGTH, "plantName");
     }
 }

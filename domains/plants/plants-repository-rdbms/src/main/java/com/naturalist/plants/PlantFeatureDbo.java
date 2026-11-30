@@ -46,6 +46,6 @@ final class PlantFeatureDbo implements Dbo {
         return c -> c
                 .isTrue(NamedValues.read(PlantFeatureId.class, id) != null, "id")
                 .notBlank(value, "value")
-                .maxLength(value, 255, "value");
+                .maxLength(value, PlantFeature.MAX_VALUE_LENGTH, "value");
     }
 }

@@ -108,7 +108,7 @@ final class PhytochemicalConstituentDbo implements Dbo {
                 .kebabFormat(plantName, "plantName")
                 .maxLength(plantName, 64, "plantName")
                 .kebabFormat(compoundName, "compoundName")
-                .maxLength(compoundName, 96, "compoundName")
+                .maxLength(compoundName, CompoundName.MAX_LENGTH, "compoundName")
                 .notBlank(category, "category")
                 .maxLength(category, 48, "category")
                 .enumValue(category, PhytochemicalCategory.class, "category")

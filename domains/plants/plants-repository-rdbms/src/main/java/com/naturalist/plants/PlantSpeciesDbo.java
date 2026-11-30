@@ -89,7 +89,7 @@ final class PlantSpeciesDbo implements Dbo {
                 .maxLength(name, 64, "name")
                 .kebabFormat(genusName, "genusName")
                 .notBlank(epithet, "epithet")
-                .maxLength(epithet, 128, "epithet")
+                .maxLength(epithet, PlantSpecies.MAX_EPITHET_LENGTH, "epithet")
                 .notBlank(growthHabit, "growthHabit")
                 .maxLength(growthHabit, 32, "growthHabit")
                 .enumValue(growthHabit, GrowthHabit.class, "growthHabit")

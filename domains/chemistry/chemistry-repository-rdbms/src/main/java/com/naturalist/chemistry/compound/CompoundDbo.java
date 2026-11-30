@@ -218,11 +218,11 @@ final class CompoundDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .kebabFormat(name, "name")
-                .maxLength(name, 96, "name")
+                .maxLength(name, CompoundName.MAX_LENGTH, "name")
                 .notBlank(commonName, "commonName")
-                .maxLength(commonName, 128, "commonName")
+                .maxLength(commonName, Compound.MAX_COMMON_NAME_LENGTH, "commonName")
                 .notBlank(formula, "formula")
-                .maxLength(formula, 64, "formula")
+                .maxLength(formula, CompoundInfo.MAX_FORMULA_LENGTH, "formula")
                 .notBlank(phCharacter, "phCharacter")
                 .enumValue(phCharacter, PhCharacter.class, "phCharacter")
                 .notBlank(chemicalNature, "chemicalNature")

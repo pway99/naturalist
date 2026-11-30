@@ -33,6 +33,12 @@ import java.util.function.Consumer;
  */
 public record CommonName(String label, Locale locale) implements ValueObject {
 
+    /** The longest label the store holds (the {@code *_common_name.label} columns). */
+    public static final Integer MAX_LABEL_LENGTH = 128;
+
+    /** The longest BCP-47 language tag the store holds (the {@code *_common_name.locale} columns). */
+    public static final Integer MAX_LOCALE_LENGTH = 35;
+
     public static CommonName of(String label) {
         return new CommonName(label, Locale.ENGLISH);
     }
@@ -48,6 +54,8 @@ public record CommonName(String label, Locale locale) implements ValueObject {
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notBlank(label, "label")
-                .notNull(locale, "locale");
+                .maxLength(label, MAX_LABEL_LENGTH, "label")
+                .notNull(locale, "locale")
+                .maxLength(locale, Locale::toLanguageTag, MAX_LOCALE_LENGTH, "locale");
     }
 }

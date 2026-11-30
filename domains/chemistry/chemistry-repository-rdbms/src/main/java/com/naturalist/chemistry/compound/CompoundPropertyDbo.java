@@ -53,7 +53,7 @@ final class CompoundPropertyDbo implements Dbo {
         return c -> c
                 .kebabFormat(compoundName, "compoundName")
                 .notBlank(propertyKey, "propertyKey")
-                .maxLength(propertyKey, 64, "propertyKey")
+                .maxLength(propertyKey, Compound.MAX_PROPERTY_KEY_LENGTH, "propertyKey")
                 .notNull(propertyValue, "propertyValue");
     }
 }

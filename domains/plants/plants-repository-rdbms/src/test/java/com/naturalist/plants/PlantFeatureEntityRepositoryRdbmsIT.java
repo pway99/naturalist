@@ -1,6 +1,8 @@
 package com.naturalist.plants;
 
+import com.naturalist.RandomValue;
 import com.naturalist.persistence.test.RdbmsTestExtension;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 /**
@@ -16,5 +18,27 @@ class PlantFeatureEntityRepositoryRdbmsIT implements PlantFeatureRepositoryTest 
     @Override
     public PlantRepository.FeatureRepository repository() {
         return new PlantFeatureEntityRepositoryRdbms(rdbms.mapper(PlantFeatureMapper.class));
+    }
+
+    /**
+     * The {@code plant_feature.value} column holds a field mark at {@link PlantFeature#MAX_VALUE_LENGTH}:
+     * the DDL width is at least the width the entity publishes. Runs in the extension's rolled-back
+     * transaction.
+     */
+    @Test
+    void insert_valueAtTheMaximumLength_readsBack() {
+        PlantFeature widest = new PlantFeature(PlantFeatureId.create(), atLength(PlantFeature.MAX_VALUE_LENGTH));
+
+        repository().insert(widest);
+
+        assertEntityEquals(repository().getByName(widest.id()).orElseThrow(), widest);
+    }
+
+    /** A unique value of exactly {@code length} characters. */
+    private static String atLength(Integer length) {
+        String unique = RandomValue.string();
+        return unique.length() >= length
+                ? unique.substring(0, length)
+                : unique + "a".repeat(length - unique.length());
     }
 }

@@ -98,9 +98,9 @@ final class CitationDbo implements Dbo {
                 .isTrue(isKind(kind), "isKind")
                 .notBlank(title, "title")
                 .notBlank(authoritySourceId, "authoritySourceId")
-                .maxLength(authoritySourceId, 64, "authoritySourceId")
+                .maxLength(authoritySourceId, AuthoritySource.MAX_ID_LENGTH, "authoritySourceId")
                 .notBlank(authoritySourceDisplayName, "authoritySourceDisplayName")
-                .maxLength(authoritySourceDisplayName, 128, "authoritySourceDisplayName")
+                .maxLength(authoritySourceDisplayName, AuthoritySource.MAX_DISPLAY_NAME_LENGTH, "authoritySourceDisplayName")
                 .webAddress(WebAddress.of(authorityUrl), "authorityUrl");
     }
 }

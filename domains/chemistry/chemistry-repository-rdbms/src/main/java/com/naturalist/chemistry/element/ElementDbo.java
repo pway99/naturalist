@@ -57,9 +57,9 @@ final class ElementDbo implements Dbo {
                 .kebabFormat(name, "name")
                 .maxLength(name, 64, "name")
                 .notBlank(symbol, "symbol")
-                .maxLength(symbol, 8, "symbol")
+                .maxLength(symbol, Element.MAX_SYMBOL_LENGTH, "symbol")
                 .notNull(atomicWeight, "atomicWeight")
-                .maxLength(ionicForm, 64, "ionicForm")   // nullable — not every element has an ionic form
+                .maxLength(ionicForm, Element.MAX_IONIC_FORM_LENGTH, "ionicForm")   // nullable — not every element has an ionic form
                 .notNull(ionicCharge, "ionicCharge");
     }
 }

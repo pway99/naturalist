@@ -82,7 +82,7 @@ final class PlantFamilyDbo implements Dbo {
                 .maxLength(name, 64, "name")
                 .kebabFormat(orderName, "orderName")
                 .notBlank(taxonomicFamily, "taxonomicFamily")
-                .maxLength(taxonomicFamily, 128, "taxonomicFamily")
+                .maxLength(taxonomicFamily, PlantFamily.MAX_FAMILY_LENGTH, "taxonomicFamily")
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")

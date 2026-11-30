@@ -58,6 +58,9 @@ public record Cultivar(
         @Nullable String gardenNotes
 ) implements NamedEntity<CultivarName> {
 
+    /** The longest common name the store holds (the {@code cultivar.common_name} column). */
+    public static final Integer MAX_COMMON_NAME_LENGTH = 128;
+
     /**
      * Whether this cultivar is safe for seed saving based on its breeding status.
      * Open-pollinated varieties breed true; F1 hybrids and unknowns do not.
@@ -88,6 +91,7 @@ public record Cultivar(
                 .entityName(name, "name")
                 .entityName(plantName, "plantName")
                 .notBlank(commonName, "commonName")
+                .maxLength(commonName, MAX_COMMON_NAME_LENGTH, "commonName")
                 .valueObject(description, "description")
                 .notNull(varietyType, "varietyType")
                 .notNull(seedSavingPolicy, "seedSavingPolicy");

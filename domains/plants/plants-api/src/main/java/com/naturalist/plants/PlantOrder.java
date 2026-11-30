@@ -45,6 +45,9 @@ public record PlantOrder(
         @Nullable Clade placedIn
 ) implements NamedEntity<PlantOrderName>, LinnaeanOrder {
 
+    /** The longest taxonomic order the store holds (the {@code plant_order.taxonomic_order} column). */
+    public static final Integer MAX_ORDER_LENGTH = 128;
+
     public PlantOrder withPlacedIn(@Nullable Clade value) {
         return new PlantOrder(name, order, description, commonNames, value);
     }
@@ -54,6 +57,7 @@ public record PlantOrder(
         return i -> i
                 .entityName(name, "name")
                 .namedValue(order, "order")
+                .maxLength(order, TaxonomicOrder::value, MAX_ORDER_LENGTH, "order")
                 .valueObject(description, "description")
                 .notNull(commonNames, "commonNames");
     }

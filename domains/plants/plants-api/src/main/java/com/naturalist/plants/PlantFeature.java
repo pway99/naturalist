@@ -30,6 +30,9 @@ public record PlantFeature(
         @UniqueValue String value
 ) implements Entity<PlantFeatureId> {
 
+    /** The longest field mark the store holds (the {@code plant_feature.value} column). */
+    public static final Integer MAX_VALUE_LENGTH = 255;
+
     public PlantFeature {
         if (StringUtils.isNotBlank(value)) {
             value = value.trim().toLowerCase();
@@ -44,6 +47,7 @@ public record PlantFeature(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityId(id, "id")
-                .notBlank(value, "value");
+                .notBlank(value, "value")
+                .maxLength(value, MAX_VALUE_LENGTH, "value");
     }
 }

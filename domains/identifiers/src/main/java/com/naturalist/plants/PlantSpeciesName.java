@@ -21,6 +21,9 @@ import com.naturalist.taxonomy.LinealRank;
  */
 public final class PlantSpeciesName extends EntityName implements PlantRankName {
 
+    /** The longest value this name holds. */
+    public static final Integer MAX_LENGTH = 64;
+
     private PlantSpeciesName(String value) {
         super(value);
     }
@@ -31,7 +34,7 @@ public final class PlantSpeciesName extends EntityName implements PlantRankName 
 
     @Override
     protected int maxLength() {
-        return 64;
+        return MAX_LENGTH;
     }
 
     @Override
