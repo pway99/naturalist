@@ -3,11 +3,14 @@ package com.naturalist.zone.subzone;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.measurements.AreaSquareFeet;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import com.naturalist.soil.SoilProfileName;
 import com.naturalist.zone.ZoneName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -71,6 +74,8 @@ public record SubZone(
         List<PestPressureRecord> pestPressureHistory
 ) implements NamedEntity<SubZoneName> {
 
+    private static final Observer observer = Observer.forClass(SubZone.class);
+
     public SubZone withSoilProfileName(@Nullable SoilProfileName soilProfileName) {
         return new SubZone(name, parentZoneName, position, areaSqft, surfaceHabitatRisk,
                 soilProfileName, pestPressureHistory);
@@ -98,7 +103,7 @@ public record SubZone(
      */
     public boolean hasTswvHistory() {
         return pestPressureHistory.stream()
-                .anyMatch(r -> r.pathogen() == PestPressureRecord.Pathogen.TSWV);
+                .anyMatch(r -> r != null && r.pathogen() == PestPressureRecord.Pathogen.TSWV);
     }
 
     /**
@@ -109,19 +114,28 @@ public record SubZone(
      */
     public boolean hasActivePressure(int season) {
         return pestPressureHistory.stream()
-                .anyMatch(r -> r.season() == season && !r.resolved());
+                .anyMatch(r -> r != null && r.season() == season && !r.resolved());
     }
 
     /**
-     * Returns a new SubZone with the given pest pressure record appended to the history.
+     * Returns a new SubZone with the given pest pressure record appended to the history. A wither (C1): it never
+     * throws. The record and every element already in the history are handed on as given, null included, and the
+     * {@link #invariants()} of the consumer observing the sub-zone judge them. A missing history is counted at
+     * {@code WARN} and read as empty.
      *
-     * @param record the new pressure record to append; must not be null
+     * @param record the new pressure record to append, as given
      * @return a new SubZone with the record added at the end of {@code pestPressureHistory}
      */
     public SubZone withAddedPestPressureRecord(PestPressureRecord record) {
-        ArrayList<PestPressureRecord> updated = new ArrayList<>(pestPressureHistory);
+        List<PestPressureRecord> history = observer.state("withAddedPestPressureRecord", s -> s
+                .notNull(pestPressureHistory, "pestPressureHistory"))
+                .observe(Level.WARN)
+                .isNotValid()
+                ? List.of()
+                : pestPressureHistory;
+        ArrayList<PestPressureRecord> updated = new ArrayList<>(history);
         updated.add(record);
-        return withPestPressureHistory(List.copyOf(updated));
+        return withPestPressureHistory(Collections.unmodifiableList(updated));
     }
 
     @Override

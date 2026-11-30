@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -115,11 +117,87 @@ class ZoneTest {
         assertThat(kindOf("Zone.withPestPressureRecord.zoneInfo")).isEqualTo("state");
     }
 
-    private static Zone zone() {
-        SubZone north = new SubZone(NORTH, ZONE, RelativePosition.NORTH_END, AreaSquareFeet.of(new BigDecimal("20")),
+    @Test
+    void nullSubZoneElement_isSkippedAndTheZoneReportsIt() {
+        MethodObserver methodObserver = observer.forMethod("nullSubZoneElement_isSkippedAndTheZoneReportsIt");
+        PestPressureRecord record = thrips();
+        Zone zone = zone().withSubZones(Arrays.asList(null, north(List.of())));
+
+        Zone updated = zone.withPestPressureRecord(NORTH, record);
+
+        assertThat(updated.subZones()).hasSize(2);
+        assertThat(updated.subZones().get(0)).isNull();
+        assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(record);
+        assertThat(subZoneViolations(methodObserver, updated)).containsExactly(".zone.subZones");
+        assertThat(violated("Zone.withPestPressureRecord")).isZero();
+    }
+
+    @Test
+    void nullSubZoneName_isSkippedAndTheZoneReportsIt() {
+        MethodObserver methodObserver = observer.forMethod("nullSubZoneName_isSkippedAndTheZoneReportsIt");
+        PestPressureRecord record = thrips();
+        SubZone nameless = new SubZone(null, ZONE, RelativePosition.SOUTH_END, AreaSquareFeet.of(new BigDecimal("10")),
                 ThripsHabitatRisk.LOW, null, List.of());
+        Zone zone = zone().withSubZones(List.of(nameless, north(List.of())));
+
+        Zone updated = zone.withPestPressureRecord(NORTH, record);
+
+        assertThat(updated.subZones()).hasSize(2);
+        assertThat(updated.subZones().get(0)).isSameAs(nameless);
+        assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(record);
+        assertThat(subZoneViolations(methodObserver, updated)).containsExactly(".zone.subZones.name");
+        assertThat(violated("Zone.withPestPressureRecord")).isZero();
+    }
+
+    @Test
+    void nullUpdatedSubZone_isCountedAndTheZoneIsUnchanged() {
+        Zone zone = zone();
+
+        Zone updated = zone.withUpdatedSubZone(null);
+
+        assertThat(updated).isSameAs(zone);
+        assertThat(violated("Zone.withUpdatedSubZone.updated")).isEqualTo(1.0);
+        assertThat(levelOf("Zone.withUpdatedSubZone.updated")).isEqualTo("warn");
+    }
+
+    @Test
+    void nullPestPressureHistory_isCountedAndTreatedAsEmpty() {
+        MethodObserver methodObserver = observer.forMethod("nullPestPressureHistory_isCountedAndTreatedAsEmpty");
+        PestPressureRecord record = thrips();
+        Zone zone = zone().withSubZones(List.of(north(null)));
+
+        Zone updated = zone.withPestPressureRecord(NORTH, record);
+
+        assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(record);
+        assertThat(subZoneViolations(methodObserver, updated)).isEmpty();
+        assertThat(violated("SubZone.withAddedPestPressureRecord.pestPressureHistory")).isEqualTo(1.0);
+        assertThat(levelOf("SubZone.withAddedPestPressureRecord.pestPressureHistory")).isEqualTo("warn");
+    }
+
+    @Test
+    void nullPestPressureHistoryElement_isHandedOnAndTheZoneReportsIt() {
+        MethodObserver methodObserver = observer.forMethod("nullPestPressureHistoryElement_isHandedOnAndTheZoneReportsIt");
+        PestPressureRecord record = thrips();
+        List<PestPressureRecord> history = new ArrayList<>();
+        history.add(null);
+        Zone zone = zone().withSubZones(List.of(north(history)));
+
+        Zone updated = zone.withPestPressureRecord(NORTH, record);
+
+        assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(null, record);
+        assertThat(subZoneViolations(methodObserver, updated)).containsExactly(".zone.subZones.pestPressureHistory");
+        assertThat(violated("Zone.withPestPressureRecord")).isZero();
+        assertThat(violated("SubZone.withAddedPestPressureRecord")).isZero();
+    }
+
+    private static Zone zone() {
         return new Zone(new ZoneInfo(ZONE, ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
-                List.of(north));
+                List.of(north(List.of())));
+    }
+
+    private static SubZone north(List<PestPressureRecord> history) {
+        return new SubZone(NORTH, ZONE, RelativePosition.NORTH_END, AreaSquareFeet.of(new BigDecimal("20")),
+                ThripsHabitatRisk.LOW, null, history);
     }
 
     private static PestPressureRecord thrips() {
