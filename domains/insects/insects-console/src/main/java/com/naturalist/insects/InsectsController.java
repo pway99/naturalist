@@ -84,6 +84,10 @@ public class InsectsController {
                 : java.util.Optional.empty();
     }
 
+    // The longest slug any insect rank name holds (InsectOrderName through InsectSpeciesName): a slug bound before its
+    // rank is known is checked against it.
+    private static final int INSECT_NAME_MAX_LENGTH = 64;
+
     // Session flag toggled by POST /insects/collection-lens; read on every insects browse request.
     private static final String COLLECTION_LENS_ATTRIBUTE = "insects.collectionLens";
 
@@ -1096,23 +1100,27 @@ public class InsectsController {
     }
 
     /**
-     * Saves a sighting's notes. Every rank page posts here, so {@code name} is the slug of whichever page the form is
-     * on; it is bound as an {@link InsectSpeciesName} because the path sits in the species pages' namespace
-     * ({@code /insects/{name}}) and the slug is read only to build that fallback URL: no rank is carried in the path
-     * to choose an {@link InsectRankName} permit by.
+     * Saves a sighting's notes. The order, family, genus and species pages all post here, so {@code name} is the slug
+     * of whichever page the form is on, and no rank is carried in the path to choose an {@link InsectRankName} permit
+     * by. It is bound as the slug and checked as one (kebab case, at most an insect name's length); the handler
+     * resolves it to the rank that holds it ({@link #pageHolding}), or climbs to its parent ({@link #parentPage}),
+     * and answers with that rank's page. A slug no rank up to the order holds saves nothing and is answered with the
+     * not-found page.
      */
     @PostMapping("/{name}/notes")
-    String updateNotes(@PathVariable InsectSpeciesName name,
+    String updateNotes(@PathVariable String name,
                        @RequestParam(name = "observationId", required = false) @Nullable InsectObservationId observationId,
                        @RequestParam("notes") String notes,
                        @RequestParam(value = "returnPath", required = false) String returnPath,
-                       HttpServletRequest request) {
+                       HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("updateNotes");
         // a malformed name is never put in a URL: the fallback is the species list instead of its page
-        String fallback = methodObserver.arguments(i -> i
-                .entityName(name, "name"))
+        boolean nameRefused = methodObserver.arguments(i -> i
+                .kebabFormat(name, "name")
+                .maxLength(name, INSECT_NAME_MAX_LENGTH, "name"))
                 .observe(Level.INFO)
-                .whenValid(() -> "/insects/" + name, () -> "/insects/species");
+                .isNotValid();
+        String fallback = nameRefused ? "/insects/species" : "/insects/" + name;
         // a return path off this console's insect pages is refused: the caller lands on the fallback
         methodObserver.arguments(i -> i
                 .isTrue(returnPath, InsectsController::isSafeReturnPath, "returnPath"))
@@ -1139,13 +1147,77 @@ public class InsectsController {
             // only a signed-in naturalist edits notes: nothing changes, the answer looks the same
             return "redirect:" + destination;
         }
+        if (nameRefused) {
+            // a malformed slug names no rank (counted above): nothing is saved
+            return notFound(response, model, name, "/insects/species");
+        }
+        Optional<String> asGiven = pageHolding(name);
+        String landing;
+        if (methodObserver.state(i -> i
+                .isPresent(asGiven, "nameFound"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            // no rank holds the slug: the note climbs to the parent, a species binomial's genus
+            Optional<String> parent = parentPage(name);
+            if (methodObserver.state(i -> i
+                    .isPresent(parent, "rankFound"))
+                    .observe(Level.INFO)
+                    .isNotValid()) {
+                // nothing up to the order holds it: no note is saved
+                return notFound(response, model, name, "/insects/species");
+            }
+            // the return path names the page of a slug the catalog does not hold
+            landing = parent.get();
+        } else {
+            landing = safeReturnPath(returnPath, asGiven.get());
+        }
         try {
             insectCommand.sightings().updateNotes(observationId, me.get(), notes);
         } catch (NotesNotSavedException notSaved) {
             // a missing id or another naturalist's observation (each counted by the command): one answer for both
-            return "redirect:" + destination + (destination.contains("?") ? "&" : "?") + "error=notes-not-saved";
+            return "redirect:" + landing + (landing.contains("?") ? "&" : "?") + "error=notes-not-saved";
         }
-        return "redirect:" + destination;
+        return "redirect:" + landing;
+    }
+
+    /**
+     * The page of the rank whose record holds {@code slug}, or empty when none does. Insect slugs follow Linnaean
+     * nomenclature: only a species is a binomial ({@code battus-philenor}); a genus, family or order is one word. So a
+     * slug with a hyphen is looked up as a species alone, and one without as a genus, a family, then an order: one
+     * lookup per rank at most. The caller has checked {@code slug}.
+     */
+    private Optional<String> pageHolding(String slug) {
+        if (slug.contains("-")) {
+            return insectQuery.species().getByName(InsectSpeciesName.of(slug)).isPresent()
+                    ? Optional.of("/insects/" + slug)
+                    : Optional.empty();
+        }
+        if (insectQuery.genera().getByName(InsectGenusName.of(slug)).isPresent()) {
+            return Optional.of("/insects/genera/" + slug);
+        }
+        if (insectQuery.families().getByName(InsectFamilyName.of(slug)).isPresent()) {
+            return Optional.of("/insects/families/" + slug);
+        }
+        if (insectQuery.orders().getByName(InsectOrderName.of(slug)).isPresent()) {
+            return Optional.of("/insects/orders/" + slug);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * The page a note climbs to when no rank holds {@code slug}: a species binomial's genus, its first token
+     * ({@code battus} from {@code battus-philenor}), when the catalog holds that genus. A one-word slug has no parent
+     * to read from its spelling, and a genus the catalog does not hold names no family, so either is empty. The
+     * caller has checked {@code slug}.
+     */
+    private Optional<String> parentPage(String slug) {
+        if (!slug.contains("-")) {
+            return Optional.empty();
+        }
+        String genus = StringUtils.substringBefore(slug, "-");
+        return insectQuery.genera().getByName(InsectGenusName.of(genus)).isPresent()
+                ? Optional.of("/insects/genera/" + genus)
+                : Optional.empty();
     }
 
     /**
