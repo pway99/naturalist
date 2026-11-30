@@ -190,6 +190,84 @@ class ZoneTest {
         assertThat(violated("SubZone.withAddedPestPressureRecord")).isZero();
     }
 
+    @Test
+    void nullSubZones_withUpdatedSubZone_isCountedAndTheZoneIsUnchanged() {
+        Zone malformed = zone().withSubZones(null);
+
+        Zone updated = malformed.withUpdatedSubZone(north(List.of()));
+
+        assertThat(updated).isSameAs(malformed);
+        assertThat(violated("Zone.withUpdatedSubZone.subZones")).isEqualTo(1.0);
+        assertThat(levelOf("Zone.withUpdatedSubZone.subZones")).isEqualTo("warn");
+        assertThat(kindOf("Zone.withUpdatedSubZone.subZones")).isEqualTo("state");
+    }
+
+    @Test
+    void nullSubZones_subZone_isCountedAndAnswersEmpty() {
+        Zone malformed = zone().withSubZones(null);
+
+        Optional<SubZone> found = malformed.subZone(NORTH);
+
+        assertThat(found).isEmpty();
+        assertThat(violated("Zone.subZone.subZones")).isEqualTo(1.0);
+        assertThat(levelOf("Zone.subZone.subZones")).isEqualTo("warn");
+        assertThat(kindOf("Zone.subZone.subZones")).isEqualTo("state");
+    }
+
+    @Test
+    void nullSubZoneName_subZone_isCountedAndAnswersEmpty() {
+        Optional<SubZone> found = zone().subZone(null);
+
+        assertThat(found).isEmpty();
+        assertThat(violated("Zone.subZone.subZoneName")).isEqualTo(1.0);
+        assertThat(levelOf("Zone.subZone.subZoneName")).isEqualTo("warn");
+        assertThat(kindOf("Zone.subZone.subZoneName")).isEqualTo("argument");
+    }
+
+    @Test
+    void nullSubZones_hasTswvHistory_isCountedAndAnswersFalse() {
+        Zone malformed = zone().withSubZones(null);
+
+        boolean history = malformed.hasTswvHistory();
+
+        assertThat(history).isFalse();
+        assertThat(violated("Zone.hasTswvHistory.subZones")).isEqualTo(1.0);
+        assertThat(levelOf("Zone.hasTswvHistory.subZones")).isEqualTo("warn");
+        assertThat(kindOf("Zone.hasTswvHistory.subZones")).isEqualTo("state");
+    }
+
+    @Test
+    void nullSubZoneElement_hasTswvHistory_isSkipped() {
+        Zone zone = zone().withSubZones(Arrays.asList(null, north(List.of(tswv()))));
+
+        boolean history = zone.hasTswvHistory();
+
+        assertThat(history).isTrue();
+        assertThat(violated("Zone.hasTswvHistory")).isZero();
+    }
+
+    @Test
+    void nullSubZones_hasActivePressure_isCountedAndAnswersFalse() {
+        Zone malformed = zone().withSubZones(null);
+
+        boolean active = malformed.hasActivePressure(2026);
+
+        assertThat(active).isFalse();
+        assertThat(violated("Zone.hasActivePressure.subZones")).isEqualTo(1.0);
+        assertThat(levelOf("Zone.hasActivePressure.subZones")).isEqualTo("warn");
+        assertThat(kindOf("Zone.hasActivePressure.subZones")).isEqualTo("state");
+    }
+
+    @Test
+    void nullSubZoneElement_hasActivePressure_isSkipped() {
+        Zone zone = zone().withSubZones(Arrays.asList(null, north(List.of(thrips()))));
+
+        boolean active = zone.hasActivePressure(2026);
+
+        assertThat(active).isTrue();
+        assertThat(violated("Zone.hasActivePressure")).isZero();
+    }
+
     private static Zone zone() {
         return new Zone(new ZoneInfo(ZONE, ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
                 List.of(north(List.of())));
@@ -202,6 +280,11 @@ class ZoneTest {
 
     private static PestPressureRecord thrips() {
         return new PestPressureRecord(PestPressureRecord.Pathogen.THRIPS, PestPressureRecord.PestSeverity.MODERATE,
+                LocalDate.of(2026, 4, 7), null, 2026, null);
+    }
+
+    private static PestPressureRecord tswv() {
+        return new PestPressureRecord(PestPressureRecord.Pathogen.TSWV, PestPressureRecord.PestSeverity.MODERATE,
                 LocalDate.of(2026, 4, 7), null, 2026, null);
     }
 

@@ -156,11 +156,29 @@ public record Zone(
 
     /**
      * Finds a SubZone within this Zone by its natural key.
+     * <p>
+     * A missing name or a Zone with no {@code subZones} has nothing to find: it is counted at {@code WARN} and
+     * answers empty. The name is checked for presence only: a malformed name still finds the SubZone stored under
+     * it, so {@link #withPestPressureRecord} appends to that SubZone instead of replacing it with a new one. A null
+     * or nameless SubZone in the list matches nothing; the zone's {@link #invariants()} report it.
      *
      * @param subZoneName the name to look up
      * @return the matching SubZone, or empty if no SubZone with that name exists
      */
     public Optional<SubZone> subZone(SubZoneName subZoneName) {
+        MethodObserver methodObserver = observer.forMethod("subZone");
+        if (methodObserver.arguments(i -> i
+                .notNull(subZoneName, "subZoneName"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Optional.empty();
+        }
+        if (methodObserver.state(s -> s
+                .notNull(subZones, "subZones"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Optional.empty();
+        }
         return subZones.stream()
                 .filter(s -> s != null && s.name() != null && s.name().equals(subZoneName))
                 .findFirst();
@@ -168,22 +186,40 @@ public record Zone(
 
     /**
      * Whether any SubZone in this Zone has documented TSWV pressure in any season.
+     * <p>
+     * A Zone with no {@code subZones} has nothing to read: it is counted at {@code WARN} and answers {@code false}.
+     * A null SubZone in the list matches nothing; the zone's {@link #invariants()} report it.
      *
      * @return {@code true} if any SubZone has TSWV history
      */
     public boolean hasTswvHistory() {
-        return subZones.stream().anyMatch(SubZone::hasTswvHistory);
+        if (observer.state("hasTswvHistory", s -> s
+                .notNull(subZones, "subZones"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return false;
+        }
+        return subZones.stream().anyMatch(s -> s != null && s.hasTswvHistory());
     }
 
     /**
      * Whether any SubZone in this Zone currently has unresolved pest pressure in the
      * given season.
+     * <p>
+     * A Zone with no {@code subZones} has nothing to read: it is counted at {@code WARN} and answers {@code false}.
+     * A null SubZone in the list matches nothing; the zone's {@link #invariants()} report it.
      *
      * @param season the growing season (calendar year) to query
      * @return {@code true} if any SubZone has unresolved pressure in the given season
      */
     public boolean hasActivePressure(int season) {
-        return subZones.stream().anyMatch(s -> s.hasActivePressure(season));
+        if (observer.state("hasActivePressure", s -> s
+                .notNull(subZones, "subZones"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return false;
+        }
+        return subZones.stream().anyMatch(s -> s != null && s.hasActivePressure(season));
     }
 
     // ── Aggregate mutations ───────────────────────────────────────────────────
@@ -194,14 +230,22 @@ public record Zone(
      *
      * A wither (C1): it never throws. A null or nameless SubZone in this Zone matches nothing and is kept as it
      * is, for the zone's {@link #invariants()} to report under {@code subZones}. A missing {@code updated} has
-     * nothing to insert: it is counted at {@code WARN} and this Zone is returned unchanged.
+     * nothing to insert, and a Zone with no {@code subZones} has nothing to insert into: either is counted at
+     * {@code WARN} and this Zone is returned unchanged.
      *
      * @param updated the SubZone to insert or replace; matched by {@link SubZone#name()}
      * @return a new Zone containing the updated SubZone list, or this Zone when there is nothing to insert
      */
     public Zone withUpdatedSubZone(SubZone updated) {
-        if (observer.arguments("withUpdatedSubZone", i -> i
+        MethodObserver methodObserver = observer.forMethod("withUpdatedSubZone");
+        if (methodObserver.arguments(i -> i
                 .notNull(updated, "updated"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return this;
+        }
+        if (methodObserver.state(s -> s
+                .notNull(subZones, "subZones"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return this;
