@@ -31,9 +31,9 @@ import java.util.Map;
  * order. That mirrors {@code CatalogAssembly}, which fails fast when two {@code DomainId}s share a
  * {@link DomainId#value()}.
  *
- * <p>{@link #domain()} is unanswerable for a composite — it speaks for several domains — so it
- * throws. Nothing composes a composite; if that changes, the port needs a multi-domain shape
- * rather than a lie here.
+ * <p>{@link #domain()} is unanswerable for a composite — it speaks for several domains — so a call
+ * is a wiring defect, counted at {@code ERROR} and refused. Nothing composes a composite; if that
+ * changes, the port needs a multi-domain shape rather than a lie here.
  */
 final class CompositeEntityRefResolverMock implements EntityRefResolver {
 
@@ -49,7 +49,9 @@ final class CompositeEntityRefResolverMock implements EntityRefResolver {
                 .throwWhenInvalid();
         Map<String, EntityRefResolver> index = new LinkedHashMap<>();
         for (EntityRefResolver delegate : delegates) {
-            String slug = delegate.domain().value();
+            DomainId domain = delegate.domain();
+            methodObserver.state(i -> i.valueObject(domain, "delegateDomain")).throwWhenInvalid();
+            String slug = domain.value();
             EntityRefResolver previous = index.put(slug, delegate);
             methodObserver.state(i -> i.isTrue(previous == null, "uniqueDomain")).throwWhenInvalid();
         }
@@ -58,11 +60,12 @@ final class CompositeEntityRefResolverMock implements EntityRefResolver {
 
     @Override
     public DomainId domain() {
-        // nothing should ask a composite for its one domain; a caller that does is counted, then refused
-        observer.refused("domain", "singleDomain").observe(Level.WARN);
-        throw new UnsupportedOperationException(
-                "A composite resolver speaks for several domains: "
-                        + byDomainSlug.keySet());
+        // nothing should ask a composite for its one domain: a caller that does is a wiring defect, refused at ERROR
+        observer.refused("domain", "singleDomain")
+                .throwWhenInvalid(() -> new UnsupportedOperationException(
+                        "A composite resolver speaks for several domains: "
+                                + byDomainSlug.keySet()));
+        return null; // unreachable: refused always fails
     }
 
     @Override

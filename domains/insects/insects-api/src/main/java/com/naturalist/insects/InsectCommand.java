@@ -163,6 +163,8 @@ public interface InsectCommand {
          *
          * @throws com.naturalist.identification.IdentificationRefused RATE_LIMITED or BUDGET_EXHAUSTED (nothing stored)
          * @throws com.naturalist.exception.InvariantViolationException for an invalid upload (nothing stored)
+         * @throws com.naturalist.vision.UnreadableImageException when vision cannot decode the photo (the budget
+         *         reservation stays spent; the stored upload is deleted)
          */
         InsectRankName identify(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist,
                                 @Nullable String notes, @Nullable GridCell area);

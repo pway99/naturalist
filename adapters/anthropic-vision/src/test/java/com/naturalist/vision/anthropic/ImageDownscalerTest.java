@@ -1,6 +1,8 @@
 package com.naturalist.vision.anthropic;
 
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
+import com.naturalist.vision.UnreadableImageException;
 import com.sun.management.ThreadMXBean;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
@@ -17,6 +19,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.ByteBuffer;
+import java.util.List;
 import java.util.zip.CRC32;
 import java.util.zip.DeflaterOutputStream;
 
@@ -91,7 +94,7 @@ class ImageDownscalerTest {
         Metrics.addRegistry(meters);
         try {
             assertThatThrownBy(() -> ImageDownscaler.fit(broken, "image/jpeg"))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isExactlyInstanceOf(UnreadableImageException.class)
                     .hasCauseInstanceOf(IOException.class);
         } finally {
             Metrics.removeRegistry(meters);
@@ -113,6 +116,34 @@ class ImageDownscalerTest {
      * {@code fit} reads the header only, sees the declared size is past
      * {@link ImageDownscaler#MAX_PIXELS}, and passes the bytes through.
      */
+    /** A missing image or media type is refused with a count before any decode is tried. */
+    @Test
+    void missingBytesOrBlankMediaType_isCountedAndRefused() {
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(() -> ImageDownscaler.fit(null, "image/jpeg"))
+                    .isInstanceOf(InvariantViolationException.class)
+                    .hasMessageContaining("[ImageDownscaler.fit.bytes]");
+            assertThatThrownBy(() -> ImageDownscaler.fit(new byte[]{1}, " "))
+                    .isInstanceOf(InvariantViolationException.class)
+                    .hasMessageContaining("[ImageDownscaler.fit.mediaType]");
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+
+        for (String name : List.of("bytes", "mediaType")) {
+            Counter counter = meters.find("naturalist.invariant.check")
+                    .tag("name", "ImageDownscaler.fit." + name)
+                    .tag("kind", "argument")
+                    .tag("level", Level.ERROR.tagValue())
+                    .tag("outcome", "violated")
+                    .counter();
+            assertThat(counter).as(name).isNotNull();
+            assertThat(counter.count()).as(name).isEqualTo(1.0);
+        }
+    }
+
     @Test
     void pngDeclaringHugeDimensions_passesThrough_withoutAllocatingItsRaster() throws IOException {
         byte[] bomb = pngHeaderOnly(20_000, 20_000);

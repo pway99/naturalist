@@ -67,6 +67,7 @@ import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.ImageVariant;
 import com.naturalist.observation.StoredImage;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.vision.UnreadableImageException;
 
 @Controller
 @RequestMapping("/insects")
@@ -587,6 +588,10 @@ public class InsectsController {
             };
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there), before any budget was reserved -- nothing is stored
+            return "redirect:/insects/identify?error=image";
+        } catch (UnreadableImageException unreadable) {
+            // vision could not decode the photo (counted there, as imageDecode); the reservation stays spent and the
+            // command deleted the stored upload -- the same answer as a photo the store refuses
             return "redirect:/insects/identify?error=image";
         }
     }

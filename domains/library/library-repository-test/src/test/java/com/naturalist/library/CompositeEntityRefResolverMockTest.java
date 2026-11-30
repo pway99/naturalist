@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
@@ -124,10 +125,65 @@ class CompositeEntityRefResolverMockTest {
         assertThat(counter.count()).isEqualTo(1.0);
     }
 
+    /** A delegate that names no domain is a wiring error: counted and refused, never an NPE at its slug. */
+    @Test
+    void aDelegateWithNoDomainIsCountedAndRejected() {
+        EntityRefResolver nameless = new EntityRefResolver() {
+            @Override
+            public DomainId domain() {
+                return null;
+            }
+
+            @Override
+            public String rankOf(EntityRef subject) {
+                return null;
+            }
+
+            @Override
+            public EntityRef resolve(String domain, String rank, String name) {
+                return null;
+            }
+        };
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(() -> new CompositeEntityRefResolverMock(List.of(nameless)))
+                    .isInstanceOf(InvariantViolationException.class)
+                    .hasMessageContaining("[CompositeEntityRefResolverMock.constructor.delegateDomain]");
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+
+        Counter counter = meters.find("naturalist.invariant.check")
+                .tag("name", "CompositeEntityRefResolverMock.constructor.delegateDomain")
+                .tag("kind", "state")
+                .tag("level", Level.ERROR.tagValue())
+                .tag("outcome", "violated")
+                .counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1.0);
+    }
+
+    /** Asking a composite for its one domain is a wiring defect: counted at ERROR, then refused. */
     @Test
     void theCompositeCannotNameASingleDomain() {
-        assertThatThrownBy(composite::domain)
-                .isInstanceOf(UnsupportedOperationException.class)
-                .hasMessageContaining("several domains");
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(composite::domain)
+                    .isExactlyInstanceOf(UnsupportedOperationException.class)
+                    .hasMessageContaining("several domains");
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+
+        Counter counter = meters.find("naturalist.invariant.check")
+                .tag("name", "CompositeEntityRefResolverMock.domain.singleDomain")
+                .tag("kind", "state")
+                .tag("level", Level.ERROR.tagValue())
+                .tag("outcome", "violated")
+                .counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1.0);
     }
 }
