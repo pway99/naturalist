@@ -15,7 +15,10 @@ import java.io.IOException;
 /**
  * Reads a {@code {"rank":…,"value":…}} object and rebuilds the typed permit via the
  * {@link RankNameReconstructor} injected on the mapper. Fails loudly if no reconstructor
- * was registered — a mapper reading observation JSON must supply one. The node's fields are its
+ * was registered — a mapper reading observation JSON must supply one. That is a wiring defect,
+ * so the reconstructor is looked up as optional (Jackson answers null rather than failing inside
+ * its own lookup) and the missing one is refused with a count at {@code ERROR} by
+ * {@code throwWhenInvalid()}. The node's fields are its
  * arguments (B2), and the lookup follows C1: a missing or stale {@code rank}, or a {@code value}
  * that is not a slug, is counted at {@code WARN} and answered {@code null}. Every record holding a
  * {@link RankName} requires one, so its {@code invariants()} refuse the null for the consumer
@@ -36,8 +39,10 @@ public class RankNameDeserializer extends JsonDeserializer<RankName> {
                 .isNotValid()) {
             return null;
         }
+        // Optional lookup: a mapper with no reconstructor answers null here instead of failing
+        // inside Jackson, so the wiring defect reaches the counted refusal below.
         Object injected = ctxt.findInjectableValue(
-                RankNameReconstructor.class.getName(), null, null);
+                RankNameReconstructor.class.getName(), null, null, Boolean.TRUE, null);
         methodObserver.state(s -> s
                 .isTrue(injected instanceof RankNameReconstructor, "rankNameReconstructor"))
                 .throwWhenInvalid();

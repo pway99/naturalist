@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.InjectableValues;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.naturalist.exception.InvariantViolationException;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RankNameCodecTest {
 
@@ -36,6 +38,16 @@ class RankNameCodecTest {
         assertThat(counter).isNotNull();
         assertThat(counter.count()).isEqualTo(1);
         assertThat(counter.getId().getTag("level")).isEqualTo("warn");
+    }
+
+    private void assertReconstructorCountedAtError() {
+        Counter counter = meters.find("naturalist.invariant.check")
+                .tag("name", "RankNameDeserializer.deserialize.rankNameReconstructor")
+                .tag("outcome", "violated")
+                .counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1);
+        assertThat(counter.getId().getTag("level")).isEqualTo("error");
     }
 
     /** A stand-in typed permit — models a domain rank name for the codec test. */
@@ -114,5 +126,30 @@ class RankNameCodecTest {
 
         assertThat(decoded.subject()).isNull();
         assertCountedAtWarn("value");
+    }
+
+    @Test
+    void mapperWithNoInjectables_failsLoudlyAndCountsAtError() {
+        ObjectMapper mapper = new ObjectMapper();
+
+        assertThatThrownBy(() -> mapper.readValue(
+                "{\"subject\":{\"rank\":\"SPECIES\",\"value\":\"battus-philenor\"}}", Holder.class))
+                .rootCause()
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("rankNameReconstructor");
+        assertReconstructorCountedAtError();
+    }
+
+    @Test
+    void mapperWithoutTheReconstructor_failsLoudlyAndCountsAtError() {
+        ObjectMapper mapper = new ObjectMapper().setInjectableValues(
+                new InjectableValues.Std().addValue("unrelated", "value"));
+
+        assertThatThrownBy(() -> mapper.readValue(
+                "{\"subject\":{\"rank\":\"SPECIES\",\"value\":\"battus-philenor\"}}", Holder.class))
+                .rootCause()
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("rankNameReconstructor");
+        assertReconstructorCountedAtError();
     }
 }

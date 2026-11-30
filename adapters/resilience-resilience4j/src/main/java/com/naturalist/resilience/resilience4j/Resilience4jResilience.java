@@ -34,6 +34,9 @@ import java.util.function.Function;
  * config's invariants via the framework {@link Observer} and the resulting
  * adapter is immutable post-construction.
  *
+ * <p>Each lookup checks its {@code name} first: a null or blank one is refused
+ * with a count by {@code throwWhenInvalid()}, before it reaches the maps.
+ *
  * <p>Lookup by an unknown name throws
  * {@link UnconfiguredResilienceException}. An unconfigured strategy is a
  * deployment defect — the composition root never registered configs for a
@@ -103,40 +106,55 @@ public final class Resilience4jResilience implements Resilience {
 
     @Override
     public Retry retry(String name) {
+        MethodObserver methodObserver = observer.forMethod("retry");
+        methodObserver.arguments(i -> i.notBlank(name, "name"))
+                .throwWhenInvalid();
         Retry r = retries.get(name);
-        observer.state("retry", i -> i.notNull(r, "configured"))
+        methodObserver.state(i -> i.notNull(r, "configured"))
                 .throwWhenInvalid(() -> new UnconfiguredResilienceException("retry", name));
         return r;
     }
 
     @Override
     public Timeout timeout(String name) {
+        MethodObserver methodObserver = observer.forMethod("timeout");
+        methodObserver.arguments(i -> i.notBlank(name, "name"))
+                .throwWhenInvalid();
         Timeout t = timeouts.get(name);
-        observer.state("timeout", i -> i.notNull(t, "configured"))
+        methodObserver.state(i -> i.notNull(t, "configured"))
                 .throwWhenInvalid(() -> new UnconfiguredResilienceException("timeout", name));
         return t;
     }
 
     @Override
     public CircuitBreaker circuitBreaker(String name) {
+        MethodObserver methodObserver = observer.forMethod("circuitBreaker");
+        methodObserver.arguments(i -> i.notBlank(name, "name"))
+                .throwWhenInvalid();
         CircuitBreaker b = breakers.get(name);
-        observer.state("circuitBreaker", i -> i.notNull(b, "configured"))
+        methodObserver.state(i -> i.notNull(b, "configured"))
                 .throwWhenInvalid(() -> new UnconfiguredResilienceException("circuit-breaker", name));
         return b;
     }
 
     @Override
     public Bulkhead bulkhead(String name) {
+        MethodObserver methodObserver = observer.forMethod("bulkhead");
+        methodObserver.arguments(i -> i.notBlank(name, "name"))
+                .throwWhenInvalid();
         Bulkhead b = bulkheads.get(name);
-        observer.state("bulkhead", i -> i.notNull(b, "configured"))
+        methodObserver.state(i -> i.notNull(b, "configured"))
                 .throwWhenInvalid(() -> new UnconfiguredResilienceException("bulkhead", name));
         return b;
     }
 
     @Override
     public RateLimiter rateLimiter(String name) {
+        MethodObserver methodObserver = observer.forMethod("rateLimiter");
+        methodObserver.arguments(i -> i.notBlank(name, "name"))
+                .throwWhenInvalid();
         RateLimiter r = rateLimiters.get(name);
-        observer.state("rateLimiter", i -> i.notNull(r, "configured"))
+        methodObserver.state(i -> i.notNull(r, "configured"))
                 .throwWhenInvalid(() -> new UnconfiguredResilienceException("rate-limiter", name));
         return r;
     }

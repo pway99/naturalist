@@ -102,6 +102,19 @@ class ZoneTest {
         assertThat(levelOf("Zone.withPestPressureRecord.record")).isEqualTo("warn");
     }
 
+    @Test
+    void malformedZone_isCountedAndReturnedUnchanged() {
+        Zone malformed = new Zone(null, null, null, null, null, null, null, null);
+
+        Zone updated = malformed.withPestPressureRecord(NORTH, thrips());
+
+        assertThat(updated).isSameAs(malformed);
+        assertThat(violated("Zone.withPestPressureRecord.zoneInfo")).isEqualTo(1.0);
+        assertThat(violated("Zone.withPestPressureRecord.subZones")).isEqualTo(1.0);
+        assertThat(levelOf("Zone.withPestPressureRecord.zoneInfo")).isEqualTo("warn");
+        assertThat(kindOf("Zone.withPestPressureRecord.zoneInfo")).isEqualTo("state");
+    }
+
     private static Zone zone() {
         SubZone north = new SubZone(NORTH, ZONE, RelativePosition.NORTH_END, AreaSquareFeet.of(new BigDecimal("20")),
                 ThripsHabitatRisk.LOW, null, List.of());
@@ -125,6 +138,11 @@ class ZoneTest {
     private String levelOf(String check) {
         return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
                 .counter().getId().getTag("level");
+    }
+
+    private String kindOf(String check) {
+        return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
+                .counter().getId().getTag("kind");
     }
 
     private double violated(String check) {
