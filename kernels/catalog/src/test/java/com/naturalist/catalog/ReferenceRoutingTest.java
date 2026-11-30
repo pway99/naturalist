@@ -1,7 +1,11 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.EntityName;
+import com.naturalist.observability.Level;
 import com.naturalist.resilience.Resilience;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -10,6 +14,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReferenceRoutingTest {
@@ -68,5 +73,47 @@ class ReferenceRoutingTest {
         ReferenceRouting routing = new ReferenceRouting(List.of(), Resilience.noOp());
         assertTrue(routing.findReferencesTo(null).isEmpty());
         assertTrue(routing.domainsReferencing(null).isEmpty());
+    }
+
+    /**
+     * A provider that fails is left out of the answer, and the failure is counted as a swallowed
+     * {@code referencesTo} under {@code invokeQuietly}.
+     */
+    @Test
+    void aFailingProviderIsCountedAndLeftOut() {
+        DomainId plants = new Plants();
+        EntityReferences<Compound> failing = new EntityReferences<>() {
+            public DomainId domain() {
+                return plants;
+            }
+
+            public Class<Compound> referenceType() {
+                return Compound.class;
+            }
+
+            public Stream<EntityRef> referencesTo(Compound t) {
+                throw new IllegalStateException("provider down");
+            }
+        };
+        ReferenceRouting routing = new ReferenceRouting(List.of(failing), Resilience.noOp());
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        Map<DomainId, List<EntityRef>> found;
+        try {
+            found = routing.findReferencesTo(Compound.of("aristolochic-acid"));
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+
+        assertTrue(found.isEmpty());
+        Counter swallowed = meters.find("naturalist.invariant.check")
+                .tag("name", "ReferenceRouting.invokeQuietly.referencesTo")
+                .tag("kind", "caught")
+                .tag("handling", "swallowed")
+                .tag("level", Level.ERROR.tagValue())
+                .tag("exception", "IllegalStateException")
+                .counter();
+        assertNotNull(swallowed);
+        assertEquals(1.0, swallowed.count());
     }
 }

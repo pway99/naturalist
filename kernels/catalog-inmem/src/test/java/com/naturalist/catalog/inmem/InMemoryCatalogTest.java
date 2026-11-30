@@ -284,6 +284,34 @@ class InMemoryCatalogTest {
         assertThat(catalog.search(null).stream()).isEmpty();
     }
 
+    /** A null text is a caller's mistake, counted at {@code WARN}; a blank one is an empty search, not counted. */
+    @Test
+    void nullInputIsCountedAndBlankIsNot() {
+        Catalog catalog = CatalogAssembly.from(contribution(new Plants(),
+                entity(BORAGE, "borage")));
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        SearchResults nullText;
+        SearchResults blankText;
+        try {
+            nullText = catalog.search(null);
+            blankText = catalog.search("   ");
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+
+        assertThat(nullText.stream()).isEmpty();
+        assertThat(blankText.stream()).isEmpty();
+        Counter text = meters.find("naturalist.invariant.check")
+                .tag("name", "InMemoryCatalog.search.text")
+                .tag("kind", "argument")
+                .tag("level", "warn")
+                .tag("outcome", "violated")
+                .counter();
+        assertThat(text).as("null text count").isNotNull();
+        assertThat(text.count()).as("null text count, blank uncounted").isEqualTo(1.0);
+    }
+
     @Test
     void unknownTokenReturnsEmptyResults() {
         Catalog catalog = CatalogAssembly.from(contribution(new Plants(),

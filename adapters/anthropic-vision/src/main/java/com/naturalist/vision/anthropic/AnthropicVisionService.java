@@ -55,7 +55,8 @@ import org.apache.commons.lang3.StringUtils;
  * Before encoding, the image passes through {@link ImageDownscaler#fit}: a decodable image
  * larger than {@value ImageDownscaler#MAX_EDGE}&nbsp;px on its longest edge is sent as a JPEG
  * at that edge, and the media type sent is the one that describes the bytes actually sent.
- * WebP and undecodable bytes go as uploaded, bounded by {@code ImageUpload.MAX_BYTES}.
+ * WebP goes as uploaded, bounded by {@code ImageUpload.MAX_BYTES}; bytes the decoder rejects
+ * are counted and refused there, before any request is built.
  *
  * <h2>Resilience</h2>
  * The HTTP call is bounded by the {@value #STRATEGY} timeout, applied through the
@@ -93,6 +94,12 @@ public class AnthropicVisionService implements VisionService {
 
     @Override
     public VisionExchange identify(Image image, ToolSchema tool, String systemPrompt) {
+        observer.arguments("identify", i -> i
+                .valueObject(image, "image")
+                .valueObject(tool, "tool")
+                .notBlank(systemPrompt, "systemPrompt"))
+                .throwWhenInvalid();
+
         // 1. Fit the image within the vendor's longest edge, then base64-encode it
         ImageDownscaler.Sized sized = ImageDownscaler.fit(image.bytes(), image.mediaType());
         String base64Data = Base64.getEncoder().encodeToString(sized.bytes());
@@ -192,6 +199,10 @@ public class AnthropicVisionService implements VisionService {
 
         @Override
         public VisionExchange respond(String toolResultJson, ToolSchema nextTool) {
+            observer.arguments("respond", i -> i
+                    .notBlank(toolResultJson, "toolResultJson")
+                    .valueObject(nextTool, "nextTool"))
+                    .throwWhenInvalid();
             // Replay the assistant's tool_use, then answer it with the user's tool_result.
             // Only the tool_use block is replayed (no sibling text): forced toolChoice
             // always yields a lone tool_use block, so nothing is lost -- revisit if

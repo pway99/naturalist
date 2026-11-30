@@ -15,6 +15,7 @@ import com.anthropic.models.messages.ToolUseBlock;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilient;
 import com.naturalist.secrets.Secret;
@@ -65,6 +66,13 @@ public class AnthropicTextGenerationService implements TextGenerationService {
 
     @Override
     public ToolResult generate(ToolSchema tool, String systemPrompt, String userPrompt) {
+        MethodObserver methodObserver = observer.forMethod("generate");
+        methodObserver.arguments(i -> i
+                .valueObject(tool, "tool")
+                .notBlank(systemPrompt, "systemPrompt")
+                .notBlank(userPrompt, "userPrompt"))
+                .throwWhenInvalid();
+
         // 1. Build the tool definition from the ToolSchema
         Tool toolDef = buildTool(tool);
 
@@ -100,7 +108,7 @@ public class AnthropicTextGenerationService implements TextGenerationService {
         Optional<ToolUseBlock> toolUse = message.content().stream()
                 .flatMap(block -> block.toolUse().stream())
                 .findFirst();
-        observer.state("generate", i -> i.isPresent(toolUse, "replyHasToolUse")).throwWhenInvalid();
+        methodObserver.state(i -> i.isPresent(toolUse, "replyHasToolUse")).throwWhenInvalid();
         ToolUseBlock toolUseBlock = toolUse.orElseThrow();
 
         // 6. Serialize the raw input JsonValue to a JSON string

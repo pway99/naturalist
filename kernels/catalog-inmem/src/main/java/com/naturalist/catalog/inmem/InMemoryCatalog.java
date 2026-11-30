@@ -14,6 +14,7 @@ import com.naturalist.catalog.CatalogContribution.SearchableEntity;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
@@ -139,6 +140,14 @@ final class InMemoryCatalog implements Catalog {
 
     @Override
     public SearchResults search(String text) {
+        MethodObserver methodObserver = observer.forMethod("search");
+        // a null text is the caller's mistake, counted; a blank one is an empty search
+        if (methodObserver.arguments(i -> i
+                .notNull(text, "text"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return SearchResults.empty();
+        }
         if (StringUtils.isBlank(text)) return SearchResults.empty();
         List<String> queryTokens = tokenise(text).toList();
         if (queryTokens.isEmpty()) return SearchResults.empty();
@@ -159,7 +168,7 @@ final class InMemoryCatalog implements Catalog {
             recordPrefixMatches(token, bestKindByTarget, matchedTokenByTarget);
         }
 
-        observer.state("search", s -> s.isFalse(bestKindByTarget.isEmpty(), "resolved")).observe(Level.INFO);
+        methodObserver.state(s -> s.isFalse(bestKindByTarget.isEmpty(), "resolved")).observe(Level.INFO);
         if (bestKindByTarget.isEmpty()) {
             searchMisses.count(normalized);
             return SearchResults.empty();
