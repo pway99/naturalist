@@ -4,6 +4,7 @@ import com.naturalist.ddd.NamedEntity;
 import com.naturalist.measurements.AreaSquareFeet;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.soil.SoilProfileName;
 import com.naturalist.zone.ZoneName;
@@ -99,20 +100,46 @@ public record SubZone(
      * Used by the CropRotation application module to flag SubZones where Solanaceae
      * planting should be avoided in the following season.
      *
+     * <p>
+     * A missing history has nothing to read: it is counted at {@code WARN} and answers {@code false}. A null record
+     * in the history matches nothing; the sub-zone's {@link #invariants()} report it.
+     *
      * @return {@code true} if any {@link PestPressureRecord.Pathogen#TSWV} record exists
      */
     public boolean hasTswvHistory() {
+        if (observer.state("hasTswvHistory", s -> s
+                .notNull(pestPressureHistory, "pestPressureHistory"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return false;
+        }
         return pestPressureHistory.stream()
                 .anyMatch(r -> r != null && r.pathogen() == PestPressureRecord.Pathogen.TSWV);
     }
 
     /**
      * Whether this SubZone currently has unresolved pest pressure in the given season.
+     * <p>
+     * A missing season or history has nothing to match: it is counted at {@code WARN} and answers {@code false}. A
+     * null record in the history matches nothing; the sub-zone's {@link #invariants()} report it.
      *
      * @param season the growing season (calendar year) to query
      * @return {@code true} if any pressure record in the given season is unresolved
      */
-    public boolean hasActivePressure(int season) {
+    public boolean hasActivePressure(Integer season) {
+        MethodObserver methodObserver = observer.forMethod("hasActivePressure");
+        if (methodObserver.arguments(i -> i
+                .notNull(season, "season"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return false;
+        }
+        if (methodObserver.state(s -> s
+                .notNull(pestPressureHistory, "pestPressureHistory"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return false;
+        }
         return pestPressureHistory.stream()
                 .anyMatch(r -> r != null && r.season() == season && !r.resolved());
     }

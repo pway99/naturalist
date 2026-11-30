@@ -95,6 +95,36 @@ class SubZoneTest {
         assertThat(violated("SubZone.withAddedPestPressureRecord")).isZero();
     }
 
+    @Test
+    void nullHistory_hasTswvHistory_isCountedAndAnswersFalse() {
+        boolean history = north(null).hasTswvHistory();
+
+        assertThat(history).isFalse();
+        assertThat(violated("SubZone.hasTswvHistory.pestPressureHistory")).isEqualTo(1.0);
+        assertThat(levelOf("SubZone.hasTswvHistory.pestPressureHistory")).isEqualTo("warn");
+        assertThat(kindOf("SubZone.hasTswvHistory.pestPressureHistory")).isEqualTo("state");
+    }
+
+    @Test
+    void nullHistory_hasActivePressure_isCountedAndAnswersFalse() {
+        boolean active = north(null).hasActivePressure(2026);
+
+        assertThat(active).isFalse();
+        assertThat(violated("SubZone.hasActivePressure.pestPressureHistory")).isEqualTo(1.0);
+        assertThat(levelOf("SubZone.hasActivePressure.pestPressureHistory")).isEqualTo("warn");
+        assertThat(kindOf("SubZone.hasActivePressure.pestPressureHistory")).isEqualTo("state");
+    }
+
+    @Test
+    void nullSeason_hasActivePressure_isCountedAndAnswersFalse() {
+        boolean active = north(List.of(thrips())).hasActivePressure(null);
+
+        assertThat(active).isFalse();
+        assertThat(violated("SubZone.hasActivePressure.season")).isEqualTo(1.0);
+        assertThat(levelOf("SubZone.hasActivePressure.season")).isEqualTo("warn");
+        assertThat(kindOf("SubZone.hasActivePressure.season")).isEqualTo("argument");
+    }
+
     private static SubZone north(List<PestPressureRecord> history) {
         return new SubZone(NORTH, ZONE, RelativePosition.NORTH_END, AreaSquareFeet.of(new BigDecimal("20")),
                 ThripsHabitatRisk.LOW, null, history);
