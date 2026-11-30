@@ -46,8 +46,8 @@ The `level` tag says who has to act. `Level`'s Javadoc carries the same rules.
 
 | Level | Means | Who sets it |
 |---|---|---|
-| `ERROR` | An exception was thrown: `throwWhenInvalid()`, or `noticeError`. | The framework only. A call site never passes `ERROR` to `observe(...)`; a count with no throw is a contradiction. The one throw counted below `ERROR` is `throwWhenInvalid(level, refusal)`, at an edge whose framework takes its answer as an exception (M1). |
-| `WARN` | Something is wrong: invalid data, broken logic, a business rule saying no (J2), a value our own code produced that fails its invariants. The maintainer triages. | The call site, with `observe(Level.WARN)`. |
+| `ERROR` | An exception was thrown: `throwWhenInvalid()`, or `noticeError`. A wiring defect is `ERROR` too: the application was assembled wrong (a call reaching an unwired default such as `NoOpVisionService`, a lookup of a resilience strategy the composition root never registered), so the code refuses through `throwWhenInvalid()`, or `throwWhenInvalid(() -> refusal)` to keep its own exception type, never through a `WARN` decision (J2). | The framework only. A call site never passes `ERROR` to `observe(...)`; a count with no throw is a contradiction. The one throw counted below `ERROR` is `throwWhenInvalid(level, refusal)`, at an edge whose framework takes its answer as an exception (M1). |
+| `WARN` | Something is wrong: invalid data, broken logic, a business rule saying no (a genuine refusal, J2), a value our own code produced that fails its invariants. The maintainer triages. | The call site, with `observe(Level.WARN)`. |
 | `INFO` | Signal, not a problem: what callers ask for that we lack (B1), a restricted path in use (J5). No action needed. | The call site, with `observe(Level.INFO)`. |
 
 ## Principles
@@ -234,6 +234,22 @@ The fix is an `arguments(...)` constraint on `domain` (`isTrue(PLANTS.value().eq
 When an operation refuses because a business rule says no, it observes that decision with a
 predicate-named `state(...)` at `WARN` before throwing. The thrown exception and its message do
 not change. A branch that neither refuses nor fails is not a decision under this rule.
+
+**A wiring defect is not a decision.** The `WARN` before the throw covers only a genuine refusal:
+a rule saying no to a request the application was built to serve. When the refusal means the
+application was assembled wrong (an unwired default reached, a strategy looked up that nobody
+registered), no request could have succeeded, so it is a defect, not a decision: refuse through
+`throwWhenInvalid()` and count at `ERROR` (Levels). Keep its own exception with
+`throwWhenInvalid(() -> refusal)`:
+
+```java
+// Resilience4jResilience.retry
+Retry r = retries.get(name);
+observer.state("retry", i -> i.notNull(r, "configured"))
+        .throwWhenInvalid(() -> new UnconfiguredResilienceException("retry", name));
+```
+
+Pat, 2026-11-29.
 
 **Test.** *Does this branch end in a refusal the caller will see? If yes, is there a `state(...)`
 just before it whose name says the reason?*

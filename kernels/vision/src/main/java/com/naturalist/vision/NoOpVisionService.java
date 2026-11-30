@@ -1,6 +1,5 @@
 package com.naturalist.vision;
 
-import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
 /**
@@ -13,10 +12,11 @@ public class NoOpVisionService implements VisionService {
 
     @Override
     public VisionExchange identify(Image image, ToolSchema tool, String systemPrompt) {
-        // a call reaching the default is a wiring defect: counted before it fails
-        observer.refused("identify", "visionConfigured").observe(Level.WARN);
-        throw new UnsupportedOperationException(
-                "VisionService is not configured: set naturalist.vision.provider=anthropic"
-                        + " and supply the model-credential secret (see ADR-028).");
+        // a call reaching the default is a wiring defect (the app was assembled wrong): refused at ERROR
+        observer.refused("identify", "visionConfigured")
+                .throwWhenInvalid(() -> new UnsupportedOperationException(
+                        "VisionService is not configured: set naturalist.vision.provider=anthropic"
+                                + " and supply the model-credential secret (see ADR-028)."));
+        return null; // unreachable: refused always fails
     }
 }
