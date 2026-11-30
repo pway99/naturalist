@@ -158,9 +158,10 @@ public record Zone(
      * Finds a SubZone within this Zone by its natural key.
      * <p>
      * A missing name or a Zone with no {@code subZones} has nothing to find: it is counted at {@code WARN} and
-     * answers empty. The name is checked for presence only: a malformed name still finds the SubZone stored under
-     * it, so {@link #withPestPressureRecord} appends to that SubZone instead of replacing it with a new one. A null
-     * or nameless SubZone in the list matches nothing; the zone's {@link #invariants()} report it.
+     * answers empty. A malformed name is counted at {@code WARN} as {@code subZoneNameFormat} and still finds the
+     * SubZone stored under it, so {@link #withPestPressureRecord} appends to that SubZone instead of replacing it
+     * with a new one. A null or nameless SubZone in the list matches nothing; the zone's {@link #invariants()}
+     * report it.
      *
      * @param subZoneName the name to look up
      * @return the matching SubZone, or empty if no SubZone with that name exists
@@ -179,6 +180,9 @@ public record Zone(
                 .isNotValid()) {
             return Optional.empty();
         }
+        methodObserver.arguments(i -> i
+                .entityName(subZoneName, "subZoneNameFormat"))
+                .observe(Level.WARN);
         return subZones.stream()
                 .filter(s -> s != null && s.name() != null && s.name().equals(subZoneName))
                 .findFirst();
@@ -206,14 +210,21 @@ public record Zone(
      * Whether any SubZone in this Zone currently has unresolved pest pressure in the
      * given season.
      * <p>
-     * A Zone with no {@code subZones} has nothing to read: it is counted at {@code WARN} and answers {@code false}.
-     * A null SubZone in the list matches nothing; the zone's {@link #invariants()} report it.
+     * A missing season, or a Zone with no {@code subZones}, has nothing to read: it is counted at {@code WARN} and
+     * answers {@code false}. A null SubZone in the list matches nothing; the zone's {@link #invariants()} report it.
      *
      * @param season the growing season (calendar year) to query
      * @return {@code true} if any SubZone has unresolved pressure in the given season
      */
-    public boolean hasActivePressure(int season) {
-        if (observer.state("hasActivePressure", s -> s
+    public boolean hasActivePressure(Integer season) {
+        MethodObserver methodObserver = observer.forMethod("hasActivePressure");
+        if (methodObserver.arguments(i -> i
+                .notNull(season, "season"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return false;
+        }
+        if (methodObserver.state(s -> s
                 .notNull(subZones, "subZones"))
                 .observe(Level.WARN)
                 .isNotValid()) {

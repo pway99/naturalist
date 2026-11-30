@@ -225,6 +225,40 @@ class ZoneTest {
     }
 
     @Test
+    void malformedSubZoneName_subZone_isCountedAndStillFindsTheStoredSubZone() {
+        SubZoneName malformed = SubZoneName.of("North End");
+        SubZone stored = new SubZone(malformed, ZONE, RelativePosition.NORTH_END,
+                AreaSquareFeet.of(new BigDecimal("20")), ThripsHabitatRisk.LOW, null, List.of(thrips()));
+        Zone zone = new Zone(new ZoneInfo(ZONE, ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
+                List.of(stored));
+
+        Optional<SubZone> found = zone.subZone(malformed);
+
+        assertThat(found).containsSame(stored);
+        assertThat(violated("Zone.subZone.subZoneNameFormat")).isEqualTo(1.0);
+        assertThat(levelOf("Zone.subZone.subZoneNameFormat")).isEqualTo("warn");
+        assertThat(kindOf("Zone.subZone.subZoneNameFormat")).isEqualTo("argument");
+    }
+
+    @Test
+    void wellFormedSubZoneName_subZone_countsNothing() {
+        Optional<SubZone> found = zone().subZone(NORTH);
+
+        assertThat(found).isPresent();
+        assertThat(violated("Zone.subZone")).isZero();
+    }
+
+    @Test
+    void nullSeason_hasActivePressure_isCountedAndAnswersFalse() {
+        boolean active = zone().hasActivePressure(null);
+
+        assertThat(active).isFalse();
+        assertThat(violated("Zone.hasActivePressure.season")).isEqualTo(1.0);
+        assertThat(levelOf("Zone.hasActivePressure.season")).isEqualTo("warn");
+        assertThat(kindOf("Zone.hasActivePressure.season")).isEqualTo("argument");
+    }
+
+    @Test
     void nullSubZones_hasTswvHistory_isCountedAndAnswersFalse() {
         Zone malformed = zone().withSubZones(null);
 
