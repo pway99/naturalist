@@ -3,7 +3,7 @@ package com.naturalist.zone;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.measurements.AreaSquareFeet;
 import com.naturalist.observability.Constraints;
-import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.zone.subzone.PestPressureRecord;
 import com.naturalist.zone.subzone.SubZone;
@@ -208,23 +208,31 @@ public record Zone(
     }
 
     /**
-     * Returns a new Zone with a pest pressure record appended to the specified SubZone.
+     * Returns a new Zone with a pest pressure record appended to the named SubZone. A wither (C1): it never throws
+     * on what it is given, and it hands the record on as given, so the consumer observing the zone it gets back
+     * decides about it.
+     * <p>
+     * A name no SubZone of this Zone holds still gets the record: it is attached to a new SubZone of that name,
+     * which records nothing else about the sub-zone (no position, area or surface habitat risk), so the zone's
+     * {@link #invariants()} report it under {@code subZones}. A missing name or record has nothing to attach:
+     * it is counted at {@code WARN} and this Zone is returned unchanged.
      *
      * @param subZoneName the natural key of the target SubZone
-     * @param record      the pest pressure record to append
-     * @return a new Zone with the updated SubZone containing the appended record
-     * @throws com.naturalist.exception.InvariantViolationException if either argument is invalid, or no SubZone
-     *                                                               with the given name exists
+     * @param record      the pest pressure record to append, as given
+     * @return a new Zone whose target SubZone holds the appended record, or this Zone when there is nothing to
+     * attach
      */
     public Zone withPestPressureRecord(SubZoneName subZoneName, PestPressureRecord record) {
-        MethodObserver methodObserver = observer.forMethod("withPestPressureRecord");
-        methodObserver.arguments(i -> i
-                .entityName(subZoneName, "subZoneName")
-                .valueObject(record, "record"))
-                .throwWhenInvalid();
-        Optional<SubZone> target = subZone(subZoneName);
-        methodObserver.state(i -> i.isPresent(target, "subZoneKnown")).throwWhenInvalid();
-        return withUpdatedSubZone(target.orElseThrow().withAddedPestPressureRecord(record));
+        if (observer.arguments("withPestPressureRecord", i -> i
+                .notNull(subZoneName, "subZoneName")
+                .notNull(record, "record"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return this;
+        }
+        SubZone target = subZone(subZoneName)
+                .orElseGet(() -> new SubZone(subZoneName, zoneName(), null, null, null, null, List.of()));
+        return withUpdatedSubZone(target.withAddedPestPressureRecord(record));
     }
 
     @Override
@@ -236,6 +244,7 @@ public record Zone(
                 .valueObject(boundary, "boundary")
                 .valueObject(microclimate, "microclimate")
                 .valueObject(substrate, "substrate")
-                .valueObject(infrastructure, "infrastructure");
+                .valueObject(infrastructure, "infrastructure")
+                .observableCollection(subZones, "subZones");
     }
 }

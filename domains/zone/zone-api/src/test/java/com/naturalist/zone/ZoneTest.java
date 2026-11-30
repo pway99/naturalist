@@ -1,0 +1,139 @@
+package com.naturalist.zone;
+
+import com.naturalist.measurements.AreaSquareFeet;
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
+import com.naturalist.zone.subzone.PestPressureRecord;
+import com.naturalist.zone.subzone.RelativePosition;
+import com.naturalist.zone.subzone.SubZone;
+import com.naturalist.zone.subzone.SubZoneName;
+import com.naturalist.zone.subzone.ThripsHabitatRisk;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * {@link Zone#withPestPressureRecord} is a wither (C1): it never throws. It attaches the record as given, to the
+ * named sub-zone, and the consumer observing the zone it gets back decides about anything invalid.
+ */
+class ZoneTest {
+
+    private static final Observer observer = Observer.forClass(ZoneTest.class);
+    private static final ZoneName ZONE = ZoneName.of("backyard-garden");
+    private static final SubZoneName NORTH = SubZoneName.of("north-end");
+    private static final SubZoneName UNKNOWN = SubZoneName.of("south-end");
+
+    private SimpleMeterRegistry meters;
+
+    @BeforeEach
+    void addMeters() {
+        meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+    }
+
+    @AfterEach
+    void removeMeters() {
+        Metrics.removeRegistry(meters);
+    }
+
+    @Test
+    void knownSubZone_recordIsAppended() {
+        MethodObserver methodObserver = observer.forMethod("knownSubZone_recordIsAppended");
+        PestPressureRecord record = thrips();
+
+        Zone updated = zone().withPestPressureRecord(NORTH, record);
+
+        assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(record);
+        assertThat(subZoneViolations(methodObserver, updated)).isEmpty();
+    }
+
+    @Test
+    void unknownSubZone_recordIsAttachedAndTheZoneReportsIt() {
+        MethodObserver methodObserver = observer.forMethod("unknownSubZone_recordIsAttachedAndTheZoneReportsIt");
+        PestPressureRecord record = thrips();
+
+        Zone updated = zone().withPestPressureRecord(UNKNOWN, record);
+
+        Optional<SubZone> attached = updated.subZone(UNKNOWN);
+        assertThat(attached).isPresent();
+        assertThat(attached.orElseThrow().pestPressureHistory()).containsExactly(record);
+        assertThat(attached.orElseThrow().parentZoneName()).isEqualTo(ZONE);
+        assertThat(subZoneViolations(methodObserver, updated)).containsExactlyInAnyOrder(
+                ".zone.subZones.position",
+                ".zone.subZones.areaSqft",
+                ".zone.subZones.surfaceHabitatRisk");
+        assertThat(violated("Zone.withPestPressureRecord")).isZero();
+    }
+
+    @Test
+    void invalidRecord_isHandedOnAsGiven() {
+        MethodObserver methodObserver = observer.forMethod("invalidRecord_isHandedOnAsGiven");
+        PestPressureRecord undated = new PestPressureRecord(PestPressureRecord.Pathogen.THRIPS, null, null, null,
+                2026, null);
+
+        Zone updated = zone().withPestPressureRecord(NORTH, undated);
+
+        assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(undated);
+        assertThat(subZoneViolations(methodObserver, updated)).containsExactlyInAnyOrder(
+                ".zone.subZones.pestPressureHistory.[0].severity",
+                ".zone.subZones.pestPressureHistory.[0].detectedDate");
+        assertThat(violated("Zone.withPestPressureRecord")).isZero();
+    }
+
+    @Test
+    void nullRecord_isCountedAndTheZoneIsUnchanged() {
+        Zone zone = zone();
+
+        Zone updated = zone.withPestPressureRecord(NORTH, null);
+
+        assertThat(updated).isSameAs(zone);
+        assertThat(violated("Zone.withPestPressureRecord.record")).isEqualTo(1.0);
+        assertThat(levelOf("Zone.withPestPressureRecord.record")).isEqualTo("warn");
+    }
+
+    private static Zone zone() {
+        SubZone north = new SubZone(NORTH, ZONE, RelativePosition.NORTH_END, AreaSquareFeet.of(new BigDecimal("20")),
+                ThripsHabitatRisk.LOW, null, List.of());
+        return new Zone(new ZoneInfo(ZONE, ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
+                List.of(north));
+    }
+
+    private static PestPressureRecord thrips() {
+        return new PestPressureRecord(PestPressureRecord.Pathogen.THRIPS, PestPressureRecord.PestSeverity.MODERATE,
+                LocalDate.of(2026, 4, 7), null, 2026, null);
+    }
+
+    /** The zone's violations under {@code subZones}; the fixture leaves the zone's own parts out on purpose. */
+    private static List<String> subZoneViolations(MethodObserver methodObserver, Zone zone) {
+        InvariantObservation result = methodObserver.observable(zone, "zone");
+        return result.violationNamesRemovingPrefix(methodObserver.observationPoint()).stream()
+                .filter(name -> name.startsWith(".zone.subZones"))
+                .toList();
+    }
+
+    private String levelOf(String check) {
+        return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
+                .counter().getId().getTag("level");
+    }
+
+    private double violated(String check) {
+        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
+                .filter(counter -> {
+                    String name = String.valueOf(counter.getId().getTag("name"));
+                    return name.equals(check) || name.startsWith(check + ".");
+                })
+                .mapToDouble(Counter::count)
+                .sum();
+    }
+}

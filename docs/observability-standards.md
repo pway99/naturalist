@@ -494,9 +494,13 @@ parameters such as `GridCell.of(lat, lon)`.
 A slug in a URL path is bound as its typed name, `@PathVariable CompoundName name`, and checked
 with `arguments(...)`; `NamedValueConversion` (`adapters/spring-runtime`) does the conversion, as
 in the insects and soil consoles. A handler never takes a `String` and builds the name itself
-(`CompoundName.of(name)`) before checking it: the check would then be on a value it computed. A
+(`CompoundName.of(name)`) before checking it: the check would then be on a value it computed. One
+path carries no rank to choose a name type by: `/insects/{name}/notes`, which every insect rank page
+posts to, binds the slug as a `String`, checks it as given (`kebabFormat`, `maxLength`), and resolves
+it to the rank that holds it (Pat, 2026-11-29). A
 clade page binds `@PathVariable CladeName slug` (`kernels/clades`), and an enum in a path binds as
-the enum, read by `EnumConversion` (`Enums.named`: `null` for an unknown name, so the parameter is
+the enum, read by `EnumConversion` (`Enums.named`, exact name first, then in upper case, so
+`/insects/guild/pollinator` is `POLLINATOR`: `null` for an unknown name, so the parameter is
 `required = false` and the handler counts it). Pat, 2026-11-29.
 
 The level says who has something to fix:
