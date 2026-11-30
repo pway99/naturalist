@@ -29,9 +29,9 @@ public class RankNameDeserializer extends JsonDeserializer<RankName> {
         String rankText = node.path("rank").asText(null);
         String slug = node.path("value").asText(null);
         if (methodObserver.arguments(i -> i
-                        .notBlank(rankText, "rank")
-                        .enumValue(rankText, LinealRank.class, "rank")
-                        .kebabFormat(slug, "value"))
+                .notBlank(rankText, "rank")
+                .enumValue(rankText, LinealRank.class, "rank")
+                .kebabFormat(slug, "value"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return null;
@@ -39,7 +39,7 @@ public class RankNameDeserializer extends JsonDeserializer<RankName> {
         Object injected = ctxt.findInjectableValue(
                 RankNameReconstructor.class.getName(), null, null);
         methodObserver.state(s -> s
-                        .isTrue(injected instanceof RankNameReconstructor, "rankNameReconstructor"))
+                .isTrue(injected instanceof RankNameReconstructor, "rankNameReconstructor"))
                 .throwWhenInvalid();
         return ((RankNameReconstructor) injected)
                 .reconstruct(slug, Enums.named(LinealRank.class, rankText));
