@@ -1,6 +1,7 @@
 package com.naturalist.resilience.resilience4j;
 
 import com.naturalist.exception.UnconfiguredResilienceException;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.ResilienceConfig.RetryConfig;
 import io.micrometer.core.instrument.Counter;
@@ -9,9 +10,12 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -45,6 +49,48 @@ class UnconfiguredLookupTest {
         assertThat(refused).isNotNull();
         assertThat(refused.count()).isEqualTo(1);
         assertThat(refused.getId().getTag("level")).isEqualTo("error");
+    }
+
+    private void assertNameCountedAtError(String method) {
+        Counter refused = meters.find("naturalist.invariant.check")
+                .tag("name", "Resilience4jResilience." + method + ".name")
+                .tag("outcome", "violated")
+                .counter();
+        assertThat(refused).isNotNull();
+        assertThat(refused.count()).isEqualTo(1);
+        assertThat(refused.getId().getTag("level")).isEqualTo("error");
+        assertThat(refused.getId().getTag("kind")).isEqualTo("argument");
+    }
+
+    private static Consumer<String> lookup(Resilience adapter, String method) {
+        return switch (method) {
+            case "retry" -> adapter::retry;
+            case "timeout" -> adapter::timeout;
+            case "circuitBreaker" -> adapter::circuitBreaker;
+            case "bulkhead" -> adapter::bulkhead;
+            case "rateLimiter" -> adapter::rateLimiter;
+            default -> throw new IllegalArgumentException(method);
+        };
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"retry", "timeout", "circuitBreaker", "bulkhead", "rateLimiter"})
+    void nullName_throwsAndIsCounted(String method) {
+        Consumer<String> lookup = lookup(new Resilience4jResilience(List.of()), method);
+
+        assertThatThrownBy(() -> lookup.accept(null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertNameCountedAtError(method);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"retry", "timeout", "circuitBreaker", "bulkhead", "rateLimiter"})
+    void blankName_throwsAndIsCounted(String method) {
+        Consumer<String> lookup = lookup(new Resilience4jResilience(List.of()), method);
+
+        assertThatThrownBy(() -> lookup.accept(" "))
+                .isInstanceOf(InvariantViolationException.class);
+        assertNameCountedAtError(method);
     }
 
     @Test
