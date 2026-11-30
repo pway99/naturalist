@@ -24,6 +24,8 @@ import java.util.Set;
  * Names the observer variables as M13 of {@code docs/observability-standards.md} does:
  * <ul>
  *     <li>a class's {@code Observer} field is {@code observer} (not {@code OBSERVER});</li>
+ *     <li>a class's single {@code MethodObserver} field is {@code methodObserver} (not {@code m} or
+ *     {@code OBSERVER});</li>
  *     <li>a method's {@code MethodObserver} local is {@code methodObserver} (not {@code m}, {@code mo}, or the
  *     method's name);</li>
  *     <li>a helper's {@code MethodObserver} parameter is {@code methodObserver} too, unless the helper has a
@@ -33,11 +35,13 @@ import java.util.Set;
  * Every reference follows the rename. A variable rename changes no metric: the {@code naturalist.invariant.check}
  * series is named by the strings the observer is given, never by the variable that holds it.
  *
- * <p>Marks instead of renaming when the rename is not safe or not decidable: a non-private {@code Observer} field
- * (another file may read it), a new name another variable or field in scope already takes, a method with two
- * {@code MethodObserver} locals, or a parameter whose caller is not the one method in the same file that calls the
- * helper. The modifiers are not touched (M8 is its own rule), and neither is a field of type {@code MethodObserver}
- * or a lambda parameter, which M13 does not name. Applies to main and test sources alike.
+ * <p>Marks instead of renaming when the rename is not safe or not decidable: a non-private {@code Observer} or
+ * {@code MethodObserver} field (another file may read it), a new name another variable or field in scope already
+ * takes (for a {@code MethodObserver} field: a method declaring a {@code methodObserver} of its own that reads the
+ * field without {@code this.}), a method with two {@code MethodObserver} locals, or a parameter whose caller is not
+ * the one method in the same file that calls the helper. A class with two {@code MethodObserver} fields is left
+ * alone. The modifiers are not touched (M8 is its own rule), and neither is a lambda parameter, which M13 does not
+ * name. Applies to main and test sources alike.
  */
 public class ObserverVariableName extends Recipe {
 
@@ -49,6 +53,11 @@ public class ObserverVariableName extends Recipe {
 
     static String notPrivate(String name) {
         return "Observer field " + name + " is not private, so another file may read it: rename it to " + FIELD
+                + " by hand (M13)";
+    }
+
+    static String notPrivateMethodObserver(String name) {
+        return "MethodObserver field " + name + " is not private, so another file may read it: rename it to " + LOCAL
                 + " by hand (M13)";
     }
 
@@ -73,8 +82,8 @@ public class ObserverVariableName extends Recipe {
     @Override
     public String getDescription() {
         return "Renames an `Observer` field to `observer`, a `MethodObserver` local to `methodObserver`, and a "
-                + "helper's `MethodObserver` parameter to `methodObserver` or `<caller>Observer` (M13); marks a "
-                + "rename it cannot make safely.";
+                + "helper's `MethodObserver` parameter to `methodObserver` or `<caller>Observer`, and a class's single "
+                + "`MethodObserver` field to `methodObserver` (M13); marks a rename it cannot make safely.";
     }
 
     @Override
@@ -83,7 +92,37 @@ public class ObserverVariableName extends Recipe {
 
             @Override
             public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                J.ClassDeclaration cd = super.visitClassDeclaration(classDecl, ctx);
+                J.ClassDeclaration cd = renameObserverField(super.visitClassDeclaration(classDecl, ctx), ctx);
+                return renameMethodObserverField(cd, ctx);
+            }
+
+            private J.ClassDeclaration renameMethodObserverField(J.ClassDeclaration cd, ExecutionContext ctx) {
+                List<J.VariableDeclarations.NamedVariable> fields = new ArrayList<>();
+                for (Statement statement : cd.getBody().getStatements()) {
+                    if (statement instanceof J.VariableDeclarations declarations
+                            && TypeUtils.isOfClassType(declarations.getType(), METHOD_OBSERVER)) {
+                        fields.addAll(declarations.getVariables());
+                    }
+                }
+                if (fields.size() != 1 || LOCAL.equals(fields.getFirst().getSimpleName())) {
+                    return cd;
+                }
+                J.VariableDeclarations.NamedVariable field = fields.getFirst();
+                String name = field.getSimpleName();
+                J.VariableDeclarations declarations = declarationOf(cd, field);
+                if (declarations == null) {
+                    return cd;
+                }
+                String refusal = !declarations.hasModifier(J.Modifier.Type.Private) ? notPrivateMethodObserver(name)
+                        : shadowed(cd, field) ? taken(name, LOCAL) : null;
+                if (refusal != null) {
+                    return markDeclaration(cd, declarations, refusal);
+                }
+                return (J.ClassDeclaration) new RenameVariable<ExecutionContext>(field, LOCAL)
+                        .visitNonNull(cd, ctx, getCursor().getParentOrThrow());
+            }
+
+            private J.ClassDeclaration renameObserverField(J.ClassDeclaration cd, ExecutionContext ctx) {
                 List<J.VariableDeclarations.NamedVariable> fields = new ArrayList<>();
                 for (Statement statement : cd.getBody().getStatements()) {
                     if (statement instanceof J.VariableDeclarations declarations
@@ -208,6 +247,54 @@ public class ObserverVariableName extends Recipe {
                 return caller.isEmpty() || caller.equals(helper.getSimpleName()) ? null : caller;
             }
         };
+    }
+
+    /**
+     * True when renaming {@code field} to {@code methodObserver} would change what a reference means: another field of
+     * {@code cd} already takes the name, or a method of {@code cd} declares a {@code methodObserver} of its own and reads
+     * the field without {@code this.} (a constructor's {@code this.m = methodObserver} stays apart).
+     */
+    private static boolean shadowed(J.ClassDeclaration cd, J.VariableDeclarations.NamedVariable field) {
+        for (Statement statement : cd.getBody().getStatements()) {
+            if (statement instanceof J.VariableDeclarations declarations
+                    && declarations.getVariables().stream().anyMatch(v -> LOCAL.equals(v.getSimpleName()))) {
+                return true;
+            }
+        }
+        JavaType.Variable fieldType = field.getVariableType();
+        boolean[] shadowed = {false};
+        new JavaIsoVisitor<Integer>() {
+            @Override
+            public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, Integer p) {
+                if (declaredNames(method).contains(LOCAL) && readsUnqualified(method, field.getSimpleName(), fieldType)) {
+                    shadowed[0] = true;
+                }
+                return super.visitMethodDeclaration(method, p);
+            }
+        }.visit(cd.getBody(), 0);
+        return shadowed[0];
+    }
+
+    /** True when {@code method} names {@code field} by its simple name alone, not as {@code this.field}. */
+    private static boolean readsUnqualified(J.MethodDeclaration method, String name, JavaType.@Nullable Variable fieldType) {
+        boolean[] reads = {false};
+        new JavaIsoVisitor<Integer>() {
+            @Override
+            public J.FieldAccess visitFieldAccess(J.FieldAccess fieldAccess, Integer p) {
+                visit(fieldAccess.getTarget(), p); // the accessed name is qualified; only the target may read it bare
+                return fieldAccess;
+            }
+
+            @Override
+            public J.Identifier visitIdentifier(J.Identifier identifier, Integer p) {
+                if (name.equals(identifier.getSimpleName())
+                        && (fieldType == null || fieldType.equals(identifier.getFieldType()))) {
+                    reads[0] = true;
+                }
+                return identifier;
+            }
+        }.visit(method.getBody(), 0);
+        return reads[0];
     }
 
     /** Renames {@code variable} to {@code wanted} unless it is named so already, or marks it when the name is taken. */

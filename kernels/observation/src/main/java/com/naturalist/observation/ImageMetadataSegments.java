@@ -324,7 +324,7 @@ final class ImageMetadataSegments {
 
         private final Bytes b;
 
-        private final MethodObserver m;
+        private final MethodObserver methodObserver;
 
         private boolean skippedJunk;
 
@@ -342,13 +342,13 @@ final class ImageMetadataSegments {
             this.format = format;
             this.b = b;
             this.start = start;
-            this.m = methodObserver;
+            this.methodObserver = methodObserver;
             this.pos = start;
         }
 
         /**
          * The walk over {@code image}, or {@code null} when it is not a JPEG, PNG or WebP; what it
-         * skips is observed through {@code m}.
+         * skips is observed through {@code methodObserver}.
          */
         static Blocks of(byte[] image, MethodObserver methodObserver) {
             Bytes bytes = new Bytes(image == null ? new byte[0] : image, ByteOrder.BIG_ENDIAN);
@@ -431,7 +431,7 @@ final class ImageMetadataSegments {
             if (b.u8(at) != 0xFF || b.u8(at + 1) == 0x00) {
                 long marker = nextMarker(at);
                 if (marker < 0) throw new Malformed();
-                violation(m, "junk");
+                violation(methodObserver, "junk");
                 skippedJunk = true;
                 pos = marker;
                 at = marker;

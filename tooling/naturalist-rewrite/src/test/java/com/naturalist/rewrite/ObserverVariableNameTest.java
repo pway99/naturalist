@@ -256,9 +256,9 @@ class ObserverVariableNameTest implements RewriteTest {
                         package com.naturalist.x;
                         import com.naturalist.observability.MethodObserver;
                         class A {
-                            private final MethodObserver m;
+                            private final MethodObserver methodObserver;
                             A(MethodObserver methodObserver) {
-                                this.m = methodObserver;
+                                this.methodObserver = methodObserver;
                             }
                             private static void keep(MethodObserver methodObserver) {
                                 methodObserver.refused("kept");
@@ -390,5 +390,145 @@ class ObserverVariableNameTest implements RewriteTest {
                             }
                         }
                         """.formatted(ObserverVariableName.taken("m", "methodObserver"))))));
+    }
+
+    @Test
+    void renamesASingleMethodObserverFieldAndEveryReference() {
+        rewriteRun(java(OBSERVER), java(METHOD_OBSERVER), srcTestJava(java(
+                """
+                        package com.naturalist.x;
+                        import com.naturalist.observability.MethodObserver;
+                        import com.naturalist.observability.Observer;
+                        class ATest {
+                            private static final MethodObserver OBSERVER =
+                                    Observer.forClass(ATest.class).forMethod("observe");
+                            void held() {
+                                OBSERVER.refused("held");
+                                Runnable r = () -> ATest.OBSERVER.refused("lambda");
+                            }
+                        }
+                        """,
+                """
+                        package com.naturalist.x;
+                        import com.naturalist.observability.MethodObserver;
+                        import com.naturalist.observability.Observer;
+                        class ATest {
+                            private static final MethodObserver methodObserver =
+                                    Observer.forClass(ATest.class).forMethod("observe");
+                            void held() {
+                                methodObserver.refused("held");
+                                Runnable r = () -> ATest.methodObserver.refused("lambda");
+                            }
+                        }
+                        """)));
+    }
+
+    @Test
+    void renamesAMethodObserverFieldThatAConstructorAssignsFromASameNamedParameter() {
+        rewriteRun(withObservers(srcMainJava(java(
+                """
+                        package com.naturalist.x;
+                        import com.naturalist.observability.MethodObserver;
+                        final class Walk {
+                            private final MethodObserver m;
+                            private Walk(MethodObserver methodObserver) {
+                                this.m = methodObserver;
+                            }
+                            static Walk of(MethodObserver methodObserver) {
+                                return new Walk(methodObserver);
+                            }
+                            void skip() {
+                                m.refused("junk");
+                            }
+                        }
+                        """,
+                """
+                        package com.naturalist.x;
+                        import com.naturalist.observability.MethodObserver;
+                        final class Walk {
+                            private final MethodObserver methodObserver;
+                            private Walk(MethodObserver methodObserver) {
+                                this.methodObserver = methodObserver;
+                            }
+                            static Walk of(MethodObserver methodObserver) {
+                                return new Walk(methodObserver);
+                            }
+                            void skip() {
+                                methodObserver.refused("junk");
+                            }
+                        }
+                        """))));
+    }
+
+    @Test
+    void marksANonPrivateMethodObserverField() {
+        rewriteRun(withObservers(srcMainJava(java(
+                """
+                        package com.naturalist.x;
+                        import com.naturalist.observability.MethodObserver;
+                        class Walk {
+                            final MethodObserver m;
+                            Walk(MethodObserver given) {
+                                this.m = given;
+                            }
+                        }
+                        """,
+                """
+                        package com.naturalist.x;
+                        import com.naturalist.observability.MethodObserver;
+                        class Walk {
+                            /*~~(%s)~~>*/final MethodObserver m;
+                            Walk(MethodObserver methodObserver) {
+                                this.m = methodObserver;
+                            }
+                        }
+                        """.formatted(ObserverVariableName.notPrivateMethodObserver("m"))))));
+    }
+
+    @Test
+    void marksAMethodObserverFieldThatAMethodsOwnMethodObserverWouldShadow() {
+        rewriteRun(withObservers(srcMainJava(java(
+                """
+                        package com.naturalist.x;
+                        import com.naturalist.observability.MethodObserver;
+                        final class Walk {
+                            private final MethodObserver m;
+                            private Walk(MethodObserver given) {
+                                this.m = given;
+                            }
+                            void skip(MethodObserver methodObserver) {
+                                m.refused("junk");
+                                methodObserver.refused("other");
+                            }
+                        }
+                        """,
+                """
+                        package com.naturalist.x;
+                        import com.naturalist.observability.MethodObserver;
+                        final class Walk {
+                            /*~~(%s)~~>*/private final MethodObserver m;
+                            private Walk(MethodObserver methodObserver) {
+                                this.m = methodObserver;
+                            }
+                            void skip(MethodObserver methodObserver) {
+                                m.refused("junk");
+                                methodObserver.refused("other");
+                            }
+                        }
+                        """.formatted(ObserverVariableName.taken("m", "methodObserver"))))));
+    }
+
+    @Test
+    void leavesTwoMethodObserverFieldsAlone() {
+        rewriteRun(withObservers(srcMainJava(java(
+                """
+                        package com.naturalist.x;
+                        import com.naturalist.observability.MethodObserver;
+                        import com.naturalist.observability.Observer;
+                        class Walk {
+                            private static final MethodObserver READ = Observer.forClass(Walk.class).forMethod("read");
+                            private static final MethodObserver WRITE = Observer.forClass(Walk.class).forMethod("write");
+                        }
+                        """))));
     }
 }
