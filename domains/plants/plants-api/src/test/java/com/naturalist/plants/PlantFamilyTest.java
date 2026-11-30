@@ -63,6 +63,23 @@ class PlantFamilyTest {
                         ".family.commonNames");
     }
 
+    /** A common name past {@link CommonName#MAX_LABEL_LENGTH} is reported by the family's own invariants. */
+    @Test
+    void overLongCommonNameIsReported() {
+        MethodObserver methodObserver = observer.forMethod("overLongCommonNameIsReported");
+        PlantFamily family = new PlantFamily(
+                PlantFamilyName.of("lamiaceae"),
+                PlantOrderName.of("lamiales"),
+                TaxonomicFamily.of("Lamiaceae"),
+                description(),
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))));
+
+        InvariantObservation result = methodObserver.namedEntity(family, "family");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".family.commonNames.[0].label");
+    }
+
     private static Description description() {
         return new Description(
                 RandomValue.string(), RandomValue.string(),

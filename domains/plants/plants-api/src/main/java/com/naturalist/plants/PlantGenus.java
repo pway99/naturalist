@@ -54,6 +54,6 @@ public record PlantGenus(
                 .namedValue(genus, "genus")
                 .maxLength(genus, TaxonomicGenus::value, MAX_GENUS_LENGTH, "genus")
                 .valueObject(description, "description")
-                .notNull(commonNames, "commonNames");
+                .valueObjectCollection(commonNames, "commonNames");
     }
 }

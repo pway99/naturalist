@@ -175,8 +175,9 @@ public class Observer {
      * {@code state(m, s -> s.isTrue(false, name))} emitted, so alerts on the name keep firing (PL-21).
      *
      * <pre>{@code
-     * observer.refused("domain", "singleDomain").observe(Level.WARN);
-     * throw new UnsupportedOperationException(...);
+     * observer.refused("domain", "singleDomain")
+     *         .throwWhenInvalid(() -> new UnsupportedOperationException(...));
+     * return null; // unreachable: refused always fails
      * }</pre>
      */
     public InvariantObservation refused(String methodName, String name) {
