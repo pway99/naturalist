@@ -43,7 +43,10 @@ final class CompositeEntityRefResolverMock implements EntityRefResolver {
 
     CompositeEntityRefResolverMock(List<EntityRefResolver> delegates) {
         MethodObserver methodObserver = observer.forMethod("constructor");
-        methodObserver.arguments(i -> i.notEmpty(delegates, "delegates")).throwWhenInvalid();
+        methodObserver.arguments(i -> i
+                .notEmpty(delegates, "delegates")
+                .noNullElements(delegates, "delegatesNonNull"))
+                .throwWhenInvalid();
         Map<String, EntityRefResolver> index = new LinkedHashMap<>();
         for (EntityRefResolver delegate : delegates) {
             String slug = delegate.domain().value();

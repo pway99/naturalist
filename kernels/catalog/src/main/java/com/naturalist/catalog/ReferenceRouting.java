@@ -1,6 +1,8 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.EntityName;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.Observer;
 import com.naturalist.resilience.CircuitBreaker;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Timeout;
@@ -18,6 +20,8 @@ import java.util.stream.Stream;
 public final class ReferenceRouting {
 
     public static final String CATALOG_FANOUT = "catalog.fanout";
+
+    private static final Observer observer = Observer.forClass(ReferenceRouting.class);
 
     private final Map<Class<? extends EntityName>, List<EntityReferences<?>>> providersByType;
     private final Resilience resilience;
@@ -57,7 +61,9 @@ public final class ReferenceRouting {
     private static List<EntityRef> invokeQuietly(EntityReferences<?> h, EntityName t, Timeout timeout, CircuitBreaker breaker) {
         try {
             return breaker.execute(() -> timeout.execute(() -> invoke(h, t).toList()));
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException e) {
+            // one provider failing leaves its domain out of the answer; the others still answer
+            observer.noticeError("invokeQuietly", "referencesTo", e, Handling.SWALLOWED);
             return List.of();
         }
     }

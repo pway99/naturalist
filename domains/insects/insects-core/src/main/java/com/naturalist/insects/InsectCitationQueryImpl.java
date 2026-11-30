@@ -78,8 +78,10 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
                         // left out, so it cannot fail the whole citation view.
                         .filter(methodObserver.validState(Level.WARN, (s, a) -> s
                                 .observable(a, "association")
-                                .isTrue(a.subject() != null && a.subject().name() instanceof InsectRankName,
-                                        "insectSubject")))
+                                // a null element is counted once, as association
+                                .when(a != null, c -> c
+                                        .isTrue(a.subject() != null && a.subject().name() instanceof InsectRankName,
+                                                "insectSubject"))))
                         .collect(Collectors.groupingBy(a -> (InsectRankName) a.subject().name()));
 
         // Preserve subject-first ordering (the rank's own citations first, then ancestors
@@ -106,11 +108,14 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
         List<InsectCitations.RankedCitation> citations = new ArrayList<>();
         for (PendingCitation p : pending) {
             Citation citation = resolved.get(p.citationName());
-            // A dangling association (its citation is gone) is counted and left out.
-            methodObserver.state(s -> s.notNull(citation, "citationResolved")).observe(Level.WARN);
-            if (citation != null) {
-                citations.add(new InsectCitations.RankedCitation(citation, p.attachedAt(), p.note()));
+            // A dangling association (its citation is gone), or one whose citation is invalid, is counted and left out.
+            if (methodObserver.state(s -> s
+                    .namedEntity(citation, "citationResolved"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
             }
+            citations.add(new InsectCitations.RankedCitation(citation, p.attachedAt(), p.note()));
         }
 
         InsectCitations view = new InsectCitations(subject, List.copyOf(citations));

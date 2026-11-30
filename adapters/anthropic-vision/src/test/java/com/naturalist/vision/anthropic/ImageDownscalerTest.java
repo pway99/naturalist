@@ -1,6 +1,10 @@
 package com.naturalist.vision.anthropic;
 
+import com.naturalist.observability.Level;
 import com.sun.management.ThreadMXBean;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -18,12 +22,13 @@ import java.util.zip.DeflaterOutputStream;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * {@link ImageDownscaler#fit} bounds what one identification ships to the vendor: a decodable
  * image larger than {@link ImageDownscaler#MAX_EDGE} on its longest edge is re-encoded as a
- * JPEG at that edge; everything else -- small images, WebP, bytes the JDK cannot decode --
- * passes through as the same array.
+ * JPEG at that edge; small images, WebP and declared pixel bombs pass through as the same
+ * array; bytes the decoder rejects are counted and refused, so they never reach the model.
  */
 class ImageDownscalerTest {
 
@@ -77,12 +82,29 @@ class ImageDownscalerTest {
     }
 
     @Test
-    void undecodableJpeg_passesThroughUnchanged() {
+    void undecodableJpeg_isCountedAndRefused() {
         byte[] broken = new byte[64];
         broken[0] = (byte) 0xFF;
         broken[1] = (byte) 0xD8;
         broken[2] = (byte) 0xFF;
-        assertThat(ImageDownscaler.fit(broken, "image/jpeg").bytes()).isSameAs(broken);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(() -> ImageDownscaler.fit(broken, "image/jpeg"))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasCauseInstanceOf(IOException.class);
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+
+        Counter decode = meters.find("naturalist.invariant.check")
+                .tag("name", "ImageDownscaler.fit.imageDecode")
+                .tag("kind", "caught")
+                .tag("handling", "wrapped")
+                .tag("level", Level.ERROR.tagValue())
+                .counter();
+        assertThat(decode).as("decode failure count").isNotNull();
+        assertThat(decode.count()).as("decode failure count").isEqualTo(1.0);
     }
 
     /**

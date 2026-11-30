@@ -55,8 +55,15 @@ final class RdbmsCatalog implements Catalog {
 
     @Override
     public SearchResults search(String text) {
-        if (StringUtils.isBlank(text) || text.trim().length() < 2) return SearchResults.empty();
         MethodObserver methodObserver = observer.forMethod("search");
+        // a null text is the caller's mistake, counted; a blank or one-letter one is an empty search
+        if (methodObserver.arguments(i -> i
+                .notNull(text, "text"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return SearchResults.empty();
+        }
+        if (StringUtils.isBlank(text) || text.trim().length() < 2) return SearchResults.empty();
         String q = text.trim();
         List<CatalogTokenRow> rows = mapper.search(q);
 

@@ -6,10 +6,15 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectsDomain;
+import com.naturalist.observability.Level;
 import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantsDomain;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,6 +98,30 @@ class CompositeEntityRefResolverMockTest {
         assertThatThrownBy(() -> new CompositeEntityRefResolverMock(List.of()))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("[CompositeEntityRefResolverMock.constructor.delegates]");
+    }
+
+    /** A null delegate is a wiring error: counted and refused, never an NPE at its {@code domain()}. */
+    @Test
+    void aNullDelegateIsCountedAndRejected() {
+        List<EntityRefResolver> delegates = Arrays.asList(new InsectsEntityRefResolverMock(), null);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(() -> new CompositeEntityRefResolverMock(delegates))
+                    .isInstanceOf(InvariantViolationException.class)
+                    .hasMessageContaining("[CompositeEntityRefResolverMock.constructor.delegatesNonNull]");
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
+
+        Counter counter = meters.find("naturalist.invariant.check")
+                .tag("name", "CompositeEntityRefResolverMock.constructor.delegatesNonNull")
+                .tag("kind", "argument")
+                .tag("level", Level.ERROR.tagValue())
+                .tag("outcome", "violated")
+                .counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1.0);
     }
 
     @Test
