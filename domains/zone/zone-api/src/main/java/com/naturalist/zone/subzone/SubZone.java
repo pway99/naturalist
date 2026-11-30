@@ -132,6 +132,7 @@ public record SubZone(
                 .entityNameOrNull(soilProfileName, "soilProfileName")
                 .notNull(position, "position")
                 .namedValue(areaSqft, "areaSqft")
-                .notNull(surfaceHabitatRisk, "surfaceHabitatRisk");
+                .notNull(surfaceHabitatRisk, "surfaceHabitatRisk")
+                .valueObjectCollection(pestPressureHistory, "pestPressureHistory");
     }
 }
