@@ -226,6 +226,11 @@ or `/*~~(...)~~>*/` comment in the source) — a marker is a finding, never some
 Run `rewrite:run` a second time only when you edited by hand to resolve markers; it is clean
 when that run changes nothing.
 
+Never call the Kaname engine (`envelope_build`, `reindex`, any engine read, the
+observability reviewer) while a `mvn` run is in progress in that checkout: Maven rewrites
+`target/` underneath the index, so the answer is stale or the call fails and gets retried.
+Finish every build, then do the engine work.
+
 This runs the `com.naturalist.EnforceArchitecture` OpenRewrite recipes
 (`tooling/naturalist-rewrite`) across the whole reactor's source and applies every
 pending fix or marks what it cannot fix — the invariants ArchUnit cannot reach repo-wide (e.g. acquire
