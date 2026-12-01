@@ -5,9 +5,10 @@ Forks and open questions live in the [parking lot](notes/parking-lot.md). Launch
 [public launch work plan](plans/2026-11-05-public-launch-work-plan.md) and the
 [hosting readiness checklist](hosting-readiness.md). [`plans/README.md`](plans/README.md) indexes plan files.
 
-Last updated: 2026-11-25 (after PR #17), rebuilt from a roll-call of every session active since
-2026-11-01 and checked against git. `origin/main` = `d2947203`; the main checkout's local `main` is
-at `760799fc` and needs a pull. Everything shipped before 2026-11-12 is in the
+Last updated: 2026-11-30, checked against git: local `main` = `origin/main` = `bda8e7d3`. Between
+2026-11-26 and 11-30 the observability effort (standards, rulings, every domain and console, the
+observe-every-throw slices 4–8) and named values step 3 landed; the launch rows did not move.
+Everything shipped before 2026-11-12 is in the
 [2026-11-12 snapshot](plans/archive/work-tracker-2026-11-12-snapshot.md).
 
 ---
@@ -31,8 +32,8 @@ work comes first; the paused engineering threads follow.
 | 7b | **Pre-launch, no account needed: small fixes**: the egress-proxy fix-forwards and the ADR-028 minors (small backlog); a test per Anthropic adapter pinning the v3 request shape and `Authorization: Bearer` header; rewrite the forged-address check to carry a browser's clearance (prep for 4.3); `cache: maven` on CI's `setup-java` (Maven Central 429s, 2026-11-26) | Claude | S each | Cheap now; each one otherwise surfaces in phase 4 |
 | 8  | **Launch phases 2–3: outside accounts and production** (vendor workspace + spend limit, Cloudflare zone, email + SPF/DKIM, heartbeat, DigitalOcean VM, secrets, tunnel, backups) | Pat (+ Claude for 3.3, 3.5) | M–L | Host decided; phase 3 needs 2.2, 2.4 and 2.5. **Paused 2026-11-26:** Pat is not ready to open the DigitalOcean account and returns to application work first |
 | 9  | **Launch phase 4: prove it unannounced** (real widget, edge checks, Secure cookie, real identification, email, rotation rehearsal, restore) | Both | M | Needs #8 |
-| 10 | **Named values step 3**: ~~plants (PR #19, merged 2026-11-27)~~ → ~~insects edge levels to the B1 INFO/WARN split (2026-11-27)~~ → chemistry 4 → garden 3 → soil / glossary / concepts / registration 1 each; then `TypedPathVariable` joins `EnforceArchitecture` | Claude | M | Edge rule moved into the standards 2026-11-27 (B1, M1) |
-| 11 | **Observability: resume the sweep**: path-mode reviews (plants, insects-console); slices 4–8, plus the 5 catch sites PL-19 unblocks | Pat → Claude | L | Slices 1–3 on main (PR #3 merged 2026-11-25); on hold until Pat finishes reviewing the rules |
+| 10 | ✅ 2026-11-29 **Named values step 3**: plants (PR #19), insects edge levels (PR #20), then every named value read through `NamedValues.value` (`9a988b4c`); `NullSafeValue`, `NoUuidParseInDbo` and `TypedPathVariable` armed in `EnforceArchitecture` (`835f29b0`) | Claude | M | Done |
+| 11 | ✅ 2026-11-30 **Observability sweep**: every domain (api, core, rdbms, test support) and every console reviewed against the standards; Pat's rulings rounds 1–5 written into the standards; observe-every-throw slices 4–8 with `NoUnobservedThrow` armed (`8b9a06ac`); `refused()` (PL-21), search-miss counter (PL-22), `CladeName` (PL-23), `/error` backstop (B3), observe-and-filter (M14), L3b column widths | Claude | L | Done. The standards' open questions are empty; the reviewer is pinned to a diff fingerprint (`51bc76aa`) |
 | 12 | **Small backlog** (see the table below) | Claude | S each | Fill-in work |
 
 ## Active efforts
@@ -43,9 +44,8 @@ work comes first; the paused engineering threads follow.
 | Java4Shell hardening ([plan](plans/2026-11-19-java4shell-hardening-plan.md)) | In progress | WI-1 `f8d9de23` | WI-1 ✅, then retired by WI-2. WI-5 ✅ (`62f05c18` SECURITY.md; private reporting, Dependabot alerts, CodeQL on). WI-2 ✅ (pinned Temurin 25.0.5.1+2, the confirmed fix; WI-1 flag retired; `image.yml` builds images on PRs; scheduled rebuild deferred to production). WI-6 ✅ (read-only token `9e27d97f`; actions pinned by SHA; Dependabot config). WI-7 ✅ ("main safety net" ruleset). WI-4 ✅ (2026-11-25: Pat confirmed no seed password is real; `DeploymentDbInitializer` loads no accounts). WI-3 ✅ (2026-11-25, ADR-029: egress allowlist proxy, PR #17 `d2947203`). **WI-8 open.** On the DigitalOcean VM once it exists: deploy the pinned image, install Docker Engine ≥ 26, run `deploy/egress-proxy/check.sh` |
 | Cloudflare edge ([ADR-027](adr/ADR-027-cloudflare-edge-and-abuse-protection.md)) | Code done | PRs 1–7 on main | Real-widget login check and deployment (launch 4.1, 4.2) |
 | Secrets + model spend ([ADR-028](adr/ADR-028-secrets-and-model-spend-protection.md)) | Code done | main | Operational only: step 0 vendor workspaces/limits/keys (launch 2.1), step 7 rotation rehearsal (4.8), step 8 deploy config + forged-address check + refusal alert rule (4.3). Turnstile secret is on `SecretProvider` ✅ |
-| Named-value serialization ([design](plans/2026-11-18-named-value-serialization-design.md)) | Paused 2026-11-22 | steps 1–2 + insects step 3 on main | Step 3 for 7 more controllers, then arm `TypedPathVariable` |
-| Observability standards + reviewer ([standards](observability-standards.md)) | Paused | main | Next path-mode chunks: plants, insects-console. Optional Sonnet trial of the reviewer |
-| Observe-every-throw sweep ([plan](plans/2026-11-14-observe-every-throw-plan.md)) | On hold since 2026-11-15 | slices 1–3 on main (PR #2, PR #3 merged 2026-11-25) | Re-check slices 1–3 against the standards; slices 4–8 |
+| Observability standards + reviewer ([standards](observability-standards.md)) | Steady state | main | Every module reviewed; new code is reviewed as part of the completeness gate. Known gaps: rdbms insert catches without `noticeError`, past-tense `noticeError` names (`inserted`). Optional Sonnet trial of the reviewer |
+| Plant `findByName` ([design](plans/2026-11-26-plant-find-by-name-design.md)) | Binomial strategy on main (PR #19) | main | Next PR: a look-alike search strategy behind the same `findByName` |
 | Security review follow-ups ([notes](notes/2026-11-03-security-review.md)) | Open | — | S1 ✅ closed by launch 1.5 (2026-11-25, `26eca2b0`); S2 is checked at launch 4.3 |
 
 ## Waiting on Pat
@@ -58,12 +58,14 @@ identification at launch, reopened by decision C (`self-serve` makes "invited" o
 `request` grants are made at `/admin/accounts`, launch 1.9); a metrics backend. Decisions A–D and the 2.3 host were
 settled 2026-11-25.
 
-**Named values / observability:**
+**Named values / observability** (from 2026-11-25; the insects passes of 11-27/28 reworked this
+code, so check each before acting — it may already be settled):
 - A second `MethodObserver` per method (always-mode `refusals` in `identify` / `reserveStoreAndCatalogue`): name it or drop it.
 - Group A request records for `InsectPhotoCommandImpl.add` / `InsectIdentificationCommandImpl.identify`.
 - The deferred `InsectsController.addImage` diff.
-- Existing-code rows in `InsectIdentificationCommandImpl`: J2, M4, M8, M11.
-- Existing-code rows in both Anthropic adapters (from the PR #12 review): the missing-`tool_use` throws and `messages().create` failures go uncounted (J1/J3), `buildTool` / `serializeInput` catches wrap without `noticeError` (J3), constructors use `Objects.requireNonNull` (M5).
+
+The Anthropic adapter rows are settled (`noticeError` on the `buildTool` / `serializeInput` catches;
+bean constructors keep `requireNonNull` under M5).
 
 **Small calls:**
 - Is a core module's test-scope dependency on another domain's `-test-context` within "core depends only on apis"?
@@ -78,26 +80,22 @@ settled 2026-11-25.
 - ADR-028 deferred minors: `Secret.hashCode`; `NoSystemGetenv` misses method references; the `.env.*` ignore also catches `.env.example`; BUSY spends rate permits.
 - Dynamic test contexts: the reachability check doesn't inherit class-level `@Transactional`; cache parsed JSON test catalogs per JVM (the dominant core-test cost).
 - Traffic snapshot job: a failed run only writes a FAILED line to `~/dev/naturalist-traffic/snapshot.log`.
-- Kaname engine issues #1 and #2 (kaname-evaluators), waiting on the engine team.
+- Kaname engine issues on kaname-evaluators, waiting on the engine team: #8 and #12 open from rc10, #21 and #22 filed against rc11; #13 confirmed fixed on rc11 (2026-11-30).
 - `rewrite-recipe-bom` 3.38.0 is skipped in `dependabot.yml` (`4c3755e7`), because it imports `org.openrewrite:rewrite-bom:8.91.0`, which was still 404 on Maven Central. The other nine build-plugin bumps merged as PR #16 (`760799fc`). Lift the skip once 8.91.0 is published.
 - Egress proxy minors (WI-3 review, fix forward): `deploy/egress-proxy/start.sh` renders `SMTP_HOST`/`SMTP_PORT` unvalidated (a space or `|` in `.env` breaks or widens the rule); the `inward` list lacks `0.0.0.0/8`, `100.64.0.0/10`, `::1`, `::ffff:0:0/96`; a mail host given as an IP address can never match (`dstdomain -n`), undocumented; `check.sh` always fails two checks locally (app also on `default`).
-- ~~Observe-and-filter~~ built 2026-11-29 on branch `claude/observe-and-filter`: `MethodObserver.validState` / `validArguments` (and `Observer` overloads) plus the `ObserveAndFilter` recipe; M14's "for now" exemption is replaced by the rule (design: [`plans/2026-11-29-observe-and-filter-design.md`](plans/2026-11-29-observe-and-filter-design.md)).
 - The Anthropic adapters' tests check construction only; nothing pins the request shape, and the v3 `Authorization: Bearer` header has not met the live API (launch phase 4 does).
 
 ## Worktrees and branches
 
-One worktree besides the main checkout: `.claude/worktrees/confident-cohen-d3c979` (the WI-3 session),
-on `claude/wi3-tracker-merged` for this tracker update. Its earlier branch `claude/zen-lamarr-b7bfc8`
-(local and `origin`) is fully merged by PR #17 and can be deleted. Before 2026-11-25's WI-3 work there
-were no worktrees, only the main checkout. Cleaned up 2026-11-25: four merged worktrees and seven merged
-branches removed; then the `observe-every-throw-8d0d18` worktree (reused by the Java4Shell WI-2
-session) and its branch `claude/java4shell-wi2-pinning-fa05da`; the `dependabot-followups-954d84`
-worktree and its branch, after PR #12 merged; the launch 1.5 and 1.9 worktrees and branches; and the
-PR #3 branch `claude/observe-every-throw-8d0d18`. All were fully on `main`. Recreate a worktree when
-named values resumes.
+Checked 2026-11-30: 19 worktrees under `.claude/worktrees/` (14 `agent-*`, plus
+`exciting-meitner-90c844`, `hungry-visvesvaraya-0396f9`, `insects-edge-levels-edc1b3`,
+`named-values-step3-cbc835`, `obs-review-library-3f91da`) and 82 local branches besides `main`
+(`claude/*` and `worktree-agent-*`), all left by the observability and named-values sessions. Every
+one is patch-equivalent to `main` (`git cherry` shows nothing unique) and the worktrees are clean, so
+all can be removed.
 
-Still to delete (Pat; fully on `main`):
-- Local `backup/main-before-rebase-2026-11-15`: pre-rebase copies of the photo-sizes commits, each patch-equivalent to one on main.
+Also to delete (Pat):
+- Local `backup/main-before-rebase-2026-11-15`: pre-rebase copies of the photo-sizes commits. `git cherry` shows two whose patches differ from main's (`03a2d769` unstorable photo refused before charging, `fee72b17` 640 px tile route); main carries both features in their rebased form.
 - The `.claude/worktrees/launch-1-5-account-recovery-c3a363` folder, which holds only an `.idea` folder IntelliJ recreated after the worktree was removed.
 
 ## Later (designed or noted, not scheduled)
@@ -124,6 +122,10 @@ Still to delete (Pat; fully on `main`):
 
 | Effort | Done | Commit(s) |
 |--------|------|-----------|
+| Agent efficiency rules: `rewrite:run` gate (never `-q`), rulings land in the standards first, reviewer pinned to a diff fingerprint, no engine calls during Maven | 2026-11-30 | `69f303bd`, `51bc76aa`, `cb6ca7b8` |
+| Observability sweep, every domain and console: J4 repository reads, consumers observe, rulings rounds 1–5, observe-every-throw slices 4–8 (`NoUnobservedThrow` armed), PL-21/22/23, B3 `/error` backstop, M14 observe-and-filter, L3b column widths, `ImageDownscaler.fit` refusals | 2026-11-27..30 | `ee04c708`..`8a15e629` |
+| Named values step 3 complete: plants (PR #19), insects edge levels (PR #20), `NamedValues.value` sweep; `NullSafeValue`, `NoUuidParseInDbo`, `TypedPathVariable` armed | 2026-11-26..29 | `b87db7ac`, `e46dab5c`, `9a988b4c`, `db81e4e5`, `835f29b0` |
+| Plant `findByName`, binomial strategy (PR #19) | 2026-11-26 | `21aa56d6`..`171ff607` |
 | Java4Shell WI-3 (ADR-029): egress allowlist proxy; `app`/`db`/`db-init` on an internal network; Squid allows only the model API, Turnstile and the mail host; `check.sh` + `image.yml` probe | 2026-11-25 | `881e0eca` (PR #17, `d2947203`) |
 | Dependabot build plugins (PR #16, supersedes #9), `rewrite-recipe-bom` 3.38.0 skipped, `-DskipTests` skips ITs again under failsafe 3.6 | 2026-11-25 | `4c3755e7`, `2e6ff901`, `760799fc` |
 | Launch 1.2: seed field observation places generalized (PR #15) | 2026-11-25 | `a23f062b` (PR #15, `651873a7`) |
