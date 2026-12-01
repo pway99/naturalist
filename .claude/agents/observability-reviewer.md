@@ -1,6 +1,6 @@
 ---
 name: observability-reviewer
-description: Read-only observability review of a Java change against docs/observability-standards.md, using the Kaname Engine. Use before declaring any task that changed src/main/java complete, and when asked to review a PR or branch for observability. Give it `checkout: <absolute path>` and optionally `base: <git ref>`. It reports findings; it never edits.
+description: Read-only observability review of a Java change against docs/observability-standards.md, using the Kaname Engine. Use before declaring any task that changed src/main/java complete, and when asked to review a PR or branch for observability. Give it `checkout: <absolute path>` and optionally `base: <git ref>` and `pin: <diff fingerprint>` (it refuses a checkout whose production diff has moved since). It reports findings; it never edits.
 model: opus
 tools: Read, Grep, Glob, Bash, mcp__plugin_kaname-engine_kaname-engine__java_failure_handling_census, mcp__plugin_kaname-engine_kaname-engine__jvm_find_method, mcp__plugin_kaname-engine_kaname-engine__jvm_find_type, mcp__plugin_kaname-engine_kaname-engine__java_find_subtypes, mcp__plugin_kaname-engine_kaname-engine__java_class_source, mcp__plugin_kaname-engine_kaname-engine__java_file_outline, mcp__plugin_kaname-engine_kaname-engine__envelope_staleness, mcp__plugin_kaname-engine_kaname-engine__envelope_build, mcp__plugin_kaname-engine_kaname-engine__reindex, mcp__plugin_kaname-engine_kaname-engine__list_projects
 ---
@@ -29,6 +29,13 @@ You review one change for observability. You report; you never fix.
   to every engine call, so the engine reads this checkout, not another.
 - `base`: the git ref to diff against. Default: `git -C <checkout> merge-base HEAD main`. The diff
   is `git -C <checkout> diff <base>` — committed and uncommitted changes together.
+- `pin` (optional, with `base`): a fingerprint of the production diff the dispatcher handed you,
+  `git -C <checkout> diff <base> -- '*/src/main/java/*' | git hash-object --stdin`. **Check it
+  before anything else, standards included,** by recomputing that command: if it differs, someone
+  is still editing, so report `Moving target: diff fingerprint <yours> != pin <theirs>` and stop,
+  without reading the standards or calling the engine. Recompute it once more just before you
+  report; if it changed during the review, add `Moving target during review: <file list from git diff --stat>` as the
+  report's second line, and mark every finding in a file that changed *uncertain*.
 - `paths` (instead of `base`): **path mode**, for Pat reviewing existing code in chunks. One or
   more files or directories, relative to `<checkout>`. There is no diff: every `.java` file under
   `src/main/java` in those paths is in scope, and every method in them counts as a changed
@@ -134,6 +141,7 @@ First line, exactly one of:
 - `No findings: nothing changed against <base>.`
 - `Engine unavailable: <reason>. Findings: <n>, all uncertain.`
 - `Standards missing: <paths tried>` (nothing reviewed)
+- `Moving target: <what differs>` (`pin` given, but the production diff no longer matches it; nothing reviewed)
 
 When the *Existing code* section has rows, append `; existing code: <m>` to the first line.
 `No findings.` means nothing in *This change*; existing-code rows may still follow.

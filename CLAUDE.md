@@ -241,11 +241,18 @@ changes nothing. Design:
 [`docs/plans/2026-08-23-naturalist-rewrite-enforcement-design.md`](docs/plans/2026-08-23-naturalist-rewrite-enforcement-design.md).
 
 Then the observability review. Before declaring complete any task that changed `src/main/java`,
-dispatch the `observability-reviewer` agent with `checkout: <this checkout's absolute path>`
-— after your builds have finished, never alongside a running `mvn` (the engine cannot build its
+dispatch the `observability-reviewer` agent with `checkout: <this checkout's absolute path>`,
+`base: <ref>` and `pin:` the output of
+`git -C <checkout> diff <base> -- '*/src/main/java/*' | git hash-object --stdin`, so it reviews
+the code you meant rather than files still being edited (it answers `Moving target` when the diff
+no longer matches; no commit is needed) — after your builds have finished, never alongside a running `mvn` (the engine cannot build its
 index while Maven is writing `target/`); fix
 every finding it reports, and re-dispatch until it reports `No findings` or only findings you
-cannot settle (marked *uncertain*, or needing Pat's decision); tell Pat only those, plus every
+cannot settle (marked *uncertain*, or needing Pat's decision). When Pat rules on a finding,
+write the ruling into `docs/observability-standards.md` (and, if it changes how the reviewer
+works, `.claude/agents/observability-reviewer.md`) **before** re-dispatching: the reviewer knows
+only those files, so a ruling left in the conversation comes back as the same finding on the next
+run. Tell Pat only the findings you could not settle, plus every
 row of its "Existing code" section. Fix only the report's main section — lines you added or edited,
 and what your change broke. Never fix "Existing code" rows in the same task: Pat reviews existing
 code separately, in chunks, and a small change must stay a small diff. Rubric:
