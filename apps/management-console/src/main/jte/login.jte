@@ -1,5 +1,6 @@
 @param String error = ""
 @param String logout = ""
+@param boolean passwordChanged = false
 @param String challengeSiteKey = ""
 @param String challengeMessage = ""
 @param org.springframework.security.web.csrf.CsrfToken _csrf
@@ -70,6 +71,11 @@
             margin-bottom: 1rem;
         }
 
+        .forgot-password {
+            margin: 0.75rem 0 0;
+            text-align: center;
+        }
+
         .logout {
             background: rgba(100, 150, 100, 0.8);
             color: #FAF8F5;
@@ -96,12 +102,16 @@
             <div class="logout">You have been logged out.</div>
         @endif
 
+        @if(passwordChanged)
+            <div class="logout">Your password has been changed — please sign in.</div>
+        @endif
+
         <form method="post" action="/login" class="login-form">
             @if(_csrf != null)
                 <input type="hidden" name="${_csrf.getParameterName()}" value="${_csrf.getToken()}">
             @endif
             <div>
-                <label for="username">Username</label>
+                <label for="username">Email</label>
                 <input type="text" id="username" name="username" required autofocus>
             </div>
             <div>
@@ -113,6 +123,7 @@
             @endif
             <button type="submit">Login</button>
         </form>
+        <p class="forgot-password"><a href="/reset/request">Forgot your password?</a></p>
         <p><a href="/register">New here? Join</a></p>
         @if(!challengeSiteKey.isEmpty())
             <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>

@@ -78,6 +78,16 @@ import java.util.List;
  *       or encoding: three a minute per client, sixty a minute system-wide. Every
  *       registration emails an address nobody has proven they own, so an unbounded
  *       endpoint is a mail-bombing primitive.</li>
+ *   <li><b>{@code auth.reset}</b> / <b>{@code auth.reset.client}</b> — the same pair for
+ *       password-reset requests ({@code POST /reset/request}), taken by
+ *       {@code PasswordResetCommand.request}: three a minute per client, sixty a minute
+ *       system-wide. Each request may email an address, so it carries the same mail-bombing
+ *       bound as sign-up.</li>
+ *   <li><b>{@code auth.reset.redeem}</b> / <b>{@code auth.reset.redeem.client}</b> — a separate
+ *       pair for redeeming a reset token ({@code POST /reset}), taken by
+ *       {@code PasswordResetCommand.reset}: ten a minute per client, 600 a minute system-wide,
+ *       sized like login to bound BCrypt work. A redeem sends no mail, and on its own budget a
+ *       burst of junk-token posts cannot spend the request budget that recovery needs.</li>
  *   <li><b>{@code challenge.verify}</b> — the bot-challenge round trip: breaker around a
  *       two-second timeout around one retry. An open breaker or a timeout comes back as
  *       {@code UNAVAILABLE} and the caller fails closed (ADR-027 D6).</li>
@@ -181,6 +191,35 @@ public class ResilienceConfiguration {
         // controller derives from the remote address): three a minute from one address covers
         // a household or a classroom; more is a script. The global auth.register ceiling stays.
         return new RateLimiterConfig("auth.register.client", 3, Duration.ofMinutes(1), Duration.ZERO);
+    }
+
+    @Bean
+    ResilienceConfig.RateLimiterConfig authResetRateLimit() {
+        // Global ceiling on password resets: each request may email an address, so the same
+        // mail-bombing bound as sign-up applies.
+        return new RateLimiterConfig("auth.reset", 60, Duration.ofMinutes(1), Duration.ZERO);
+    }
+
+    @Bean
+    ResilienceConfig.RateLimiterConfig authResetClientRateLimit() {
+        // Per-client ceiling on password resets, keyed like sign-up: three a minute from one
+        // address covers a household; more is a script.
+        return new RateLimiterConfig("auth.reset.client", 3, Duration.ofMinutes(1), Duration.ZERO);
+    }
+
+    @Bean
+    ResilienceConfig.RateLimiterConfig authResetRedeemRateLimit() {
+        // Global ceiling on redeeming reset tokens: no mail is sent, so it is sized like auth.login
+        // to bound the BCrypt work a run of posts can cause, and kept apart from auth.reset so
+        // junk-token posts never spend the budget that sends recovery mail.
+        return new RateLimiterConfig("auth.reset.redeem", 600, Duration.ofMinutes(1), Duration.ZERO);
+    }
+
+    @Bean
+    ResilienceConfig.RateLimiterConfig authResetRedeemClientRateLimit() {
+        // Per-client ceiling on redeeming reset tokens, like auth.login.client: ten a minute is
+        // generous for a person retyping a password and useless for guessing tokens.
+        return new RateLimiterConfig("auth.reset.redeem.client", 10, Duration.ofMinutes(1), Duration.ZERO);
     }
 
     @Bean

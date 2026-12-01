@@ -221,8 +221,9 @@ class AccountCommandImplTest {
         cmd.register("resetme@example.org", "old-hash");
         String rawToken = cmd.beginPasswordReset("resetme@example.org").orElseThrow();
 
-        cmd.resetPassword(rawToken, "new-hash");
+        String returned = cmd.resetPassword(rawToken, "new-hash");
 
+        assertThat(returned).isEqualTo("resetme@example.org");
         assertThat(accounts.getByEmail("resetme@example.org").orElseThrow().passwordHash())
                 .isEqualTo("new-hash");
     }

@@ -79,7 +79,7 @@ All from section 5 of the checklist, run against the deployment.
 | 5.1 | Migration tool | M | Decision B. Blocks the first schema change. |
 | 5.2 | Tune alert thresholds against real traffic | S | Most fire on any single violation, and `ChallengeFailureSurge` at 20 is a guess. |
 | 5.3 | Pre-filter candidate species from the catalog by area | M | Location capture, storage and the prompt context shipped with 1.1 (the observation's `area` cell). Still to test on a real phone. |
-| 5.4 | **new** Real password reset, ending the account's live sessions on reset | L | Decision A. Must ship before the site opens beyond the invited group (decision C). `/reset/**` has no controller yet. Reuses the session ending built in 1.9: call `AccountSessions.endAll(email)` after a successful reset. |
+| 5.4 | **new** Real password reset, ending the account's live sessions on reset | L | Decision A. Must ship before the site opens beyond the invited group (decision C). Built 2026-11-30 on branch `feature/password-reset` (awaiting Pat's commit and merge): "Forgot your password?" on the login page; `/reset/request` (challenge, `auth.reset(.client)` limits, one answer for known and unknown emails, mail sent off the request thread) and `/reset` (GET shows the form, POST redeems under its own `auth.reset.redeem(.client)` limits); a reset ends every live session through `AccountSessions.endAll`. Design and plan: `docs/plans/2026-11-30-password-reset-*.md`. |
 
 **Not planned unless wanted:** Grafana, an admin metrics page, automated tests for `db-init`, a
 `--web.external-url` for Alertmanager's email links, and an alert for the local

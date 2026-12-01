@@ -219,7 +219,7 @@ class AccountCommandImpl implements AccountCommand {
 
     @Override
     @Transactional
-    public void resetPassword(String rawToken, String newPasswordHash) {
+    public String resetPassword(String rawToken, String newPasswordHash) {
         MethodObserver methodObserver = observer.forMethod("resetPassword");
         methodObserver.arguments(i -> i
                 .notBlank(rawToken, "rawToken")
@@ -240,6 +240,7 @@ class AccountCommandImpl implements AccountCommand {
         Account reset = account.withPasswordHash(newPasswordHash);
         methodObserver.namedEntity(reset, "passwordReset").throwWhenInvalid();
         accounts.update(reset);
+        return reset.email();
     }
 
     /**

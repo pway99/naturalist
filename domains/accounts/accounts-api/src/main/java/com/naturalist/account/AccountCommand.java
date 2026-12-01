@@ -69,8 +69,11 @@ public interface AccountCommand {
      * Redeems a password-reset token and sets the new (already-encoded) password hash. Throws
      * {@link InvalidTokenException} if the token is unknown, expired, already used, or not a
      * reset token.
+     *
+     * @return the reset account's email, which is its login, so the caller can end that login's
+     *         live sessions: a password reset must not leave the old password's sessions open
      */
-    void resetPassword(String rawToken, String newPasswordHash);
+    String resetPassword(String rawToken, String newPasswordHash);
 
     /**
      * Deletes up to {@code limit} registrations that lapsed unverified: accounts never verified,

@@ -30,11 +30,14 @@ class HomeController {
             @RequestParam(value = "logout", required = false) String logout,
             @RequestParam(value = "challenge", required = false) String challengeFailed,
             @RequestParam(value = "unavailable", required = false) String challengeUnavailable,
+            @RequestParam(value = "reset", required = false) String passwordReset,
             HttpServletRequest request,
             Model model
     ) {
         model.addAttribute("error", error != null ? error : "");
         model.addAttribute("logout", logout != null ? logout : "");
+        // Fixed text in the template; the parameter's value is never rendered.
+        model.addAttribute("passwordChanged", passwordReset != null);
         model.addAttribute("challengeSiteKey", challenge.siteKey());
         // Fixed text chosen by which parameter is present: the query value is never rendered.
         if (challengeUnavailable != null) {

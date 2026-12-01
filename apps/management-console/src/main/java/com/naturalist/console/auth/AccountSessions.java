@@ -15,9 +15,9 @@ import java.util.Objects;
  * registers its session through the security chain's session management; a programmatic login
  * (registration's auto-login) registers through {@link #register}. {@link #endAll} expires every
  * live session of one login: the {@code ConcurrentSessionFilter} then logs each one out on its
- * next request. An admin suspend calls it so the ban takes effect at once, and a password reset
- * (launch 5.4) is meant to call it so a session an attacker holds does not outlive the credential
- * change.
+ * next request. An admin suspend calls it so the ban takes effect at once, and a successful
+ * password reset (launch 5.4) calls it so a session an attacker holds does not outlive the
+ * credential change.
  *
  * <p>Sessions are matched by {@link UserDetails#getUsername()}, the login email, rather than by
  * principal equality: a principal is rebuilt on every login and on verification, so two

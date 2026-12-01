@@ -102,7 +102,7 @@ Also to delete (Pat):
 
 - **Launch phase 5:** migration tool (blocks the first schema change), alert-threshold tuning, area pre-filter for candidate species.
 - **Re-identification:** rebuild `/insects/{name}/re-identify` on `InsectCommand.sightings()` after the authorization work.
-- **Accounts:** slice 6 is now split: the admin grant page is launch 1.9, password reset is launch 5.4, and change-handle is still unscheduled. Young naturalist and classroom accounts are postponed.
+- **Accounts:** slice 6 is now split: the admin grant page is launch 1.9, password reset is launch 5.4 (built 2026-11-30 on branch `feature/password-reset`, awaiting merge), and change-handle is still unscheduled. Young naturalist and classroom accounts are postponed.
 - **Soil↔naturalist ownership:** `Property` aggregate ([memo](notes/2026-08-09-soil-profile-naturalist-association.md)).
 - **Plants:**
   - Info pattern (`PlantTaxonView`, `OrganismFeatureView`, `CladeView`).

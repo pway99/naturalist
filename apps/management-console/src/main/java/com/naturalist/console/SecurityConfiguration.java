@@ -85,8 +85,8 @@ class SecurityConfiguration {
                                 // the operational domains — requires a signed-in naturalist.
                                 .anyRequest().authenticated()
                 )
-                // The single-use /verify token travels in a GET query string; never let a
-                // browser forward it to a third party in a Referer header.
+                // The single-use /verify and /reset tokens travel in a GET query string; never let
+                // a browser forward them to a third party in a Referer header.
                 .headers(headers -> headers
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
                         // Page scripts cannot reach a vendor host and forms cannot post elsewhere.
@@ -110,8 +110,8 @@ class SecurityConfiguration {
                                 .permitAll()
                 )
                 // Every login's session is recorded, without a limit on how many, so AccountSessions
-                // can end all of an account's sessions (admin suspend); an ended session is logged
-                // out on its next request.
+                // can end all of an account's sessions (admin suspend, password reset); an ended
+                // session is logged out on its next request.
                 .sessionManagement(session -> session
                         .maximumSessions(-1)
                         .sessionRegistry(sessionRegistry)
