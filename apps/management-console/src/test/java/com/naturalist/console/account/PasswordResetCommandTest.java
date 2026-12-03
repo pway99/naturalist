@@ -2,17 +2,21 @@ package com.naturalist.console.account;
 
 import com.naturalist.account.Account;
 import com.naturalist.account.AccountCommand;
+import com.naturalist.account.AccountName;
 import com.naturalist.account.AccountQuery;
 import com.naturalist.account.InvalidTokenException;
 import com.naturalist.ddd.EmailAddress;
+import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Constraint;
 import com.naturalist.resilience.RateLimitExceededException;
+import com.naturalist.resilience.Resilience;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -37,6 +41,8 @@ class PasswordResetCommandTest {
     AccountQuery accountQuery;
     @Autowired
     PasswordEncoder encoder;
+    @Autowired
+    Resilience resilience;
 
     private static String freshClient() {
         return "203.0.113." + COUNTER.incrementAndGet();
@@ -65,6 +71,23 @@ class PasswordResetCommandTest {
     @Test
     void request_unknownEmail_returnsEmpty() {
         assertThat(command.request(freshClient(), EmailAddress.of(freshEmail()))).isEmpty();
+    }
+
+    @Test
+    void request_accountPurgedBeforeTheTokenIsSaved_returnsEmpty() {
+        // The lapsed-registration purge deleting the account between the lookup and the token's
+        // insert: the insert finds no account and throws.
+        AccountCommand vanishing = (AccountCommand) Proxy.newProxyInstance(
+                AccountCommand.class.getClassLoader(), new Class<?>[]{AccountCommand.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("beginPasswordReset")) {
+                        throw new EntityNotFoundException(AccountName.create());
+                    }
+                    throw new UnsupportedOperationException(method.getName());
+                });
+        PasswordResetCommand racing = new PasswordResetCommand(vanishing, encoder, resilience);
+
+        assertThat(racing.request(freshClient(), EmailAddress.of(freshEmail()))).isEmpty();
     }
 
     @Test

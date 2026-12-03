@@ -3,6 +3,8 @@ package com.naturalist.console.account;
 import com.naturalist.account.AccountCommand;
 import com.naturalist.ddd.EmailAddress;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.exception.EntityNotFoundException;
+import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -68,7 +70,10 @@ class PasswordResetCommand {
 
     /**
      * Begins a reset for {@code email}. Returns the raw token to email, or empty when no such
-     * account exists (the caller answers identically either way).
+     * account exists (the caller answers identically either way). That includes an account the
+     * lapsed-registration purge deletes between the lookup and the token's insert: the insert
+     * then throws {@code EntityNotFoundException}, which escaping would answer with a 500 and
+     * so tell the caller the address had a registration.
      *
      * @throws RateLimitExceededException naming the strategy that refused
      */
@@ -77,7 +82,12 @@ class PasswordResetCommand {
         permit(methodObserver, clientKey, resetsPerClient, CLIENT_RATE_STRATEGY, resets, RATE_STRATEGY);
 
         methodObserver.arguments(i -> i.emailAddress(email, "email")).throwWhenInvalid();
-        return accountCommand.beginPasswordReset(NamedValues.value(email));
+        try {
+            return accountCommand.beginPasswordReset(NamedValues.value(email));
+        } catch (EntityNotFoundException vanished) {
+            methodObserver.noticeError("beginPasswordReset", vanished, Handling.SWALLOWED);
+            return Optional.empty();
+        }
     }
 
     /**
