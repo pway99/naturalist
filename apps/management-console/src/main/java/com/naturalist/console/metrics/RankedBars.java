@@ -1,5 +1,9 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -19,8 +23,10 @@ public record RankedBars(List<Bar> bars, int width, int height) {
     /** Width kept left of the bars for their labels. */
     public static final int LABEL_GUTTER = 320;
 
+    private static final Observer observer = Observer.forClass(RankedBars.class);
+
     public RankedBars {
-        bars = List.copyOf(bars);
+        bars = Copies.list(bars);
     }
 
     /**
@@ -34,8 +40,15 @@ public record RankedBars(List<Bar> bars, int width, int height) {
     public record Bar(String label, long count, int y, int length) {
     }
 
-    public static RankedBars of(List<MetricSample> samples, String by, int width) {
+    public static RankedBars of(List<MetricSample> samples, String by, Integer width) {
+        MethodObserver methodObserver = observer.forMethod("of");
+        methodObserver.arguments(i -> i
+                .notNull(samples, "samples")
+                .notNull(by, "by")
+                .greaterThan(width, LABEL_GUTTER, "width"))
+                .throwWhenInvalid();
         List<MetricSample> sorted = samples.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (a, s) -> a.valueObject(s, "sample")))
                 .sorted(Comparator.comparingDouble(MetricSample::value).reversed())
                 .toList();
         double max = sorted.isEmpty() ? 0 : sorted.getFirst().value();

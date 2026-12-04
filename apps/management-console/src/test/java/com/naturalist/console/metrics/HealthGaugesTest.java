@@ -17,10 +17,10 @@ class HealthGaugesTest {
 
     @Test
     void readsHeapConnectionsAndEachDisk() {
-        metrics.instant(HealthGauges.HEAP_USED, List.of(new MetricSample(Map.of(), 256 * 1024 * 1024)))
+        metrics.instant(HealthGauges.HEAP_USED, List.of(new MetricSample(Map.of(), 256.0 * 1024 * 1024)))
                 .instant(HealthGauges.HEAP_MAX, List.of(new MetricSample(Map.of(), 2 * GIB)))
-                .instant(HealthGauges.DB_ACTIVE, List.of(new MetricSample(Map.of(), 3)))
-                .instant(HealthGauges.DB_MAX, List.of(new MetricSample(Map.of(), 10)))
+                .instant(HealthGauges.DB_ACTIVE, List.of(new MetricSample(Map.of(), 3.0)))
+                .instant(HealthGauges.DB_MAX, List.of(new MetricSample(Map.of(), 10.0)))
                 .instant(HealthGauges.DISK_USED, List.of(new MetricSample(Map.of("path", "/data/images"), 5 * GIB)))
                 .instant(HealthGauges.DISK_TOTAL, List.of(new MetricSample(Map.of("path", "/data/images"), 20 * GIB)));
 
@@ -36,7 +36,7 @@ class HealthGaugesTest {
     void anyUnansweredQueryLeavesTheSectionUnanswered() {
         metrics.down();
 
-        assertThat(health.read().answered()).isFalse();
+        assertThat(health.read().isAnswered()).isFalse();
     }
 
     @Test

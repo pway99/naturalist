@@ -83,9 +83,9 @@ class MetricsExplorerTest {
         ExplorerView view = explorer.explore(params("class", "X"));
 
         assertThat(view.query().filters()).containsExactly(Map.entry("class", "X"));
-        assertThat(view.ranking().answered()).isFalse();
-        assertThat(view.timeline().answered()).isFalse();
-        assertThat(view.series().answered()).isFalse();
+        assertThat(view.ranking().isAnswered()).isFalse();
+        assertThat(view.timeline().isAnswered()).isFalse();
+        assertThat(view.series().isAnswered()).isFalse();
         assertThat(view.messages()).isEmpty();
     }
 

@@ -1,5 +1,9 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -23,9 +27,11 @@ import java.util.List;
  */
 public record StackedTimeline(List<Column> columns, List<String> legend, int columnWidth, int width, int height) {
 
+    private static final Observer observer = Observer.forClass(StackedTimeline.class);
+
     public StackedTimeline {
-        columns = List.copyOf(columns);
-        legend = List.copyOf(legend);
+        columns = Copies.list(columns);
+        legend = Copies.list(legend);
     }
 
     /**
@@ -38,7 +44,7 @@ public record StackedTimeline(List<Column> columns, List<String> legend, int col
     public record Column(Instant start, int x, List<Segment> segments) {
 
         public Column {
-            segments = List.copyOf(segments);
+            segments = Copies.list(segments);
         }
 
         public long total() {
@@ -57,8 +63,22 @@ public record StackedTimeline(List<Column> columns, List<String> legend, int col
     public record Segment(int series, int y, int height, long count) {
     }
 
-    public static StackedTimeline of(List<MetricSeries> series, String by, Instant start, Duration step,
-                                     int buckets, int width, int height) {
+    public static StackedTimeline of(List<MetricSeries> given, String by, Instant start, Duration step,
+                                     Integer buckets, Integer width, Integer height) {
+        MethodObserver methodObserver = observer.forMethod("of");
+        methodObserver.arguments(i -> i
+                .notNull(given, "series")
+                .notNull(by, "by")
+                .notNull(start, "start")
+                .notNull(step, "step")
+                .isTrue(step, Duration::isPositive, "stepIsPositive")
+                .greaterThan(buckets, 0, "buckets")
+                .atLeast(width, buckets == null ? 1 : buckets, "width")
+                .greaterThan(height, 0, "height"))
+                .throwWhenInvalid();
+        List<MetricSeries> series = given.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (a, s) -> a.valueObject(s, "series")))
+                .toList();
         double[][] values = new double[series.size()][buckets];
         for (int s = 0; s < series.size(); s++) {
             for (TimedValue point : series.get(s).values()) {

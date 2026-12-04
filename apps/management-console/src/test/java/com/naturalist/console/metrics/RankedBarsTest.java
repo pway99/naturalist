@@ -37,7 +37,7 @@ class RankedBarsTest {
 
     @Test
     void missingLabelIsNone() {
-        RankedBars chart = RankedBars.of(List.of(new MetricSample(Map.of(), 1)), "class", 1000);
+        RankedBars chart = RankedBars.of(List.of(new MetricSample(Map.of(), 1.0)), "class", 1000);
 
         assertThat(chart.bars().getFirst().label()).isEqualTo("(none)");
     }

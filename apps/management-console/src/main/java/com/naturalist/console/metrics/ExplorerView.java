@@ -1,7 +1,11 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
+
 import java.time.Instant;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * What the metrics page shows for one {@link ExplorerQuery}: each section's answer, the
@@ -19,9 +23,19 @@ public record ExplorerView(ExplorerQuery query,
                            MetricsAnswer<MetricSeries> timeline,
                            MetricsAnswer<MetricSample> series,
                            Instant start,
-                           List<String> messages) {
+                           List<String> messages) implements ValueObject {
 
     public ExplorerView {
-        messages = List.copyOf(messages);
+        messages = Copies.list(messages);
+    }
+
+    @Override
+    public Consumer<? extends Constraints> invariants() {
+        return (Constraints c) -> c
+                .notNull(query, "query")
+                .valueObject(ranking, "ranking")
+                .valueObject(timeline, "timeline")
+                .valueObject(series, "series")
+                .notNull(start, "start");
     }
 }

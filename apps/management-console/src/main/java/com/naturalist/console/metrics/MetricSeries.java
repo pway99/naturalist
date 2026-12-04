@@ -1,7 +1,12 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
+
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * One series of a range query: its labels and its points in time order.
@@ -9,15 +14,23 @@ import java.util.Map;
  * @param labels the series' labels, without {@code __name__}
  * @param values the points, oldest first
  */
-public record MetricSeries(Map<String, String> labels, List<TimedValue> values) {
+public record MetricSeries(Map<String, String> labels, List<TimedValue> values) implements ValueObject {
+
+    private static final Observer observer = Observer.forClass(MetricSeries.class);
 
     public MetricSeries {
-        labels = Map.copyOf(labels);
-        values = List.copyOf(values);
+        labels = Copies.map(labels);
+        values = Copies.list(values);
     }
 
     /** The value of one label, or {@code (none)} when the series does not carry it. */
     public String label(String name) {
+        observer.arguments("label", i -> i.notNull(name, "name")).throwWhenInvalid();
         return labels.getOrDefault(name, "(none)");
+    }
+
+    @Override
+    public Consumer<? extends Constraints> invariants() {
+        return (Constraints c) -> c.valueObjectCollection(values, "values");
     }
 }

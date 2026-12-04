@@ -47,7 +47,7 @@ class PrometheusMetricsSourceTest {
 
         MetricsAnswer<MetricSample> answer = source.instant("up");
 
-        assertThat(answer.answered()).isTrue();
+        assertThat(answer.isAnswered()).isTrue();
         assertThat(answer.rows()).containsExactly(new MetricSample(
                 Map.of("class", "ConsoleErrorController", "kind", "caught"), 3.11));
         server.verify();
@@ -63,7 +63,7 @@ class PrometheusMetricsSourceTest {
 
         MetricsAnswer<MetricSample> answer = source.instant("sum(x{uri=\"/insects/orders/{name}\"})");
 
-        assertThat(answer.answered()).isTrue();
+        assertThat(answer.isAnswered()).isTrue();
         server.verify();
     }
 
@@ -82,7 +82,7 @@ class PrometheusMetricsSourceTest {
                 Instant.ofEpochSecond(1764741600), Instant.ofEpochSecond(1764763200), Duration.ofMinutes(15));
 
         assertThat(answer.rows()).containsExactly(new MetricSeries(Map.of("class", "A"), List.of(
-                new TimedValue(Instant.ofEpochSecond(1764741600), 1),
+                new TimedValue(Instant.ofEpochSecond(1764741600), 1.0),
                 new TimedValue(Instant.ofEpochSecond(1764742500), 2.5))));
     }
 
@@ -104,7 +104,7 @@ class PrometheusMetricsSourceTest {
                           {"metric":{"k":"b"},"value":[1,"+Inf"]},
                           {"metric":{"k":"c"},"value":[1,"2"]}]}}""", MediaType.APPLICATION_JSON));
 
-        assertThat(source.instant("up").rows()).containsExactly(new MetricSample(Map.of("k", "c"), 2));
+        assertThat(source.instant("up").rows()).containsExactly(new MetricSample(Map.of("k", "c"), 2.0));
     }
 
     @Test
@@ -115,7 +115,7 @@ class PrometheusMetricsSourceTest {
 
         MetricsAnswer<MetricSample> answer = source.instant("up(");
 
-        assertThat(answer.answered()).isFalse();
+        assertThat(answer.isAnswered()).isFalse();
         assertThat(answer.rows()).isEmpty();
     }
 
@@ -125,7 +125,24 @@ class PrometheusMetricsSourceTest {
                 .andRespond(withSuccess("{\"status\":\"error\",\"errorType\":\"timeout\",\"error\":\"x\"}",
                         MediaType.APPLICATION_JSON));
 
-        assertThat(source.instant("up").answered()).isFalse();
+        assertThat(source.instant("up").isAnswered()).isFalse();
+    }
+
+    @Test
+    void successWithoutAResultArrayIsUnanswered() {
+        server.expect(requestTo(startsWith("http://prometheus.test/api/v1/query?")))
+                .andRespond(withSuccess("{\"status\":\"success\",\"data\":{}}", MediaType.APPLICATION_JSON));
+
+        assertThat(source.instant("up").isAnswered()).isFalse();
+    }
+
+    @Test
+    void labelValuesThatAreNotAListAreUnanswered() {
+        server.expect(requestTo("http://prometheus.test/api/v1/label/class/values"))
+                .andRespond(withSuccess("{\"status\":\"success\",\"data\":{\"a\":\"A\"}}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(source.labelValues("class").isAnswered()).isFalse();
     }
 
     @Test
@@ -133,7 +150,7 @@ class PrometheusMetricsSourceTest {
         server.expect(requestTo("http://prometheus.test/api/v1/label/class/values"))
                 .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
 
-        assertThat(source.labelValues("class").answered()).isFalse();
+        assertThat(source.labelValues("class").isAnswered()).isFalse();
     }
 
     @Test
@@ -141,7 +158,7 @@ class PrometheusMetricsSourceTest {
         server.expect(requestTo(startsWith("http://prometheus.test/api/v1/query?")))
                 .andRespond(withSuccess("not json", MediaType.TEXT_PLAIN));
 
-        assertThat(source.instant("up").answered()).isFalse();
+        assertThat(source.instant("up").isAnswered()).isFalse();
     }
 
     @Test
@@ -149,7 +166,7 @@ class PrometheusMetricsSourceTest {
         PrometheusMetricsSource unreachable = new PrometheusMetricsSource(
                 RestClient.builder().baseUrl("http://127.0.0.1:1").build(), Resilience.noOp());
 
-        assertThat(unreachable.instant("up").answered()).isFalse();
+        assertThat(unreachable.instant("up").isAnswered()).isFalse();
     }
 
     @Test

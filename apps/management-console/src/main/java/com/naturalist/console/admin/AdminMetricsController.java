@@ -5,12 +5,16 @@ import com.naturalist.console.metrics.ExplorerView;
 import com.naturalist.console.metrics.Gauge;
 import com.naturalist.console.metrics.HealthGauges;
 import com.naturalist.console.metrics.MetricSample;
+import com.naturalist.console.metrics.MetricSeries;
 import com.naturalist.console.metrics.MetricsAnswer;
 import com.naturalist.console.metrics.MetricsExplorer;
 import com.naturalist.console.metrics.RankedBars;
 import com.naturalist.console.metrics.Source;
 import com.naturalist.console.metrics.StackedTimeline;
 import com.naturalist.console.metrics.Window;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -42,31 +47,48 @@ public class AdminMetricsController {
     static final String SHARED_TAG = "exception";
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    private static final Observer observer = Observer.forClass(AdminMetricsController.class);
 
     private final MetricsExplorer explorer;
     private final HealthGauges health;
     private final ZoneId zone;
 
     AdminMetricsController(MetricsExplorer explorer, HealthGauges health) {
-        this.explorer = explorer;
-        this.health = health;
+        this.explorer = Objects.requireNonNull(explorer, "explorer");
+        this.health = Objects.requireNonNull(health, "health");
         this.zone = ZoneId.systemDefault();
     }
 
     @GetMapping("/admin/metrics")
     String metrics(@RequestParam Map<String, String> params, Model model) {
-        ExplorerView view = explorer.explore(params);
-        ExplorerQuery query = view.query();
-        model.addAttribute("page", page(view, query, health.read()));
+        model.addAttribute("page", page(explorer.explore(params), health.read()));
         return "admin/metrics";
     }
 
-    private MetricsPage page(ExplorerView view, ExplorerQuery query, MetricsAnswer<Gauge> gauges) {
-        RankedBars ranked = RankedBars.of(view.ranking().rows(), query.by(), CHART_WIDTH);
+    /**
+     * The page for what the explorer and the gauges handed back. The question and the window's
+     * start are what every section is drawn from, so without them nothing renders (observed,
+     * then thrown); a section that is not a valid answer renders as not answered, the way a
+     * Prometheus outage does.
+     */
+    private MetricsPage page(ExplorerView view, MetricsAnswer<Gauge> given) {
+        MethodObserver methodObserver = observer.forMethod("page");
+        methodObserver.state(s -> s
+                .notNull(view, "view")
+                .notNull(view == null ? null : view.query(), "query")
+                .notNull(view == null ? null : view.start(), "start"))
+                .throwWhenInvalid();
+        ExplorerQuery query = view.query();
+        MetricsAnswer<MetricSample> ranking = section(methodObserver, view.ranking(), "ranking");
+        MetricsAnswer<MetricSeries> timelineAnswer = section(methodObserver, view.timeline(), "timeline");
+        MetricsAnswer<MetricSample> seriesAnswer = section(methodObserver, view.series(), "series");
+        MetricsAnswer<Gauge> gauges = section(methodObserver, given, "health");
+
+        RankedBars ranked = RankedBars.of(ranking.rows(), query.by(), CHART_WIDTH);
         List<LinkedBar> bars = ranked.bars().stream()
                 .map(bar -> new LinkedBar(bar, filterHref(query, bar.label())))
                 .toList();
-        StackedTimeline timeline = StackedTimeline.of(view.timeline().rows(), query.by(), view.start(),
+        StackedTimeline timeline = StackedTimeline.of(timelineAnswer.rows(), query.by(), view.start(),
                 query.window().step(), Window.BUCKETS, CHART_WIDTH, TIMELINE_HEIGHT);
         List<String> times = timeline.columns().stream()
                 .map(c -> TIME.format(c.start().atZone(zone)))
@@ -91,17 +113,28 @@ public class AdminMetricsController {
                         false));
 
         List<List<String>> rows = new ArrayList<>();
-        for (MetricSample sample : view.series().rows()) {
+        List<MetricSample> series = seriesAnswer.rows().stream()
+                .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "sample")))
+                .toList();
+        for (MetricSample sample : series) {
             List<String> row = new ArrayList<>(query.source().tags().stream().map(sample::label).toList());
             row.add(String.valueOf(Math.round(sample.value())));
             rows.add(row);
         }
 
         return new MetricsPage(query, view.messages(), sources, windows, groupBys, chips, carry,
-                view.ranking().answered(), ranked, bars,
-                view.timeline().answered(), timeline, times,
-                view.series().answered(), rows,
+                ranking.isAnswered(), ranked, bars,
+                timelineAnswer.isAnswered(), timeline, times,
+                seriesAnswer.isAnswered(), rows,
                 gauges);
+    }
+
+    private static <T> MetricsAnswer<T> section(MethodObserver methodObserver, MetricsAnswer<T> answer,
+                                                String name) {
+        if (methodObserver.state(s -> s.valueObject(answer, name)).observe(Level.WARN).isNotValid()) {
+            return MetricsAnswer.unanswered();
+        }
+        return answer;
     }
 
     private static String label(Source source) {
@@ -115,7 +148,7 @@ public class AdminMetricsController {
         return href(query.with(query.by(), value));
     }
 
-    static String href(ExplorerQuery query) {
+    private static String href(ExplorerQuery query) {
         UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/admin/metrics")
                 .queryParam("source", "{source}")
                 .queryParam("window", "{window}")

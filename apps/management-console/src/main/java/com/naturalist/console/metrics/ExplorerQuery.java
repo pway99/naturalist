@@ -29,24 +29,30 @@ public record ExplorerQuery(Source source, String by, SequencedMap<String, Strin
 
     private static final Observer observer = Observer.forClass(ExplorerQuery.class);
 
+    /**
+     * Throws on a part that is not one of the source's tags. This record is the guard that keeps
+     * unchecked tag names out of PromQL, so it refuses rather than holding an invalid query.
+     */
     public ExplorerQuery {
-        checkArguments(source, by, filters, window);
+        SequencedMap<String, String> given = filters;
+        observer.arguments("constructor", i -> i
+                .notNull(source, "source")
+                .notNull(by, "by")
+                .notNull(given, "filters")
+                .notNull(window, "window")
+                .isTrue(source == null || source.tags().contains(by), "byIsATag")
+                .isTrue(source == null || given == null
+                        || source.tags().containsAll(given.keySet()), "filtersAreTags")
+                .isTrue(given == null || !given.containsValue(null), "filterValuesPresent"))
+                .throwWhenInvalid();
         filters = new LinkedHashMap<>(filters);
     }
 
-    private static void checkArguments(Source source, String by, SequencedMap<String, String> filters, Window window) {
-        observer.arguments("checkArguments", i -> i
-                .notNull(source, "source")
-                .notNull(by, "by")
-                .notNull(filters, "filters")
-                .notNull(window, "window")
-                .isTrue(source == null || source.tags().contains(by), "byIsATag")
-                .isTrue(source == null || filters == null
-                        || source.tags().containsAll(filters.keySet()), "filtersAreTags"))
-                .throwWhenInvalid();
-    }
-
     public static ExplorerQuery of(Source source, Window window) {
+        observer.arguments("of", i -> i
+                .notNull(source, "source")
+                .notNull(window, "window"))
+                .throwWhenInvalid();
         return new ExplorerQuery(source, source.defaultBy(), new LinkedHashMap<>(), window);
     }
 
@@ -69,12 +75,17 @@ public record ExplorerQuery(Source source, String by, SequencedMap<String, Strin
     }
 
     public ExplorerQuery with(String tag, String value) {
+        observer.arguments("with", i -> i
+                .notNull(tag, "tag")
+                .notNull(value, "value"))
+                .throwWhenInvalid();
         SequencedMap<String, String> next = new LinkedHashMap<>(filters);
         next.put(tag, value);
         return new ExplorerQuery(source, by, next, window);
     }
 
     public ExplorerQuery without(String tag) {
+        observer.arguments("without", i -> i.notNull(tag, "tag")).throwWhenInvalid();
         SequencedMap<String, String> next = new LinkedHashMap<>(filters);
         next.remove(tag);
         return new ExplorerQuery(source, by, next, window);
@@ -90,6 +101,7 @@ public record ExplorerQuery(Source source, String by, SequencedMap<String, Strin
 
     /** A PromQL string literal's contents: backslash, double quote and newline escaped. */
     public static String escape(String value) {
+        observer.arguments("escape", i -> i.notNull(value, "value")).throwWhenInvalid();
         return value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
     }
 

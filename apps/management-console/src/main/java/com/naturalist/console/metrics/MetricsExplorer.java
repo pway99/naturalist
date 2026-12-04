@@ -1,6 +1,7 @@
 package com.naturalist.console.metrics;
 
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.springframework.stereotype.Component;
 
@@ -9,6 +10,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -34,8 +36,8 @@ public class MetricsExplorer {
     private final Clock clock;
 
     MetricsExplorer(MetricsSource metrics, Clock clock) {
-        this.metrics = metrics;
-        this.clock = clock;
+        this.metrics = Objects.requireNonNull(metrics, "metrics");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     public ExplorerView explore(Map<String, String> params) {
@@ -69,15 +71,20 @@ public class MetricsExplorer {
     }
 
     private ExplorerQuery filtered(ExplorerQuery query, String tag, String value, List<String> messages) {
+        MethodObserver methodObserver = observer.forMethod("filtered");
         boolean tagKnown = query.source().tags().contains(tag);
-        observer.state("filtered", s -> s.isTrue(tagKnown, "tagKnown")).observe(Level.INFO);
+        methodObserver.state(s -> s.isTrue(tagKnown, "tagKnown")).observe(Level.INFO);
         if (!tagKnown) {
             messages.add("\"%s\" is not a tag of %s".formatted(tag, query.source().key()));
             return query;
         }
         MetricsAnswer<String> known = metrics.labelValues(tag);
-        boolean valueKnown = !known.answered() || known.rows().contains(value);
-        observer.state("filtered", s -> s.isTrue(valueKnown, "filterValueKnown")).observe(Level.INFO);
+        // An invalid answer is treated as unanswered: the filter is used unverified, as when
+        // Prometheus is down, since ExplorerQuery escapes the value either way.
+        boolean verifiable = !methodObserver.state(s -> s.valueObject(known, "labelValues"))
+                .observe(Level.WARN).isNotValid() && known.isAnswered();
+        boolean valueKnown = !verifiable || known.rows().contains(value);
+        methodObserver.state(s -> s.isTrue(valueKnown, "filterValueKnown")).observe(Level.INFO);
         if (!valueKnown) {
             messages.add("No %s \"%s\" in Prometheus".formatted(tag, value));
             return query;

@@ -85,7 +85,7 @@
 
         <section class="admin-metrics-section">
             <h2>Health now</h2>
-            @if(!page.health().answered())
+            @if(!page.health().isAnswered())
                 <p class="admin-metrics-unanswered">Prometheus did not answer.</p>
             @else
                 <ul class="admin-metrics-gauges">
