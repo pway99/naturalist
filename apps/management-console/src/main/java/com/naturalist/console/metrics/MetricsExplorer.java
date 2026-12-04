@@ -32,8 +32,11 @@ import java.util.Set;
 @Component
 public class MetricsExplorer {
 
-    /** Request parameters that are not filters. */
-    public static final Set<String> RESERVED = Set.of("source", "by", "window");
+    /**
+     * Request parameters that are not filters. {@code continue} is Spring Security's marker for
+     * the saved request it sends you back to after signing in ({@code /metrics?continue}).
+     */
+    public static final Set<String> RESERVED = Set.of("source", "by", "window", "continue");
 
     private static final Observer observer = Observer.forClass(MetricsExplorer.class);
 

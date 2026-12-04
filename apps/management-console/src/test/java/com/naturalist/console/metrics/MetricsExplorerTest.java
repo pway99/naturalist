@@ -62,6 +62,14 @@ class MetricsExplorerTest {
     }
 
     @Test
+    void signInContinueMarkerIsNotAFilter() {
+        ExplorerView view = explorer.explore(params("continue", ""));
+
+        assertThat(view.query().filters()).isEmpty();
+        assertThat(view.messages()).isEmpty();
+    }
+
+    @Test
     void filterKeyNotATagIsDropped() {
         ExplorerView view = explorer.explore(params("source", "checks", "uri", "/x"));
 
