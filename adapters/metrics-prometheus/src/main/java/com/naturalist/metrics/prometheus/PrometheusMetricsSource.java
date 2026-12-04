@@ -1,4 +1,4 @@
-package com.naturalist.console.metrics;
+package com.naturalist.metrics.prometheus;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -7,12 +7,25 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observability.metrics.Gauge;
+import com.naturalist.observability.metrics.MetricSample;
+import com.naturalist.observability.metrics.MetricSeries;
+import com.naturalist.observability.metrics.MetricsAnswer;
+import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsSource;
+import com.naturalist.observability.metrics.Source;
+import com.naturalist.observability.metrics.TimedValue;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.web.client.RestClient;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -25,7 +38,8 @@ import java.util.Optional;
 
 /**
  * {@link MetricsSource} over Prometheus's HTTP API ({@code /api/v1/query},
- * {@code /api/v1/query_range}, {@code /api/v1/label/<name>/values}).
+ * {@code /api/v1/query_range}, {@code /api/v1/label/<name>/values}), on the JDK HTTP client.
+ * {@link PromQl} turns each question into PromQL; this class sends it and reads the answer.
  *
  * <p>Every way a query can fail (no connection, a timeout, an HTTP error, a body that is not
  * Prometheus JSON, {@code "status": "error"}) is noticed as swallowed and answers
@@ -46,36 +60,64 @@ public class PrometheusMetricsSource implements MetricsSource {
     private static final Observer observer = Observer.forClass(PrometheusMetricsSource.class);
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private final RestClient restClient;
+    private final HttpClient http;
+    private final String baseUrl;
+    private final Duration timeout;
     private final Resilience resilience;
 
-    PrometheusMetricsSource(RestClient restClient, Resilience resilience) {
-        this.restClient = Objects.requireNonNull(restClient, "restClient");
+    PrometheusMetricsSource(HttpClient http, URI url, Duration timeout, Resilience resilience) {
+        this.http = Objects.requireNonNull(http, "http");
+        this.baseUrl = Objects.requireNonNull(url, "url").toString().replaceAll("/+$", "");
+        this.timeout = Objects.requireNonNull(timeout, "timeout");
         this.resilience = Objects.requireNonNull(resilience, "resilience");
     }
 
-    /** A source reading the Prometheus at {@code properties.url()}, with its timeout on connect and read. */
-    public static PrometheusMetricsSource create(MetricsProperties properties, Resilience resilience) {
-        HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(properties.timeout())
-                .build();
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(properties.timeout());
-        RestClient restClient = RestClient.builder()
-                .baseUrl(properties.url().toString())
-                .requestFactory(requestFactory)
-                .build();
-        return new PrometheusMetricsSource(restClient, resilience);
+    /** A source reading the Prometheus at {@code url}, with {@code timeout} on connect and on each request. */
+    public static PrometheusMetricsSource create(URI url, Duration timeout, Resilience resilience) {
+        HttpClient http = HttpClient.newBuilder().connectTimeout(timeout).build();
+        return new PrometheusMetricsSource(http, url, timeout, resilience);
     }
 
     @Override
-    public MetricsAnswer<MetricSample> instant(String promQl) {
+    public MetricsAnswer<MetricSample> ranking(MetricsQuery query) {
+        observer.arguments("ranking", i -> i.notNull(query, "query")).throwWhenInvalid();
+        return instant(PromQl.ranking(query));
+    }
+
+    @Override
+    public MetricsAnswer<MetricSeries> timeline(MetricsQuery query, Instant end) {
+        observer.arguments("timeline", i -> i
+                .notNull(query, "query")
+                .notNull(end, "end"))
+                .throwWhenInvalid();
+        return range(PromQl.timeline(query), end.minus(query.window().length()), end, query.window().step());
+    }
+
+    @Override
+    public MetricsAnswer<MetricSample> series(MetricsQuery query) {
+        observer.arguments("series", i -> i.notNull(query, "query")).throwWhenInvalid();
+        return instant(PromQl.series(query));
+    }
+
+    @Override
+    public MetricsAnswer<String> tagValues(Source source, String tag) {
+        observer.arguments("tagValues", i -> i
+                .notNull(source, "source")
+                .notNull(tag, "tag")
+                .isTrue(source != null && tag != null && source.tags().contains(tag), "tagIsSourceTag"))
+                .throwWhenInvalid();
+        return labelValues(PromQl.label(tag), PromQl.selector(source, Map.of()));
+    }
+
+    @Override
+    public MetricsAnswer<Gauge> health() {
+        return new HealthReadings(this::instant).read();
+    }
+
+    MetricsAnswer<MetricSample> instant(String promQl) {
         MethodObserver methodObserver = observer.forMethod("instant");
         methodObserver.arguments(i -> i.notBlank(promQl, "promQl")).throwWhenInvalid();
-        Optional<JsonNode> data = fetch(methodObserver, () -> restClient.get()
-                .uri(b -> b.path("/api/v1/query").queryParam("query", "{query}").build(promQl))
-                .retrieve()
-                .body(String.class));
+        Optional<JsonNode> data = fetch(methodObserver, "/api/v1/query?query=" + encode(promQl));
         if (data.isEmpty() || isMisshapen(methodObserver, data.get().path("result"), "resultIsArray")) {
             return MetricsAnswer.unanswered();
         }
@@ -87,8 +129,7 @@ public class PrometheusMetricsSource implements MetricsSource {
         return MetricsAnswer.of(samples);
     }
 
-    @Override
-    public MetricsAnswer<MetricSeries> range(String promQl, Instant start, Instant end, Duration step) {
+    MetricsAnswer<MetricSeries> range(String promQl, Instant start, Instant end, Duration step) {
         MethodObserver methodObserver = observer.forMethod("range");
         methodObserver.arguments(i -> i
                 .notBlank(promQl, "promQl")
@@ -96,15 +137,10 @@ public class PrometheusMetricsSource implements MetricsSource {
                 .notNull(end, "end")
                 .notNull(step, "step"))
                 .throwWhenInvalid();
-        Optional<JsonNode> data = fetch(methodObserver, () -> restClient.get()
-                .uri(b -> b.path("/api/v1/query_range")
-                        .queryParam("query", "{query}")
-                        .queryParam("start", start.getEpochSecond())
-                        .queryParam("end", end.getEpochSecond())
-                        .queryParam("step", step.toSeconds() + "s")
-                        .build(promQl))
-                .retrieve()
-                .body(String.class));
+        Optional<JsonNode> data = fetch(methodObserver, "/api/v1/query_range?query=" + encode(promQl)
+                + "&start=" + start.getEpochSecond()
+                + "&end=" + end.getEpochSecond()
+                + "&step=" + PromQl.range(step));
         if (data.isEmpty() || isMisshapen(methodObserver, data.get().path("result"), "resultIsArray")) {
             return MetricsAnswer.unanswered();
         }
@@ -122,14 +158,14 @@ public class PrometheusMetricsSource implements MetricsSource {
         return MetricsAnswer.of(series);
     }
 
-    @Override
-    public MetricsAnswer<String> labelValues(String label) {
+    MetricsAnswer<String> labelValues(String label, String match) {
         MethodObserver methodObserver = observer.forMethod("labelValues");
-        methodObserver.arguments(i -> i.notBlank(label, "label")).throwWhenInvalid();
-        Optional<JsonNode> data = fetch(methodObserver, () -> restClient.get()
-                .uri("/api/v1/label/{label}/values", label)
-                .retrieve()
-                .body(String.class));
+        methodObserver.arguments(i -> i
+                .notBlank(label, "label")
+                .notBlank(match, "match"))
+                .throwWhenInvalid();
+        Optional<JsonNode> data = fetch(methodObserver,
+                "/api/v1/label/" + encode(label) + "/values?" + encode("match[]") + "=" + encode(match));
         if (data.isEmpty() || isMisshapen(methodObserver, data.get(), "dataIsArray")) {
             return MetricsAnswer.unanswered();
         }
@@ -142,30 +178,52 @@ public class PrometheusMetricsSource implements MetricsSource {
 
     /**
      * Runs one request and returns its {@code data}, or empty when Prometheus did not answer
-     * it. The failure is noticed here, the one place that swallows it.
+     * it: a failed request or an unreadable body is noticed, a non-2xx status or a reply that is
+     * not {@code "success"} is observed at WARN. This is the one place that swallows them.
      */
-    private Optional<JsonNode> fetch(MethodObserver methodObserver, Request request) {
-        String raw;
+    private Optional<JsonNode> fetch(MethodObserver methodObserver, String pathAndQuery) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + pathAndQuery))
+                .timeout(timeout)
+                .GET()
+                .build();
+        HttpResponse<String> response;
         try {
-            raw = resilience.circuitBreaker(STRATEGY).execute(() ->
-                    resilience.timeout(STRATEGY).execute(request::body));
+            response = resilience.circuitBreaker(STRATEGY).execute(() ->
+                    resilience.timeout(STRATEGY).execute(() -> send(methodObserver, request)));
         } catch (RuntimeException failure) {
-            // RestClient's own failures, and the facade's timeout and open-breaker exceptions,
-            // whose types belong to the vendor adapter.
+            // The transport failure send wrapped, and the facade's timeout and open-breaker
+            // exceptions, whose types belong to the vendor adapter.
             methodObserver.noticeError("prometheusQuery", failure, Handling.SWALLOWED);
             return Optional.empty();
         }
+        boolean successStatus = response.statusCode() / 100 == 2;
+        if (methodObserver.state(s -> s.isTrue(successStatus, "isSuccessStatus")).observe(Level.WARN).isNotValid()) {
+            return Optional.empty();
+        }
+        JsonNode body;
         try {
-            JsonNode body = raw == null ? null : JSON.readTree(raw);
-            if (body == null || !"success".equals(body.path("status").asText())) {
-                methodObserver.noticeError("prometheusAnswer",
-                        new IllegalStateException(errorOf(body)), Handling.SWALLOWED);
-                return Optional.empty();
-            }
-            return Optional.of(body.path("data"));
+            body = JSON.readTree(response.body());
         } catch (JsonProcessingException failure) {
             methodObserver.noticeError("jsonParse", failure, Handling.SWALLOWED);
             return Optional.empty();
+        }
+        boolean successReply = "success".equals(body.path("status").asText());
+        if (methodObserver.state(s -> s.isTrue(successReply, "isSuccessReply")).observe(Level.WARN).isNotValid()) {
+            return Optional.empty();
+        }
+        return Optional.of(body.path("data"));
+    }
+
+    private HttpResponse<String> send(MethodObserver methodObserver, HttpRequest request) {
+        try {
+            return http.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (IOException failure) {
+            methodObserver.noticeError("httpSend", failure, Handling.WRAPPED);
+            throw new UncheckedIOException(failure);
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            methodObserver.noticeError("httpSend", failure, Handling.WRAPPED);
+            throw new IllegalStateException("interrupted waiting for Prometheus", failure);
         }
     }
 
@@ -179,11 +237,8 @@ public class PrometheusMetricsSource implements MetricsSource {
         return methodObserver.state(s -> s.isTrue(array, name)).observe(Level.WARN).isNotValid();
     }
 
-    private static String errorOf(JsonNode body) {
-        if (body == null) {
-            return "Prometheus answered with an empty body";
-        }
-        return body.path("errorType").asText("unknown") + ": " + body.path("error").asText("");
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     private static Map<String, String> labels(JsonNode result) {
@@ -220,10 +275,5 @@ public class PrometheusMetricsSource implements MetricsSource {
         }
         double seconds = pair.get(0).asDouble();
         return Optional.of(new TimedValue(Instant.ofEpochMilli(Math.round(seconds * 1000)), value));
-    }
-
-    @FunctionalInterface
-    private interface Request {
-        String body();
     }
 }

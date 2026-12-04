@@ -3,6 +3,8 @@ package com.naturalist.console.metrics;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observability.metrics.MetricSeries;
+import com.naturalist.observability.metrics.TimedValue;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -36,9 +38,9 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
     private static final Observer observer = Observer.forClass(StackedTimeline.class);
 
     public StackedTimeline {
-        columns = Copies.list(columns);
-        legend = Copies.list(legend);
-        summaries = Copies.list(summaries);
+        columns = ViewComponents.list(columns);
+        legend = ViewComponents.list(legend);
+        summaries = ViewComponents.list(summaries);
     }
 
     /**
@@ -51,7 +53,7 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
     public record Column(Instant start, int x, List<Segment> segments) {
 
         public Column {
-            segments = Copies.list(segments);
+            segments = ViewComponents.list(segments);
         }
 
         public long total() {

@@ -1,9 +1,10 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.observability.metrics.Source;
+import com.naturalist.observability.metrics.Window;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
@@ -27,13 +28,12 @@ class MetricsExplorerTest {
         assertThat(view.query().by()).isEqualTo("class");
         assertThat(view.query().window()).isEqualTo(Window.H24);
         assertThat(view.messages()).isEmpty();
-        assertThat(metrics.instantCalls()).contains(
-                "topk(20, sum by (class) (increase(naturalist_invariant_check_total{outcome=\"violated\"}[24h]))) > 0");
+        assertThat(metrics.rankingCalls()).containsExactly(view.query());
     }
 
     @Test
     void filtersFromParams() {
-        metrics.labels("uri", List.of("/insects/orders/{name}", "/insects/orders"));
+        metrics.tagValues("uri", List.of("/insects/orders/{name}", "/insects/orders"));
 
         ExplorerView view = explorer.explore(params(
                 "source", "requests", "by", "status", "uri", "/insects/orders/{name}"));
@@ -44,7 +44,7 @@ class MetricsExplorerTest {
 
     @Test
     void unknownFilterValueIsAMessageNotAnError() {
-        metrics.labels("class", List.of("ConsoleErrorController"));
+        metrics.tagValues("class", List.of("ConsoleErrorController"));
 
         ExplorerView view = explorer.explore(params("class", "Gone"));
 
@@ -90,13 +90,12 @@ class MetricsExplorerTest {
     }
 
     @Test
-    void timelineRangeIsTheWindow() {
+    void timelineEndsNow() {
         explorer.explore(params("window", "6h"));
 
-        assertThat(metrics.rangeCalls()).singleElement().satisfies(call -> {
-            assertThat(call.start()).isEqualTo(Instant.parse("2026-12-03T06:00:00Z"));
+        assertThat(metrics.timelineCalls()).singleElement().satisfies(call -> {
+            assertThat(call.query().window()).isEqualTo(Window.H6);
             assertThat(call.end()).isEqualTo(NOW);
-            assertThat(call.step()).isEqualTo(Duration.ofMinutes(15));
         });
     }
 

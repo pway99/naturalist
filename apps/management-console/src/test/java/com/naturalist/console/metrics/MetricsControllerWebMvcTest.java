@@ -1,5 +1,6 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.observability.metrics.MetricSample;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,20 +58,20 @@ class MetricsControllerWebMvcTest {
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         metrics.up()
-                .instant("topk(20, sum by (class)", List.of(sample(Map.of("class", "ConsoleErrorController"), 3.11)))
-                .instant("topk(100,", List.of(sample(Map.of(
+                .ranking("class", List.of(sample(Map.of("class", "ConsoleErrorController"), 3.11)))
+                .series(List.of(sample(Map.of(
                         "class", "ConsoleErrorController",
                         "method", "error",
                         "name", SQL_FAILURE,
                         "kind", "caught",
                         "exception", "BadSqlGrammarException",
                         "handling", "swallowed"), 3.11)))
-                .instant("topk(20, sum by (uri)", List.of(
+                .ranking("uri", List.of(
                         sample(Map.of("uri", "/insects/orders/{name}"), 3.11),
                         sample(Map.of("uri", "/insects/orders"), 3.11)))
-                .labels("class", List.of("ConsoleErrorController"))
-                .labels("uri", List.of("/insects/orders/{name}", "/insects/orders"))
-                .labels("exception", List.of("BadSqlGrammarException", "none"));
+                .tagValues("class", List.of("ConsoleErrorController"))
+                .tagValues("uri", List.of("/insects/orders/{name}", "/insects/orders"))
+                .tagValues("exception", List.of("BadSqlGrammarException", "none"));
     }
 
     @AfterEach

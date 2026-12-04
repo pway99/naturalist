@@ -1,5 +1,7 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.observability.metrics.MetricSeries;
+import com.naturalist.observability.metrics.TimedValue;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;

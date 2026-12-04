@@ -1,26 +1,24 @@
-package com.naturalist.console.metrics;
+package com.naturalist.observability.metrics;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * One series of a range query: its labels and its points in time order.
+ * One counted value: the labels it was counted under, and the count.
  *
  * @param labels the series' labels, without {@code __name__}
- * @param values the points, oldest first
+ * @param value  the sample's value; finite when valid
  */
-public record MetricSeries(Map<String, String> labels, List<TimedValue> values) implements ValueObject {
+public record MetricSample(Map<String, String> labels, Double value) implements ValueObject {
 
-    private static final Observer observer = Observer.forClass(MetricSeries.class);
+    private static final Observer observer = Observer.forClass(MetricSample.class);
 
-    public MetricSeries {
-        labels = Copies.map(labels);
-        values = Copies.list(values);
+    public MetricSample {
+        labels = MetricsComponents.map(labels);
     }
 
     /** The value of one label, or {@code (none)} when the series does not carry it. */
@@ -31,6 +29,8 @@ public record MetricSeries(Map<String, String> labels, List<TimedValue> values) 
 
     @Override
     public Consumer<? extends Constraints> invariants() {
-        return (Constraints c) -> c.valueObjectCollection(values, "values");
+        return (Constraints c) -> c
+                .notNull(value, "value")
+                .isTrue(value, v -> Double.isFinite(v), "isFinite");
     }
 }

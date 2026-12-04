@@ -1,6 +1,6 @@
 package com.naturalist.console.resilience;
 
-import com.naturalist.console.metrics.PrometheusMetricsSource;
+import com.naturalist.metrics.prometheus.PrometheusMetricsSource;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.ResilienceConfig;

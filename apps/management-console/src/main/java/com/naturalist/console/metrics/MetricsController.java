@@ -3,6 +3,14 @@ package com.naturalist.console.metrics;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observability.metrics.Gauge;
+import com.naturalist.observability.metrics.MetricSample;
+import com.naturalist.observability.metrics.MetricSeries;
+import com.naturalist.observability.metrics.MetricsAnswer;
+import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsSource;
+import com.naturalist.observability.metrics.Source;
+import com.naturalist.observability.metrics.Window;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,11 +27,11 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Renders {@code /metrics}: an explorer over the running Prometheus's error metrics.
+ * Renders {@code /metrics}: an explorer over the running app's error metrics.
  * Pick a source and a tag to group by; click a bar to filter on its value; carry a shared tag
  * to the other source. The whole state is in the URL.
  *
- * <p>Every link is built here, encoded, from the validated {@link ExplorerQuery}: the template
+ * <p>Every link is built here, encoded, from the validated {@link MetricsQuery}: the template
  * prints hrefs and coordinates, never builds them.
  */
 @Controller
@@ -38,18 +46,18 @@ public class MetricsController {
     private static final Observer observer = Observer.forClass(MetricsController.class);
 
     private final MetricsExplorer explorer;
-    private final HealthGauges health;
+    private final MetricsSource metrics;
     private final ZoneId zone;
 
-    MetricsController(MetricsExplorer explorer, HealthGauges health) {
+    MetricsController(MetricsExplorer explorer, MetricsSource metrics) {
         this.explorer = Objects.requireNonNull(explorer, "explorer");
-        this.health = Objects.requireNonNull(health, "health");
+        this.metrics = Objects.requireNonNull(metrics, "metrics");
         this.zone = ZoneId.systemDefault();
     }
 
     @GetMapping("/metrics")
     String metrics(@RequestParam Map<String, String> params, Model model) {
-        model.addAttribute("page", page(explorer.explore(params), health.read()));
+        model.addAttribute("page", page(explorer.explore(params), metrics.health()));
         return "metrics/page";
     }
 
@@ -57,7 +65,7 @@ public class MetricsController {
      * The page for what the explorer and the gauges handed back. The question and the window's
      * start are what every section is drawn from, so without them nothing renders (observed,
      * then thrown); a section that is not a valid answer renders as not answered, the way a
-     * Prometheus outage does.
+     * store outage does. A gauge that is not valid is left out.
      */
     private MetricsPage page(ExplorerView view, MetricsAnswer<Gauge> given) {
         MethodObserver methodObserver = observer.forMethod("page");
@@ -66,7 +74,7 @@ public class MetricsController {
                 .notNull(view == null ? null : view.query(), "query")
                 .notNull(view == null ? null : view.start(), "start"))
                 .throwWhenInvalid();
-        ExplorerQuery query = view.query();
+        MetricsQuery query = view.query();
         MetricsAnswer<MetricSample> ranking = section(methodObserver, view.ranking(), "ranking");
         MetricsAnswer<MetricSeries> timelineAnswer = section(methodObserver, view.timeline(), "timeline");
         MetricsAnswer<MetricSample> seriesAnswer = section(methodObserver, view.series(), "series");
@@ -83,7 +91,7 @@ public class MetricsController {
                 .toList();
 
         List<Link> sources = Arrays.stream(Source.values())
-                .map(s -> new Link(label(s), href(ExplorerQuery.of(s, query.window())), s == query.source()))
+                .map(s -> new Link(label(s), href(MetricsQuery.of(s, query.window())), s == query.source()))
                 .toList();
         List<Link> windows = Arrays.stream(Window.values())
                 .map(w -> new Link(w.key(), href(query.window(w)), w == query.window()))
@@ -97,7 +105,7 @@ public class MetricsController {
         Optional<Link> carry = Optional.ofNullable(query.filters().get(SHARED_TAG))
                 .map(value -> new Link("Show " + query.source().other().key() + " with "
                         + SHARED_TAG + " " + value,
-                        href(ExplorerQuery.of(query.source().other(), query.window()).with(SHARED_TAG, value)),
+                        href(MetricsQuery.of(query.source().other(), query.window()).with(SHARED_TAG, value)),
                         false));
 
         List<List<String>> rows = new ArrayList<>();
@@ -109,12 +117,16 @@ public class MetricsController {
             row.add(String.valueOf(Math.round(sample.value())));
             rows.add(row);
         }
+        List<GaugeBar> gaugeBars = gauges.rows().stream()
+                .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "gauge")))
+                .map(GaugeBar::of)
+                .toList();
 
         return new MetricsPage(query, view.messages(), sources, windows, groupBys, chips, carry,
                 ranking.isAnswered(), ranked, bars,
                 timelineAnswer.isAnswered(), timeline, times,
                 seriesAnswer.isAnswered(), rows,
-                gauges);
+                gauges.isAnswered(), gaugeBars);
     }
 
     private static <T> MetricsAnswer<T> section(MethodObserver methodObserver, MetricsAnswer<T> answer,
@@ -129,14 +141,14 @@ public class MetricsController {
         return source == Source.CHECKS ? "Checks" : "Requests";
     }
 
-    private static String filterHref(ExplorerQuery query, String value) {
+    private static String filterHref(MetricsQuery query, String value) {
         if ("(none)".equals(value)) {
             return href(query);
         }
         return href(query.with(query.by(), value));
     }
 
-    private static String href(ExplorerQuery query) {
+    private static String href(MetricsQuery query) {
         UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/metrics")
                 .queryParam("source", "{source}")
                 .queryParam("window", "{window}")
@@ -163,7 +175,7 @@ public class MetricsController {
     }
 
     /** Everything the template prints. */
-    public record MetricsPage(ExplorerQuery query,
+    public record MetricsPage(MetricsQuery query,
                               List<String> messages,
                               List<Link> sources,
                               List<Link> windows,
@@ -178,6 +190,7 @@ public class MetricsController {
                               List<String> times,
                               boolean seriesAnswered,
                               List<List<String>> rows,
-                              MetricsAnswer<Gauge> health) {
+                              boolean healthAnswered,
+                              List<GaugeBar> gauges) {
     }
 }

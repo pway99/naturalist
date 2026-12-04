@@ -1,5 +1,6 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.observability.metrics.MetricSample;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

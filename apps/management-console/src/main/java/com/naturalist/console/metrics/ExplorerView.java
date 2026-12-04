@@ -2,13 +2,17 @@ package com.naturalist.console.metrics;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.metrics.MetricSample;
+import com.naturalist.observability.metrics.MetricSeries;
+import com.naturalist.observability.metrics.MetricsAnswer;
+import com.naturalist.observability.metrics.MetricsQuery;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * What the metrics page shows for one {@link ExplorerQuery}: each section's answer, the
+ * What the metrics page shows for one {@link MetricsQuery}: each section's answer, the
  * timeline's start, and any messages about request parameters that were not used.
  *
  * @param query    the question actually asked, after validation
@@ -18,7 +22,7 @@ import java.util.function.Consumer;
  * @param start    the start of the window
  * @param messages why a request parameter was dropped or replaced, in request order
  */
-public record ExplorerView(ExplorerQuery query,
+public record ExplorerView(MetricsQuery query,
                            MetricsAnswer<MetricSample> ranking,
                            MetricsAnswer<MetricSeries> timeline,
                            MetricsAnswer<MetricSample> series,
@@ -26,7 +30,7 @@ public record ExplorerView(ExplorerQuery query,
                            List<String> messages) implements ValueObject {
 
     public ExplorerView {
-        messages = Copies.list(messages);
+        messages = ViewComponents.list(messages);
     }
 
     @Override

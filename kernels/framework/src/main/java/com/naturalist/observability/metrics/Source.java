@@ -1,0 +1,87 @@
+package com.naturalist.observability.metrics;
+
+import com.naturalist.observability.MeterNames;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * What can be counted, in Micrometer's names: the meter, the tags it may be grouped and filtered
+ * by, and the tags every question about it is fixed to. A metrics store maps these names to its
+ * own spelling. Nothing outside this list is ever asked of a store.
+ */
+public enum Source {
+    /** Violated checks: every argument, state and caught-failure observation (ADR-017). */
+    CHECKS(MeterNames.CHECK, MeterType.COUNTER, Map.of(MeterNames.OUTCOME, MeterNames.VIOLATED),
+        List.of(MeterNames.CLASS, MeterNames.METHOD, MeterNames.NAME, MeterNames.CONSTRAINT,
+                MeterNames.KIND, MeterNames.EXCEPTION, MeterNames.HANDLING, MeterNames.LEVEL),
+        MeterNames.CLASS),
+    /** Served requests, by page template and status: Spring's {@code http.server.requests} timer. */
+    REQUESTS("http.server.requests", MeterType.TIMER, Map.of(),
+            List.of("uri", "status", "method", "exception", "outcome"),
+            "uri");
+
+    /** How the meter counts: a store spells a counter's count and a timer's count differently. */
+    public enum MeterType {
+        COUNTER,
+        TIMER
+    }
+
+    private final String meter;
+    private final MeterType meterType;
+    private final Map<String, String> fixedTags;
+    private final List<String> tags;
+    private final String defaultBy;
+
+    Source(String meter, MeterType meterType, Map<String, String> fixedTags, List<String> tags, String defaultBy) {
+        this.meter = meter;
+        this.meterType = meterType;
+        this.fixedTags = fixedTags;
+        this.tags = tags;
+        this.defaultBy = defaultBy;
+    }
+
+    /** The Micrometer meter name, e.g. {@code naturalist.invariant.check}. */
+    public String meter() {
+        return meter;
+    }
+
+    public MeterType meterType() {
+        return meterType;
+    }
+
+    /** Tags every question about this source is fixed to, e.g. only violated checks. */
+    public Map<String, String> fixedTags() {
+        return fixedTags;
+    }
+
+    /** The tags a question may group or filter by. */
+    public List<String> tags() {
+        return tags;
+    }
+
+    public String defaultBy() {
+        return defaultBy;
+    }
+
+    /** The name a URL uses: {@code checks} or {@code requests}. */
+    public String key() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    /** The other source, which a filter on a shared tag can be carried to. */
+    public Source other() {
+        return this == CHECKS ? REQUESTS : CHECKS;
+    }
+
+    public static Optional<Source> parse(String key) {
+        for (Source source : values()) {
+            if (source.key().equals(key)) {
+                return Optional.of(source);
+            }
+        }
+        return Optional.empty();
+    }
+}

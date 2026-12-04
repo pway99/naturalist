@@ -1,4 +1,4 @@
-package com.naturalist.console.metrics;
+package com.naturalist.observability.metrics;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 public record MetricsAnswer<T>(List<T> rows, Boolean answered) implements ValueObject {
 
     public MetricsAnswer {
-        rows = Copies.list(rows);
+        rows = MetricsComponents.list(rows);
     }
 
     public static <T> MetricsAnswer<T> of(List<T> rows) {

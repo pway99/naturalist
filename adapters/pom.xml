@@ -20,6 +20,7 @@
         <module>anthropic-vision</module>
         <module>challenge-turnstile</module>
         <module>mail-spring</module>
+        <module>metrics-prometheus</module>
         <module>resilience-resilience4j</module>
         <module>spring-console-test</module>
         <module>spring-runtime</module>

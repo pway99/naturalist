@@ -1,4 +1,4 @@
-package com.naturalist.console.metrics;
+package com.naturalist.observability.metrics;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;

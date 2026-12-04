@@ -1,24 +1,26 @@
-package com.naturalist.console.metrics;
+package com.naturalist.observability.metrics;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * One sample of an instant query: the series' labels and its value at the evaluation time.
+ * One series of a timeline: its labels and its points in time order.
  *
  * @param labels the series' labels, without {@code __name__}
- * @param value  the sample's value; finite when valid
+ * @param values the points, oldest first
  */
-public record MetricSample(Map<String, String> labels, Double value) implements ValueObject {
+public record MetricSeries(Map<String, String> labels, List<TimedValue> values) implements ValueObject {
 
-    private static final Observer observer = Observer.forClass(MetricSample.class);
+    private static final Observer observer = Observer.forClass(MetricSeries.class);
 
-    public MetricSample {
-        labels = Copies.map(labels);
+    public MetricSeries {
+        labels = MetricsComponents.map(labels);
+        values = MetricsComponents.list(values);
     }
 
     /** The value of one label, or {@code (none)} when the series does not carry it. */
@@ -29,8 +31,6 @@ public record MetricSample(Map<String, String> labels, Double value) implements 
 
     @Override
     public Consumer<? extends Constraints> invariants() {
-        return (Constraints c) -> c
-                .notNull(value, "value")
-                .isTrue(value, v -> Double.isFinite(v), "isFinite");
+        return (Constraints c) -> c.valueObjectCollection(values, "values");
     }
 }

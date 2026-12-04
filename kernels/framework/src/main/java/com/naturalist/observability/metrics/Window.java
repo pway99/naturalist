@@ -1,10 +1,10 @@
-package com.naturalist.console.metrics;
+package com.naturalist.observability.metrics;
 
 import java.time.Duration;
 import java.util.Optional;
 
 /**
- * The time windows the metrics page offers. Each is split into {@link #BUCKETS} buckets for
+ * The time windows a metrics question covers. Each is split into {@link #BUCKETS} buckets for
  * the timeline, so a query never asks for more than that many points per series.
  */
 public enum Window {
@@ -27,7 +27,7 @@ public enum Window {
         return length;
     }
 
-    /** The window as both the URL and PromQL spell it: {@code 1h}, {@code 6h}, {@code 24h}. */
+    /** The window as a URL spells it: {@code 1h}, {@code 6h}, {@code 24h}. */
     public String key() {
         return key;
     }
@@ -37,10 +37,6 @@ public enum Window {
         return length.dividedBy(BUCKETS);
     }
 
-    /** The step as a PromQL range: {@code 150s}, {@code 900s}, {@code 3600s}. */
-    public String stepPromQl() {
-        return step().toSeconds() + "s";
-    }
 
     public static Optional<Window> parse(String key) {
         for (Window window : values()) {

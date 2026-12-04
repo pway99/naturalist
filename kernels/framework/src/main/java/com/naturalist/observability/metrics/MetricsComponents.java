@@ -1,4 +1,4 @@
-package com.naturalist.console.metrics;
+package com.naturalist.observability.metrics;
 
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -10,16 +10,19 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Null-tolerant immutable copies for the metrics records, which hold what they were given and
- * never throw on construction (C1): a null collection becomes empty and null entries are left
- * out. What is dropped is observed at WARN first, as a container constructor does (M1); each
- * record's {@code invariants()} states what a consumer may rely on.
+ * Copies a list or map handed to one of this package's records when the record is built
+ * ({@link MetricsAnswer#rows()}, {@link MetricSample#labels()}, {@link MetricSeries#labels()} and
+ * {@link MetricSeries#values()}). The copy is unmodifiable and holds no nulls: a null list or map
+ * becomes empty, and null elements (a map's null keys and values) are left out. The records never
+ * throw on construction (C1), so what is dropped is observed at WARN instead (M1); each record's
+ * {@code invariants()} states what a consumer may rely on. Package-private: it serves these
+ * records, not the app.
  */
-final class Copies {
+final class MetricsComponents {
 
-    private static final Observer observer = Observer.forClass(Copies.class);
+    private static final Observer observer = Observer.forClass(MetricsComponents.class);
 
-    private Copies() {
+    private MetricsComponents() {
     }
 
     static <T> List<T> list(List<T> values) {

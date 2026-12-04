@@ -261,14 +261,14 @@ public class InvariantObservation {
                 if (held && monitoringMode != Observer.MonitoringMode.ALWAYS) {
                     continue;
                 }
-                Metric.counter("naturalist.invariant.check")
-                        .tag("constraint", c.getClass().getSimpleName())
-                        .tag("class", c.source())
-                        .tag("method", c.methodName())
-                        .tag("name", c.name())
-                        .tag("outcome", held ? "held" : "violated")
-                        .tag("level", (held ? heldLevel : violationLevel).tagValue())
-                        .tag("kind", kind.tagValue())
+                Metric.counter(MeterNames.CHECK)
+                        .tag(MeterNames.CONSTRAINT, c.getClass().getSimpleName())
+                        .tag(MeterNames.CLASS, c.source())
+                        .tag(MeterNames.METHOD, c.methodName())
+                        .tag(MeterNames.NAME, c.name())
+                        .tag(MeterNames.OUTCOME, held ? MeterNames.HELD : MeterNames.VIOLATED)
+                        .tag(MeterNames.LEVEL, (held ? heldLevel : violationLevel).tagValue())
+                        .tag(MeterNames.KIND, kind.tagValue())
                         .incrementCounter();
             }
         } catch (Exception ignored) {

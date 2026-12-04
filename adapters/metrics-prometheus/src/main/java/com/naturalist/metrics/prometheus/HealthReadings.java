@@ -1,23 +1,24 @@
-package com.naturalist.console.metrics;
+package com.naturalist.metrics.prometheus;
 
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import org.springframework.stereotype.Component;
+import com.naturalist.observability.metrics.Gauge;
+import com.naturalist.observability.metrics.MetricSample;
+import com.naturalist.observability.metrics.MetricsAnswer;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The metrics page's health section: JVM heap, database connections and each watched file
- * system's space, each as used against its limit, now.
+ * The health readings, from six instant queries: JVM heap, database connections and each watched
+ * file system's space, each as used against its limit.
  */
-@Component
-public class HealthGauges {
+final class HealthReadings {
 
     static final String HEAP_USED = "sum(jvm_memory_used_bytes{area=\"heap\"})";
     static final String HEAP_MAX = "sum(jvm_memory_max_bytes{area=\"heap\"} > 0)";
@@ -26,20 +27,22 @@ public class HealthGauges {
     static final String DISK_USED = "sum by (path) (disk_total_bytes - disk_free_bytes)";
     static final String DISK_TOTAL = "sum by (path) (disk_total_bytes)";
 
-    private static final Observer observer = Observer.forClass(HealthGauges.class);
+    private static final Observer observer = Observer.forClass(HealthReadings.class);
 
-    private final MetricsSource metrics;
+    private final Function<String, MetricsAnswer<MetricSample>> instant;
 
-    HealthGauges(MetricsSource metrics) {
-        this.metrics = Objects.requireNonNull(metrics, "metrics");
+    HealthReadings(Function<String, MetricsAnswer<MetricSample>> instant) {
+        observer.arguments("constructor", i -> i.notNull(instant, "instant")).throwWhenInvalid();
+        this.instant = instant;
     }
 
-    /** Every gauge, or unanswered when any of its queries was. */
-    public MetricsAnswer<Gauge> read() {
-        List<MetricsAnswer<MetricSample>> answers = List.of(
-                metrics.instant(HEAP_USED), metrics.instant(HEAP_MAX),
-                metrics.instant(DB_ACTIVE), metrics.instant(DB_MAX),
-                metrics.instant(DISK_USED), metrics.instant(DISK_TOTAL));
+    /** Every reading, or unanswered when any of its queries was. */
+    MetricsAnswer<Gauge> read() {
+        // Arrays.asList keeps a null answer, so the WARN check below counts it instead of an NPE here.
+        List<MetricsAnswer<MetricSample>> answers = Arrays.asList(
+                instant.apply(HEAP_USED), instant.apply(HEAP_MAX),
+                instant.apply(DB_ACTIVE), instant.apply(DB_MAX),
+                instant.apply(DISK_USED), instant.apply(DISK_TOTAL));
         MethodObserver methodObserver = observer.forMethod("read");
         boolean allAnswered = !methodObserver.state(s -> s.valueObjectCollection(answers, "answers"))
                 .observe(Level.WARN).isNotValid()
@@ -65,7 +68,7 @@ public class HealthGauges {
     }
 
     private static void single(List<MetricSample> used, List<MetricSample> limit,
-                               String label, boolean bytes, List<Gauge> gauges) {
+                               String label, Boolean bytes, List<Gauge> gauges) {
         Function<List<MetricSample>, Double> first = rows -> rows.isEmpty() ? 0.0 : rows.getFirst().value();
         if (!used.isEmpty()) {
             gauges.add(new Gauge(label, first.apply(used), first.apply(limit), bytes));

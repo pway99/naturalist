@@ -3,6 +3,7 @@ package com.naturalist.console.metrics;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observability.metrics.MetricSample;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -26,7 +27,7 @@ public record RankedBars(List<Bar> bars, int width, int height) {
     private static final Observer observer = Observer.forClass(RankedBars.class);
 
     public RankedBars {
-        bars = Copies.list(bars);
+        bars = ViewComponents.list(bars);
     }
 
     /**

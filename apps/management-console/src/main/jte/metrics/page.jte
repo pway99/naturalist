@@ -84,11 +84,11 @@
 
         <section class="metrics-section">
             <h2>Health now</h2>
-            @if(!page.health().isAnswered())
+            @if(!page.healthAnswered())
                 <p class="metrics-unanswered">Prometheus did not answer.</p>
             @else
                 <ul class="metrics-gauges">
-                    @for(var gauge : page.health().rows())
+                    @for(var gauge : page.gauges())
                         <li>
                             <span class="metrics-gauge-label">${gauge.label()}</span>
                             <svg viewBox="0 0 100 10" preserveAspectRatio="none" role="img"

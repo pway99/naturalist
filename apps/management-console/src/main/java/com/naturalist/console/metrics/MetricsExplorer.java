@@ -3,6 +3,11 @@ package com.naturalist.console.metrics;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observability.metrics.MetricsAnswer;
+import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsSource;
+import com.naturalist.observability.metrics.Source;
+import com.naturalist.observability.metrics.Window;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -15,12 +20,12 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Turns the metrics page's request parameters into a validated {@link ExplorerQuery} and asks
+ * Turns the metrics page's request parameters into a validated {@link MetricsQuery} and asks
  * it of the {@link MetricsSource}.
  *
- * <p>Nothing the browser sends reaches PromQL unchecked: {@code source}, {@code window} and
+ * <p>Nothing the browser sends reaches the metrics store unchecked: {@code source}, {@code window} and
  * {@code by} must name an enum constant or one of the source's tags, and every other parameter
- * is a filter whose tag must be one of the source's and whose value must be one Prometheus
+ * is a filter whose tag must be one of the source's and whose value must be one the store
  * holds. A parameter that fails is dropped (or replaced by the default) with a message, never
  * an error page; each such decision is observed.
  */
@@ -50,7 +55,7 @@ public class MetricsExplorer {
                 "windowKnown", "Unknown window \"%s\"; showing 24h", messages);
         String requestedBy = params.get("by");
         Optional<String> by = Optional.ofNullable(requestedBy).filter(source.tags()::contains);
-        ExplorerQuery query = ExplorerQuery.of(source, window).by(choose(requestedBy, by, source.defaultBy(),
+        MetricsQuery query = MetricsQuery.of(source, window).by(choose(requestedBy, by, source.defaultBy(),
                 "byKnown", "\"%s\" is not a tag of " + source.key() + "; grouping by " + source.defaultBy(), messages));
 
         for (Map.Entry<String, String> param : params.entrySet()) {
@@ -63,14 +68,14 @@ public class MetricsExplorer {
         Instant end = clock.instant();
         Instant start = end.minus(window.length());
         return new ExplorerView(query,
-                metrics.instant(query.ranking()),
-                metrics.range(query.timeline(), start, end, window.step()),
-                metrics.instant(query.series()),
+                metrics.ranking(query),
+                metrics.timeline(query, end),
+                metrics.series(query),
                 start,
                 messages);
     }
 
-    private ExplorerQuery filtered(ExplorerQuery query, String tag, String value, List<String> messages) {
+    private MetricsQuery filtered(MetricsQuery query, String tag, String value, List<String> messages) {
         MethodObserver methodObserver = observer.forMethod("filtered");
         boolean tagKnown = query.source().tags().contains(tag);
         methodObserver.state(s -> s.isTrue(tagKnown, "tagKnown")).observe(Level.INFO);
@@ -78,10 +83,10 @@ public class MetricsExplorer {
             messages.add("\"%s\" is not a tag of %s".formatted(tag, query.source().key()));
             return query;
         }
-        MetricsAnswer<String> known = metrics.labelValues(tag);
+        MetricsAnswer<String> known = metrics.tagValues(query.source(), tag);
         // An invalid answer is treated as unanswered: the filter is used unverified, as when
-        // Prometheus is down, since ExplorerQuery escapes the value either way.
-        boolean verifiable = !methodObserver.state(s -> s.valueObject(known, "labelValues"))
+        // the store is down, since the store's adapter escapes the value either way.
+        boolean verifiable = !methodObserver.state(s -> s.valueObject(known, "tagValues"))
                 .observe(Level.WARN).isNotValid() && known.isAnswered();
         boolean valueKnown = !verifiable || known.rows().contains(value);
         methodObserver.state(s -> s.isTrue(valueKnown, "filterValueKnown")).observe(Level.INFO);
