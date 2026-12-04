@@ -36,7 +36,7 @@ public record ExplorerView(MetricsQuery query,
     @Override
     public Consumer<? extends Constraints> invariants() {
         return (Constraints c) -> c
-                .notNull(query, "query")
+                .valueObject(query, "query")
                 .valueObject(ranking, "ranking")
                 .valueObject(timeline, "timeline")
                 .valueObject(series, "series")

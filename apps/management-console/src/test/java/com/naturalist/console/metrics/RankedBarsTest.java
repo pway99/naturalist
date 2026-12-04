@@ -29,6 +29,13 @@ class RankedBarsTest {
     }
 
     @Test
+    void argumentsItCannotDrawFromGiveAnEmptyChart() {
+        assertThat(RankedBars.of(null, "class", 1000).bars()).isEmpty();
+        assertThat(RankedBars.of(List.of(sample("A", 3)), null, 1000).bars()).isEmpty();
+        assertThat(RankedBars.of(List.of(sample("A", 3)), "class", 10).bars()).isEmpty();
+    }
+
+    @Test
     void noBarsHasNoGeometry() {
         RankedBars chart = RankedBars.of(List.of(), "class", 1000);
 

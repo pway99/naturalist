@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -16,8 +17,8 @@ class HealthReadingsTest {
     private static final double GIB = 1024.0 * 1024 * 1024;
 
     private final Map<String, MetricsAnswer<MetricSample>> answers = new HashMap<>();
-    private final HealthReadings health = new HealthReadings(
-            promQl -> answers.getOrDefault(promQl, MetricsAnswer.of(List.of())));
+    private final Function<String, MetricsAnswer<MetricSample>> instant =
+            promQl -> answers.getOrDefault(promQl, MetricsAnswer.of(List.of()));
 
     @Test
     void readsHeapConnectionsAndEachDisk() {
@@ -28,7 +29,7 @@ class HealthReadingsTest {
         answers.put(HealthReadings.DISK_USED, one(Map.of("path", "/data/images"), 5 * GIB));
         answers.put(HealthReadings.DISK_TOTAL, one(Map.of("path", "/data/images"), 20 * GIB));
 
-        assertThat(health.read().rows()).containsExactly(
+        assertThat(HealthReadings.read(instant).rows()).containsExactly(
                 new Gauge("JVM heap", 256.0 * 1024 * 1024, 2 * GIB, true),
                 new Gauge("Database connections", 3.0, 10.0, false),
                 new Gauge("Disk /data/images", 5 * GIB, 20 * GIB, true));
@@ -38,21 +39,24 @@ class HealthReadingsTest {
     void anyUnansweredQueryLeavesTheSectionUnanswered() {
         answers.put(HealthReadings.DB_MAX, MetricsAnswer.unanswered());
 
-        assertThat(health.read().isAnswered()).isFalse();
+        assertThat(HealthReadings.read(instant).isAnswered()).isFalse();
     }
 
     @Test
     void aNullAnswerLeavesTheSectionUnanswered() {
-        HealthReadings nulls = new HealthReadings(promQl -> null);
+        assertThat(HealthReadings.read(promQl -> null).isAnswered()).isFalse();
+    }
 
-        assertThat(nulls.read().isAnswered()).isFalse();
+    @Test
+    void noQueryFunctionIsUnanswered() {
+        assertThat(HealthReadings.read(null).isAnswered()).isFalse();
     }
 
     @Test
     void aMissingLimitReadsAsZero() {
         answers.put(HealthReadings.DB_ACTIVE, one(Map.of(), 3.0));
 
-        assertThat(health.read().rows()).containsExactly(new Gauge("Database connections", 3.0, 0.0, false));
+        assertThat(HealthReadings.read(instant).rows()).containsExactly(new Gauge("Database connections", 3.0, 0.0, false));
     }
 
     private static MetricsAnswer<MetricSample> one(Map<String, String> labels, double value) {

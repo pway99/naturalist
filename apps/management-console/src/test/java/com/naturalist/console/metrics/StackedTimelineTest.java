@@ -17,6 +17,14 @@ class StackedTimelineTest {
     private static final Duration STEP = Duration.ofMinutes(15);
 
     @Test
+    void argumentsItCannotDrawFromGiveAnEmptyChart() {
+        assertThat(StackedTimeline.of(null, "class", START, STEP, 24, 960, 240).columns()).isEmpty();
+        assertThat(StackedTimeline.of(List.of(), "class", null, STEP, 24, 960, 240).columns()).isEmpty();
+        assertThat(StackedTimeline.of(List.of(), "class", START, Duration.ZERO, 24, 960, 240).columns()).isEmpty();
+        assertThat(StackedTimeline.of(List.of(), "class", START, STEP, 0, 960, 240).columns()).isEmpty();
+    }
+
+    @Test
     void timelineStacksSeriesInLegendOrder() {
         StackedTimeline chart = StackedTimeline.of(List.of(
                 series("A", point(4, 2)),

@@ -46,19 +46,20 @@ public class MetricsExplorer {
     }
 
     public ExplorerView explore(Map<String, String> params) {
-        observer.arguments("explore", i -> i.notNull(params, "params")).throwWhenInvalid();
+        Map<String, String> given = observer.arguments("explore", i -> i.notNull(params, "params"))
+                .observe(Level.WARN).isNotValid() ? Map.of() : params;
         List<String> messages = new ArrayList<>();
 
-        Source source = choose(params.get("source"), Source.parse(params.get("source")), Source.CHECKS,
+        Source source = choose(given.get("source"), Source.parse(given.get("source")), Source.CHECKS,
                 "sourceKnown", "Unknown source \"%s\"; showing checks", messages);
-        Window window = choose(params.get("window"), Window.parse(params.get("window")), Window.H24,
+        Window window = choose(given.get("window"), Window.parse(given.get("window")), Window.H24,
                 "windowKnown", "Unknown window \"%s\"; showing 24h", messages);
-        String requestedBy = params.get("by");
+        String requestedBy = given.get("by");
         Optional<String> by = Optional.ofNullable(requestedBy).filter(source.tags()::contains);
         MetricsQuery query = MetricsQuery.of(source, window).by(choose(requestedBy, by, source.defaultBy(),
                 "byKnown", "\"%s\" is not a tag of " + source.key() + "; grouping by " + source.defaultBy(), messages));
 
-        for (Map.Entry<String, String> param : params.entrySet()) {
+        for (Map.Entry<String, String> param : given.entrySet()) {
             if (RESERVED.contains(param.getKey())) {
                 continue;
             }

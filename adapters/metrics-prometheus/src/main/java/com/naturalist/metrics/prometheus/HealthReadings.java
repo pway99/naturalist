@@ -29,21 +29,20 @@ final class HealthReadings {
 
     private static final Observer observer = Observer.forClass(HealthReadings.class);
 
-    private final Function<String, MetricsAnswer<MetricSample>> instant;
-
-    HealthReadings(Function<String, MetricsAnswer<MetricSample>> instant) {
-        observer.arguments("constructor", i -> i.notNull(instant, "instant")).throwWhenInvalid();
-        this.instant = instant;
+    private HealthReadings() {
     }
 
-    /** Every reading, or unanswered when any of its queries was. */
-    MetricsAnswer<Gauge> read() {
+    /** Every reading, asked through {@code instant}, or unanswered when any of its queries was. */
+    static MetricsAnswer<Gauge> read(Function<String, MetricsAnswer<MetricSample>> instant) {
+        MethodObserver methodObserver = observer.forMethod("read");
+        if (methodObserver.arguments(i -> i.notNull(instant, "instant")).observe(Level.WARN).isNotValid()) {
+            return MetricsAnswer.unanswered();
+        }
         // Arrays.asList keeps a null answer, so the WARN check below counts it instead of an NPE here.
         List<MetricsAnswer<MetricSample>> answers = Arrays.asList(
                 instant.apply(HEAP_USED), instant.apply(HEAP_MAX),
                 instant.apply(DB_ACTIVE), instant.apply(DB_MAX),
                 instant.apply(DISK_USED), instant.apply(DISK_TOTAL));
-        MethodObserver methodObserver = observer.forMethod("read");
         boolean allAnswered = !methodObserver.state(s -> s.valueObjectCollection(answers, "answers"))
                 .observe(Level.WARN).isNotValid()
                 && answers.stream().allMatch(MetricsAnswer::isAnswered);

@@ -1,6 +1,5 @@
 package com.naturalist.metrics.prometheus;
 
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.metrics.MetricSample;
 import com.naturalist.observability.metrics.MetricSeries;
 import com.naturalist.observability.metrics.MetricsAnswer;
@@ -27,7 +26,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import static com.naturalist.observability.metrics.Source.CHECKS;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Real HTTP against a JDK stub server on an ephemeral port: no Prometheus, no network. */
 class PrometheusMetricsSourceTest {
@@ -127,8 +125,9 @@ class PrometheusMetricsSourceTest {
     }
 
     @Test
-    void tagThatIsNotTheSourcesThrows() {
-        assertThatThrownBy(() -> source.tagValues(CHECKS, "uri")).isInstanceOf(InvariantViolationException.class);
+    void tagThatIsNotTheSourcesIsUnansweredWithoutAsking() {
+        assertThat(source.tagValues(CHECKS, "uri").isAnswered()).isFalse();
+        assertThat(requests).isEmpty();
     }
 
     @Test
@@ -198,8 +197,26 @@ class PrometheusMetricsSourceTest {
     }
 
     @Test
-    void blankPromQlThrows() {
-        assertThatThrownBy(() -> source.instant(" ")).isInstanceOf(InvariantViolationException.class);
+    void blankPromQlIsUnansweredWithoutAsking() {
+        assertThat(source.instant(" ").isAnswered()).isFalse();
+        assertThat(requests).isEmpty();
+    }
+
+    @Test
+    void invalidQueryIsUnansweredWithoutAsking() {
+        MetricsQuery query = MetricsQuery.of(CHECKS, Window.H1).by("password");
+
+        assertThat(source.ranking(query).isAnswered()).isFalse();
+        assertThat(source.timeline(query, Instant.now()).isAnswered()).isFalse();
+        assertThat(source.series(query).isAnswered()).isFalse();
+        assertThat(source.ranking(null).isAnswered()).isFalse();
+        assertThat(requests).isEmpty();
+    }
+
+    @Test
+    void timelineWithoutAnEndIsUnansweredWithoutAsking() {
+        assertThat(source.timeline(MetricsQuery.of(CHECKS, Window.H1), null).isAnswered()).isFalse();
+        assertThat(requests).isEmpty();
     }
 
     private static Map<String, String> query(URI uri) {

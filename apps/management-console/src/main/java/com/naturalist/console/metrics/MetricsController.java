@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -63,28 +64,31 @@ public class MetricsController {
 
     /**
      * The page for what the explorer and the gauges handed back. The question and the window's
-     * start are what every section is drawn from, so without them nothing renders (observed,
-     * then thrown); a section that is not a valid answer renders as not answered, the way a
-     * store outage does. A gauge that is not valid is left out.
+     * start are what every section is drawn from, so a view without a valid question or a start
+     * is observed at WARN and replaced by the default question with every section unanswered: the
+     * metrics page degrades rather than fails. A section that is not a valid answer renders as not
+     * answered, the way a store outage does. A gauge that is not valid is left out.
      */
     private MetricsPage page(ExplorerView view, MetricsAnswer<Gauge> given) {
         MethodObserver methodObserver = observer.forMethod("page");
-        methodObserver.state(s -> s
+        boolean drawable = !methodObserver.state(s -> s
                 .notNull(view, "view")
-                .notNull(view == null ? null : view.query(), "query")
+                .valueObject(view == null ? null : view.query(), "query")
                 .notNull(view == null ? null : view.start(), "start"))
-                .throwWhenInvalid();
-        MetricsQuery query = view.query();
-        MetricsAnswer<MetricSample> ranking = section(methodObserver, view.ranking(), "ranking");
-        MetricsAnswer<MetricSeries> timelineAnswer = section(methodObserver, view.timeline(), "timeline");
-        MetricsAnswer<MetricSample> seriesAnswer = section(methodObserver, view.series(), "series");
+                .observe(Level.WARN)
+                .isNotValid();
+        ExplorerView shown = drawable ? view : unanswered();
+        MetricsQuery query = shown.query();
+        MetricsAnswer<MetricSample> ranking = section(methodObserver, shown.ranking(), "ranking");
+        MetricsAnswer<MetricSeries> timelineAnswer = section(methodObserver, shown.timeline(), "timeline");
+        MetricsAnswer<MetricSample> seriesAnswer = section(methodObserver, shown.series(), "series");
         MetricsAnswer<Gauge> gauges = section(methodObserver, given, "health");
 
         RankedBars ranked = RankedBars.of(ranking.rows(), query.by(), CHART_WIDTH);
         List<LinkedBar> bars = ranked.bars().stream()
                 .map(bar -> new LinkedBar(bar, filterHref(query, bar.label())))
                 .toList();
-        StackedTimeline timeline = StackedTimeline.of(timelineAnswer.rows(), query.by(), view.start(),
+        StackedTimeline timeline = StackedTimeline.of(timelineAnswer.rows(), query.by(), shown.start(),
                 query.window().step(), Window.BUCKETS, CHART_WIDTH, TIMELINE_HEIGHT);
         List<String> times = timeline.columns().stream()
                 .map(c -> TIME.format(c.start().atZone(zone)))
@@ -118,15 +122,23 @@ public class MetricsController {
             rows.add(row);
         }
         List<GaugeBar> gaugeBars = gauges.rows().stream()
-                .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "gauge")))
                 .map(GaugeBar::of)
+                .flatMap(Optional::stream)
                 .toList();
 
-        return new MetricsPage(query, view.messages(), sources, windows, groupBys, chips, carry,
+        return new MetricsPage(query, shown.messages(), sources, windows, groupBys, chips, carry,
                 ranking.isAnswered(), ranked, bars,
                 timelineAnswer.isAnswered(), timeline, times,
                 seriesAnswer.isAnswered(), rows,
                 gauges.isAnswered(), gaugeBars);
+    }
+
+    /** The default question, every section unanswered: what the page shows when the explorer handed back nothing usable. */
+    private static ExplorerView unanswered() {
+        MetricsQuery query = MetricsQuery.of(Source.CHECKS, Window.H24);
+        return new ExplorerView(query, MetricsAnswer.unanswered(), MetricsAnswer.unanswered(),
+                MetricsAnswer.unanswered(), Instant.now().minus(query.window().length()),
+                List.of("The metrics explorer did not answer; showing checks for 24h"));
     }
 
     private static <T> MetricsAnswer<T> section(MethodObserver methodObserver, MetricsAnswer<T> answer,

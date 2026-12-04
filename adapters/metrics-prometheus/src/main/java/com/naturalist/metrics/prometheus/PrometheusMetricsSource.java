@@ -40,6 +40,8 @@ import java.util.Optional;
  * {@link MetricsSource} over Prometheus's HTTP API ({@code /api/v1/query},
  * {@code /api/v1/query_range}, {@code /api/v1/label/<name>/values}), on the JDK HTTP client.
  * {@link PromQl} turns each question into PromQL; this class sends it and reads the answer.
+ * A question it cannot ask (an invalid query, a missing argument) is observed at WARN and
+ * answered unanswered: the metrics path degrades rather than throws.
  *
  * <p>Every way a query can fail (no connection, a timeout, an HTTP error, a body that is not
  * Prometheus JSON, {@code "status": "error"}) is noticed as swallowed and answers
@@ -80,43 +82,41 @@ public class PrometheusMetricsSource implements MetricsSource {
 
     @Override
     public MetricsAnswer<MetricSample> ranking(MetricsQuery query) {
-        observer.arguments("ranking", i -> i.notNull(query, "query")).throwWhenInvalid();
-        return instant(PromQl.ranking(query));
+        return PromQl.ranking(query).map(this::instant).orElseGet(MetricsAnswer::unanswered);
     }
 
     @Override
     public MetricsAnswer<MetricSeries> timeline(MetricsQuery query, Instant end) {
-        observer.arguments("timeline", i -> i
-                .notNull(query, "query")
-                .notNull(end, "end"))
-                .throwWhenInvalid();
-        return range(PromQl.timeline(query), end.minus(query.window().length()), end, query.window().step());
+        Optional<String> promQl = PromQl.timeline(query);
+        boolean noEnd = observer.arguments("timeline", i -> i.notNull(end, "end")).observe(Level.WARN).isNotValid();
+        if (promQl.isEmpty() || noEnd) {
+            return MetricsAnswer.unanswered();
+        }
+        return range(promQl.get(), end.minus(query.window().length()), end, query.window().step());
     }
 
     @Override
     public MetricsAnswer<MetricSample> series(MetricsQuery query) {
-        observer.arguments("series", i -> i.notNull(query, "query")).throwWhenInvalid();
-        return instant(PromQl.series(query));
+        return PromQl.series(query).map(this::instant).orElseGet(MetricsAnswer::unanswered);
     }
 
     @Override
     public MetricsAnswer<String> tagValues(Source source, String tag) {
-        observer.arguments("tagValues", i -> i
-                .notNull(source, "source")
-                .notNull(tag, "tag")
-                .isTrue(source != null && tag != null && source.tags().contains(tag), "tagIsSourceTag"))
-                .throwWhenInvalid();
-        return labelValues(PromQl.label(tag), PromQl.selector(source, Map.of()));
+        return PromQl.tagValues(source, tag)
+                .map(q -> labelValues(q.label(), q.match()))
+                .orElseGet(MetricsAnswer::unanswered);
     }
 
     @Override
     public MetricsAnswer<Gauge> health() {
-        return new HealthReadings(this::instant).read();
+        return HealthReadings.read(this::instant);
     }
 
     MetricsAnswer<MetricSample> instant(String promQl) {
         MethodObserver methodObserver = observer.forMethod("instant");
-        methodObserver.arguments(i -> i.notBlank(promQl, "promQl")).throwWhenInvalid();
+        if (methodObserver.arguments(i -> i.notBlank(promQl, "promQl")).observe(Level.WARN).isNotValid()) {
+            return MetricsAnswer.unanswered();
+        }
         Optional<JsonNode> data = fetch(methodObserver, "/api/v1/query?query=" + encode(promQl));
         if (data.isEmpty() || isMisshapen(methodObserver, data.get().path("result"), "resultIsArray")) {
             return MetricsAnswer.unanswered();
@@ -131,16 +131,20 @@ public class PrometheusMetricsSource implements MetricsSource {
 
     MetricsAnswer<MetricSeries> range(String promQl, Instant start, Instant end, Duration step) {
         MethodObserver methodObserver = observer.forMethod("range");
-        methodObserver.arguments(i -> i
+        boolean invalid = methodObserver.arguments(i -> i
                 .notBlank(promQl, "promQl")
                 .notNull(start, "start")
                 .notNull(end, "end")
                 .notNull(step, "step"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid();
+        if (invalid) {
+            return MetricsAnswer.unanswered();
+        }
         Optional<JsonNode> data = fetch(methodObserver, "/api/v1/query_range?query=" + encode(promQl)
                 + "&start=" + start.getEpochSecond()
                 + "&end=" + end.getEpochSecond()
-                + "&step=" + PromQl.range(step));
+                + "&step=" + step.toSeconds() + "s");
         if (data.isEmpty() || isMisshapen(methodObserver, data.get().path("result"), "resultIsArray")) {
             return MetricsAnswer.unanswered();
         }
@@ -160,10 +164,14 @@ public class PrometheusMetricsSource implements MetricsSource {
 
     MetricsAnswer<String> labelValues(String label, String match) {
         MethodObserver methodObserver = observer.forMethod("labelValues");
-        methodObserver.arguments(i -> i
+        boolean invalid = methodObserver.arguments(i -> i
                 .notBlank(label, "label")
                 .notBlank(match, "match"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid();
+        if (invalid) {
+            return MetricsAnswer.unanswered();
+        }
         Optional<JsonNode> data = fetch(methodObserver,
                 "/api/v1/label/" + encode(label) + "/values?" + encode("match[]") + "=" + encode(match));
         if (data.isEmpty() || isMisshapen(methodObserver, data.get(), "dataIsArray")) {

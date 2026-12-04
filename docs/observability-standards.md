@@ -641,6 +641,20 @@ template or JSON response (`UsageController.Gauge`, `UsageController.UsageReport
 outside that controller reads it. A record that crosses into a core module, or is read back from
 storage or JSON, is not a view record and P6 applies in full (Pat, 2026-11-28).
 
+**The metrics path degrades; it never throws.** The metrics page is the window into errors, so it
+must keep answering when what it is given is wrong. Everything on that path (the kernel's
+`com.naturalist.observability.metrics`, `adapters/metrics-prometheus`, and the console's
+`com.naturalist.console.metrics`) checks its parameters with `arguments(...)` ending in
+`observe(Level.WARN)`, never `throwWhenInvalid()`, and answers the degraded form its contract
+already has: `MetricsAnswer.unanswered()` for a question it cannot ask, `Optional.empty()` for a
+part it cannot build, `(none)` for a label, an empty chart, or the default query. `MetricsQuery`
+is a record under C1: it holds what it is given and declares `invariants()`, and its withers
+(`by`, `with`, `without`, `window`) and `of` take their values unchecked. A store's adapter
+observes the query with `valueObject` and answers unanswered for an invalid one, so the guard that
+keeps a tag nobody chose out of the store's query language is the adapter's check, not the
+record's constructor. Only startup wiring (the `@Bean` that builds the source) may still throw
+(Pat, 2026-12-03).
+
 The signal comes from the layers around the lookup. On the read path from the database:
 
 1. MyBatis maps the column into the Dbo as stored.

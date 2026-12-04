@@ -1,5 +1,6 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.observability.metrics.MetricsQuery;
 import com.naturalist.observability.metrics.Source;
 import com.naturalist.observability.metrics.Window;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,14 @@ class MetricsExplorerTest {
         assertThat(view.query().window()).isEqualTo(Window.H24);
         assertThat(view.messages()).isEmpty();
         assertThat(metrics.rankingCalls()).containsExactly(view.query());
+    }
+
+    @Test
+    void noParamsAtAllIsTheDefaultQuestion() {
+        ExplorerView view = explorer.explore(null);
+
+        assertThat(view.query()).isEqualTo(MetricsQuery.of(Source.CHECKS, Window.H24));
+        assertThat(view.messages()).isEmpty();
     }
 
     @Test

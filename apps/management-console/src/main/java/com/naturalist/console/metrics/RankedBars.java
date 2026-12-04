@@ -43,11 +43,15 @@ public record RankedBars(List<Bar> bars, int width, int height) {
 
     public static RankedBars of(List<MetricSample> samples, String by, Integer width) {
         MethodObserver methodObserver = observer.forMethod("of");
-        methodObserver.arguments(i -> i
+        boolean invalid = methodObserver.arguments(i -> i
                 .notNull(samples, "samples")
                 .notNull(by, "by")
                 .greaterThan(width, LABEL_GUTTER, "width"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid();
+        if (invalid) {
+            return new RankedBars(List.of(), width == null ? 0 : width, 0);
+        }
         List<MetricSample> sorted = samples.stream()
                 .filter(methodObserver.validArguments(Level.WARN, (a, s) -> a.valueObject(s, "sample")))
                 .sorted(Comparator.comparingDouble(MetricSample::value).reversed())

@@ -2,6 +2,7 @@ package com.naturalist.observability.metrics;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
 import java.util.Map;
@@ -21,9 +22,11 @@ public record MetricSample(Map<String, String> labels, Double value) implements 
         labels = MetricsComponents.map(labels);
     }
 
-    /** The value of one label, or {@code (none)} when the series does not carry it. */
+    /** The value of one label, or {@code (none)} when the series does not carry it or no name is given. */
     public String label(String name) {
-        observer.arguments("label", i -> i.notNull(name, "name")).throwWhenInvalid();
+        if (observer.arguments("label", i -> i.notNull(name, "name")).observe(Level.WARN).isNotValid()) {
+            return "(none)";
+        }
         return labels.getOrDefault(name, "(none)");
     }
 

@@ -88,16 +88,20 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
     public static StackedTimeline of(List<MetricSeries> given, String by, Instant start, Duration step,
                                      Integer buckets, Integer width, Integer height) {
         MethodObserver methodObserver = observer.forMethod("of");
-        methodObserver.arguments(i -> i
+        boolean invalid = methodObserver.arguments(i -> i
                 .notNull(given, "series")
                 .notNull(by, "by")
                 .notNull(start, "start")
-                .notNull(step, "step")
-                .isTrue(step, Duration::isPositive, "stepIsPositive")
+                .greaterThan(step, Duration.ZERO, "step")
                 .greaterThan(buckets, 0, "buckets")
                 .atLeast(width, buckets == null ? 1 : buckets, "width")
                 .greaterThan(height, 0, "height"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid();
+        if (invalid) {
+            return new StackedTimeline(List.of(), List.of(), List.of(), 0,
+                    width == null ? 0 : width, height == null ? 0 : height);
+        }
         List<MetricSeries> series = given.stream()
                 .filter(methodObserver.validArguments(Level.WARN, (a, s) -> a.valueObject(s, "series")))
                 .toList();
