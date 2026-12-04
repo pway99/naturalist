@@ -17,8 +17,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.context.request.ServletWebRequest;
 
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -59,6 +61,8 @@ public final class ConsoleErrorController implements ErrorController {
 
     private static final String PACKAGE = "com.naturalist.";
     private static final String OBSERVABILITY_PACKAGE = "com.naturalist.observability.";
+    /** The simple-name prefix the JDK gives the proxy classes it generates. */
+    private static final String PROXY_PREFIX = "$Proxy";
     private static final String PAGE = """
             <!doctype html>
             <html lang="en">
@@ -119,7 +123,9 @@ public final class ConsoleErrorController implements ErrorController {
      * outwards: the root cause was thrown closest to the code that failed, while a wrapper's own stack
      * runs through every filter on the request. The observability kernel's frames are skipped, so a
      * {@code throwWhenInvalid} refusal names the method that refused. A lambda frame names the method
-     * that declared it. Bounded by the code base.
+     * that declared it. A JDK proxy's frame (a MyBatis mapper's, generated as {@code $ProxyN} in the
+     * mapper's package) names the code base's interface it implements: the generated class's number says
+     * nothing and changes between runs. Bounded by the code base.
      */
     private static String origin(Throwable failure) {
         List<Throwable> chain = new ArrayList<>();
@@ -133,11 +139,38 @@ public final class ConsoleErrorController implements ErrorController {
                 String className = frame.getClassName();
                 if (className.startsWith(PACKAGE) && !className.startsWith(OBSERVABILITY_PACKAGE)
                         && !className.equals(ConsoleErrorController.class.getName())) {
-                    return className.substring(className.lastIndexOf('.') + 1) + "." + method(frame.getMethodName());
+                    String named = proxied(className);
+                    return named.substring(named.lastIndexOf('.') + 1) + "." + method(frame.getMethodName());
                 }
             }
         }
         return OUTSIDE;
+    }
+
+    /**
+     * The code base's interface a JDK proxy class implements, or the class name itself when it is not a
+     * proxy (or implements none of ours). A proxy class is defined in its interface's class loader,
+     * which in this app is the one that loaded this class.
+     */
+    private static String proxied(String className) {
+        if (!className.substring(className.lastIndexOf('.') + 1).startsWith(PROXY_PREFIX)) {
+            return className;
+        }
+        Class<?> type;
+        try {
+            type = Class.forName(className, false, ConsoleErrorController.class.getClassLoader());
+        } catch (ClassNotFoundException notLoadable) {
+            observer.noticeError("proxied", "classLoad", notLoadable, Handling.SWALLOWED);
+            return className;
+        }
+        if (!Proxy.isProxyClass(type)) {
+            return className;
+        }
+        return Arrays.stream(type.getInterfaces())
+                .map(Class::getName)
+                .filter(name -> name.startsWith(PACKAGE))
+                .findFirst()
+                .orElse(className);
     }
 
     private static String method(String methodName) {
