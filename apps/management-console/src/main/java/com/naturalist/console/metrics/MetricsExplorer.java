@@ -1,0 +1,97 @@
+package com.naturalist.console.metrics;
+
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
+import org.springframework.stereotype.Component;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Turns the metrics page's request parameters into a validated {@link ExplorerQuery} and asks
+ * it of the {@link MetricsSource}.
+ *
+ * <p>Nothing the browser sends reaches PromQL unchecked: {@code source}, {@code window} and
+ * {@code by} must name an enum constant or one of the source's tags, and every other parameter
+ * is a filter whose tag must be one of the source's and whose value must be one Prometheus
+ * holds. A parameter that fails is dropped (or replaced by the default) with a message, never
+ * an error page; each such decision is observed.
+ */
+@Component
+public class MetricsExplorer {
+
+    /** Request parameters that are not filters. */
+    public static final Set<String> RESERVED = Set.of("source", "by", "window");
+
+    private static final Observer observer = Observer.forClass(MetricsExplorer.class);
+
+    private final MetricsSource metrics;
+    private final Clock clock;
+
+    MetricsExplorer(MetricsSource metrics, Clock clock) {
+        this.metrics = metrics;
+        this.clock = clock;
+    }
+
+    public ExplorerView explore(Map<String, String> params) {
+        observer.arguments("explore", i -> i.notNull(params, "params")).throwWhenInvalid();
+        List<String> messages = new ArrayList<>();
+
+        Source source = choose(params.get("source"), Source.parse(params.get("source")), Source.CHECKS,
+                "sourceKnown", "Unknown source \"%s\"; showing checks", messages);
+        Window window = choose(params.get("window"), Window.parse(params.get("window")), Window.H1,
+                "windowKnown", "Unknown window \"%s\"; showing 1h", messages);
+        String requestedBy = params.get("by");
+        Optional<String> by = Optional.ofNullable(requestedBy).filter(source.tags()::contains);
+        ExplorerQuery query = ExplorerQuery.of(source, window).by(choose(requestedBy, by, source.defaultBy(),
+                "byKnown", "\"%s\" is not a tag of " + source.key() + "; grouping by " + source.defaultBy(), messages));
+
+        for (Map.Entry<String, String> param : params.entrySet()) {
+            if (RESERVED.contains(param.getKey())) {
+                continue;
+            }
+            query = filtered(query, param.getKey(), param.getValue(), messages);
+        }
+
+        Instant end = clock.instant();
+        Instant start = end.minus(window.length());
+        return new ExplorerView(query,
+                metrics.instant(query.ranking()),
+                metrics.range(query.timeline(), start, end, window.step()),
+                metrics.instant(query.series()),
+                start,
+                messages);
+    }
+
+    private ExplorerQuery filtered(ExplorerQuery query, String tag, String value, List<String> messages) {
+        boolean tagKnown = query.source().tags().contains(tag);
+        observer.state("filtered", s -> s.isTrue(tagKnown, "tagKnown")).observe(Level.INFO);
+        if (!tagKnown) {
+            messages.add("\"%s\" is not a tag of %s".formatted(tag, query.source().key()));
+            return query;
+        }
+        MetricsAnswer<String> known = metrics.labelValues(tag);
+        boolean valueKnown = !known.answered() || known.rows().contains(value);
+        observer.state("filtered", s -> s.isTrue(valueKnown, "filterValueKnown")).observe(Level.INFO);
+        if (!valueKnown) {
+            messages.add("No %s \"%s\" in Prometheus".formatted(tag, value));
+            return query;
+        }
+        return query.with(tag, value);
+    }
+
+    private static <T> T choose(String requested, Optional<T> parsed, T fallback,
+                                String name, String message, List<String> messages) {
+        boolean usable = requested == null || parsed.isPresent();
+        observer.state("choose", s -> s.isTrue(usable, name)).observe(Level.INFO);
+        if (!usable) {
+            messages.add(message.formatted(requested));
+        }
+        return parsed.orElse(fallback);
+    }
+}
