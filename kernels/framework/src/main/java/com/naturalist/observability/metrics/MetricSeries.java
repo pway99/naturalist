@@ -20,8 +20,8 @@ public record MetricSeries(Map<String, String> labels, List<TimedValue> values) 
     private static final Observer observer = Observer.forClass(MetricSeries.class);
 
     public MetricSeries {
-        labels = MetricsComponents.map(labels);
-        values = MetricsComponents.list(values);
+        labels = MetricRecordCopies.map(labels);
+        values = MetricRecordCopies.list(values);
     }
 
     /** The value of one label, or {@code (none)} when the series does not carry it or no name is given. */

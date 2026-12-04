@@ -19,7 +19,7 @@ public record MetricSample(Map<String, String> labels, Double value) implements 
     private static final Observer observer = Observer.forClass(MetricSample.class);
 
     public MetricSample {
-        labels = MetricsComponents.map(labels);
+        labels = MetricRecordCopies.map(labels);
     }
 
     /** The value of one label, or {@code (none)} when the series does not carry it or no name is given. */

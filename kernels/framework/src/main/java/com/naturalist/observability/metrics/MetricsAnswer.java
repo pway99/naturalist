@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 public record MetricsAnswer<T>(List<T> rows, Boolean answered) implements ValueObject {
 
     public MetricsAnswer {
-        rows = MetricsComponents.list(rows);
+        rows = MetricRecordCopies.list(rows);
     }
 
     public static <T> MetricsAnswer<T> of(List<T> rows) {

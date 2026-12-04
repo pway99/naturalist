@@ -18,11 +18,11 @@ import java.util.Objects;
  * {@code invariants()} states what a consumer may rely on. Package-private: it serves these
  * records, not the app.
  */
-final class MetricsComponents {
+final class MetricRecordCopies {
 
-    private static final Observer observer = Observer.forClass(MetricsComponents.class);
+    private static final Observer observer = Observer.forClass(MetricRecordCopies.class);
 
-    private MetricsComponents() {
+    private MetricRecordCopies() {
     }
 
     static <T> List<T> list(List<T> values) {
