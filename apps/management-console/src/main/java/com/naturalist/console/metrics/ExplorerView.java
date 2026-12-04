@@ -30,7 +30,7 @@ public record ExplorerView(MetricsQuery query,
                            List<String> messages) implements ValueObject {
 
     public ExplorerView {
-        messages = ViewComponents.list(messages);
+        messages = MetricViewCopies.list(messages);
     }
 
     @Override

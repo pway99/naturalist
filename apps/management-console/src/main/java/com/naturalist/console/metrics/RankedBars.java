@@ -27,7 +27,7 @@ public record RankedBars(List<Bar> bars, int width, int height) {
     private static final Observer observer = Observer.forClass(RankedBars.class);
 
     public RankedBars {
-        bars = ViewComponents.list(bars);
+        bars = MetricViewCopies.list(bars);
     }
 
     /**

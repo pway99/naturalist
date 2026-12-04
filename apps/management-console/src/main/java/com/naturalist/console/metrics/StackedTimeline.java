@@ -38,9 +38,9 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
     private static final Observer observer = Observer.forClass(StackedTimeline.class);
 
     public StackedTimeline {
-        columns = ViewComponents.list(columns);
-        legend = ViewComponents.list(legend);
-        summaries = ViewComponents.list(summaries);
+        columns = MetricViewCopies.list(columns);
+        legend = MetricViewCopies.list(legend);
+        summaries = MetricViewCopies.list(summaries);
     }
 
     /**
@@ -53,7 +53,7 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
     public record Column(Instant start, int x, List<Segment> segments) {
 
         public Column {
-            segments = ViewComponents.list(segments);
+            segments = MetricViewCopies.list(segments);
         }
 
         public long total() {

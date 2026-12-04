@@ -662,7 +662,7 @@ record's constructor. Only startup wiring (the `@Bean` that builds the source) m
 (Pat, 2026-12-03). A NaN or infinite sample that Prometheus returns (0/0 in a ratio) is a
 legitimate answer, not a misbehaving reply, so dropping it is observed at `INFO`
 (`isFiniteSample`). The package-private copy helpers that drop null elements from a record's
-collections (`MetricRecordCopies`, `ViewComponents`) count each drop under their own name, not the
+collections (`MetricRecordCopies`, `MetricViewCopies`) count each drop under their own name, not the
 receiving record's, so records without an Observer need none (Pat, 2026-12-04).
 
 The signal comes from the layers around the lookup. On the read path from the database:

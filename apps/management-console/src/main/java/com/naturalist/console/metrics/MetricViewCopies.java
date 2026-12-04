@@ -13,11 +13,11 @@ import java.util.Objects;
  * elements are left out. The records never throw on construction (C1), so what is dropped is
  * observed at WARN instead (M1). Package-private: it serves these records, not the app.
  */
-final class ViewComponents {
+final class MetricViewCopies {
 
-    private static final Observer observer = Observer.forClass(ViewComponents.class);
+    private static final Observer observer = Observer.forClass(MetricViewCopies.class);
 
-    private ViewComponents() {
+    private MetricViewCopies() {
     }
 
     static <T> List<T> list(List<T> values) {
