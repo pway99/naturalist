@@ -1397,29 +1397,55 @@ figure.compound-depiction img {
 /* /metrics — the error explorer. Choice rows, filter chips and the
    legend are custom lists inside <nav>, so display, margin and padding are
    declared (Pico's nav/ul rules reach them otherwise). Bars are SVG. */
+/* The choice links name their colours outright: the detail-plate rule
+   (main > section a, colour !important, dotted underline) would otherwise
+   reach them, and --pico-primary resolves to Pico's own blue inside this
+   section. Pico's nav also spreads the row (space-between). */
+.metrics {
+    --metrics-accent: #5B7553;
+    --metrics-accent-hover: #4A6344;
+}
+
 .metrics-choices {
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-start;
     align-items: center;
-    gap: 0.35rem 0.75rem;
+    gap: 0.4rem 0.5rem;
     margin: 0.5rem 0;
     padding: 0;
 }
 
-.metrics-choices a {
+.metrics-choices > span {
+    color: var(--sepia-ink-soft);
+    font-style: italic;
+    margin-right: 0.25rem;
+}
+
+main > section.metrics .metrics-choices a {
     display: inline-block;
     margin: 0;
-    padding: 0.1rem 0.5rem;
+    padding: 0.15rem 0.65rem;
+    background: var(--parchment);
     border: 1px solid var(--sepia-rule);
     border-radius: 0.25rem;
-    color: var(--sepia-ink);
+    color: var(--sepia-ink) !important;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.5;
     text-decoration: none;
 }
 
-.metrics-choices a[aria-current="page"] {
-    background: var(--pico-primary);
-    border-color: var(--pico-primary);
-    color: var(--page-cream);
+main > section.metrics .metrics-choices a:hover {
+    background: var(--parchment-deep);
+    border-color: var(--metrics-accent);
+    color: var(--metrics-accent-hover) !important;
+}
+
+main > section.metrics .metrics-choices a[aria-current="page"] {
+    background: var(--metrics-accent);
+    border-color: var(--metrics-accent);
+    color: var(--page-cream) !important;
 }
 
 .metrics-gap {
@@ -1450,8 +1476,9 @@ figure.compound-depiction img {
     list-style: none;
 }
 
-.metrics-chips a {
-    color: var(--sepia-ink);
+main > section.metrics .metrics-chips a {
+    border-bottom: none;
+    color: var(--sepia-ink) !important;
     text-decoration: none;
 }
 
