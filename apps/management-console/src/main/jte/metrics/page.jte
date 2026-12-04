@@ -63,16 +63,17 @@
                         <thead>
                         <tr>
                             <th>count</th>
-                            @for(var tag : page.query().source().tags())
-                                <th>${tag}</th>
+                            @for(var tag : page.columns())
+                                <th class="tag-${tag}">${tag}</th>
                             @endfor
                         </tr>
                         </thead>
                         <tbody>
                         @for(var row : page.rows())
                             <tr>
-                                @for(var cell : row)
-                                    <td>${cell}</td>
+                                <td>${row.get(0)}</td>
+                                @for(int i = 1; i < row.size(); i++)
+                                    <td class="tag-${page.columns().get(i - 1)}">@for(String part : row.get(i).split("(?<=\\.)"))${part}<wbr>@endfor</td>
                                 @endfor
                             </tr>
                         @endfor

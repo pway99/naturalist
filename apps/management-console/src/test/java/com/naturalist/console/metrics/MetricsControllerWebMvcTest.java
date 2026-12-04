@@ -96,6 +96,15 @@ class MetricsControllerWebMvcTest {
     }
 
     @Test
+    void checksSeriesLeavesOutClassAndMethodTheNameRepeats() throws Exception {
+        String html = render("/metrics");
+
+        assertThat(html).contains("<th class=\"tag-name\">").doesNotContain("<th class=\"tag-class\">")
+                .doesNotContain("<th class=\"tag-method\">");
+        assertThat(render("/metrics?source=requests")).contains("<th class=\"tag-method\">");
+    }
+
+    @Test
     void barLinkRoundTripsBraces() throws Exception {
         String html = render("/metrics?source=requests");
 

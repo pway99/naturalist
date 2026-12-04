@@ -1,6 +1,7 @@
 package com.naturalist.console.metrics;
 
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observability.metrics.Gauge;
@@ -112,6 +113,7 @@ public class MetricsController {
                         href(MetricsQuery.of(query.source().other(), query.window()).with(SHARED_TAG, value)),
                         false));
 
+        List<String> columns = seriesColumns(query.source());
         List<List<String>> rows = new ArrayList<>();
         List<MetricSample> series = seriesAnswer.rows().stream()
                 .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "sample")))
@@ -119,7 +121,7 @@ public class MetricsController {
         for (MetricSample sample : series) {
             List<String> row = new ArrayList<>();
             row.add(String.valueOf(Math.round(sample.value())));
-            row.addAll(query.source().tags().stream().map(sample::label).toList());
+            row.addAll(columns.stream().map(sample::label).toList());
             rows.add(row);
         }
         List<GaugeBar> gaugeBars = gauges.rows().stream()
@@ -130,8 +132,20 @@ public class MetricsController {
         return new MetricsPage(query, shown.messages(), sources, windows, groupBys, chips, carry,
                 ranking.isAnswered(), ranked, bars,
                 timelineAnswer.isAnswered(), timeline, times,
-                seriesAnswer.isAnswered(), rows,
+                seriesAnswer.isAnswered(), columns, rows,
                 gauges.isAnswered(), gaugeBars);
+    }
+
+    /**
+     * The series table's tag columns, in the source's order. A check's {@code name} already
+     * starts with its class and method ({@code ConsoleErrorController.error.status404}), so a
+     * source that has a name leaves those two columns out; grouping and filtering by them stay.
+     */
+    private static List<String> seriesColumns(Source source) {
+        boolean named = source.tags().contains(MeterNames.NAME);
+        return source.tags().stream()
+                .filter(tag -> !named || !(tag.equals(MeterNames.CLASS) || tag.equals(MeterNames.METHOD)))
+                .toList();
     }
 
     /** The default question, every section unanswered: what the page shows when the explorer handed back nothing usable. */
@@ -202,6 +216,7 @@ public class MetricsController {
                               StackedTimeline timeline,
                               List<String> times,
                               boolean seriesAnswered,
+                              List<String> columns,
                               List<List<String>> rows,
                               boolean healthAnswered,
                               List<GaugeBar> gauges) {

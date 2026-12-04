@@ -1601,6 +1601,12 @@ main > section.metrics .metrics-chips a {
     background: var(--pico-table-row-stripped-background-color);
 }
 
+/* A dotted value breaks only after a dot (the template puts a <wbr> there), so a metric name
+   wraps like a line of code and the table fits the page. */
+.metrics-series td {
+    white-space: normal;
+}
+
 .metrics-series td:first-child,
 .metrics-series th:first-child {
     text-align: right;
