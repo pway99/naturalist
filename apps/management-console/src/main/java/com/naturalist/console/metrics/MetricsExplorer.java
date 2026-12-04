@@ -46,8 +46,8 @@ public class MetricsExplorer {
 
         Source source = choose(params.get("source"), Source.parse(params.get("source")), Source.CHECKS,
                 "sourceKnown", "Unknown source \"%s\"; showing checks", messages);
-        Window window = choose(params.get("window"), Window.parse(params.get("window")), Window.H1,
-                "windowKnown", "Unknown window \"%s\"; showing 1h", messages);
+        Window window = choose(params.get("window"), Window.parse(params.get("window")), Window.H24,
+                "windowKnown", "Unknown window \"%s\"; showing 24h", messages);
         String requestedBy = params.get("by");
         Optional<String> by = Optional.ofNullable(requestedBy).filter(source.tags()::contains);
         ExplorerQuery query = ExplorerQuery.of(source, window).by(choose(requestedBy, by, source.defaultBy(),

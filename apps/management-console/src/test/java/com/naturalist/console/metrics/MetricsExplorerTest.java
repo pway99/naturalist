@@ -20,15 +20,15 @@ class MetricsExplorerTest {
     private final MetricsExplorer explorer = new MetricsExplorer(metrics, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
-    void defaultsToChecksByClassOneHour() {
+    void defaultsToChecksByClassOneDay() {
         ExplorerView view = explorer.explore(Map.of());
 
         assertThat(view.query().source()).isEqualTo(Source.CHECKS);
         assertThat(view.query().by()).isEqualTo("class");
-        assertThat(view.query().window()).isEqualTo(Window.H1);
+        assertThat(view.query().window()).isEqualTo(Window.H24);
         assertThat(view.messages()).isEmpty();
         assertThat(metrics.instantCalls()).contains(
-                "topk(20, sum by (class) (increase(naturalist_invariant_check_total{outcome=\"violated\"}[1h]))) > 0");
+                "topk(20, sum by (class) (increase(naturalist_invariant_check_total{outcome=\"violated\"}[24h]))) > 0");
     }
 
     @Test
@@ -64,8 +64,8 @@ class MetricsExplorerTest {
     void badWindowFallsBack() {
         ExplorerView view = explorer.explore(params("window", "7d"));
 
-        assertThat(view.query().window()).isEqualTo(Window.H1);
-        assertThat(view.messages()).containsExactly("Unknown window \"7d\"; showing 1h");
+        assertThat(view.query().window()).isEqualTo(Window.H24);
+        assertThat(view.messages()).containsExactly("Unknown window \"7d\"; showing 24h");
     }
 
     @Test

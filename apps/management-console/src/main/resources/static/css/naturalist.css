@@ -1517,16 +1517,17 @@ main > section.metrics .metrics-chips a {
 }
 
 .metrics-ranked rect {
-    fill: var(--pico-primary);
+    fill: var(--metrics-accent);
 }
 
 .metrics-ranked a:hover rect {
-    fill: var(--pico-secondary);
+    fill: var(--metrics-accent-hover);
 }
 
+/* In viewBox units: the chart is 1000 wide and usually drawn at 600-900px. */
 .metrics-timeline text {
     fill: var(--sepia-ink-soft);
-    font-size: 11px;
+    font-size: 20px;
 }
 
 .metrics-timeline line {
@@ -1562,6 +1563,13 @@ main > section.metrics .metrics-chips a {
     display: inline-block;
     width: 0.8rem;
     height: 0.8rem;
+    vertical-align: middle;
+}
+
+.metrics-summary td:not(:first-child),
+.metrics-summary th:not(:first-child) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .metrics-table {

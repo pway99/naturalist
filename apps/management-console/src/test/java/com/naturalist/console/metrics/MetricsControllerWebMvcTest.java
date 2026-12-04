@@ -109,7 +109,7 @@ class MetricsControllerWebMvcTest {
     void exceptionCarriesToOtherSource() throws Exception {
         String html = render("/metrics?source=requests&exception=BadSqlGrammarException");
 
-        assertThat(html).contains("source=checks&amp;window=1h&amp;by=class&amp;exception=BadSqlGrammarException")
+        assertThat(html).contains("source=checks&amp;window=24h&amp;by=class&amp;exception=BadSqlGrammarException")
                 .contains("Show checks with exception BadSqlGrammarException");
     }
 
@@ -133,7 +133,7 @@ class MetricsControllerWebMvcTest {
     void emptyWindowSaysNothing() throws Exception {
         String html = render("/metrics?source=checks&class=ConsoleErrorController&by=kind");
 
-        assertThat(html).contains("Nothing in the last 1h");
+        assertThat(html).contains("Nothing in the last 24h");
     }
 
     @Test

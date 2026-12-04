@@ -7,12 +7,16 @@ import com.naturalist.observability.Observer;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * A stacked vertical bar chart's geometry: one column per time bucket, each column the
  * group-by tag's top values stacked bottom-up in legend order, the tallest column filling the
- * chart's height.
+ * chart's height. A series with nothing in the window is left out, and the rest are stacked
+ * largest total first, so the biggest contributor sits at the bottom of every column.
  *
  * <p>A range query evaluated every {@code step} from {@code start} gives each point the
  * count of the bucket that ends at its timestamp, so bucket {@code i} (covering
@@ -21,17 +25,20 @@ import java.util.List;
  *
  * @param columns     one per bucket, oldest first
  * @param legend      the group-by tag value of each series, in stacking order
+ * @param summaries   one per series, in stacking order: what the table under the chart shows
  * @param columnWidth the width of one column's slot
  * @param width       the chart's width
  * @param height      the chart's height
  */
-public record StackedTimeline(List<Column> columns, List<String> legend, int columnWidth, int width, int height) {
+public record StackedTimeline(List<Column> columns, List<String> legend, List<Summary> summaries,
+                              int columnWidth, int width, int height) {
 
     private static final Observer observer = Observer.forClass(StackedTimeline.class);
 
     public StackedTimeline {
         columns = Copies.list(columns);
         legend = Copies.list(legend);
+        summaries = Copies.list(summaries);
     }
 
     /**
@@ -63,6 +70,19 @@ public record StackedTimeline(List<Column> columns, List<String> legend, int col
     public record Segment(int series, int y, int height, long count) {
     }
 
+    /**
+     * One series over the whole window.
+     *
+     * @param series     the series' index in the legend (its colour)
+     * @param value      the group-by tag's value
+     * @param total      the sum of its buckets, rounded
+     * @param peak       its largest bucket, rounded
+     * @param peakBucket the index of that bucket, the earliest when several tie
+     * @param latest     its last bucket, rounded
+     */
+    public record Summary(int series, String value, long total, long peak, int peakBucket, long latest) {
+    }
+
     public static StackedTimeline of(List<MetricSeries> given, String by, Instant start, Duration step,
                                      Integer buckets, Integer width, Integer height) {
         MethodObserver methodObserver = observer.forMethod("of");
@@ -79,15 +99,22 @@ public record StackedTimeline(List<Column> columns, List<String> legend, int col
         List<MetricSeries> series = given.stream()
                 .filter(methodObserver.validArguments(Level.WARN, (a, s) -> a.valueObject(s, "series")))
                 .toList();
-        double[][] values = new double[series.size()][buckets];
+        double[][] bucketed = new double[series.size()][buckets];
         for (int s = 0; s < series.size(); s++) {
             for (TimedValue point : series.get(s).values()) {
                 long bucket = Math.round((double) Duration.between(start, point.at()).toMillis() / step.toMillis()) - 1;
                 if (bucket >= 0 && bucket < buckets) {
-                    values[s][(int) bucket] = point.value();
+                    bucketed[s][(int) bucket] = point.value();
                 }
             }
         }
+        List<Integer> shown = IntStream.range(0, series.size())
+                .filter(s -> sum(bucketed[s]) > 0)
+                .boxed()
+                .sorted(Comparator.comparingDouble((Integer s) -> sum(bucketed[s])).reversed())
+                .toList();
+        double[][] values = shown.stream().map(s -> bucketed[s]).toArray(double[][]::new);
+        List<String> legend = shown.stream().map(s -> series.get(s).label(by)).toList();
         double tallest = 0;
         for (int b = 0; b < buckets; b++) {
             double total = 0;
@@ -101,7 +128,7 @@ public record StackedTimeline(List<Column> columns, List<String> legend, int col
         for (int b = 0; b < buckets; b++) {
             List<Segment> segments = new ArrayList<>();
             double below = 0;
-            for (int s = 0; s < series.size(); s++) {
+            for (int s = 0; s < values.length; s++) {
                 double value = values[s][b];
                 if (value <= 0) {
                     continue;
@@ -113,8 +140,22 @@ public record StackedTimeline(List<Column> columns, List<String> legend, int col
             }
             columns.add(new Column(start.plus(step.multipliedBy(b)), b * columnWidth, segments));
         }
-        List<String> legend = series.stream().map(s -> s.label(by)).toList();
-        return new StackedTimeline(columns, legend, columnWidth, width, height);
+        List<Summary> summaries = new ArrayList<>();
+        for (int s = 0; s < values.length; s++) {
+            int peakBucket = 0;
+            for (int b = 1; b < buckets; b++) {
+                if (values[s][b] > values[s][peakBucket]) {
+                    peakBucket = b;
+                }
+            }
+            summaries.add(new Summary(s, legend.get(s), Math.round(sum(values[s])),
+                    Math.round(values[s][peakBucket]), peakBucket, Math.round(values[s][buckets - 1])));
+        }
+        return new StackedTimeline(columns, legend, summaries, columnWidth, width, height);
+    }
+
+    private static double sum(double[] values) {
+        return Arrays.stream(values).sum();
     }
 
     private static int scaled(double value, double tallest, int height) {

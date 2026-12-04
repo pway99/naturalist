@@ -60,6 +60,36 @@ class StackedTimelineTest {
         assertThat(chart.columns().get(1).segments().getFirst().height()).isEqualTo(40);
     }
 
+    @Test
+    void seriesWithNothingInTheWindowIsLeftOut() {
+        StackedTimeline chart = StackedTimeline.of(List.of(
+                series("Quiet", point(3, 0)),
+                series("Before", point(0, 7)),
+                series("Busy", point(3, 2))), "class", START, STEP, 24, 960, 240);
+
+        assertThat(chart.legend()).containsExactly("Busy");
+        assertThat(chart.summaries()).extracting(StackedTimeline.Summary::value).containsExactly("Busy");
+    }
+
+    @Test
+    void seriesAreStackedLargestTotalFirst() {
+        StackedTimeline chart = StackedTimeline.of(List.of(
+                series("Small", point(2, 1)),
+                series("Large", point(2, 2), point(3, 3))), "class", START, STEP, 24, 960, 240);
+
+        assertThat(chart.legend()).containsExactly("Large", "Small");
+        assertThat(chart.columns().get(1).segments()).extracting(StackedTimeline.Segment::series)
+                .containsExactly(0, 1);
+    }
+
+    @Test
+    void summaryGivesTotalPeakAndLatest() {
+        StackedTimeline chart = StackedTimeline.of(List.of(
+                series("A", point(2, 1), point(5, 3), point(24, 2))), "class", START, STEP, 24, 960, 240);
+
+        assertThat(chart.summaries()).containsExactly(new StackedTimeline.Summary(0, "A", 6, 3, 4, 2));
+    }
+
     private static MetricSeries series(String value, TimedValue... points) {
         return new MetricSeries(Map.of("class", value), List.of(points));
     }
