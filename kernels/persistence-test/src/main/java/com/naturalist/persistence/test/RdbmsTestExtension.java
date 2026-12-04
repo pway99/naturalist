@@ -36,7 +36,9 @@ public final class RdbmsTestExtension implements BeforeEachCallback, AfterEachCa
         SqlSession session = current.get();
         if (session != null) {
             try {
-                session.rollback();
+                // Forced: an unforced rollback is skipped unless a MyBatis write ran, and close() then turns
+                // auto-commit back on, which commits whatever the test ran through connection().
+                session.rollback(true);
             } finally {
                 session.close();
                 current.remove();
@@ -44,7 +46,10 @@ public final class RdbmsTestExtension implements BeforeEachCallback, AfterEachCa
         }
     }
 
-    /** The JDBC connection backing the current test's rolled-back transaction. */
+    /**
+     * The JDBC connection backing the current test's transaction, rolled back after the test like the mappers' work,
+     * plain JDBC statements included.
+     */
     public java.sql.Connection connection() {
         SqlSession session = current.get();
         if (session == null) throw new IllegalStateException("No active test session; use @RegisterExtension");
