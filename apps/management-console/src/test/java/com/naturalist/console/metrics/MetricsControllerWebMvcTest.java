@@ -105,6 +105,14 @@ class MetricsControllerWebMvcTest {
     }
 
     @Test
+    void seriesCellForATagTheSampleLacksIsBlank() throws Exception {
+        String html = render("/metrics");
+
+        // The fixture's sample carries no constraint and no level.
+        assertThat(html).contains("<td class=\"tag-constraint\"></td>").contains("<td class=\"tag-level\"></td>");
+    }
+
+    @Test
     void barLinkRoundTripsBraces() throws Exception {
         String html = render("/metrics?source=requests");
 

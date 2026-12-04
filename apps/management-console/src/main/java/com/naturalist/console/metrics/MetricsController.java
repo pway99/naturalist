@@ -121,7 +121,9 @@ public class MetricsController {
         for (MetricSample sample : series) {
             List<String> row = new ArrayList<>();
             row.add(String.valueOf(Math.round(sample.value())));
-            row.addAll(columns.stream().map(sample::label).toList());
+            // A tag the sample does not carry is a blank cell, as in a spreadsheet; the charts,
+            // which need a label to draw, keep the kernel's "(none)".
+            row.addAll(columns.stream().map(tag -> sample.labels().getOrDefault(tag, "")).toList());
             rows.add(row);
         }
         List<GaugeBar> gaugeBars = gauges.rows().stream()

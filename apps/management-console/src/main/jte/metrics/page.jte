@@ -73,7 +73,7 @@
                             <tr>
                                 <td>${row.get(0)}</td>
                                 @for(int i = 1; i < row.size(); i++)
-                                    <td class="tag-${page.columns().get(i - 1)}">@for(String part : row.get(i).split("(?<=\\.)"))${part}<wbr>@endfor</td>
+                                    <td class="tag-${page.columns().get(i - 1)}">@if(!row.get(i).isEmpty())@for(String part : row.get(i).split("(?<=\\.)"))${part}<wbr>@endfor@endif</td>
                                 @endfor
                             </tr>
                         @endfor
