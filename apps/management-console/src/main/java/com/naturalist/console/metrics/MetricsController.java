@@ -117,8 +117,9 @@ public class MetricsController {
                 .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "sample")))
                 .toList();
         for (MetricSample sample : series) {
-            List<String> row = new ArrayList<>(query.source().tags().stream().map(sample::label).toList());
+            List<String> row = new ArrayList<>();
             row.add(String.valueOf(Math.round(sample.value())));
+            row.addAll(query.source().tags().stream().map(sample::label).toList());
             rows.add(row);
         }
         List<GaugeBar> gaugeBars = gauges.rows().stream()

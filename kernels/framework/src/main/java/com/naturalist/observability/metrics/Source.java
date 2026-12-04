@@ -16,11 +16,11 @@ public enum Source {
     /** Violated checks: every argument, state and caught-failure observation (ADR-017). */
     CHECKS(MeterNames.CHECK, MeterType.COUNTER, Map.of(MeterNames.OUTCOME, MeterNames.VIOLATED),
         List.of(MeterNames.CLASS, MeterNames.METHOD, MeterNames.NAME, MeterNames.CONSTRAINT,
-                MeterNames.KIND, MeterNames.EXCEPTION, MeterNames.HANDLING, MeterNames.LEVEL),
+                MeterNames.KIND, MeterNames.LEVEL, MeterNames.EXCEPTION, MeterNames.HANDLING),
         MeterNames.CLASS),
     /** Served requests, by page template and status: Spring's {@code http.server.requests} timer. */
     REQUESTS("http.server.requests", MeterType.TIMER, Map.of(),
-            List.of("uri", "status", "method", "exception", "outcome"),
+            List.of("method", "uri", "status", "outcome", "exception"),
             "uri");
 
     /** How the meter counts: a store spells a counter's count and a timer's count differently. */

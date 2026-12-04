@@ -59,20 +59,20 @@
                 <p><em>Nothing in the last ${page.query().window().key()}.</em></p>
             @else
                 <div class="metrics-table">
-                    <table>
+                    <table class="metrics-grid metrics-series">
                         <thead>
                         <tr>
+                            <th>count</th>
                             @for(var tag : page.query().source().tags())
                                 <th>${tag}</th>
                             @endfor
-                            <th>count</th>
                         </tr>
                         </thead>
                         <tbody>
                         @for(var row : page.rows())
                             <tr>
                                 @for(var cell : row)
-                                    <td><code>${cell}</code></td>
+                                    <td>${cell}</td>
                                 @endfor
                             </tr>
                         @endfor

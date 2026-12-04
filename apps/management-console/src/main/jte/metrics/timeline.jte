@@ -23,7 +23,7 @@
         <line x1="0" y1="${page.timeline().height()}" x2="${page.timeline().width()}" y2="${page.timeline().height()}"></line>
     </svg>
     <div class="metrics-table">
-        <table class="metrics-summary">
+        <table class="metrics-grid metrics-summary">
             <thead>
             <tr>
                 <th scope="col">${page.query().by()}</th>
@@ -36,7 +36,7 @@
             <tbody>
             @for(var row : page.timeline().summaries())
                 <tr>
-                    <td><span class="metrics-swatch series-${row.series()}"></span> <code>${row.value()}</code></td>
+                    <td><span class="metrics-swatch series-${row.series()}"></span> ${row.value()}</td>
                     <td>${row.total()}</td>
                     <td>${row.peak()}</td>
                     <td>${page.times().get(row.peakBucket())}</td>

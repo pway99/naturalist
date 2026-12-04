@@ -1576,9 +1576,35 @@ main > section.metrics .metrics-chips a {
     overflow-x: auto;
 }
 
-.metrics-table td code {
+.metrics-grid {
+    width: auto;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.metrics-grid th,
+.metrics-grid td {
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--pico-muted-border-color);
+    background: none;
     white-space: nowrap;
-    font-size: 0.8rem;
+    vertical-align: middle;
+}
+
+.metrics-grid thead th {
+    background: var(--pico-card-sectioning-background-color);
+    font-weight: 600;
+}
+
+.metrics-grid tbody tr:nth-child(even) td {
+    background: var(--pico-table-row-stripped-background-color);
+}
+
+.metrics-series td:first-child,
+.metrics-series th:first-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .metrics-gauges {

@@ -44,7 +44,7 @@ class PromQlTest {
     @Test
     void seriesGroupsByEveryTag() {
         assertThat(PromQl.series(MetricsQuery.of(CHECKS, H1)).orElseThrow())
-                .startsWith("topk(100, sum by (class, method, name, constraint, kind, exception, handling, level)");
+                .startsWith("topk(100, sum by (class, method, name, constraint, kind, level, exception, handling)");
     }
 
     @Test
