@@ -1,5 +1,6 @@
 package com.naturalist.console.resilience;
 
+import com.naturalist.console.metrics.PrometheusMetricsSource;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.ResilienceConfig;
@@ -91,6 +92,10 @@ import java.util.List;
  *   <li><b>{@code challenge.verify}</b> — the bot-challenge round trip: breaker around a
  *       two-second timeout around one retry. An open breaker or a timeout comes back as
  *       {@code UNAVAILABLE} and the caller fails closed (ADR-027 D6).</li>
+ *   <li><b>{@code metrics.query}</b> — each Prometheus query {@code /admin/metrics} makes:
+ *       breaker around a two-second timeout (the kernel ceiling), no retry. A page load makes about ten
+ *       queries, so a hung Prometheus opens the breaker within one page and the rest of the
+ *       page renders "did not answer" at once.</li>
  * </ul>
  *
  * <p>What "client" means is a deployment decision, not a header the app reads:
@@ -244,6 +249,22 @@ public class ResilienceConfiguration {
                 80.0f,
                 Duration.ofSeconds(30),
                 5);
+    }
+
+    @Bean
+    TimeoutConfig metricsQueryTimeout() {
+        return new TimeoutConfig(PrometheusMetricsSource.STRATEGY, Duration.ofSeconds(2));
+    }
+
+    @Bean
+    CircuitBreakerConfig metricsQueryCircuitBreaker() {
+        return new CircuitBreakerConfig(
+                PrometheusMetricsSource.STRATEGY,
+                50.0f,
+                Duration.ofMillis(1500),
+                80.0f,
+                Duration.ofSeconds(30),
+                4);
     }
 
     @Bean

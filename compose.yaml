@@ -70,6 +70,9 @@ services:
       NATURALIST_VISION_PROVIDER: ${NATURALIST_VISION_PROVIDER:-none}
       NATURALIST_SECRETS_SOURCE: file
       NATURALIST_SECRETS_DIRECTORY: /run/secrets
+      # /admin/metrics reads Prometheus over the internal network. Plain HTTP, so the egress
+      # proxy (https.proxyHost above) is not in the path.
+      NATURALIST_METRICS_PROMETHEUS_URL: http://prometheus:9090
       # The file systems the storage alerts watch (deploy/prometheus/alerts.yml): photos and the
       # database. Logs and Prometheus's data sit on the same host disk as these volumes.
       MANAGEMENT_METRICS_SYSTEM_DISKSPACE_PATHS: /data/images,/data/database
