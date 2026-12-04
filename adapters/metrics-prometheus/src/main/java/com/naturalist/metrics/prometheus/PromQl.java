@@ -33,8 +33,8 @@ final class PromQl {
         if (observer.arguments("ranking", i -> i.valueObject(query, "query")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
-        return Optional.of("topk(%d, sum by (%s) (increase(%s[%s]))) > 0".formatted(MetricsQuery.RANKED,
-                label(query.by()), selector(query.source(), query.filters()), range(query.window().length())));
+        return Optional.of("topk(%d, sum by (%s) (%s)) > 0".formatted(MetricsQuery.RANKED,
+                label(query.by()), counted(selector(query.source(), query.filters()), range(query.window().length()))));
     }
 
     /**
@@ -45,8 +45,8 @@ final class PromQl {
         if (observer.arguments("timeline", i -> i.valueObject(query, "query")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
-        return Optional.of("topk(%d, sum by (%s) (increase(%s[%s])))".formatted(MetricsQuery.STACKED,
-                label(query.by()), selector(query.source(), query.filters()), range(query.window().step())));
+        return Optional.of("topk(%d, sum by (%s) (%s))".formatted(MetricsQuery.STACKED,
+                label(query.by()), counted(selector(query.source(), query.filters()), range(query.window().step()))));
     }
 
     /** Every matching series with all the source's tags, counted over the window; empty for an invalid query. */
@@ -55,8 +55,8 @@ final class PromQl {
             return Optional.empty();
         }
         List<String> tags = query.source().tags().stream().map(PromQl::label).toList();
-        return Optional.of("topk(%d, sum by (%s) (increase(%s[%s]))) > 0".formatted(MetricsQuery.SERIES,
-                String.join(", ", tags), selector(query.source(), query.filters()), range(query.window().length())));
+        return Optional.of("topk(%d, sum by (%s) (%s)) > 0".formatted(MetricsQuery.SERIES,
+                String.join(", ", tags), counted(selector(query.source(), query.filters()), range(query.window().length()))));
     }
 
     /**
@@ -74,6 +74,20 @@ final class PromQl {
             return Optional.empty();
         }
         return Optional.of(new LabelQuery(label(tag), selector(source, Map.of())));
+    }
+
+    /**
+     * What each series counted over the range. {@code increase} needs a sample from before the count
+     * went up, so a series first seen inside the range (a failure never seen before, or not since the
+     * last restart) would count nothing until it happened again; such a series adds its first value,
+     * which is what it counted from zero. A series with one sample has no {@code increase} at all,
+     * hence the {@code or}s. Micrometer's counters carry no created timestamp, so Prometheus cannot
+     * add the zero itself.
+     */
+    private static String counted(String selector, String range) {
+        String increase = "increase(%s[%s])".formatted(selector, range);
+        String born = "(min_over_time(%s[%s]) unless %s offset %s)".formatted(selector, range, selector, range);
+        return "(%s + %s) or %s or %s".formatted(increase, born, increase, born);
     }
 
     /** A PromQL range: {@code 150s}, {@code 86400s}, from a valid query's window. */

@@ -53,8 +53,8 @@ public class MetricsExplorer {
                 .observe(Level.WARN).isNotValid() ? Map.of() : params;
         List<String> messages = new ArrayList<>();
 
-        Source source = choose(given.get("source"), Source.parse(given.get("source")), Source.CHECKS,
-                "sourceKnown", "Unknown source \"%s\"; showing checks", messages);
+        Source source = choose(given.get("source"), Source.parse(given.get("source")), Source.OBSERVATIONS,
+                "sourceKnown", "Unknown source \"%s\"; showing observations", messages);
         Window window = choose(given.get("window"), Window.parse(given.get("window")), Window.H24,
                 "windowKnown", "Unknown window \"%s\"; showing 24h", messages);
         String requestedBy = given.get("by");

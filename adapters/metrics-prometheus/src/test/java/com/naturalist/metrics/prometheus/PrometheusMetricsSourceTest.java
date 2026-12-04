@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import static com.naturalist.observability.metrics.Source.CHECKS;
+import static com.naturalist.observability.metrics.Source.OBSERVATIONS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Real HTTP against a JDK stub server on an ephemeral port: no Prometheus, no network. */
@@ -106,7 +106,7 @@ class PrometheusMetricsSourceTest {
     void timelineAsksForTheWindowEndingAtEnd() {
         Instant end = Instant.ofEpochSecond(1764763200);
 
-        source.timeline(MetricsQuery.of(CHECKS, Window.H24), end);
+        source.timeline(MetricsQuery.of(OBSERVATIONS, Window.H24), end);
 
         assertThat(query(requests.getFirst()))
                 .containsEntry("start", String.valueOf(end.minus(Duration.ofHours(24)).getEpochSecond()))
@@ -118,7 +118,7 @@ class PrometheusMetricsSourceTest {
     void tagValuesParsesListAndMatchesTheSource() {
         body = "{\"status\":\"success\",\"data\":[\"A\",\"B\"]}";
 
-        assertThat(source.tagValues(CHECKS, "class").rows()).containsExactly("A", "B");
+        assertThat(source.tagValues(OBSERVATIONS, "class").rows()).containsExactly("A", "B");
         assertThat(requests.getFirst().getPath()).isEqualTo("/api/v1/label/class/values");
         assertThat(query(requests.getFirst()))
                 .containsEntry("match[]", "naturalist_invariant_check_total{outcome=\"violated\"}");
@@ -129,13 +129,13 @@ class PrometheusMetricsSourceTest {
         PrometheusMetricsSource noScheme = PrometheusMetricsSource.create(
                 URI.create("localhost:" + server.getAddress().getPort() + "/"), TIMEOUT, Resilience.noOp());
 
-        assertThat(noScheme.ranking(MetricsQuery.of(CHECKS, Window.H1)).isAnswered()).isFalse();
+        assertThat(noScheme.ranking(MetricsQuery.of(OBSERVATIONS, Window.H1)).isAnswered()).isFalse();
         assertThat(requests).isEmpty();
     }
 
     @Test
     void tagThatIsNotTheSourcesIsUnansweredWithoutAsking() {
-        assertThat(source.tagValues(CHECKS, "uri").isAnswered()).isFalse();
+        assertThat(source.tagValues(OBSERVATIONS, "uri").isAnswered()).isFalse();
         assertThat(requests).isEmpty();
     }
 
@@ -179,7 +179,7 @@ class PrometheusMetricsSourceTest {
     void labelValuesThatAreNotAListAreUnanswered() {
         body = "{\"status\":\"success\",\"data\":{\"a\":\"A\"}}";
 
-        assertThat(source.tagValues(CHECKS, "class").isAnswered()).isFalse();
+        assertThat(source.tagValues(OBSERVATIONS, "class").isAnswered()).isFalse();
     }
 
     @Test
@@ -187,7 +187,7 @@ class PrometheusMetricsSourceTest {
         status = 503;
         body = "";
 
-        assertThat(source.tagValues(CHECKS, "class").isAnswered()).isFalse();
+        assertThat(source.tagValues(OBSERVATIONS, "class").isAnswered()).isFalse();
     }
 
     @Test
@@ -213,7 +213,7 @@ class PrometheusMetricsSourceTest {
 
     @Test
     void invalidQueryIsUnansweredWithoutAsking() {
-        MetricsQuery query = MetricsQuery.of(CHECKS, Window.H1).by("password");
+        MetricsQuery query = MetricsQuery.of(OBSERVATIONS, Window.H1).by("password");
 
         assertThat(source.ranking(query).isAnswered()).isFalse();
         assertThat(source.timeline(query, Instant.now()).isAnswered()).isFalse();
@@ -224,7 +224,7 @@ class PrometheusMetricsSourceTest {
 
     @Test
     void timelineWithoutAnEndIsUnansweredWithoutAsking() {
-        assertThat(source.timeline(MetricsQuery.of(CHECKS, Window.H1), null).isAnswered()).isFalse();
+        assertThat(source.timeline(MetricsQuery.of(OBSERVATIONS, Window.H1), null).isAnswered()).isFalse();
         assertThat(requests).isEmpty();
     }
 

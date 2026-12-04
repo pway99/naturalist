@@ -13,8 +13,8 @@ import java.util.Optional;
  * own spelling. Nothing outside this list is ever asked of a store.
  */
 public enum Source {
-    /** Violated checks: every argument, state and caught-failure observation (ADR-017). */
-    CHECKS(MeterNames.CHECK, MeterType.COUNTER, Map.of(MeterNames.OUTCOME, MeterNames.VIOLATED),
+    /** Violated observations: every argument, state and caught-failure observation (ADR-017). */
+    OBSERVATIONS(MeterNames.CHECK, MeterType.COUNTER, Map.of(MeterNames.OUTCOME, MeterNames.VIOLATED),
         List.of(MeterNames.CLASS, MeterNames.METHOD, MeterNames.NAME, MeterNames.CONSTRAINT,
                 MeterNames.KIND, MeterNames.LEVEL, MeterNames.EXCEPTION, MeterNames.HANDLING),
         MeterNames.CLASS),
@@ -52,7 +52,7 @@ public enum Source {
         return meterType;
     }
 
-    /** Tags every question about this source is fixed to, e.g. only violated checks. */
+    /** Tags every question about this source is fixed to, e.g. only violated observations. */
     public Map<String, String> fixedTags() {
         return fixedTags;
     }
@@ -66,14 +66,14 @@ public enum Source {
         return defaultBy;
     }
 
-    /** The name a URL uses: {@code checks} or {@code requests}. */
+    /** The name a URL uses: {@code observations} or {@code requests}. */
     public String key() {
         return name().toLowerCase(Locale.ROOT);
     }
 
     /** The other source, which a filter on a shared tag can be carried to. */
     public Source other() {
-        return this == CHECKS ? REQUESTS : CHECKS;
+        return this == OBSERVATIONS ? REQUESTS : OBSERVATIONS;
     }
 
     public static Optional<Source> parse(String key) {

@@ -152,10 +152,10 @@ public class MetricsController {
 
     /** The default question, every section unanswered: what the page shows when the explorer handed back nothing usable. */
     private static ExplorerView unanswered() {
-        MetricsQuery query = MetricsQuery.of(Source.CHECKS, Window.H24);
+        MetricsQuery query = MetricsQuery.of(Source.OBSERVATIONS, Window.H24);
         return new ExplorerView(query, MetricsAnswer.unanswered(), MetricsAnswer.unanswered(),
                 MetricsAnswer.unanswered(), Instant.now().minus(query.window().length()),
-                List.of("The metrics explorer did not answer; showing checks for 24h"));
+                List.of("The metrics explorer did not answer; showing observations for 24h"));
     }
 
     private static <T> MetricsAnswer<T> section(MethodObserver methodObserver, MetricsAnswer<T> answer,
@@ -167,7 +167,7 @@ public class MetricsController {
     }
 
     private static String label(Source source) {
-        return source == Source.CHECKS ? "Checks" : "Requests";
+        return source == Source.OBSERVATIONS ? "Observations" : "Requests";
     }
 
     private static String filterHref(MetricsQuery query, String value) {

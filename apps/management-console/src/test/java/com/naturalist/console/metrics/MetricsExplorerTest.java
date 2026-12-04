@@ -22,10 +22,10 @@ class MetricsExplorerTest {
     private final MetricsExplorer explorer = new MetricsExplorer(metrics, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
-    void defaultsToChecksByClassOneDay() {
+    void defaultsToObservationsByClassOneDay() {
         ExplorerView view = explorer.explore(Map.of());
 
-        assertThat(view.query().source()).isEqualTo(Source.CHECKS);
+        assertThat(view.query().source()).isEqualTo(Source.OBSERVATIONS);
         assertThat(view.query().by()).isEqualTo("class");
         assertThat(view.query().window()).isEqualTo(Window.H24);
         assertThat(view.messages()).isEmpty();
@@ -36,7 +36,7 @@ class MetricsExplorerTest {
     void noParamsAtAllIsTheDefaultQuestion() {
         ExplorerView view = explorer.explore(null);
 
-        assertThat(view.query()).isEqualTo(MetricsQuery.of(Source.CHECKS, Window.H24));
+        assertThat(view.query()).isEqualTo(MetricsQuery.of(Source.OBSERVATIONS, Window.H24));
         assertThat(view.messages()).isEmpty();
     }
 
@@ -71,10 +71,10 @@ class MetricsExplorerTest {
 
     @Test
     void filterKeyNotATagIsDropped() {
-        ExplorerView view = explorer.explore(params("source", "checks", "uri", "/x"));
+        ExplorerView view = explorer.explore(params("source", "observations", "uri", "/x"));
 
         assertThat(view.query().filters()).isEmpty();
-        assertThat(view.messages()).containsExactly("\"uri\" is not a tag of checks");
+        assertThat(view.messages()).containsExactly("\"uri\" is not a tag of observations");
     }
 
     @Test
@@ -90,7 +90,7 @@ class MetricsExplorerTest {
         ExplorerView view = explorer.explore(params("by", "uri"));
 
         assertThat(view.query().by()).isEqualTo("class");
-        assertThat(view.messages()).containsExactly("\"uri\" is not a tag of checks; grouping by class");
+        assertThat(view.messages()).containsExactly("\"uri\" is not a tag of observations; grouping by class");
     }
 
     @Test

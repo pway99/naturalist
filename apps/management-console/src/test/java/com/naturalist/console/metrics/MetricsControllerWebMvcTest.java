@@ -87,7 +87,7 @@ class MetricsControllerWebMvcTest {
     }
 
     @Test
-    void naturalistRendersChecksByClass() throws Exception {
+    void naturalistRendersObservationsByClass() throws Exception {
         String html = render("/metrics");
 
         assertThat(html.substring(html.indexOf("<svg class=\"metrics-ranked\"")))
@@ -96,7 +96,7 @@ class MetricsControllerWebMvcTest {
     }
 
     @Test
-    void checksSeriesLeavesOutClassAndMethodTheNameRepeats() throws Exception {
+    void observationsSeriesLeavesOutClassAndMethodTheNameRepeats() throws Exception {
         String html = render("/metrics");
 
         assertThat(html).contains("<th class=\"tag-name\">").doesNotContain("<th class=\"tag-class\">")
@@ -127,8 +127,8 @@ class MetricsControllerWebMvcTest {
     void exceptionCarriesToOtherSource() throws Exception {
         String html = render("/metrics?source=requests&exception=BadSqlGrammarException");
 
-        assertThat(html).contains("source=checks&amp;window=24h&amp;by=class&amp;exception=BadSqlGrammarException")
-                .contains("Show checks with exception BadSqlGrammarException");
+        assertThat(html).contains("source=observations&amp;window=24h&amp;by=class&amp;exception=BadSqlGrammarException")
+                .contains("Show observations with exception BadSqlGrammarException");
     }
 
     @Test
@@ -149,7 +149,7 @@ class MetricsControllerWebMvcTest {
 
     @Test
     void emptyWindowSaysNothing() throws Exception {
-        String html = render("/metrics?source=checks&class=ConsoleErrorController&by=kind");
+        String html = render("/metrics?source=observations&class=ConsoleErrorController&by=kind");
 
         assertThat(html).contains("Nothing in the last 24h");
     }
