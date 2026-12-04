@@ -164,7 +164,7 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
         return Arrays.stream(values).sum();
     }
 
-    private static int scaled(double value, double tallest, int height) {
+    private static int scaled(Double value, Double tallest, Integer height) {
         return tallest <= 0 ? 0 : (int) Math.round(value / tallest * height);
     }
 }

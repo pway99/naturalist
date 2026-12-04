@@ -125,6 +125,15 @@ class PrometheusMetricsSourceTest {
     }
 
     @Test
+    void urlWithoutAnHttpSchemeIsUnanswered() {
+        PrometheusMetricsSource noScheme = PrometheusMetricsSource.create(
+                URI.create("localhost:" + server.getAddress().getPort() + "/"), TIMEOUT, Resilience.noOp());
+
+        assertThat(noScheme.ranking(MetricsQuery.of(CHECKS, Window.H1)).isAnswered()).isFalse();
+        assertThat(requests).isEmpty();
+    }
+
+    @Test
     void tagThatIsNotTheSourcesIsUnansweredWithoutAsking() {
         assertThat(source.tagValues(CHECKS, "uri").isAnswered()).isFalse();
         assertThat(requests).isEmpty();

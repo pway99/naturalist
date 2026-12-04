@@ -190,17 +190,18 @@ public class PrometheusMetricsSource implements MetricsSource {
      * not {@code "success"} is observed at WARN. This is the one place that swallows them.
      */
     private Optional<JsonNode> fetch(MethodObserver methodObserver, String pathAndQuery) {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + pathAndQuery))
-                .timeout(timeout)
-                .GET()
-                .build();
         HttpResponse<String> response;
         try {
+            // Built inside the try: a url that is not http(s) fails here, and is answered unanswered.
+            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + pathAndQuery))
+                    .timeout(timeout)
+                    .GET()
+                    .build();
             response = resilience.circuitBreaker(STRATEGY).execute(() ->
                     resilience.timeout(STRATEGY).execute(() -> send(methodObserver, request)));
         } catch (RuntimeException failure) {
-            // The transport failure send wrapped, and the facade's timeout and open-breaker
-            // exceptions, whose types belong to the vendor adapter.
+            // A url that cannot be a request, the transport failure send wrapped, and the facade's
+            // timeout and open-breaker exceptions, whose types belong to the vendor adapter.
             methodObserver.noticeError("prometheusQuery", failure, Handling.SWALLOWED);
             return Optional.empty();
         }
