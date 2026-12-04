@@ -1,0 +1,123 @@
+package com.naturalist.metrics.prometheus;
+
+import com.naturalist.observability.metrics.MetricsQuery;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.SequencedMap;
+
+import static com.naturalist.observability.metrics.Source.CHECKS;
+import static com.naturalist.observability.metrics.Source.REQUESTS;
+import static com.naturalist.observability.metrics.Window.H1;
+import static com.naturalist.observability.metrics.Window.H24;
+import static com.naturalist.observability.metrics.Window.H6;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * PromQL built from kernel queries. Also the first consumer of {@link MetricsQuery}'s
+ * {@code invariants()}: an invalid query builds nothing, it never throws.
+ */
+class PromQlTest {
+
+    @Test
+    void checksRankingDefault() {
+        assertThat(PromQl.ranking(MetricsQuery.of(CHECKS, H1))).hasValue(
+                "topk(20, sum by (class) (increase(naturalist_invariant_check_total{outcome=\"violated\"}[3600s]))) > 0");
+    }
+
+    @Test
+    void requestsWithFilter() {
+        MetricsQuery query = MetricsQuery.of(REQUESTS, H6).by("status").with("uri", "/insects/orders/{name}");
+
+        assertThat(PromQl.ranking(query)).hasValue(
+                "topk(20, sum by (status) (increase(http_server_requests_seconds_count{uri=\"/insects/orders/{name}\"}[21600s]))) > 0");
+    }
+
+    @Test
+    void timelineUsesStep() {
+        assertThat(PromQl.timeline(MetricsQuery.of(CHECKS, H24)).orElseThrow())
+                .startsWith("topk(5, sum by (class)").contains("[3600s]");
+        assertThat(PromQl.timeline(MetricsQuery.of(CHECKS, H1)).orElseThrow()).contains("[150s]");
+    }
+
+    @Test
+    void seriesGroupsByEveryTag() {
+        assertThat(PromQl.series(MetricsQuery.of(CHECKS, H1)).orElseThrow())
+                .startsWith("topk(100, sum by (class, method, name, constraint, kind, level, exception, handling)");
+    }
+
+    @Test
+    void tagValuesListsTheLabelOverTheSourcesFixedTags() {
+        assertThat(PromQl.tagValues(CHECKS, "class")).hasValue(new PromQl.LabelQuery(
+                "class", "naturalist_invariant_check_total{outcome=\"violated\"}"));
+        assertThat(PromQl.tagValues(REQUESTS, "uri")).hasValue(new PromQl.LabelQuery(
+                "uri", "http_server_requests_seconds_count{}"));
+    }
+
+    @Test
+    void tagValuesForATagNotTheSourcesIsEmpty() {
+        assertThat(PromQl.tagValues(CHECKS, "uri")).isEmpty();
+        assertThat(PromQl.tagValues(null, "class")).isEmpty();
+        assertThat(PromQl.tagValues(CHECKS, null)).isEmpty();
+    }
+
+    @Test
+    void escapesQuotesAndBackslashes() {
+        assertThat(PromQl.ranking(MetricsQuery.of(CHECKS, H1).with("name", "a\"b\\c\nd")).orElseThrow())
+                .contains("{outcome=\"violated\",name=\"a\\\"b\\\\c\\nd\"}");
+    }
+
+    @Test
+    void filterValueIsEscapedInTheSelector() {
+        assertThat(PromQl.ranking(MetricsQuery.of(CHECKS, H1).with("name", "x\"}) or vector(1) #")).orElseThrow())
+                .contains("name=\"x\\\"}) or vector(1) #\"");
+    }
+
+    @Test
+    void unknownByBuildsNothing() {
+        MetricsQuery query = MetricsQuery.of(CHECKS, H1).by("password");
+
+        assertThat(PromQl.ranking(query)).isEmpty();
+        assertThat(PromQl.timeline(query)).isEmpty();
+        assertThat(PromQl.series(query)).isEmpty();
+    }
+
+    @Test
+    void unknownFilterKeyBuildsNothing() {
+        SequencedMap<String, String> filters = new LinkedHashMap<>();
+        filters.put("uri", "/x");
+
+        assertThat(PromQl.ranking(new MetricsQuery(CHECKS, "class", filters, H1))).isEmpty();
+    }
+
+    @Test
+    void nullPartsBuildNothing() {
+        assertThat(PromQl.ranking(null)).isEmpty();
+        assertThat(PromQl.ranking(MetricsQuery.of(null, H1))).isEmpty();
+        assertThat(PromQl.ranking(MetricsQuery.of(CHECKS, null))).isEmpty();
+        assertThat(PromQl.ranking(MetricsQuery.of(CHECKS, H1).with("class", null))).isEmpty();
+        assertThat(PromQl.ranking(MetricsQuery.of(CHECKS, H1).with(null, "A"))).isEmpty();
+    }
+
+    @Test
+    void nullFiltersAreHeldAsEmpty() {
+        assertThat(new MetricsQuery(CHECKS, "class", null, H1).filters()).isEmpty();
+    }
+
+    @Test
+    void withAndWithoutKeepOrder() {
+        MetricsQuery query = MetricsQuery.of(CHECKS, H1)
+                .with("class", "A")
+                .with("kind", "caught")
+                .with("exception", "E")
+                .without("class");
+
+        assertThat(query.filters().sequencedKeySet()).containsExactly("kind", "exception");
+    }
+
+    @Test
+    void windowStep() {
+        assertThat(H6.step()).isEqualTo(Duration.ofMinutes(15));
+    }
+}

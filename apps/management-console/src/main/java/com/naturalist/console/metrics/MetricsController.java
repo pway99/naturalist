@@ -1,0 +1,226 @@
+package com.naturalist.console.metrics;
+
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MeterNames;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
+import com.naturalist.observability.metrics.Gauge;
+import com.naturalist.observability.metrics.MetricSample;
+import com.naturalist.observability.metrics.MetricSeries;
+import com.naturalist.observability.metrics.MetricsAnswer;
+import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsSource;
+import com.naturalist.observability.metrics.Source;
+import com.naturalist.observability.metrics.Window;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Renders {@code /metrics}: an explorer over the running app's error metrics.
+ * Pick a source and a tag to group by; click a bar to filter on its value; carry a shared tag
+ * to the other source. The whole state is in the URL.
+ *
+ * <p>Every link is built here, encoded, from the validated {@link MetricsQuery}: the template
+ * prints hrefs and coordinates, never builds them.
+ */
+@Controller
+public class MetricsController {
+
+    static final int CHART_WIDTH = 1000;
+    static final int TIMELINE_HEIGHT = 200;
+    /** The tag both sources carry, so a filter on it can be carried across. */
+    static final String SHARED_TAG = "exception";
+
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    private static final Observer observer = Observer.forClass(MetricsController.class);
+
+    private final MetricsExplorer explorer;
+    private final MetricsSource metrics;
+    private final ZoneId zone;
+
+    MetricsController(MetricsExplorer explorer, MetricsSource metrics) {
+        this.explorer = Objects.requireNonNull(explorer, "explorer");
+        this.metrics = Objects.requireNonNull(metrics, "metrics");
+        this.zone = ZoneId.systemDefault();
+    }
+
+    @GetMapping("/metrics")
+    String metrics(@RequestParam Map<String, String> params, Model model) {
+        model.addAttribute("page", page(explorer.explore(params), metrics.health()));
+        return "metrics/page";
+    }
+
+    /**
+     * The page for what the explorer and the gauges handed back. The question and the window's
+     * start are what every section is drawn from, so a view without a valid question or a start
+     * is observed at WARN and replaced by the default question with every section unanswered: the
+     * metrics page degrades rather than fails. A section that is not a valid answer renders as not
+     * answered, the way a store outage does. A gauge that is not valid is left out.
+     */
+    private MetricsPage page(ExplorerView view, MetricsAnswer<Gauge> given) {
+        MethodObserver methodObserver = observer.forMethod("page");
+        boolean drawable = !methodObserver.state(s -> s
+                .notNull(view, "view")
+                .valueObject(view == null ? null : view.query(), "query")
+                .notNull(view == null ? null : view.start(), "start"))
+                .observe(Level.WARN)
+                .isNotValid();
+        ExplorerView shown = drawable ? view : unanswered();
+        MetricsQuery query = shown.query();
+        MetricsAnswer<MetricSample> ranking = section(methodObserver, shown.ranking(), "ranking");
+        MetricsAnswer<MetricSeries> timelineAnswer = section(methodObserver, shown.timeline(), "timeline");
+        MetricsAnswer<MetricSample> seriesAnswer = section(methodObserver, shown.series(), "series");
+        MetricsAnswer<Gauge> gauges = section(methodObserver, given, "health");
+
+        RankedBars ranked = RankedBars.of(ranking.rows(), query.by(), CHART_WIDTH);
+        List<LinkedBar> bars = ranked.bars().stream()
+                .map(bar -> new LinkedBar(bar, filterHref(query, bar.label())))
+                .toList();
+        StackedTimeline timeline = StackedTimeline.of(timelineAnswer.rows(), query.by(), shown.start(),
+                query.window().step(), Window.BUCKETS, CHART_WIDTH, TIMELINE_HEIGHT);
+        List<String> times = timeline.columns().stream()
+                .map(c -> TIME.format(c.start().atZone(zone)))
+                .toList();
+
+        List<Link> sources = Arrays.stream(Source.values())
+                .map(s -> new Link(label(s), href(MetricsQuery.of(s, query.window())), s == query.source()))
+                .toList();
+        List<Link> windows = Arrays.stream(Window.values())
+                .map(w -> new Link(w.key(), href(query.window(w)), w == query.window()))
+                .toList();
+        List<Link> groupBys = query.source().tags().stream()
+                .map(t -> new Link(t, href(query.by(t)), t.equals(query.by())))
+                .toList();
+        List<Chip> chips = query.filters().entrySet().stream()
+                .map(f -> new Chip(f.getKey(), f.getValue(), href(query.without(f.getKey()))))
+                .toList();
+        Optional<Link> carry = Optional.ofNullable(query.filters().get(SHARED_TAG))
+                .map(value -> new Link("Show " + query.source().other().key() + " with "
+                        + SHARED_TAG + " " + value,
+                        href(MetricsQuery.of(query.source().other(), query.window()).with(SHARED_TAG, value)),
+                        false));
+
+        List<String> columns = seriesColumns(query.source());
+        List<List<String>> rows = new ArrayList<>();
+        List<MetricSample> series = seriesAnswer.rows().stream()
+                .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "sample")))
+                .toList();
+        for (MetricSample sample : series) {
+            List<String> row = new ArrayList<>();
+            row.add(String.valueOf(Math.round(sample.value())));
+            // A tag the sample does not carry is a blank cell, as in a spreadsheet; the charts,
+            // which need a label to draw, keep the kernel's "(none)".
+            row.addAll(columns.stream().map(tag -> sample.labels().getOrDefault(tag, "")).toList());
+            rows.add(row);
+        }
+        List<GaugeBar> gaugeBars = gauges.rows().stream()
+                .map(GaugeBar::of)
+                .flatMap(Optional::stream)
+                .toList();
+
+        return new MetricsPage(query, shown.messages(), sources, windows, groupBys, chips, carry,
+                ranking.isAnswered(), ranked, bars,
+                timelineAnswer.isAnswered(), timeline, times,
+                seriesAnswer.isAnswered(), columns, rows,
+                gauges.isAnswered(), gaugeBars);
+    }
+
+    /**
+     * The series table's tag columns, in the source's order. A check's {@code name} already
+     * starts with its class and method ({@code ConsoleErrorController.error.status404}), so a
+     * source that has a name leaves those two columns out; grouping and filtering by them stay.
+     */
+    private static List<String> seriesColumns(Source source) {
+        boolean named = source.tags().contains(MeterNames.NAME);
+        return source.tags().stream()
+                .filter(tag -> !named || !(tag.equals(MeterNames.CLASS) || tag.equals(MeterNames.METHOD)))
+                .toList();
+    }
+
+    /** The default question, every section unanswered: what the page shows when the explorer handed back nothing usable. */
+    private static ExplorerView unanswered() {
+        MetricsQuery query = MetricsQuery.of(Source.CHECKS, Window.H24);
+        return new ExplorerView(query, MetricsAnswer.unanswered(), MetricsAnswer.unanswered(),
+                MetricsAnswer.unanswered(), Instant.now().minus(query.window().length()),
+                List.of("The metrics explorer did not answer; showing checks for 24h"));
+    }
+
+    private static <T> MetricsAnswer<T> section(MethodObserver methodObserver, MetricsAnswer<T> answer,
+                                                String name) {
+        if (methodObserver.state(s -> s.valueObject(answer, name)).observe(Level.WARN).isNotValid()) {
+            return MetricsAnswer.unanswered();
+        }
+        return answer;
+    }
+
+    private static String label(Source source) {
+        return source == Source.CHECKS ? "Checks" : "Requests";
+    }
+
+    private static String filterHref(MetricsQuery query, String value) {
+        if ("(none)".equals(value)) {
+            return href(query);
+        }
+        return href(query.with(query.by(), value));
+    }
+
+    private static String href(MetricsQuery query) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/metrics")
+                .queryParam("source", "{source}")
+                .queryParam("window", "{window}")
+                .queryParam("by", "{by}");
+        List<Object> values = new ArrayList<>(List.of(query.source().key(), query.window().key(), query.by()));
+        int i = 0;
+        for (Map.Entry<String, String> filter : query.filters().entrySet()) {
+            builder.queryParam(filter.getKey(), "{f" + i++ + "}");
+            values.add(filter.getValue());
+        }
+        return builder.encode().buildAndExpand(values.toArray()).toUriString();
+    }
+
+    /** A link in a row of choices; {@code current} marks the one in force. */
+    public record Link(String label, String href, boolean current) {
+    }
+
+    /** An active filter and the link that removes it. */
+    public record Chip(String tag, String value, String removeHref) {
+    }
+
+    /** A ranked bar and the link that filters on its value. */
+    public record LinkedBar(RankedBars.Bar bar, String href) {
+    }
+
+    /** Everything the template prints. */
+    public record MetricsPage(MetricsQuery query,
+                              List<String> messages,
+                              List<Link> sources,
+                              List<Link> windows,
+                              List<Link> groupBys,
+                              List<Chip> chips,
+                              Optional<Link> carry,
+                              boolean rankingAnswered,
+                              RankedBars ranked,
+                              List<LinkedBar> bars,
+                              boolean timelineAnswered,
+                              StackedTimeline timeline,
+                              List<String> times,
+                              boolean seriesAnswered,
+                              List<String> columns,
+                              List<List<String>> rows,
+                              boolean healthAnswered,
+                              List<GaugeBar> gauges) {
+    }
+}

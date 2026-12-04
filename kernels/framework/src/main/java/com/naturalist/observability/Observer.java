@@ -285,15 +285,15 @@ public class Observer {
     static void countError(String className, String methodName, String name, Throwable failure, Handling handling) {
         try {
             Class<?> failed = failure == null ? null : failure.getClass();
-            Metric.counter("naturalist.invariant.check")
-                    .tag("class", className)
-                    .tag("method", methodName)
-                    .tag("name", className + "." + methodName + "." + name)
-                    .tag("exception", failed == null ? null : StringUtils.defaultIfBlank(failed.getSimpleName(), failed.getName()))
-                    .tag("handling", handling == null ? null : handling.tagValue())
-                    .tag("outcome", "violated")
-                    .tag("level", Level.ERROR.tagValue())
-                    .tag("kind", ObservationKind.CAUGHT.tagValue())
+            Metric.counter(MeterNames.CHECK)
+                    .tag(MeterNames.CLASS, className)
+                    .tag(MeterNames.METHOD, methodName)
+                    .tag(MeterNames.NAME, className + "." + methodName + "." + name)
+                    .tag(MeterNames.EXCEPTION, failed == null ? null : StringUtils.defaultIfBlank(failed.getSimpleName(), failed.getName()))
+                    .tag(MeterNames.HANDLING, handling == null ? null : handling.tagValue())
+                    .tag(MeterNames.OUTCOME, MeterNames.VIOLATED)
+                    .tag(MeterNames.LEVEL, Level.ERROR.tagValue())
+                    .tag(MeterNames.KIND, ObservationKind.CAUGHT.tagValue())
                     .incrementCounter();
         } catch (Exception ignored) {
             // The observability framework must never throw from metric emission.

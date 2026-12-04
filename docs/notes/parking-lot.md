@@ -169,6 +169,15 @@ Either way, add `PhytochemicalConstituentQuery.forPlantAndCompound(plant, compou
 
 ---
 
+## PL-24 — Making the metrics page public
+
+**Raised:** 2026-12-03, building the metrics page ([design](../plans/2026-12-03-console-metrics-page-design.md)).
+**Where:** Pat is considering a public metrics page as part of showing the engineering. Since 2026-12-03 the page is `/metrics`, open to any signed-in naturalist (Pat's call: his non-admin account should see it). Self-registration is open, so signed-in is close to public already. Public live counts would expose two things. (1) **Account enumeration:** the account and login classes (`RegistrationController`, `PasswordResetCommand`, `AccountCommandImpl`, `NaturalistUserDetailsService`, …) run `MonitoringMode.ALWAYS` with predicate names like `emailUnregistered`. On a quiet site, someone could submit an email and watch which counter moved, which would undo the uniform answers (e.g. `9012ae0a`). (2) **Visitors' search text** in `naturalist.catalog.search.miss{query}`. No view shows it today.
+**Blocking:** No.
+**Resolution path:** Decide before production. If the page goes public, add a public route that shows an allowlist of classes and sources (never a blocklist), and keep the explorer's server-built queries. The page never accepts PromQL.
+
+---
+
 ## Conventions
 
 - New entries get the next `PL-N` ID; numbers are never reused.

@@ -1394,6 +1394,254 @@ figure.compound-depiction img {
     padding: 0.15rem 0;
 }
 
+/* /metrics — the error explorer. Choice rows, filter chips and the
+   legend are custom lists inside <nav>, so display, margin and padding are
+   declared (Pico's nav/ul rules reach them otherwise). Bars are SVG. */
+/* The choice links name their colours outright: the detail-plate rule
+   (main > section a, colour !important, dotted underline) would otherwise
+   reach them, and --pico-primary resolves to Pico's own blue inside this
+   section. Pico's nav also spreads the row (space-between). */
+.metrics {
+    --metrics-accent: #5B7553;
+    --metrics-accent-hover: #4A6344;
+}
+
+.metrics-choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.4rem 0.5rem;
+    margin: 0.5rem 0;
+    padding: 0;
+}
+
+.metrics-choices > span {
+    color: var(--sepia-ink-soft);
+    font-style: italic;
+    margin-right: 0.25rem;
+}
+
+main > section.metrics .metrics-choices a {
+    display: inline-block;
+    margin: 0;
+    padding: 0.15rem 0.65rem;
+    background: var(--parchment);
+    border: 1px solid var(--sepia-rule);
+    border-radius: 0.25rem;
+    color: var(--sepia-ink) !important;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+}
+
+main > section.metrics .metrics-choices a:hover {
+    background: var(--parchment-deep);
+    border-color: var(--metrics-accent);
+    color: var(--metrics-accent-hover) !important;
+}
+
+main > section.metrics .metrics-choices a[aria-current="page"] {
+    background: var(--metrics-accent);
+    border-color: var(--metrics-accent);
+    color: var(--page-cream) !important;
+}
+
+.metrics-gap {
+    display: inline-block;
+    width: 1.5rem;
+}
+
+.metrics-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0;
+}
+
+.metrics-chips li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.1rem 0.5rem;
+    background: var(--parchment-deep);
+    border: 1px solid var(--sepia-rule);
+    border-radius: 1rem;
+    font-family: monospace;
+    font-size: 0.85rem;
+    list-style: none;
+}
+
+main > section.metrics .metrics-chips a {
+    border-bottom: none;
+    color: var(--sepia-ink) !important;
+    text-decoration: none;
+}
+
+.metrics-message,
+.metrics-unanswered {
+    color: var(--pico-secondary);
+    font-style: italic;
+}
+
+.metrics-section {
+    margin: 1.25rem 0;
+}
+
+.metrics-section h2 {
+    font-family: 'Georgia', 'Cambria', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: var(--sepia-ink) !important;
+    text-shadow: none !important;
+    border-bottom: 1px solid var(--sepia-rule);
+    padding-bottom: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.metrics-ranked,
+.metrics-timeline {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-size: 13px;
+}
+
+.metrics-ranked text {
+    fill: var(--sepia-ink);
+    font-family: monospace;
+}
+
+.metrics-ranked rect {
+    fill: var(--metrics-accent);
+}
+
+.metrics-ranked a:hover rect {
+    fill: var(--metrics-accent-hover);
+}
+
+/* In viewBox units: the chart is 1000 wide and usually drawn at 600-900px. */
+.metrics-timeline text {
+    fill: var(--sepia-ink-soft);
+    font-size: 20px;
+}
+
+.metrics-timeline line {
+    stroke: var(--sepia-rule);
+}
+
+.series-0 { fill: #5B7553; background: #5B7553; }
+.series-1 { fill: #A0522D; background: #A0522D; }
+.series-2 { fill: #C9A227; background: #C9A227; }
+.series-3 { fill: #4F6D8A; background: #4F6D8A; }
+.series-4 { fill: #7A5C8E; background: #7A5C8E; }
+
+.metrics-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0;
+    font-family: monospace;
+    font-size: 0.85rem;
+}
+
+.metrics-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    list-style: none;
+}
+
+.metrics-swatch {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    vertical-align: middle;
+}
+
+.metrics-summary td:not(:first-child),
+.metrics-summary th:not(:first-child) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.metrics-table {
+    overflow-x: auto;
+}
+
+.metrics-grid {
+    width: auto;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.metrics-grid th,
+.metrics-grid td {
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--pico-muted-border-color);
+    background: none;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.metrics-grid thead th {
+    background: var(--pico-card-sectioning-background-color);
+    font-weight: 600;
+}
+
+.metrics-grid tbody tr:nth-child(even) td {
+    background: var(--pico-table-row-stripped-background-color);
+}
+
+/* A dotted value breaks only after a dot (the template puts a <wbr> there), so a metric name
+   wraps like a line of code and the table fits the page. */
+.metrics-series td {
+    white-space: normal;
+}
+
+.metrics-series td:first-child,
+.metrics-series th:first-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.metrics-gauges {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.metrics-gauges li {
+    display: grid;
+    grid-template-columns: 14rem 1fr 12rem;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.25rem 0;
+    list-style: none;
+}
+
+.metrics-gauges svg {
+    display: block;
+    width: 100%;
+    height: 0.9rem;
+}
+
+.metrics-gauge-track {
+    fill: var(--parchment-deep);
+}
+
+.metrics-gauge-fill {
+    fill: var(--pico-primary);
+}
+
 /* /admin/accounts — one row per account; the action forms sit side by
    side in the last cell. Pico styles a bare <button> full-width, so the
    width and margin are declared. */

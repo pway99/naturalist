@@ -1,0 +1,40 @@
+package com.naturalist.observability.metrics;
+
+import java.time.Instant;
+
+/**
+ * The metrics store, asked in the kernel's terms ({@link MetricsQuery}, {@link Source}) and
+ * answered as plain records. A store's adapter translates the question into its own query
+ * language; no query text and no store type crosses this port.
+ *
+ * <p>A question the store does not answer (down, slow, refused, an answer of the wrong shape)
+ * comes back {@linkplain MetricsAnswer#unanswered() unanswered}; it never throws for that.
+ */
+public interface MetricsSource {
+
+    /**
+     * The count per value of {@code query.by()} over the window, at most
+     * {@value MetricsQuery#RANKED}, leaving out values that counted nothing. One sample per value,
+     * labelled with the {@code by} tag alone.
+     */
+    MetricsAnswer<MetricSample> ranking(MetricsQuery query);
+
+    /**
+     * The count per value of {@code query.by()} in each of the window's {@value Window#BUCKETS}
+     * buckets ending at {@code end}, for at most {@value MetricsQuery#STACKED} values. Each point
+     * is stamped with the end of the bucket it counts.
+     */
+    MetricsAnswer<MetricSeries> timeline(MetricsQuery query, Instant end);
+
+    /**
+     * The count over the window of every matching series, labelled with all the source's tags, at
+     * most {@value MetricsQuery#SERIES}, leaving out series that counted nothing.
+     */
+    MetricsAnswer<MetricSample> series(MetricsQuery query);
+
+    /** Every value the store holds for one of a source's tags, over its whole retention. */
+    MetricsAnswer<String> tagValues(Source source, String tag);
+
+    /** JVM heap, database connections and each watched file system's space, now. */
+    MetricsAnswer<Gauge> health();
+}

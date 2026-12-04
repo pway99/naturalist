@@ -87,6 +87,10 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>metrics-prometheus</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>challenge-turnstile</artifactId>
         </dependency>
         <dependency>

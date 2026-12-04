@@ -9,6 +9,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import notnaturalist.ThrowingInvocationHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -46,6 +48,7 @@ class ConsoleErrorControllerTest {
     private static final String FAILURE_DETAIL = "detail-a-visitor-must-not-see";
     private static final String FAILING_PATH = "/insects/test-only-backstop";
     private static final String FILTER_TRIGGER = "X-Test-Backstop-Filter";
+    private static final String MAPPER_PATH = "/insects/test-only-mapper";
 
     @TestConfiguration
     static class Failures {
@@ -62,11 +65,24 @@ class ConsoleErrorControllerTest {
         }
     }
 
+    /** A mapper interface: package-private, so its JDK proxy class is generated in this package. */
+    interface SubjectsMapper {
+        String selectByNaturalistAndSubjects();
+    }
+
     @RestController
     static class FailingController {
         @GetMapping(FAILING_PATH)
         String fail() {
             throw new IllegalStateException(FAILURE_DETAIL);
+        }
+
+        /** Fails as a MyBatis mapper call does: inside a handler outside the code base, behind a JDK proxy. */
+        @GetMapping(MAPPER_PATH)
+        String failInMapper() {
+            SubjectsMapper mapper = (SubjectsMapper) Proxy.newProxyInstance(SubjectsMapper.class.getClassLoader(),
+                    new Class<?>[]{SubjectsMapper.class}, new ThrowingInvocationHandler(FAILURE_DETAIL));
+            return mapper.selectByNaturalistAndSubjects();
         }
     }
 
@@ -117,6 +133,24 @@ class ConsoleErrorControllerTest {
         assertThat(response.body()).contains("Something went wrong").doesNotContain(FAILURE_DETAIL);
         assertThat(unhandled("ConsoleErrorControllerTest$FailingController.fail", "IllegalStateException"))
                 .isEqualTo(1);
+    }
+
+    /**
+     * Found in the running app, not by a test: a SQL failure in a MyBatis mapper was counted under
+     * {@code unhandled.$Proxy128.selectByNaturalistAndSubjects}, the JDK proxy's generated class, whose
+     * number says nothing and changes between runs. The count names the mapper interface instead.
+     */
+    @Test
+    void aFailureBehindAJdkProxy_isCountedUnderTheProxiedInterface() throws Exception {
+        HttpResponse<String> response = send(MAPPER_PATH, "text/html", false);
+
+        assertThat(response.statusCode()).isEqualTo(500);
+        assertThat(unhandled("ConsoleErrorControllerTest$SubjectsMapper.selectByNaturalistAndSubjects",
+                "IllegalStateException")).isEqualTo(1);
+        double proxyNamed = meters.find("naturalist.invariant.check").tag("kind", "caught").counters().stream()
+                .filter(c -> c.getId().getTag("name").contains("$Proxy"))
+                .mapToDouble(Counter::count).sum();
+        assertThat(proxyNamed).isZero();
     }
 
     @Test
