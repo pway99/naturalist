@@ -61,7 +61,8 @@ depends on the database:
 | The database | Result |
 |---|---|
 | Is empty | Creates every schema with no `DROP` statements, loads the public catalog and its photos, and records completion in `deployment_initialization` |
-| Is already initialized | Changes nothing and exits successfully |
+| Is already initialized, and its columns match the schema files | Changes nothing and exits successfully |
+| Is already initialized, but its columns differ from the schema files | Refuses, names every missing, different or unexpected column, changes nothing, and stops the app from starting |
 | Has tables but no completion record | Refuses, changes nothing, and stops the app from starting |
 
 It loads chemistry, library, plants, insects and the usage budgets. The plants and insects load
@@ -69,7 +70,10 @@ includes the seed field observations, because catalog photos hang off them. It l
 naturalists, garden or soil records, so those tables start empty.
 
 It doesn't apply later schema changes, because the project has no migration tool yet. A changed
-schema needs a manual change to an existing database.
+schema needs a manual change to an existing database. Until that change is made, `db-init` refuses and
+the app doesn't start, so the drift shows up as one error at startup instead of a SQL failure on every
+page that reads the changed table. To compare, `db-init` builds the declared schema in a scratch
+`naturalist_expected` schema inside a transaction that it always rolls back.
 
 If initialization fails partway, the database has tables but no record, so later starts refuse. On a
 database with nothing worth keeping, start again with the reset below.

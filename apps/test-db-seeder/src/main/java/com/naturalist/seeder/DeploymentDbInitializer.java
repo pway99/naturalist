@@ -14,10 +14,14 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Savepoint;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -26,9 +30,12 @@ import org.apache.commons.lang3.StringUtils;
  * records, so it is safe to run on every start of a deployment.
  *
  * <p>The database decides what happens. Empty, it is initialized and a marker row records
- * completion. Already marked, this exits successfully without touching it. Holding tables but no
- * marker, it may be live data or a failed earlier run, and this refuses and exits non-zero. Later
- * schema changes are out of scope: the project has no migration tool yet.
+ * completion. Already marked, its columns are compared with the ones the schema files declare: the same,
+ * this exits successfully without changing it; different, it refuses and exits non-zero, naming every
+ * difference, so the app does not start against a schema its mappers no longer match. Holding tables but
+ * no marker, it may be live data or a failed earlier run, and this refuses and exits non-zero. Applying
+ * later schema changes is out of scope: the project has no migration tool yet, so a difference is
+ * repaired by hand (or by starting again from an empty database).
  *
  * <p>Connection settings are the system properties {@code naturalist.db.url} and
  * {@code naturalist.db.username}, deliberately with no default so it can never reach the standing
@@ -39,6 +46,12 @@ public final class DeploymentDbInitializer {
     private static final String CREDENTIAL = "database-credential";
 
     private static final String MARKER_TABLE = "deployment_initialization";
+
+    /** Where {@link #drift} builds the declared schema, inside a savepoint it always rolls back. */
+    private static final String EXPECTED_SCHEMA = "naturalist_expected";
+
+    private static final String COLUMNS = "SELECT table_name, column_name, data_type, is_nullable"
+            + " FROM information_schema.columns WHERE table_schema = '%s'";
 
     /** In dependency order: {@code catalog} is last because its view reads the domains' views. */
     private static final List<String> SCHEMAS = List.of("naturalists", "accounts", "chemistry", "library", "plants", "insects", "garden", "soil", "usage", "catalog");
@@ -57,7 +70,10 @@ public final class DeploymentDbInitializer {
 
         try (HikariDataSource dataSource = new HikariDataSource(config)) {
             switch (stateOf(dataSource)) {
-                case INITIALIZED -> System.out.println("Database already initialized; conforming photos.");
+                case INITIALIZED -> {
+                    requireNoDrift(dataSource);
+                    System.out.println("Database already initialized and matches the schema; conforming photos.");
+                }
                 case NOT_EMPTY -> throw new IllegalStateException(
                         "Refusing to initialize: the database holds tables but no " + MARKER_TABLE
                                 + " record, so it is either live data or a failed earlier run. Nothing was changed.");
@@ -117,6 +133,78 @@ public final class DeploymentDbInitializer {
             statement.execute("CREATE TABLE " + MARKER_TABLE + " (completed_at TIMESTAMPTZ NOT NULL)");
             statement.execute("INSERT INTO " + MARKER_TABLE + " VALUES (now())");
         }
+    }
+
+    private static void requireNoDrift(DataSource dataSource) throws SQLException {
+        List<String> drift;
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                drift = drift(connection);
+            } finally {
+                connection.rollback();
+            }
+        }
+        if (!drift.isEmpty()) {
+            throw new IllegalStateException("Refusing to start: the database's columns differ from the schema files,"
+                    + " and the project has no migration tool to apply the change. Nothing was changed."
+                    + " Repair the database by hand, or start again from an empty one:\n  "
+                    + String.join("\n  ", drift));
+        }
+    }
+
+    /**
+     * Each column that the schema files declare and {@code connection}'s {@code public} schema lacks ({@code missing ...})
+     * or holds with another type or nullability ({@code differs ...}), and each column {@code public} holds that they do
+     * not declare ({@code unexpected ...}), as {@code table.column type NULL|NOT NULL}, tables and views alike; the marker
+     * table is not compared. The declared schema is built in {@value #EXPECTED_SCHEMA} inside a savepoint that is always rolled
+     * back, so {@code connection} must not be in auto-commit mode, and nothing it holds is changed.
+     */
+    static List<String> drift(Connection connection) throws SQLException {
+        Map<String, String> actual = columns(connection, "public");
+        actual.keySet().removeIf(column -> column.startsWith(MARKER_TABLE + "."));
+        Map<String, String> expected;
+        Savepoint savepoint = connection.setSavepoint();
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("CREATE SCHEMA " + EXPECTED_SCHEMA);
+            statement.execute("SET LOCAL search_path TO " + EXPECTED_SCHEMA + ", public");
+            for (String schema : SCHEMAS) {
+                for (String ddl : withoutDrops(read("schema/" + schema + ".sql"))) {
+                    statement.execute(ddl);
+                }
+            }
+            expected = columns(connection, EXPECTED_SCHEMA);
+        } finally {
+            connection.rollback(savepoint);
+        }
+        List<String> drift = new ArrayList<>();
+        expected.forEach((column, declared) -> {
+            String held = actual.get(column);
+            if (held == null) {
+                drift.add("missing " + column + declared);
+            } else if (!held.equals(declared)) {
+                drift.add("differs " + column + held + ", declared" + declared);
+            }
+        });
+        actual.forEach((column, held) -> {
+            if (!expected.containsKey(column)) {
+                drift.add("unexpected " + column + held);
+            }
+        });
+        return drift;
+    }
+
+    /** Keyed {@code table.column}, valued {@code " type NULL|NOT NULL"}, in name order. */
+    private static Map<String, String> columns(Connection connection, String schema) throws SQLException {
+        Map<String, String> columns = new TreeMap<>();
+        try (Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery(COLUMNS.formatted(schema))) {
+            while (rows.next()) {
+                columns.put(rows.getString("table_name") + "." + rows.getString("column_name"),
+                        " " + rows.getString("data_type") + ("YES".equals(rows.getString("is_nullable")) ? " NULL" : " NOT NULL"));
+            }
+        }
+        return columns;
     }
 
     /** Splits on {@code ;} as {@code SchemaApplier} does, and leaves out every {@code DROP}. */
