@@ -1,0 +1,155 @@
+package com.naturalist.console.admin;
+
+import com.naturalist.console.metrics.FakeMetricsSource;
+import com.naturalist.console.metrics.MetricSample;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * {@code /admin/metrics} rendered over a scripted metrics source seeded with what the local
+ * Prometheus held for the failing {@code /insects/orders/araneae} on 2026-12-03: the request
+ * answered 500 with {@code BadSqlGrammarException}, and {@code ConsoleErrorController} caught
+ * it from a mapper's {@code selectByNaturalistAndSubjects}.
+ */
+@SpringBootTest
+class AdminMetricsControllerWebMvcTest {
+
+    private static final String SQL_FAILURE =
+            "ConsoleErrorController.error.unhandled.$Proxy128.selectByNaturalistAndSubjects";
+
+    @TestConfiguration
+    static class ScriptedMetrics {
+        @Bean
+        @Primary
+        FakeMetricsSource scriptedMetricsSource() {
+            return new FakeMetricsSource();
+        }
+    }
+
+    @Autowired
+    WebApplicationContext context;
+
+    @Autowired
+    FakeMetricsSource metrics;
+
+    MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        metrics.up()
+                .instant("topk(20, sum by (class)", List.of(sample(Map.of("class", "ConsoleErrorController"), 3.11)))
+                .instant("topk(100,", List.of(sample(Map.of(
+                        "class", "ConsoleErrorController",
+                        "method", "error",
+                        "name", SQL_FAILURE,
+                        "kind", "caught",
+                        "exception", "BadSqlGrammarException",
+                        "handling", "swallowed"), 3.11)))
+                .instant("topk(20, sum by (uri)", List.of(
+                        sample(Map.of("uri", "/insects/orders/{name}"), 3.11),
+                        sample(Map.of("uri", "/insects/orders"), 3.11)))
+                .labels("class", List.of("ConsoleErrorController"))
+                .labels("uri", List.of("/insects/orders/{name}", "/insects/orders"))
+                .labels("exception", List.of("BadSqlGrammarException", "none"));
+    }
+
+    @AfterEach
+    void tearDown() {
+        metrics.up();
+    }
+
+    @Test
+    void anonymousRedirectsToLogin() throws Exception {
+        mockMvc.perform(get("/admin/metrics"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl()).contains("/login"));
+    }
+
+    @Test
+    void adminRendersChecksByClass() throws Exception {
+        String html = render("/admin/metrics");
+
+        assertThat(html.substring(html.indexOf("<svg class=\"admin-metrics-ranked\"")))
+                .contains("ConsoleErrorController");
+        assertThat(html).contains("selectByNaturalistAndSubjects").contains("BadSqlGrammarException");
+    }
+
+    @Test
+    void barLinkRoundTripsBraces() throws Exception {
+        String html = render("/admin/metrics?source=requests");
+
+        Matcher bar = Pattern.compile("<a href=\"([^\"]*uri=%2Finsects%2Forders%2F%7Bname%7D[^\"]*)\"").matcher(html);
+        assertThat(bar.find()).as("bar link for /insects/orders/{name}").isTrue();
+
+        String filtered = render(bar.group(1).replace("&amp;", "&"));
+        assertThat(filtered).contains("uri: /insects/orders/{name}");
+    }
+
+    @Test
+    void exceptionCarriesToOtherSource() throws Exception {
+        String html = render("/admin/metrics?source=requests&exception=BadSqlGrammarException");
+
+        assertThat(html).contains("source=checks&amp;window=1h&amp;by=class&amp;exception=BadSqlGrammarException")
+                .contains("Show checks with exception BadSqlGrammarException");
+    }
+
+    @Test
+    void unknownFilterShowsMessage() throws Exception {
+        String html = render("/admin/metrics?class=Gone");
+
+        assertThat(html).contains("No class \"Gone\" in Prometheus");
+    }
+
+    @Test
+    void prometheusDownRendersEverySectionUnanswered() throws Exception {
+        metrics.down();
+
+        String html = render("/admin/metrics");
+
+        assertThat(html.split("Prometheus did not answer", -1)).hasSize(5);
+    }
+
+    @Test
+    void emptyWindowSaysNothing() throws Exception {
+        String html = render("/admin/metrics?source=checks&class=ConsoleErrorController&by=kind");
+
+        assertThat(html).contains("Nothing in the last 1h");
+    }
+
+    @Test
+    void navLinksMetrics() throws Exception {
+        assertThat(render("/admin/resilience")).contains("href=\"/admin/metrics\"");
+    }
+
+    private String render(String url) throws Exception {
+        return mockMvc.perform(get(URI.create(url)).with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    private static MetricSample sample(Map<String, String> labels, double value) {
+        return new MetricSample(labels, value);
+    }
+}

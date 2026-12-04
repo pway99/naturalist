@@ -1394,6 +1394,187 @@ figure.compound-depiction img {
     padding: 0.15rem 0;
 }
 
+/* /admin/metrics — the error explorer. Choice rows, filter chips and the
+   legend are custom lists inside <nav>, so display, margin and padding are
+   declared (Pico's nav/ul rules reach them otherwise). Bars are SVG. */
+.admin-metrics-choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    margin: 0.5rem 0;
+    padding: 0;
+}
+
+.admin-metrics-choices a {
+    display: inline-block;
+    margin: 0;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--sepia-rule);
+    border-radius: 0.25rem;
+    color: var(--sepia-ink);
+    text-decoration: none;
+}
+
+.admin-metrics-choices a[aria-current="page"] {
+    background: var(--pico-primary);
+    border-color: var(--pico-primary);
+    color: var(--page-cream);
+}
+
+.admin-metrics-gap {
+    display: inline-block;
+    width: 1.5rem;
+}
+
+.admin-metrics-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0;
+}
+
+.admin-metrics-chips li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.1rem 0.5rem;
+    background: var(--parchment-deep);
+    border: 1px solid var(--sepia-rule);
+    border-radius: 1rem;
+    font-family: monospace;
+    font-size: 0.85rem;
+    list-style: none;
+}
+
+.admin-metrics-chips a {
+    color: var(--sepia-ink);
+    text-decoration: none;
+}
+
+.admin-metrics-message,
+.admin-metrics-unanswered {
+    color: var(--pico-secondary);
+    font-style: italic;
+}
+
+.admin-metrics-section {
+    margin: 1.25rem 0;
+}
+
+.admin-metrics-section h2 {
+    font-family: 'Georgia', 'Cambria', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: var(--sepia-ink) !important;
+    text-shadow: none !important;
+    border-bottom: 1px solid var(--sepia-rule);
+    padding-bottom: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.admin-metrics-ranked,
+.admin-metrics-timeline {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-size: 13px;
+}
+
+.admin-metrics-ranked text {
+    fill: var(--sepia-ink);
+    font-family: monospace;
+}
+
+.admin-metrics-ranked rect {
+    fill: var(--pico-primary);
+}
+
+.admin-metrics-ranked a:hover rect {
+    fill: var(--pico-secondary);
+}
+
+.admin-metrics-timeline text {
+    fill: var(--sepia-ink-soft);
+    font-size: 11px;
+}
+
+.admin-metrics-timeline line {
+    stroke: var(--sepia-rule);
+}
+
+.series-0 { fill: #5B7553; background: #5B7553; }
+.series-1 { fill: #A0522D; background: #A0522D; }
+.series-2 { fill: #C9A227; background: #C9A227; }
+.series-3 { fill: #4F6D8A; background: #4F6D8A; }
+.series-4 { fill: #7A5C8E; background: #7A5C8E; }
+
+.admin-metrics-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0;
+    font-family: monospace;
+    font-size: 0.85rem;
+}
+
+.admin-metrics-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    list-style: none;
+}
+
+.admin-metrics-swatch {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+}
+
+.admin-metrics-table {
+    overflow-x: auto;
+}
+
+.admin-metrics-table td code {
+    white-space: nowrap;
+    font-size: 0.8rem;
+}
+
+.admin-metrics-gauges {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.admin-metrics-gauges li {
+    display: grid;
+    grid-template-columns: 14rem 1fr 12rem;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.25rem 0;
+    list-style: none;
+}
+
+.admin-metrics-gauges svg {
+    display: block;
+    width: 100%;
+    height: 0.9rem;
+}
+
+.admin-metrics-gauge-track {
+    fill: var(--parchment-deep);
+}
+
+.admin-metrics-gauge-fill {
+    fill: var(--pico-primary);
+}
+
 /* /admin/accounts — one row per account; the action forms sit side by
    side in the last cell. Pico styles a bare <button> full-width, so the
    width and margin are declared. */

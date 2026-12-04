@@ -1,6 +1,11 @@
 @param String current
 
 <nav class="admin-nav" aria-label="Admin views">
+    @if(current.equals("metrics"))
+        <a href="/admin/metrics" aria-current="page">Metrics</a>
+    @else
+        <a href="/admin/metrics">Metrics</a>
+    @endif
     @if(current.equals("resilience"))
         <a href="/admin/resilience" aria-current="page">Resilience</a>
     @else
