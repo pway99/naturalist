@@ -1483,7 +1483,9 @@ main > section.metrics .metrics-chips a {
 }
 
 .metrics-message,
-.metrics-unanswered {
+.metrics-unanswered,
+.viewer-unanswered,
+.parts-unshown {
     color: var(--pico-secondary);
     font-style: italic;
 }

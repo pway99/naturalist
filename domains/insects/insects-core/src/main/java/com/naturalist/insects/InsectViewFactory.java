@@ -4,6 +4,7 @@ import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observable;
@@ -38,8 +39,14 @@ class InsectViewFactory {
         this.insectQuery = insectQuery;
     }
 
+    /**
+     * The rank page for {@code name}, empty when the catalog does not hold it. The viewer's "collected" lookup is a
+     * part of the page of its own: when it fails, the failure is noticed and the page still answers the biology, with
+     * an {@linkplain InsectViews.Viewer#unanswered() unanswered} viewer, so one part does not take the page down.
+     */
     Optional<InsectViews.RankPage> buildRankPage(InsectRankName name, @Nullable NaturalistName viewer) {
-        observer.arguments("buildRankPage", i -> i
+        MethodObserver methodObserver = observer.forMethod("buildRankPage");
+        methodObserver.arguments(i -> i
                 .identifier(name, "name")
                 .entityNameOrNull(viewer, "viewer"))
                 .throwWhenInvalid();
@@ -51,8 +58,13 @@ class InsectViewFactory {
         if (viewer == null) {
             return Optional.of(InsectViews.RankPage.anonymous(insect));
         }
-        InsectEntityCollections.ObservationCollection mine =
-                insectQuery.observations().forNaturalistAndSubjects(viewer, Set.<InsectRankName>of(name));
+        InsectEntityCollections.ObservationCollection mine;
+        try {
+            mine = insectQuery.observations().forNaturalistAndSubjects(viewer, Set.<InsectRankName>of(name));
+        } catch (RuntimeException failure) {
+            methodObserver.noticeError("observationsQuery", failure, Handling.SWALLOWED);
+            return Optional.of(new InsectViews.RankPage(insect, InsectViews.Viewer.unanswered()));
+        }
         Map<InsectObservationId, OrganismObservation<InsectObservationId, InsectRankName>> mineById = mine.stream()
                 .collect(Collectors.toMap(OrganismObservation::id, Function.identity()));
         List<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> ownImages = new ArrayList<>();
@@ -65,7 +77,7 @@ class InsectViewFactory {
                 ownObservationByImage.put(image.id(), observation);
             }
         }
-        return Optional.of(new InsectViews.RankPage(insect, new InsectViews.Viewer(
+        return Optional.of(new InsectViews.RankPage(insect, InsectViews.Viewer.of(
                 !mineById.isEmpty(), InsectEntityCollections.ImageCollection.of(ownImages), ownObservationByImage)));
     }
 

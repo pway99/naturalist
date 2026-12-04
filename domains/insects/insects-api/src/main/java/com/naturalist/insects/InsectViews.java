@@ -19,20 +19,44 @@ import java.util.function.Consumer;
  * biology refers to them.
  */
 public interface InsectViews {
-    /** What the page knows about the naturalist looking at it; {@link #anonymous()} when no one is signed in. */
-    record Viewer(Boolean collected, InsectEntityCollections.ImageCollection ownImages, Map<InsectImageId, OrganismObservation<InsectObservationId, InsectRankName>> ownObservationByImage) implements ValueObject {
+    /**
+     * What the page knows about the naturalist looking at it; {@link #anonymous()} when no one is signed in, and
+     * {@link #unanswered()} when their collection could not be read, so the page shows the biology and says so.
+     * Never stored: it lives only in the response.
+     *
+     * @param answered whether the viewer's collection was read; an unanswered viewer has collected nothing
+     */
+    record Viewer(Boolean collected, InsectEntityCollections.ImageCollection ownImages, Map<InsectImageId, OrganismObservation<InsectObservationId, InsectRankName>> ownObservationByImage,
+                  Boolean answered) implements ValueObject {
         public Viewer {
             // Unmodifiable but insertion-ordered; null is left for the invariant to report.
             ownObservationByImage = ownObservationByImage == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(ownObservationByImage));
         }
 
+        /** A signed-in viewer whose collection was read. */
+        public static Viewer of(Boolean collected, InsectEntityCollections.ImageCollection ownImages,
+                                Map<InsectImageId, OrganismObservation<InsectObservationId, InsectRankName>> ownObservationByImage) {
+            return new Viewer(collected, ownImages, ownObservationByImage, true);
+        }
+
         public static Viewer anonymous() {
-            return new Viewer(false, InsectEntityCollections.ImageCollection.empty(), Map.of());
+            return of(false, InsectEntityCollections.ImageCollection.empty(), Map.of());
+        }
+
+        /** A signed-in viewer whose collection could not be read. */
+        public static Viewer unanswered() {
+            return new Viewer(false, InsectEntityCollections.ImageCollection.empty(), Map.of(), false);
+        }
+
+        /** Whether the viewer's collection was read; a missing flag reads as not answered. */
+        public boolean isAnswered() {
+            return Boolean.TRUE.equals(answered);
         }
 
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
+                    .notNull(answered, "answered")
                     .notNull(collected, "collected")
                     .behavioralCollection(ownImages, "ownImages")
                     .notNull(ownObservationByImage, "ownObservationByImage")
@@ -40,7 +64,13 @@ public interface InsectViews {
                             .observableCollection(ownObservationByImage.values(), "ownObservationByImage"))
                     .whenNotNull(ownImages, a -> a
                             .whenNotNull(ownObservationByImage, b -> b
-                                    .isTrue(keysAreOwnImages(), "observationKeysAreOwnImages")));
+                                    .isTrue(keysAreOwnImages(), "observationKeysAreOwnImages")
+                                    .whenNotNull(collected, c -> c
+                                            .isTrue(isAnswered() || hasNothing(), "unansweredHasNothing"))));
+        }
+
+        private boolean hasNothing() {
+            return !collected && ownImages.isEmpty() && ownObservationByImage.isEmpty();
         }
 
         private boolean keysAreOwnImages() {

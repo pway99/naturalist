@@ -5,6 +5,7 @@
 @import java.util.List
 
 @param InsectViews.RankPage page
+@param List<String> unshownParts = List.of()
 @param String descriptionPreschool = ""
 @param String descriptionElementary = ""
 @param String descriptionSecondary = ""
@@ -64,6 +65,13 @@
 
     @if(collected)
         <p class="collected-badge">✓ In your collection</p>
+    @endif
+
+    @if(!page.viewer().isAnswered())
+        <p class="viewer-unanswered">Your collection could not be checked just now.</p>
+    @endif
+    @if(!unshownParts.isEmpty())
+        <p class="parts-unshown">Some parts of this page could not be shown just now: ${String.join(", ", unshownParts)}.</p>
     @endif
 
     @if(role != null && (!role.guilds().isEmpty() || role.beneficial()))

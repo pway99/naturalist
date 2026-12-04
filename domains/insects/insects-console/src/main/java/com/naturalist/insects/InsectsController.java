@@ -8,6 +8,9 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.ReadModel;
+import com.naturalist.insects.InsectEntityCollections.ImageCollection;
+import com.naturalist.insects.lifestage.InsectLifeStageEntityCollections.LifeStageCollection;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -60,6 +63,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
@@ -655,28 +659,35 @@ public class InsectsController {
 
     private String familyPage(InsectFamilyName name, InsectViews.RankPage rankPage, @Nullable String error,
                               HttpServletResponse response, Model model) {
-        if (observer.arguments("familyPage", c -> c
-                .readModel(rankPage, "rankPage")
-                .isTrue(rankPage.insect(), Insect::hasFamily, "hasFamily"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            // the catalog holds it, but the read model is invalid: counted to fix, answered as not found
+        MethodObserver methodObserver = observer.forMethod("familyPage");
+        if (entryRankRefused(methodObserver, rankPage, Insect::family, "family")) {
+            // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
             return notFound(response, model, name, "/insects/families");
         }
-        // Insect.invariants() requires the order whenever the family is present
         Insect insect = rankPage.insect();
+        List<String> unshown = new ArrayList<>();
         InsectFamilyInfo family = insect.family().info();
-        InsectOrderInfo order = insect.order().info();
         Description description = family.description();
-        model.addAttribute("page", rankPage);
+        model.addAttribute("page", shownParts(methodObserver, rankPage, "genera", unshown));
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
         model.addAttribute("descriptionSecondary", descriptionRenderer.render(description.secondary()));
         model.addAttribute("descriptionUniversity", descriptionRenderer.render(description.university()));
-        model.addAttribute("breadcrumb", breadcrumbToFamily(family, order));
-        model.addAttribute("cladeTrail", cladeTrail(lineageToFamily(family, order)));
-        model.addAttribute("ancestorIntros", introsForFamily(order));
+        if (methodObserver.state(c -> c
+                .readModel(insect.order(), "order")
+                .whenNotNull(insect.order(), o -> o
+                        .isTrue(insect.family().belongsToOrder(insect.order()), "familyBelongsToOrder")))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            unshownLineage(unshown, model);
+        } else {
+            InsectOrderInfo order = insect.order().info();
+            model.addAttribute("breadcrumb", breadcrumbToFamily(family, order));
+            model.addAttribute("cladeTrail", cladeTrail(lineageToFamily(family, order)));
+            model.addAttribute("ancestorIntros", introsForFamily(order));
+        }
+        model.addAttribute("unshownParts", unshown);
         if ("notes".equals(error)) {
             model.addAttribute("notesError", true);
         }
@@ -724,17 +735,16 @@ public class InsectsController {
 
     private String orderPage(InsectOrderName name, InsectViews.RankPage rankPage, @Nullable String error,
                              HttpServletResponse response, Model model) {
-        if (observer.arguments("orderPage", c -> c
-                .readModel(rankPage, "rankPage")
-                .isTrue(rankPage.insect(), Insect::hasOrder, "hasOrder"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            // the catalog holds it, but the read model is invalid: counted to fix, answered as not found
+        MethodObserver methodObserver = observer.forMethod("orderPage");
+        if (entryRankRefused(methodObserver, rankPage, Insect::order, "order")) {
+            // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
             return notFound(response, model, name, "/insects/orders");
         }
+        List<String> unshown = new ArrayList<>();
         InsectOrderInfo order = rankPage.insect().order().info();
         Description description = order.description();
-        model.addAttribute("page", rankPage);
+        model.addAttribute("page", shownParts(methodObserver, rankPage, "families", unshown));
+        model.addAttribute("unshownParts", unshown);
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
@@ -790,29 +800,38 @@ public class InsectsController {
 
     private String genusPage(InsectGenusName name, InsectViews.RankPage rankPage, @Nullable String error,
                              HttpServletResponse response, Model model) {
-        if (observer.arguments("genusPage", c -> c
-                .readModel(rankPage, "rankPage")
-                .isTrue(rankPage.insect(), Insect::hasGenus, "hasGenus"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            // the catalog holds it, but the read model is invalid: counted to fix, answered as not found
+        MethodObserver methodObserver = observer.forMethod("genusPage");
+        if (entryRankRefused(methodObserver, rankPage, Insect::genus, "genus")) {
+            // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
             return notFound(response, model, name, "/insects/genera");
         }
-        // Insect.invariants() requires the family and order whenever the genus is present
         Insect insect = rankPage.insect();
+        List<String> unshown = new ArrayList<>();
         InsectGenusInfo genus = insect.genus().info();
-        InsectFamilyInfo family = insect.family().info();
-        InsectOrderInfo order = insect.order().info();
         Description description = genus.description();
-        model.addAttribute("page", rankPage);
+        model.addAttribute("page", shownParts(methodObserver, rankPage, "species", unshown));
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
         model.addAttribute("descriptionSecondary", descriptionRenderer.render(description.secondary()));
         model.addAttribute("descriptionUniversity", descriptionRenderer.render(description.university()));
-        model.addAttribute("breadcrumb", breadcrumbToGenus(genus, family, order));
-        model.addAttribute("cladeTrail", cladeTrail(lineageToGenus(genus, family, order)));
-        model.addAttribute("ancestorIntros", introsForGenus(order, family));
+        if (methodObserver.state(c -> c
+                .readModel(insect.family(), "family")
+                .readModel(insect.order(), "order")
+                .whenNotNull(insect.family(), f -> f
+                        .isTrue(insect.genus().belongsToFamily(insect.family()), "genusBelongsToFamily")
+                        .isTrue(insect.family().belongsToOrder(insect.order()), "familyBelongsToOrder")))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            unshownLineage(unshown, model);
+        } else {
+            InsectFamilyInfo family = insect.family().info();
+            InsectOrderInfo order = insect.order().info();
+            model.addAttribute("breadcrumb", breadcrumbToGenus(genus, family, order));
+            model.addAttribute("cladeTrail", cladeTrail(lineageToGenus(genus, family, order)));
+            model.addAttribute("ancestorIntros", introsForGenus(order, family));
+        }
+        model.addAttribute("unshownParts", unshown);
         if ("notes".equals(error)) {
             model.addAttribute("notesError", true);
         }
@@ -878,20 +897,14 @@ public class InsectsController {
     private String speciesPage(InsectSpeciesName name, InsectViews.RankPage rankPage, Optional<NaturalistName> viewer,
                                @Nullable String error, HttpServletRequest request, HttpServletResponse response,
                                Model model) {
-        if (observer.arguments("speciesPage", c -> c
-                .readModel(rankPage, "rankPage")
-                .isTrue(rankPage.insect(), Insect::hasSpecies, "hasSpecies"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            // the catalog holds it, but the read model is invalid: counted to fix, answered as not found
+        MethodObserver methodObserver = observer.forMethod("speciesPage");
+        if (entryRankRefused(methodObserver, rankPage, Insect::species, "species")) {
+            // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
             return notFound(response, model, name, "/insects/species");
         }
-        // Insect.invariants() requires the genus, family and order whenever the species is present
         Insect i = rankPage.insect();
+        List<String> unshown = new ArrayList<>();
         InsectSpeciesInfo s = i.species().info();
-        InsectGenusInfo genus = i.genus().info();
-        InsectFamilyInfo family = i.family().info();
-        InsectOrderInfo order = i.order().info();
         Description description = s.description();
         if ("image".equals(error)) {
             model.addAttribute("imageError", true);
@@ -911,17 +924,122 @@ public class InsectsController {
         if ("busy".equals(error)) {
             model.addAttribute("busyError", true);
         }
-        model.addAttribute("page", rankPage);
+        model.addAttribute("page", shownParts(methodObserver, rankPage, "species", unshown));
         model.addAttribute("lens", collectionLensOn(request) && viewer.isPresent());
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
         model.addAttribute("descriptionSecondary", descriptionRenderer.render(description.secondary()));
         model.addAttribute("descriptionUniversity", descriptionRenderer.render(description.university()));
-        model.addAttribute("breadcrumb", breadcrumbToSpecies(s, genus, family, order));
-        model.addAttribute("cladeTrail", cladeTrail(lineageToSpecies(s, genus, family, order)));
-        model.addAttribute("ancestorIntros", introsForSpecies(order, family, genus));
+        if (methodObserver.state(c -> c
+                .readModel(i.genus(), "genus")
+                .readModel(i.family(), "family")
+                .readModel(i.order(), "order")
+                .whenNotNull(i.genus(), g -> g
+                        .isTrue(i.species().belongsToGenus(i.genus()), "speciesBelongsToGenus")
+                        .isTrue(i.genus().belongsToFamily(i.family()), "genusBelongsToFamily"))
+                .whenNotNull(i.family(), f -> f
+                        .isTrue(i.family().belongsToOrder(i.order()), "familyBelongsToOrder")))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            unshownLineage(unshown, model);
+        } else {
+            InsectGenusInfo genus = i.genus().info();
+            InsectFamilyInfo family = i.family().info();
+            InsectOrderInfo order = i.order().info();
+            model.addAttribute("breadcrumb", breadcrumbToSpecies(s, genus, family, order));
+            model.addAttribute("cladeTrail", cladeTrail(lineageToSpecies(s, genus, family, order)));
+            model.addAttribute("ancestorIntros", introsForSpecies(order, family, genus));
+        }
+        model.addAttribute("unshownParts", unshown);
         return "insects/detail";
+    }
+
+    /**
+     * Whether a rank page cannot be shown at all: its entry rank, the record the URL names, is missing or fails its
+     * own rules. Counted at WARN, since the catalog found the name; the caller answers not found. Every other part of
+     * the page is checked on its own by {@link #shownParts} and the page's lineage check (M14, part by part).
+     */
+    private static <R extends ReadModel> boolean entryRankRefused(MethodObserver methodObserver,
+                                                                  InsectViews.RankPage rankPage,
+                                                                  Function<Insect, R> rank, String rankLabel) {
+        return methodObserver.arguments(c -> c
+                .notNull(rankPage, "rankPage")
+                .whenNotNull(rankPage, p -> p
+                        .notNull(rankPage.insect(), "insect")
+                        .whenNotNull(rankPage.insect(), r -> r
+                                .readModel(rankPage.insect(), rank, rankLabel))))
+                .observe(Level.WARN)
+                .isNotValid();
+    }
+
+    /**
+     * The rank page as it can be shown. Each part is checked on its own, at WARN; a part that fails its own rules is
+     * replaced with its empty form and its label added to {@code unshown}, so one bad part never costs the rest of
+     * the page. A viewer that fails is shown as not answered, as when the collection could not be read. A rule of
+     * {@code Insect.invariants()} that spans parts is checked with the part it would leave out: the lineage rules by
+     * each page's lineage check, and {@code protectedStagesMatchStageRoles} with the life stages (Pat, 2026-12-04).
+     */
+    private static InsectViews.RankPage shownParts(MethodObserver methodObserver, InsectViews.RankPage rankPage,
+                                                   String childrenLabel, List<String> unshown) {
+        Insect read = rankPage.insect();
+        Insect shown = read;
+        if (methodObserver.state(c -> c
+                .behavioralCollection(read.observations(), "observations"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            shown = shown.withObservations(ImageCollection.empty());
+            unshown.add("photos");
+        }
+        if (methodObserver.state(c -> c
+                .behavioralCollection(read.lifeStages(), "lifeStages")
+                .isTrue(read, Insect::protectedStagesMatchStageRoles, "protectedStagesMatchStageRoles"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            shown = shown.withLifeStages(LifeStageCollection.empty());
+            unshown.add("life stages");
+        }
+        if (methodObserver.state(c -> c
+                .readModelOrNull(read.citations(), "citations"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            shown = shown.withCitations(null);
+            unshown.add("citations");
+        }
+        if (methodObserver.state(c -> c
+                .readModelOrNull(read.features(), "features"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            shown = shown.withFeatures(null);
+            unshown.add("features");
+        }
+        if (methodObserver.state(c -> c
+                .namedEntityOrNull(read.role(), "role"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            shown = shown.withRole(null);
+            unshown.add("functional role");
+        }
+        if (methodObserver.state(c -> c
+                .observableCollection(read.children(), "children"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            shown = shown.withChildren(List.of());
+            unshown.add(childrenLabel);
+        }
+        InsectViews.Viewer viewer = methodObserver.state(c -> c
+                .valueObject(rankPage.viewer(), "viewer"))
+                .observe(Level.WARN)
+                .isNotValid() ? InsectViews.Viewer.unanswered() : rankPage.viewer();
+        return new InsectViews.RankPage(shown, viewer);
+    }
+
+    /** The page's lineage failed its own rules: it is named as unshown, and the page is placed only within Insecta. */
+    private void unshownLineage(List<String> unshown, Model model) {
+        unshown.add("lineage");
+        model.addAttribute("breadcrumb", cladePrefix());
+        model.addAttribute("cladeTrail", cladeTrail(List.of()));
+        model.addAttribute("ancestorIntros", classOnlyIntros());
     }
 
     @PostMapping("/collection-lens")

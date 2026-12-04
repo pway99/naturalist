@@ -147,7 +147,7 @@ class InsectsDetailTemplateTest {
                                         .withGenus(InsectGenus.of(genus))
                                         .withSpecies(InsectSpecies.of(species))
                                         .withObservations(InsectEntityCollections.ImageCollection.of(List.of(image))),
-                                new InsectViews.Viewer(true,
+                                InsectViews.Viewer.of(true,
                                         InsectEntityCollections.ImageCollection.of(List.of(image)),
                                         Map.of(image.id(), observation))),
                         "descriptionPreschool", "p",

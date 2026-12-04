@@ -266,9 +266,10 @@ public record Insect(
      * Whether the species' chemical defence protects exactly the life stages that carry a chemistry role: no
      * defence and no roles agree, as do a defence and the roles over the same stage kinds. Protected stages are a
      * species fact, so the rule holds on a read model with no species (a genus, family or order page), whatever
-     * its stages carry. True when {@code lifeStages} is null, which its own check counts.
+     * its stages carry. True when {@code lifeStages} is null, which its own check counts. Public so a consumer that
+     * checks this read model part by part can check the rule with the life stages it judges.
      */
-    private boolean protectedStagesMatchStageRoles() {
+    public boolean protectedStagesMatchStageRoles() {
         if (lifeStages == null || species == null) {
             return true;
         }

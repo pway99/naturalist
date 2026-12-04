@@ -14,6 +14,7 @@ import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -71,6 +72,39 @@ class InsectsFamiliesTemplateTest {
     }
 
     @Test
+    void family_unansweredViewer_saysTheCollectionWasNotChecked() {
+        InsectFamilyInfo anyFamily = nte.getNamed(InsectFamilyTestEntitySource.class).entityStream()
+                .findFirst().orElseThrow();
+        InsectOrderInfo order = nte.getNamed(InsectOrderTestEntitySource.class).getByName(anyFamily.orderName()).orElseThrow();
+        StringOutput answered = new StringOutput();
+        StringOutput unanswered = new StringOutput();
+
+        ConsoleSliceTemplates.create().render("insects/family.jte", familyModel(familyPage(anyFamily, order, List.of())), answered);
+        ConsoleSliceTemplates.create().render("insects/family.jte", familyModel(new InsectViews.RankPage(
+                familyPage(anyFamily, order, List.of()).insect(), InsectViews.Viewer.unanswered())), unanswered);
+
+        assertThat(answered.toString()).doesNotContain(UNANSWERED_NOTICE);
+        assertThat(unanswered.toString()).contains(UNANSWERED_NOTICE).contains(NamedValues.value(anyFamily.family()));
+    }
+
+    @Test
+    void family_unshownParts_areNamedAndTheirSectionIsLeftOut() {
+        InsectFamilyInfo anyFamily = nte.getNamed(InsectFamilyTestEntitySource.class).entityStream()
+                .findFirst().orElseThrow();
+        InsectOrderInfo order = nte.getNamed(InsectOrderTestEntitySource.class).getByName(anyFamily.orderName()).orElseThrow();
+        Map<String, Object> model = new HashMap<>(familyModel(familyPage(anyFamily, order, List.of())));
+        model.put("unshownParts", List.of("lineage", "genera"));
+        StringOutput output = new StringOutput();
+
+        ConsoleSliceTemplates.create().render("insects/family.jte", model, output);
+
+        assertThat(output.toString())
+                .contains("Some parts of this page could not be shown just now: lineage, genera.")
+                .doesNotContain("Genera in this family")
+                .doesNotContain("No genera catalogued");
+    }
+
+    @Test
     void family_rendersRankImagesWithEvidence() {
         InsectOrderTestEntitySource orderSource = nte.getNamed(InsectOrderTestEntitySource.class);
         InsectFamilyInfo anyFamily = nte.getNamed(InsectFamilyTestEntitySource.class).entityStream()
@@ -105,7 +139,7 @@ class InsectsFamiliesTemplateTest {
                         "page", new InsectViews.RankPage(
                                 familyPage(anyFamily, order, List.of()).insect()
                                         .withObservations(InsectEntityCollections.ImageCollection.of(List.of(image))),
-                                new InsectViews.Viewer(true,
+                                InsectViews.Viewer.of(true,
                                         InsectEntityCollections.ImageCollection.of(List.of(image)),
                                         Map.of(image.id(), observation))),
                         "descriptionPreschool", "p",
@@ -147,6 +181,17 @@ class InsectsFamiliesTemplateTest {
         String genusDisplayName = anyGenus.displayName();
         assertThat(output.toString()).contains(genusDisplayName);
         assertThat(output.toString()).contains("/insects/genera/" + NamedValues.value(anyGenus.name()));
+    }
+
+    private static final String UNANSWERED_NOTICE = "Your collection could not be checked just now.";
+
+    private static Map<String, Object> familyModel(InsectViews.RankPage page) {
+        return Map.of(
+                "page", page,
+                "descriptionPreschool", "p",
+                "descriptionElementary", "e",
+                "descriptionSecondary", "s",
+                "descriptionUniversity", "u");
     }
 
     private static InsectViews.RankPage familyPage(InsectFamilyInfo family, InsectOrderInfo order,

@@ -7,6 +7,7 @@
 @import java.util.List
 
 @param InsectViews.RankPage page
+@param List<String> unshownParts = List.of()
 @param String descriptionPreschool = ""
 @param String descriptionElementary = ""
 @param String descriptionSecondary = ""
@@ -41,6 +42,13 @@
 
     <h1>${commonName}</h1>
 
+    @if(!page.viewer().isAnswered())
+        <p class="viewer-unanswered">Your collection could not be checked just now.</p>
+    @endif
+    @if(!unshownParts.isEmpty())
+        <p class="parts-unshown">Some parts of this page could not be shown just now: ${String.join(", ", unshownParts)}.</p>
+    @endif
+
     @template.components.description(
         preschool = descriptionPreschool,
         elementary = descriptionElementary,
@@ -61,6 +69,7 @@
         observationError = observationError,
         notesNotSavedError = notesNotSavedError)
 
+    @if(!unshownParts.contains("species"))
     <section>
         <h2>Species in this genus</h2>
         @if(children.isEmpty())
@@ -91,4 +100,5 @@
             </div>
         @endif
     </section>
+    @endif
 `)
