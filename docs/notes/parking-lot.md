@@ -178,6 +178,22 @@ Either way, add `PhytochemicalConstituentQuery.forPlantAndCompound(plant, compou
 
 ---
 
+## PL-25 — Observability lessons from the araneae failure
+
+**Raised:** 2026-12-04, after the metrics page exposed the araneae `BadSqlGrammarException` (root cause: deployment schema drift since 2026-11-09, found 2026-12-03; the `db-init` drift check is on branch `claude/happy-matsumoto-53ae8b`).
+**Where:** The backstop's `unhandled.<origin>` row found it, but only because Pat browsed to that page. Gaps: (a) nothing pushed the signal; (b) every observation read and write was broken, but the metrics only showed the page that was visited; (c) the metric named the place, not the cause (it looked like a code bug, not the environment); (d) no stack trace or request was reachable from the console; (e) green tests against the standing DB said nothing about the deployment DB.
+**Blocking:** No.
+**Resolution path:** Pat's pick, best value first (1–3 recommended):
+1. **Check every SQL statement at startup:** run each MyBatis select with `LIMIT 0` (or `EXPLAIN`) and refuse to start, naming the statement. This catches drift and SQL bugs where the column check catches only drift. (a, b, e)
+2. **Recent-failures panel on `/metrics`:** an in-memory ring of the last ~20 unhandled and caught errors: time, origin, URI template (never the address or user), message, and the top stack frames. First check whether full stack traces are already logged somewhere readable. (d)
+3. **Health checks that run on their own:** environment checks under "Health now" (schema matches, image store writable, Prometheus scraping), plus Prometheus alert rules for a new `kind=unhandled` series or a non-zero error rate for 15 minutes. (a)
+4. **"New since" marker on the series table:** flag a series first seen inside the window. (a)
+5. **A `cause` tag at the backstop** for Spring data-access exceptions (`schema`, `connectivity`, `constraint`, `timeout`), so the metric names the environment. (c)
+6. **Settle the J3 existing-code row:** `Observer.countError` / `InvariantObservation.emitMetrics` swallow a failed metric write uncounted, so if Micrometer breaks, the page goes dark without telling anyone.
+7. **Tag `status404` with the URI template** (low cardinality) so 404s say which route.
+
+---
+
 ## Conventions
 
 - New entries get the next `PL-N` ID; numbers are never reused.
