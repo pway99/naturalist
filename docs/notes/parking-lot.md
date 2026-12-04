@@ -180,7 +180,7 @@ Either way, add `PhytochemicalConstituentQuery.forPlantAndCompound(plant, compou
 
 ## PL-25 — Observability lessons from the araneae failure
 
-**Raised:** 2026-12-04, after the metrics page exposed the araneae `BadSqlGrammarException` (root cause: deployment schema drift since 2026-11-09, found 2026-12-03; the `db-init` drift check is on branch `claude/happy-matsumoto-53ae8b`).
+**Raised:** 2026-12-04, after the metrics page exposed the araneae `BadSqlGrammarException` (root cause: deployment schema drift since 2026-11-09, found 2026-12-03; the database was repaired 2026-12-04, and `db-init` now refuses a drifted schema, `2842f4bd`).
 **Where:** The backstop's `unhandled.<origin>` row found it, but only because Pat browsed to that page. Gaps: (a) nothing pushed the signal; (b) every observation read and write was broken, but the metrics only showed the page that was visited; (c) the metric named the place, not the cause (it looked like a code bug, not the environment); (d) no stack trace or request was reachable from the console; (e) green tests against the standing DB said nothing about the deployment DB.
 **Blocking:** No.
 **Resolution path:** Pat's pick, best value first (1–3 recommended):
