@@ -92,7 +92,7 @@ import java.util.List;
  *   <li><b>{@code challenge.verify}</b> — the bot-challenge round trip: breaker around a
  *       two-second timeout around one retry. An open breaker or a timeout comes back as
  *       {@code UNAVAILABLE} and the caller fails closed (ADR-027 D6).</li>
- *   <li><b>{@code metrics.query}</b> — each Prometheus query {@code /admin/metrics} makes:
+ *   <li><b>{@code metrics.query}</b> — each Prometheus query {@code /metrics} makes:
  *       breaker around a two-second timeout (the kernel ceiling), no retry. A page load makes about ten
  *       queries, so a hung Prometheus opens the breaker within one page and the rest of the
  *       page renders "did not answer" at once.</li>

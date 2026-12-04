@@ -86,7 +86,7 @@ mybatis:
     map-underscore-to-camel-case: true
 
 naturalist:
-  # The Prometheus /admin/metrics reads. compose.yaml points the app at http://prometheus:9090.
+  # The Prometheus /metrics reads. compose.yaml points the app at http://prometheus:9090.
   metrics:
     prometheus:
       url: http://localhost:9090

@@ -132,6 +132,10 @@ did not answer" in that section while the others render.
   builds PromQL.
 - **Controller** `AdminMetricsController` in `com.naturalist.console.admin`, JTE template
   `admin/metrics.jte`, linked from `admin/nav.jte`. `/admin/**` is already `hasRole("ADMIN")`.
+  **Changed 2026-12-03 (Pat):** the page is `/metrics` for any signed-in naturalist —
+  `MetricsController` in `com.naturalist.console.metrics`, templates under `metrics/`, linked
+  from the primary nav for signed-in visitors. `anyRequest().authenticated()` already covers it.
+  Exposure notes: PL-24.
 - **SVG chart builder**: a small pure-Java class turning ranked values and time buckets into
   an SVG bar model (scaled bars, stacking, axis ticks, legend), rendered by a JTE fragment. Unit-tested on its geometry.
 - **Prometheus down / error answer**: the adapter notices the failure through the Observer

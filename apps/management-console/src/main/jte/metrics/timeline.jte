@@ -1,13 +1,13 @@
-@import com.naturalist.console.admin.AdminMetricsController.MetricsPage
+@import com.naturalist.console.metrics.MetricsController.MetricsPage
 
 @param MetricsPage page
 
 @if(!page.timelineAnswered())
-    <p class="admin-metrics-unanswered">Prometheus did not answer.</p>
+    <p class="metrics-unanswered">Prometheus did not answer.</p>
 @elseif(page.timeline().legend().isEmpty())
     <p><em>Nothing in the last ${page.query().window().key()}.</em></p>
 @else
-    <svg class="admin-metrics-timeline" viewBox="0 0 ${page.timeline().width()} ${page.timeline().height() + 18}"
+    <svg class="metrics-timeline" viewBox="0 0 ${page.timeline().width()} ${page.timeline().height() + 18}"
          role="img" aria-label="${page.query().source().key()} by ${page.query().by()} over time">
         @for(int i = 0; i < page.timeline().columns().size(); i++)
             @for(var segment : page.timeline().columns().get(i).segments())
@@ -22,9 +22,9 @@
         @endfor
         <line x1="0" y1="${page.timeline().height()}" x2="${page.timeline().width()}" y2="${page.timeline().height()}"></line>
     </svg>
-    <ul class="admin-metrics-legend">
+    <ul class="metrics-legend">
         @for(int i = 0; i < page.timeline().legend().size(); i++)
-            <li><span class="admin-metrics-swatch series-${i}"></span>${page.timeline().legend().get(i)}</li>
+            <li><span class="metrics-swatch series-${i}"></span>${page.timeline().legend().get(i)}</li>
         @endfor
     </ul>
 @endif

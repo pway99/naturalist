@@ -1,17 +1,5 @@
-package com.naturalist.console.admin;
+package com.naturalist.console.metrics;
 
-import com.naturalist.console.metrics.ExplorerQuery;
-import com.naturalist.console.metrics.ExplorerView;
-import com.naturalist.console.metrics.Gauge;
-import com.naturalist.console.metrics.HealthGauges;
-import com.naturalist.console.metrics.MetricSample;
-import com.naturalist.console.metrics.MetricSeries;
-import com.naturalist.console.metrics.MetricsAnswer;
-import com.naturalist.console.metrics.MetricsExplorer;
-import com.naturalist.console.metrics.RankedBars;
-import com.naturalist.console.metrics.Source;
-import com.naturalist.console.metrics.StackedTimeline;
-import com.naturalist.console.metrics.Window;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -31,7 +19,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Renders {@code /admin/metrics}: an explorer over the running Prometheus's error metrics.
+ * Renders {@code /metrics}: an explorer over the running Prometheus's error metrics.
  * Pick a source and a tag to group by; click a bar to filter on its value; carry a shared tag
  * to the other source. The whole state is in the URL.
  *
@@ -39,7 +27,7 @@ import java.util.Optional;
  * prints hrefs and coordinates, never builds them.
  */
 @Controller
-public class AdminMetricsController {
+public class MetricsController {
 
     static final int CHART_WIDTH = 1000;
     static final int TIMELINE_HEIGHT = 200;
@@ -47,22 +35,22 @@ public class AdminMetricsController {
     static final String SHARED_TAG = "exception";
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
-    private static final Observer observer = Observer.forClass(AdminMetricsController.class);
+    private static final Observer observer = Observer.forClass(MetricsController.class);
 
     private final MetricsExplorer explorer;
     private final HealthGauges health;
     private final ZoneId zone;
 
-    AdminMetricsController(MetricsExplorer explorer, HealthGauges health) {
+    MetricsController(MetricsExplorer explorer, HealthGauges health) {
         this.explorer = Objects.requireNonNull(explorer, "explorer");
         this.health = Objects.requireNonNull(health, "health");
         this.zone = ZoneId.systemDefault();
     }
 
-    @GetMapping("/admin/metrics")
+    @GetMapping("/metrics")
     String metrics(@RequestParam Map<String, String> params, Model model) {
         model.addAttribute("page", page(explorer.explore(params), health.read()));
-        return "admin/metrics";
+        return "metrics/page";
     }
 
     /**
@@ -149,7 +137,7 @@ public class AdminMetricsController {
     }
 
     private static String href(ExplorerQuery query) {
-        UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/admin/metrics")
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/metrics")
                 .queryParam("source", "{source}")
                 .queryParam("window", "{window}")
                 .queryParam("by", "{by}");

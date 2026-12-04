@@ -1,7 +1,5 @@
-package com.naturalist.console.admin;
+package com.naturalist.console.metrics;
 
-import com.naturalist.console.metrics.FakeMetricsSource;
-import com.naturalist.console.metrics.MetricSample;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,13 +25,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * {@code /admin/metrics} rendered over a scripted metrics source seeded with what the local
+ * {@code /metrics} rendered over a scripted metrics source seeded with what the local
  * Prometheus held for the failing {@code /insects/orders/araneae} on 2026-12-03: the request
  * answered 500 with {@code BadSqlGrammarException}, and {@code ConsoleErrorController} caught
  * it from a mapper's {@code selectByNaturalistAndSubjects}.
  */
 @SpringBootTest
-class AdminMetricsControllerWebMvcTest {
+class MetricsControllerWebMvcTest {
 
     private static final String SQL_FAILURE =
             "ConsoleErrorController.error.unhandled.$Proxy128.selectByNaturalistAndSubjects";
@@ -82,23 +80,23 @@ class AdminMetricsControllerWebMvcTest {
 
     @Test
     void anonymousRedirectsToLogin() throws Exception {
-        mockMvc.perform(get("/admin/metrics"))
+        mockMvc.perform(get("/metrics"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl()).contains("/login"));
     }
 
     @Test
-    void adminRendersChecksByClass() throws Exception {
-        String html = render("/admin/metrics");
+    void naturalistRendersChecksByClass() throws Exception {
+        String html = render("/metrics");
 
-        assertThat(html.substring(html.indexOf("<svg class=\"admin-metrics-ranked\"")))
+        assertThat(html.substring(html.indexOf("<svg class=\"metrics-ranked\"")))
                 .contains("ConsoleErrorController");
         assertThat(html).contains("selectByNaturalistAndSubjects").contains("BadSqlGrammarException");
     }
 
     @Test
     void barLinkRoundTripsBraces() throws Exception {
-        String html = render("/admin/metrics?source=requests");
+        String html = render("/metrics?source=requests");
 
         Matcher bar = Pattern.compile("<a href=\"([^\"]*uri=%2Finsects%2Forders%2F%7Bname%7D[^\"]*)\"").matcher(html);
         assertThat(bar.find()).as("bar link for /insects/orders/{name}").isTrue();
@@ -109,7 +107,7 @@ class AdminMetricsControllerWebMvcTest {
 
     @Test
     void exceptionCarriesToOtherSource() throws Exception {
-        String html = render("/admin/metrics?source=requests&exception=BadSqlGrammarException");
+        String html = render("/metrics?source=requests&exception=BadSqlGrammarException");
 
         assertThat(html).contains("source=checks&amp;window=1h&amp;by=class&amp;exception=BadSqlGrammarException")
                 .contains("Show checks with exception BadSqlGrammarException");
@@ -117,7 +115,7 @@ class AdminMetricsControllerWebMvcTest {
 
     @Test
     void unknownFilterShowsMessage() throws Exception {
-        String html = render("/admin/metrics?class=Gone");
+        String html = render("/metrics?class=Gone");
 
         assertThat(html).contains("No class \"Gone\" in Prometheus");
     }
@@ -126,25 +124,40 @@ class AdminMetricsControllerWebMvcTest {
     void prometheusDownRendersEverySectionUnanswered() throws Exception {
         metrics.down();
 
-        String html = render("/admin/metrics");
+        String html = render("/metrics");
 
         assertThat(html.split("Prometheus did not answer", -1)).hasSize(5);
     }
 
     @Test
     void emptyWindowSaysNothing() throws Exception {
-        String html = render("/admin/metrics?source=checks&class=ConsoleErrorController&by=kind");
+        String html = render("/metrics?source=checks&class=ConsoleErrorController&by=kind");
 
         assertThat(html).contains("Nothing in the last 1h");
     }
 
     @Test
-    void navLinksMetrics() throws Exception {
-        assertThat(render("/admin/resilience")).contains("href=\"/admin/metrics\"");
+    void adminAlsoRenders() throws Exception {
+        mockMvc.perform(get("/metrics").with(user("pat").roles("ADMIN")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void navLinksMetricsForSignedIn() throws Exception {
+        assertThat(render("/")).contains("href=\"/metrics\"");
+    }
+
+    @Test
+    void navHidesMetricsFromAnonymous() throws Exception {
+        String home = mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(home).doesNotContain("href=\"/metrics\"");
     }
 
     private String render(String url) throws Exception {
-        return mockMvc.perform(get(URI.create(url)).with(user("naturalist").roles("ADMIN")))
+        return mockMvc.perform(get(URI.create(url)).with(user("naturalist").roles("NATURALIST")))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
     }

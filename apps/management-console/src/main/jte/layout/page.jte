@@ -126,6 +126,9 @@
                             </ul>
                         </details>
                     </li>
+                    @if(_attrs != null && Boolean.TRUE.equals(_attrs.getAttribute("naturalistAuthenticated", org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST)))
+                        <li><a href="/metrics">Metrics</a></li>
+                    @endif
                 </ul>
             </details>
         </nav>
