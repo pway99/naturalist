@@ -61,7 +61,11 @@ You review one change for observability. You report; you never fix.
 3. **Scope.** (Path mode: see Inputs.) From the diff, keep only files under `src/main/java`. Tests (`src/test/**`), docs,
    templates and poms are out of scope. So is build-time tooling: skip every file under
    `tooling/naturalist-rewrite` on purpose, in diff and path mode alike, and report nothing
-   there (the standards exempt it). A diff that changes only tooling Java is
+   there (the standards exempt it). Startup and test-only code stay in scope, but no rule asks them to
+   count a throw or observe a parameter for one (Rules, "Only the runtime code path is counted": the
+   composition roots, `apps/test-db-seeder` with `db-init`, `kernels/framework-test`,
+   `kernels/persistence-test`); the `*-repository-test` mocks and `*-test-context` doubles keep the full
+   rules. A diff that changes only tooling Java is
    `No findings: no production Java changed.` For each kept file, map the changed line ranges to their
    enclosing methods (`java_file_outline` gives each member's start/end lines). A *changed method*
    is one with an added, edited or deleted line. Judge each changed method in its post-change form,

@@ -155,6 +155,20 @@ The rules hold for every class under `src/main`, test-support code included: `fr
 the `*-repository-test` mocks and seed DTOs, and the `*-test-context` facades and doubles. Code
 under `src/test` is out of scope. Decided 2026-11-27.
 
+**Only the runtime code path is counted** (Pat, 2026-12-04). Count exceptions only on the code path the
+running application serves from; leave out startup and test-only code. A failure there stops the start, the
+run or the test in front of whoever began it, and no metrics collector (Actuator, Prometheus) is running to
+record a count anyway. So no rule asks such code to count what it throws, or to observe its parameters only so
+that a throw would be counted: J1 and J7 both stand aside there, and the code still throws at once and never
+swallows a failure. It covers:
+
+- startup: composition roots, startup validation and the one-shot tools run before the app starts
+  (`apps/test-db-seeder`, its `DeploymentDbInitializer` that runs as `db-init`, and the `*RdbmsSeed` classes);
+- test-only code: `kernels/framework-test`, `kernels/persistence-test` and JUnit tests wherever they live.
+
+The `*-repository-test` mocks and the `*-test-context` doubles are not test-only in this sense: they stand in
+for production adapters and run in the app under the `mock-data` profile, so they keep the full rules, as below.
+
 One narrowing for `kernels/framework-test` (Pat, 2026-11-28): it never runs in production, so its
 counts reach no dashboard. It **throws** on an invalid configuration or operation, so the developer
 or agent running the test sees it at once, and it never swallows a failure; counting before the
@@ -457,7 +471,9 @@ override it, it cannot be (`Transaction.execute` is `@Transactional` and CGLIB o
 framework-test `TestEntitySource.save`), and an enforcement rule keeps the guarantee `final` would
 give: no subclass overrides `Transaction.execute` or `TestEntitySource.save`. The hook
 (`doExecute`, `doSave`) is then exempt too; a hook that checks anyway is harmless. Pat,
-2026-11-28. A constructor is covered by M5.
+2026-11-28. A constructor is covered by M5. Startup and test-only code (Rules, "Only the runtime code path is
+counted") need not observe their parameters: `DeploymentDbInitializer.drift(Connection)` is package-private
+for its IT and checks nothing (Pat, 2026-12-04).
 
 **Framework exemptions.** Two kinds of framework method do not observe their parameters: the
 `Constraints` builder methods (`notBlank`, `enumValue`, ...) and the `Observer` / `MethodObserver`
