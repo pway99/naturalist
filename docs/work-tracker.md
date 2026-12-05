@@ -5,9 +5,8 @@ Forks and open questions live in the [parking lot](notes/parking-lot.md). Launch
 [public launch work plan](plans/2026-11-05-public-launch-work-plan.md) and the
 [hosting readiness checklist](hosting-readiness.md). [`plans/README.md`](plans/README.md) indexes plan files.
 
-Last updated: 2026-11-30, checked against git: local `main` = `origin/main` = `bda8e7d3`. Between
-2026-11-26 and 11-30 the observability effort (standards, rulings, every domain and console, the
-observe-every-throw slices 4–8) and named values step 3 landed; the launch rows did not move.
+Last updated: 2026-12-04, checked against git: local `main` = `origin/main` = `ea47265a`. Row 14
+(PL-26, the shared test registry) landed and is pushed; row 13 is on main.
 Everything shipped before 2026-11-12 is in the
 [2026-11-12 snapshot](plans/archive/work-tracker-2026-11-12-snapshot.md).
 
@@ -36,6 +35,7 @@ work comes first; the paused engineering threads follow.
 | 11 | ✅ 2026-11-30 **Observability sweep**: every domain (api, core, rdbms, test support) and every console reviewed against the standards; Pat's rulings rounds 1–5 written into the standards; observe-every-throw slices 4–8 with `NoUnobservedThrow` armed (`8b9a06ac`); `refused()` (PL-21), search-miss counter (PL-22), `CladeName` (PL-23), `/error` backstop (B3), observe-and-filter (M14), L3b column widths | Claude | L | Done. The standards' open questions are empty; the reviewer is pinned to a diff fingerprint (`51bc76aa`) |
 | 12 | **Small backlog** (see the table below) | Claude | S each | Fill-in work |
 | 13 | **Insect rank pages degrade part by part** (order, family, genus, species): (a) the viewer's "collected" lookup in `InsectViewFactory.buildRankPage` is caught, noticed (`observationsQuery`, SWALLOWED) and answered as `Viewer.unanswered()`, so the page shows the biology and says the collection could not be checked. Pat chose this (A) over catching every section in `InsectFactory` (B), 2026-12-04: an "answered" marker on the biology `Insect` could leak back into the database if that entity were later persisted or updated. (b) `InsectsController` checks each part on its own (M14 exemption, `MetricsController.page` the reference): only a missing or invalid entry rank is answered as not found; an invalid lineage falls back to the Insecta-only trail, an invalid section (photos, life stages, citations, features, role, child ranks) is left out (life stages also when they break `protectedStagesMatchStageRoles`; Pat: every cross-part rule is checked with its part), an invalid viewer is shown as not answered, and the page names what it left out (`InsectsRankPagePartsTest`). The araneae SQL failure itself was schema drift in the Docker deployment database, repaired 2026-12-04; `db-init` now refuses a drifted schema (`2842f4bd`) | Claude | M | (a) and (b) done 2026-12-04, `c6507085`; merged to local main |
+| 14 | ✅ 2026-12-04 **PL-26: tests no longer share Micrometer's global registry.** 61 test classes attached a `SimpleMeterRegistry` to `Metrics.globalRegistry`, which replays earlier meters at zero, so results depended on class order (CI failed whenever `AnthropicVisionServiceTest` ran before `ImageDownscalerTest`). Tests now assert the Observer's counts through `ObserverCounts` (`framework-test`): `nte.counts()` where the test registers `NaturalistTestExtension`, else a field at the top of the class; the tests' query helpers are gone. Main code is unchanged. `kernels/framework`'s five metric tests keep the global (they cannot reach `framework-test`). Pat's rulings in the standards: metric-asserting tests are the exception; M7 exempts `com.naturalist.test.observability` | Claude | M | Done, pushed: `ea47265a`. Resolved entry in `parking-lot-resolved.md` |
 
 ## Active efforts
 
@@ -119,10 +119,11 @@ Also to delete (Pat):
 - **Hexagonal adapter review** ([notes](notes/2026-11-01-adapter-hexagonal-review.md)): about 35 of 40 violations are in the consoles.
 - **Feature search:** Solr/Postgres `FeatureSearch` adapter.
 
-## Recently completed (November)
+## Recently completed (November–December)
 
 | Effort | Done | Commit(s) |
 |--------|------|-----------|
+| PL-26: per-test Observer counts (`ObserverCounts`, `nte.counts()`), off the shared global registry | 2026-12-04 | `ea47265a` |
 | Agent efficiency rules: `rewrite:run` gate (never `-q`), rulings land in the standards first, reviewer pinned to a diff fingerprint, no engine calls during Maven | 2026-11-30 | `69f303bd`, `51bc76aa`, `cb6ca7b8` |
 | Observability sweep, every domain and console: J4 repository reads, consumers observe, rulings rounds 1–5, observe-every-throw slices 4–8 (`NoUnobservedThrow` armed), PL-21/22/23, B3 `/error` backstop, M14 observe-and-filter, L3b column widths, `ImageDownscaler.fit` refusals | 2026-11-27..30 | `ee04c708`..`8a15e629` |
 | Named values step 3 complete: plants (PR #19), insects edge levels (PR #20), `NamedValues.value` sweep; `NullSafeValue`, `NoUuidParseInDbo`, `TypedPathVariable` armed | 2026-11-26..29 | `b87db7ac`, `e46dab5c`, `9a988b4c`, `db81e4e5`, `835f29b0` |
