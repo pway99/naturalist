@@ -32,8 +32,11 @@ public interface MetricsSource {
      */
     MetricsAnswer<MetricSample> series(MetricsQuery query);
 
-    /** Every value the store holds for one of a source's tags, over its whole retention. */
-    MetricsAnswer<String> tagValues(Source source, String tag);
+    /**
+     * Every value the store holds for one of the query's source's tags, over its whole retention,
+     * leaving out the query's hidden series. The query's filters, group-by and window play no part.
+     */
+    MetricsAnswer<String> tagValues(MetricsQuery query, String tag);
 
     /** JVM heap, database connections and each watched file system's space, now. */
     MetricsAnswer<Gauge> health();

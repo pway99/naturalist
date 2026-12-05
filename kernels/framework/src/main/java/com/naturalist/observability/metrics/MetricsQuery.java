@@ -5,14 +5,17 @@ import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.SequencedMap;
 import java.util.function.Consumer;
 
 /**
  * One question asked of a {@link MetricsSource}: a source, the tag its counts are grouped by, the
- * tag values it is filtered to, and a window. Its parts come from {@link Source} and
+ * tag values it is filtered to, the tag values it leaves out, and a window. Its parts come from {@link Source} and
  * {@link Window}, and a store translates it into its own query language; no query text crosses
  * the port.
  *
@@ -26,8 +29,12 @@ import java.util.function.Consumer;
  * @param filters tag to value, in the order they were added; every tag one of the source's when
  *                valid. A null map is held as empty
  * @param window  how far back
+ * @param hidden  tag to the value prefixes whose series are left out of every answer, so a
+ *                caller can keep series from a viewer who may not see them; every tag one of the
+ *                source's and every prefix non-empty when valid. A null map is held as empty
  */
-public record MetricsQuery(Source source, String by, SequencedMap<String, String> filters, Window window)
+public record MetricsQuery(Source source, String by, SequencedMap<String, String> filters, Window window,
+                           SequencedMap<String, List<String>> hidden)
         implements ValueObject {
 
     /** Values in a ranking, largest first. */
@@ -41,9 +48,27 @@ public record MetricsQuery(Source source, String by, SequencedMap<String, String
 
     public MetricsQuery {
         SequencedMap<String, String> given = filters;
-        observer.arguments("constructor", i -> i.notNull(given, "filters")).observe(Level.WARN);
+        SequencedMap<String, List<String>> givenHidden = hidden;
+        observer.arguments("constructor", i -> i
+                .notNull(given, "filters")
+                .notNull(givenHidden, "hidden"))
+                .observe(Level.WARN);
         filters = Collections.unmodifiableSequencedMap(
                 given == null ? new LinkedHashMap<>() : new LinkedHashMap<>(given));
+        SequencedMap<String, List<String>> copy = new LinkedHashMap<>();
+        if (givenHidden != null) {
+            for (Map.Entry<String, List<String>> entry : givenHidden.entrySet()) {
+                // A null list is held as an empty one; null prefixes stay, for invariants() to name.
+                copy.put(entry.getKey(), entry.getValue() == null
+                        ? List.of() : Collections.unmodifiableList(new ArrayList<>(entry.getValue())));
+            }
+        }
+        hidden = Collections.unmodifiableSequencedMap(copy);
+    }
+
+    /** As {@link #MetricsQuery(Source, String, SequencedMap, Window, SequencedMap)}, hiding nothing. */
+    public MetricsQuery(Source source, String by, SequencedMap<String, String> filters, Window window) {
+        this(source, by, filters, window, new LinkedHashMap<>());
     }
 
     /** The default question about a source: grouped by its default tag, unfiltered. */
@@ -54,21 +79,30 @@ public record MetricsQuery(Source source, String by, SequencedMap<String, String
     public MetricsQuery with(String tag, String value) {
         SequencedMap<String, String> next = new LinkedHashMap<>(filters);
         next.put(tag, value);
-        return new MetricsQuery(source, by, next, window);
+        return new MetricsQuery(source, by, next, window, hidden);
     }
 
     public MetricsQuery without(String tag) {
         SequencedMap<String, String> next = new LinkedHashMap<>(filters);
         next.remove(tag);
-        return new MetricsQuery(source, by, next, window);
+        return new MetricsQuery(source, by, next, window, hidden);
     }
 
     public MetricsQuery by(String tag) {
-        return new MetricsQuery(source, tag, filters, window);
+        return new MetricsQuery(source, tag, filters, window, hidden);
     }
 
     public MetricsQuery window(Window next) {
-        return new MetricsQuery(source, by, filters, next);
+        return new MetricsQuery(source, by, filters, next, hidden);
+    }
+
+    /** This question, leaving out every series whose {@code tag} value starts with {@code prefix}. */
+    public MetricsQuery hiding(String tag, String prefix) {
+        SequencedMap<String, List<String>> next = new LinkedHashMap<>(hidden);
+        List<String> prefixes = new ArrayList<>(next.getOrDefault(tag, List.of()));
+        prefixes.add(prefix);
+        next.put(tag, prefixes);
+        return new MetricsQuery(source, by, filters, window, next);
     }
 
     @Override
@@ -81,6 +115,11 @@ public record MetricsQuery(Source source, String by, SequencedMap<String, String
                 .isTrue(!filters.containsKey(null), "filterKeysPresent")
                 .isTrue(source == null || filters.containsKey(null)
                         || source.tags().containsAll(filters.keySet()), "filtersAreTags")
-                .isTrue(!filters.containsValue(null), "filterValuesPresent");
+                .isTrue(!filters.containsValue(null), "filterValuesPresent")
+                .isTrue(!hidden.containsKey(null), "hiddenKeysPresent")
+                .isTrue(source == null || hidden.containsKey(null)
+                        || source.tags().containsAll(hidden.keySet()), "hiddenAreTags")
+                .isTrue(hidden.values().stream().flatMap(List::stream)
+                        .allMatch(p -> p != null && !p.isEmpty()), "hiddenPrefixesPresent");
     }
 }

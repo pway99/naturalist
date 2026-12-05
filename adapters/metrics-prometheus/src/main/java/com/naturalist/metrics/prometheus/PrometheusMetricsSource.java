@@ -13,7 +13,6 @@ import com.naturalist.observability.metrics.MetricSeries;
 import com.naturalist.observability.metrics.MetricsAnswer;
 import com.naturalist.observability.metrics.MetricsQuery;
 import com.naturalist.observability.metrics.MetricsSource;
-import com.naturalist.observability.metrics.Source;
 import com.naturalist.observability.metrics.TimedValue;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
@@ -101,8 +100,8 @@ public class PrometheusMetricsSource implements MetricsSource {
     }
 
     @Override
-    public MetricsAnswer<String> tagValues(Source source, String tag) {
-        return PromQl.tagValues(source, tag)
+    public MetricsAnswer<String> tagValues(MetricsQuery query, String tag) {
+        return PromQl.tagValues(query, tag)
                 .map(q -> labelValues(q.label(), q.match()))
                 .orElseGet(MetricsAnswer::unanswered);
     }

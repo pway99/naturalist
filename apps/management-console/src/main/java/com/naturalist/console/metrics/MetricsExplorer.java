@@ -27,7 +27,9 @@ import java.util.Set;
  * {@code by} must name an enum constant or one of the source's tags, and every other parameter
  * is a filter whose tag must be one of the source's and whose value must be one the store
  * holds. A parameter that fails is dropped (or replaced by the default) with a message, never
- * an error page; each such decision is observed.
+ * an error page; each such decision is observed. For a viewer who is not an admin, the admin
+ * console's own traffic ({@link AdminOnlyMetrics}) is left out of every question, filter values
+ * included, so a filter naming it finds nothing.
  */
 @Component
 public class MetricsExplorer {
@@ -48,9 +50,19 @@ public class MetricsExplorer {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    public ExplorerView explore(Map<String, String> params) {
-        Map<String, String> given = observer.arguments("explore", i -> i.notNull(params, "params"))
+    /**
+     * The page's question from its parameters, asked of the store.
+     *
+     * @param admin whether the viewer holds {@code ROLE_ADMIN}; when not, admin traffic is hidden.
+     *              A missing value is observed and taken as not admin, the side that hides
+     */
+    public ExplorerView explore(Map<String, String> params, Boolean admin) {
+        MethodObserver methodObserver = observer.forMethod("explore");
+        Map<String, String> given = methodObserver.arguments(i -> i.notNull(params, "params"))
                 .observe(Level.WARN).isNotValid() ? Map.of() : params;
+        boolean adminKnown = !methodObserver.arguments(i -> i.notNull(admin, "admin"))
+                .observe(Level.WARN).isNotValid();
+        boolean showAdmin = adminKnown && admin;
         List<String> messages = new ArrayList<>();
 
         Source source = choose(given.get("source"), Source.parse(given.get("source")), Source.OBSERVATIONS,
@@ -59,8 +71,9 @@ public class MetricsExplorer {
                 "windowKnown", "Unknown window \"%s\"; showing 24h", messages);
         String requestedBy = given.get("by");
         Optional<String> by = Optional.ofNullable(requestedBy).filter(source.tags()::contains);
-        MetricsQuery query = MetricsQuery.of(source, window).by(choose(requestedBy, by, source.defaultBy(),
+        MetricsQuery asked = MetricsQuery.of(source, window).by(choose(requestedBy, by, source.defaultBy(),
                 "byKnown", "\"%s\" is not a tag of " + source.key() + "; grouping by " + source.defaultBy(), messages));
+        MetricsQuery query = showAdmin ? asked : AdminOnlyMetrics.hide(asked);
 
         for (Map.Entry<String, String> param : given.entrySet()) {
             if (RESERVED.contains(param.getKey())) {
@@ -87,7 +100,7 @@ public class MetricsExplorer {
             messages.add("\"%s\" is not a tag of %s".formatted(tag, query.source().key()));
             return query;
         }
-        MetricsAnswer<String> known = metrics.tagValues(query.source(), tag);
+        MetricsAnswer<String> known = metrics.tagValues(query, tag);
         // An invalid answer is treated as unanswered: the filter is used unverified, as when
         // the store is down, since the store's adapter escapes the value either way.
         boolean verifiable = !methodObserver.state(s -> s.valueObject(known, "tagValues"))

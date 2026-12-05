@@ -57,17 +57,50 @@ class PromQlTest {
 
     @Test
     void tagValuesListsTheLabelOverTheSourcesFixedTags() {
-        assertThat(PromQl.tagValues(OBSERVATIONS, "class")).hasValue(new PromQl.LabelQuery(
+        assertThat(PromQl.tagValues(MetricsQuery.of(OBSERVATIONS, H1), "class")).hasValue(new PromQl.LabelQuery(
                 "class", "naturalist_invariant_check_total{outcome=\"violated\"}"));
-        assertThat(PromQl.tagValues(REQUESTS, "uri")).hasValue(new PromQl.LabelQuery(
+        assertThat(PromQl.tagValues(MetricsQuery.of(REQUESTS, H1), "uri")).hasValue(new PromQl.LabelQuery(
                 "uri", "http_server_requests_seconds_count{}"));
     }
 
     @Test
     void tagValuesForATagNotTheSourcesIsEmpty() {
-        assertThat(PromQl.tagValues(OBSERVATIONS, "uri")).isEmpty();
+        assertThat(PromQl.tagValues(MetricsQuery.of(OBSERVATIONS, H1), "uri")).isEmpty();
         assertThat(PromQl.tagValues(null, "class")).isEmpty();
-        assertThat(PromQl.tagValues(OBSERVATIONS, null)).isEmpty();
+        assertThat(PromQl.tagValues(MetricsQuery.of(null, H1), "class")).isEmpty();
+        assertThat(PromQl.tagValues(MetricsQuery.of(OBSERVATIONS, H1), null)).isEmpty();
+    }
+
+    @Test
+    void hiddenPrefixesBecomeOneNegativeMatchPerTag() {
+        MetricsQuery query = MetricsQuery.of(OBSERVATIONS, H1)
+                .hiding("class", "AdminAccountsController")
+                .hiding("class", "UsageController");
+
+        assertThat(PromQl.ranking(query).orElseThrow()).contains(
+                "naturalist_invariant_check_total{outcome=\"violated\",class!~\"(?:AdminAccountsController|UsageController).*\"}");
+    }
+
+    @Test
+    void hiddenPrefixIsQuotedAsARegexLiteral() {
+        MetricsQuery query = MetricsQuery.of(REQUESTS, H1).hiding("uri", "/admin.x(\"");
+
+        assertThat(PromQl.series(query).orElseThrow())
+                .contains("uri!~\"(?:/admin\\\\.x\\\\(\\\").*\"");
+    }
+
+    @Test
+    void tagValuesLeavesOutHiddenSeries() {
+        assertThat(PromQl.tagValues(MetricsQuery.of(REQUESTS, H1).with("status", "500").hiding("uri", "/admin/"), "uri"))
+                .hasValue(new PromQl.LabelQuery("uri", "http_server_requests_seconds_count{uri!~\"(?:/admin/).*\"}"));
+    }
+
+    @Test
+    void invalidHiddenBuildsNothing() {
+        assertThat(PromQl.ranking(MetricsQuery.of(OBSERVATIONS, H1).hiding("uri", "/admin/"))).isEmpty();
+        assertThat(PromQl.ranking(MetricsQuery.of(REQUESTS, H1).hiding("uri", ""))).isEmpty();
+        assertThat(PromQl.ranking(MetricsQuery.of(REQUESTS, H1).hiding("uri", null))).isEmpty();
+        assertThat(PromQl.ranking(MetricsQuery.of(REQUESTS, H1).hiding(null, "/admin/"))).isEmpty();
     }
 
     @Test

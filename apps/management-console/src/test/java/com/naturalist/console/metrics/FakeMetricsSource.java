@@ -6,7 +6,6 @@ import com.naturalist.observability.metrics.MetricSeries;
 import com.naturalist.observability.metrics.MetricsAnswer;
 import com.naturalist.observability.metrics.MetricsQuery;
 import com.naturalist.observability.metrics.MetricsSource;
-import com.naturalist.observability.metrics.Source;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -17,7 +16,7 @@ import java.util.Map;
 /**
  * A {@link MetricsSource} that answers from what a test gave it: rankings and timelines by the
  * group-by tag, one list of series, tag values by tag, and the health gauges. Anything not
- * registered answers empty. {@link #down()} makes every question unanswered.
+ * registered answers empty. Tag values leave out the query's hidden prefixes, as a store does. {@link #down()} makes every question unanswered.
  */
 public class FakeMetricsSource implements MetricsSource {
 
@@ -94,8 +93,11 @@ public class FakeMetricsSource implements MetricsSource {
     }
 
     @Override
-    public MetricsAnswer<String> tagValues(Source source, String tag) {
-        return answer(tagValues.getOrDefault(tag, List.of()));
+    public MetricsAnswer<String> tagValues(MetricsQuery query, String tag) {
+        List<String> hidden = query.hidden().getOrDefault(tag, List.of());
+        return answer(tagValues.getOrDefault(tag, List.of()).stream()
+                .filter(value -> hidden.stream().noneMatch(value::startsWith))
+                .toList());
     }
 
     @Override

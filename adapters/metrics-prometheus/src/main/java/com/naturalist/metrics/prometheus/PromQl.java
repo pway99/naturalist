@@ -15,8 +15,8 @@ import java.util.stream.Stream;
 /**
  * The one place PromQL is built, from a {@link MetricsQuery}'s validated parts and Prometheus's
  * spelling of Micrometer's names: dots become underscores, a counter's count is {@code _total}
- * and a timer's {@code _seconds_count}. Filter values are the only free text, and they are
- * escaped here.
+ * and a timer's {@code _seconds_count}. Filter values and hidden prefixes are the only free
+ * text, and they are escaped here.
  */
 final class PromQl {
 
@@ -34,7 +34,7 @@ final class PromQl {
             return Optional.empty();
         }
         return Optional.of("topk(%d, sum by (%s) (%s)) > 0".formatted(MetricsQuery.RANKED,
-                label(query.by()), counted(selector(query.source(), query.filters()), range(query.window().length()))));
+                label(query.by()), counted(selector(query), range(query.window().length()))));
     }
 
     /**
@@ -46,7 +46,7 @@ final class PromQl {
             return Optional.empty();
         }
         return Optional.of("topk(%d, sum by (%s) (%s))".formatted(MetricsQuery.STACKED,
-                label(query.by()), counted(selector(query.source(), query.filters()), range(query.window().step()))));
+                label(query.by()), counted(selector(query), range(query.window().step()))));
     }
 
     /** Every matching series with all the source's tags, counted over the window; empty for an invalid query. */
@@ -56,24 +56,27 @@ final class PromQl {
         }
         List<String> tags = query.source().tags().stream().map(PromQl::label).toList();
         return Optional.of("topk(%d, sum by (%s) (%s)) > 0".formatted(MetricsQuery.SERIES,
-                String.join(", ", tags), counted(selector(query.source(), query.filters()), range(query.window().length()))));
+                String.join(", ", tags), counted(selector(query), range(query.window().length()))));
     }
 
     /**
-     * The label to list and the series to list it over, for one of a source's tags; empty when the
-     * source is missing or the tag is not one of its own.
+     * The label to list and the series to list it over, for one of the query's source's tags: the
+     * source's fixed tags and the query's hidden prefixes, not its filters. Empty when the query is
+     * invalid or the tag is not one of its source's.
      */
-    static Optional<LabelQuery> tagValues(Source source, String tag) {
+    static Optional<LabelQuery> tagValues(MetricsQuery query, String tag) {
         boolean invalid = observer.arguments("tagValues", i -> i
-                .notNull(source, "source")
+                .valueObject(query, "query")
                 .notNull(tag, "tag")
-                .isTrue(source != null && tag != null && source.tags().contains(tag), "tagIsSourceTag"))
+                .isTrue(query != null && query.source() != null && tag != null
+                        && query.source().tags().contains(tag), "tagIsSourceTag"))
                 .observe(Level.WARN)
                 .isNotValid();
         if (invalid) {
             return Optional.empty();
         }
-        return Optional.of(new LabelQuery(label(tag), selector(source, Map.of())));
+        return Optional.of(new LabelQuery(label(tag),
+                selector(query.source(), Map.of(), query.hidden())));
     }
 
     /**
@@ -95,12 +98,39 @@ final class PromQl {
         return length.toSeconds() + "s";
     }
 
-    /** The source's series, fixed tags first, then the filters in the order they were added. */
-    private static String selector(Source source, Map<String, String> filters) {
+    /** A valid query's series. */
+    private static String selector(MetricsQuery query) {
+        return selector(query.source(), query.filters(), query.hidden());
+    }
+
+    /**
+     * The source's series, fixed tags first, then the filters in the order they were added, then
+     * one negative match per hidden tag, which leaves out every value starting with one of its
+     * prefixes (Prometheus anchors the regex at both ends).
+     */
+    private static String selector(Source source, Map<String, String> filters, Map<String, List<String>> hidden) {
         List<String> matchers = new ArrayList<>();
         Stream.concat(source.fixedTags().entrySet().stream(), filters.entrySet().stream())
                 .forEach(tag -> matchers.add(label(tag.getKey()) + "=\"" + escape(tag.getValue()) + "\""));
+        hidden.forEach((tag, prefixes) -> {
+            if (!prefixes.isEmpty()) {
+                String alternatives = String.join("|", prefixes.stream().map(PromQl::literal).toList());
+                matchers.add(label(tag) + "!~\"" + escape("(?:" + alternatives + ").*") + "\"");
+            }
+        });
         return metric(source) + "{" + String.join(",", matchers) + "}";
+    }
+
+    /** A regular-expression literal: every RE2 metacharacter backslash-escaped. */
+    private static String literal(String text) {
+        StringBuilder quoted = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            if ("\\.+*?()|[]{}^$".indexOf(c) >= 0) {
+                quoted.append('\\');
+            }
+            quoted.append(c);
+        }
+        return quoted.toString();
     }
 
     /** A label to list ({@code class}) and the series selector to list it over. */

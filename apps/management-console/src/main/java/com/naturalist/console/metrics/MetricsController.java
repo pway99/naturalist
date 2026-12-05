@@ -1,5 +1,6 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.console.auth.CurrentNaturalistView;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.MethodObserver;
@@ -59,7 +60,7 @@ public class MetricsController {
 
     @GetMapping("/metrics")
     String metrics(@RequestParam Map<String, String> params, Model model) {
-        model.addAttribute("page", page(explorer.explore(params), metrics.health()));
+        model.addAttribute("page", page(explorer.explore(params, CurrentNaturalistView.isAdmin()), metrics.health()));
         return "metrics/page";
     }
 

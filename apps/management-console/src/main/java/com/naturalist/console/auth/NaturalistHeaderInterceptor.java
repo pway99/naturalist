@@ -21,6 +21,9 @@ public class NaturalistHeaderInterceptor implements HandlerInterceptor {
 
     static final String DISPLAY_NAME = "naturalistDisplayName";
     static final String AUTHENTICATED = "naturalistAuthenticated";
+
+    /** Request-attribute key: the session holds {@code ROLE_ADMIN}, so the header shows the Admin menu. */
+    static final String ADMIN = "naturalistAdmin";
     static final String CSRF_PARAM = "naturalistCsrfParam";
     static final String CSRF_TOKEN = "naturalistCsrfToken";
 
@@ -49,6 +52,8 @@ public class NaturalistHeaderInterceptor implements HandlerInterceptor {
         }
         request.setAttribute(DISPLAY_NAME, displayName);
         request.setAttribute(AUTHENTICATED, authenticated);
+        boolean admin = CurrentNaturalistView.isAdmin();
+        request.setAttribute(ADMIN, admin);
         request.setAttribute(CURRENT_NATURALIST_NAME, CurrentNaturalistView.currentNaturalistSlug());
         CsrfToken csrf = CurrentNaturalistView.csrfToken();
         if (csrf != null) {
@@ -58,7 +63,7 @@ public class NaturalistHeaderInterceptor implements HandlerInterceptor {
         // Admin-only: don't leak operational alert state to anonymous or non-ADMIN
         // visitors, and don't even pay for activeAlerts() on their behalf.
         request.setAttribute(USAGE_ALERTS_PENDING,
-                CurrentNaturalistView.isAdmin() && !usageQuery.activeAlerts().isEmpty());
+                admin && !usageQuery.activeAlerts().isEmpty());
         request.setAttribute("insectSection", request.getRequestURI().startsWith("/insects"));
         HttpSession session = request.getSession(false);
         request.setAttribute("collectionLens",

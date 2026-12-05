@@ -129,6 +129,22 @@
                     @if(_attrs != null && Boolean.TRUE.equals(_attrs.getAttribute("naturalistAuthenticated", org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST)))
                         <li><a href="/metrics">Metrics</a></li>
                     @endif
+                    @if(_attrs != null && Boolean.TRUE.equals(_attrs.getAttribute("naturalistAdmin", org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST)))
+                        <li>
+                            <%-- The /admin/** views (ROLE_ADMIN only). Shown only to an admin;
+                                 the security chain still refuses everyone else. --%>
+                            <details class="nav-menu">
+                                <summary>Admin <span class="nav-menu-caret">▾</span></summary>
+                                <ul class="nav-menu-panel">
+                                    <li><a href="/admin/accounts">Accounts</a></li>
+                                    <li><a href="/admin/usage">Usage</a></li>
+                                    <li><a href="/admin/catalog">Catalog</a></li>
+                                    <li><a href="/admin/domain-services">Domain Services</a></li>
+                                    <li><a href="/admin/resilience">Resilience</a></li>
+                                </ul>
+                            </details>
+                        </li>
+                    @endif
                 </ul>
             </details>
         </nav>

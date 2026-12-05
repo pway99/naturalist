@@ -118,7 +118,7 @@ class PrometheusMetricsSourceTest {
     void tagValuesParsesListAndMatchesTheSource() {
         body = "{\"status\":\"success\",\"data\":[\"A\",\"B\"]}";
 
-        assertThat(source.tagValues(OBSERVATIONS, "class").rows()).containsExactly("A", "B");
+        assertThat(source.tagValues(MetricsQuery.of(OBSERVATIONS, Window.H1), "class").rows()).containsExactly("A", "B");
         assertThat(requests.getFirst().getPath()).isEqualTo("/api/v1/label/class/values");
         assertThat(query(requests.getFirst()))
                 .containsEntry("match[]", "naturalist_invariant_check_total{outcome=\"violated\"}");
@@ -135,7 +135,7 @@ class PrometheusMetricsSourceTest {
 
     @Test
     void tagThatIsNotTheSourcesIsUnansweredWithoutAsking() {
-        assertThat(source.tagValues(OBSERVATIONS, "uri").isAnswered()).isFalse();
+        assertThat(source.tagValues(MetricsQuery.of(OBSERVATIONS, Window.H1), "uri").isAnswered()).isFalse();
         assertThat(requests).isEmpty();
     }
 
@@ -179,7 +179,7 @@ class PrometheusMetricsSourceTest {
     void labelValuesThatAreNotAListAreUnanswered() {
         body = "{\"status\":\"success\",\"data\":{\"a\":\"A\"}}";
 
-        assertThat(source.tagValues(OBSERVATIONS, "class").isAnswered()).isFalse();
+        assertThat(source.tagValues(MetricsQuery.of(OBSERVATIONS, Window.H1), "class").isAnswered()).isFalse();
     }
 
     @Test
@@ -187,7 +187,7 @@ class PrometheusMetricsSourceTest {
         status = 503;
         body = "";
 
-        assertThat(source.tagValues(OBSERVATIONS, "class").isAnswered()).isFalse();
+        assertThat(source.tagValues(MetricsQuery.of(OBSERVATIONS, Window.H1), "class").isAnswered()).isFalse();
     }
 
     @Test
