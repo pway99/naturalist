@@ -92,22 +92,16 @@ bean constructors keep `requireNonNull` under M5).
 
 ## Worktrees and branches
 
-Checked 2026-11-30: 19 worktrees under `.claude/worktrees/` (14 `agent-*`, plus
-`exciting-meitner-90c844`, `hungry-visvesvaraya-0396f9`, `insects-edge-levels-edc1b3`,
-`named-values-step3-cbc835`, `obs-review-library-3f91da`) and 82 local branches besides `main`
-(`claude/*` and `worktree-agent-*`), all left by the observability and named-values sessions. Every
-one is patch-equivalent to `main` (`git cherry` shows nothing unique) and the worktrees are clean, so
-all can be removed.
-
-Also to delete (Pat):
-- Local `backup/main-before-rebase-2026-11-15`: pre-rebase copies of the photo-sizes commits. `git cherry` shows two whose patches differ from main's (`03a2d769` unstorable photo refused before charging, `fee72b17` 640 px tile route); main carries both features in their rebased form.
-- The `.claude/worktrees/launch-1-5-account-recovery-c3a363` folder, which holds only an `.idea` folder IntelliJ recreated after the worktree was removed.
+Cleaned 2026-12-04: every worktree under `.claude/worktrees/` (20, plus two folders holding only
+`.idea`) and every local branch but `main` (87, each patch-equivalent to `main`) removed. That
+included `backup/main-before-rebase-2026-11-15`, tip `cfc420a4` if it is ever wanted. Remote
+branches other than `origin/main` were left as they are.
 
 ## Later (designed or noted, not scheduled)
 
 - **Launch phase 5:** migration tool (blocks the first schema change), alert-threshold tuning, area pre-filter for candidate species.
 - **Re-identification:** rebuild `/insects/{name}/re-identify` on `InsectCommand.sightings()` after the authorization work.
-- **Accounts:** slice 6 is now split: the admin grant page is launch 1.9, password reset is launch 5.4 (built 2026-11-30 on branch `feature/password-reset`, awaiting merge), and change-handle is still unscheduled. Young naturalist and classroom accounts are postponed.
+- **Accounts:** slice 6 is now split: the admin grant page is launch 1.9, password reset (launch 5.4) is done, merged and pushed 2026-12-01..02 (`b7455086`, `9012ae0a`), and change-handle is still unscheduled. Young naturalist and classroom accounts are postponed.
 - **Soil↔naturalist ownership:** `Property` aggregate ([memo](notes/2026-08-09-soil-profile-naturalist-association.md)).
 - **Plants:**
   - Info pattern (`PlantTaxonView`, `OrganismFeatureView`, `CladeView`).
