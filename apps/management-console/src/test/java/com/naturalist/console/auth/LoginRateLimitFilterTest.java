@@ -1,14 +1,11 @@
 package com.naturalist.console.auth;
 
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.ResilienceConfig.RateLimiterConfig;
 import com.naturalist.resilience.resilience4j.Resilience4jResilience;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -34,17 +31,8 @@ class LoginRateLimitFilterTest {
     private static final String WITHIN_RATE = "LoginRateLimitFilter.doFilterInternal.withinRate";
     private static final String WITHIN_CLIENT_RATE = "LoginRateLimitFilter.doFilterInternal.withinClientRate";
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-
-    @BeforeEach
-    void setUp() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void thirdLoginAttemptInTheWindow_is429_andNeverReachesTheChain() throws Exception {
@@ -57,8 +45,8 @@ class LoginRateLimitFilterTest {
         assertThat(refused.getStatus()).isEqualTo(429);
         assertThat(refused.getHeader("Retry-After")).isEqualTo("60");
         assertThat(refused.getContentAsString()).contains("try again");
-        assertThat(violations(WITHIN_RATE)).isEqualTo(1);
-        assertThat(violations(WITHIN_CLIENT_RATE)).isZero();
+        assertThat(counts.violations(WITHIN_RATE)).hasSize(1);
+        assertThat(counts.violations(WITHIN_CLIENT_RATE)).isEmpty();
     }
 
     @Test
@@ -74,8 +62,8 @@ class LoginRateLimitFilterTest {
         // Still two permits left, globally and for this client, for real attempts.
         assertThat(attemptLogin(filter, "10.0.0.1").getStatus()).isEqualTo(200);
         assertThat(attemptLogin(filter, "10.0.0.1").getStatus()).isEqualTo(200);
-        assertThat(violations(WITHIN_RATE)).isZero();
-        assertThat(violations(WITHIN_CLIENT_RATE)).isZero();
+        assertThat(counts.violations(WITHIN_RATE)).isEmpty();
+        assertThat(counts.violations(WITHIN_CLIENT_RATE)).isEmpty();
     }
 
     @Test
@@ -89,9 +77,9 @@ class LoginRateLimitFilterTest {
         assertThat(refused.getStatus()).isEqualTo(429);
         assertThat(refused.getHeader("Retry-After")).isEqualTo("60");
         assertThat(attemptLogin(filter, "10.0.0.2").getStatus()).isEqualTo(200);
-        assertThat(violations(WITHIN_CLIENT_RATE)).isEqualTo(1);
+        assertThat(counts.violations(WITHIN_CLIENT_RATE)).hasSize(1);
         // A client refusal is not also a global one: the global permit was never asked for.
-        assertThat(violations(WITHIN_RATE)).isZero();
+        assertThat(counts.violations(WITHIN_RATE)).isEmpty();
     }
 
     @Test
@@ -105,8 +93,8 @@ class LoginRateLimitFilterTest {
         // The flood took no global permits, so the second of the two is still there for someone else.
         assertThat(attemptLogin(filter, "10.0.0.2").getStatus()).isEqualTo(200);
         assertThat(attemptLogin(filter, "10.0.0.3").getStatus()).isEqualTo(429);
-        assertThat(violations(WITHIN_CLIENT_RATE)).isEqualTo(5);
-        assertThat(violations(WITHIN_RATE)).isEqualTo(1);
+        assertThat(counts.violations(WITHIN_CLIENT_RATE)).hasSize(5);
+        assertThat(counts.violations(WITHIN_RATE)).hasSize(1);
     }
 
     private static LoginRateLimitFilter filter(int globalPermits, int perClientPermits) {
@@ -125,12 +113,6 @@ class LoginRateLimitFilterTest {
         return response;
     }
 
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
-    }
-
     /**
      * The client key is personal data: a refusal is recorded by the observer's
      * {@code withinClientRate} count and nowhere else, so the filter's logger receives nothing.
@@ -138,11 +120,11 @@ class LoginRateLimitFilterTest {
     @Test
     void clientRefusal_writesNoLogRecord() throws Exception {
         Logger logger = Logger.getLogger(LoginRateLimitFilter.class.getName());
-        List<LogRecord> records = new CopyOnWriteArrayList<>();
+        List<LogRecord> logRecords = new CopyOnWriteArrayList<>();
         Handler capture = new Handler() {
             @Override
             public void publish(java.util.logging.LogRecord record) {
-                records.add(record);
+                logRecords.add(record);
             }
 
             @Override
@@ -159,8 +141,8 @@ class LoginRateLimitFilterTest {
             attemptLogin(filter, "10.0.0.1");
             assertThat(attemptLogin(filter, "10.0.0.1").getStatus()).isEqualTo(429);
 
-            assertThat(violations(WITHIN_CLIENT_RATE)).isEqualTo(1);
-            assertThat(records).extracting(LogRecord::getMessage).isEmpty();
+            assertThat(counts.violations(WITHIN_CLIENT_RATE)).hasSize(1);
+            assertThat(logRecords).extracting(LogRecord::getMessage).isEmpty();
         } finally {
             logger.removeHandler(capture);
         }

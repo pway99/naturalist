@@ -3,6 +3,8 @@ package com.naturalist.plants.catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.plants.PlantFamilyName;
 import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantOrderName;
@@ -11,10 +13,8 @@ import com.naturalist.plants.cultivar.CultivarName;
 import com.naturalist.plants.heritage.SeedLineageName;
 import com.naturalist.plants.management.PlantProgramName;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituentName;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -28,6 +28,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * A missing case is invisible at runtime; this test is what makes it loud.
  */
 class PlantsLinkerTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     // The linker only switches on ref.name(); the domain is irrelevant here.
     private record TestDomain() implements DomainId {
@@ -100,21 +103,10 @@ class PlantsLinkerTest {
 
     @Test
     void anInvalidRefIsCountedAndLeftUnlinked() {
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThat(linker.linkFor(null)).isNull();
+        assertThat(linker.linkFor(null)).isNull();
 
-            Counter counter = meters.find("naturalist.invariant.check")
-                    .tag("name", "PlantsLinker.linkFor.ref")
-                    .tag("outcome", "violated")
-                    .counter();
-            assertThat(counter).isNotNull();
-            assertThat(counter.count()).isEqualTo(1.0);
-            assertThat(counter.getId().getTag("level")).isEqualTo("warn");
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThat(counts.violations("PlantsLinker.linkFor.ref")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
     }
 
     /** A name type from no plants sub-context. {@code EntityName} is an abstract class, not an interface. */

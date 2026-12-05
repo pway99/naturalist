@@ -1,11 +1,9 @@
 package com.naturalist.vision;
 
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -16,17 +14,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class NoOpVisionServiceTest {
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-
-    @BeforeEach
-    void bindMeters() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void unbindMeters() {
-        Metrics.removeRegistry(meters);
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void identify_refusesAsAWiringDefectAtError() {
@@ -34,12 +23,9 @@ class NoOpVisionServiceTest {
                 .isExactlyInstanceOf(UnsupportedOperationException.class)
                 .hasMessageContaining("VisionService is not configured");
 
-        Counter refused = meters.find("naturalist.invariant.check")
-                .tag("name", "NoOpVisionService.identify.visionConfigured")
-                .tag("outcome", "violated")
-                .counter();
-        assertThat(refused).isNotNull();
-        assertThat(refused.count()).isEqualTo(1);
-        assertThat(refused.getId().getTag("level")).isEqualTo("error");
+        assertThat(counts.violations("NoOpVisionService.identify.visionConfigured"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("error");
     }
 }

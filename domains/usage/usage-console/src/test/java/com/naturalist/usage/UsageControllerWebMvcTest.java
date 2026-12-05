@@ -3,16 +3,12 @@ package com.naturalist.usage;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -96,26 +92,15 @@ class UsageControllerWebMvcTest {
 
     @Test
     void acknowledge_unreadableOrNotV7Id_redirects_andIsCountedAtInfoUnderId() throws Exception {
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            mockMvc.perform(post("/admin/usage/alerts/{id}/ack", "not-a-uuid"))
-                    .andExpect(redirectedUrl("/admin/usage?error=alert-not-acknowledged"));
-            mockMvc.perform(post("/admin/usage/alerts/{id}/ack", UUID.nameUUIDFromBytes(new byte[]{1}).toString()))
-                    .andExpect(redirectedUrl("/admin/usage?error=alert-not-acknowledged"));
+        mockMvc.perform(post("/admin/usage/alerts/{id}/ack", "not-a-uuid"))
+                .andExpect(redirectedUrl("/admin/usage?error=alert-not-acknowledged"));
+        mockMvc.perform(post("/admin/usage/alerts/{id}/ack", UUID.nameUUIDFromBytes(new byte[]{1}).toString()))
+                .andExpect(redirectedUrl("/admin/usage?error=alert-not-acknowledged"));
 
-            List<Counter> idChecks = meters.find("naturalist.invariant.check")
-                    .tag("outcome", "violated").counters().stream()
-                    .filter(c -> String.valueOf(c.getId().getTag("name")).startsWith("UsageController.acknowledge.id"))
-                    .toList();
-            assertThat(idChecks.stream().mapToDouble(Counter::count).sum()).isEqualTo(2.0);
-            assertThat(idChecks).allSatisfy(c -> {
-                assertThat(c.getId().getTag("level")).isEqualTo("info");
-                assertThat(c.getId().getTag("kind")).isEqualTo("argument");
-            });
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThat(database.counts().violationsUnder("UsageController.acknowledge.id")).hasSize(2).allSatisfy(r -> {
+            assertThat(r.level()).isEqualTo("info");
+            assertThat(r.kind()).isEqualTo("argument");
+        });
     }
 
     @Test

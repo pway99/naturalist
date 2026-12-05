@@ -2,14 +2,12 @@ package com.naturalist.resilience.resilience4j;
 
 import com.naturalist.exception.UnconfiguredResilienceException;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.ResilienceConfig.RetryConfig;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -29,38 +27,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class UnconfiguredLookupTest {
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-
-    @BeforeEach
-    void bindMeters() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void unbindMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
-    private void assertCountedAtError(String method) {
-        Counter refused = meters.find("naturalist.invariant.check")
-                .tag("name", "Resilience4jResilience." + method + ".configured")
-                .tag("outcome", "violated")
-                .counter();
-        assertThat(refused).isNotNull();
-        assertThat(refused.count()).isEqualTo(1);
-        assertThat(refused.getId().getTag("level")).isEqualTo("error");
-    }
-
-    private void assertNameCountedAtError(String method) {
-        Counter refused = meters.find("naturalist.invariant.check")
-                .tag("name", "Resilience4jResilience." + method + ".name")
-                .tag("outcome", "violated")
-                .counter();
-        assertThat(refused).isNotNull();
-        assertThat(refused.count()).isEqualTo(1);
-        assertThat(refused.getId().getTag("level")).isEqualTo("error");
-        assertThat(refused.getId().getTag("kind")).isEqualTo("argument");
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static Consumer<String> lookup(Resilience adapter, String method) {
         return switch (method) {
@@ -80,7 +48,10 @@ class UnconfiguredLookupTest {
 
         assertThatThrownBy(() -> lookup.accept(null))
                 .isInstanceOf(InvariantViolationException.class);
-        assertNameCountedAtError(method);
+        assertThat(counts.violations("Resilience4jResilience." + method + ".name"))
+                .singleElement()
+                .extracting(ObserverCount::level, ObserverCount::kind)
+                .containsExactly("error", "argument");
     }
 
     @ParameterizedTest
@@ -90,7 +61,10 @@ class UnconfiguredLookupTest {
 
         assertThatThrownBy(() -> lookup.accept(" "))
                 .isInstanceOf(InvariantViolationException.class);
-        assertNameCountedAtError(method);
+        assertThat(counts.violations("Resilience4jResilience." + method + ".name"))
+                .singleElement()
+                .extracting(ObserverCount::level, ObserverCount::kind)
+                .containsExactly("error", "argument");
     }
 
     @Test
@@ -104,7 +78,10 @@ class UnconfiguredLookupTest {
                     assertThat(u.primitive()).isEqualTo("retry");
                     assertThat(u.name()).isEqualTo("missing");
                 });
-        assertCountedAtError("retry");
+        assertThat(counts.violations("Resilience4jResilience.retry.configured"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("error");
     }
 
     @Test
@@ -115,7 +92,10 @@ class UnconfiguredLookupTest {
                 .isInstanceOf(UnconfiguredResilienceException.class)
                 .hasMessageContaining("timeout")
                 .hasMessageContaining("missing");
-        assertCountedAtError("timeout");
+        assertThat(counts.violations("Resilience4jResilience.timeout.configured"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("error");
     }
 
     @Test
@@ -125,7 +105,10 @@ class UnconfiguredLookupTest {
         assertThatThrownBy(() -> adapter.circuitBreaker("missing"))
                 .isInstanceOf(UnconfiguredResilienceException.class)
                 .hasMessageContaining("circuit-breaker");
-        assertCountedAtError("circuitBreaker");
+        assertThat(counts.violations("Resilience4jResilience.circuitBreaker.configured"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("error");
     }
 
     @Test
@@ -135,7 +118,10 @@ class UnconfiguredLookupTest {
         assertThatThrownBy(() -> adapter.bulkhead("missing"))
                 .isInstanceOf(UnconfiguredResilienceException.class)
                 .hasMessageContaining("bulkhead");
-        assertCountedAtError("bulkhead");
+        assertThat(counts.violations("Resilience4jResilience.bulkhead.configured"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("error");
     }
 
     @Test
@@ -145,7 +131,10 @@ class UnconfiguredLookupTest {
         assertThatThrownBy(() -> adapter.rateLimiter("missing"))
                 .isInstanceOf(UnconfiguredResilienceException.class)
                 .hasMessageContaining("rate-limiter");
-        assertCountedAtError("rateLimiter");
+        assertThat(counts.violations("Resilience4jResilience.rateLimiter.configured"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("error");
     }
 
     @Test

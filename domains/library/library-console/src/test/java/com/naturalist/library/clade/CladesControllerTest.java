@@ -9,12 +9,10 @@ import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.library.CladeQuery;
 import com.naturalist.library.CladeView;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.ui.ExtendedModelMap;
 
@@ -33,18 +31,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class CladesControllerTest {
 
-    SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private final AtomicInteger lookups = new AtomicInteger();
 
@@ -103,8 +91,9 @@ class CladesControllerTest {
         assertThat(view).isEqualTo("library/not-found");
         assertThat(response.getStatus()).isEqualTo(404);
         assertThat(model.get("name")).isEqualTo("Not_A_Clade");
-        assertThat(violated("CladesController.detail.slug")).isEqualTo(1.0);
-        assertThat(levelOf("CladesController.detail.slug")).isEqualTo("info");
+        assertThat(counts.violationsUnder("CladesController.detail.slug")).hasSize(1);
+        assertThat(counts.violations("CladesController.detail.slug")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
         assertThat(lookups).as("no lookup ran").hasValue(0);
     }
 
@@ -117,9 +106,10 @@ class CladesControllerTest {
 
         assertThat(view).isEqualTo("library/not-found");
         assertThat(response.getStatus()).isEqualTo(404);
-        assertThat(violated("CladesController.detail.knownSlug")).isEqualTo(1.0);
-        assertThat(levelOf("CladesController.detail.knownSlug")).isEqualTo("info");
-        assertThat(violated("CladesController.detail.slug")).isZero();
+        assertThat(counts.violationsUnder("CladesController.detail.knownSlug")).hasSize(1);
+        assertThat(counts.violations("CladesController.detail.knownSlug")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
+        assertThat(counts.violationsUnder("CladesController.detail.slug")).isEmpty();
     }
 
     @Test
@@ -127,23 +117,6 @@ class CladesControllerTest {
         String view = controller().detail(CladeName.of("insecta"), new MockHttpServletResponse(), new ExtendedModelMap());
 
         assertThat(view).isEqualTo("redirect:/insects/orders");
-        assertThat(violated("CladesController.detail")).isZero();
-    }
-
-    /** The {@code level} tag the violated check {@code check} was counted under. */
-    private String levelOf(String check) {
-        return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
-                .counter().getId().getTag("level");
-    }
-
-    /** Every violated check named {@code check} or nested under it ({@code check.<rule>}), summed. */
-    private double violated(String check) {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .filter(counter -> {
-                    String name = String.valueOf(counter.getId().getTag("name"));
-                    return name.equals(check) || name.startsWith(check + ".");
-                })
-                .mapToDouble(Counter::count)
-                .sum();
+        assertThat(counts.violationsUnder("CladesController.detail")).isEmpty();
     }
 }

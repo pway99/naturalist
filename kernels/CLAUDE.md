@@ -453,6 +453,13 @@ Key rules:
 - Invalid-case assertions use `containsExactlyInAnyOrder` — exact set, no extras, no missing
 - `observationPoint()` returns `ClassName.methodName` — the prefix before the label segment
 
+**Asserting a metric** is the exception: only when the count is the behaviour under test. Such a test
+asserts the Observer's counts through `ObserverCounts` (`framework-test`): `nte.counts()` where the test
+registers `NaturalistTestExtension`, else `@RegisterExtension final ObserverCounts counts = ObserverCounts.create();`
+at the top of the class; never by attaching a registry to `Metrics.globalRegistry`, which every test in the JVM
+shares (PL-26, `docs/observability-standards.md`). `framework`'s own tests, which cannot reach
+`framework-test`, are the one exception the standards doc allows.
+
 ## BehavioralCollection
 
 Behavioral collections are `final class`, not records. They extend

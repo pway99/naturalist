@@ -2,13 +2,12 @@ package com.naturalist.vision.anthropic;
 
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.vision.UnreadableImageException;
 import com.sun.management.ThreadMXBean;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -36,6 +35,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * so they never reach the model.
  */
 class ImageDownscalerTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void largePng_isDownscaledToTheLongestEdge_asJpeg() throws IOException {
@@ -94,32 +96,24 @@ class ImageDownscalerTest {
         byte[] webp = new byte[64];
         System.arraycopy("RIFF".getBytes(US_ASCII), 0, webp, 0, 4);
         System.arraycopy("WEBP".getBytes(US_ASCII), 0, webp, 8, 4);
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> ImageDownscaler.fit(webp, "image/webp"))
-                    .isExactlyInstanceOf(UnreadableImageException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
-        assertThat(refusals(meters, "readerAvailable")).isEqualTo(1.0);
+        assertThatThrownBy(() -> ImageDownscaler.fit(webp, "image/webp"))
+                .isExactlyInstanceOf(UnreadableImageException.class);
+        assertThat(counts.violations("ImageDownscaler.fit.readerAvailable"))
+                .filteredOn(r -> "state".equals(r.kind()) && Level.WARN.tagValue().equals(r.level()))
+                .hasSize(1);
     }
 
     /** Bytes no {@code ImageReader} recognises never reach the model: refused, counted as {@code readerAvailable}. */
     @Test
     void bytesNoReaderRecognises_areCountedAndRefused() {
         byte[] unknown = "not an image at all, just text".getBytes(US_ASCII);
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> ImageDownscaler.fit(unknown, "image/jpeg"))
-                    .isExactlyInstanceOf(UnreadableImageException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
-        assertThat(refusals(meters, "readerAvailable")).isEqualTo(1.0);
-        assertThat(meters.find("naturalist.invariant.check").tag("name", "ImageDownscaler.fit.imageDecode").counter())
-                .as("no decode was tried, so none failed").isNull();
+        assertThatThrownBy(() -> ImageDownscaler.fit(unknown, "image/jpeg"))
+                .isExactlyInstanceOf(UnreadableImageException.class);
+        assertThat(counts.violations("ImageDownscaler.fit.readerAvailable"))
+                .filteredOn(r -> "state".equals(r.kind()) && Level.WARN.tagValue().equals(r.level()))
+                .hasSize(1);
+        assertThat(counts.checks("ImageDownscaler.fit.imageDecode"))
+                .as("no decode was tried, so none failed").isEmpty();
     }
 
     /**
@@ -129,15 +123,13 @@ class ImageDownscalerTest {
     @Test
     void smallImageWithACorruptBody_isCountedAndRefused() {
         byte[] corrupt = ImageFixtures.corruptBodyPng();
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> ImageDownscaler.fit(corrupt, "image/png"))
-                    .isExactlyInstanceOf(UnreadableImageException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
-        assertThat(decodeFailures(meters)).isEqualTo(1.0);
+        assertThatThrownBy(() -> ImageDownscaler.fit(corrupt, "image/png"))
+                .isExactlyInstanceOf(UnreadableImageException.class);
+        assertThat(counts.checks("ImageDownscaler.fit.imageDecode"))
+                .filteredOn(r -> "caught".equals(r.kind())
+                        && "wrapped".equals(r.handling())
+                        && Level.ERROR.tagValue().equals(r.level()))
+                .hasSize(1);
     }
 
     @Test
@@ -146,51 +138,33 @@ class ImageDownscalerTest {
         broken[0] = (byte) 0xFF;
         broken[1] = (byte) 0xD8;
         broken[2] = (byte) 0xFF;
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> ImageDownscaler.fit(broken, "image/jpeg"))
-                    .isExactlyInstanceOf(UnreadableImageException.class)
-                    .hasCauseInstanceOf(IOException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> ImageDownscaler.fit(broken, "image/jpeg"))
+                .isExactlyInstanceOf(UnreadableImageException.class)
+                .hasCauseInstanceOf(IOException.class);
 
-        Counter decode = meters.find("naturalist.invariant.check")
-                .tag("name", "ImageDownscaler.fit.imageDecode")
-                .tag("kind", "caught")
-                .tag("handling", "wrapped")
-                .tag("level", Level.ERROR.tagValue())
-                .counter();
-        assertThat(decode).as("decode failure count").isNotNull();
-        assertThat(decode.count()).as("decode failure count").isEqualTo(1.0);
+        assertThat(counts.checks("ImageDownscaler.fit.imageDecode"))
+                .as("decode failure count")
+                .filteredOn(r -> "caught".equals(r.kind())
+                        && "wrapped".equals(r.handling())
+                        && Level.ERROR.tagValue().equals(r.level()))
+                .hasSize(1);
     }
 
     /** A missing image or media type is refused with a count before any decode is tried. */
     @Test
     void missingBytesOrBlankMediaType_isCountedAndRefused() {
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> ImageDownscaler.fit(null, "image/jpeg"))
-                    .isInstanceOf(InvariantViolationException.class)
-                    .hasMessageContaining("[ImageDownscaler.fit.bytes]");
-            assertThatThrownBy(() -> ImageDownscaler.fit(new byte[]{1}, " "))
-                    .isInstanceOf(InvariantViolationException.class)
-                    .hasMessageContaining("[ImageDownscaler.fit.mediaType]");
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> ImageDownscaler.fit(null, "image/jpeg"))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("[ImageDownscaler.fit.bytes]");
+        assertThatThrownBy(() -> ImageDownscaler.fit(new byte[]{1}, " "))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("[ImageDownscaler.fit.mediaType]");
 
         for (String name : List.of("bytes", "mediaType")) {
-            Counter counter = meters.find("naturalist.invariant.check")
-                    .tag("name", "ImageDownscaler.fit." + name)
-                    .tag("kind", "argument")
-                    .tag("level", Level.ERROR.tagValue())
-                    .tag("outcome", "violated")
-                    .counter();
-            assertThat(counter).as(name).isNotNull();
-            assertThat(counter.count()).as(name).isEqualTo(1.0);
+            assertThat(counts.violations("ImageDownscaler.fit." + name))
+                    .as(name)
+                    .filteredOn(r -> "argument".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
+                    .hasSize(1);
         }
     }
 
@@ -205,20 +179,16 @@ class ImageDownscalerTest {
         byte[] bomb = pngHeaderOnly(20_000, 20_000);
         ThreadMXBean threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         long thread = Thread.currentThread().threadId();
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
         long allocated;
-        try {
-            long before = threads.getThreadAllocatedBytes(thread);
-            assertThatThrownBy(() -> ImageDownscaler.fit(bomb, "image/png"))
-                    .isExactlyInstanceOf(UnreadableImageException.class);
-            allocated = threads.getThreadAllocatedBytes(thread) - before;
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        long before = threads.getThreadAllocatedBytes(thread);
+        assertThatThrownBy(() -> ImageDownscaler.fit(bomb, "image/png"))
+                .isExactlyInstanceOf(UnreadableImageException.class);
+        allocated = threads.getThreadAllocatedBytes(thread) - before;
 
         assertThat(allocated).as("bytes allocated while fitting the bomb").isLessThan(64L * 1024 * 1024);
-        assertThat(refusals(meters, "pixels")).isEqualTo(1.0);
+        assertThat(counts.violations("ImageDownscaler.fit.pixels"))
+                .filteredOn(r -> "state".equals(r.kind()) && Level.WARN.tagValue().equals(r.level()))
+                .hasSize(1);
     }
 
     /** A large image just under {@link ImageDownscaler#MAX_PIXELS} is still decoded and scaled. */
@@ -228,30 +198,6 @@ class ImageDownscalerTest {
         BufferedImage out = ImageIO.read(new ByteArrayInputStream(sized.bytes()));
         assertThat(out.getWidth()).isEqualTo(1568);
         assertThat(out.getHeight()).isEqualTo(1176);
-    }
-
-    /** The {@code imageDecode} failures {@code fit} noticed: caught, wrapped, at ERROR. */
-    private static double decodeFailures(SimpleMeterRegistry meters) {
-        Counter decode = meters.find("naturalist.invariant.check")
-                .tag("name", "ImageDownscaler.fit.imageDecode")
-                .tag("kind", "caught")
-                .tag("handling", "wrapped")
-                .tag("level", Level.ERROR.tagValue())
-                .counter();
-        assertThat(decode).as("decode failure count").isNotNull();
-        return decode.count();
-    }
-
-    /** The refusals of an unreadable photo {@code fit} observed under {@code check}: state, violated, at WARN. */
-    private static double refusals(SimpleMeterRegistry meters, String check) {
-        Counter refused = meters.find("naturalist.invariant.check")
-                .tag("name", "ImageDownscaler.fit." + check)
-                .tag("kind", "state")
-                .tag("outcome", "violated")
-                .tag("level", Level.WARN.tagValue())
-                .counter();
-        assertThat(refused).as(check).isNotNull();
-        return refused.count();
     }
 
     private static byte[] png(int width, int height, int type) throws IOException {

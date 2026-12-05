@@ -4,6 +4,7 @@ import com.naturalist.data.FileName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.ImageVariant;
@@ -13,12 +14,10 @@ import com.naturalist.resilience.Bulkhead;
 import com.naturalist.resilience.BulkheadFullException;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Timeout;
-import io.micrometer.core.instrument.Counter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import io.micrometer.core.instrument.Metrics;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -57,6 +56,9 @@ class FilesystemImageStoreTest {
 
     private static final byte[] HEIC = {
             0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63, 0, 0, 0, 0};
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @TempDir
     Path root;
@@ -584,26 +586,16 @@ class FilesystemImageStoreTest {
     void conform_skipsAnUndecodableFile() throws IOException {
         Path junk = placed("junk.jpg", JPEG);
         placed("large.jpg", image("jpg", 2048, 1536));
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        FilesystemImageStore.ConformReport report;
-        try {
-            report = store.conform("insects");
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        FilesystemImageStore.ConformReport report = store.conform("insects");
 
         assertThat(report).isEqualTo(new FilesystemImageStore.ConformReport(1, 1, 1, List.of("junk.jpg")));
         assertThat(Files.readAllBytes(junk)).isEqualTo(JPEG);
         assertThat(Files.exists(root.resolve("insects/tiles/junk.jpg"))).isFalse();
         assertThat(Files.isRegularFile(root.resolve("insects/tiles/large.jpg"))).isTrue();
-        Counter skipped = meters.find("naturalist.invariant.check")
-                .tag("method", "conform")
-                .tag("outcome", "violated")
-                .tag("level", Level.WARN.tagValue())
-                .counter();
-        assertThat(skipped).isNotNull();
-        assertThat(skipped.count()).isEqualTo(1);
+        assertThat(counts.violations())
+                .filteredOn(r -> "conform".equals(r.method()))
+                .filteredOn(r -> Level.WARN.tagValue().equals(r.level()))
+                .hasSize(1);
     }
 
     /**
@@ -666,26 +658,17 @@ class FilesystemImageStoreTest {
         placed("a-large.jpg", image("jpg", 2048, 1536));
         Path vanishing = placed("b-small.jpg", image("jpg", 800, 600));
         FilesystemImageStore racing = new FilesystemImageStore(root, deletingOnEntry(FilesystemImageStore.WRITE_STRATEGY, vanishing));
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        FilesystemImageStore.ConformReport report;
-        try {
-            report = racing.conform("insects");
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        FilesystemImageStore.ConformReport report = racing.conform("insects");
 
         assertThat(report.downscaled()).isEqualTo(1);
         assertThat(report.tiled()).isEqualTo(1);
         assertThat(report.unchanged()).isEqualTo(1);
         assertThat(Files.exists(vanishing)).isFalse();
-        Counter skipped = meters.find("naturalist.invariant.check")
-                .tag("name", "FilesystemImageStore.conform.fileRead")
-                .tag("kind", "caught")
-                .tag("handling", "swallowed")
-                .counter();
-        assertThat(skipped).as("vanished photo count").isNotNull();
-        assertThat(skipped.count()).as("vanished photo count").isEqualTo(1.0);
+        assertThat(counts.checks("FilesystemImageStore.conform.fileRead"))
+                .filteredOn(r -> "caught".equals(r.kind()))
+                .filteredOn(r -> "swallowed".equals(r.handling()))
+                .as("vanished photo count")
+                .hasSize(1);
     }
 
     /** Each file a store writes is moved into place from a temporary one, and no temporary file is left once it returns. */
@@ -706,25 +689,15 @@ class FilesystemImageStoreTest {
     @Test
     void store_countsAnUndecodableBodyOnceAsARefusal() {
         ImageUpload corrupt = ImageUpload.of(ImageFixtures.corruptBodyPng());
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> store.store("insects", corrupt)).isInstanceOf(ImageRefusedException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> store.store("insects", corrupt)).isInstanceOf(ImageRefusedException.class);
 
-        Counter refused = meters.find("naturalist.invariant.check")
-                .tag("name", "FilesystemImageStore.store.decodable")
-                .tag("method", "store")
-                .tag("outcome", "violated")
-                .tag("level", Level.WARN.tagValue())
-                .counter();
-        assertThat(refused).as("refusal count").isNotNull();
-        assertThat(refused.count()).as("refusal count").isEqualTo(1.0);
-        assertThat(meters.find("naturalist.invariant.check")
-                .tag("level", Level.ERROR.tagValue())
-                .counters()).as("faults counted").filteredOn(counter -> counter.count() > 0).isEmpty();
+        assertThat(counts.violations("FilesystemImageStore.store.decodable"))
+                .filteredOn(r -> "store".equals(r.method()))
+                .filteredOn(r -> Level.WARN.tagValue().equals(r.level()))
+                .as("refusal count")
+                .hasSize(1);
+        assertThat(counts.all()).as("faults counted")
+                .filteredOn(r -> Level.ERROR.tagValue().equals(r.level())).isEmpty();
     }
 
     /**
@@ -766,21 +739,13 @@ class FilesystemImageStoreTest {
     void store_countsAnIllegalStateFromTheWriteBulkheadAsAStoreFault() throws IOException {
         IllegalStateException failure = new IllegalStateException("permit wait interrupted");
         FilesystemImageStore failing = new FilesystemImageStore(root, throwingBulkhead(FilesystemImageStore.WRITE_STRATEGY, failure));
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> failing.store("insects", ImageUpload.of(PHOTO))).isSameAs(failure);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> failing.store("insects", ImageUpload.of(PHOTO))).isSameAs(failure);
 
-        Counter stored = meters.find("naturalist.invariant.check")
-                .tag("name", "FilesystemImageStore.store.bulkheadExecute")
-                .tag("kind", "caught")
-                .tag("handling", "rethrown")
-                .counter();
-        assertThat(stored).as("store fault count").isNotNull();
-        assertThat(stored.count()).as("store fault count").isEqualTo(1.0);
+        assertThat(counts.checks("FilesystemImageStore.store.bulkheadExecute"))
+                .filteredOn(r -> "caught".equals(r.kind()))
+                .filteredOn(r -> "rethrown".equals(r.handling()))
+                .as("store fault count")
+                .hasSize(1);
         assertNothingWritten();
     }
 
@@ -793,20 +758,12 @@ class FilesystemImageStoreTest {
         placed("large.jpg", image("jpg", 2048, 1536));
         IllegalStateException failure = new IllegalStateException("permit wait interrupted");
         FilesystemImageStore failing = new FilesystemImageStore(root, throwingBulkhead(FilesystemImageStore.WRITE_STRATEGY, failure));
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> failing.conform("insects")).isSameAs(failure);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> failing.conform("insects")).isSameAs(failure);
 
-        Counter conformed = meters.find("naturalist.invariant.check")
-                .tag("name", "FilesystemImageStore.conform.bulkheadExecute")
-                .tag("kind", "caught")
-                .tag("handling", "rethrown")
-                .counter();
-        assertThat(conformed).as("conform fault count").isNotNull();
-        assertThat(conformed.count()).as("conform fault count").isEqualTo(1.0);
+        assertThat(counts.checks("FilesystemImageStore.conform.bulkheadExecute"))
+                .filteredOn(r -> "caught".equals(r.kind()))
+                .filteredOn(r -> "rethrown".equals(r.handling()))
+                .as("conform fault count")
+                .hasSize(1);
     }
 }

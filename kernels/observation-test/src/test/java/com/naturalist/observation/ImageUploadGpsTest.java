@@ -2,13 +2,10 @@ package com.naturalist.observation;
 
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observation.test.ImageFixtures;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -39,22 +36,13 @@ class ImageUploadGpsTest {
 
     private static final Observer observer = Observer.forClass(ImageUploadGpsTest.class);
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-
     private static final ImageUpload GPS_JPEG_AT_PORTLAND =
             ImageUpload.of(jpeg(app0Jfif(), app1Exif(ByteOrder.BIG_ENDIAN, null, 45.52, -122.68)));
 
     private static final ImageUpload PLAIN_JPEG = ImageUpload.of(jpeg(app0Jfif()));
 
-    @BeforeEach
-    void setUp() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void jpeg_bigEndianExif_readsNorthWest() {
@@ -79,13 +67,13 @@ class ImageUploadGpsTest {
         MethodObserver methodObserver = observer.forMethod("jpeg_exifWithoutGpsIfd_isEmpty");
         assertThat(ImageMetadataSegments.exifTiff(image, methodObserver).flatMap(t -> ImageMetadataSegments.orientation(t, methodObserver)))
                 .contains(6);
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
     void jpeg_xmpOnly_isEmpty() {
         assertThat(ImageUpload.of(jpeg(app1Xmp())).gps()).isEmpty();
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
@@ -93,7 +81,7 @@ class ImageUploadGpsTest {
         byte[] whole = jpeg(app1Exif(ByteOrder.BIG_ENDIAN, null, 45.52, -122.68));
         byte[] truncated = Arrays.copyOf(whole, 40);
         assertThat(ImageUpload.of(truncated).gps()).isEmpty();
-        assertThat(violations("ImageUpload.gps.wellFormed")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.gps.wellFormed")).hasSize(1);
     }
 
     @Test
@@ -103,7 +91,7 @@ class ImageUploadGpsTest {
         byte[] payload = concat("Exif\0\0".getBytes(StandardCharsets.US_ASCII), garbage);
         byte[] app1 = concat(new byte[]{(byte) 0xFF, (byte) 0xE1, 0, (byte) (payload.length + 2)}, payload);
         assertThat(ImageUpload.of(jpeg(app1)).gps()).isEmpty();
-        assertThat(violations("ImageUpload.gps.wellFormed")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.gps.wellFormed")).hasSize(1);
     }
 
     @Test
@@ -130,7 +118,7 @@ class ImageUploadGpsTest {
         assertThat(fix).isPresent();
         assertThat(fix.get().latitude()).isCloseTo(45.52, within(1e-6));
         assertThat(fix.get().longitude()).isCloseTo(-122.68, within(1e-6));
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
@@ -147,13 +135,13 @@ class ImageUploadGpsTest {
         assertThat(PLAIN_JPEG.gps()).isEmpty();
         assertThat(ImageUpload.of(png(ihdr(), idat(), iend())).gps()).isEmpty();
         assertThat(ImageUpload.of(webp(false, false)).gps()).isEmpty();
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
     void fixOffTheGlobe_isEmpty_andObserved() {
         assertThat(ImageUpload.of(jpeg(app1Exif(ByteOrder.BIG_ENDIAN, null, 95.0, -122.68))).gps()).isEmpty();
-        assertThat(violations("ImageUpload.gps.fix.latitude")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.gps.fix.latitude")).hasSize(1);
     }
 
     @Test
@@ -163,17 +151,17 @@ class ImageUploadGpsTest {
         int degrees = indexOf(tiff, new byte[]{0, 0, 0, 45, 0, 0, 0, 1});
         tiff[degrees + 7] = 0;
         assertThat(ImageUpload.of(png(ihdr(), exif(tiff), idat(), iend())).gps()).isEmpty();
-        assertThat(violations("ImageUpload.gps.fix.latitude")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.gps.fix.latitude")).hasSize(1);
     }
 
     @Test
     void jpeg_zeroZeroFix_isNoFix() {
         assertThat(ImageUpload.of(jpeg(app1Exif(ByteOrder.BIG_ENDIAN, null, 0.0, 0.0))).gps()).isEmpty();
-        assertThat(violations("ImageUpload.gps.noFix")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.gps.noFix")).hasSize(1);
         // The equator or the prime meridian alone is a real place.
         assertThat(ImageUpload.of(jpeg(app1Exif(ByteOrder.BIG_ENDIAN, null, 0.0, 9.19))).gps()).isPresent();
         assertThat(ImageUpload.of(jpeg(app1Exif(ByteOrder.LITTLE_ENDIAN, null, 51.48, 0.0))).gps()).isPresent();
-        assertThat(violations("ImageUpload.gps.noFix")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.gps.noFix")).hasSize(1);
     }
 
     @Test
@@ -182,7 +170,7 @@ class ImageUploadGpsTest {
         Optional<Coordinates> fix = ImageUpload.of(jpeg(app0Jfif(), fill, app1Exif(ByteOrder.BIG_ENDIAN, null, 45.52, -122.68))).gps();
         assertThat(fix).isPresent();
         assertThat(fix.get().latitude()).isCloseTo(45.52, within(1e-6));
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
@@ -191,7 +179,7 @@ class ImageUploadGpsTest {
                 app1Exif(ByteOrder.BIG_ENDIAN, null, 45.52, -122.68))).gps();
         assertThat(fix).isPresent();
         assertThat(fix.get().longitude()).isCloseTo(-122.68, within(1e-6));
-        assertThat(violations("ImageUpload.gps.junk")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.gps.junk")).hasSize(1);
     }
 
     @Test
@@ -208,17 +196,6 @@ class ImageUploadGpsTest {
     @Test
     void resolve_nullClaim_noGps_isNull() {
         assertThat(GridCell.resolve(null, PLAIN_JPEG)).isNull();
-    }
-
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
-    }
-
-    private double totalViolations() {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .mapToDouble(Counter::count).sum();
     }
 
     private static byte[] concat(byte[] a, byte[] b) {

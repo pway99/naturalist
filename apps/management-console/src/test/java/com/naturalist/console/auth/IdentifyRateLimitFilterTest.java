@@ -10,10 +10,6 @@ import com.naturalist.usage.UsageCounterName;
 import com.naturalist.usage.UsageEvent;
 import com.naturalist.usage.UsageEventTestEntitySource;
 import com.naturalist.usage.UsagesTestContext;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -47,7 +43,6 @@ class IdentifyRateLimitFilterTest {
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private Optional<NaturalistName> signedIn = Optional.empty();
     private IdentifyRateLimitFilter filter;
 
@@ -68,12 +63,6 @@ class IdentifyRateLimitFilterTest {
         };
         filter = new IdentifyRateLimitFilter(resilience, current,
                 UsagesTestContext.create(nte, 80, CLOCK).identificationBudget());
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
     }
 
     @Test
@@ -87,7 +76,7 @@ class IdentifyRateLimitFilterTest {
         assertThat(refused.getStatus()).isEqualTo(303);
         assertThat(refused.getHeader("Location")).isEqualTo("/insects/identify?limit=RATE");
         assertThat(chain.getRequest()).as("the refused request never reaches the chain").isNull();
-        assertThat(violations(WITHIN_CLIENT_RATE)).isEqualTo(1);
+        assertThat(nte.counts().violations(WITHIN_CLIENT_RATE)).hasSize(1);
     }
 
     @Test
@@ -118,7 +107,7 @@ class IdentifyRateLimitFilterTest {
         }
 
         assertThat(identify("10.0.0.1", "/insects/identify").getStatus()).isEqualTo(200);
-        assertThat(violations(WITHIN_CLIENT_RATE)).isZero();
+        assertThat(nte.counts().violations(WITHIN_CLIENT_RATE)).isEmpty();
     }
 
     /**
@@ -167,11 +156,5 @@ class IdentifyRateLimitFilterTest {
                 .filter(e -> e.counterName().equals(UsageCounterName.of("identification-refused")))
                 .map(UsageEvent::naturalist)
                 .toList();
-    }
-
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
     }
 }

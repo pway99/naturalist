@@ -5,9 +5,6 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -122,25 +119,14 @@ class UsageCommandImplTest {
     void rejected_reserve_counts_withinBudget() {
         withLimit(PER_USER, WindowKind.CALENDAR_DAY, 1);
         NaturalistName pat = NaturalistName.of("pat");
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            double before = withinBudgetViolations(meters);
-            command.reserve(pat);
-            assertThat(withinBudgetViolations(meters)).as("a permitted reserve counts no refusal").isEqualTo(before);
 
-            assertThatThrownBy(() -> command.reserve(pat)).isInstanceOf(BudgetExceededException.class);
+        command.reserve(pat);
+        assertThat(nte.counts().violations("UsageCommandImpl.reserve.withinBudget"))
+                .as("a permitted reserve counts no refusal").isEmpty();
 
-            assertThat(withinBudgetViolations(meters)).isEqualTo(before + 1.0);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
-    }
+        assertThatThrownBy(() -> command.reserve(pat)).isInstanceOf(BudgetExceededException.class);
 
-    private static double withinBudgetViolations(SimpleMeterRegistry meters) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", "UsageCommandImpl.reserve.withinBudget").counter();
-        return counter == null ? 0.0 : counter.count();
+        assertThat(nte.counts().violations("UsageCommandImpl.reserve.withinBudget")).hasSize(1);
     }
 
     @Test

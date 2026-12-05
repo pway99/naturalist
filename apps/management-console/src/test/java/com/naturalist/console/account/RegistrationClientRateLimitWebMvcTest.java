@@ -1,15 +1,13 @@
 package com.naturalist.console.account;
 
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.ResilienceConfig;
 import com.naturalist.resilience.ResilienceConfig.RateLimiterConfig;
 import com.naturalist.resilience.resilience4j.Resilience4jResilience;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -50,6 +48,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 class RegistrationClientRateLimitWebMvcTest {
 
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     @TestConfiguration
     static class OnePermitPerClient {
         @Bean
@@ -64,18 +65,11 @@ class RegistrationClientRateLimitWebMvcTest {
         }
     }
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
     }
 
     @Test
@@ -90,8 +84,8 @@ class RegistrationClientRateLimitWebMvcTest {
         mockMvc.perform(register("203.0.113.8", "client-other@example.com", "client-other"))
                 .andExpect(redirectedUrl("/register?registered"));
 
-        assertThat(violations("RegistrationTransaction.register.withinClientRate")).isEqualTo(1);
-        assertThat(violations("RegistrationTransaction.register.withinRate")).isZero();
+        assertThat(counts.violations("RegistrationTransaction.register.withinClientRate")).hasSize(1);
+        assertThat(counts.violations("RegistrationTransaction.register.withinRate")).isEmpty();
     }
 
     private static MockHttpServletRequestBuilder register(String client, String email, String handle) {
@@ -104,12 +98,6 @@ class RegistrationClientRateLimitWebMvcTest {
                 .param("publicHandle", handle).param("givenName", "Client");
     }
 
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
-    }
-
     /**
      * The client key is personal data: a per-client refusal is recorded by the observer's
      * {@code withinClientRate} count and nowhere else, so the controller's logger receives nothing.
@@ -117,11 +105,11 @@ class RegistrationClientRateLimitWebMvcTest {
     @Test
     void clientRefusal_writesNoLogRecord() throws Exception {
         Logger logger = Logger.getLogger(RegistrationController.class.getName());
-        List<LogRecord> records = new CopyOnWriteArrayList<>();
+        List<LogRecord> logRecords = new CopyOnWriteArrayList<>();
         Handler capture = new Handler() {
             @Override
             public void publish(java.util.logging.LogRecord record) {
-                records.add(record);
+                logRecords.add(record);
             }
 
             @Override
@@ -139,7 +127,7 @@ class RegistrationClientRateLimitWebMvcTest {
             mockMvc.perform(register("203.0.113.9", "quiet-second@example.com", "quiet-second"))
                     .andExpect(status().is(429));
 
-            assertThat(records).extracting(LogRecord::getMessage).isEmpty();
+            assertThat(logRecords).extracting(LogRecord::getMessage).isEmpty();
         } finally {
             logger.removeHandler(capture);
         }

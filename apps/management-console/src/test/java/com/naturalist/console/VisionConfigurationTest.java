@@ -1,5 +1,6 @@
 package com.naturalist.console;
 
+import com.naturalist.test.observability.ObserverCounts;
 import java.util.Map;
 
 import com.naturalist.resilience.Resilience;
@@ -9,12 +10,8 @@ import com.naturalist.secrets.SecretProvider;
 import com.naturalist.vision.NoOpVisionService;
 import com.naturalist.vision.VisionService;
 import com.naturalist.vision.anthropic.AnthropicVisionService;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,24 +22,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class VisionConfigurationTest {
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     private final VisionConfiguration configuration = new VisionConfiguration();
-
-    @BeforeEach
-    void setUp() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
-    }
 
     @Test
     void none_wiresTheNoOp_andIsObservedAsAStandingViolation() {
         VisionService service = configuration.visionService(new VisionProperties("none"), noSecrets(), Resilience.noOp());
         assertThat(service).isInstanceOf(NoOpVisionService.class);
-        assertThat(violations("VisionConfiguration.visionService.provider")).isEqualTo(1);
+        assertThat(counts.violations("VisionConfiguration.visionService.provider")).hasSize(1);
     }
 
     @Test
@@ -55,7 +44,7 @@ class VisionConfigurationTest {
     void anthropic_withAResolvableCredential_wiresTheAdapter() {
         VisionService service = configuration.visionService(new VisionProperties("anthropic"), withCredential(), Resilience.noOp());
         assertThat(service).isInstanceOf(AnthropicVisionService.class);
-        assertThat(violations("VisionConfiguration.visionService.provider")).isZero();
+        assertThat(counts.violations("VisionConfiguration.visionService.provider")).isEmpty();
     }
 
     @Test
@@ -75,11 +64,5 @@ class VisionConfigurationTest {
 
     private static SecretProvider withCredential() {
         return new EnvironmentSecretProvider(Map.of("MODEL_CREDENTIAL", "not-a-real-secret"));
-    }
-
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
     }
 }

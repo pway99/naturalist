@@ -2,6 +2,8 @@ package com.naturalist.zone;
 
 import com.naturalist.measurements.AreaSquareFeet;
 import com.naturalist.observability.InvariantObservation;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.zone.subzone.PestPressureRecord;
@@ -9,12 +11,8 @@ import com.naturalist.zone.subzone.RelativePosition;
 import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
 import com.naturalist.zone.subzone.ThripsHabitatRisk;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,18 +34,8 @@ class ZoneTest {
     private static final SubZoneName NORTH = SubZoneName.of("north-end");
     private static final SubZoneName UNKNOWN = SubZoneName.of("south-end");
 
-    private SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void knownSubZone_recordIsAppended() {
@@ -75,7 +63,7 @@ class ZoneTest {
                 ".zone.subZones.position",
                 ".zone.subZones.areaSqft",
                 ".zone.subZones.surfaceHabitatRisk");
-        assertThat(violated("Zone.withPestPressureRecord")).isZero();
+        assertThat(counts.violationsUnder("Zone.withPestPressureRecord")).isEmpty();
     }
 
     @Test
@@ -90,7 +78,7 @@ class ZoneTest {
         assertThat(subZoneViolations(methodObserver, updated)).containsExactlyInAnyOrder(
                 ".zone.subZones.pestPressureHistory.[0].severity",
                 ".zone.subZones.pestPressureHistory.[0].detectedDate");
-        assertThat(violated("Zone.withPestPressureRecord")).isZero();
+        assertThat(counts.violationsUnder("Zone.withPestPressureRecord")).isEmpty();
     }
 
     @Test
@@ -100,8 +88,9 @@ class ZoneTest {
         Zone updated = zone.withPestPressureRecord(NORTH, null);
 
         assertThat(updated).isSameAs(zone);
-        assertThat(violated("Zone.withPestPressureRecord.record")).isEqualTo(1.0);
-        assertThat(levelOf("Zone.withPestPressureRecord.record")).isEqualTo("warn");
+        assertThat(counts.violationsUnder("Zone.withPestPressureRecord.record")).hasSize(1);
+        assertThat(counts.violations("Zone.withPestPressureRecord.record")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
     }
 
     @Test
@@ -111,10 +100,12 @@ class ZoneTest {
         Zone updated = malformed.withPestPressureRecord(NORTH, thrips());
 
         assertThat(updated).isSameAs(malformed);
-        assertThat(violated("Zone.withPestPressureRecord.zoneInfo")).isEqualTo(1.0);
-        assertThat(violated("Zone.withPestPressureRecord.subZones")).isEqualTo(1.0);
-        assertThat(levelOf("Zone.withPestPressureRecord.zoneInfo")).isEqualTo("warn");
-        assertThat(kindOf("Zone.withPestPressureRecord.zoneInfo")).isEqualTo("state");
+        assertThat(counts.violationsUnder("Zone.withPestPressureRecord.zoneInfo")).hasSize(1);
+        assertThat(counts.violationsUnder("Zone.withPestPressureRecord.subZones")).hasSize(1);
+        assertThat(counts.violations("Zone.withPestPressureRecord.zoneInfo")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+        assertThat(counts.violations("Zone.withPestPressureRecord.zoneInfo")).singleElement()
+                .extracting(ObserverCount::kind).isEqualTo("state");
     }
 
     @Test
@@ -129,7 +120,7 @@ class ZoneTest {
         assertThat(updated.subZones().get(0)).isNull();
         assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(record);
         assertThat(subZoneViolations(methodObserver, updated)).containsExactly(".zone.subZones");
-        assertThat(violated("Zone.withPestPressureRecord")).isZero();
+        assertThat(counts.violationsUnder("Zone.withPestPressureRecord")).isEmpty();
     }
 
     @Test
@@ -146,7 +137,7 @@ class ZoneTest {
         assertThat(updated.subZones().get(0)).isSameAs(nameless);
         assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(record);
         assertThat(subZoneViolations(methodObserver, updated)).containsExactly(".zone.subZones.name");
-        assertThat(violated("Zone.withPestPressureRecord")).isZero();
+        assertThat(counts.violationsUnder("Zone.withPestPressureRecord")).isEmpty();
     }
 
     @Test
@@ -156,8 +147,9 @@ class ZoneTest {
         Zone updated = zone.withUpdatedSubZone(null);
 
         assertThat(updated).isSameAs(zone);
-        assertThat(violated("Zone.withUpdatedSubZone.updated")).isEqualTo(1.0);
-        assertThat(levelOf("Zone.withUpdatedSubZone.updated")).isEqualTo("warn");
+        assertThat(counts.violationsUnder("Zone.withUpdatedSubZone.updated")).hasSize(1);
+        assertThat(counts.violations("Zone.withUpdatedSubZone.updated")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
     }
 
     @Test
@@ -170,8 +162,9 @@ class ZoneTest {
 
         assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(record);
         assertThat(subZoneViolations(methodObserver, updated)).isEmpty();
-        assertThat(violated("SubZone.withAddedPestPressureRecord.pestPressureHistory")).isEqualTo(1.0);
-        assertThat(levelOf("SubZone.withAddedPestPressureRecord.pestPressureHistory")).isEqualTo("warn");
+        assertThat(counts.violationsUnder("SubZone.withAddedPestPressureRecord.pestPressureHistory")).hasSize(1);
+        assertThat(counts.violations("SubZone.withAddedPestPressureRecord.pestPressureHistory")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
     }
 
     @Test
@@ -186,8 +179,8 @@ class ZoneTest {
 
         assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(null, record);
         assertThat(subZoneViolations(methodObserver, updated)).containsExactly(".zone.subZones.pestPressureHistory");
-        assertThat(violated("Zone.withPestPressureRecord")).isZero();
-        assertThat(violated("SubZone.withAddedPestPressureRecord")).isZero();
+        assertThat(counts.violationsUnder("Zone.withPestPressureRecord")).isEmpty();
+        assertThat(counts.violationsUnder("SubZone.withAddedPestPressureRecord")).isEmpty();
     }
 
     @Test
@@ -197,9 +190,11 @@ class ZoneTest {
         Zone updated = malformed.withUpdatedSubZone(north(List.of()));
 
         assertThat(updated).isSameAs(malformed);
-        assertThat(violated("Zone.withUpdatedSubZone.subZones")).isEqualTo(1.0);
-        assertThat(levelOf("Zone.withUpdatedSubZone.subZones")).isEqualTo("warn");
-        assertThat(kindOf("Zone.withUpdatedSubZone.subZones")).isEqualTo("state");
+        assertThat(counts.violationsUnder("Zone.withUpdatedSubZone.subZones")).hasSize(1);
+        assertThat(counts.violations("Zone.withUpdatedSubZone.subZones")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+        assertThat(counts.violations("Zone.withUpdatedSubZone.subZones")).singleElement()
+                .extracting(ObserverCount::kind).isEqualTo("state");
     }
 
     @Test
@@ -209,9 +204,11 @@ class ZoneTest {
         Optional<SubZone> found = malformed.subZone(NORTH);
 
         assertThat(found).isEmpty();
-        assertThat(violated("Zone.subZone.subZones")).isEqualTo(1.0);
-        assertThat(levelOf("Zone.subZone.subZones")).isEqualTo("warn");
-        assertThat(kindOf("Zone.subZone.subZones")).isEqualTo("state");
+        assertThat(counts.violationsUnder("Zone.subZone.subZones")).hasSize(1);
+        assertThat(counts.violations("Zone.subZone.subZones")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+        assertThat(counts.violations("Zone.subZone.subZones")).singleElement()
+                .extracting(ObserverCount::kind).isEqualTo("state");
     }
 
     @Test
@@ -219,9 +216,11 @@ class ZoneTest {
         Optional<SubZone> found = zone().subZone(null);
 
         assertThat(found).isEmpty();
-        assertThat(violated("Zone.subZone.subZoneName")).isEqualTo(1.0);
-        assertThat(levelOf("Zone.subZone.subZoneName")).isEqualTo("warn");
-        assertThat(kindOf("Zone.subZone.subZoneName")).isEqualTo("argument");
+        assertThat(counts.violationsUnder("Zone.subZone.subZoneName")).hasSize(1);
+        assertThat(counts.violations("Zone.subZone.subZoneName")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+        assertThat(counts.violations("Zone.subZone.subZoneName")).singleElement()
+                .extracting(ObserverCount::kind).isEqualTo("argument");
     }
 
     @Test
@@ -235,9 +234,11 @@ class ZoneTest {
         Optional<SubZone> found = zone.subZone(malformed);
 
         assertThat(found).containsSame(stored);
-        assertThat(violated("Zone.subZone.subZoneNameFormat")).isEqualTo(1.0);
-        assertThat(levelOf("Zone.subZone.subZoneNameFormat")).isEqualTo("warn");
-        assertThat(kindOf("Zone.subZone.subZoneNameFormat")).isEqualTo("argument");
+        assertThat(counts.violationsUnder("Zone.subZone.subZoneNameFormat")).hasSize(1);
+        assertThat(counts.violations("Zone.subZone.subZoneNameFormat")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+        assertThat(counts.violations("Zone.subZone.subZoneNameFormat")).singleElement()
+                .extracting(ObserverCount::kind).isEqualTo("argument");
     }
 
     @Test
@@ -245,7 +246,7 @@ class ZoneTest {
         Optional<SubZone> found = zone().subZone(NORTH);
 
         assertThat(found).isPresent();
-        assertThat(violated("Zone.subZone")).isZero();
+        assertThat(counts.violationsUnder("Zone.subZone")).isEmpty();
     }
 
     @Test
@@ -253,9 +254,11 @@ class ZoneTest {
         boolean active = zone().hasActivePressure(null);
 
         assertThat(active).isFalse();
-        assertThat(violated("Zone.hasActivePressure.season")).isEqualTo(1.0);
-        assertThat(levelOf("Zone.hasActivePressure.season")).isEqualTo("warn");
-        assertThat(kindOf("Zone.hasActivePressure.season")).isEqualTo("argument");
+        assertThat(counts.violationsUnder("Zone.hasActivePressure.season")).hasSize(1);
+        assertThat(counts.violations("Zone.hasActivePressure.season")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+        assertThat(counts.violations("Zone.hasActivePressure.season")).singleElement()
+                .extracting(ObserverCount::kind).isEqualTo("argument");
     }
 
     @Test
@@ -265,9 +268,11 @@ class ZoneTest {
         boolean history = malformed.hasTswvHistory();
 
         assertThat(history).isFalse();
-        assertThat(violated("Zone.hasTswvHistory.subZones")).isEqualTo(1.0);
-        assertThat(levelOf("Zone.hasTswvHistory.subZones")).isEqualTo("warn");
-        assertThat(kindOf("Zone.hasTswvHistory.subZones")).isEqualTo("state");
+        assertThat(counts.violationsUnder("Zone.hasTswvHistory.subZones")).hasSize(1);
+        assertThat(counts.violations("Zone.hasTswvHistory.subZones")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+        assertThat(counts.violations("Zone.hasTswvHistory.subZones")).singleElement()
+                .extracting(ObserverCount::kind).isEqualTo("state");
     }
 
     @Test
@@ -277,7 +282,7 @@ class ZoneTest {
         boolean history = zone.hasTswvHistory();
 
         assertThat(history).isTrue();
-        assertThat(violated("Zone.hasTswvHistory")).isZero();
+        assertThat(counts.violationsUnder("Zone.hasTswvHistory")).isEmpty();
     }
 
     @Test
@@ -287,9 +292,11 @@ class ZoneTest {
         boolean active = malformed.hasActivePressure(2026);
 
         assertThat(active).isFalse();
-        assertThat(violated("Zone.hasActivePressure.subZones")).isEqualTo(1.0);
-        assertThat(levelOf("Zone.hasActivePressure.subZones")).isEqualTo("warn");
-        assertThat(kindOf("Zone.hasActivePressure.subZones")).isEqualTo("state");
+        assertThat(counts.violationsUnder("Zone.hasActivePressure.subZones")).hasSize(1);
+        assertThat(counts.violations("Zone.hasActivePressure.subZones")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+        assertThat(counts.violations("Zone.hasActivePressure.subZones")).singleElement()
+                .extracting(ObserverCount::kind).isEqualTo("state");
     }
 
     @Test
@@ -299,7 +306,7 @@ class ZoneTest {
         boolean active = zone.hasActivePressure(2026);
 
         assertThat(active).isTrue();
-        assertThat(violated("Zone.hasActivePressure")).isZero();
+        assertThat(counts.violationsUnder("Zone.hasActivePressure")).isEmpty();
     }
 
     private static Zone zone() {
@@ -328,25 +335,5 @@ class ZoneTest {
         return result.violationNamesRemovingPrefix(methodObserver.observationPoint()).stream()
                 .filter(name -> name.startsWith(".zone.subZones"))
                 .toList();
-    }
-
-    private String levelOf(String check) {
-        return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
-                .counter().getId().getTag("level");
-    }
-
-    private String kindOf(String check) {
-        return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
-                .counter().getId().getTag("kind");
-    }
-
-    private double violated(String check) {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .filter(counter -> {
-                    String name = String.valueOf(counter.getId().getTag("name"));
-                    return name.equals(check) || name.startsWith(check + ".");
-                })
-                .mapToDouble(Counter::count)
-                .sum();
     }
 }

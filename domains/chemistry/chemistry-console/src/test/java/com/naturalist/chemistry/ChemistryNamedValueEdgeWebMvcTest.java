@@ -1,11 +1,7 @@
 package com.naturalist.chemistry;
 
 import com.naturalist.data.NaturalistTestExtension;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,19 +33,6 @@ class ChemistryNamedValueEdgeWebMvcTest {
     @Autowired
     MockMvc mockMvc;
 
-    SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
     @Test
     void detailPages_nameNotASlug_areNotFound_andAreCountedAtInfo() throws Exception {
         mockMvc.perform(get("/chemistry/" + NOT_A_SLUG))
@@ -67,9 +50,11 @@ class ChemistryNamedValueEdgeWebMvcTest {
                 .andExpect(status().isNotFound());
 
         for (String endpoint : List.of("detail", "elementDetail", "productDetail", "depiction")) {
-            assertThat(violated("ChemistryController." + endpoint + ".name")).as(endpoint).isEqualTo(1.0);
-            assertThat(levelOf("ChemistryController." + endpoint + ".name")).as(endpoint).isEqualTo("info");
-            assertThat(violated("ChemistryController." + endpoint + ".nameFound")).as("no lookup ran").isZero();
+            assertThat(database.counts().violationsUnder("ChemistryController." + endpoint + ".name")).as(endpoint).hasSize(1);
+            assertThat(database.counts().violations("ChemistryController." + endpoint + ".name")).as(endpoint).singleElement()
+                    .extracting(ObserverCount::level).isEqualTo("info");
+            assertThat(database.counts().violationsUnder("ChemistryController." + endpoint + ".nameFound")).as("no lookup ran")
+                    .isEmpty();
         }
     }
 
@@ -80,25 +65,11 @@ class ChemistryNamedValueEdgeWebMvcTest {
         mockMvc.perform(get("/chemistry/products/unobtainium-blend")).andExpect(status().isNotFound());
 
         for (String endpoint : List.of("detail", "elementDetail", "productDetail")) {
-            assertThat(violated("ChemistryController." + endpoint + ".name")).as(endpoint).isZero();
-            assertThat(violated("ChemistryController." + endpoint + ".nameFound")).as(endpoint).isEqualTo(1.0);
-            assertThat(levelOf("ChemistryController." + endpoint + ".nameFound")).as(endpoint).isEqualTo("info");
+            assertThat(database.counts().violationsUnder("ChemistryController." + endpoint + ".name")).as(endpoint).isEmpty();
+            assertThat(database.counts().violationsUnder("ChemistryController." + endpoint + ".nameFound")).as(endpoint)
+                    .hasSize(1);
+            assertThat(database.counts().violations("ChemistryController." + endpoint + ".nameFound")).as(endpoint)
+                    .singleElement().extracting(ObserverCount::level).isEqualTo("info");
         }
-    }
-
-    private String levelOf(String check) {
-        return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
-                .counter().getId().getTag("level");
-    }
-
-    /** Every violated check named {@code check} or nested under it ({@code check.<rule>}), summed. */
-    private double violated(String check) {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .filter(counter -> {
-                    String name = String.valueOf(counter.getId().getTag("name"));
-                    return name.equals(check) || name.startsWith(check + ".");
-                })
-                .mapToDouble(Counter::count)
-                .sum();
     }
 }

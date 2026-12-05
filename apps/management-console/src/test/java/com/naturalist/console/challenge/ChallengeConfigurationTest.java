@@ -3,15 +3,12 @@ package com.naturalist.console.challenge;
 import com.naturalist.challenge.ChallengeVerifier;
 import com.naturalist.challenge.LogOnlyChallengeVerifier;
 import com.naturalist.challenge.turnstile.TurnstileChallengeVerifier;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.secrets.EnvironmentSecretProvider;
 import com.naturalist.secrets.SecretProvider;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.Map;
 
@@ -29,18 +26,10 @@ class ChallengeConfigurationTest {
     private static final SecretProvider WITH_SECRET =
             new EnvironmentSecretProvider(Map.of("CHALLENGE_CREDENTIAL", "not-a-real-secret"));
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     private final ChallengeConfiguration configuration = new ChallengeConfiguration();
-
-    @BeforeEach
-    void setUp() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
-    }
 
     @Test
     void neitherSecretNorFlag_refusesToBoot_namingBothRemedies_andIsObserved() {
@@ -49,8 +38,8 @@ class ChallengeConfigurationTest {
                 .hasMessageContaining("challenge-credential")
                 .hasMessageContaining("naturalist.challenge.log-only=true");
 
-        assertThat(violations("secretConfigured")).isEqualTo(1);
-        assertThat(violations("turnstile")).isEqualTo(1);
+        assertThat(counts.violations("ChallengeConfiguration.challengeVerifier.secretConfigured")).hasSize(1);
+        assertThat(counts.violations("ChallengeConfiguration.challengeVerifier.turnstile")).hasSize(1);
     }
 
     @Test
@@ -58,8 +47,8 @@ class ChallengeConfigurationTest {
         ChallengeVerifier verifier = configuration.challengeVerifier(NO_SECRET, properties("", true), Resilience.noOp());
 
         assertThat(verifier).isInstanceOf(LogOnlyChallengeVerifier.class);
-        assertThat(violations("secretConfigured")).isZero();
-        assertThat(violations("turnstile")).isEqualTo(1);
+        assertThat(counts.violations("ChallengeConfiguration.challengeVerifier.secretConfigured")).isEmpty();
+        assertThat(counts.violations("ChallengeConfiguration.challengeVerifier.turnstile")).hasSize(1);
     }
 
     @Test
@@ -68,9 +57,9 @@ class ChallengeConfigurationTest {
                 configuration.challengeVerifier(WITH_SECRET, properties("a-site-key", true), Resilience.noOp());
 
         assertThat(verifier).isInstanceOf(TurnstileChallengeVerifier.class);
-        assertThat(violations("secretConfigured")).isZero();
-        assertThat(violations("turnstile")).isZero();
-        assertThat(violations("siteKeyConfigured")).isZero();
+        assertThat(counts.violations("ChallengeConfiguration.challengeVerifier.secretConfigured")).isEmpty();
+        assertThat(counts.violations("ChallengeConfiguration.challengeVerifier.turnstile")).isEmpty();
+        assertThat(counts.violations("ChallengeConfiguration.challengeVerifier.siteKeyConfigured")).isEmpty();
     }
 
     /** A live verifier with no widget would refuse every sign-up: every submission arrives tokenless. */
@@ -80,16 +69,10 @@ class ChallengeConfigurationTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("naturalist.challenge.site-key");
 
-        assertThat(violations("siteKeyConfigured")).isEqualTo(1);
+        assertThat(counts.violations("ChallengeConfiguration.challengeVerifier.siteKeyConfigured")).hasSize(1);
     }
 
     private static ChallengeProperties properties(String siteKey, boolean logOnly) {
         return new ChallengeProperties(siteKey, "backyardnaturalist.app", logOnly);
-    }
-
-    private double violations(String decision) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", "ChallengeConfiguration.challengeVerifier." + decision).counter();
-        return counter == null ? 0 : counter.count();
     }
 }

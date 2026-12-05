@@ -1,11 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.data.NaturalistTestExtension;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,19 +34,6 @@ class PlantsNamedValueEdgeWebMvcTest {
     @Autowired
     MockMvc mockMvc;
 
-    SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
     @Test
     void detail_nameNotASlug_isNotFound_andIsCounted() throws Exception {
         mockMvc.perform(get("/plants/" + NOT_A_SLUG))
@@ -58,10 +41,11 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(content().string(containsString("Not in the catalog")))
                 .andExpect(content().string(containsString("href=\"/plants/species\"")));
 
-        assertThat(violated("PlantsController.detail.plantName")).isEqualTo(1.0);
-        assertThat(levelOf("PlantsController.detail.plantName")).as("a malformed name is a signal, not a fault")
+        assertThat(database.counts().violationsUnder("PlantsController.detail.plantName")).hasSize(1);
+        assertThat(database.counts().violations("PlantsController.detail.plantName")).singleElement()
+                .extracting(ObserverCount::level).as("a malformed name is a signal, not a fault")
                 .isEqualTo("info");
-        assertThat(violated("PlantsController.detail.plant")).as("no query ran").isZero();
+        assertThat(database.counts().violationsUnder("PlantsController.detail.plant")).as("no query ran").isEmpty();
     }
 
     @Test
@@ -70,10 +54,11 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("unobtainium-vine")));
 
-        assertThat(violated("PlantsController.detail.plant")).isEqualTo(1.0);
-        assertThat(levelOf("PlantsController.detail.plant")).as("a plant not added yet is a signal, not a fault")
+        assertThat(database.counts().violationsUnder("PlantsController.detail.plant")).hasSize(1);
+        assertThat(database.counts().violations("PlantsController.detail.plant")).singleElement()
+                .extracting(ObserverCount::level).as("a plant not added yet is a signal, not a fault")
                 .isEqualTo("info");
-        assertThat(violated("PlantsController.detail.plantName")).isZero();
+        assertThat(database.counts().violationsUnder("PlantsController.detail.plantName")).isEmpty();
     }
 
     @Test
@@ -82,8 +67,8 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/plants/genera/aristolochia?missing=aristolochia-tomentosa"));
 
-        assertThat(violated("PlantsController.detail.plant")).isZero();
-        assertThat(violated("PlantQueryImpl.findByName.exact")).isEqualTo(1.0);
+        assertThat(database.counts().violationsUnder("PlantsController.detail.plant")).isEmpty();
+        assertThat(database.counts().violationsUnder("PlantQueryImpl.findByName.exact")).hasSize(1);
     }
 
     @Test
@@ -92,8 +77,9 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("No record for"))));
 
-        assertThat(violated("PlantsController.genusDetail.missingIsOfGenus")).isEqualTo(1.0);
-        assertThat(levelOf("PlantsController.genusDetail.missingIsOfGenus")).isEqualTo("info");
+        assertThat(database.counts().violationsUnder("PlantsController.genusDetail.missingIsOfGenus")).hasSize(1);
+        assertThat(database.counts().violations("PlantsController.genusDetail.missingIsOfGenus")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
     }
 
     @Test
@@ -110,8 +96,9 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("No record for"))));
 
-        assertThat(violated("PlantsController.genusDetail.missing")).isEqualTo(1.0);
-        assertThat(levelOf("PlantsController.genusDetail.missing")).as("a dropped parameter is a signal, not a fault")
+        assertThat(database.counts().violationsUnder("PlantsController.genusDetail.missing")).hasSize(1);
+        assertThat(database.counts().violations("PlantsController.genusDetail.missing")).singleElement()
+                .extracting(ObserverCount::level).as("a dropped parameter is a signal, not a fault")
                 .isEqualTo("info");
     }
 
@@ -121,7 +108,7 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("No record for"))));
 
-        assertThat(violated("PlantsController.genusDetail.missing")).isZero();
+        assertThat(database.counts().violationsUnder("PlantsController.genusDetail.missing")).isEmpty();
     }
 
     @Test
@@ -129,8 +116,8 @@ class PlantsNamedValueEdgeWebMvcTest {
         mockMvc.perform(get("/plants/aristolochia-californica"))
                 .andExpect(status().isOk());
 
-        assertThat(violated("PlantsController.detail.plantName")).isZero();
-        assertThat(violated("PlantsController.detail.plant")).isZero();
+        assertThat(database.counts().violationsUnder("PlantsController.detail.plantName")).isEmpty();
+        assertThat(database.counts().violationsUnder("PlantsController.detail.plant")).isEmpty();
     }
 
     @Test
@@ -167,8 +154,9 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(content().string(containsString("unobtainium-clade")))
                 .andExpect(content().string(containsString("href=\"/plants/orders\"")));
 
-        assertThat(violated("PlantsController.cladeDetail.clade")).isEqualTo(1.0);
-        assertThat(levelOf("PlantsController.cladeDetail.clade")).as("a stale clade link is a signal, not a fault")
+        assertThat(database.counts().violationsUnder("PlantsController.cladeDetail.clade")).hasSize(1);
+        assertThat(database.counts().violations("PlantsController.cladeDetail.clade")).singleElement()
+                .extracting(ObserverCount::level).as("a stale clade link is a signal, not a fault")
                 .isEqualTo("info");
     }
 
@@ -179,10 +167,11 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(content().string(containsString("Not_A_Clade")))
                 .andExpect(content().string(containsString("href=\"/plants/orders\"")));
 
-        assertThat(violated("PlantsController.cladeDetail.slug")).isEqualTo(1.0);
-        assertThat(levelOf("PlantsController.cladeDetail.slug")).as("a malformed slug is a signal, not a fault")
+        assertThat(database.counts().violationsUnder("PlantsController.cladeDetail.slug")).hasSize(1);
+        assertThat(database.counts().violations("PlantsController.cladeDetail.slug")).singleElement()
+                .extracting(ObserverCount::level).as("a malformed slug is a signal, not a fault")
                 .isEqualTo("info");
-        assertThat(violated("PlantsController.cladeDetail.clade")).as("no lookup ran").isZero();
+        assertThat(database.counts().violationsUnder("PlantsController.cladeDetail.clade")).as("no lookup ran").isEmpty();
     }
 
     @Test
@@ -190,9 +179,9 @@ class PlantsNamedValueEdgeWebMvcTest {
         mockMvc.perform(get("/plants/clades/angiosperms"))
                 .andExpect(status().isOk());
 
-        assertThat(violated("PlantsController.cladeDetail.clade")).isZero();
-        assertThat(violated("PlantsController.stepsFor.cladeViewFound")).isZero();
-        assertThat(violated("PlantsController.stepsFor.cladeView")).isZero();
+        assertThat(database.counts().violationsUnder("PlantsController.cladeDetail.clade")).isEmpty();
+        assertThat(database.counts().violationsUnder("PlantsController.stepsFor.cladeViewFound")).isEmpty();
+        assertThat(database.counts().violationsUnder("PlantsController.stepsFor.cladeView")).isEmpty();
     }
 
     @Test
@@ -201,7 +190,7 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/insects/clades/arthropoda"));
 
-        assertThat(violated("PlantsController.cladeDetail.clade")).isZero();
+        assertThat(database.counts().violationsUnder("PlantsController.cladeDetail.clade")).isEmpty();
     }
 
     private void assertRefused(String path, String endpoint, String found, String back) throws Exception {
@@ -209,33 +198,15 @@ class PlantsNamedValueEdgeWebMvcTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("href=\"" + back + "\"")));
 
-        assertThat(violated("PlantsController." + endpoint + "." + endpoint.replace("Detail", "Name"))).as(endpoint).isEqualTo(1.0);
-        assertThat(violated("PlantsController." + endpoint + "." + found)).as(endpoint + ": no query ran").isZero();
+        assertThat(database.counts().violationsUnder("PlantsController." + endpoint + "." + endpoint.replace("Detail", "Name")))
+                .as(endpoint).hasSize(1);
+        assertThat(database.counts().violationsUnder("PlantsController." + endpoint + "." + found))
+                .as(endpoint + ": no query ran").isEmpty();
     }
 
     private void assertUnknown(String path, String endpoint, String found) throws Exception {
         mockMvc.perform(get(path)).andExpect(status().isNotFound());
 
-        assertThat(violated("PlantsController." + endpoint + "." + found)).as(endpoint).isEqualTo(1.0);
-    }
-
-    /** The {@code level} tag the violated check {@code check} was counted under. */
-    private String levelOf(String check) {
-        return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
-                .counter().getId().getTag("level");
-    }
-
-    /**
-     * Every violated check named {@code check} or nested under it ({@code check.<rule>}), summed: a refusal is tagged
-     * with the rule it broke. Segment-bounded, so {@code detail.plant} does not count {@code detail.plantName}.
-     */
-    private double violated(String check) {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .filter(counter -> {
-                    String name = String.valueOf(counter.getId().getTag("name"));
-                    return name.equals(check) || name.startsWith(check + ".");
-                })
-                .mapToDouble(Counter::count)
-                .sum();
+        assertThat(database.counts().violationsUnder("PlantsController." + endpoint + "." + found)).as(endpoint).hasSize(1);
     }
 }

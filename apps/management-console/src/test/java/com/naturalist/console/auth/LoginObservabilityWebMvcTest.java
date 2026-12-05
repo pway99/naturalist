@@ -3,12 +3,10 @@ package com.naturalist.console.auth;
 import com.naturalist.account.AccountCommand;
 import com.naturalist.account.AccountName;
 import com.naturalist.account.AccountQuery;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,13 +24,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * security filter chain, Boot's {@code DefaultAuthenticationEventPublisher}, the
  * {@link AuthenticationEventObserver} listener and {@link NaturalistUserDetailsService}'s own
  * decision observations. Runs on the mock-data profile like the other console
- * {@code @SpringBootTest}s; a private {@link SimpleMeterRegistry} is bound to the global
- * composite for each test so it reads only the metrics that test caused (ADR-017 rationale).
+ * {@code @SpringBootTest}s; {@link ObserverCounts} are bound for each test so it reads only the
+ * observations that test caused.
  */
 @SpringBootTest
 class LoginObservabilityWebMvcTest {
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     private MockMvc mockMvc;
 
     @Autowired
@@ -43,12 +43,6 @@ class LoginObservabilityWebMvcTest {
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
     }
 
     @Test
@@ -58,11 +52,14 @@ class LoginObservabilityWebMvcTest {
                 .andExpect(redirectedUrl("/login?error"));
 
         // Spring hid "not found" from the caller as bad credentials; the metrics keep the distinction.
-        assertThat(violations("NaturalistUserDetailsService.loadUserByUsername.accountKnown")).isEqualTo(1);
-        assertThat(violations("AuthenticationEventObserver.onApplicationEvent.authenticationFailed")).isEqualTo(1);
-        assertThat(violations("AuthenticationEventObserver.onApplicationEvent.badCredentials")).isEqualTo(1);
-        assertThat(violations("AuthenticationEventObserver.onApplicationEvent.suspendedAccountAttempt")).isZero();
-        assertThat(violations("AuthenticationEventObserver.onApplicationEvent.adminAuthenticationFailed")).isZero();
+        assertThat(counts.violations("NaturalistUserDetailsService.loadUserByUsername.accountKnown")).hasSize(1);
+        assertThat(counts.violations("AuthenticationEventObserver.onApplicationEvent.authenticationFailed"))
+                .hasSize(1);
+        assertThat(counts.violations("AuthenticationEventObserver.onApplicationEvent.badCredentials")).hasSize(1);
+        assertThat(counts.violations("AuthenticationEventObserver.onApplicationEvent.suspendedAccountAttempt"))
+                .isEmpty();
+        assertThat(counts.violations("AuthenticationEventObserver.onApplicationEvent.adminAuthenticationFailed"))
+                .isEmpty();
     }
 
     @Test
@@ -72,8 +69,9 @@ class LoginObservabilityWebMvcTest {
                 .andExpect(redirectedUrl("/login?error"));
 
         // The one credential whose guessing rate deserves its own alert.
-        assertThat(violations("AuthenticationEventObserver.onApplicationEvent.adminAuthenticationFailed")).isEqualTo(1);
-        assertThat(violations("AuthenticationEventObserver.onApplicationEvent.badCredentials")).isEqualTo(1);
+        assertThat(counts.violations("AuthenticationEventObserver.onApplicationEvent.adminAuthenticationFailed"))
+                .hasSize(1);
+        assertThat(counts.violations("AuthenticationEventObserver.onApplicationEvent.badCredentials")).hasSize(1);
     }
 
     @Test
@@ -83,8 +81,8 @@ class LoginObservabilityWebMvcTest {
                 .andExpect(redirectedUrl("/login?error"));
 
         // The email exists (seeded), so this is password guessing, not enumeration.
-        assertThat(violations("NaturalistUserDetailsService.loadUserByUsername.accountKnown")).isZero();
-        assertThat(violations("AuthenticationEventObserver.onApplicationEvent.badCredentials")).isEqualTo(1);
+        assertThat(counts.violations("NaturalistUserDetailsService.loadUserByUsername.accountKnown")).isEmpty();
+        assertThat(counts.violations("AuthenticationEventObserver.onApplicationEvent.badCredentials")).hasSize(1);
     }
 
     @Test
@@ -98,17 +96,12 @@ class LoginObservabilityWebMvcTest {
                     .param("username", "gerald.durrell@naturalist.example").param("password", "guess"))
                     .andExpect(redirectedUrl("/login?error"));
 
-            assertThat(violations("NaturalistUserDetailsService.loadUserByUsername.accountActive")).isEqualTo(1);
-            assertThat(violations("AuthenticationEventObserver.onApplicationEvent.suspendedAccountAttempt")).isEqualTo(1);
-            assertThat(violations("AuthenticationEventObserver.onApplicationEvent.badCredentials")).isZero();
+            assertThat(counts.violations("NaturalistUserDetailsService.loadUserByUsername.accountActive")).hasSize(1);
+            assertThat(counts.violations("AuthenticationEventObserver.onApplicationEvent.suspendedAccountAttempt"))
+                    .hasSize(1);
+            assertThat(counts.violations("AuthenticationEventObserver.onApplicationEvent.badCredentials")).isEmpty();
         } finally {
             accountCommand.reinstate(gerald);   // the seeded account is shared with the other tests
         }
-    }
-
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
     }
 }

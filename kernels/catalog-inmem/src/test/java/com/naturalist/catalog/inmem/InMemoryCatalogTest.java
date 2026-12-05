@@ -19,12 +19,11 @@ import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.TestInsectsIdentifiers.InsectSpecies;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.TestPlantsIdentifiers;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 import java.util.Map;
@@ -76,6 +75,9 @@ class InMemoryCatalogTest {
 
     private static final CompoundName THYMOL_NAME = Compounds.Thymol.name;
     private static final CompoundName UNKNOWN_COMPOUND = Compounds.NotFound.name;
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static CatalogContribution contribution(DomainId domain, SearchableEntity... entities) {
         return new CatalogContribution() {
@@ -289,27 +291,15 @@ class InMemoryCatalogTest {
     void nullInputIsCountedAndBlankIsNot() {
         Catalog catalog = CatalogAssembly.from(contribution(new Plants(),
                 entity(BORAGE, "borage")));
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        SearchResults nullText;
-        SearchResults blankText;
-        try {
-            nullText = catalog.search(null);
-            blankText = catalog.search("   ");
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        SearchResults nullText = catalog.search(null);
+        SearchResults blankText = catalog.search("   ");
 
         assertThat(nullText.stream()).isEmpty();
         assertThat(blankText.stream()).isEmpty();
-        Counter text = meters.find("naturalist.invariant.check")
-                .tag("name", "InMemoryCatalog.search.text")
-                .tag("kind", "argument")
-                .tag("level", "warn")
-                .tag("outcome", "violated")
-                .counter();
-        assertThat(text).as("null text count").isNotNull();
-        assertThat(text.count()).as("null text count, blank uncounted").isEqualTo(1.0);
+        assertThat(counts.violations("InMemoryCatalog.search.text"))
+                .as("null text count, blank uncounted")
+                .filteredOn(r -> "argument".equals(r.kind()) && "warn".equals(r.level()))
+                .hasSize(1);
     }
 
     @Test
@@ -326,20 +316,15 @@ class InMemoryCatalogTest {
     void aMissIsCountedUnderItsNormalizedQueryAndAHitIsNot() {
         Catalog catalog = CatalogAssembly.from(contribution(new Plants(),
                 entity(BORAGE, "borage")));
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            catalog.search("  Wollemi Pine ");
-            catalog.search("borage");
+        catalog.search("  Wollemi Pine ");
+        catalog.search("borage");
 
-            Counter miss = meters.find(SearchMisses.METER).tag("query", "wollemi pine").counter();
-            assertThat(miss).isNotNull();
-            assertThat(miss.count()).isEqualTo(1);
-            Counter hit = meters.find(SearchMisses.METER).tag("query", "borage").counter();
-            assertThat(hit == null ? 0 : hit.count()).isZero();
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "wollemi pine".equals(r.tag("query")))
+                .hasSize(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "borage".equals(r.tag("query")))
+                .isEmpty();
     }
 
     @Test

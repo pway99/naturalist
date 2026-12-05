@@ -10,9 +10,6 @@ import com.naturalist.library.CitationCollection;
 import com.naturalist.library.CitationQuery;
 import com.naturalist.observability.Level;
 import com.naturalist.test.context.Wired;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -101,25 +98,15 @@ class InsectCitationQueryImplTest {
     void findByRankName_countsAndLeavesOutAnInvalidCitation() {
         InsectCitationQueryImpl query = new InsectCitationQueryImpl(
                 citationAssociationQuery, withBlankTitles(citationQuery), ancestryResolver);
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        InsectCitations view;
-        try {
-            view = query.findByRankName(InsectOrderName.of("lepidoptera"));
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        InsectCitations view = query.findByRankName(InsectOrderName.of("lepidoptera"));
 
         assertThat(view.citations()).as("the invalid citation is left out").isEmpty();
         for (String name : List.of("citation.title", "citationResolved")) {
-            Counter counter = meters.find("naturalist.invariant.check")
-                    .tag("name", "InsectCitationQueryImpl.findByAncestry." + name)
-                    .tag("kind", "state")
-                    .tag("level", Level.WARN.tagValue())
-                    .tag("outcome", "violated")
-                    .counter();
-            assertThat(counter).as(name).isNotNull();
-            assertThat(counter.count()).as(name).isEqualTo(1.0);
+            assertThat(nte.counts().violations("InsectCitationQueryImpl.findByAncestry." + name))
+                    .filteredOn(r -> "state".equals(r.kind()))
+                    .filteredOn(r -> Level.WARN.tagValue().equals(r.level()))
+                    .as(name)
+                    .hasSize(1);
         }
     }
 

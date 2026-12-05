@@ -1,13 +1,12 @@
 package com.naturalist.observation.filesystem;
 
 import com.naturalist.observability.Level;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.filesystem.PhotoScaler.Dimensions;
 import com.naturalist.observation.test.ImageFixtures;
-import io.micrometer.core.instrument.Counter;
 import org.junit.jupiter.api.Test;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import io.micrometer.core.instrument.Metrics;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -32,6 +31,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * shape: an upright, white-flattened, metadata-free JPEG no longer than the asked edge.
  */
 class PhotoScalerTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void fitJpeg_scalesTheLongestEdgeTo640() {
@@ -282,18 +284,11 @@ class PhotoScalerTest {
     void fitJpeg_refusesABodyThatDoesNotDecodeWithoutCountingAFault() {
         byte[] corrupt = ImageFixtures.corruptBodyPng();
         Dimensions declared = PhotoScaler.declared(corrupt).orElseThrow();
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> PhotoScaler.fitJpeg(corrupt, declared, PhotoScaler.TILE_EDGE, 1))
-                    .isInstanceOf(IllegalArgumentException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> PhotoScaler.fitJpeg(corrupt, declared, PhotoScaler.TILE_EDGE, 1))
+                .isInstanceOf(IllegalArgumentException.class);
 
-        assertThat(meters.find("naturalist.invariant.check")
-                .tag("level", Level.ERROR.tagValue())
-                .counters()).as("faults counted").filteredOn(counter -> counter.count() > 0).isEmpty();
+        assertThat(counts.all()).as("faults counted")
+                .filteredOn(r -> Level.ERROR.tagValue().equals(r.level())).isEmpty();
     }
 
     /**
@@ -304,21 +299,13 @@ class PhotoScalerTest {
     @Test
     void fitJpeg_reportsAFailureAfterTheDecodeAsAFault() {
         byte[] png = image("png", 10, 10, BufferedImage.TYPE_INT_RGB);
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> PhotoScaler.fitJpeg(png, new Dimensions(0, 10), PhotoScaler.TILE_EDGE, 1))
-                    .isInstanceOf(ReencodeFailedException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> PhotoScaler.fitJpeg(png, new Dimensions(0, 10), PhotoScaler.TILE_EDGE, 1))
+                .isInstanceOf(ReencodeFailedException.class);
 
-        Counter encoded = meters.find("naturalist.invariant.check")
-                .tag("name", "PhotoScaler.fitJpeg.jpegEncode")
-                .tag("handling", "wrapped")
-                .tag("level", Level.ERROR.tagValue())
-                .counter();
-        assertThat(encoded).as("encode fault count").isNotNull();
-        assertThat(encoded.count()).as("encode fault count").isEqualTo(1.0);
+        assertThat(counts.checks("PhotoScaler.fitJpeg.jpegEncode"))
+                .filteredOn(r -> "wrapped".equals(r.handling()))
+                .filteredOn(r -> Level.ERROR.tagValue().equals(r.level()))
+                .as("encode fault count")
+                .hasSize(1);
     }
 }

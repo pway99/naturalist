@@ -98,6 +98,11 @@
             <artifactId>observation-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>framework-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

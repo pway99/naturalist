@@ -3,11 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,19 +38,6 @@ class InsectsNotesRankWebMvcTest {
     @Autowired
     MockMvc mockMvc;
 
-    SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
     @Test
     void species_savesAndRedirectsToTheSpeciesPage() throws Exception {
         assertLandsOn("battus-philenor", "/insects/battus-philenor");
@@ -88,9 +71,10 @@ class InsectsNotesRankWebMvcTest {
                 .andExpect(redirectedUrl("/insects/genera/battus"));
 
         assertThat(notes(id)).isEqualTo("new");
-        assertThat(violated("InsectsController.updateNotes.nameFound")).isEqualTo(1.0);
-        assertThat(levelOf("InsectsController.updateNotes.nameFound")).isEqualTo("info");
-        assertThat(violated("InsectsController.updateNotes.rankFound")).isZero();
+        assertThat(database.counts().violationsUnder("InsectsController.updateNotes.nameFound")).hasSize(1);
+        assertThat(database.counts().violations("InsectsController.updateNotes.nameFound")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
+        assertThat(database.counts().violationsUnder("InsectsController.updateNotes.rankFound")).isEmpty();
     }
 
     @Test
@@ -114,8 +98,8 @@ class InsectsNotesRankWebMvcTest {
                 .andExpect(status().isNotFound());
 
         assertThat(notes(id)).isEqualTo("old");
-        assertThat(violated("InsectsController.updateNotes.name")).isEqualTo(1.0);
-        assertThat(violated("InsectsController.updateNotes.nameFound")).as("no lookup ran").isZero();
+        assertThat(database.counts().violationsUnder("InsectsController.updateNotes.name")).hasSize(1);
+        assertThat(database.counts().violationsUnder("InsectsController.updateNotes.nameFound")).as("no lookup ran").isEmpty();
     }
 
     private void assertLandsOn(String slug, String page) throws Exception {
@@ -129,7 +113,7 @@ class InsectsNotesRankWebMvcTest {
                 .andExpect(redirectedUrl(page));
 
         assertThat(notes(id)).isEqualTo("new");
-        assertThat(violated("InsectsController.updateNotes")).isZero();
+        assertThat(database.counts().violationsUnder("InsectsController.updateNotes")).isEmpty();
     }
 
     private void assertNothingHolds(String slug) throws Exception {
@@ -143,10 +127,12 @@ class InsectsNotesRankWebMvcTest {
                 .andExpect(content().string(containsString(slug)));
 
         assertThat(notes(id)).as("no note saved").isEqualTo("old");
-        assertThat(violated("InsectsController.updateNotes.nameFound")).isEqualTo(1.0);
-        assertThat(violated("InsectsController.updateNotes.rankFound")).isEqualTo(1.0);
-        assertThat(levelOf("InsectsController.updateNotes.rankFound")).isEqualTo("info");
-        assertThat(violated("InsectSightingCommandImpl.updateNotes")).as("the command was never called").isZero();
+        assertThat(database.counts().violationsUnder("InsectsController.updateNotes.nameFound")).hasSize(1);
+        assertThat(database.counts().violationsUnder("InsectsController.updateNotes.rankFound")).hasSize(1);
+        assertThat(database.counts().violations("InsectsController.updateNotes.rankFound")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
+        assertThat(database.counts().violationsUnder("InsectSightingCommandImpl.updateNotes"))
+                .as("the command was never called").isEmpty();
     }
 
     private static InsectObservationId observation() {
@@ -155,25 +141,5 @@ class InsectsNotesRankWebMvcTest {
 
     private static String notes(InsectObservationId id) {
         return InsectsControllerTestConfig.INSECTS.insectQuery().observations().getByName(id).orElseThrow().notes();
-    }
-
-    /** The {@code level} tag the violated check {@code check} was counted under. */
-    private String levelOf(String check) {
-        return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
-                .counter().getId().getTag("level");
-    }
-
-    /**
-     * Every violated check named {@code check} or nested under it ({@code check.<rule>}), summed. Segment-bounded,
-     * so {@code updateNotes.name} does not count {@code updateNotes.nameFound}.
-     */
-    private double violated(String check) {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .filter(counter -> {
-                    String name = String.valueOf(counter.getId().getTag("name"));
-                    return name.equals(check) || name.startsWith(check + ".");
-                })
-                .mapToDouble(Counter::count)
-                .sum();
     }
 }

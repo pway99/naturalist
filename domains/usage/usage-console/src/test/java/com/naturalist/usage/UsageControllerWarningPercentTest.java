@@ -1,11 +1,7 @@
 package com.naturalist.usage;
 
 import com.naturalist.data.NaturalistTestExtension;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.ui.ExtendedModelMap;
@@ -28,19 +24,6 @@ class UsageControllerWarningPercentTest {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-15T12:00:00Z"), ZoneOffset.UTC);
 
-    SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
     @Test
     void usage_warningPercentOutOfRange_showsNoGauges_andIsCountedAtWarn() {
         ExtendedModelMap model = new ExtendedModelMap();
@@ -50,9 +33,8 @@ class UsageControllerWarningPercentTest {
         assertThat(view).isEqualTo("admin/usage");
         assertThat((List<?>) model.getAttribute("gauges")).isEmpty();
         assertThat(model.getAttribute("snapshotUnavailable")).as("the snapshot itself still holds").isNull();
-        List<Counter> checks = violated("UsageController.usage.warningPercent");
-        assertThat(checks.stream().mapToDouble(Counter::count).sum()).isEqualTo(1.0);
-        assertThat(checks).allSatisfy(c -> assertThat(c.getId().getTag("level")).isEqualTo("warn"));
+        assertThat(database.counts().violationsUnder("UsageController.usage.warningPercent")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
     }
 
     @Test
@@ -62,8 +44,7 @@ class UsageControllerWarningPercentTest {
         controller(new WarningPercent(null)).usage(null, model);
 
         assertThat((List<?>) model.getAttribute("gauges")).isEmpty();
-        assertThat(violated("UsageController.usage.warningPercent").stream().mapToDouble(Counter::count).sum())
-                .isEqualTo(1.0);
+        assertThat(database.counts().violationsUnder("UsageController.usage.warningPercent")).hasSize(1);
     }
 
     @Test
@@ -73,20 +54,11 @@ class UsageControllerWarningPercentTest {
         controller(new WarningPercent(80)).usage(null, model);
 
         assertThat((List<?>) model.getAttribute("gauges")).hasSize(2);
-        assertThat(violated("UsageController.usage")).isEmpty();
+        assertThat(database.counts().violationsUnder("UsageController.usage")).isEmpty();
     }
 
     private static UsageController controller(WarningPercent warningPercent) {
         UsagesTestContext context = UsagesTestContext.create(database, 80, CLOCK);
         return new UsageController(context.usageQuery(), context.usageCommand(), warningPercent);
-    }
-
-    private List<Counter> violated(String check) {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .filter(c -> {
-                    String name = String.valueOf(c.getId().getTag("name"));
-                    return name.equals(check) || name.startsWith(check + ".");
-                })
-                .toList();
     }
 }

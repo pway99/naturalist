@@ -4,11 +4,6 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -34,6 +29,10 @@ class AccountCommandImplTest {
 
     private static final Instant MINT_TIME = Instant.parse("2026-09-01T10:00:00Z");
 
+    /**
+     * Checks in {@code nte.counts()} are named under {@code AccountCommandImpl}, the production class: the graph's
+     * traced subclass is synthetic, and {@code Observer} names a synthetic class for the class it extends.
+     */
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
@@ -244,58 +243,23 @@ class AccountCommandImplTest {
                 .isInstanceOf(InvalidTokenException.class);
     }
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-
-    @BeforeEach
-    void bindMeters() {
-        // A private registry on the global composite for the test's duration — the technique the
-        // ADR-017 rationale documents — so each test reads only the metrics it caused.
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void unbindMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
-    private double violations(String decision) {
-        // decision is "<method>.<predicate>"; the framework scopes it under the observing class.
-        return checks("violated", decision);
-    }
-
-    private double baseline(String decision) {
-        // ALWAYS mode: a decision that held is emitted as a held check — the baseline row.
-        return checks("held", decision);
-    }
-
-    /**
-     * The count of {@code AccountCommandImpl.<decision>} checks with {@code outcome}, under the production class's
-     * name: the graph's traced subclass is synthetic, and {@code Observer} names a synthetic class for the class it
-     * extends.
-     */
-    private double checks(String outcome, String decision) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", outcome)
-                .tag("name", "AccountCommandImpl." + decision).counter();
-        return counter == null ? 0 : counter.count();
-    }
-
     @Test
     void register_duplicateEmail_isObservedAsEmailUnregisteredViolation() {
         assertThatThrownBy(() -> command().register("gerald.durrell@naturalist.example", "hash"))
                 .isInstanceOf(DuplicateEmailException.class);
 
-        assertThat(violations("register.emailUnregistered")).isEqualTo(1);
-        assertThat(baseline("register.emailUnregistered")).isZero();
+        assertThat(nte.counts().violations("AccountCommandImpl.register.emailUnregistered")).hasSize(1);
+        assertThat(nte.counts().held("AccountCommandImpl.register.emailUnregistered")).isEmpty();
     }
 
     @Test
     void register_newEmail_isObservedAsBaseline() {
         command().register("newbie@example.org", "hash");
 
-        assertThat(baseline("register.emailUnregistered")).isEqualTo(1);
-        assertThat(violations("register.emailUnregistered")).isZero();
+        assertThat(nte.counts().held("AccountCommandImpl.register.emailUnregistered")).hasSize(1);
+        assertThat(nte.counts().violations("AccountCommandImpl.register.emailUnregistered")).isEmpty();
         // The written account is observed on the success path (ADR-017 producer rule).
-        assertThat(baseline("register.created.email")).isEqualTo(1);
+        assertThat(nte.counts().held("AccountCommandImpl.register.created.email")).hasSize(1);
     }
 
     @Test
@@ -304,35 +268,35 @@ class AccountCommandImplTest {
 
         // unknown: never minted
         assertThatThrownBy(() -> cmd.verifyEmail("never-minted")).isInstanceOf(InvalidTokenException.class);
-        assertThat(violations("verifyEmail.tokenKnown")).isEqualTo(1);
+        assertThat(nte.counts().violations("AccountCommandImpl.verifyEmail.tokenKnown")).hasSize(1);
 
         // consumed: redeemed twice
         AccountCommand.Registration once = cmd.register("once@example.org", "hash");
         cmd.verifyEmail(once.rawToken());
         assertThatThrownBy(() -> cmd.verifyEmail(once.rawToken())).isInstanceOf(InvalidTokenException.class);
-        assertThat(violations("verifyEmail.isConsumed")).isEqualTo(1);
+        assertThat(nte.counts().violations("AccountCommandImpl.verifyEmail.isConsumed")).hasSize(1);
 
         // wrong purpose: a verification token offered as a reset
         AccountCommand.Registration mixed = cmd.register("mixed@example.org", "hash");
         assertThatThrownBy(() -> cmd.resetPassword(mixed.rawToken(), "new-hash")).isInstanceOf(InvalidTokenException.class);
-        assertThat(violations("resetPassword.hasPurpose")).isEqualTo(1);
+        assertThat(nte.counts().violations("AccountCommandImpl.resetPassword.hasPurpose")).hasSize(1);
 
         // expired: 25h after a 24h TTL
         AccountCommand.Registration late = cmd.register("late@example.org", "hash");
         clock.advance(Duration.ofHours(25));
         assertThatThrownBy(() -> cmd.verifyEmail(late.rawToken())).isInstanceOf(InvalidTokenException.class);
-        assertThat(violations("verifyEmail.isExpired")).isEqualTo(1);
+        assertThat(nte.counts().violations("AccountCommandImpl.verifyEmail.isExpired")).hasSize(1);
 
         // the message never distinguishes them; only the metric names do
-        assertThat(violations("verifyEmail.hasPurpose")).isZero();
-        assertThat(violations("resetPassword.tokenKnown")).isZero();
+        assertThat(nte.counts().violations("AccountCommandImpl.verifyEmail.hasPurpose")).isEmpty();
+        assertThat(nte.counts().violations("AccountCommandImpl.resetPassword.tokenKnown")).isEmpty();
     }
 
     @Test
     void beginPasswordReset_unknownEmail_isObservedThoughTheResponseIsIdentical() {
         assertThat(command().beginPasswordReset("ghost@example.org")).isEmpty();
 
-        assertThat(violations("beginPasswordReset.emailRegistered")).isEqualTo(1);
+        assertThat(nte.counts().violations("AccountCommandImpl.beginPasswordReset.emailRegistered")).hasSize(1);
     }
 
     @Test
@@ -344,7 +308,7 @@ class AccountCommandImplTest {
 
         assertThatThrownBy(() -> cmd.verifyEmail(reg.rawToken())).isInstanceOf(InvalidTokenException.class);
 
-        assertThat(violations("verifyEmail.accountActive")).isEqualTo(1);
+        assertThat(nte.counts().violations("AccountCommandImpl.verifyEmail.accountActive")).hasSize(1);
         assertThat(accounts.getByEmail("banned@example.org").orElseThrow().access()).isEqualTo(AccessLevel.BROWSE_ONLY);
     }
 
@@ -356,12 +320,12 @@ class AccountCommandImplTest {
 
         cmd.suspend(name);
         assertThat(accounts.getByName(name).orElseThrow().status()).isEqualTo(AccountStatus.SUSPENDED);
-        assertThat(baseline("suspend.accountKnown")).isEqualTo(1);
-        assertThat(baseline("suspend.suspended.status")).isEqualTo(1);
+        assertThat(nte.counts().held("AccountCommandImpl.suspend.accountKnown")).hasSize(1);
+        assertThat(nte.counts().held("AccountCommandImpl.suspend.suspended.status")).hasSize(1);
 
         cmd.reinstate(name);
         assertThat(accounts.getByName(name).orElseThrow().status()).isEqualTo(AccountStatus.ACTIVE);
-        assertThat(baseline("reinstate.accountKnown")).isEqualTo(1);
+        assertThat(nte.counts().held("AccountCommandImpl.reinstate.accountKnown")).hasSize(1);
     }
 
     @Test
@@ -369,7 +333,7 @@ class AccountCommandImplTest {
         assertThatThrownBy(() -> command().suspend(AccountName.create()))
                 .isInstanceOf(AccountNotFoundException.class);
 
-        assertThat(violations("suspend.accountKnown")).isEqualTo(1);
+        assertThat(nte.counts().violations("AccountCommandImpl.suspend.accountKnown")).hasSize(1);
     }
 
     @Test
@@ -437,8 +401,8 @@ class AccountCommandImplTest {
 
         cmd.purgeLapsedRegistrations(100);
 
-        assertThat(baseline("purgeLapsedRegistrations.purged.name")).isEqualTo(1);
-        assertThat(baseline("purgeLapsedRegistrations.stillUnverified")).isEqualTo(1);
-        assertThat(violations("purgeLapsedRegistrations.stillUnverified")).isZero();
+        assertThat(nte.counts().held("AccountCommandImpl.purgeLapsedRegistrations.purged.name")).hasSize(1);
+        assertThat(nte.counts().held("AccountCommandImpl.purgeLapsedRegistrations.stillUnverified")).hasSize(1);
+        assertThat(nte.counts().violations("AccountCommandImpl.purgeLapsedRegistrations.stillUnverified")).isEmpty();
     }
 }

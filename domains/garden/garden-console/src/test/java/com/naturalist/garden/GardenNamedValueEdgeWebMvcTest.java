@@ -1,11 +1,7 @@
 package com.naturalist.garden;
 
 import com.naturalist.data.NaturalistTestExtension;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,19 +31,6 @@ class GardenNamedValueEdgeWebMvcTest {
     @Autowired
     MockMvc mockMvc;
 
-    SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
     @Test
     void plantedZone_zoneNotASlug_isNotFound_andIsCountedAtInfo() throws Exception {
         mockMvc.perform(get("/garden/planted-zones/" + NOT_A_SLUG))
@@ -56,9 +39,11 @@ class GardenNamedValueEdgeWebMvcTest {
                 .andExpect(content().string(containsString(NOT_A_SLUG)))
                 .andExpect(content().string(containsString("href=\"/garden/planted-zones\"")));
 
-        assertThat(violated("GardenController.plantedZone.zone")).isEqualTo(1.0);
-        assertThat(levelOf("GardenController.plantedZone.zone")).isEqualTo("info");
-        assertThat(violated("GardenController.plantedZone.plantedZoneFound")).as("no lookup ran").isZero();
+        assertThat(database.counts().violationsUnder("GardenController.plantedZone.zone")).hasSize(1);
+        assertThat(database.counts().violations("GardenController.plantedZone.zone")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
+        assertThat(database.counts().violationsUnder("GardenController.plantedZone.plantedZoneFound")).as("no lookup ran")
+                .isEmpty();
     }
 
     @Test
@@ -68,10 +53,11 @@ class GardenNamedValueEdgeWebMvcTest {
                 .andExpect(content().string(containsString("Nothing planted here")))
                 .andExpect(content().string(containsString(NOT_A_SLUG)));
 
-        assertThat(violated("GardenController.row.row")).isEqualTo(1.0);
-        assertThat(levelOf("GardenController.row.row")).isEqualTo("info");
-        assertThat(violated("GardenController.row.zone")).isZero();
-        assertThat(violated("GardenController.row.plantedZoneFound")).as("no lookup ran").isZero();
+        assertThat(database.counts().violationsUnder("GardenController.row.row")).hasSize(1);
+        assertThat(database.counts().violations("GardenController.row.row")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
+        assertThat(database.counts().violationsUnder("GardenController.row.zone")).isEmpty();
+        assertThat(database.counts().violationsUnder("GardenController.row.plantedZoneFound")).as("no lookup ran").isEmpty();
     }
 
     @Test
@@ -80,24 +66,9 @@ class GardenNamedValueEdgeWebMvcTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("unobtainium-bed")));
 
-        assertThat(violated("GardenController.plantedZone.zone")).isZero();
-        assertThat(violated("GardenController.plantedZone.plantedZoneFound")).isEqualTo(1.0);
-        assertThat(levelOf("GardenController.plantedZone.plantedZoneFound")).isEqualTo("info");
-    }
-
-    private String levelOf(String check) {
-        return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
-                .counter().getId().getTag("level");
-    }
-
-    /** Every violated check named {@code check} or nested under it ({@code check.<rule>}), summed. */
-    private double violated(String check) {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .filter(counter -> {
-                    String name = String.valueOf(counter.getId().getTag("name"));
-                    return name.equals(check) || name.startsWith(check + ".");
-                })
-                .mapToDouble(Counter::count)
-                .sum();
+        assertThat(database.counts().violationsUnder("GardenController.plantedZone.zone")).isEmpty();
+        assertThat(database.counts().violationsUnder("GardenController.plantedZone.plantedZoneFound")).hasSize(1);
+        assertThat(database.counts().violations("GardenController.plantedZone.plantedZoneFound")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
     }
 }

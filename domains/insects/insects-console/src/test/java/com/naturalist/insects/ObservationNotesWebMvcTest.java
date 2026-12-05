@@ -5,12 +5,6 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.observation.test.ImageFixtures;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.jspecify.annotations.Nullable;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,31 +53,6 @@ class ObservationNotesWebMvcTest {
     @Autowired
     MockMvc mockMvc;
 
-    SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
-    /** The endpoint counted the refusal once and the command's notes check never ran. */
-    private void assertStoppedAtEdge(String endpoint, String commandCheck) {
-        Counter edge = violated("InsectsController." + endpoint + ".notes");
-        assertThat(edge).as("edge count").isNotNull();
-        assertThat(edge.count()).as("edge count").isEqualTo(1.0);
-        assertThat(violated(commandCheck)).as("the command was never called").isNull();
-    }
-
-    private @Nullable Counter violated(String name) {
-        return meters.find("naturalist.invariant.check").tag("name", name).tag("outcome", "violated").counter();
-    }
-
     @Test
     void addImage_notesOverMaxLength_redirectsWithNotesError_andStoresNothing() throws Exception {
         Set<Path> filesBefore = storedFiles();
@@ -96,7 +65,8 @@ class ObservationNotesWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor?error=notes"));
 
-        assertStoppedAtEdge("addImage", "InsectPhotoCommandImpl.add.notes");
+        assertThat(database.counts().violations("InsectsController.addImage.notes")).as("edge count").hasSize(1);
+        assertThat(database.counts().violations("InsectPhotoCommandImpl.add.notes")).as("the command was never called").isEmpty();
         assertThat(storedFiles()).isEqualTo(filesBefore);
         assertThat(observationsOfSpecies()).isEqualTo(observationsBefore);
     }
@@ -133,7 +103,9 @@ class ObservationNotesWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor?error=notes"));
 
-        assertStoppedAtEdge("observe", "InsectSightingCommandImpl.record.notes");
+        assertThat(database.counts().violations("InsectsController.observe.notes")).as("edge count").hasSize(1);
+        assertThat(database.counts().violations("InsectSightingCommandImpl.record.notes"))
+                .as("the command was never called").isEmpty();
         assertThat(observationsOfSpecies()).isEqualTo(observationsBefore);
     }
 
@@ -148,7 +120,9 @@ class ObservationNotesWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/battus-philenor?error=notes"));
 
-        assertStoppedAtEdge("updateNotes", "InsectSightingCommandImpl.updateNotes.notes");
+        assertThat(database.counts().violations("InsectsController.updateNotes.notes")).as("edge count").hasSize(1);
+        assertThat(database.counts().violations("InsectSightingCommandImpl.updateNotes.notes"))
+                .as("the command was never called").isEmpty();
         assertThat(InsectsControllerTestConfig.INSECTS.insectQuery().observations().getByName(id)
                 .orElseThrow().notes()).isEqualTo("old");
     }
@@ -180,7 +154,9 @@ class ObservationNotesWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/identify?error=notes"));
 
-        assertStoppedAtEdge("identify", "InsectIdentificationCommandImpl.identify.notes");
+        assertThat(database.counts().violations("InsectsController.identify.notes")).as("edge count").hasSize(1);
+        assertThat(database.counts().violations("InsectIdentificationCommandImpl.identify.notes"))
+                .as("the command was never called").isEmpty();
         assertThat(storedFiles()).isEqualTo(filesBefore);
     }
 
@@ -222,23 +198,12 @@ class ObservationNotesWebMvcTest {
 
     /** The endpoint counted the area refusal once, never read the upload, and the command never checked anything. */
     private void assertAreaStoppedAtEdge(String endpoint, String command, CountingPhoto upload) {
-        assertThat(violatedCount("InsectsController." + endpoint + ".area")).as("edge count").isEqualTo(1.0);
+        assertThat(database.counts().violationsUnder("InsectsController." + endpoint + ".area")).as("edge count").hasSize(1);
         assertThat(upload.bytesRead.get()).as("the image bytes were never read").isZero();
-        // Meters other tests registered reach this registry at zero, so "never called" is nothing counted.
-        assertThat(meters.find("naturalist.invariant.check").counters().stream()
-                .filter(counter -> String.valueOf(counter.getId().getTag("name")).startsWith(command + "."))
-                .mapToDouble(Counter::count)
-                .sum())
+        assertThat(database.counts().all())
+                .filteredOn(r -> r.name().startsWith(command + "."))
                 .as("the command was never called")
-                .isZero();
-    }
-
-    /** Every violated check under {@code prefix}, summed: a value object's refusal is tagged with the rule it broke. */
-    private double violatedCount(String prefix) {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .filter(counter -> String.valueOf(counter.getId().getTag("name")).startsWith(prefix))
-                .mapToDouble(Counter::count)
-                .sum();
+                .isEmpty();
     }
 
     /** A photo that counts how often its bytes are read. */

@@ -1,17 +1,11 @@
 package com.naturalist.catalog;
 
 import com.naturalist.exception.InvariantViolationException;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Meter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,45 +18,26 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class SearchMissesTest {
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-
-    @BeforeEach
-    void bindMeters() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void unbindMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
-    private double missesTagged(String query) {
-        Counter counter = meters.find(SearchMisses.METER).tag("query", query).counter();
-        return counter == null ? 0 : counter.count();
-    }
-
-    /** Query tags with at least one increment in this test (the global composite replays others at zero). */
-    private List<String> countedQueryTags() {
-        return meters.find(SearchMisses.METER).counters().stream()
-                .filter(c -> c.count() > 0)
-                .map(Meter::getId)
-                .map(id -> id.getTag("query"))
-                .toList();
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @ParameterizedTest
     @ValueSource(strings = {"swallowtail", "pipevine swallowtail", "4-spotted", "7-spot ladybird", "a1b2c3"})
     void aQueryShapedLikeANameIsTaggedAsItself(String query) {
         new SearchMisses().count(query);
 
-        assertThat(missesTagged(query)).isEqualTo(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> query.equals(r.tag("query")))
+                .hasSize(1);
     }
 
     @Test
     void theQueryIsTrimmedAndLowercasedBeforeItIsTagged() {
         new SearchMisses().count("  Monarch Butterfly ");
 
-        assertThat(missesTagged("monarch butterfly")).isEqualTo(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "monarch butterfly".equals(r.tag("query")))
+                .hasSize(1);
     }
 
     @Test
@@ -74,9 +49,15 @@ class SearchMissesTest {
         misses.count(forty);
         misses.count(fortyOne);
 
-        assertThat(missesTagged(forty)).isEqualTo(1);
-        assertThat(missesTagged(fortyOne)).isZero();
-        assertThat(missesTagged(SearchMisses.UNSHAPED)).isEqualTo(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> forty.equals(r.tag("query")))
+                .hasSize(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> fortyOne.equals(r.tag("query")))
+                .isEmpty();
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> SearchMisses.UNSHAPED.equals(r.tag("query")))
+                .hasSize(1);
     }
 
     @ParameterizedTest
@@ -94,8 +75,12 @@ class SearchMissesTest {
     void anyOtherQueryIsTaggedUnshaped(String query) {
         new SearchMisses().count(query);
 
-        assertThat(missesTagged(SearchMisses.UNSHAPED)).isEqualTo(1);
-        assertThat(countedQueryTags()).containsExactly(SearchMisses.UNSHAPED);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> SearchMisses.UNSHAPED.equals(r.tag("query")))
+                .hasSize(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .map(r -> r.tag("query"))
+                .containsExactly(SearchMisses.UNSHAPED);
     }
 
     @Test
@@ -105,9 +90,15 @@ class SearchMissesTest {
         misses.count("12-spot 3");
         misses.count("12-spot 34");
 
-        assertThat(missesTagged("12-spot 3")).isEqualTo(1);
-        assertThat(missesTagged("12-spot 34")).isZero();
-        assertThat(missesTagged(SearchMisses.UNSHAPED)).isEqualTo(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "12-spot 3".equals(r.tag("query")))
+                .hasSize(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "12-spot 34".equals(r.tag("query")))
+                .isEmpty();
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> SearchMisses.UNSHAPED.equals(r.tag("query")))
+                .hasSize(1);
     }
 
     @Test
@@ -118,12 +109,21 @@ class SearchMissesTest {
             misses.count("q" + i);
         }
 
-        List<String> tags = countedQueryTags();
-        assertThat(tags).hasSize(257).contains(SearchMisses.OVERFLOW);
-        assertThat(missesTagged("q0")).isEqualTo(1);
-        assertThat(missesTagged("q255")).isEqualTo(1);
-        assertThat(missesTagged("q256")).isZero();
-        assertThat(missesTagged(SearchMisses.OVERFLOW)).isEqualTo(44);
+        assertThat(counts.counted(SearchMisses.METER).stream().map(r -> r.tag("query")).distinct())
+                .hasSize(257)
+                .contains(SearchMisses.OVERFLOW);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "q0".equals(r.tag("query")))
+                .hasSize(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "q255".equals(r.tag("query")))
+                .hasSize(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "q256".equals(r.tag("query")))
+                .isEmpty();
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> SearchMisses.OVERFLOW.equals(r.tag("query")))
+                .hasSize(44);
     }
 
     @Test
@@ -136,9 +136,15 @@ class SearchMissesTest {
         misses.count("q7");
         misses.count("newcomer");
 
-        assertThat(missesTagged("q7")).isEqualTo(2);
-        assertThat(missesTagged("newcomer")).isZero();
-        assertThat(missesTagged(SearchMisses.OVERFLOW)).isEqualTo(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "q7".equals(r.tag("query")))
+                .hasSize(2);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "newcomer".equals(r.tag("query")))
+                .isEmpty();
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> SearchMisses.OVERFLOW.equals(r.tag("query")))
+                .hasSize(1);
     }
 
     @Test
@@ -150,8 +156,12 @@ class SearchMissesTest {
 
         misses.count("monarch");
 
-        assertThat(missesTagged(SearchMisses.UNSHAPED)).isEqualTo(300);
-        assertThat(missesTagged("monarch")).isEqualTo(1);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> SearchMisses.UNSHAPED.equals(r.tag("query")))
+                .hasSize(300);
+        assertThat(counts.counted(SearchMisses.METER))
+                .filteredOn(r -> "monarch".equals(r.tag("query")))
+                .hasSize(1);
     }
 
     @Test
@@ -160,10 +170,7 @@ class SearchMissesTest {
 
         assertThatThrownBy(() -> misses.count(null)).isInstanceOf(InvariantViolationException.class);
 
-        assertThat(countedQueryTags()).isEmpty();
-        Counter violation = meters.find("naturalist.invariant.check")
-                .tag("name", "SearchMisses.count.query").tag("outcome", "violated").counter();
-        assertThat(violation).isNotNull();
-        assertThat(violation.count()).isEqualTo(1);
+        assertThat(counts.counted(SearchMisses.METER)).isEmpty();
+        assertThat(counts.violations("SearchMisses.count.query")).hasSize(1);
     }
 }

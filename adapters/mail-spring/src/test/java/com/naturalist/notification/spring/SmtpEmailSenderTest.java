@@ -3,10 +3,9 @@ package com.naturalist.notification.spring;
 import com.naturalist.ddd.EmailAddress;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.notification.EmailMessage;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.mail.MailException;
 import org.springframework.mail.MailSender;
 import org.springframework.mail.SimpleMailMessage;
@@ -28,6 +27,9 @@ class SmtpEmailSenderTest {
             "Verify your email",
             "Open http://localhost:8080/verify?token=abc to finish signing up.");
 
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     @Test
     void mapsMessageOntoSimpleMailMessageWithConfiguredFrom() {
         RecordingMailSender transport = new RecordingMailSender();
@@ -46,19 +48,10 @@ class SmtpEmailSenderTest {
     @Test
     void swallowsTransportFailure_butObservesIt() {
         SmtpEmailSender sender = new SmtpEmailSender(new FailingMailSender(), "no-reply@naturalist.local");
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatCode(() -> sender.send(MESSAGE)).doesNotThrowAnyException();
+        assertThatCode(() -> sender.send(MESSAGE)).doesNotThrowAnyException();
 
-            // Swallowed for the caller, visible to the operator.
-            Counter undelivered = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                    .tag("name", "SmtpEmailSender.send.delivered").counter();
-            assertThat(undelivered).isNotNull();
-            assertThat(undelivered.count()).isEqualTo(1);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        // Swallowed for the caller, visible to the operator.
+        assertThat(counts.violations("SmtpEmailSender.send.delivered")).hasSize(1);
     }
 
     /** Captures the single {@link SimpleMailMessage} passed to {@code send}. */

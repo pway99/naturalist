@@ -1,11 +1,9 @@
 package com.naturalist.console.auth;
 
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockMultipartFile;
@@ -25,8 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Every 403 the security chain gives a signed-in caller is counted by {@link ObservedAccessDeniedHandler}
- * under the rule that refused it, and the response is still a 403. A private {@link SimpleMeterRegistry}
- * on the global composite isolates each test's counts.
+ * under the rule that refused it, and the response is still a 403. {@link ObserverCounts} isolates each
+ * test's counts.
  */
 @SpringBootTest
 class AccessDeniedObservabilityWebMvcTest {
@@ -36,7 +34,8 @@ class AccessDeniedObservabilityWebMvcTest {
     };
     private static final SimpleGrantedAuthority NATURALIST = new SimpleGrantedAuthority("ROLE_NATURALIST");
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Autowired
     WebApplicationContext context;
@@ -44,13 +43,7 @@ class AccessDeniedObservabilityWebMvcTest {
 
     @BeforeEach
     void setUp() {
-        Metrics.addRegistry(meters);
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-    }
-
-    @AfterEach
-    void unbind() {
-        Metrics.removeRegistry(meters);
     }
 
     @Test
@@ -59,8 +52,8 @@ class AccessDeniedObservabilityWebMvcTest {
                 .with(user("naturalist").authorities(NATURALIST)))
                 .andExpect(status().isForbidden());
 
-        assertThat(violations("emailVerified")).isEqualTo(1);
-        assertThat(violations("hasVision")).isZero();
+        assertThat(counts.violations("ObservedAccessDeniedHandler.handle.emailVerified")).hasSize(1);
+        assertThat(counts.violations("ObservedAccessDeniedHandler.handle.hasVision")).isEmpty();
     }
 
     @Test
@@ -70,7 +63,7 @@ class AccessDeniedObservabilityWebMvcTest {
                 .with(user("naturalist").authorities(NATURALIST)))
                 .andExpect(status().isForbidden());
 
-        assertThat(violations("hasVision")).isEqualTo(1);
+        assertThat(counts.violations("ObservedAccessDeniedHandler.handle.hasVision")).hasSize(1);
     }
 
     @Test
@@ -79,8 +72,8 @@ class AccessDeniedObservabilityWebMvcTest {
                 .with(user("naturalist").authorities(NATURALIST)))
                 .andExpect(status().isForbidden());
 
-        assertThat(violations("csrfTokenValid")).isEqualTo(1);
-        assertThat(violations("emailVerified")).isZero();
+        assertThat(counts.violations("ObservedAccessDeniedHandler.handle.csrfTokenValid")).hasSize(1);
+        assertThat(counts.violations("ObservedAccessDeniedHandler.handle.emailVerified")).isEmpty();
     }
 
     @Test
@@ -88,12 +81,6 @@ class AccessDeniedObservabilityWebMvcTest {
         mockMvc.perform(get("/admin/usage").with(user("naturalist").authorities(NATURALIST)))
                 .andExpect(status().isForbidden());
 
-        assertThat(violations("hasAdminRole")).isEqualTo(1);
-    }
-
-    private double violations(String rule) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", "ObservedAccessDeniedHandler.handle." + rule).counter();
-        return counter == null ? 0 : counter.count();
+        assertThat(counts.violations("ObservedAccessDeniedHandler.handle.hasAdminRole")).hasSize(1);
     }
 }

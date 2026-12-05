@@ -5,9 +5,6 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.test.context.Wired;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -118,22 +115,11 @@ class InsectSightingCommandImplTest {
 
     /** Both failures throw the same type, whose message names neither case; each is counted under its own name. */
     private void assertNotSavedAndCounted(ThrowingCallable update, String check) {
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(update)
-                    .isExactlyInstanceOf(NotesNotSavedException.class)
-                    .hasMessage("Notes not saved");
+        assertThatThrownBy(update)
+                .isExactlyInstanceOf(NotesNotSavedException.class)
+                .hasMessage("Notes not saved");
 
-            Counter counter = meters.find("naturalist.invariant.check")
-                    .tag("name", "InsectSightingCommandImpl.updateNotes." + check)
-                    .tag("outcome", "violated")
-                    .counter();
-            assertThat(counter).as(check).isNotNull();
-            assertThat(counter.count()).as(check).isEqualTo(1.0);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThat(nte.counts().violations("InsectSightingCommandImpl.updateNotes." + check)).as(check).hasSize(1);
     }
 
     @Test
@@ -148,21 +134,10 @@ class InsectSightingCommandImplTest {
     void record_unknownSubject_isRefusedCountedAndRecordsNothing() {
         InsectSpeciesName unknown = TestInsectsIdentifiers.InsectSpecies.NotFound.name;
         long before = insectQuery.observations().forNaturalist(PAT).stream().count();
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> sightings.record(unknown, PAT, "seen today"))
-                    .isInstanceOf(UnknownSubjectException.class);
+        assertThatThrownBy(() -> sightings.record(unknown, PAT, "seen today"))
+                .isInstanceOf(UnknownSubjectException.class);
 
-            Counter refused = meters.find("naturalist.invariant.check")
-                    .tag("name", "InsectSightingCommandImpl.record.subjectExists")
-                    .tag("outcome", "violated")
-                    .counter();
-            assertThat(refused).as("subjectExists").isNotNull();
-            assertThat(refused.count()).as("subjectExists").isEqualTo(1.0);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThat(nte.counts().violations("InsectSightingCommandImpl.record.subjectExists")).as("subjectExists").hasSize(1);
         assertThat(insectQuery.observations().forNaturalist(PAT).stream().count()).isEqualTo(before);
     }
 }

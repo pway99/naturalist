@@ -2,12 +2,8 @@ package com.naturalist.plants;
 
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.test.observability.ObserverCount;
 import com.naturalist.test.context.Wired;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -21,19 +17,6 @@ class PlantQueryFindByNameTest {
 
     @Wired
     PlantQuery plantQuery;
-
-    private SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
 
     @Test
     void findByName_knownSpecies_isExact() {
@@ -73,10 +56,8 @@ class PlantQueryFindByNameTest {
     void findByName_fallback_isCountedAtInfo() {
         plantQuery.findByName(PlantSpeciesName.of("aristolochia-tomentosa"));
 
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", "PlantQueryImpl.findByName.exact").tag("outcome", "violated").counter();
-        assertThat(counter.count()).isEqualTo(1.0);
-        assertThat(counter.getId().getTag("level")).isEqualTo("info");
+        assertThat(nte.counts().violations("PlantQueryImpl.findByName.exact")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
     }
 
     @Test
@@ -84,11 +65,7 @@ class PlantQueryFindByNameTest {
         plantQuery.findByName(PlantSpeciesName.of("aristolochia-tomentosa"));
         plantQuery.findByName(PlantSpeciesName.of("aristolochia-californica"));
 
-        double violated = meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .filter(c -> String.valueOf(c.getId().getTag("name")).startsWith("PlantQueryImpl.findByName.match"))
-                .mapToDouble(Counter::count)
-                .sum();
-        assertThat(violated).isZero();
+        assertThat(nte.counts().violationsUnder("PlantQueryImpl.findByName.match")).isEmpty();
     }
 
     @Test

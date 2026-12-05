@@ -8,12 +8,9 @@ import com.naturalist.console.admin.AdminProperties;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.naturalist.NaturalistQuery;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -35,7 +32,8 @@ class NaturalistUserDetailsServiceFailClosedTest {
 
     private static final String EMAIL = "gerald.durrell@naturalist.example";
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Autowired
     private AccountQuery accountQuery;
@@ -43,16 +41,6 @@ class NaturalistUserDetailsServiceFailClosedTest {
     private NaturalistQuery naturalistQuery;
     @Autowired
     private PasswordEncoder passwordEncoder;
-
-    @BeforeEach
-    void setUp() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
-    }
 
     @Test
     void loadUserByUsername_accountWithNullStatus_isRefusedAndCounted() {
@@ -66,13 +54,7 @@ class NaturalistUserDetailsServiceFailClosedTest {
 
         assertThatThrownBy(() -> service.loadUserByUsername(EMAIL))
                 .isInstanceOf(UsernameNotFoundException.class);
-        assertThat(violations("NaturalistUserDetailsService.loadUserByUsername.account.status")).isEqualTo(1);
-    }
-
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
+        assertThat(counts.violations("NaturalistUserDetailsService.loadUserByUsername.account.status")).hasSize(1);
     }
 
     /** The real account query, except that the login email reads as the given account. */

@@ -1,15 +1,13 @@
 package com.naturalist.console.account;
 
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.ResilienceConfig;
 import com.naturalist.resilience.ResilienceConfig.RateLimiterConfig;
 import com.naturalist.resilience.resilience4j.Resilience4jResilience;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -44,6 +42,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 class RegistrationRateLimitWebMvcTest {
 
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     @TestConfiguration
     static class OnePermitPerWindow {
         @Bean
@@ -58,18 +59,11 @@ class RegistrationRateLimitWebMvcTest {
         }
     }
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
     }
 
     @Test
@@ -85,12 +79,6 @@ class RegistrationRateLimitWebMvcTest {
                 .andExpect(status().is(429))
                 .andExpect(model().attributeExists("error"));
 
-        assertThat(violations("RegistrationTransaction.register.withinRate")).isEqualTo(1);
-    }
-
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
+        assertThat(counts.violations("RegistrationTransaction.register.withinRate")).hasSize(1);
     }
 }

@@ -1,10 +1,9 @@
 package com.naturalist.console.catalog;
 
 import com.naturalist.observability.Level;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 
@@ -13,27 +12,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CompositeEntityRefResolverTest {
 
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     /** Asking a composite for its one domain is a wiring defect: counted once at ERROR, then refused. */
     @Test
     void theCompositeCannotNameASingleDomain() {
         CompositeEntityRefResolver composite = new CompositeEntityRefResolver(List.of());
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(composite::domain)
-                    .isExactlyInstanceOf(UnsupportedOperationException.class)
-                    .hasMessageContaining("several domains");
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(composite::domain)
+                .isExactlyInstanceOf(UnsupportedOperationException.class)
+                .hasMessageContaining("several domains");
 
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", "CompositeEntityRefResolver.domain.singleDomain")
-                .tag("kind", "state")
-                .tag("level", Level.ERROR.tagValue())
-                .tag("outcome", "violated")
-                .counter();
-        assertThat(counter).isNotNull();
-        assertThat(counter.count()).isEqualTo(1.0);
+        assertThat(counts.violations("CompositeEntityRefResolver.domain.singleDomain"))
+                .filteredOn(r -> "state".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
+                .hasSize(1);
     }
 }

@@ -2,18 +2,16 @@ package com.naturalist.catalog.rdbms;
 
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.SearchResults;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.resilience.Resilience;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * A row whose {@code kind} no {@code MatchKind} names (the mapper's CASE and the enum drifted apart)
@@ -21,18 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  */
 class RdbmsCatalogKindDriftTest {
 
-    private SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void anUnknownKindIsSkippedAndCounted() {
@@ -44,11 +32,10 @@ class RdbmsCatalogKindDriftTest {
         SearchResults results = catalog.search("apis");
 
         assertEquals(1, results.stream().count());
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", "RdbmsCatalog.search.kind").tag("outcome", "violated").counter();
-        assertNotNull(counter);
-        assertEquals(1.0, counter.count());
-        assertEquals("warn", counter.getId().getTag("level"));
+        assertThat(counts.violations("RdbmsCatalog.search.kind"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("warn");
     }
 
     private static CatalogTokenRow row(String slug, String entityType, String kind) {

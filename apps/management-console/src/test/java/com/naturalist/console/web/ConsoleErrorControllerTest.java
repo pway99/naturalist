@@ -1,8 +1,8 @@
 package com.naturalist.console.web;
 
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -13,6 +13,9 @@ import notnaturalist.ThrowingInvocationHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -32,8 +35,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * The edge backstop (B3): every exception the container dispatches to {@code /error} is counted under
@@ -41,14 +46,26 @@ import static org.assertj.core.api.Assertions.assertThat;
  * gets a 500 with the self-contained page (or an empty body when it did not ask for HTML). Spring's own
  * 4xx answers are counted at INFO by status. Only a real port runs the container's error dispatch, so
  * the failures here come from a handler and a filter of this test's own.
+ *
+ * <p>The container counts on its own request threads, not the test's, so a filter of this test's own
+ * binds the running test's counts there ({@link ObserverCounts#bind} is per thread), around the request
+ * and around the error dispatch. One test's counts are bound at a time, so this class runs its tests one
+ * by one.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Execution(ExecutionMode.SAME_THREAD)
 class ConsoleErrorControllerTest {
+
+    /** The running test's counts, read by {@link BindingFilter} on the container's threads. */
+    private static final AtomicReference<ObserverCounts> SERVER_COUNTS = new AtomicReference<>(ObserverCounts.create());
 
     private static final String FAILURE_DETAIL = "detail-a-visitor-must-not-see";
     private static final String FAILING_PATH = "/insects/test-only-backstop";
     private static final String FILTER_TRIGGER = "X-Test-Backstop-Filter";
     private static final String MAPPER_PATH = "/insects/test-only-mapper";
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @TestConfiguration
     static class Failures {
@@ -60,8 +77,27 @@ class ConsoleErrorControllerTest {
         @Bean
         FilterRegistrationBean<Filter> failingFilter() {
             FilterRegistrationBean<Filter> registration = new FilterRegistrationBean<>(new FailingFilter());
-            registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+            registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
             return registration;
+        }
+
+        @Bean
+        FilterRegistrationBean<Filter> bindingFilter() {
+            FilterRegistrationBean<Filter> registration = new FilterRegistrationBean<>(new BindingFilter());
+            registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+            registration.setDispatcherTypes(DispatcherType.REQUEST, DispatcherType.ERROR);
+            return registration;
+        }
+    }
+
+    /** Counts what the request (or its error dispatch) observes in the running test's counts. */
+    static class BindingFilter implements Filter {
+        @Override
+        public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
+                throws IOException, ServletException {
+            try (ObserverCounts.Binding _ = SERVER_COUNTS.get().bind()) {
+                chain.doFilter(request, response);
+            }
         }
     }
 
@@ -97,7 +133,6 @@ class ConsoleErrorControllerTest {
         }
     }
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
 
     @LocalServerPort
@@ -108,12 +143,12 @@ class ConsoleErrorControllerTest {
 
     @BeforeEach
     void bind() {
-        Metrics.addRegistry(meters);
+        SERVER_COUNTS.set(counts);
     }
 
     @AfterEach
     void unbind() {
-        Metrics.removeRegistry(meters);
+        SERVER_COUNTS.set(ObserverCounts.create());
     }
 
     @Test
@@ -131,8 +166,9 @@ class ConsoleErrorControllerTest {
         assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
                 type -> assertThat(type).startsWith("text/html"));
         assertThat(response.body()).contains("Something went wrong").doesNotContain(FAILURE_DETAIL);
-        assertThat(unhandled("ConsoleErrorControllerTest$FailingController.fail", "IllegalStateException"))
-                .isEqualTo(1);
+        assertThat(counts.violations("ConsoleErrorController.error.unhandled.ConsoleErrorControllerTest$FailingController.fail"))
+                .extracting(ObserverCount::exception, ObserverCount::handling, ObserverCount::kind)
+                .containsExactly(tuple("IllegalStateException", "swallowed", "caught"));
     }
 
     /**
@@ -145,12 +181,11 @@ class ConsoleErrorControllerTest {
         HttpResponse<String> response = send(MAPPER_PATH, "text/html", false);
 
         assertThat(response.statusCode()).isEqualTo(500);
-        assertThat(unhandled("ConsoleErrorControllerTest$SubjectsMapper.selectByNaturalistAndSubjects",
-                "IllegalStateException")).isEqualTo(1);
-        double proxyNamed = meters.find("naturalist.invariant.check").tag("kind", "caught").counters().stream()
-                .filter(c -> c.getId().getTag("name").contains("$Proxy"))
-                .mapToDouble(Counter::count).sum();
-        assertThat(proxyNamed).isZero();
+        assertThat(counts.violations("ConsoleErrorController.error.unhandled.ConsoleErrorControllerTest$SubjectsMapper.selectByNaturalistAndSubjects"))
+                .extracting(ObserverCount::exception, ObserverCount::handling, ObserverCount::kind)
+                .containsExactly(tuple("IllegalStateException", "swallowed", "caught"));
+        assertThat(counts.violations()).filteredOn(r -> "caught".equals(r.kind()) && r.name().contains("$Proxy"))
+                .isEmpty();
     }
 
     @Test
@@ -159,8 +194,9 @@ class ConsoleErrorControllerTest {
 
         assertThat(response.statusCode()).isEqualTo(500);
         assertThat(response.body()).isEmpty();
-        assertThat(unhandled("ConsoleErrorControllerTest$FailingController.fail", "IllegalStateException"))
-                .isEqualTo(1);
+        assertThat(counts.violations("ConsoleErrorController.error.unhandled.ConsoleErrorControllerTest$FailingController.fail"))
+                .extracting(ObserverCount::exception, ObserverCount::handling, ObserverCount::kind)
+                .containsExactly(tuple("IllegalStateException", "swallowed", "caught"));
     }
 
     @Test
@@ -169,8 +205,9 @@ class ConsoleErrorControllerTest {
 
         assertThat(response.statusCode()).isEqualTo(500);
         assertThat(response.body()).doesNotContain(FAILURE_DETAIL);
-        assertThat(unhandled("ConsoleErrorControllerTest$FailingFilter.doFilter", "IllegalArgumentException"))
-                .isEqualTo(1);
+        assertThat(counts.violations("ConsoleErrorController.error.unhandled.ConsoleErrorControllerTest$FailingFilter.doFilter"))
+                .extracting(ObserverCount::exception, ObserverCount::handling, ObserverCount::kind)
+                .containsExactly(tuple("IllegalArgumentException", "swallowed", "caught"));
     }
 
     @Test
@@ -178,17 +215,10 @@ class ConsoleErrorControllerTest {
         HttpResponse<String> response = send("/css/test-only-missing.css", "text/html", false);
 
         assertThat(response.statusCode()).isEqualTo(404);
-        Counter status = meters.find("naturalist.invariant.check")
-                .tag("name", "ConsoleErrorController.error.status404")
-                .tag("level", "info")
-                .counter();
-        assertThat(status).isNotNull();
-        assertThat(status.count()).isEqualTo(1);
-        // Counters other tests registered on the global composite replay here at zero, so sum them.
-        double unhandled = meters.find("naturalist.invariant.check").tag("kind", "caught")
-                .tag("class", "ConsoleErrorController").counters().stream()
-                .mapToDouble(Counter::count).sum();
-        assertThat(unhandled).isZero();
+        assertThat(counts.violations("ConsoleErrorController.error.status404"))
+                .singleElement().extracting(ObserverCount::level).isEqualTo("info");
+        assertThat(counts.all()).filteredOn(r -> "caught".equals(r.kind()) && "ConsoleErrorController".equals(r.className()))
+                .isEmpty();
     }
 
     @Test
@@ -196,11 +226,7 @@ class ConsoleErrorControllerTest {
         HttpResponse<String> response = send("/error", "text/html", false);
 
         assertThat(response.statusCode()).isEqualTo(404);
-        Counter status = meters.find("naturalist.invariant.check")
-                .tag("name", "ConsoleErrorController.error.status404")
-                .counter();
-        assertThat(status).isNotNull();
-        assertThat(status.count()).isEqualTo(1);
+        assertThat(counts.checks("ConsoleErrorController.error.status404")).hasSize(1);
     }
 
     private HttpResponse<String> send(String path, String accept, boolean failInFilter) throws Exception {
@@ -211,15 +237,5 @@ class ConsoleErrorControllerTest {
             request.header(FILTER_TRIGGER, "on");
         }
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
-    }
-
-    private double unhandled(String where, String exception) {
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", "ConsoleErrorController.error.unhandled." + where)
-                .tag("exception", exception)
-                .tag("handling", "swallowed")
-                .tag("kind", "caught")
-                .counter();
-        return counter == null ? 0 : counter.count();
     }
 }

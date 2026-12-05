@@ -8,12 +8,11 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.observability.Level;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantsDomain;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.Arrays;
 import java.util.List;
@@ -22,6 +21,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CompositeEntityRefResolverMockTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private final CompositeEntityRefResolverMock composite = new CompositeEntityRefResolverMock(
             List.of(new InsectsEntityRefResolverMock(), new PlantsEntityRefResolverMock()));
@@ -105,24 +107,13 @@ class CompositeEntityRefResolverMockTest {
     @Test
     void aNullDelegateIsCountedAndRejected() {
         List<EntityRefResolver> delegates = Arrays.asList(new InsectsEntityRefResolverMock(), null);
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> new CompositeEntityRefResolverMock(delegates))
-                    .isInstanceOf(InvariantViolationException.class)
-                    .hasMessageContaining("[CompositeEntityRefResolverMock.constructor.delegatesNonNull]");
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> new CompositeEntityRefResolverMock(delegates))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("[CompositeEntityRefResolverMock.constructor.delegatesNonNull]");
 
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", "CompositeEntityRefResolverMock.constructor.delegatesNonNull")
-                .tag("kind", "argument")
-                .tag("level", Level.ERROR.tagValue())
-                .tag("outcome", "violated")
-                .counter();
-        assertThat(counter).isNotNull();
-        assertThat(counter.count()).isEqualTo(1.0);
+        assertThat(counts.violations("CompositeEntityRefResolverMock.constructor.delegatesNonNull"))
+                .filteredOn(r -> "argument".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
+                .hasSize(1);
     }
 
     /** A delegate that names no domain is a wiring error: counted and refused, never an NPE at its slug. */
@@ -144,46 +135,24 @@ class CompositeEntityRefResolverMockTest {
                 return null;
             }
         };
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> new CompositeEntityRefResolverMock(List.of(nameless)))
-                    .isInstanceOf(InvariantViolationException.class)
-                    .hasMessageContaining("[CompositeEntityRefResolverMock.constructor.delegateDomain]");
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> new CompositeEntityRefResolverMock(List.of(nameless)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("[CompositeEntityRefResolverMock.constructor.delegateDomain]");
 
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", "CompositeEntityRefResolverMock.constructor.delegateDomain")
-                .tag("kind", "state")
-                .tag("level", Level.ERROR.tagValue())
-                .tag("outcome", "violated")
-                .counter();
-        assertThat(counter).isNotNull();
-        assertThat(counter.count()).isEqualTo(1.0);
+        assertThat(counts.violations("CompositeEntityRefResolverMock.constructor.delegateDomain"))
+                .filteredOn(r -> "state".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
+                .hasSize(1);
     }
 
     /** Asking a composite for its one domain is a wiring defect: counted at ERROR, then refused. */
     @Test
     void theCompositeCannotNameASingleDomain() {
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(composite::domain)
-                    .isExactlyInstanceOf(UnsupportedOperationException.class)
-                    .hasMessageContaining("several domains");
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(composite::domain)
+                .isExactlyInstanceOf(UnsupportedOperationException.class)
+                .hasMessageContaining("several domains");
 
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", "CompositeEntityRefResolverMock.domain.singleDomain")
-                .tag("kind", "state")
-                .tag("level", Level.ERROR.tagValue())
-                .tag("outcome", "violated")
-                .counter();
-        assertThat(counter).isNotNull();
-        assertThat(counter.count()).isEqualTo(1.0);
+        assertThat(counts.violations("CompositeEntityRefResolverMock.domain.singleDomain"))
+                .filteredOn(r -> "state".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
+                .hasSize(1);
     }
 }

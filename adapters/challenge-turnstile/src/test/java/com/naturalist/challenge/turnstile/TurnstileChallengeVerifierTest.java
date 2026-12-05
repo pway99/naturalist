@@ -3,16 +3,15 @@ package com.naturalist.challenge.turnstile;
 import com.naturalist.challenge.ChallengeSubmission;
 import com.naturalist.challenge.ChallengeVerdict;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.secrets.EnvironmentSecretProvider;
 import com.naturalist.secrets.SecretProvider;
 import com.sun.net.httpserver.HttpServer;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -48,7 +47,9 @@ class TurnstileChallengeVerifierTest {
     private static final String PASS_BODY =
             "{\"success\":true,\"action\":\"register\",\"hostname\":\"" + HOSTNAME + "\"}";
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     private final SecretProvider secrets =
             new EnvironmentSecretProvider(Map.of("CHALLENGE_CREDENTIAL", "not-a-real-secret"));
     private final Deque<StubResponse> script = new ArrayDeque<>();
@@ -59,7 +60,6 @@ class TurnstileChallengeVerifierTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        Metrics.addRegistry(meters);
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/siteverify", exchange -> {
             requests.add(form(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
@@ -78,7 +78,6 @@ class TurnstileChallengeVerifierTest {
     @AfterEach
     void tearDown() {
         server.stop(0);
-        Metrics.removeRegistry(meters);
     }
 
     @Test
@@ -88,7 +87,7 @@ class TurnstileChallengeVerifierTest {
         ChallengeVerdict verdict = verifier(Resilience.noOp()).verify(submission("a-token"));
 
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.PASSED);
-        assertThat(violations("challengePassed")).isZero();
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.challengePassed")).isEmpty();
     }
 
     /**
@@ -153,8 +152,8 @@ class TurnstileChallengeVerifierTest {
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.FAILED);
         assertThat(verdict.reasons()).containsExactly(code);
         assertThat(requests).hasSize(1);
-        assertThat(violations("challengePassed")).isEqualTo(1);
-        assertThat(violations("serviceAvailable")).isZero();
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.challengePassed")).hasSize(1);
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.serviceAvailable")).isEmpty();
     }
 
     @Test
@@ -175,7 +174,7 @@ class TurnstileChallengeVerifierTest {
         ChallengeVerdict verdict = verifier(Resilience.noOp()).verify(submission("a-token"));
 
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.FAILED);
-        assertThat(violations("credentialAccepted")).isEqualTo(1);
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.credentialAccepted")).hasSize(1);
     }
 
     @Test
@@ -186,7 +185,7 @@ class TurnstileChallengeVerifierTest {
 
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.FAILED);
         assertThat(verdict.reasons()).containsExactly("action-mismatch");
-        assertThat(violations("actionMatches")).isEqualTo(1);
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.actionMatches")).hasSize(1);
     }
 
     @Test
@@ -197,7 +196,7 @@ class TurnstileChallengeVerifierTest {
 
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.FAILED);
         assertThat(verdict.reasons()).containsExactly("hostname-mismatch");
-        assertThat(violations("hostnameMatches")).isEqualTo(1);
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.hostnameMatches")).hasSize(1);
     }
 
     @Test
@@ -208,7 +207,7 @@ class TurnstileChallengeVerifierTest {
                 new TurnstileConfig(" ", endpoint), secrets, Resilience.noOp()).verify(submission("a-token"));
 
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.PASSED);
-        assertThat(violations("hostnameChecked")).isEqualTo(1);
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.hostnameChecked")).hasSize(1);
     }
 
     @Test
@@ -242,8 +241,8 @@ class TurnstileChallengeVerifierTest {
 
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.UNAVAILABLE);
         assertThat(requests).hasSize(2);
-        assertThat(violations("serviceAvailable")).isEqualTo(1);
-        assertThat(violations("challengePassed")).isZero();
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.serviceAvailable")).hasSize(1);
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.challengePassed")).isEmpty();
     }
 
     @Test
@@ -360,12 +359,6 @@ class TurnstileChallengeVerifierTest {
         script.add(new StubResponse(status, body, Duration.ZERO));
     }
 
-    private double violations(String decision) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", "TurnstileChallengeVerifier.verify." + decision).counter();
-        return counter == null ? 0 : counter.count();
-    }
-
     private static Map<String, String> form(String encoded) {
         Map<String, String> fields = new HashMap<>();
         for (String pair : encoded.split("&")) {
@@ -392,9 +385,9 @@ class TurnstileChallengeVerifierTest {
         assertThatThrownBy(() -> new TurnstileChallengeVerifier(null, null, null))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(constructorViolations("config")).isEqualTo(1);
-        assertThat(constructorViolations("secrets")).isEqualTo(1);
-        assertThat(constructorViolations("resilience")).isEqualTo(1);
+        assertThat(counts.violations("TurnstileChallengeVerifier.constructor.config")).hasSize(1);
+        assertThat(counts.violations("TurnstileChallengeVerifier.constructor.secrets")).hasSize(1);
+        assertThat(counts.violations("TurnstileChallengeVerifier.constructor.resilience")).hasSize(1);
     }
 
     @Test
@@ -404,13 +397,7 @@ class TurnstileChallengeVerifierTest {
         assertThatThrownBy(() -> new TurnstileChallengeVerifier(noEndpoint, secrets, Resilience.noOp()))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(constructorViolations("config.endpoint")).isEqualTo(1);
-    }
-
-    private double constructorViolations(String argument) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", "TurnstileChallengeVerifier.constructor." + argument).counter();
-        return counter == null ? 0 : counter.count();
+        assertThat(counts.violations("TurnstileChallengeVerifier.constructor.config.endpoint")).hasSize(1);
     }
 
     @Test
@@ -421,9 +408,9 @@ class TurnstileChallengeVerifierTest {
         assertThatThrownBy(() -> new TurnstileChallengeVerifier(null, secrets, Resilience.noOp()))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", "TurnstileChallengeVerifier.verify.challengePassed").tag("kind", "state").counter()).isNotNull();
-        assertThat(meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", "TurnstileChallengeVerifier.constructor.config").tag("kind", "argument").counter()).isNotNull();
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.challengePassed"))
+                .filteredOn(r -> "state".equals(r.kind())).isNotEmpty();
+        assertThat(counts.violations("TurnstileChallengeVerifier.constructor.config"))
+                .filteredOn(r -> "argument".equals(r.kind())).isNotEmpty();
     }
 }

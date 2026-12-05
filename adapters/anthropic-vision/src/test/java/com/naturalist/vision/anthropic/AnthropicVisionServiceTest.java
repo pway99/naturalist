@@ -10,6 +10,7 @@ import com.anthropic.models.messages.Tool;
 import com.anthropic.models.messages.ToolUseBlock;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.secrets.EnvironmentSecretProvider;
 import com.naturalist.secrets.MissingSecretException;
@@ -20,15 +21,19 @@ import com.naturalist.vision.ImageMetadata;
 import com.naturalist.vision.ToolSchema;
 import com.naturalist.vision.UnreadableImageException;
 import com.naturalist.vision.VisionExchange;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AnthropicVisionServiceTest {
+
+    private static final ToolSchema TOOL = new ToolSchema("propose", "Propose.",
+            "{\"type\":\"object\",\"properties\":{}}");
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static SecretProvider withCredential() {
         return new EnvironmentSecretProvider(Map.of(
@@ -67,43 +72,25 @@ class AnthropicVisionServiceTest {
         assertThat(tool.inputSchema().properties()).isPresent();
     }
 
-    private static final ToolSchema TOOL = new ToolSchema("propose", "Propose.",
-            "{\"type\":\"object\",\"properties\":{}}");
-
     private static Image image(byte[] bytes) {
         return new Image(bytes, "image/jpeg", new ImageMetadata(null, null));
-    }
-
-    /** The violated count of {@code name} on the check meter, or null when nothing was counted. */
-    private static Counter countWhile(SimpleMeterRegistry meters, String name, String kind, String level) {
-        return meters.find("naturalist.invariant.check")
-                .tag("name", name)
-                .tag("kind", kind)
-                .tag("level", level)
-                .tag("outcome", "violated")
-                .counter();
     }
 
     @Test
     void identify_refusesAMissingImageAndBlankPrompt_beforeAnyModelCall() {
         AnthropicVisionService service = new AnthropicVisionService(AnthropicVisionConfig.defaults(), withCredential(), Resilience.noOp());
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> service.identify(null, TOOL, "Identify."))
-                    .isInstanceOf(InvariantViolationException.class);
-            assertThatThrownBy(() -> service.identify(image(new byte[]{1}), TOOL, " "))
-                    .isInstanceOf(InvariantViolationException.class);
-            assertThatThrownBy(() -> service.identify(image(new byte[]{1}), null, "Identify."))
-                    .isInstanceOf(InvariantViolationException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> service.identify(null, TOOL, "Identify."))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> service.identify(image(new byte[]{1}), TOOL, " "))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> service.identify(image(new byte[]{1}), null, "Identify."))
+                .isInstanceOf(InvariantViolationException.class);
 
         for (String name : List.of("image", "systemPrompt", "tool")) {
-            Counter counter = countWhile(meters, "AnthropicVisionService.identify." + name, "argument", Level.ERROR.tagValue());
-            assertThat(counter).as(name).isNotNull();
-            assertThat(counter.count()).as(name).isEqualTo(1.0);
+            assertThat(counts.violations("AnthropicVisionService.identify." + name))
+                    .as(name)
+                    .filteredOn(r -> "argument".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
+                    .hasSize(1);
         }
     }
 
@@ -118,45 +105,32 @@ class AnthropicVisionServiceTest {
         broken[0] = (byte) 0xFF;
         broken[1] = (byte) 0xD8;
         broken[2] = (byte) 0xFF;
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> service.identify(image(broken), TOOL, "Identify."))
-                    .isExactlyInstanceOf(UnreadableImageException.class)
-                    .hasCauseInstanceOf(IOException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> service.identify(image(broken), TOOL, "Identify."))
+                .isExactlyInstanceOf(UnreadableImageException.class)
+                .hasCauseInstanceOf(IOException.class);
 
-        Counter decode = meters.find("naturalist.invariant.check")
-                .tag("name", "ImageDownscaler.fit.imageDecode")
-                .tag("kind", "caught")
-                .tag("handling", "wrapped")
-                .tag("level", Level.ERROR.tagValue())
-                .counter();
-        assertThat(decode).as("decode failure count").isNotNull();
-        assertThat(decode.count()).as("decode failure count").isEqualTo(1.0);
+        assertThat(counts.checks("ImageDownscaler.fit.imageDecode"))
+                .as("decode failure count")
+                .filteredOn(r -> "caught".equals(r.kind())
+                        && "wrapped".equals(r.handling())
+                        && Level.ERROR.tagValue().equals(r.level()))
+                .hasSize(1);
     }
 
     @Test
     void respond_refusesABlankToolResultAndAMissingTool_beforeAnyModelCall() throws ReflectiveOperationException {
         AnthropicVisionService service = new AnthropicVisionService(AnthropicVisionConfig.defaults(), withCredential(), Resilience.noOp());
         VisionExchange exchange = exchange(service);
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> exchange.respond(" ", TOOL))
-                    .isInstanceOf(InvariantViolationException.class);
-            assertThatThrownBy(() -> exchange.respond("{}", null))
-                    .isInstanceOf(InvariantViolationException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> exchange.respond(" ", TOOL))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> exchange.respond("{}", null))
+                .isInstanceOf(InvariantViolationException.class);
 
         for (String name : List.of("toolResultJson", "nextTool")) {
-            Counter counter = countWhile(meters, "AnthropicVisionService.respond." + name, "argument", Level.ERROR.tagValue());
-            assertThat(counter).as(name).isNotNull();
-            assertThat(counter.count()).as(name).isEqualTo(1.0);
+            assertThat(counts.violations("AnthropicVisionService.respond." + name))
+                    .as(name)
+                    .filteredOn(r -> "argument".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
+                    .hasSize(1);
         }
     }
 

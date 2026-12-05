@@ -5,19 +5,21 @@ import java.util.Map;
 
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.secrets.EnvironmentSecretProvider;
 import com.naturalist.secrets.MissingSecretException;
 import com.naturalist.secrets.SecretName;
 import com.naturalist.vision.ToolSchema;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AnthropicTextGenerationServiceTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void constructs_withAResolvableCredential_andNoNetwork() {
@@ -47,28 +49,18 @@ class AnthropicTextGenerationServiceTest {
         AnthropicTextGenerationService service = new AnthropicTextGenerationService(
                 AnthropicTextGenerationConfig.defaults(), secrets);
         ToolSchema tool = new ToolSchema("describe", "Describe.", "{\"type\":\"object\",\"properties\":{}}");
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> service.generate(null, "System.", "User."))
-                    .isInstanceOf(InvariantViolationException.class);
-            assertThatThrownBy(() -> service.generate(tool, " ", "User."))
-                    .isInstanceOf(InvariantViolationException.class);
-            assertThatThrownBy(() -> service.generate(tool, "System.", null))
-                    .isInstanceOf(InvariantViolationException.class);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThatThrownBy(() -> service.generate(null, "System.", "User."))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> service.generate(tool, " ", "User."))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> service.generate(tool, "System.", null))
+                .isInstanceOf(InvariantViolationException.class);
 
         for (String name : List.of("tool", "systemPrompt", "userPrompt")) {
-            Counter counter = meters.find("naturalist.invariant.check")
-                    .tag("name", "AnthropicTextGenerationService.generate." + name)
-                    .tag("kind", "argument")
-                    .tag("level", Level.ERROR.tagValue())
-                    .tag("outcome", "violated")
-                    .counter();
-            assertThat(counter).as(name).isNotNull();
-            assertThat(counter.count()).as(name).isEqualTo(1.0);
+            assertThat(counts.violations("AnthropicTextGenerationService.generate." + name))
+                    .as(name)
+                    .filteredOn(r -> "argument".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
+                    .hasSize(1);
         }
     }
 }

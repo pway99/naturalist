@@ -5,11 +5,6 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -31,19 +26,6 @@ class NaturalistCommandImplTest {
 
     @Wired
     NaturalistCommand command;
-
-    private SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
 
     @Test
     void create_persistsNaturalistAndReturnsMintedName() {
@@ -128,9 +110,6 @@ class NaturalistCommandImplTest {
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessageContaining("nobody-here");
 
-        Counter refused = meters.find("naturalist.invariant.check")
-                .tag("name", "NaturalistCommandImpl.rename.naturalistExists").tag("outcome", "violated").counter();
-        assertThat(refused).isNotNull();
-        assertThat(refused.count()).isEqualTo(1.0);
+        assertThat(nte.counts().violations("NaturalistCommandImpl.rename.naturalistExists")).hasSize(1);
     }
 }

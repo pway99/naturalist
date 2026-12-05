@@ -3,12 +3,9 @@ package com.naturalist.console.email;
 import com.naturalist.notification.EmailSender;
 import com.naturalist.notification.LoggingEmailSender;
 import com.naturalist.notification.spring.SmtpEmailSender;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.mail.MailSender;
@@ -24,18 +21,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class EmailConfigurationTest {
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     private final EmailConfiguration configuration = new EmailConfiguration();
-
-    @BeforeEach
-    void setUp() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
-    }
 
     @Test
     void noTransport_andNoLogOnlyOptIn_refusesToBoot_andIsObserved() {
@@ -43,8 +32,8 @@ class EmailConfigurationTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("naturalist.email.log-only=true");
 
-        assertThat(violations("EmailConfiguration.emailSender.transportConfigured")).isEqualTo(1);
-        assertThat(violations("EmailConfiguration.emailSender.smtp")).isEqualTo(1);
+        assertThat(counts.violations("EmailConfiguration.emailSender.transportConfigured")).hasSize(1);
+        assertThat(counts.violations("EmailConfiguration.emailSender.smtp")).hasSize(1);
     }
 
     @Test
@@ -52,8 +41,8 @@ class EmailConfigurationTest {
         EmailSender sender = configuration.emailSender(noMailSender(), properties(true));
 
         assertThat(sender).isInstanceOf(LoggingEmailSender.class);
-        assertThat(violations("EmailConfiguration.emailSender.transportConfigured")).isZero();
-        assertThat(violations("EmailConfiguration.emailSender.smtp")).isEqualTo(1);
+        assertThat(counts.violations("EmailConfiguration.emailSender.transportConfigured")).isEmpty();
+        assertThat(counts.violations("EmailConfiguration.emailSender.smtp")).hasSize(1);
     }
 
     @Test
@@ -61,8 +50,8 @@ class EmailConfigurationTest {
         EmailSender sender = configuration.emailSender(mailSender(), properties(false));
 
         assertThat(sender).isInstanceOf(SmtpEmailSender.class);
-        assertThat(violations("EmailConfiguration.emailSender.transportConfigured")).isZero();
-        assertThat(violations("EmailConfiguration.emailSender.smtp")).isZero();
+        assertThat(counts.violations("EmailConfiguration.emailSender.transportConfigured")).isEmpty();
+        assertThat(counts.violations("EmailConfiguration.emailSender.smtp")).isEmpty();
     }
 
     private static EmailProperties properties(boolean logOnly) {
@@ -85,11 +74,5 @@ class EmailConfigurationTest {
             }
         });
         return factory.getBeanProvider(MailSender.class);
-    }
-
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
     }
 }

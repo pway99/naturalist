@@ -6,49 +6,21 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.naturalist.exception.InvariantViolationException;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RankNameCodecTest {
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    private static final RankNameReconstructor RECONSTRUCTOR =
+            (slug, rank) -> new FakeSpeciesName(slug);
 
-    @BeforeEach
-    void bindMeters() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void unbindMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
-    private void assertCountedAtWarn(String constraint) {
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", "RankNameDeserializer.deserialize." + constraint)
-                .tag("outcome", "violated")
-                .counter();
-        assertThat(counter).isNotNull();
-        assertThat(counter.count()).isEqualTo(1);
-        assertThat(counter.getId().getTag("level")).isEqualTo("warn");
-    }
-
-    private void assertReconstructorCountedAtError() {
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", "RankNameDeserializer.deserialize.rankNameReconstructor")
-                .tag("outcome", "violated")
-                .counter();
-        assertThat(counter).isNotNull();
-        assertThat(counter.count()).isEqualTo(1);
-        assertThat(counter.getId().getTag("level")).isEqualTo("error");
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     /** A stand-in typed permit — models a domain rank name for the codec test. */
     record FakeSpeciesName(String value) implements RankName {
@@ -68,9 +40,6 @@ class RankNameCodecTest {
             @JsonDeserialize(using = RankNameDeserializer.class)
             RankName subject) {
     }
-
-    private static final RankNameReconstructor RECONSTRUCTOR =
-            (slug, rank) -> new FakeSpeciesName(slug);
 
     private static ObjectMapper mapperWithReconstructor() {
         return new ObjectMapper().setInjectableValues(
@@ -98,7 +67,10 @@ class RankNameCodecTest {
                 .readValue("{\"subject\":{\"rank\":\"GALAXY\",\"value\":\"battus-philenor\"}}", Holder.class);
 
         assertThat(decoded.subject()).isNull();
-        assertCountedAtWarn("rank");
+        assertThat(counts.violations("RankNameDeserializer.deserialize.rank"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("warn");
     }
 
     @Test
@@ -107,7 +79,10 @@ class RankNameCodecTest {
                 .readValue("{\"subject\":{\"value\":\"battus-philenor\"}}", Holder.class);
 
         assertThat(decoded.subject()).isNull();
-        assertCountedAtWarn("rank");
+        assertThat(counts.violations("RankNameDeserializer.deserialize.rank"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("warn");
     }
 
     @Test
@@ -116,7 +91,10 @@ class RankNameCodecTest {
                 .readValue("{\"subject\":{\"rank\":\"SPECIES\",\"value\":\"Battus Philenor\"}}", Holder.class);
 
         assertThat(decoded.subject()).isNull();
-        assertCountedAtWarn("value");
+        assertThat(counts.violations("RankNameDeserializer.deserialize.value"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("warn");
     }
 
     @Test
@@ -125,7 +103,10 @@ class RankNameCodecTest {
                 .readValue("{\"subject\":{\"rank\":\"SPECIES\"}}", Holder.class);
 
         assertThat(decoded.subject()).isNull();
-        assertCountedAtWarn("value");
+        assertThat(counts.violations("RankNameDeserializer.deserialize.value"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("warn");
     }
 
     @Test
@@ -137,7 +118,10 @@ class RankNameCodecTest {
                 .rootCause()
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("rankNameReconstructor");
-        assertReconstructorCountedAtError();
+        assertThat(counts.violations("RankNameDeserializer.deserialize.rankNameReconstructor"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("error");
     }
 
     @Test
@@ -150,6 +134,9 @@ class RankNameCodecTest {
                 .rootCause()
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("rankNameReconstructor");
-        assertReconstructorCountedAtError();
+        assertThat(counts.violations("RankNameDeserializer.deserialize.rankNameReconstructor"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("error");
     }
 }

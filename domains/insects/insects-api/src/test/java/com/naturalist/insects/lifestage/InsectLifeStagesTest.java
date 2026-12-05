@@ -14,15 +14,14 @@ import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectSpeciesInfo;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.LifeStageKind;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicOrder;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.jspecify.annotations.Nullable;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 import java.util.Set;
@@ -41,6 +40,9 @@ class InsectLifeStagesTest {
             LifeStageKind.EGG,
             LifeStageKind.NYMPH,
             LifeStageKind.ADULT);
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void stagesOfSpeciesPlacedInPapilionidaeReturnsHolometabolousStages() {
@@ -218,27 +220,13 @@ class InsectLifeStagesTest {
 
     @Test
     void stagesOf_aNullSubject_answersEmptyWithoutThrowing_andIsCounted() {
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThat(InsectLifeStages.stagesOf((InsectSpeciesInfo) null)).isEmpty();
-            assertThat(InsectLifeStages.stagesOf((InsectGenusInfo) null)).isEmpty();
-            assertThat(InsectLifeStages.stagesOf((InsectFamilyInfo) null)).isEmpty();
-            assertThat(InsectLifeStages.stagesOf(null, null, null, null)).isEmpty();
+        assertThat(InsectLifeStages.stagesOf((InsectSpeciesInfo) null)).isEmpty();
+        assertThat(InsectLifeStages.stagesOf((InsectGenusInfo) null)).isEmpty();
+        assertThat(InsectLifeStages.stagesOf((InsectFamilyInfo) null)).isEmpty();
+        assertThat(InsectLifeStages.stagesOf(null, null, null, null)).isEmpty();
 
-            assertThat(violations(meters, "species")).isEqualTo(2.0);
-            assertThat(violations(meters, "genus")).isEqualTo(1.0);
-            assertThat(violations(meters, "family")).isEqualTo(1.0);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
-    }
-
-    private static double violations(SimpleMeterRegistry meters, String argument) {
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", "InsectLifeStages.stagesOf." + argument)
-                .tag("outcome", "violated")
-                .counter();
-        return counter == null ? 0.0 : counter.count();
+        assertThat(counts.violations("InsectLifeStages.stagesOf.species")).hasSize(2);
+        assertThat(counts.violations("InsectLifeStages.stagesOf.genus")).hasSize(1);
+        assertThat(counts.violations("InsectLifeStages.stagesOf.family")).hasSize(1);
     }
 }

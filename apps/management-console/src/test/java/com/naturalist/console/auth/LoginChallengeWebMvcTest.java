@@ -3,12 +3,10 @@ package com.naturalist.console.auth;
 import com.naturalist.challenge.ChallengeSubmission;
 import com.naturalist.challenge.ChallengeVerdict;
 import com.naturalist.challenge.ChallengeVerifier;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -49,6 +47,9 @@ class LoginChallengeWebMvcTest {
     private static final String ACCOUNT_KNOWN = "NaturalistUserDetailsService.loadUserByUsername.accountKnown";
     private static final AtomicInteger NEXT_CLIENT = new AtomicInteger(1);
 
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     @TestConfiguration
     static class ScriptedChallenge {
         @Bean
@@ -72,7 +73,6 @@ class LoginChallengeWebMvcTest {
     @Autowired
     ScriptedVerifier verifier;
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private MockMvc mockMvc;
     private String client;
 
@@ -87,12 +87,6 @@ class LoginChallengeWebMvcTest {
                 .build();
         verifier.submissions.clear();
         verifier.verdict = ChallengeVerdict.passed();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
     }
 
     @Test
@@ -114,7 +108,7 @@ class LoginChallengeWebMvcTest {
                 .andExpect(header().string("Location", "/login?error"))
                 .andExpect(unauthenticated());
 
-        assertThat(violations(BAD_CREDENTIALS)).isEqualTo(1);
+        assertThat(counts.violations(BAD_CREDENTIALS)).hasSize(1);
     }
 
     @Test
@@ -126,7 +120,7 @@ class LoginChallengeWebMvcTest {
                 .andExpect(header().string("Location", "/login?challenge"))
                 .andExpect(unauthenticated());
 
-        assertThat(violations(BAD_CREDENTIALS)).isZero();
+        assertThat(counts.violations(BAD_CREDENTIALS)).isEmpty();
     }
 
     @Test
@@ -138,7 +132,7 @@ class LoginChallengeWebMvcTest {
                 .param("cf-turnstile-response", "a-token"))
                 .andExpect(header().string("Location", "/login?challenge"));
 
-        assertThat(violations(ACCOUNT_KNOWN)).isZero();
+        assertThat(counts.violations(ACCOUNT_KNOWN)).isEmpty();
     }
 
     @Test
@@ -150,7 +144,7 @@ class LoginChallengeWebMvcTest {
                 .andExpect(header().string("Location", "/login?unavailable"))
                 .andExpect(unauthenticated());
 
-        assertThat(violations(BAD_CREDENTIALS)).isZero();
+        assertThat(counts.violations(BAD_CREDENTIALS)).isEmpty();
     }
 
     @Test
@@ -206,11 +200,5 @@ class LoginChallengeWebMvcTest {
         return mockMvc.perform(post("/login").with(csrf())
                 .param("username", "test-admin").param("password", password)
                 .param("cf-turnstile-response", token));
-    }
-
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
     }
 }

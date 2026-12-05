@@ -1,11 +1,9 @@
 package com.naturalist.clades;
 
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -15,25 +13,18 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class CladeFindTest {
 
-    private SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void findByName_malformed_isEmptyAndCountedAtWarn() {
         assertThat(Clade.find(CladeName.of("Holometabola"))).isEmpty();
 
-        assertThat(violated("Clade.find.name")).isEqualTo(1.0);
-        assertThat(levelOf("Clade.find.name")).isEqualTo("warn");
+        assertThat(counts.violationsUnder("Clade.find.name")).hasSize(1);
+        assertThat(counts.violations("Clade.find.name"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("warn");
     }
 
     @Test
@@ -41,7 +32,7 @@ class CladeFindTest {
         assertThat(Clade.find((CladeName) null)).isEmpty();
         assertThat(Clade.find(CladeName.of(null))).isEmpty();
 
-        assertThat(violated("Clade.find.name")).isEqualTo(2.0);
+        assertThat(counts.violationsUnder("Clade.find.name")).hasSize(2);
     }
 
     @Test
@@ -49,15 +40,18 @@ class CladeFindTest {
         assertThat(Clade.find(CladeName.of("holometabola"))).contains(new Holometabola());
         assertThat(Clade.find(CladeName.of("not-a-real-clade"))).isEmpty();
 
-        assertThat(violated("Clade.find")).isZero();
+        assertThat(counts.violationsUnder("Clade.find")).isEmpty();
     }
 
     @Test
     void findBySlug_malformed_isEmptyAndCountedAtWarn() {
         assertThat(Clade.find("Not_A_Slug")).isEmpty();
 
-        assertThat(violated("Clade.find.slug")).isEqualTo(1.0);
-        assertThat(levelOf("Clade.find.slug")).isEqualTo("warn");
+        assertThat(counts.violationsUnder("Clade.find.slug")).hasSize(1);
+        assertThat(counts.violations("Clade.find.slug"))
+                .singleElement()
+                .extracting(ObserverCount::level)
+                .isEqualTo("warn");
     }
 
     @Test
@@ -65,7 +59,7 @@ class CladeFindTest {
         assertThat(Clade.find((String) null)).isEmpty();
         assertThat(Clade.find(" ")).isEmpty();
 
-        assertThat(violated("Clade.find.slug")).isEqualTo(2.0);
+        assertThat(counts.violationsUnder("Clade.find.slug")).hasSize(2);
     }
 
     @Test
@@ -73,29 +67,14 @@ class CladeFindTest {
         assertThat(Clade.find("papilionidae")).contains(new Papilionidae());
         assertThat(Clade.find("not-a-real-clade")).isEmpty();
 
-        assertThat(violated("Clade.find")).isZero();
+        assertThat(counts.violationsUnder("Clade.find")).isEmpty();
     }
 
     @Test
     void of_countsOnlyItsOwnLookup() {
         assertThat(Clade.of(null)).isNull();
 
-        assertThat(violated("Clade.of.clade")).isEqualTo(1.0);
-        assertThat(violated("Clade.find")).isZero();
-    }
-
-    private String levelOf(String check) {
-        return meters.find("naturalist.invariant.check").tag("name", check).tag("outcome", "violated")
-                .counter().getId().getTag("level");
-    }
-
-    private double violated(String check) {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .filter(counter -> {
-                    String name = String.valueOf(counter.getId().getTag("name"));
-                    return name.equals(check) || name.startsWith(check + ".");
-                })
-                .mapToDouble(Counter::count)
-                .sum();
+        assertThat(counts.violationsUnder("Clade.of.clade")).hasSize(1);
+        assertThat(counts.violationsUnder("Clade.find")).isEmpty();
     }
 }

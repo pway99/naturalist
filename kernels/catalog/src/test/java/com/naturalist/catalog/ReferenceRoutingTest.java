@@ -2,22 +2,24 @@ package com.naturalist.catalog;
 
 import com.naturalist.ddd.EntityName;
 import com.naturalist.observability.Level;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.resilience.Resilience;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReferenceRoutingTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private record Plants() implements DomainId {
         public String value() {
@@ -96,24 +98,14 @@ class ReferenceRoutingTest {
             }
         };
         ReferenceRouting routing = new ReferenceRouting(List.of(failing), Resilience.noOp());
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        Map<DomainId, List<EntityRef>> found;
-        try {
-            found = routing.findReferencesTo(Compound.of("aristolochic-acid"));
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        Map<DomainId, List<EntityRef>> found = routing.findReferencesTo(Compound.of("aristolochic-acid"));
 
         assertTrue(found.isEmpty());
-        Counter swallowed = meters.find("naturalist.invariant.check")
-                .tag("name", "ReferenceRouting.invokeQuietly.referencesTo")
-                .tag("kind", "caught")
-                .tag("handling", "swallowed")
-                .tag("level", Level.ERROR.tagValue())
-                .tag("exception", "IllegalStateException")
-                .counter();
-        assertNotNull(swallowed);
-        assertEquals(1.0, swallowed.count());
+        assertThat(counts.checks("ReferenceRouting.invokeQuietly.referencesTo"))
+                .filteredOn(r -> "caught".equals(r.kind())
+                        && "swallowed".equals(r.handling())
+                        && Level.ERROR.tagValue().equals(r.level())
+                        && "IllegalStateException".equals(r.exception()))
+                .hasSize(1);
     }
 }

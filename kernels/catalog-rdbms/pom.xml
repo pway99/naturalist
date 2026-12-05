@@ -13,6 +13,11 @@
         <dependency><groupId>com.naturalist</groupId><artifactId>persistence</artifactId></dependency>
         <dependency><groupId>com.naturalist</groupId><artifactId>persistence-test</artifactId><scope>test</scope></dependency>
         <dependency><groupId>com.naturalist</groupId><artifactId>identifiers-test</artifactId><scope>test</scope></dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>framework-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
     <build><plugins>
         <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId>

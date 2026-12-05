@@ -9,11 +9,6 @@ import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.usage.IdentificationBudget;
 import com.naturalist.vision.NoOpVisionService;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
@@ -40,19 +35,6 @@ class InsectsControllerUnknownCladeTest {
     @TempDir
     Path imageRoot;
 
-    SimpleMeterRegistry meters;
-
-    @BeforeEach
-    void addMeters() {
-        meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void removeMeters() {
-        Metrics.removeRegistry(meters);
-    }
-
     /** A clade catalog that knows no clade; its tree is never asked for by these pages. */
     private static final CladeQuery NO_CLADES = new CladeQuery() {
         @Override
@@ -74,14 +56,6 @@ class InsectsControllerUnknownCladeTest {
                 NO_CLADES, libraryContext.glossaryTermQuery(), imageStore);
     }
 
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check")
-                .tag("name", name)
-                .tag("outcome", "violated")
-                .counter();
-        return counter == null ? 0.0 : counter.count();
-    }
-
     @Test
     void orderPage_rendersWithNoTrail_whenItsAnchorCladeIsUnknown() {
         ExtendedModelMap model = new ExtendedModelMap();
@@ -93,7 +67,7 @@ class InsectsControllerUnknownCladeTest {
         assertThat(view).isEqualTo("insects/order");
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(model.get("cladeTrail")).isNull();
-        assertThat(violations("InsectsController.cladeTrail.anchorClade")).isEqualTo(1.0);
+        assertThat(nte.counts().violations("InsectsController.cladeTrail.anchorClade")).hasSize(1);
     }
 
     @Test
@@ -106,6 +80,6 @@ class InsectsControllerUnknownCladeTest {
         assertThat(view).isEqualTo("insects/clades/detail");
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(model.get("cladeTrail")).isNull();
-        assertThat(violations("InsectsController.cladeTrailAt.catalogClade")).isEqualTo(1.0);
+        assertThat(nte.counts().violations("InsectsController.cladeTrailAt.catalogClade")).hasSize(1);
     }
 }

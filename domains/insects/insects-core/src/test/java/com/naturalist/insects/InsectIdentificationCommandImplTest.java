@@ -48,7 +48,6 @@ import com.naturalist.vision.ToolResult;
 import com.naturalist.vision.ToolSchema;
 import com.naturalist.vision.VisionExchange;
 import com.naturalist.vision.VisionService;
-import io.micrometer.core.instrument.Counter;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -72,8 +71,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Instant;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import io.micrometer.core.instrument.Metrics;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 
@@ -479,29 +476,21 @@ class InsectIdentificationCommandImplTest {
         VisionService withAlternatives = (image, tool, prompt) ->
                 fixedExchange("propose_insect_species", jsonWithAlternatives);
         InsectCommand.IdentificationCommand cmd = buildCommand(withAlternatives);
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            InsectRankName rankName = cmd.identify(
-                    ImageUpload.of(JPEG), new ImageMetadata(null, null),
-                    NaturalistName.of("pat"), null, null);
+        InsectRankName rankName = cmd.identify(
+                ImageUpload.of(JPEG), new ImageMetadata(null, null),
+                NaturalistName.of("pat"), null, null);
 
-            Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                    .tag("name", "InsectIdentificationCommandImpl.parseAlternatives.confidenceNumeric").counter();
-            assertThat(counter).isNotNull();
-            assertThat(counter.count()).isEqualTo(1.0);
+        assertThat(nte.counts().violations("InsectIdentificationCommandImpl.parseAlternatives.confidenceNumeric"))
+                .hasSize(1);
 
-            Page<OrganismObservation<InsectObservationId, InsectRankName>> obs = query.observations().findPage(PageRequest.console(0));
-            Optional<OrganismObservation<InsectObservationId, InsectRankName>> withId = obs.content().stream()
-                    .filter(o -> o.subject().equals(rankName)
-                            && o.identification() != null)
-                    .findFirst();
-            assertThat(withId).isPresent();
-            assertThat(withId.get().identification().alternatives()).hasSize(1);
-            assertThat(withId.get().identification().alternatives().getFirst().confidence()).isNull();
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        Page<OrganismObservation<InsectObservationId, InsectRankName>> obs = query.observations().findPage(PageRequest.console(0));
+        Optional<OrganismObservation<InsectObservationId, InsectRankName>> withId = obs.content().stream()
+                .filter(o -> o.subject().equals(rankName)
+                        && o.identification() != null)
+                .findFirst();
+        assertThat(withId).isPresent();
+        assertThat(withId.get().identification().alternatives()).hasSize(1);
+        assertThat(withId.get().identification().alternatives().getFirst().confidence()).isNull();
     }
 
     @Test
@@ -835,24 +824,15 @@ class InsectIdentificationCommandImplTest {
             throw new IllegalStateException("vision exploded");
         };
         InsectCommand.IdentificationCommand cmd = buildCommand(failing);
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> cmd.identify(
-                    ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null), NaturalistName.of("pat"), null, null))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("vision exploded")
-                    .satisfies(e -> assertThat(e.getSuppressed()).hasSize(1));
+        assertThatThrownBy(() -> cmd.identify(
+                ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null), NaturalistName.of("pat"), null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("vision exploded")
+                .satisfies(e -> assertThat(e.getSuppressed()).hasSize(1));
 
-            Counter counter = meters.find("naturalist.invariant.check")
-                    .tag("name", "InsectIdentificationCommandImpl.reserveStoreAndCatalogue.fileDelete")
-                    .tag("handling", "swallowed")
-                    .counter();
-            assertThat(counter).isNotNull();
-            assertThat(counter.count()).isEqualTo(1.0);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThat(nte.counts().checks("InsectIdentificationCommandImpl.reserveStoreAndCatalogue.fileDelete"))
+                .filteredOn(r -> "swallowed".equals(r.handling()))
+                .hasSize(1);
     }
 
     @Test
@@ -1038,55 +1018,46 @@ class InsectIdentificationCommandImplTest {
      */
     @Test
     void identify_eachRefusal_recordsTheNaturalist_andObservesAWarnViolation() {
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            NaturalistName pat = NaturalistName.of("pat");
-            ArrayList<NaturalistName> refused = new ArrayList<NaturalistName>();
-            IdentificationBudget recording = new IdentificationBudget() {
-                @Override
-                public void reserve(NaturalistName naturalist) {
-                }
-
-                @Override
-                public void refused(NaturalistName naturalist) {
-                    refused.add(naturalist);
-                }
-            };
-            IdentificationBudget overBudget = new IdentificationBudget() {
-                @Override
-                public void reserve(NaturalistName naturalist) {
-                    throw new BudgetExceededException(LimitKind.DAILY, Instant.parse("2026-11-04T00:00:00Z"));
-                }
-
-                @Override
-                public void refused(NaturalistName naturalist) {
-                    refused.add(naturalist);
-                }
-            };
-
-            buildCommand(Resilience.noOp(), recording, stubService)
-                    .identify(ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null), pat, null, null);
-            assertThat(refused).as("a permitted identification records no refusal").isEmpty();
-
-            for (InsectIdentificationCommandImpl cmd : List.of(
-                    handBuiltCommand(new RejectingRateLimiterResilience(), recording, stubService),
-                    handBuiltCommand(new RejectingBulkheadResilience(), recording, stubService),
-                    handBuiltCommand(Resilience.noOp(), overBudget, stubService))) {
-                assertThatThrownBy(() -> cmd.identify(
-                        ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null), pat, null, null))
-                        .isInstanceOf(IdentificationRefused.class);
+        NaturalistName pat = NaturalistName.of("pat");
+        ArrayList<NaturalistName> refused = new ArrayList<NaturalistName>();
+        IdentificationBudget recording = new IdentificationBudget() {
+            @Override
+            public void reserve(NaturalistName naturalist) {
             }
 
-            assertThat(refused).containsExactly(pat, pat, pat);
-            for (String check : List.of("withinRate", "notBusy", "withinBudget")) {
-                Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                        .tag("name", "InsectIdentificationCommandImpl.identify." + check).counter();
-                assertThat(counter).as(check).isNotNull();
-                assertThat(counter.count()).as(check).isEqualTo(1.0);
+            @Override
+            public void refused(NaturalistName naturalist) {
+                refused.add(naturalist);
             }
-        } finally {
-            Metrics.removeRegistry(meters);
+        };
+        IdentificationBudget overBudget = new IdentificationBudget() {
+            @Override
+            public void reserve(NaturalistName naturalist) {
+                throw new BudgetExceededException(LimitKind.DAILY, Instant.parse("2026-11-04T00:00:00Z"));
+            }
+
+            @Override
+            public void refused(NaturalistName naturalist) {
+                refused.add(naturalist);
+            }
+        };
+
+        buildCommand(Resilience.noOp(), recording, stubService)
+                .identify(ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null), pat, null, null);
+        assertThat(refused).as("a permitted identification records no refusal").isEmpty();
+
+        for (InsectIdentificationCommandImpl cmd : List.of(
+                handBuiltCommand(new RejectingRateLimiterResilience(), recording, stubService),
+                handBuiltCommand(new RejectingBulkheadResilience(), recording, stubService),
+                handBuiltCommand(Resilience.noOp(), overBudget, stubService))) {
+            assertThatThrownBy(() -> cmd.identify(
+                    ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null), pat, null, null))
+                    .isInstanceOf(IdentificationRefused.class);
+        }
+
+        assertThat(refused).containsExactly(pat, pat, pat);
+        for (String check : List.of("withinRate", "notBusy", "withinBudget")) {
+            assertThat(nte.counts().violations("InsectIdentificationCommandImpl.identify." + check)).as(check).hasSize(1);
         }
     }
 
@@ -1351,20 +1322,12 @@ class InsectIdentificationCommandImplTest {
             throw new BudgetExceededException(LimitKind.DAILY, Instant.parse("2026-11-04T00:00:00Z"));
         };
         InsectCommand.IdentificationCommand cmd = buildCommand(Resilience.noOp(), exceeded, capturingVision);
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> cmd.identify(ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null),
-                    NaturalistName.of("pat"), null, null))
-                    .isInstanceOf(IdentificationRefused.class);
+        assertThatThrownBy(() -> cmd.identify(ImageUpload.of(JPEG), new ImageMetadata("Sacramento Valley, CA", null),
+                NaturalistName.of("pat"), null, null))
+                .isInstanceOf(IdentificationRefused.class);
 
-            Counter catalogued = meters.find("naturalist.invariant.check")
-                    .tag("name", "InsectIdentificationCommandImpl.reserveStoreAndCatalogue.catalogue").counter();
-            assertThat(catalogued == null ? 0.0 : catalogued.count())
-                    .as("a budget refusal is not a failed catalogue").isZero();
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThat(nte.counts().checks("InsectIdentificationCommandImpl.reserveStoreAndCatalogue.catalogue"))
+                .as("a budget refusal is not a failed catalogue").isEmpty();
         assertThat(seenByVision.get()).as("vision is never called").isNull();
         assertThat(filesUnder(imageRoot)).as("the stored upload is deleted").isEmpty();
     }

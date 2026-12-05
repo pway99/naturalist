@@ -189,6 +189,23 @@ JUnit test classes are out of scope wherever they live, the contract-test interf
 test throws to fail, and nobody monitors metrics from unit or integration tests. Test doubles,
 mocks and test contexts stay in. Pat, 2026-11-28.
 
+A test that asserts a metric is the exception, not the rule: assert a count only when the count is
+the behaviour under test and nothing else the code does shows it (a refusal or a swallowed failure
+with no other effect). Prefer asserting what the caller sees: the return value, the exception, what
+was stored. A test that does count asserts the Observer's counts, not Micrometer meters, through
+`ObserverCounts` (`framework-test`, `com.naturalist.test.observability`): a test that registers
+`NaturalistTestExtension` reads `nte.counts()`; any other registers
+`@RegisterExtension final ObserverCounts counts = ObserverCounts.create();` as a field at the top of the
+class. Querying is `ObserverCounts`' job, not a helper's: `counts.violations("Class.method.label")`,
+`violationsUnder`, `checks`, `held`. Counts hold only what the test's own thread counted, so tests never
+see each other's, in order or in parallel; a count made on another thread (a real server's request
+thread) needs `counts.bind()` there too. No test attaches a registry to `Metrics.globalRegistry`,
+which every test in the JVM shares (PL-26), and main code carries nothing for tests. One exception: `kernels/framework`'s own tests
+cannot reach `framework-test` (it depends on `framework`), so its few metric tests attach a
+`SimpleMeterRegistry` to the global as before. That is safe only because surefire gives each module a
+JVM of its own and no test runs in parallel; if `framework` ever turns parallel execution on, those
+classes run `@Execution(SAME_THREAD)`. The reviewer never reports a missing metric test. Pat, 2026-12-04.
+
 ### Judgment rules
 
 These rules are where review time goes.
@@ -720,7 +737,7 @@ reviewer checks it.
 | M4 | A method that observes once calls `observer.arguments("method", ...)` / `observer.state("method", ...)` / `observer.noticeError("method", ...)` directly. A method that observes two or more times gets one `MethodObserver methodObserver = observer.forMethod("method")` and routes everything through it. A helper that observes on its own behalf uses its own method name. A helper shared to avoid duplication (DRY) may instead take the caller's `MethodObserver` as a parameter, so each observation is tagged with the caller's name; it never takes a method-name string. |
 | M5 | No `Objects.requireNonNull` or hand-written null check that throws. Constructors validate through `observer.arguments("constructor", ...)`. Exception: an object the application context builds (a bean: an `@DomainService`, a Spring component, a `*QueryImpl` / `*CommandImpl` / `*Transaction` / factory / controller that the composition root or the test graph wires) checks its injected constructor dependencies with a plain `Objects.requireNonNull` and no Observer. A null there stops the context from loading, so the metric would never reach the actuator or be scraped. Example: `AbstractEntityCommand`. The same plain check covers a `TestEntitySource` constructor: `NaturalistDatabase.getNamed` is its only builder (no other code may construct one), and it builds the source lazily, by reflection, passing itself, so the database is never null unless that rule is broken. Decided 2026-11-27. |
 | M6 | No logging in domain, kernel or adapter code (adapters added 2026-11-29, Pat: the counter is the signal, and a log line may carry personal data such as an address). The maintainer does not read logs, so a log line informs nobody. Exemption: a port's log-only default, whose whole job is to write to the log (`LoggingEmailSender` prints the verification or reset link in dev and CI so a developer can finish the flow; Pat, 2026-11-28). |
-| M7 | Only `com.naturalist.observability.Metric` touches `io.micrometer`. |
+| M7 | Only `com.naturalist.observability.Metric` touches `io.micrometer`. Exemption: `kernels/framework-test`'s `com.naturalist.test.observability` (`ObserverCounts`), which reads Micrometer to capture a test's counts: it attaches a routing registry to `Metrics.globalRegistry` and writes no metric of its own. M7 governs code that writes metrics (PL-26; Pat, 2026-12-04). |
 | M8 | `Observer` fields are `static final`. Checked on every class the change touches. An interface cannot hold a private field, so an interface's static method may build its Observer inline: `Observer.forClass(Clade.class).forMethod("of")`. An abstract base class whose observations must be tagged with the concrete subclass holds an instance field, `private final Observer observer = Observer.forClass(getClass());`, and hands it to subclasses through a `protected observer()` accessor; its subclasses use `observer()` and declare no Observer of their own (`AbstractEntityRepository`). The `ObserverFieldStaticFinal` recipe (in `EnforceArchitecture`) marks an `Observer` field in main source that is not `static final`; it leaves an interface's field (static final implicitly) and that abstract-base shape, a `final` instance field of an `abstract` class built with `Observer.forClass(getClass(), …)` at its declaration or in a constructor (`AbstractEntityQuery`, 2026-11-29). |
 | M9 | Range and sign checks use `atLeast` / `atMost` / `greaterThan` / `inRange`, never `isTrue(x >= n, ...)`. |
 | M10 | Inside `invariants()`, use the direct-value form (`notNull(bar, "bar")`), not the by-function form on `this`. |

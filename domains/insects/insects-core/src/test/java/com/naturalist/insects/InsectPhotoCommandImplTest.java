@@ -17,9 +17,6 @@ import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -152,21 +149,10 @@ class InsectPhotoCommandImplTest {
         InsectSpeciesName unknown = TestInsectsIdentifiers.InsectSpecies.NotFound.name;
         NaturalistName naturalist = NaturalistName.of("test-naturalist");
         long before = query.observations().forNaturalist(naturalist).stream().count();
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> command.add(unknown, ImageUpload.of(JPEG), naturalist, null, null, null))
-                    .isInstanceOf(UnknownSubjectException.class);
+        assertThatThrownBy(() -> command.add(unknown, ImageUpload.of(JPEG), naturalist, null, null, null))
+                .isInstanceOf(UnknownSubjectException.class);
 
-            Counter refused = meters.find("naturalist.invariant.check")
-                    .tag("name", "InsectPhotoCommandImpl.add.subjectExists")
-                    .tag("outcome", "violated")
-                    .counter();
-            assertThat(refused).as("subjectExists").isNotNull();
-            assertThat(refused.count()).as("subjectExists").isEqualTo(1.0);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThat(nte.counts().violations("InsectPhotoCommandImpl.add.subjectExists")).as("subjectExists").hasSize(1);
         assertThat(query.images().forParentName(unknown).stream().count()).isZero();
         assertThat(query.observations().forNaturalist(naturalist).stream().count()).isEqualTo(before);
         assertThat(filesUnder(imageRoot)).isEmpty();
@@ -285,23 +271,12 @@ class InsectPhotoCommandImplTest {
             }
         };
         InsectPhotoCommandImpl failing = new InsectPhotoCommandImpl(undeletable, throwing, subjects);
-        SimpleMeterRegistry meters = new SimpleMeterRegistry();
-        Metrics.addRegistry(meters);
-        try {
-            assertThatThrownBy(() -> failing.add(species, ImageUpload.of(JPEG), null, null, null, null))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("boom")
-                    .satisfies(e -> assertThat(e.getSuppressed()).hasSize(1));
+        assertThatThrownBy(() -> failing.add(species, ImageUpload.of(JPEG), null, null, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("boom")
+                .satisfies(e -> assertThat(e.getSuppressed()).hasSize(1));
 
-            Counter counter = meters.find("naturalist.invariant.check")
-                    .tag("name", "InsectPhotoCommandImpl.add.fileDelete")
-                    .tag("outcome", "violated")
-                    .counter();
-            assertThat(counter).isNotNull();
-            assertThat(counter.count()).isEqualTo(1.0);
-        } finally {
-            Metrics.removeRegistry(meters);
-        }
+        assertThat(nte.counts().violations("InsectPhotoCommandImpl.add.fileDelete")).hasSize(1);
     }
 
     /** A decodable JPEG that carries an Exif fix at Portland and an orientation. */

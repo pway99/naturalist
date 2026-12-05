@@ -1,11 +1,8 @@
 package com.naturalist.observation;
 
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -62,17 +59,8 @@ class ImageUploadStripTest {
     private static final byte[] TINY_JPEG =
             {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-
-    @BeforeEach
-    void setUp() {
-        Metrics.addRegistry(meters);
-    }
-
-    @AfterEach
-    void tearDown() {
-        Metrics.removeRegistry(meters);
-    }
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     // ---- JPEG ---------------------------------------------------------------------------------
 
@@ -87,7 +75,7 @@ class ImageUploadStripTest {
         assertThat(segments(out.bytes())).containsExactly(app0Jfif(), app2Icc(), app14Adobe());
         assertThat(out.gps()).isEmpty();
         assertThat(fromStartOfScan(out.bytes())).isEqualTo(fromStartOfScan(in));
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
@@ -105,7 +93,7 @@ class ImageUploadStripTest {
         assertThat(markers(out.bytes())).containsExactly(APP0, APP2, APP14, 0xDB);
         assertThat(segments(out.bytes())).containsExactly(app0Jfif(), app2Icc(), app14Adobe(), quantisationTable);
         assertThat(fromStartOfScan(out.bytes())).isEqualTo(fromStartOfScan(in));
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
@@ -118,7 +106,7 @@ class ImageUploadStripTest {
         assertThat(indexOf(out.bytes(), EXIF_HEADER)).isNegative();
         assertThat(out.bytes()).isEqualTo(jpeg(app0Jfif()));
         assertThat(out.gps()).isEmpty();
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
@@ -130,7 +118,7 @@ class ImageUploadStripTest {
 
         assertThat(indexOf(out.bytes(), EXIF_HEADER)).isNegative();
         assertThat(out.bytes()).isEqualTo(jpeg(FILL, app0Jfif()));
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
@@ -142,7 +130,7 @@ class ImageUploadStripTest {
 
         assertThat(indexOf(out.bytes(), EXIF_HEADER)).isNegative();
         assertThat(out.bytes()).isEqualTo(jpeg(app0Jfif()));
-        assertThat(violations("ImageUpload.withoutMetadata.junk")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.withoutMetadata.junk")).hasSize(1);
     }
 
     @Test
@@ -152,7 +140,7 @@ class ImageUploadStripTest {
         ImageUpload out = ImageUpload.of(in).withoutMetadata();
 
         assertThat(out.bytes()).isEqualTo(jpeg(app0Jfif(), app2Icc()));
-        assertThat(violations("ImageUpload.withoutMetadata.junk")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.withoutMetadata.junk")).hasSize(1);
     }
 
     @Test
@@ -164,7 +152,7 @@ class ImageUploadStripTest {
 
         assertThat(indexOf(out.bytes(), EXIF_HEADER)).isNegative();
         assertThat(out.bytes()).isEqualTo(jpeg(app0Jfif(), restart));
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
@@ -176,7 +164,7 @@ class ImageUploadStripTest {
         assertThat(out.bytes()).isEqualTo(jpeg(app0Jfif(), FILL));
         byte[] scanToEnd = Arrays.copyOfRange(in, in.length - 10, in.length);
         assertThat(Arrays.copyOfRange(out.bytes(), out.bytes().length - 10, out.bytes().length)).isEqualTo(scanToEnd);
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
@@ -260,7 +248,7 @@ class ImageUploadStripTest {
         ImageUpload out = ImageUpload.of(TINY_JPEG.clone()).withoutMetadata();
 
         assertThat(out.bytes()).isEqualTo(TINY_JPEG);
-        assertThat(violations("ImageUpload.withoutMetadata.wellFormed")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.withoutMetadata.wellFormed")).hasSize(1);
     }
 
     @Test
@@ -271,7 +259,7 @@ class ImageUploadStripTest {
         ImageUpload out = ImageUpload.of(in).withoutMetadata();
 
         assertThat(out.bytes()).isEqualTo(concat(SOI, app0Jfif(), corrupt));
-        assertThat(violations("ImageUpload.withoutMetadata.wellFormed")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.withoutMetadata.wellFormed")).hasSize(1);
     }
 
     @Test
@@ -281,7 +269,7 @@ class ImageUploadStripTest {
         ImageUpload out = ImageUpload.of(in).withoutMetadata();
 
         assertThat(out.bytes()).isEqualTo(concat(SOI, app0Jfif()));
-        assertThat(violations("ImageUpload.withoutMetadata.wellFormed")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.withoutMetadata.wellFormed")).hasSize(1);
     }
 
     @Test
@@ -303,7 +291,7 @@ class ImageUploadStripTest {
         ImageUpload out = ImageUpload.of(motionPhoto).withoutMetadata();
 
         assertThat(out.bytes()).isEqualTo(image);
-        assertThat(violations("ImageUpload.withoutMetadata.trailer")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.withoutMetadata.trailer")).hasSize(1);
     }
 
     @Test
@@ -315,7 +303,7 @@ class ImageUploadStripTest {
         ImageUpload out = ImageUpload.of(in).withoutMetadata();
 
         assertThat(out.bytes()).isEqualTo(concat(SOI, app0Jfif(), scan));
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test
@@ -351,7 +339,7 @@ class ImageUploadStripTest {
         ImageUpload out = ImageUpload.of(concat(image, GARBAGE)).withoutMetadata();
 
         assertThat(out.bytes()).isEqualTo(image);
-        assertThat(violations("ImageUpload.withoutMetadata.trailer")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.withoutMetadata.trailer")).hasSize(1);
     }
 
     @Test
@@ -363,7 +351,7 @@ class ImageUploadStripTest {
         ImageUpload out = ImageUpload.of(in).withoutMetadata();
 
         assertThat(out.bytes()).isEqualTo(png(ihdr(), idat()));
-        assertThat(violations("ImageUpload.withoutMetadata.wellFormed")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.withoutMetadata.wellFormed")).hasSize(1);
     }
 
     @Test
@@ -422,7 +410,7 @@ class ImageUploadStripTest {
         ImageUpload out = ImageUpload.of(concat(image, GARBAGE)).withoutMetadata();
 
         assertThat(out.bytes()).isEqualTo(image);
-        assertThat(violations("ImageUpload.withoutMetadata.trailer")).isEqualTo(1);
+        assertThat(counts.violations("ImageUpload.withoutMetadata.trailer")).hasSize(1);
     }
 
     @Test
@@ -448,7 +436,7 @@ class ImageUploadStripTest {
             assertThat(stripped.isValid()).isTrue();
             assertThat(stripped.withoutMetadata()).isEqualTo(stripped);
         }
-        assertThat(totalViolations()).isZero();
+        assertThat(counts.violations()).isEmpty();
     }
 
     // ---- reading the output back --------------------------------------------------------------
@@ -541,17 +529,6 @@ class ImageUploadStripTest {
 
     private static int riffSize(byte[] webp) {
         return ByteBuffer.wrap(webp).order(ByteOrder.LITTLE_ENDIAN).getInt(4);
-    }
-
-    private double violations(String name) {
-        Counter counter = meters.find("naturalist.invariant.check").tag("outcome", "violated")
-                .tag("name", name).counter();
-        return counter == null ? 0 : counter.count();
-    }
-
-    private double totalViolations() {
-        return meters.find("naturalist.invariant.check").tag("outcome", "violated").counters().stream()
-                .mapToDouble(Counter::count).sum();
     }
 
     private static int indexOf(byte[] haystack, byte[] needle) {

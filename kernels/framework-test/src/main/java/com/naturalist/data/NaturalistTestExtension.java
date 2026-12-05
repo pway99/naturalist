@@ -5,6 +5,7 @@ import com.naturalist.test.context.TestGraph;
 import com.naturalist.test.context.TestContext;
 import com.naturalist.test.context.TestGraphException;
 import com.naturalist.test.context.Wired;
+import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.test.query.nofanout.SelectTrace;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
@@ -32,6 +33,9 @@ import java.util.List;
  * Main-wired code (console bootstraps, CLI tools) uses {@link NaturalistDatabase#create()}
  * and carries no JUnit coupling.
  *
+ * <p>It also binds this test's {@link #counts() Observer counts} around each test, so a test that asserts
+ * an observation reads {@code nte.counts()} and registers nothing else.
+ *
  * <p>It is also the access point for anything under test in a {@code *-core} module:
  * {@link #get} hands out one wired, traced instance per type from an {@link TestGraph} built
  * under the registered {@link TestContext}s, and before each test every {@link Fake} field is
@@ -43,6 +47,9 @@ public class NaturalistTestExtension extends NaturalistDatabase
 
     /** This test's object graph, created on first use and dropped before each test. */
     private TestGraph graph;
+
+    /** The Observer counts this test makes, cleared and bound to the test's thread before each test. */
+    private final ObserverCounts counts = ObserverCounts.create();
 
     private NaturalistTestExtension() {
         super();
@@ -60,6 +67,7 @@ public class NaturalistTestExtension extends NaturalistDatabase
         for (Object instance : context.getRequiredTestInstances().getAllInstances()) {
             inject(instance);
         }
+        counts.beforeEach(context);
         SelectTrace.arm();
     }
 
@@ -69,7 +77,16 @@ public class NaturalistTestExtension extends NaturalistDatabase
             SelectTrace.evaluate(context.getRequiredTestClass().getSimpleName() + "." + context.getRequiredTestMethod().getName());
         } finally {
             SelectTrace.disarm();
+            counts.afterEach(context);
         }
+    }
+
+    /**
+     * The {@link com.naturalist.observability.Observer} counts this test made, and nothing another test made
+     * (PL-26). Asserting a count is the exception: only where the observation is the behaviour under test.
+     */
+    public ObserverCounts counts() {
+        return counts;
     }
 
     /** The one {@code type} of this test's object graph, wired and traced. */
