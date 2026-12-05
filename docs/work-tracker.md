@@ -5,10 +5,11 @@ Forks and open questions live in the [parking lot](notes/parking-lot.md). Launch
 [public launch work plan](plans/2026-11-05-public-launch-work-plan.md) and the
 [hosting readiness checklist](hosting-readiness.md). [`plans/README.md`](plans/README.md) indexes plan files.
 
-Last updated: 2026-12-04 (evening), checked against git: local `main` = `origin/main` = `6b71ae63`,
-CI and CodeQL green. Today: the console metrics page (PR #23), the araneae failure traced to deployment
-schema drift (repaired; `db-init` now refuses drift), rows 13 and 14, and parallel module builds.
-Docker app and `db-init` rebuilt from `fa83f321` (no runtime change since).
+Last updated: 2026-12-04 (late evening), checked against git: local `main` = `origin/main` = `4984b4f5`.
+Today: the console metrics page (PR #23), the araneae failure traced to deployment schema drift
+(repaired; `db-init` now refuses drift), rows 13 and 14, parallel module builds, then the header's
+Admin menu, admin traffic hidden from non-admins on `/metrics`, and 5m/15m/30m metrics windows.
+Docker app rebuilt from `4984b4f5`; `db-init` from `fa83f321` (no change to it since).
 Everything shipped before 2026-11-12 is in the
 [2026-11-12 snapshot](plans/archive/work-tracker-2026-11-12-snapshot.md).
 
@@ -126,6 +127,8 @@ Also to delete (Pat):
 
 | Effort | Done | Commit(s) |
 |--------|------|-----------|
+| Metrics windows 5m, 15m, 30m: timeline bars at most 24 and none shorter than a minute (two 30 s scrapes), so 5m draws 5 bars and 15m 15 | 2026-12-04 | `4984b4f5` |
+| Header Admin menu (the five `/admin` pages, `ROLE_ADMIN` only); `/metrics` hides the admin console's traffic from non-admins (`/admin/` requests and the admin controllers' observations) in the Prometheus query itself, via `MetricsQuery` hidden prefixes; `AdminOnlyMetricsTest` keeps the controller list in step with the `/admin/` mappings | 2026-12-04 | `3edbf629` |
 | Parallel module builds by default (`-T 1C` in `.mvn/maven.config`): full install 1:32 against 2:09, all 4,721 tests green, standing DB unchanged | 2026-12-04 | `6b71ae63` |
 | PL-26: per-test Observer counts (`ObserverCounts`, `nte.counts()`), off the shared global registry | 2026-12-04 | `ea47265a` |
 | Metrics page counts a failure the first time it happens; "Checks" renamed "Observations" | 2026-12-04 | `a69096f7` |
