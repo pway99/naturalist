@@ -160,6 +160,13 @@ class MetricsExplorerTest {
         assertThat(view.query().hidden()).containsExactly(Map.entry("uri", List.of("/admin/")));
     }
 
+    @Test
+    void shortWindowsParse() {
+        assertThat(explorer.explore(params("window", "5m"), true).query().window()).isEqualTo(Window.M5);
+        assertThat(explorer.explore(params("window", "15m"), true).query().window()).isEqualTo(Window.M15);
+        assertThat(explorer.explore(params("window", "30m"), true).query().window()).isEqualTo(Window.M30);
+    }
+
     private static Map<String, String> params(String... keysAndValues) {
         Map<String, String> params = new LinkedHashMap<>();
         for (int i = 0; i < keysAndValues.length; i += 2) {

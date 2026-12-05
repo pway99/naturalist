@@ -91,7 +91,7 @@ public class MetricsController {
                 .map(bar -> new LinkedBar(bar, filterHref(query, bar.label())))
                 .toList();
         StackedTimeline timeline = StackedTimeline.of(timelineAnswer.rows(), query.by(), shown.start(),
-                query.window().step(), Window.BUCKETS, CHART_WIDTH, TIMELINE_HEIGHT);
+                query.window().step(), query.window().buckets(), CHART_WIDTH, TIMELINE_HEIGHT);
         List<String> times = timeline.columns().stream()
                 .map(c -> TIME.format(c.start().atZone(zone)))
                 .toList();

@@ -20,7 +20,7 @@ public interface MetricsSource {
     MetricsAnswer<MetricSample> ranking(MetricsQuery query);
 
     /**
-     * The count per value of {@code query.by()} in each of the window's {@value Window#BUCKETS}
+     * The count per value of {@code query.by()} in each of the window's {@link Window#buckets()}
      * buckets ending at {@code end}, for at most {@value MetricsQuery#STACKED} values. Each point
      * is stamped with the end of the bucket it counts.
      */

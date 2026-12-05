@@ -12,6 +12,9 @@ import static com.naturalist.observability.metrics.Source.REQUESTS;
 import static com.naturalist.observability.metrics.Window.H1;
 import static com.naturalist.observability.metrics.Window.H24;
 import static com.naturalist.observability.metrics.Window.H6;
+import static com.naturalist.observability.metrics.Window.M15;
+import static com.naturalist.observability.metrics.Window.M30;
+import static com.naturalist.observability.metrics.Window.M5;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -160,5 +163,25 @@ class PromQlTest {
     @Test
     void windowStep() {
         assertThat(H6.step()).isEqualTo(Duration.ofMinutes(15));
+    }
+
+    /** Short windows keep every bucket at least a minute wide, two 30-second scrapes. */
+    @Test
+    void shortWindowsHaveFewerBucketsOfAtLeastAMinute() {
+        assertThat(M5.buckets()).isEqualTo(5);
+        assertThat(M5.step()).isEqualTo(Duration.ofMinutes(1));
+        assertThat(M15.buckets()).isEqualTo(15);
+        assertThat(M15.step()).isEqualTo(Duration.ofMinutes(1));
+        assertThat(M30.buckets()).isEqualTo(24);
+        assertThat(M30.step()).isEqualTo(Duration.ofSeconds(75));
+        assertThat(H1.buckets()).isEqualTo(24);
+        assertThat(H24.buckets()).isEqualTo(24);
+    }
+
+    @Test
+    void shortWindowQueries() {
+        assertThat(PromQl.ranking(MetricsQuery.of(OBSERVATIONS, M5)).orElseThrow()).contains("[300s]");
+        assertThat(PromQl.timeline(MetricsQuery.of(OBSERVATIONS, M5)).orElseThrow())
+                .contains("[60s]").contains(" offset 60s)");
     }
 }
