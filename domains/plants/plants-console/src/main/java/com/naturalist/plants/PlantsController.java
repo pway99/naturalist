@@ -415,8 +415,9 @@ public class PlantsController {
      * the plants-domain counterpart to the shared {@code /clades/{slug}} tree-of-life
      * page — where that one lists child clades, this one lists plant orders — so the
      * Tree of Life breadcrumb navigates plant records and never leaves the console.
-     * Animal clades redirect to the insects console. A slug that is not kebab case, or names no clade, is the
-     * not-found page, each counted at INFO: a stale link or a probe, nothing of ours to fix (standards B1).
+     * Animal clades redirect to their console (arachnid clades to arachnids, the rest to insects). A slug that is
+     * not kebab case, or names no clade, is the not-found page, each counted at INFO: a stale link or a probe,
+     * nothing of ours to fix (standards B1).
      */
     @GetMapping("/clades/{slug}")
     String cladeDetail(@PathVariable CladeName slug, HttpServletResponse response, Model model) {
@@ -436,8 +437,9 @@ public class PlantsController {
         }
         Clade clade = found.get();
         if (PlantCladeTree.isAnimal(clade)) {
-            // a checked kebab-case slug, which is why plain concatenation is safe
-            return "redirect:/insects/clades/" + clade.slug();
+            // pageUrl builds from a checked kebab-case slug, which is why plain concatenation is safe:
+            // an arachnid clade goes to the arachnids console, any other animal clade to the insects console
+            return "redirect:" + PlantCladeTree.pageUrl(clade);
         }
         model.addAttribute("clade", clade);
         model.addAttribute("orders", ordersPlacedAt(clade));

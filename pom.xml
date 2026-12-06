@@ -420,6 +420,11 @@
                 <artifactId>arachnids-repository-rdbms</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>arachnids-console</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- CHEMISTRY -->
             <dependency>
                 <groupId>com.naturalist</groupId>

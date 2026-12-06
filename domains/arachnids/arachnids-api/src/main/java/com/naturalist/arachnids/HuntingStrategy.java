@@ -1,5 +1,9 @@
 package com.naturalist.arachnids;
 
+import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
+
 /**
  * The predatory hunting strategy employed by an arachnid species.
  * <p>
@@ -36,5 +40,18 @@ public enum HuntingStrategy {
      * Constructs a burrow or retreat, ambushing prey at the entrance.
      * Less common in managed garden beds; more typical of undisturbed ground.
      */
-    BURROW_AMBUSH
+    BURROW_AMBUSH;
+
+    /**
+     * The strategy a taxon hunts by, nearest first: its {@code own} where it states one (a species departing
+     * from its family), else its {@code family}'s. Empty when neither is known. The one place this rule
+     * lives: {@code ArachnidQuery.huntingStrategyOf} and the console both apply it to records they already
+     * hold. An order has no strategy, so it passes neither.
+     */
+    public static Optional<HuntingStrategy> nearest(@Nullable HuntingStrategy own, @Nullable ArachnidFamily family) {
+        if (own != null) {
+            return Optional.of(own);
+        }
+        return family == null ? Optional.empty() : Optional.ofNullable(family.huntingStrategy());
+    }
 }

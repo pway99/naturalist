@@ -328,7 +328,8 @@ public class InsectsController {
      * at every rank, unlike the supra-ordinal plant clades), and its narrower child clades.
      * The insect-side counterpart to the plants console's {@code /plants/clades/{slug}}, so the
      * tree-of-life breadcrumb navigates in-console and never strands the naturalist in the
-     * shared browser. Plant clades bounce to the plants console; an unknown slug is answered with the not-found page.
+     * shared browser. Plant clades bounce to the plants console and arachnid clades to the arachnids console; an
+     * unknown slug is answered with the not-found page.
      */
     @GetMapping("/clades/{slug}")
     String cladeDetail(@PathVariable CladeName slug, HttpServletResponse response, Model model) {
@@ -350,6 +351,10 @@ public class InsectsController {
         if (CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Plantae)) {
             // a checked kebab-case slug, which is why plain concatenation is safe
             return "redirect:/plants/clades/" + clade.slug();
+        }
+        if (CladeNav.isArachnid(clade)) {
+            // a checked kebab-case slug, which is why plain concatenation is safe
+            return "redirect:/arachnids/clades/" + clade.slug();
         }
         Description description = clade.description();
         model.addAttribute("clade", clade);

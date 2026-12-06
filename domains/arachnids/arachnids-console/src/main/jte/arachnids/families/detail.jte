@@ -1,0 +1,70 @@
+@import com.naturalist.arachnids.ArachnidFamily
+@import com.naturalist.arachnids.ArachnidGenus
+@import com.naturalist.arachnids.HuntingStrategy
+@import com.naturalist.observation.OrganismImage
+@import com.naturalist.arachnids.ArachnidImageId
+@import com.naturalist.arachnids.ArachnidObservationId
+@import com.naturalist.arachnids.ArachnidRankName
+@import com.naturalist.arachnids.AncestorIntro
+@import com.naturalist.arachnids.BreadcrumbSegment
+@import com.naturalist.library.CladeStep
+@import java.util.List
+
+@param ArachnidFamily family
+@param List<ArachnidGenus> genera = java.util.List.of()
+@param HuntingStrategy huntingStrategy = null
+@param List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> images = java.util.List.of()
+@param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
+@param List<CladeStep> cladeTrail = java.util.List.of()
+@param List<AncestorIntro> ancestorIntros = java.util.List.of()
+@param String descriptionPreschool = ""
+@param String descriptionElementary = ""
+@param String descriptionSecondary = ""
+@param String descriptionUniversity = ""
+
+!{var commonName = family.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(family.family().value());}
+
+@template.layout.page(title = family.family().value(), content = @`
+    @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
+    <h1>${commonName}</h1>
+    <p><a href="/arachnids/orders/${family.orderName().value()}">${family.orderName().value()}</a>
+        &middot; <em>${family.family().value()}</em></p>
+    @template.arachnids.huntingStrategy(strategy = huntingStrategy)
+
+    @template.arachnids.ancestorIntros(intros = ancestorIntros)
+
+    @template.components.description(
+    preschool = descriptionPreschool,
+    elementary = descriptionElementary,
+    secondary = descriptionSecondary,
+    university = descriptionUniversity)
+
+    @template.arachnids.gallery(images = images, alt = commonName)
+
+    @if(family.sightingNotes() != null)
+        <section>
+            <h2>Sighting notes</h2>
+            <p>${family.sightingNotes()}</p>
+        </section>
+    @endif
+
+    @if(!genera.isEmpty())
+        <section>
+            <h2>Genera in this family</h2>
+            <div class="entity-grid">
+                @for(var g : genera)
+                    !{var genusCommonName = g.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(g.genus().value());}
+                    <article>
+                        <header>
+                            <a href="/arachnids/genera/${g.name().value()}">
+                                <strong>${genusCommonName}</strong>
+                            </a>
+                        </header>
+                        <p class="taxonomy"><em>${g.genus().value()}</em></p>
+                        <p class="description-preview">${g.description().preschool()}</p>
+                    </article>
+                @endfor
+            </div>
+        </section>
+    @endif
+`)

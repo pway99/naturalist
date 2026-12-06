@@ -1,0 +1,42 @@
+@import com.naturalist.arachnids.ArachnidSpecies
+@import com.naturalist.data.Page
+@import com.naturalist.arachnids.AncestorIntro
+@import com.naturalist.arachnids.BreadcrumbSegment
+@import com.naturalist.library.CladeStep
+@import java.util.List
+
+@param Page<ArachnidSpecies> speciesPage
+@param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
+@param List<CladeStep> cladeTrail = java.util.List.of()
+@param List<AncestorIntro> ancestorIntros = java.util.List.of()
+
+@template.layout.page(title = "Arachnids", content = @`
+    @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
+    <h1>Arachnids</h1>
+    <p>
+        Spiders and their kin: eight legs, two body sections, no antennae and no wings. They are
+        arthropods like the insects, but not insects.
+        <a href="/arachnids/orders">Browse orders &rarr;</a>
+        &middot;
+        <a href="/arachnids/families">Browse families &rarr;</a>
+    </p>
+
+    @template.arachnids.ancestorIntros(intros = ancestorIntros)
+
+    <div class="entity-grid">
+        @for(var s : speciesPage.content())
+            !{var label = s.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(s.name().value());}
+            <article>
+                <header>
+                    <a href="/arachnids/${s.name().value()}">
+                        <strong>${label}</strong>
+                    </a>
+                </header>
+                <p class="taxonomy">${s.genusName().value()} &middot; <em>${s.epithet().value()}</em></p>
+                <p class="description-preview">${s.description().preschool()}</p>
+            </article>
+        @endfor
+    </div>
+
+    @template.components.pager(page = speciesPage, baseUrl = "/arachnids")
+`)

@@ -19,6 +19,7 @@
         <module>arachnids-core</module>
         <module>arachnids-repository-test</module>
         <module>arachnids-repository-rdbms</module>
+        <module>arachnids-console</module>
     </modules>
 
 </project>

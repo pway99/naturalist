@@ -3,6 +3,7 @@ package com.naturalist.arachnids;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -74,21 +75,22 @@ class ArachnidQueryImpl implements ArachnidQuery {
         observer.arguments("huntingStrategyOf", i -> i.identifier(rankName, "rankName")).throwWhenInvalid();
         return switch (rankName) {
             case ArachnidOrderName ignored -> Optional.empty();
-            case ArachnidFamilyName family -> familyStrategy(family);
+            case ArachnidFamilyName family -> HuntingStrategy.nearest(null, family(family));
             case ArachnidGenusName genus -> genusQuery.getByName(genus)
-                    .flatMap(found -> familyStrategy(found.familyName()));
+                    .flatMap(found -> HuntingStrategy.nearest(null, family(found.familyName())));
+            // the family is read only when the species states no strategy of its own
             case ArachnidSpeciesName species -> speciesQuery.getByName(species)
                     .flatMap(found -> found.huntingStrategy() != null
-                            ? Optional.of(found.huntingStrategy())
+                            ? HuntingStrategy.nearest(found.huntingStrategy(), null)
                             : genusQuery.getByName(found.genusName())
-                            .flatMap(genus -> familyStrategy(genus.familyName())));
+                            .flatMap(genus -> HuntingStrategy.nearest(null, family(genus.familyName()))));
         };
     }
 
     /** One family lookup; a family named by a genus or species that has no record is a dangling reference. */
-    private Optional<HuntingStrategy> familyStrategy(ArachnidFamilyName familyName) {
+    private @Nullable ArachnidFamily family(ArachnidFamilyName familyName) {
         Optional<ArachnidFamily> family = familyQuery.getByName(familyName);
-        observer.state("familyStrategy", i -> i.isPresent(family, "family")).observe(Level.WARN);
-        return family.map(ArachnidFamily::huntingStrategy);
+        observer.state("family", i -> i.isPresent(family, "family")).observe(Level.WARN);
+        return family.orElse(null);
     }
 }

@@ -112,10 +112,11 @@
                     <li><a href="/soil">Soil</a></li>
                     <li><a href="/plants">Plants</a></li>
                     <li><a href="/insects">Insects</a></li>
+                    <li><a href="/arachnids">Arachnids</a></li>
                     <li><a href="/chemistry">Chemistry</a></li>
                     <li>
                         <%-- Everything the library domain serves, grouped so the
-                             bar carries seven items instead of ten. --%>
+                             bar carries eight items instead of eleven. --%>
                         <details class="nav-menu">
                             <summary>Library <span class="nav-menu-caret">▾</span></summary>
                             <ul class="nav-menu-panel">

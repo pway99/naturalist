@@ -174,6 +174,13 @@ class InsectsNamedValueEdgeWebMvcTest {
     }
 
     @Test
+    void cladeDetail_arachnidClade_redirectsToArachnids() throws Exception {
+        mockMvc.perform(get("/insects/clades/arachnida"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/arachnids/clades/arachnida"));
+    }
+
+    @Test
     void guild_unknownName_isNotFound_andIsCountedAtInfo() throws Exception {
         mockMvc.perform(get("/insects/guild/xx-not-a-guild"))
                 .andExpect(status().isNotFound())

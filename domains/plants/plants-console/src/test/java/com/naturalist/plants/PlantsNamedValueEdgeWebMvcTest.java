@@ -193,6 +193,13 @@ class PlantsNamedValueEdgeWebMvcTest {
         assertThat(database.counts().violationsUnder("PlantsController.cladeDetail.clade")).isEmpty();
     }
 
+    @Test
+    void cladeDetail_arachnidClade_redirectsToArachnids() throws Exception {
+        mockMvc.perform(get("/plants/clades/arachnida"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/arachnids/clades/arachnida"));
+    }
+
     private void assertRefused(String path, String endpoint, String found, String back) throws Exception {
         mockMvc.perform(get(path))
                 .andExpect(status().isNotFound())
