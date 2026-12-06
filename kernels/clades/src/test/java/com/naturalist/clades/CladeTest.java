@@ -15,6 +15,7 @@ class CladeTest {
             new Animalia(),
             new Anthophila(),
             new Apoidea(),
+            new Arachnida(),
             new Arthropoda(),
             new Blattodea(),
             new DrosophilaSensuStricto(),
@@ -94,6 +95,15 @@ class CladeTest {
         assertThat(new Arthropoda().parent()).contains(new Animalia());
         assertThat(new Animalia().parent()).contains(new Eukaryota());
         assertThat(new Eukaryota().parent()).isEmpty();
+    }
+
+    @Test
+    void arachnidaResolvesBySlugAndChainsToEukaryota() {
+        assertThat(Clade.of("arachnida")).isEqualTo(new Arachnida());
+        assertThat(new Arachnida().displayName()).isEqualTo("Arachnida");
+        assertThat(new Arachnida().parent()).contains(new Arthropoda());
+        assertThat(CladeTraversal.ancestry(new Arachnida()))
+                .containsExactly(new Arachnida(), new Arthropoda(), new Animalia(), new Eukaryota());
     }
 
     @Test

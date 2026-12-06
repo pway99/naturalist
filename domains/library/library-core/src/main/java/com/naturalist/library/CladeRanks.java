@@ -20,6 +20,7 @@ final class CladeRanks {
             Map.entry("animalia", LinealRank.KINGDOM),
             Map.entry("arthropoda", LinealRank.PHYLUM),
             Map.entry("insecta", LinealRank.CLASS),
+            Map.entry("arachnida", LinealRank.CLASS),
             Map.entry("blattodea", LinealRank.ORDER),
             Map.entry("hemiptera", LinealRank.ORDER),
             Map.entry("lepidoptera", LinealRank.ORDER),
