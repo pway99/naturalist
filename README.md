@@ -6,10 +6,7 @@ have a vision model identify it to the most specific rank the evidence
 supports, and file it in a catalog that ties together taxonomy, ecology,
 chemistry, and habitat.
 
-The subject is a hobby. The engineering is the point: a long-form study in
-**Domain-Driven Design, hexagonal architecture, and structural enforcement**,
-where every load-bearing decision is recorded as an [ADR](docs/adr/README.md)
-and the architecture is enforced by the build, not by convention.
+The subject is a hobby. The engineering is the point. Developing a design pattern and process for large agent-driven projects: the developer works in the domain's ubiquitous language, and AI agents write code that follows a strict, enforced pattern built for human oversight. Every load-bearing decision is recorded as an [ADR](docs/adr/README.md), and the build enforces the architecture, not convention. Includes a species identification pipeline on Anthropic's API that grounds model proposals against reference taxonomy before recording.
 
 This project is built with Claude Code, under a process that enforces the
 architecture with ArchUnit and OpenRewrite and records decisions as ADRs.
