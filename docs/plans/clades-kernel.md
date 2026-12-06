@@ -11,7 +11,7 @@ phased delivery, no per-step TDD recipe. Each phase is promoted to its own
 slice plan when its predecessor lands.
 
 > **Plan history.** Imported 2026-05-12 from a separate research chat that
-> worked through the LifeStage modelling fork [PL-1](../notes/parking-lot-resolved.md#pl-1--lifestage-modeling-dual-home-problem)
+> worked through the LifeStage modelling fork PL-1
 > raised on 2026-05-10. The work-tracker's prior one-line "add Clade and
 > Rank to kernels/taxonomy" framing is superseded by the dual-DAG
 > decomposition documented below.
@@ -78,9 +78,9 @@ each stage*. Phase 5 reshapes the keying — stage-kind comes from the
 clade's `Metaboly`, the per-organism record carries the description —
 but the per-organism record does not disappear.
 
-**Closes** [PL-1](../notes/parking-lot-resolved.md#pl-1--lifestage-modeling-dual-home-problem)
+**Closes** PL-1
 when Phase 5 lands. Unblocks
-[PL-2](../notes/parking-lot-resolved.md#pl-2--per-organism-rank-corrections-closed-out-2026-05-24)
+PL-2
 (green-lacewing rank correction) at the same point: the resume shape
 becomes "replace inline life-stage duplicates with clade references."
 
@@ -303,7 +303,7 @@ the refactor entirely — see "Out of scope" section).
   `InsectSpecies` / `InsectGenus` / `InsectFamily` as value-object
   duplicates, remove those duplicates once the resolver is wired in.
   Removal is a separate change from the resolver introduction.
-- Unblocks [PL-2](../notes/parking-lot-resolved.md#pl-2--per-organism-rank-corrections-closed-out-2026-05-24).
+- Unblocks PL-2.
   Slice 2 resumes as "replace inline duplicates with clade references"
   — much smaller per-organism work because the per-organism description
   records already exist independently of the inline copies that would
@@ -385,7 +385,7 @@ work demanding it. Deferred until then.
 
 ## Slot in the work-tracker
 
-Row in [`docs/work-tracker.md`](../work-tracker.md):
+Row in `docs/work-tracker.md`:
 
 > **Clades kernel + life-stage refactor** — Plan (sketch) — *active —
 > Phase 1 next* — [`plans/clades-kernel.md`](clades-kernel.md) —

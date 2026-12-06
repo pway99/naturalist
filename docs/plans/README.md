@@ -6,9 +6,9 @@ and lets a fresh contributor pick up cold from the document alone.
 
 > **Broader dashboard.** For sketch-level efforts, paused pressure tests,
 > and the cross-effort dependency view, see
-> [`../work-tracker.md`](../work-tracker.md). That file is the
-> single index of *every* active and recently-completed effort. This
-> README is just the active plan-files subset.
+> the work tracker in `~/dev/naturalist-notes/work-tracker.md` (a private,
+> local repo beside this one). That file is the single index of every open
+> effort. This README is just the active plan-files subset.
 
 When a plan is complete, move it to [`archive/`](archive/) and update its
 row below. When a new effort starts, drop a file in this directory and add
@@ -109,10 +109,10 @@ not loaded by default.
 Decisions and questions that don't fit the milestone shape live next door
 in [`../`](..):
 
-- [`../work-tracker.md`](../work-tracker.md) — single dashboard for every effort (active, sketch, paused, recently-completed).
+- `~/dev/naturalist-notes/work-tracker.md` — single dashboard for every open effort (a private, local repo beside this one).
 - [`../notes/pending-implementation.md`](../notes/pending-implementation.md) — prioritized backlog of work not yet
   planned.
-- [`../notes/parking-lot.md`](../notes/parking-lot.md) — forks and design decisions in flight (the single landing site when a discovery diverts current work).
+- `~/dev/naturalist-notes/parking-lot.md` — forks and design decisions in flight (the single landing site when a discovery diverts current work).
 - [`../briefings/`](../briefings/) — chat-prompt context documents (not plans).
 - [`../adr/`](../adr/) — Architecture Decision Records.
 

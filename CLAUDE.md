@@ -16,10 +16,17 @@ Area-specific conventions (load when working in that area):
 Cross-effort status (load when the user asks "where are we", "what's next",
 or starts work that touches multiple plans):
 
-- [`docs/work-tracker.md`](docs/work-tracker.md) — single index of every active
-  and recently-completed effort, with status, source-doc links, dependency graph,
-  and the decided ordering. Each row points to its source-of-truth plan; the
-  tracker itself owns no scope.
+- `~/dev/naturalist-notes/work-tracker.md` — single index of every open effort,
+  with the decided ordering. Each row points to its source-of-truth plan; the
+  tracker itself owns no scope. Live forks (`PL-N`) are in `parking-lot.md` beside it.
+
+**Planning status lives outside this repo.** `~/dev/naturalist-notes` is a private,
+local git repo holding the work tracker and the parking lot. Update them there and
+commit there freely. Never commit a tracker, parking-lot or status-only change to this
+repo, and never make a commit or merge here only to update planning docs. Plans,
+designs and ADRs stay in `docs/` and are committed together with the work they
+describe. In the tracker, delete a row when its work ships (`git log` here records
+what shipped) and write no "last updated" or "today" narrative.
 
 Cold storage — **do not load, search, or grep by default.** Read only when
 explicitly investigating historical context (a resolved fork, a completed
@@ -27,8 +34,7 @@ slice's mechanics, an ADR's deep argument). Surfacing these in routine
 work pollutes context with content that no longer drives decisions:
 
 - `docs/plans/archive/` — completed and superseded plans.
-- `docs/notes/parking-lot-resolved.md` — resolved forks. Live forks are in
-  the sibling `parking-lot.md`.
+- `~/dev/naturalist-notes/parking-lot-resolved.md` — resolved forks.
 - `docs/adr/rationale/` — deep-argument companions to the canonical ADRs.
   Prefer `docs/adr/ADR-N-*.md` (short form) first; consult the rationale
   file only when the short form does not carry enough context.

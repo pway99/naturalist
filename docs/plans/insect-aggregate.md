@@ -409,7 +409,7 @@ module's concern).
 
 ## Slot in the work-tracker
 
-Row to add to [`docs/work-tracker.md`](../work-tracker.md):
+Row to add to `docs/work-tracker.md`:
 
 > **Insect aggregate** — Plan (sketch) — *active — Phase 1 next* —
 > [`plans/insect-aggregate.md`](insect-aggregate.md) — *New

@@ -483,7 +483,7 @@ separately.
 
 ## Slot in the work-tracker
 
-Row #10 in [`docs/work-tracker.md`](../work-tracker.md):
+Row #10 in `docs/work-tracker.md`:
 
 > **Identification roadmap** — Plan (sketch) — *active — Phase 0
 > next* — [`plans/identification.md`](identification.md) —

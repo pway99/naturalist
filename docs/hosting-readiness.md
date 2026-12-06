@@ -30,7 +30,7 @@ are built. What remains is the code gaps below and the setup that only happens o
 - [x] **Strip photo metadata: blocks public hosting.** Done 2026-11-09: every upload is stripped of
   EXIF, XMP, IPTC and comments (orientation kept) in the insects commands and again in
   `FilesystemImageStore.store`, and the seed photos were rewritten. Only a coarse 2.5' grid cell is
-  kept as the observation's area ([PL-17](notes/parking-lot-resolved.md),
+  kept as the observation's area (PL-17,
   [design](plans/2026-11-08-photo-location-privacy-design.md)).
 - [ ] **Account recovery.** There is no password reset, and `/reset/**` has no controller behind it.
   Someone who registers another person's email can lock them out of that address
@@ -39,7 +39,7 @@ are built. What remains is the code gaps below and the setup that only happens o
   never verified after 24 hours, but forgotten passwords would remain unrecoverable.
 - [x] **Measure image reads under load.** Done 2026-11-10: buffering whole photos took the app down at
   100 concurrent 20 MB reads, so reads now stream from disk; 200 concurrent are all served with the
-  heap under 160 MB ([PL-16](notes/parking-lot-resolved.md)).
+  heap under 160 MB (PL-16).
 - [x] **Get CI running.** Done 2026-11-08: the repository's Actions were behind the Actions tab's
   "enable workflows" gate, which drops push events silently while the API still reports Actions
   enabled. The first run (`b50a2e3f`) passed in 4m22s, `PackagedJarIT` and the alert rule tests
