@@ -1,5 +1,6 @@
 package com.naturalist.console.search;
 
+import com.naturalist.arachnids.ArachnidsDomain;
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
@@ -34,7 +35,8 @@ public class SearchController {
         this.domainDisplayNames = Map.of(
                 new PlantsDomain(), "Plants",
                 new ChemistryDomain(), "Chemistry",
-                new InsectsDomain(), "Insects"
+                new InsectsDomain(), "Insects",
+                new ArachnidsDomain(), "Arachnids"
         );
     }
 

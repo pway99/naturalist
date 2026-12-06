@@ -65,6 +65,26 @@ class SearchControllerWebMvcTest {
     }
 
     @Test
+    void search_forCrab_groupsTheSpiderUnderArachnidsAndNotInsects() throws Exception {
+        mockMvc.perform(get("/search").param("q", "crab")
+                .with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Arachnids")))
+                .andExpect(content().string(containsString("/arachnids/misumessus-oblongus")))
+                .andExpect(content().string(containsString("/arachnids/families/thomisidae")))
+                .andExpect(content().string(not(containsString("/insects/misumessus-oblongus"))));
+    }
+
+    @Test
+    void search_forAraneae_returnsNothingUnderInsects() throws Exception {
+        mockMvc.perform(get("/search").param("q", "araneae")
+                .with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/arachnids/orders/araneae")))
+                .andExpect(content().string(not(containsString("/insects/"))));
+    }
+
+    @Test
     void search_forUnknownTerm_rendersEmptyState() throws Exception {
         mockMvc.perform(get("/search").param("q", "qwzxv-unobtainium-flarble")
                 .with(user("naturalist").roles("ADMIN")))
