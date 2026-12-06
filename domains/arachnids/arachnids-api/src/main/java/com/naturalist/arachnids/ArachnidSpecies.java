@@ -1,59 +1,55 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.ddd.NamedEntity;
+import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
-import com.naturalist.taxonomy.TaxonomicClassification;
+import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * A catalogued arachnid species (class Arachnida) observed in the garden.
+ * A catalogued arachnid species — the leaf of the arachnid Linnaean chain, under
+ * {@link ArachnidGenus}.
  * <p>
- * All arachnids in the catalog are beneficial predators. The
- * {@link HuntingStrategy} captures the predatory mode, which governs microhabitat
- * preference and management implications (e.g. retaining ground cover for ambush
- * hunters, avoiding broad-spectrum pesticide treatments that decimate web builders).
+ * Arachnida covers spiders (Araneae), harvestmen (Opiliones), mites (Acari) and
+ * pseudoscorpions (Pseudoscorpiones); the order is reached by walking up through the genus
+ * and family, not carried here. All garden arachnids are predators, and their ecological
+ * service is invertebrate pest suppression rather than the pollinator or decomposer roles
+ * insects fill.
  * <p>
- * Arachnida includes spiders (Araneae), predatory mites (Acari), harvestmen
- * (Opiliones), and pseudoscorpions (Pseudoscorpiones). The order field on
- * {@link TaxonomicClassification} distinguishes these at the coarsest level.
+ * {@code huntingStrategy} is <b>optional</b> at the species rung: the strategy normally
+ * belongs to the family ({@link ArachnidFamily#huntingStrategy()}), and a species states
+ * its own only where it departs from it. {@code ArachnidQuery.huntingStrategyOf} answers
+ * the effective strategy — the species' own, else its family's. {@code sightingNotes}
+ * captures garden field observations and is {@link Nullable}.
  * <p>
- * Unlike insects, arachnids do not fill pollinator or decomposer roles in the garden;
- * their ecological service is invertebrate pest suppression. The
- * {@code huntingStrategy} provides more domain-meaningful differentiation than
- * a generic guild enum would for this class.
+ * {@code commonNames} carries vernacular labels; an empty set means <em>no asserted common
+ * name yet</em>, not <em>none exist</em>.
  */
 public record ArachnidSpecies(
-        ArachnidName name,
-        TaxonomicClassification taxonomy,
+        ArachnidSpeciesName name,
+        ArachnidGenusName genusName,
+        TaxonomicSpecies epithet,
         Description description,
-        HuntingStrategy huntingStrategy,
+        Set<CommonName> commonNames,
+        @Nullable HuntingStrategy huntingStrategy,
         @Nullable String sightingNotes
-) implements NamedEntity<ArachnidName> {
+) implements NamedEntity<ArachnidSpeciesName> {
 
-    /**
-     * Whether this species constructs a web to intercept prey passively.
-     */
-    public boolean isWebBuilder() {
-        return huntingStrategy == HuntingStrategy.WEB_BUILDER;
-    }
-
-    /**
-     * Whether this species requires open substrate (ground or vegetation surface)
-     * and benefits from reduced surface mulch in foraging corridors.
-     */
-    public boolean isActivePursuer() {
-        return huntingStrategy == HuntingStrategy.ACTIVE_PURSUIT;
-    }
+    /** The longest epithet the store holds (the {@code arachnid_species.epithet} column). */
+    public static final Integer MAX_EPITHET_LENGTH = 128;
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
-                .valueObject(taxonomy, "taxonomy")
+                .entityName(genusName, "genusName")
+                .namedValue(epithet, "epithet")
+                .maxLength(epithet, TaxonomicSpecies::value, MAX_EPITHET_LENGTH, "epithet")
                 .valueObject(description, "description")
-                .notNull(huntingStrategy, "huntingStrategy");
+                .valueObjectCollection(commonNames, "commonNames");
     }
 }
