@@ -13,7 +13,7 @@ import java.util.Set;
  * tables before reseeding.
  *
  * <p>With no arguments, seeds every domain. Pass domain names ({@code naturalists}, {@code accounts},
- * {@code chemistry}, {@code library}, {@code plants}, {@code insects}) to seed only those —
+ * {@code chemistry}, {@code library}, {@code plants}, {@code insects}, {@code arachnids}) to seed only those —
  * e.g. {@code -Dexec.args="insects"}.
  */
 public final class TestDbSeeder {
@@ -34,6 +34,7 @@ public final class TestDbSeeder {
         if (only.isEmpty() || only.contains("library")) LibrarySeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("plants")) PlantsSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("insects")) InsectsSeeding.seed(dataSource, database);
+        if (only.isEmpty() || only.contains("arachnids")) ArachnidsSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("garden")) GardenSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("soil")) SoilSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("usage")) UsageSeeding.seed(dataSource, database);

@@ -1,0 +1,113 @@
+package com.naturalist.arachnids;
+
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.ddd.Enums;
+import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
+import com.naturalist.observation.GridCell;
+import com.naturalist.observation.Identification;
+import com.naturalist.observation.OrganismObservation;
+import com.naturalist.persistence.Dbo;
+import com.naturalist.persistence.DboSchema;
+import com.naturalist.taxonomy.LinealRank;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Persistence view of a arachnid {@link OrganismObservation} — a surrogate-UUID {@code Entity} keyed by
+ * {@link ArachnidObservationId}. Its {@code subject} is a polymorphic {@link ArachnidRankName} stored as a
+ * {@code subject_rank} discriminator + {@code subject} slug (no FK — it spans four rank tables) and
+ * rebuilt through {@link ArachnidRankName#read} as the permit its rank names (null for a rank
+ * that names none). {@code observedBy} is a
+ * cross-domain naturalist slug (no FK). The nullable owned {@link Identification} flattens to the
+ * {@code identification_confidence}/{@code identification_evidence} column group (both null when it is
+ * absent); its {@code alternatives} are a child table ({@link ArachnidObservationCandidateDbo}), so the
+ * adapter passes them to {@link #toEntity(List)}.
+ */
+@DboSchema(table = "arachnid_observation", primaryKey = "id", entity = OrganismObservation.class)
+final class ArachnidObservationDbo implements Dbo {
+    String id;             // the ArachnidObservationId's UUID as text; mapper casts it (::uuid)
+    String observedBy;     // naturalist slug (cross-domain, no FK)
+    String subjectRank;    // ORDER|FAMILY|GENUS|SPECIES
+    String subject;        // rank-name slug (polymorphic, no FK)
+    Instant observedOn;
+    String notes;          // nullable
+    String location;       // nullable
+    Integer areaLat;       // nullable pair with areaLon: the GridCell's latIndex
+    Integer areaLon;       // GridCell lonIndex; null exactly when areaLat is
+    Double identificationConfidence;  // nullable group: present iff the observation has an Identification
+    String identificationEvidence;    // nullable group
+
+    private static final Observer observer = Observer.forClass(ArachnidObservationDbo.class);
+
+    static ArachnidObservationDbo from(OrganismObservation<ArachnidObservationId, ArachnidRankName> o) {
+        observer.arguments("from", i -> i
+                .namedEntity(o, "o"))
+                .throwWhenInvalid();
+        ArachnidObservationDbo d = new ArachnidObservationDbo();
+        d.id = NamedValues.value(o.id()).toString();
+        d.observedBy = NamedValues.value(o.observedBy());
+        d.subjectRank = o.subject().rank().name();
+        d.subject = o.subject().value();
+        d.observedOn = o.observedOn();
+        d.notes = o.notes();
+        d.location = o.location();
+        GridCell area = o.area();
+        if (area != null) {
+            d.areaLat = area.latIndex();
+            d.areaLon = area.lonIndex();
+        }
+        Identification ident = o.identification();
+        if (ident != null) {
+            d.identificationConfidence = ident.confidence();
+            d.identificationEvidence = ident.evidence();
+        }
+        return d;
+    }
+
+    OrganismObservation<ArachnidObservationId, ArachnidRankName> toEntity(List<Identification.Candidate> alternatives) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(s -> s
+                .notNull(alternatives, "alternatives"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
+        // any of the group present builds one, so a half-set group or orphan candidates reach the consumer
+        boolean identified = identificationConfidence != null
+                || identificationEvidence != null
+                || !alternatives.isEmpty();
+        Identification identification = !identified ? null
+                : new Identification(identificationConfidence, identificationEvidence, alternatives);
+        return new OrganismObservation<>(
+                NamedValues.read(ArachnidObservationId.class, id),
+                NaturalistName.of(observedBy),
+                ArachnidRankName.read(subjectRank, subject),
+                observedOn,
+                notes,
+                location,
+                areaLat == null || areaLon == null ? null : GridCell.of(areaLat, areaLon),
+                identification);
+    }
+
+    @Override
+    public Consumer<? extends Constraints> invariants() {
+        return c -> c
+                .isTrue(NamedValues.read(ArachnidObservationId.class, id) != null, "id")
+                .kebabFormat(observedBy, "observedBy")
+                .maxLength(observedBy, NaturalistName.MAX_LENGTH, "observedBy")
+                .notBlank(subjectRank, "subjectRank")
+                .maxLength(subjectRank, 16, "subjectRank")
+                .enumValue(subjectRank, LinealRank.class, "subjectRank")
+                .isTrue(ArachnidRankName.isArachnidRank(Enums.named(LinealRank.class, subjectRank)), "isArachnidRank")
+                .kebabFormat(subject, "subject")
+                .maxLength(subject, 64, "subject")
+                .notNull(observedOn, "observedOn")
+                .isTrue((areaLat == null) == (areaLon == null), "areaLatAndLonTogether")
+                .isTrue((identificationConfidence == null) == (identificationEvidence == null),
+                        "identificationConfidenceAndEvidenceTogether");
+    }
+}

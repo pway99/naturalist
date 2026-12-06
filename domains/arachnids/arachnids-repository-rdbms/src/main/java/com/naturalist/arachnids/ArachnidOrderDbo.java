@@ -1,0 +1,90 @@
+package com.naturalist.arachnids;
+
+import com.naturalist.clades.Clade;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.fieldnotes.CommonName;
+import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
+import com.naturalist.persistence.Dbo;
+import com.naturalist.persistence.DboSchema;
+import com.naturalist.taxonomy.TaxonomicOrder;
+
+import java.util.Set;
+import java.util.function.Consumer;
+
+/**
+ * Parent row of the {@link ArachnidOrder} rank record — the top of the arachnid Linnaean chain, so
+ * it carries no upward foreign key. The 1:1 scalars ({@code taxonomic_order}, the four-column
+ * Durrell {@link Description}) flatten onto columns here; the multi-valued {@code commonNames}
+ * become the {@link ArachnidOrderCommonNameDbo} child table, loaded in one batched query.
+ *
+ * <p>{@code placedIn} is a nullable {@code kernels/clades} slug ({@code placed_in}, no FK) — an
+ * order of genuinely uncertain placement stores {@code null} rather than a fabricated node.
+ * Fields are camelCase; MyBatis translates the snake_case columns across on read
+ * ({@code taxonomic_order} → {@code taxonomicOrder}). {@code id} is a DB-generated identity,
+ * populated on insert and never surfaced in the domain.
+ */
+@DboSchema(table = "arachnid_order", primaryKey = "id", unique = {"name"}, entity = ArachnidOrder.class)
+final class ArachnidOrderDbo implements Dbo {
+    Long id;              // numeric identity anchor (BIGINT IDENTITY); null before insert.
+    String name;
+    String taxonomicOrder;
+    String placedIn;      // clade slug (kernels/clades), nullable
+    String descriptionPreschool;
+    String descriptionElementary;
+    String descriptionSecondary;
+    String descriptionUniversity;
+
+    private static final Observer observer = Observer.forClass(ArachnidOrderDbo.class);
+
+    static ArachnidOrderDbo from(ArachnidOrder o) {
+        observer.arguments("from", i -> i
+                .namedEntity(o, "o"))
+                .throwWhenInvalid();
+        ArachnidOrderDbo d = new ArachnidOrderDbo();
+        d.name = NamedValues.value(o.name());
+        d.taxonomicOrder = NamedValues.value(o.order());
+        d.placedIn = o.placedIn() == null ? null : o.placedIn().slug();
+        Description desc = o.description();
+        d.descriptionPreschool = desc.preschool();
+        d.descriptionElementary = desc.elementary();
+        d.descriptionSecondary = desc.secondary();
+        d.descriptionUniversity = desc.university();
+        return d;
+    }
+
+    ArachnidOrder toEntity(Set<CommonName> commonNames) {
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(s -> s
+                .notNull(commonNames, "commonNames"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
+        return new ArachnidOrder(
+                ArachnidOrderName.of(name),
+                TaxonomicOrder.of(taxonomicOrder),
+                new Description(
+                        descriptionPreschool,
+                        descriptionElementary,
+                        descriptionSecondary,
+                        descriptionUniversity),
+                commonNames,
+                placedIn == null ? null : Clade.find(placedIn).orElse(null));
+    }
+
+    @Override
+    public Consumer<? extends Constraints> invariants() {
+        return c -> c
+                .kebabFormat(name, "name")
+                .maxLength(name, 64, "name")
+                .notBlank(taxonomicOrder, "taxonomicOrder")
+                .maxLength(taxonomicOrder, ArachnidOrder.MAX_ORDER_LENGTH, "taxonomicOrder")
+                .whenNotNull(placedIn, p -> p.isTrue(Clade.find(placedIn).isPresent(), "isClade"))
+                .notBlank(descriptionPreschool, "descriptionPreschool")
+                .notBlank(descriptionElementary, "descriptionElementary")
+                .notBlank(descriptionSecondary, "descriptionSecondary")
+                .notBlank(descriptionUniversity, "descriptionUniversity");
+    }
+}

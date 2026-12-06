@@ -1,0 +1,62 @@
+package com.naturalist.arachnids;
+
+import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * MyBatis mapper for {@code arachnid_image}. All references are stored flat (rank+slug parent, direct
+ * observation uuid), so reads need no JOIN; uuid columns travel as text with a {@code ::uuid} cast.
+ */
+@Mapper
+interface ArachnidImageMapper {
+
+    String COLUMNS = "id, parent_rank, parent_name, date_added, resource_name, observation_id";
+
+    @Select("SELECT " + COLUMNS + " FROM arachnid_image WHERE id = #{id}::uuid")
+    ArachnidImageDbo selectById(String id);
+
+    @Select("""
+            <script>
+            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            FROM arachnid_image WHERE id IN
+            <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
+            </script>
+            """)
+    List<ArachnidImageDbo> selectByIdSet(@Param("ids") Collection<String> ids);
+
+    @Select("SELECT " + COLUMNS + " FROM arachnid_image ORDER BY id LIMIT #{limit} OFFSET #{offset}")
+    List<ArachnidImageDbo> selectPage(@Param("limit") int limit, @Param("offset") int offset);
+
+    @Select("""
+            SELECT count(*) FROM (
+                SELECT 1 FROM arachnid_image ORDER BY id OFFSET #{skip} LIMIT #{window}
+            ) t
+            """)
+    int countInWindow(@Param("skip") int skip, @Param("window") int window);
+
+    @Select("""
+            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            FROM arachnid_image WHERE parent_rank = #{rank} AND parent_name = #{name} ORDER BY id
+            """)
+    List<ArachnidImageDbo> selectByParentName(@Param("rank") String rank, @Param("name") String name);
+
+    @Insert("""
+            INSERT INTO arachnid_image (id, parent_rank, parent_name, date_added, resource_name, observation_id)
+            VALUES (#{id}::uuid, #{parentRank}, #{parentName}, #{dateAdded}, #{resourceName}, #{observationId}::uuid)
+            """)
+    void insert(ArachnidImageDbo dbo);
+
+    @Update("""
+            UPDATE arachnid_image SET
+                parent_rank = #{parentRank}, parent_name = #{parentName}, date_added = #{dateAdded},
+                resource_name = #{resourceName}, observation_id = #{observationId}::uuid
+            WHERE id = #{id}::uuid
+            """)
+    int updateById(ArachnidImageDbo dbo);
+}
