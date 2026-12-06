@@ -1,0 +1,116 @@
+package com.naturalist.arachnids;
+
+import com.naturalist.data.EntityRepositoryTest;
+import com.naturalist.data.FileName;
+import com.naturalist.data.TestEntitySource;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observability.Observer;
+import com.naturalist.observation.OrganismImage;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Behavioral contract for {@link ArachnidRepository.ImageRepository}. Mirrors the plants
+ * image contract, adapted to arachnid ranks: attachment is by the image's typed
+ * {@link OrganismImage#parentName()}, resolved at whichever rank the identification supported.
+ */
+interface ArachnidImageRepositoryTest
+        extends EntityRepositoryTest<ArachnidImageId, OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> {
+
+    @Override
+    ArachnidRepository.ImageRepository repository();
+
+    /** The seed holds one record; with the test-only second entity there are two, paged one at a time. */
+    @Override
+    default int pageSize() {
+        return 1;
+    }
+
+    @Override
+    default TestEntitySource<ArachnidImageId, OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> source() {
+        return db.getNamed(ArachnidImageTestEntitySource.class);
+    }
+
+    @Override
+    default ArachnidImageId notFoundName() {
+        return TestArachnidsIdentifiers.Species.NotFound.imageId;
+    }
+
+    @Override
+    default List<ArachnidImageId> knownEntityNames() {
+        return List.of(
+                TestArachnidsIdentifiers.Species.MisumessusOblongus.Images.GreenCrabSpider,
+                TestArachnidsIdentifiers.TestOnly.image);
+    }
+
+    @Override
+    default OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> newEntity() {
+        return new OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>(
+                ArachnidImageId.create(),
+                TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name,
+                Instant.parse("2026-07-10T09:00:00Z"),
+                FileName.of("new-arachnid-image.jpg"),
+                null);
+    }
+
+    @Override
+    default OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> ghostEntity() {
+        return new OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>(
+                ArachnidImageId.create(),
+                TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name,
+                Instant.parse("2026-07-11T09:00:00Z"),
+                FileName.of("ghost-arachnid-image.jpg"),
+                null);
+    }
+
+    @Override
+    default OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> modifiedEntity(
+            OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> original) {
+        Observer.forClass(ArachnidImageRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
+        return new OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>(
+                original.id(),
+                TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name,
+                Instant.parse("2026-07-12T09:00:00Z"),
+                FileName.of("modified-arachnid-image.jpg"),
+                null);
+    }
+
+    @Test
+    default void getByParentName_rejectsNull() {
+        assertThatThrownBy(() -> repository().getByParentName(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("parentName");
+    }
+
+    @Test
+    default void getByParentName_returnsTheImagesForThatParent() {
+        List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> results = repository().getByParentName(
+                TestArachnidsIdentifiers.Species.MisumessusOblongus.name);
+
+        assertThat(results).extracting(OrganismImage::id)
+                .containsExactly(TestArachnidsIdentifiers.Species.MisumessusOblongus.Images.GreenCrabSpider);
+    }
+
+    @Test
+    default void getByParentName_parentWithNoImages_returnsEmpty() {
+        List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> results = repository().getByParentName(
+                TestArachnidsIdentifiers.ArachnidFamilies.Lycosidae.name);
+
+        assertThat(results).isEmpty();
+    }
+
+    @Test
+    default void getByParentName_unknownParent_returnsEmpty() {
+        List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> results = repository().getByParentName(
+                TestArachnidsIdentifiers.ArachnidGenera.NotFound.name);
+
+        assertThat(results).isEmpty();
+    }
+}

@@ -1,0 +1,19 @@
+[
+  {
+    "name": "araneae",
+    "order": "Araneae",
+    "placedIn": "arachnida",
+    "description": {
+      "preschool": "Spiders have eight legs and two parts to their body, and no wings and no antennae. They make silk, and some spin it into webs. Spiders use their pointy fangs to catch bugs to eat. That makes them very helpful in the garden!",
+      "elementary": "Spiders are the arachnids called Araneae. Every spider has eight legs and a body in two parts: a front part that holds the legs, eyes and mouth, and a rounded back part. Unlike insects, spiders have no antennae and no wings. All spiders make silk from little spinning tubes at the end of the body. Some use it for webs, and others use it for egg sacs, safety lines or wrapping up prey. Nearly all spiders have a pair of fangs, called chelicerae, that inject venom to calm their prey, and they are almost never dangerous to people. In a garden, spiders eat huge numbers of insects, including many pests.",
+      "secondary": "Araneae is the order of spiders, with more than fifty thousand described species. The spider body plan separates them from insects at a glance: eight walking legs rather than six, two body sections (the cephalothorax, or prosoma, and the abdomen, or opisthosoma) rather than three, and no antennae or wings. Their mouthparts are a pair of chelicerae ending in fangs, which in almost all species deliver venom from glands to subdue prey, and a pair of leg-like pedipalps that sense and handle food and, in males, carry sperm. Silk is spun from spinnerets at the tip of the abdomen and serves many uses: webs, egg sacs, draglines, burrow linings. Spiders digest prey externally, liquefying it with enzymes before drinking it. Hunting styles run from web-building to ambush to active pursuit, and these styles are recorded at family level in this catalog.",
+      "university": "Order Araneae (Chelicerata: Arachnida) comprises over 52,000 described species in more than 130 families, and is a dominant terrestrial arthropod predator. Diagnostic synapomorphies include abdominal spinnerets with spigots connected to silk glands, male pedipalps modified as secondary copulatory organs, and cheliceral venom glands in the great majority of species. The body is tagmatised into a prosoma and opisthosoma joined by a narrow pedicel, with no antennae, and with extraoral digestion followed by suction feeding. The order divides into the Mesothelae and the Opisthothelae, the latter comprising the Mygalomorphae (including tarantulas) and the Araneomorphae, to which almost all garden spiders belong. Foraging ecology varies from capture webs to sit-and-wait ambush to cursorial pursuit, and the order exerts substantial top-down pressure on insect populations, which is why spider-friendly structure (mulch, ground cover, undisturbed margins) is a recognised conservation biological control practice."
+    },
+    "commonNames": [
+      {
+        "label": "spiders",
+        "locale": "en"
+      }
+    ]
+  }
+]

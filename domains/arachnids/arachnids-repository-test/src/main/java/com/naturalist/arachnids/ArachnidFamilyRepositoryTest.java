@@ -1,0 +1,120 @@
+package com.naturalist.arachnids;
+
+import com.naturalist.RandomValue;
+import com.naturalist.data.EntityRepositoryTest;
+import com.naturalist.data.TestEntitySource;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.fieldnotes.CommonName;
+import com.naturalist.fieldnotes.Description;
+import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.TaxonomicFamily;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Behavioral contract for {@link ArachnidRepository.FamilyRepository}.
+ * <p>
+ * Inherits the {@link EntityRepositoryTest} cases (ADR-002).
+ * Supplies ArachnidFamily-specific identity constants and entity construction.
+ */
+interface ArachnidFamilyRepositoryTest
+        extends EntityRepositoryTest<ArachnidFamilyName, ArachnidFamily> {
+
+    @Override
+    ArachnidRepository.FamilyRepository repository();
+
+    @Override
+    default TestEntitySource<ArachnidFamilyName, ArachnidFamily> source() {
+        return db.getNamed(ArachnidFamilyTestEntitySource.class);
+    }
+
+    @Override
+    default ArachnidFamilyName notFoundName() {
+        return TestArachnidsIdentifiers.ArachnidFamilies.NotFound.name;
+    }
+
+    @Override
+    default List<ArachnidFamilyName> knownEntityNames() {
+        return List.of(
+                TestArachnidsIdentifiers.ArachnidFamilies.Thomisidae.name,
+                TestArachnidsIdentifiers.ArachnidFamilies.Lycosidae.name);
+    }
+
+    @Override
+    default ArachnidFamily newEntity() {
+        return new ArachnidFamily(
+                ArachnidFamilyName.of("test-family-xx"),
+                TestArachnidsIdentifiers.ArachnidOrders.Araneae.name,
+                TaxonomicFamily.of("Family" + RandomValue.string()),
+                description(),
+                Set.of(),
+                HuntingStrategy.AMBUSH,
+                null);
+    }
+
+    @Override
+    default ArachnidFamily ghostEntity() {
+        return new ArachnidFamily(
+                ArachnidFamilyName.of("test-ghost-xx"),
+                TestArachnidsIdentifiers.ArachnidOrders.Araneae.name,
+                TaxonomicFamily.of("Family" + RandomValue.string()),
+                description(),
+                Set.of(),
+                HuntingStrategy.AMBUSH,
+                null);
+    }
+
+    @Override
+    default ArachnidFamily modifiedEntity(ArachnidFamily original) {
+        Observer.forClass(ArachnidFamilyRepositoryTest.class)
+                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+                .throwWhenInvalid();
+        return new ArachnidFamily(
+                original.name(),
+                TestArachnidsIdentifiers.ArachnidOrders.Araneae.name,
+                TaxonomicFamily.of("Family" + RandomValue.string()),
+                description(),
+                Set.of(CommonName.of("alt-" + RandomValue.string())),
+                HuntingStrategy.ACTIVE_PURSUIT,
+                "changed");
+    }
+
+    private static Description description() {
+        return new Description(
+                RandomValue.string(), RandomValue.string(),
+                RandomValue.string(), RandomValue.string());
+    }
+
+    @Test
+    default void getByOrderName_rejectsNull() {
+        assertThatThrownBy(() -> repository().getByOrderName(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("orderName");
+    }
+
+    @Test
+    default void getByOrderName_returnsFamiliesWithMatchingOrderName() {
+        // Araneae carries three catalogued families — enough to distinguish a real
+        // order join from a single-entity lookup.
+        List<ArachnidFamily> results = repository().getByOrderName(
+                TestArachnidsIdentifiers.ArachnidOrders.Araneae.name);
+
+        assertThat(results)
+                .extracting(ArachnidFamily::name)
+                .extracting(ArachnidFamilyName::value)
+                .containsExactlyInAnyOrder("thomisidae", "lycosidae", "araneidae");
+    }
+
+    @Test
+    default void getByOrderName_returnsEmptyForUnknownOrder() {
+        List<ArachnidFamily> results = repository().getByOrderName(
+                TestArachnidsIdentifiers.ArachnidOrders.NotFound.name);
+
+        assertThat(results).isEmpty();
+    }
+}
