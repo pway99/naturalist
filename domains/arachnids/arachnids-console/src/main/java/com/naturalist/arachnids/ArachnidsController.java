@@ -317,7 +317,10 @@ public class ArachnidsController {
 
     private List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> imagesOf(
             ArachnidRankName rankName) {
-        return arachnidQuery.images().forParentName(rankName).stream().toList();
+        // a stored image that fails its invariants is counted to fix and left out; the rest still show
+        return arachnidQuery.images().forParentName(rankName).stream()
+                .filter(observer.validState("imagesOf", Level.WARN, (c, image) -> c.namedEntity(image, "image")))
+                .toList();
     }
 
     // ── Breadcrumb, clade trail and ancestor intros ──────────────────────

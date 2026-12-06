@@ -2,8 +2,8 @@ package com.naturalist.arachnids;
 
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -70,27 +70,59 @@ class ArachnidQueryImpl implements ArachnidQuery {
         return imageQuery;
     }
 
+    /**
+     * Every record read on the way is observed at {@code WARN}, and an invalid one answers empty rather than
+     * being followed. A genus or family that a species or genus names but the store lacks is a dangling
+     * reference, our own data out of step, and is counted at {@code WARN} too. A rank the caller names that the
+     * store lacks is the caller's input: plain empty, not counted.
+     */
     @Override
     public Optional<HuntingStrategy> huntingStrategyOf(ArachnidRankName rankName) {
-        observer.arguments("huntingStrategyOf", i -> i.identifier(rankName, "rankName")).throwWhenInvalid();
+        MethodObserver methodObserver = observer.forMethod("huntingStrategyOf");
+        methodObserver.arguments(i -> i
+                .identifier(rankName, "rankName"))
+                .throwWhenInvalid();
         return switch (rankName) {
             case ArachnidOrderName ignored -> Optional.empty();
-            case ArachnidFamilyName family -> HuntingStrategy.nearest(null, family(family));
+            case ArachnidFamilyName family -> familyQuery.getByName(family)
+                    .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "family")))
+                    .flatMap(found -> HuntingStrategy.nearest(null, found));
             case ArachnidGenusName genus -> genusQuery.getByName(genus)
-                    .flatMap(found -> HuntingStrategy.nearest(null, family(found.familyName())));
-            // the family is read only when the species states no strategy of its own
+                    .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "genus")))
+                    .flatMap(found -> referencedFamily(methodObserver, found.familyName()))
+                    .flatMap(found -> HuntingStrategy.nearest(null, found));
+            // the genus and family are read only when the species states no strategy of its own
             case ArachnidSpeciesName species -> speciesQuery.getByName(species)
+                    .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "species")))
                     .flatMap(found -> found.huntingStrategy() != null
                             ? HuntingStrategy.nearest(found.huntingStrategy(), null)
-                            : genusQuery.getByName(found.genusName())
-                            .flatMap(genus -> HuntingStrategy.nearest(null, family(genus.familyName()))));
+                            : referencedGenus(methodObserver, found.genusName())
+                            .flatMap(genus -> referencedFamily(methodObserver, genus.familyName()))
+                            .flatMap(family -> HuntingStrategy.nearest(null, family)));
         };
     }
 
-    /** One family lookup; a family named by a genus or species that has no record is a dangling reference. */
-    private @Nullable ArachnidFamily family(ArachnidFamilyName familyName) {
+    /**
+     * The genus a species names, counted under the caller's scope: missing is a dangling reference and
+     * invalid is left out, both at {@code WARN}.
+     */
+    private Optional<ArachnidGenus> referencedGenus(MethodObserver methodObserver, ArachnidGenusName genusName) {
+        Optional<ArachnidGenus> genus = genusQuery.getByName(genusName);
+        methodObserver.state(i -> i
+                .isPresent(genus, "genusFound"))
+                .observe(Level.WARN);
+        return genus.filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "genus")));
+    }
+
+    /**
+     * The family a genus names, shared by the genus and species branches and counted under the caller's
+     * scope: missing is a dangling reference and invalid is left out, both at {@code WARN}.
+     */
+    private Optional<ArachnidFamily> referencedFamily(MethodObserver methodObserver, ArachnidFamilyName familyName) {
         Optional<ArachnidFamily> family = familyQuery.getByName(familyName);
-        observer.state("family", i -> i.isPresent(family, "family")).observe(Level.WARN);
-        return family.orElse(null);
+        methodObserver.state(i -> i
+                .isPresent(family, "familyFound"))
+                .observe(Level.WARN);
+        return family.filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "family")));
     }
 }

@@ -90,7 +90,10 @@ The SQL step is one transaction. It finds the whole `araneae` subtree by query, 
 spiders that vision identifications added, with their observations, candidates and photos. It
 refuses and changes nothing if a feature assignment, functional role, life stage, library citation or
 mismatched photo refers to a spider, or if a spider family has no known hunting strategy (only
-`thomisidae`, `lycosidae` and `araneidae` have one). The error names each reason.
+`thomisidae`, `lycosidae` and `araneidae` have one). The error names each reason. It adds
+`lycosidae` and `araneidae` from the arachnids seed when the subtree has neither, and logs a
+`dropped, ...` line counting the insects-only rows it leaves behind (supporting plants, habitat
+zones and layers, protected stages).
 
 1. Stop the app and the database:
 
@@ -142,10 +145,15 @@ mismatched photo refers to a spider, or if a spider family has no known hunting 
    It checks every name again first and moves nothing if a photo is missing or a target already
    exists. It prints `moved <name>` after each photo and its tile.
 
-   **If step 4 or 5 refuses**, the database has already moved and only the files are left. Either
-   settle each named file by hand and rerun the step, or undo everything by restoring both backups
-   (below). To settle a file, find a missing photo under its name, or move aside an
-   `arachnids/` file that should not be there.
+   **If step 4 or 5 refuses**, the database has already moved and only the files are left: fix
+   forward. Do not run the SQL step again; it refuses with `Nothing to move: ... (already moved?)`
+   and changes nothing. Settle each named file by hand and rerun the refusing step. A photo or tile
+   missing from `insects/` is restored from the images backup, and an `arachnids/` file that should
+   not be there is moved aside. In a shell from `docker compose run --rm --no-deps -v "$PWD/temp:/backup:ro" --entrypoint sh db-init`,
+   restore one name from the backup with
+   `tar xzf /backup/images-before-arachnids.tgz -C /data/images ./insects/<name> ./insects/tiles/<name>`
+   (leave out the tile when the backup has none). Restore both backups (below) only to undo the
+   whole move.
 
    **If a move fails midway** (an `mv` error), the script stops. The names with a `moved` line are
    done. Rerunning refuses because their targets now exist, so finish the rest by hand. For each

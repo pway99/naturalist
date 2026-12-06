@@ -11,9 +11,12 @@
 -- Order placed_in becomes 'arachnida'; family hunting_strategy is set from the family (thomisidae AMBUSH, lycosidae
 -- ACTIVE_PURSUIT, araneidae WEB_BUILDER); species hunting_strategy is NULL (inherits the family's). What arachnids
 -- has no place for is dropped: the insects-only species fields and child rows (chemical defense, voltinism, habitat,
--- requirements, garden, beneficial, ecology, protected stages, supporting plants) and placed_in below the order.
+-- requirements, garden, beneficial, ecology, protected stages, supporting plants) and placed_in below the order; a
+-- NOTICE "dropped, ..." counts the child rows (supporting plants, habitat zones and layers, protected stages) left behind.
 -- Where araneae, thomisidae or misumessus still holds the vision placeholder description at all four levels, it gets the
--- arachnids seed's authored text (thomisidae also its sighting notes, and its common name when it has none).
+-- arachnids seed's authored text (thomisidae also its sighting notes, and its common name when it has none). The
+-- seed's other families, lycosidae and araneidae, are added whole from the seed where the moved subtree has none of
+-- that name, and araneae gets the seed's common name when it has none.
 --
 -- It refuses (RAISE EXCEPTION, nothing changed) when anything it cannot move refers to a moved rank: a feature
 -- assignment, a functional role, a life stage (or another life stage's parasitoid host), a library citation, an
@@ -34,6 +37,7 @@ DECLARE
     problems    TEXT[] := ARRAY[]::TEXT[];
     found_text  TEXT;
     photo       RECORD;
+    seeded_families INTEGER := 0;
 BEGIN
     SELECT id INTO araneae_id FROM insect_order WHERE name = 'araneae';
     IF araneae_id IS NULL THEN
@@ -335,6 +339,50 @@ BEGIN
       AND description_secondary = placeholder
       AND description_university = placeholder;
 
+    -- ── The seed's families the subtree lacks ──────────────────────────────────────────────────────
+    -- Main's insect JSON held only thomisidae under araneae; the arachnids seed also holds lycosidae and araneidae.
+    -- Each is added whole from the seed (arachnid-families.json; MoveSpidersMigrationIT keeps the two equal) where
+    -- the moved subtree has no family of that name; one it already holds moved above, as it was. The refusal of an
+    -- unknown family looked at the insects subtree only, so these never reach it.
+    INSERT INTO arachnid_family (name, order_id, taxonomic_family, hunting_strategy, sighting_notes, description_preschool,
+                                 description_elementary, description_secondary, description_university)
+    SELECT 'lycosidae', ao.id, 'Lycosidae', 'ACTIVE_PURSUIT',
+           'Abundant in the garden — multiple adults observed during ground search at dusk, April 2026. Female with egg sac observed under flat stone at north bed margin. Nocturnal hunter; daytime refugia under stones and coarse mulch.',
+           'Wolf spiders are big brown furry spiders that run along the ground very fast. Mother wolf spiders carry their babies on their backs! They hunt insects at night and protect the garden.',
+           'Wolf spiders are large, fast-running spiders that do not build webs. Instead, they chase down insects on the ground — like tiny wolves hunting prey. They eat cutworms, beetles, and many other garden pests. If you look carefully at the soil at dusk you might see their eyes glow when you shine a light on them. Wolf spiders are completely harmless to people and are excellent garden hunters.',
+           'Lycosidae (wolf spiders) are cursorial hunters that rely on speed and acute vision rather than webs. They are the most abundant large ground-dwelling predatory arachnid in the garden, foraging across the soil surface and through mulch layers. Prey: arthropod generalists including beetle larvae (cutworms, wireworms), dipteran pupae, small ground beetles, and crickets. Maternal care is exceptional among arachnids: females carry their egg sac attached to spinnerets, then carry spiderlings on the abdomen for 1–2 weeks post-hatching, improving juvenile survival rates. The large posterior median eyes (characteristic of Lycosidae) give acute nocturnal low-light vision. Population density tracks prey availability and is suppressed by broad-spectrum insecticide application and soil disturbance.',
+           'Family Lycosidae (Araneae) — the dominant cursorial predatory arachnid in the garden, confirmed by April 2026 ground search. Foraging ecology: ambush-and-pursuit hybrid strategy; females with egg sacs or spiderlings shift to pure sit-and-wait to conserve energy. Vision system: four large posterior median eyes provide acute scotopic vision at 0.01 lux; two large anterior lateral eyes and four smaller eyes provide 360° coverage — superior to virtually all arthropod visual systems for nocturnal hunting. Prey spectrum: opportunistic arthropod predation governed by encounter rate and prey size (typically 50–150% of body size); in tomato bed context this includes Agrotis spp. (cutworm) larvae, dipteran pupae, and phytophagous beetle larvae. Soil disturbance interaction: rototilling destroys lycosid burrows and maternal retreats, suppressing populations for 3–6 weeks — aligns with 21-day macropore recovery tracking in the soil domain. Pesticide constraint: highly sensitive to pyrethroid surface sprays; systemic insecticides with soil persistence eliminate foraging populations within 72 hours of application.'
+    FROM arachnid_order ao
+    WHERE ao.name = 'araneae'
+      AND NOT EXISTS (SELECT 1 FROM arachnid_family WHERE name = 'lycosidae');
+    IF FOUND THEN
+        INSERT INTO arachnid_family_common_name (family_id, label, locale)
+        SELECT id, 'wolf spiders', 'en' FROM arachnid_family WHERE name = 'lycosidae';
+        seeded_families := seeded_families + 1;
+    END IF;
+    INSERT INTO arachnid_family (name, order_id, taxonomic_family, hunting_strategy, sighting_notes, description_preschool,
+                                 description_elementary, description_secondary, description_university)
+    SELECT 'araneidae', ao.id, 'Araneidae', 'WEB_BUILDER',
+           'Juveniles and adults documented in the garden in April 2026 on trellis and fence wire at bed margins. Web placement consistent with active interception of flying pest corridor. No intervention warranted — ideal trellis positioning.',
+           'Orb weaver spiders make the beautiful round webs you see in the garden with morning dew on them. They sit in the middle and wait for flies and moths to fly into the web. The spider is the web''s builder and engineer.',
+           'Orb weaver spiders spin the classic circular wheel-shaped webs that you often see covered in dew in the morning. The silk is incredibly strong — stronger than steel wire of the same thickness. The spider sits in the centre or hides at the edge, feeling for vibrations when an insect flies into the web. They mostly catch flying insects like moths, flies, leafhoppers, and wasps. A new web may be spun every night. Orb weavers are completely harmless and are a beautiful sign of garden health.',
+           'Araneidae (orb weavers) construct spiral orb webs with a supporting framework of non-sticky radial threads and a capture spiral of viscid (sticky) silk. The web intercepts flying insects along predictable flight corridors — garden arachnologists recommend placing orb weaver habitat features (tall perennial plant stems, fence wires, trellis) along the boundaries of vegetable beds to intercept incoming pest flights. Prey spectrum in the garden: Diptera (fungus gnats, whitefly, midges), Lepidoptera (moth pests), Hemiptera (leafhoppers, whitefly), and Hymenoptera. Web reconstruction: most species consume their web each evening, recycling amino acids, and spin a fresh web before dawn. Silk properties: the viscid spiral is coated with hygroscopic glycoproteins that maintain adhesion at >30% relative humidity.',
+           'Family Araneidae (Araneae) — seasonal web-building predators in the garden. Adult populations peak June–October (California); juveniles present from April as documented in 2026 assessment. Web architecture: the stereotyped orb web is produced by a genetically encoded behavioural programme involving 7 distinct silk gland types; the viscid spiral uses aggregate gland silk coated with glycoprotein glue droplets at spacing determined by leg geometry during web construction. Silk biomechanics: major ampullate silk (framework) has tensile strength ~1.75 GPa and extensibility to 30% strain — exceptional mechanical performance explained by the β-sheet nanocrystal/amorphous protein matrix organisation. Prey detection: substrate-borne vibration transmitted through radial threads to the spider; frequency and amplitude pattern discriminates prey from wind, debris, and rival spiders. Management implication: web placement in flight corridors at bed margins provides passive interception of incoming whitefly (Trialeurodes vaporariorum) and leafhopper (Empoasca spp.) populations.'
+    FROM arachnid_order ao
+    WHERE ao.name = 'araneae'
+      AND NOT EXISTS (SELECT 1 FROM arachnid_family WHERE name = 'araneidae');
+    IF FOUND THEN
+        INSERT INTO arachnid_family_common_name (family_id, label, locale)
+        SELECT id, 'orb weavers', 'en' FROM arachnid_family WHERE name = 'araneidae';
+        seeded_families := seeded_families + 1;
+    END IF;
+    -- The order's common name, from the seed (arachnid-orders.json), where it has none.
+    INSERT INTO arachnid_order_common_name (order_id, label, locale)
+    SELECT ao.id, 'spiders', 'en'
+    FROM arachnid_order ao
+    WHERE ao.name = 'araneae'
+      AND NOT EXISTS (SELECT 1 FROM arachnid_order_common_name cn WHERE cn.order_id = ao.id);
+
     -- ── Delete them from insects, children first ───────────────────────────────────────────────────
     DELETE FROM insect_image WHERE id IN (SELECT id FROM spider_image);
     DELETE FROM insect_observation_candidate WHERE observation_id IN (SELECT id FROM spider_observation);
@@ -342,6 +390,12 @@ BEGIN
 
     CREATE TEMP TABLE spider_species ON COMMIT DROP AS
         SELECT s.id FROM insect_species s JOIN spider_rank r ON r.rank = 'SPECIES' AND r.name = s.name;
+    -- What arachnids has no place for is dropped, not carried over: counted here so the log says what was lost.
+    RAISE NOTICE 'dropped, insects-only and not carried over: % supporting plants, % habitat zones, % habitat layers, % protected stages',
+        (SELECT count(*) FROM insect_species_supporting_plant WHERE species_id IN (SELECT id FROM spider_species)),
+        (SELECT count(*) FROM insect_species_habitat_zone WHERE species_id IN (SELECT id FROM spider_species)),
+        (SELECT count(*) FROM insect_species_habitat_layer WHERE species_id IN (SELECT id FROM spider_species)),
+        (SELECT count(*) FROM insect_species_protected_stage WHERE species_id IN (SELECT id FROM spider_species));
     DELETE FROM insect_species_common_name WHERE species_id IN (SELECT id FROM spider_species);
     DELETE FROM insect_species_protected_stage WHERE species_id IN (SELECT id FROM spider_species);
     DELETE FROM insect_species_habitat_zone WHERE species_id IN (SELECT id FROM spider_species);
@@ -369,9 +423,10 @@ BEGIN
 
     -- ── Report ─────────────────────────────────────────────────────────────────────────────────────
     RAISE NOTICE 'moved: % order, % families, % genera, % species, % observations, % images',
-        (SELECT count(*) FROM arachnid_order), (SELECT count(*) FROM arachnid_family),
-        (SELECT count(*) FROM arachnid_genus), (SELECT count(*) FROM arachnid_species),
+        (SELECT count(*) FROM spider_rank WHERE rank = 'ORDER'), (SELECT count(*) FROM spider_rank WHERE rank = 'FAMILY'),
+        (SELECT count(*) FROM spider_rank WHERE rank = 'GENUS'), (SELECT count(*) FROM spider_rank WHERE rank = 'SPECIES'),
         (SELECT count(*) FROM arachnid_observation), (SELECT count(*) FROM arachnid_image);
+    RAISE NOTICE 'added from the arachnids seed: % families', seeded_families;
     FOR photo IN SELECT resource_name FROM spider_image ORDER BY resource_name LOOP
         RAISE NOTICE 'move-photo %', photo.resource_name;
     END LOOP;

@@ -51,6 +51,9 @@ class MoveSpidersMigrationIT {
 
     private static final List<String> SPIDER_NAMES = List.of("araneae", "thomisidae", "misumessus", "misumessus-oblongus");
 
+    /** The seed's families that main's insect JSON never held, which the script adds from the arachnids seed. */
+    private static final List<String> SEED_ONLY_FAMILIES = List.of("lycosidae", "araneidae");
+
     private Connection connection;
 
     @BeforeEach
@@ -84,8 +87,11 @@ class MoveSpidersMigrationIT {
                 .containsExactly("araneae Araneae arachnida");
         assertThat(strings("SELECT f.name || ' ' || f.taxonomic_family || ' ' || f.hunting_strategy || ' ' || o.name"
                 + " FROM arachnid_family f JOIN arachnid_order o ON f.order_id = o.id"))
-                .containsExactly("thomisidae Thomisidae AMBUSH araneae");
-        assertThat(strings("SELECT label FROM arachnid_family_common_name")).containsExactly("crab spiders");
+                .containsExactlyInAnyOrder("thomisidae Thomisidae AMBUSH araneae",
+                        "lycosidae Lycosidae ACTIVE_PURSUIT araneae", "araneidae Araneidae WEB_BUILDER araneae");
+        assertThat(strings("SELECT label FROM arachnid_family_common_name"))
+                .containsExactlyInAnyOrder("crab spiders", "wolf spiders", "orb weavers");
+        assertThat(strings("SELECT label FROM arachnid_order_common_name")).containsExactly("spiders");
         assertThat(strings("SELECT g.name || ' ' || g.taxonomic_family || ' ' || g.taxonomic_genus || ' ' || f.name"
                 + " FROM arachnid_genus g JOIN arachnid_family f ON g.family_id = f.id"))
                 .containsExactly("misumessus Thomisidae Misumessus thomisidae");
@@ -109,6 +115,8 @@ class MoveSpidersMigrationIT {
         assertThat(run.notices()).contains("move-photo 019f5f92-05e3-72ec-bc50-e6acdb7b9af4.jpg",
                 "move-photo 019f6000-0000-7000-8000-0000000000aa.jpg");
         assertThat(run.notices()).noneMatch(notice -> notice.contains("0000000000bb"));
+        assertThat(run.notices()).contains("dropped, insects-only and not carried over: 0 supporting plants,"
+                + " 1 habitat zones, 0 habitat layers, 0 protected stages");
 
         assertThat(strings("SELECT domain FROM catalog_search_token WHERE slug = 'misumessus-oblongus' AND is_slug"))
                 .containsExactly("arachnids");
@@ -130,11 +138,50 @@ class MoveSpidersMigrationIT {
         assertDescription("arachnid_genus", "misumessus", seed("arachnid-genera.json", "misumessus").get("description"));
         assertThat(strings("SELECT sighting_notes FROM arachnid_family WHERE name = 'thomisidae'"))
                 .containsExactly(family.get("sightingNotes").asText());
-        JsonNode commonName = family.get("commonNames").get(0);
-        assertThat(strings("SELECT label || ' ' || locale FROM arachnid_family_common_name"))
-                .containsExactly(commonName.get("label").asText() + " " + commonName.get("locale").asText());
+        assertThat(familyCommonNames("thomisidae")).containsExactly(commonNames(family));
+        assertThat(strings("SELECT cn.label || ' ' || cn.locale FROM arachnid_order_common_name cn"))
+                .containsExactly(commonNames(seed("arachnid-orders.json", "araneae")));
         assertThat(strings("SELECT description_university FROM arachnid_species"))
                 .containsExactly("Misumessus oblongus (Keyserling, 1880).");
+    }
+
+    /**
+     * The seed's families main's insect JSON never held are added from the arachnids seed, whole: the script's
+     * literals must equal the seed JSON, as for the placeholder text.
+     */
+    @Test
+    void addsTheSeedFamiliesTheSubtreeLacks() throws SQLException {
+        assertThat(runTheScript().failureMessage()).isNull();
+
+        for (String name : SEED_ONLY_FAMILIES) {
+            JsonNode family = seed("arachnid-families.json", name);
+            assertDescription("arachnid_family", name, family.get("description"));
+            assertThat(strings("SELECT f.taxonomic_family || ' ' || f.hunting_strategy || ' ' || f.sighting_notes || ' ' || o.name"
+                    + " FROM arachnid_family f JOIN arachnid_order o ON f.order_id = o.id WHERE f.name = '" + name + "'"))
+                    .as(name)
+                    .containsExactly(family.get("family").asText() + " " + family.get("huntingStrategy").asText() + " "
+                            + family.get("sightingNotes").asText() + " " + family.get("orderName").asText());
+            assertThat(familyCommonNames(name)).as(name).containsExactly(commonNames(family));
+        }
+    }
+
+    /** A seed family the subtree already holds moves as it is, and an order that has a common name keeps it alone. */
+    @Test
+    void leavesASeedFamilyTheSubtreeHoldsAndAnExistingOrderCommonName() throws SQLException {
+        execute("INSERT INTO insect_family (name, order_id, taxonomic_family, description_preschool, description_elementary,"
+                + " description_secondary, description_university)"
+                + " SELECT 'lycosidae', id, 'Lycosidae', 'w', 'w', 'w', 'w' FROM insect_order WHERE name = 'araneae'");
+        execute("INSERT INTO insect_order_common_name (order_id, label, locale)"
+                + " SELECT id, 'true spiders', 'en' FROM insect_order WHERE name = 'araneae'");
+
+        assertThat(runTheScript().failureMessage()).isNull();
+
+        assertThat(strings("SELECT description_preschool || ' ' || hunting_strategy || ' ' || coalesce(sighting_notes, '-')"
+                + " FROM arachnid_family WHERE name = 'lycosidae'"))
+                .containsExactly("w ACTIVE_PURSUIT -");
+        assertThat(familyCommonNames("lycosidae")).isEmpty();
+        assertDescription("arachnid_family", "araneidae", seed("arachnid-families.json", "araneidae").get("description"));
+        assertThat(strings("SELECT label FROM arachnid_order_common_name")).containsExactly("true spiders");
     }
 
     @Test
@@ -148,7 +195,7 @@ class MoveSpidersMigrationIT {
         assertThat(strings("SELECT description_preschool || ' / ' || description_elementary || ' / '"
                 + " || description_secondary || ' / ' || description_university FROM arachnid_genus"))
                 .containsExactly("Edited on the site. / " + PLACEHOLDER + " / " + PLACEHOLDER + " / " + PLACEHOLDER);
-        assertThat(strings("SELECT label FROM arachnid_family_common_name")).containsExactly("flower crab spiders");
+        assertThat(familyCommonNames("thomisidae")).containsExactly("flower crab spiders en");
         assertDescription("arachnid_family", "thomisidae", seed("arachnid-families.json", "thomisidae").get("description"));
     }
 
@@ -299,6 +346,20 @@ class MoveSpidersMigrationIT {
                     .as("%s %s %s", table, name, level)
                     .containsExactly(description.get(level).asText());
         }
+    }
+
+    private List<String> familyCommonNames(String family) throws SQLException {
+        return strings("SELECT cn.label || ' ' || cn.locale FROM arachnid_family_common_name cn"
+                + " JOIN arachnid_family f ON cn.family_id = f.id WHERE f.name = '" + family + "' ORDER BY 1");
+    }
+
+    /** A seed entry's common names, each as {@code label locale}, in the order {@link #familyCommonNames} reads them. */
+    private static String[] commonNames(JsonNode entry) {
+        List<String> names = new ArrayList<>();
+        for (JsonNode commonName : entry.get("commonNames")) {
+            names.add(commonName.get("label").asText() + " " + commonName.get("locale").asText());
+        }
+        return names.stream().sorted().toArray(String[]::new);
     }
 
     /** One entry of the arachnids seed JSON ({@code arachnids-repository-test}), by its name. */
