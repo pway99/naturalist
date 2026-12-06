@@ -78,14 +78,14 @@ final class Seeding {
 
     /**
      * Conform every photo in the image store's root ({@code naturalist.images.root}, default {@code data/images}) for the
-     * {@code insects} and {@code plants} spaces: a photo over 1024 px is downscaled in place and a missing tile is
-     * written, through the store's own {@code conform}. Idempotent, so it runs on every seed and every {@code db-init},
+     * {@code insects}, {@code arachnids} and {@code plants} spaces: a photo over 1024 px is downscaled in place and a
+     * missing tile is written, through the store's own {@code conform}. Idempotent, so it runs on every seed and every {@code db-init},
      * whether or not the database step ran; that is how photos already in a deployment's volume reach the limit.
      */
     static void conformPhotos() {
         FilesystemImageStore store = new FilesystemImageStore(
                 Path.of(System.getProperty("naturalist.images.root", "data/images")), Resilience.noOp());
-        for (String space : List.of("insects", "plants")) {
+        for (String space : List.of("insects", "arachnids", "plants")) {
             FilesystemImageStore.ConformReport report = store.conform(space);
             System.out.println("Photos conformed (" + space + "): downscaled " + report.downscaled()
                     + ", tiled " + report.tiled() + ", unchanged " + report.unchanged()
