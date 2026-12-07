@@ -4,6 +4,8 @@ import com.naturalist.observation.OrganismImage;
 
 import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.insects.InsectEntityCollections.ImageCollection;
 import com.naturalist.insects.InsectEntityCollections.ImageGallery;
 
@@ -73,8 +75,8 @@ class InsectImageQueryImpl
 
     @Override
     public ImageGallery forRankHierarchies(Set<InsectRankName> rankNames) {
-        observer().arguments("forRankHierarchies", i -> i.observableCollection(rankNames, "rankNames"))
-                .throwWhenInvalid();
+        MethodObserver methodObserver = observer().forMethod("forRankHierarchies");
+        methodObserver.arguments(i -> i.observableCollection(rankNames, "rankNames")).throwWhenInvalid();
 
         // Attribute every rank in any root's subtree back to the root it descends from, expanding
         // the whole forest one batched taxonomy query per level (not one subtree walk per root).
@@ -85,14 +87,16 @@ class InsectImageQueryImpl
 
         Set<InsectOrderName> orderRoots = ofType(rankNames, InsectOrderName.class);
         if (!orderRoots.isEmpty()) {
-            for (InsectFamilyInfo family : familyQuery.forOrderNames(orderRoots).stream().toList()) {
+            for (InsectFamilyInfo family : familyQuery.forOrderNames(orderRoots).stream()
+                    .filter(methodObserver.validState(Level.WARN, (c, f) -> c.namedEntity(f, "family"))).toList()) {
                 rootOf.putIfAbsent(family.name(), rootOf.get(family.orderName()));
             }
         }
 
         Set<InsectFamilyName> familyNames = ofType(rootOf.keySet(), InsectFamilyName.class);
         if (!familyNames.isEmpty()) {
-            for (InsectGenusInfo genus : genusQuery.forFamilyNames(familyNames).stream().toList()) {
+            for (InsectGenusInfo genus : genusQuery.forFamilyNames(familyNames).stream()
+                    .filter(methodObserver.validState(Level.WARN, (c, g) -> c.namedEntity(g, "genus"))).toList()) {
                 InsectRankName root = rootOf.get(genus.familyName());
                 if (root != null) {
                     rootOf.putIfAbsent(genus.name(), root);
@@ -102,7 +106,8 @@ class InsectImageQueryImpl
 
         Set<InsectGenusName> genusNames = ofType(rootOf.keySet(), InsectGenusName.class);
         if (!genusNames.isEmpty()) {
-            for (InsectSpeciesInfo species : speciesQuery.forGenusNames(genusNames).stream().toList()) {
+            for (InsectSpeciesInfo species : speciesQuery.forGenusNames(genusNames).stream()
+                    .filter(methodObserver.validState(Level.WARN, (c, sp) -> c.namedEntity(sp, "species"))).toList()) {
                 InsectRankName root = rootOf.get(species.genusName());
                 if (root != null) {
                     rootOf.putIfAbsent(species.name(), root);
