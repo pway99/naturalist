@@ -22,11 +22,23 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>catalog</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>field-notes</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>taxonomy</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>clades</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>observation</artifactId>
         </dependency>
 
         <!-- TEST DEPENDENCIES -->

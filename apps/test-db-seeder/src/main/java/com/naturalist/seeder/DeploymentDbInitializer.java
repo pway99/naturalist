@@ -54,7 +54,7 @@ public final class DeploymentDbInitializer {
             + " FROM information_schema.columns WHERE table_schema = '%s'";
 
     /** In dependency order: {@code catalog} is last because its view reads the domains' views. */
-    private static final List<String> SCHEMAS = List.of("naturalists", "accounts", "chemistry", "library", "plants", "insects", "garden", "soil", "usage", "catalog");
+    private static final List<String> SCHEMAS = List.of("naturalists", "accounts", "chemistry", "library", "plants", "insects", "arachnids", "garden", "soil", "usage", "catalog");
 
     private DeploymentDbInitializer() {
     }
@@ -127,6 +127,7 @@ public final class DeploymentDbInitializer {
         LibrarySeeding.loadData(dataSource, database);
         PlantsSeeding.loadData(dataSource, database);
         InsectsSeeding.loadData(dataSource, database);
+        ArachnidsSeeding.loadData(dataSource, database);
         UsageSeeding.loadData(dataSource, database);
 
         try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {

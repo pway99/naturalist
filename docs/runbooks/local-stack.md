@@ -78,6 +78,105 @@ page that reads the changed table. To compare, `db-init` builds the declared sch
 If initialization fails partway, the database has tables but no record, so later starts refuse. On a
 database with nothing worth keeping, start again with the reset below.
 
+## Moving the spiders to arachnids (one-off)
+
+A database initialized before the arachnids domain holds the spiders in the insect tables, and the
+first start of a version with arachnids refuses: `db-init` reports the `arachnid_*` columns as
+missing. Move them once, before that start. Run every command from the checkout of the new version,
+and add the same `-f` files you start the stack with (in production, `-f compose.yaml -f
+compose.production.yaml`).
+
+The SQL step is one transaction. It finds the whole `araneae` subtree by query, so it also moves
+spiders that vision identifications added, with their observations, candidates and photos. It
+refuses and changes nothing if a feature assignment, functional role, life stage, library citation or
+mismatched photo refers to a spider, or if a spider family has no known hunting strategy (only
+`thomisidae`, `lycosidae` and `araneidae` have one). The error names each reason. It adds
+`lycosidae` and `araneidae` from the arachnids seed when the subtree has neither, and logs a
+`dropped, ...` line counting the insects-only rows it leaves behind (supporting plants, habitat
+zones and layers, protected stages).
+
+1. Stop the app and the database:
+
+   ```bash
+   docker compose stop app db
+   ```
+
+2. Back up the database and photo volumes into `temp/`:
+
+   ```bash
+   docker compose run --rm --no-deps --user root -v "$PWD/temp:/backup" --entrypoint tar db czf /backup/db-data-before-arachnids.tgz -C /var/lib/postgresql/data .
+   ```
+
+   ```bash
+   docker compose run --rm --no-deps --user root -v "$PWD/temp:/backup" --entrypoint tar db-init czf /backup/images-before-arachnids.tgz -C /data/images .
+   ```
+
+3. Start the database alone and run the SQL step, keeping its output:
+
+   ```bash
+   docker compose up -d db
+   ```
+
+   ```bash
+   docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-06-move-spiders-to-arachnids.sql > temp/move-spiders.log 2>&1
+   ```
+
+   Read `temp/move-spiders.log`. A successful run ends with `DO`, after a `moved: ...` line and a
+   `move-photo <name>` line per moved photo. An `ERROR` line means nothing was changed. It lists the
+   reasons. Settle them, or ask, and run this step again.
+
+4. Check the photos the SQL step named, before moving any. This moves nothing:
+
+   ```bash
+   docker compose run --rm --no-deps -v "$PWD/deploy/migrations:/migrations:ro" -v "$PWD/temp:/work:ro" --entrypoint sh db-init /migrations/2026-12-06-move-spider-photos.sh --check /data/images /work/move-spiders.log
+   ```
+
+   It refuses unless the log shows the SQL step committed (no `ERROR` line, and `DO` last). Then it
+   names every photo or tile missing from `insects/` and every target already in `arachnids/`. A
+   `Missing: no tile` line alone is safe to go past: the photo moves without it, and `db-init`
+   writes the tile on the next start.
+
+5. Move the photos from `insects/` to `arachnids/`, each photo and then its tile:
+
+   ```bash
+   docker compose run --rm --no-deps -v "$PWD/deploy/migrations:/migrations:ro" -v "$PWD/temp:/work:ro" --entrypoint sh db-init /migrations/2026-12-06-move-spider-photos.sh /data/images /work/move-spiders.log
+   ```
+
+   It checks every name again first and moves nothing if a photo is missing or a target already
+   exists. It prints `moved <name>` after each photo and its tile.
+
+   **If step 4 or 5 refuses**, the database has already moved and only the files are left: fix
+   forward. Do not run the SQL step again; it refuses with `Nothing to move: ... (already moved?)`
+   and changes nothing. Settle each named file by hand and rerun the refusing step. A photo or tile
+   missing from `insects/` is restored from the images backup, and an `arachnids/` file that should
+   not be there is moved aside. In a shell from `docker compose run --rm --no-deps -v "$PWD/temp:/backup:ro" --entrypoint sh db-init`,
+   restore one name from the backup with
+   `tar xzf /backup/images-before-arachnids.tgz -C /data/images ./insects/<name> ./insects/tiles/<name>`
+   (leave out the tile when the backup has none). Restore both backups (below) only to undo the
+   whole move.
+
+   **If a move fails midway** (an `mv` error), the script stops. The names with a `moved` line are
+   done. Rerunning refuses because their targets now exist, so finish the rest by hand. For each
+   name in the log without a `moved` line, move `/data/images/insects/<name>` to
+   `/data/images/arachnids/<name>` and `/data/images/insects/tiles/<name>` to
+   `/data/images/arachnids/tiles/<name>`, skipping whichever is already there. For the name that
+   failed, the photo may have moved and its tile not. Get a shell for this with
+   `docker compose run --rm --no-deps --entrypoint sh db-init`.
+
+6. Start the new version:
+
+   ```bash
+   docker compose up -d
+   ```
+
+   `docker compose logs db-init` must say the database matches the schema. If it reports drift, stop
+   and investigate.
+
+To undo after step 3 committed, stop the stack, then restore both volumes from the backups with
+`docker compose run --rm --no-deps --user root -v "$PWD/temp:/backup" --entrypoint sh <service> -c
+'rm -rf <mount>/* && tar xzf /backup/<file> -C <mount>'`. Use `db` with `/var/lib/postgresql/data`, and
+`db-init` with `/data/images`. Then start the old version.
+
 ## Metrics and alerts
 
 Prometheus reads `/actuator/prometheus` from the app's management port, 8081, over the private

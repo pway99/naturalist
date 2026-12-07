@@ -1,5 +1,9 @@
 package com.naturalist.catalog.rdbms;
 
+import com.naturalist.arachnids.ArachnidFamilyName;
+import com.naturalist.arachnids.ArachnidGenusName;
+import com.naturalist.arachnids.ArachnidOrderName;
+import com.naturalist.arachnids.ArachnidSpeciesName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.chemistry.element.ElementName;
@@ -42,6 +46,13 @@ final class CatalogTestRegistry {
         }
     }
 
+    private record TestArachnids() implements DomainId {
+        @Override
+        public String value() {
+            return "arachnids";
+        }
+    }
+
     private record TestPlants() implements DomainId {
         @Override
         public String value() {
@@ -57,20 +68,24 @@ final class CatalogTestRegistry {
     }
 
     static List<DomainId> domains() {
-        return List.of(new TestInsects(), new TestPlants(), new TestChemistry());
+        return List.of(new TestInsects(), new TestArachnids(), new TestPlants(), new TestChemistry());
     }
 
     static Map<String, Function<String, EntityName>> reconstructors() {
-        return Map.of(
-                "insect-order", InsectOrderName::of,
-                "insect-family", InsectFamilyName::of,
-                "insect-genus", InsectGenusName::of,
-                "insect-species", InsectSpeciesName::of,
-                "plant-order", PlantOrderName::of,
-                "plant-family", PlantFamilyName::of,
-                "plant-genus", PlantGenusName::of,
-                "plant-species", PlantSpeciesName::of,
-                "element", ElementName::of,
-                "compound", CompoundName::of);
+        return Map.ofEntries(
+                Map.entry("insect-order", (Function<String, EntityName>) InsectOrderName::of),
+                Map.entry("insect-family", (Function<String, EntityName>) InsectFamilyName::of),
+                Map.entry("insect-genus", (Function<String, EntityName>) InsectGenusName::of),
+                Map.entry("insect-species", (Function<String, EntityName>) InsectSpeciesName::of),
+                Map.entry("arachnid-order", (Function<String, EntityName>) ArachnidOrderName::of),
+                Map.entry("arachnid-family", (Function<String, EntityName>) ArachnidFamilyName::of),
+                Map.entry("arachnid-genus", (Function<String, EntityName>) ArachnidGenusName::of),
+                Map.entry("arachnid-species", (Function<String, EntityName>) ArachnidSpeciesName::of),
+                Map.entry("plant-order", (Function<String, EntityName>) PlantOrderName::of),
+                Map.entry("plant-family", (Function<String, EntityName>) PlantFamilyName::of),
+                Map.entry("plant-genus", (Function<String, EntityName>) PlantGenusName::of),
+                Map.entry("plant-species", (Function<String, EntityName>) PlantSpeciesName::of),
+                Map.entry("element", (Function<String, EntityName>) ElementName::of),
+                Map.entry("compound", (Function<String, EntityName>) CompoundName::of));
     }
 }

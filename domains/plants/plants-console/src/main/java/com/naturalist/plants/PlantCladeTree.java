@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.clades.Animalia;
+import com.naturalist.clades.Arachnida;
 import com.naturalist.clades.Clade;
 import com.naturalist.clades.CladeCatalog;
 import com.naturalist.clades.CladeTraversal;
@@ -31,12 +32,16 @@ public final class PlantCladeTree {
 
     /**
      * The in-console page for a clade, so the breadcrumb never strands the naturalist in
-     * the shared tree-of-life browser. Animal clades cross into the insects console; plant
+     * the shared tree-of-life browser. Arachnida and the clades within it cross into the arachnids
+     * console, the other animal clades into the insects console; plant
      * clades and the shared Eukaryota root stay in the plants console (each domain owns the
      * root's page, showing its own organisms and offering the other kingdom as a child).
      */
     public static String pageUrl(Clade clade) {
         observer.arguments("pageUrl", i -> i.notNull(clade, "clade")).throwWhenInvalid();
+        if (isArachnid(clade)) {
+            return "/arachnids/clades/" + clade.slug();
+        }
         return isAnimal(clade) ? "/insects/clades/" + clade.slug() : "/plants/clades/" + clade.slug();
     }
 
@@ -44,6 +49,12 @@ public final class PlantCladeTree {
     public static boolean isPlant(Clade clade) {
         observer.arguments("isPlant", i -> i.notNull(clade, "clade")).throwWhenInvalid();
         return CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Plantae);
+    }
+
+    /** A clade belongs to the arachnid catalog iff its lineage passes through Arachnida. */
+    public static boolean isArachnid(Clade clade) {
+        observer.arguments("isArachnid", i -> i.notNull(clade, "clade")).throwWhenInvalid();
+        return CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Arachnida);
     }
 
     /** A clade belongs to the animal kingdom iff its lineage passes through Animalia. */

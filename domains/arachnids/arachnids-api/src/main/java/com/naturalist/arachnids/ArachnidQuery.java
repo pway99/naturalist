@@ -1,0 +1,105 @@
+package com.naturalist.arachnids;
+
+import com.naturalist.arachnids.ArachnidEntityCollections.FamilyCollection;
+import com.naturalist.arachnids.ArachnidEntityCollections.GenusCollection;
+import com.naturalist.arachnids.ArachnidEntityCollections.ImageCollection;
+import com.naturalist.arachnids.ArachnidEntityCollections.ObservationCollection;
+import com.naturalist.arachnids.ArachnidEntityCollections.OrderCollection;
+import com.naturalist.arachnids.ArachnidEntityCollections.SpeciesCollection;
+import com.naturalist.data.EntityQuery;
+import com.naturalist.observation.OrganismImage;
+import com.naturalist.observation.OrganismObservation;
+
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Namespace query for the arachnids top-level sub-context — the single discoverable
+ * entry point for reading arachnid catalog data.
+ *
+ * <p>Nested queries scope to a single entity each:
+ * <ul>
+ *   <li>{@link OrderQuery} — {@link ArachnidOrder} entities.</li>
+ *   <li>{@link FamilyQuery} — {@link ArachnidFamily} entities.</li>
+ *   <li>{@link GenusQuery} — {@link ArachnidGenus} entities.</li>
+ *   <li>{@link SpeciesQuery} — {@link ArachnidSpecies} entities.</li>
+ *   <li>{@link ObservationQuery} / {@link ImageQuery} — observations and their photographs.</li>
+ * </ul>
+ *
+ * <p><b>Usage:</b>
+ * <pre>{@code
+ * arachnidQuery.orders().getByName(orderName);
+ * arachnidQuery.families().forOrderName(orderName);   // families under an order
+ * arachnidQuery.genera().forFamilyName(familyName);   // genera under a family
+ * arachnidQuery.species().forGenusName(genusName);    // species under a genus
+ * arachnidQuery.huntingStrategyOf(rankName);          // effective strategy at any rank
+ * }</pre>
+ */
+public interface ArachnidQuery {
+
+    OrderQuery orders();
+
+    FamilyQuery families();
+
+    GenusQuery genera();
+
+    SpeciesQuery species();
+
+    ObservationQuery observations();
+
+    ImageQuery images();
+
+    /**
+     * The effective {@link HuntingStrategy} of a taxon at the given rank. A species answers
+     * its own when it states one, else its genus's family's; a genus answers its family's;
+     * a family answers its own. An order answers empty — an order spans too many ways of
+     * hunting for one strategy to be true of it. Also empty when no record exists at that
+     * rank name.
+     */
+    Optional<HuntingStrategy> huntingStrategyOf(ArachnidRankName rankName);
+
+    interface OrderQuery extends EntityQuery<ArachnidOrderName, ArachnidOrder, OrderCollection> {
+    }
+
+    interface FamilyQuery extends EntityQuery<ArachnidFamilyName, ArachnidFamily, FamilyCollection> {
+
+        /** Families under an order, joined on the family's typed upward FK. */
+        FamilyCollection forOrderName(ArachnidOrderName orderName);
+    }
+
+    interface GenusQuery extends EntityQuery<ArachnidGenusName, ArachnidGenus, GenusCollection> {
+
+        /**
+         * Genera under a family, joined on the genus's typed {@link ArachnidGenus#familyName()}
+         * upward FK — the family &rarr; genera rollup the family detail page renders.
+         */
+        GenusCollection forFamilyName(ArachnidFamilyName familyName);
+    }
+
+    interface SpeciesQuery extends EntityQuery<ArachnidSpeciesName, ArachnidSpecies, SpeciesCollection> {
+
+        /**
+         * Species under a genus, joined on the species' typed
+         * {@link ArachnidSpecies#genusName()} upward FK — the genus &rarr; species rollup.
+         */
+        SpeciesCollection forGenusName(ArachnidGenusName genusName);
+
+        /** Batched sibling of {@link #forGenusName(ArachnidGenusName)} across a set of genera. */
+        SpeciesCollection forGenusNames(Set<ArachnidGenusName> genusNames);
+    }
+
+    interface ObservationQuery extends EntityQuery<ArachnidObservationId,
+            OrganismObservation<ArachnidObservationId, ArachnidRankName>, ObservationCollection> {
+    }
+
+    interface ImageQuery extends EntityQuery<ArachnidImageId,
+            OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>, ImageCollection> {
+
+        /**
+         * All photographs attached at the given rank name. Attachment is by the image's typed
+         * {@link OrganismImage#parentName()}, so a genus-level identification surfaces the
+         * genus's own photos, not its species'.
+         */
+        ImageCollection forParentName(ArachnidRankName parentName);
+    }
+}

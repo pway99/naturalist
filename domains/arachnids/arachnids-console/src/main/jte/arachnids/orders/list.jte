@@ -1,0 +1,43 @@
+@import com.naturalist.arachnids.ArachnidOrder
+@import com.naturalist.data.Page
+@import com.naturalist.arachnids.AncestorIntro
+@import com.naturalist.arachnids.BreadcrumbSegment
+@import com.naturalist.library.CladeStep
+@import java.util.List
+
+@param Page<ArachnidOrder> ordersPage
+@param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
+@param List<CladeStep> cladeTrail = java.util.List.of()
+@param List<AncestorIntro> ancestorIntros = java.util.List.of()
+
+@template.layout.page(title = "Arachnid Orders", content = @`
+    @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
+    <h1>Arachnid Orders</h1>
+    <p>
+        Order-rank records — the top of the arachnid chain. A spider recognised as one of the
+        Araneae, without a resolved family, has a permanent home here.
+        <a href="/arachnids">Browse all species &rarr;</a>
+    </p>
+
+    @template.arachnids.ancestorIntros(intros = ancestorIntros)
+
+    <div class="entity-grid">
+        @for(var o : ordersPage.content())
+            !{var commonName = o.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(o.order().value());}
+            <article>
+                <header>
+                    <a href="/arachnids/orders/${o.name().value()}">
+                        <strong>${commonName}</strong>
+                    </a>
+                </header>
+                <dl class="taxonomy">
+                    <dt>order</dt>
+                    <dd>${o.order().value()}</dd>
+                </dl>
+                <p class="description-preview">${o.description().preschool()}</p>
+            </article>
+        @endfor
+    </div>
+
+    @template.components.pager(page = ordersPage, baseUrl = "/arachnids/orders")
+`)

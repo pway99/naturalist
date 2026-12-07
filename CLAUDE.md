@@ -125,10 +125,11 @@ Rules:
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
    `taxonomy` in arachnids, insects, library, microbes, plants and worms; `clades` in
-   insects, library and plants; `observation` in insects and plants; `habitat` in
-   insects; `biogeography` in plants; `measurements` in sensors, soil, weather and
-   zone; `catalog` in chemistry, insects, library and plants; `authority` in insects,
-   library and `eol-api`; `vision` and `identification` in insects.
+   arachnids, insects, library and plants; `observation` in arachnids, insects and
+   plants; `habitat` in insects; `biogeography` in plants; `measurements` in sensors,
+   soil, weather and zone; `catalog` in arachnids, chemistry, insects, library and
+   plants; `authority` in insects, library and `eol-api`; `vision` and
+   `identification` in insects.
 2. core may import another domain's **api** only — never its core, repository-test, or
    repository-rdms.
 3. repository modules depend only on their own api (+ framework).

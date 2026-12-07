@@ -12,9 +12,10 @@ briefing a chat session with no repo access, this file alone is not enough — p
 with `docs/briefings/insects-domain.md`.
 
 **Audience.** `insects` is complete and is the reference. `plants` is mid-migration
-(see [the consistency plan](2026-08-15-plants-domain-consistency-plan.md)). `arachnids`,
+(see [the consistency plan](2026-08-15-plants-domain-consistency-plan.md)). `arachnids`
+has a rank layer, observations and photos since 2026-12-06 (no identification yet).
 `worms` and `microbes` hold a single `*Species` record each with no rank layer.
-`fungi`, `molluscs` and `vertebrates` are empty. Six domains will each re-derive this
+`fungi`, `molluscs` and `vertebrates` are empty. Five domains will each re-derive this
 otherwise.
 
 ---

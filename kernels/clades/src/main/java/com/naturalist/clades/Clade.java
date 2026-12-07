@@ -43,6 +43,7 @@ public sealed interface Clade
         permits Eukaryota,
         Animalia,
         Anthophila,
+        Arachnida,
         Apoidea,
         Arthropoda,
         Blattodea,
@@ -141,6 +142,7 @@ public sealed interface Clade
             case "anthophila" -> new Anthophila();
             case "animalia" -> new Animalia();
             case "apoidea" -> new Apoidea();
+            case "arachnida" -> new Arachnida();
             case "arthropoda" -> new Arthropoda();
             case "blattodea" -> new Blattodea();
             case "drosophila-sensu-stricto" -> new DrosophilaSensuStricto();

@@ -1,0 +1,36 @@
+package com.naturalist.arachnids;
+
+import com.naturalist.data.AbstractTestEntityRepository;
+import com.naturalist.data.MockDomainService;
+import com.naturalist.data.NaturalistDatabase;
+
+import java.util.List;
+import java.util.Set;
+
+@MockDomainService
+class ArachnidSpeciesRepositoryMock
+        extends AbstractTestEntityRepository<ArachnidSpeciesName, ArachnidSpecies, ArachnidSpeciesTestEntitySource>
+        implements ArachnidRepository.SpeciesRepository {
+
+    ArachnidSpeciesRepositoryMock(NaturalistDatabase naturalistDatabase) {
+        super(naturalistDatabase);
+    }
+
+    @Override
+    public List<ArachnidSpecies> getByGenusName(ArachnidGenusName genusName) {
+        observer().arguments("getByGenusName", i -> i.entityName(genusName, "genusName"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(s -> genusName.equals(s.genusName()))
+                .toList();
+    }
+
+    @Override
+    public List<ArachnidSpecies> getByGenusNames(Set<ArachnidGenusName> genusNames) {
+        observer().arguments("getByGenusNames", i -> i.entityNameCollection(genusNames, "genusNames"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(s -> genusNames.contains(s.genusName()))
+                .toList();
+    }
+}

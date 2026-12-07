@@ -142,6 +142,14 @@
         <!-- DOMAIN CONSOLE MODULES -->
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>arachnids-console</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>arachnids-repository-rdbms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>chemistry-console</artifactId>
         </dependency>
         <dependency>
@@ -245,6 +253,12 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>accounts-repository-test</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>arachnids-repository-test</artifactId>
             <version>1.0.0-SNAPSHOT</version>
             <scope>test</scope>
         </dependency>
@@ -366,6 +380,7 @@
                          Guarded by MockPersistenceWiringTest. -->
                     <classpathDependencyExcludes>
                         <exclude>com.naturalist:accounts-repository-rdbms</exclude>
+                        <exclude>com.naturalist:arachnids-repository-rdbms</exclude>
                         <exclude>com.naturalist:chemistry-repository-rdbms</exclude>
                         <exclude>com.naturalist:garden-repository-rdbms</exclude>
                         <exclude>com.naturalist:insects-repository-rdbms</exclude>
@@ -377,7 +392,7 @@
                     </classpathDependencyExcludes>
                 </configuration>
             </plugin>
-            <!-- Templates live in eight modules and compile together, because the domain consoles
+            <!-- Templates live in nine modules and compile together, because the domain consoles
                  share the app's layout. A jar cannot compile them at runtime (no plain classpath, no
                  sources), so the build gathers them, compiles them and puts the classes in the jar.
                  A template that does not compile now fails the build. -->
@@ -393,6 +408,7 @@
                             <outputDirectory>${project.build.directory}/jte-sources</outputDirectory>
                             <resources>
                                 <resource><directory>${project.basedir}/../../apps/management-console/src/main/jte</directory></resource>
+                                <resource><directory>${project.basedir}/../../domains/arachnids/arachnids-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/chemistry/chemistry-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/garden/garden-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/insects/insects-console/src/main/jte</directory></resource>

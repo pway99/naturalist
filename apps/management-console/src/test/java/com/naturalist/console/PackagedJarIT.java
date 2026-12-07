@@ -93,6 +93,15 @@ class PackagedJarIT {
         assertThat(orders.body()).contains("Insect");
     }
 
+    /** The arachnids console renders from the jar against the standing database's arachnid tables. */
+    @Test
+    void anArachnidPage_renders() throws Exception {
+        HttpResponse<String> species = get("/arachnids/misumessus-oblongus");
+
+        assertThat(species.statusCode()).as(log()).isEqualTo(200);
+        assertThat(species.body()).contains("Green Crab Spider").contains("Arachnida");
+    }
+
     /** A console module missing from the POM's gather-templates would otherwise fail only when a page renders. */
     @Test
     void everyTemplateInTheSourceTree_isInTheJar() throws Exception {

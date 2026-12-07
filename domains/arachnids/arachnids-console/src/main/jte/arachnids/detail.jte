@@ -1,0 +1,53 @@
+@import com.naturalist.arachnids.ArachnidGenus
+@import com.naturalist.arachnids.ArachnidSpecies
+@import com.naturalist.arachnids.HuntingStrategy
+@import com.naturalist.observation.OrganismImage
+@import com.naturalist.arachnids.ArachnidImageId
+@import com.naturalist.arachnids.ArachnidObservationId
+@import com.naturalist.arachnids.ArachnidRankName
+@import com.naturalist.arachnids.AncestorIntro
+@import com.naturalist.arachnids.BreadcrumbSegment
+@import com.naturalist.library.CladeStep
+@import java.util.List
+
+@param ArachnidSpecies species
+@param ArachnidGenus genus = null
+@param HuntingStrategy huntingStrategy = null
+@param List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> images = java.util.List.of()
+@param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
+@param List<CladeStep> cladeTrail = java.util.List.of()
+@param List<AncestorIntro> ancestorIntros = java.util.List.of()
+@param String descriptionPreschool = ""
+@param String descriptionElementary = ""
+@param String descriptionSecondary = ""
+@param String descriptionUniversity = ""
+
+!{var binomial = genus != null ? genus.genus().value() + " " + species.epithet().value() : species.name().value();}
+!{var commonName = species.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(null);}
+
+@template.layout.page(title = binomial, content = @`
+    @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
+    @if(commonName != null)
+        <h1>${commonName} — <em>${binomial}</em></h1>
+    @else
+        <h1><em>${binomial}</em></h1>
+    @endif
+    @template.arachnids.huntingStrategy(strategy = huntingStrategy)
+
+    @template.arachnids.ancestorIntros(intros = ancestorIntros)
+
+    @template.arachnids.gallery(images = images, alt = commonName != null ? commonName : binomial)
+
+    @template.components.description(
+    preschool = descriptionPreschool,
+    elementary = descriptionElementary,
+    secondary = descriptionSecondary,
+    university = descriptionUniversity)
+
+    @if(species.sightingNotes() != null)
+        <section>
+            <h2>Sighting notes</h2>
+            <p>${species.sightingNotes()}</p>
+        </section>
+    @endif
+`)

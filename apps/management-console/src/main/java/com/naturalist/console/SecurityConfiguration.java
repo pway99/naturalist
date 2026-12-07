@@ -75,7 +75,7 @@ class SecurityConfiguration {
                                 // field-guide library. Operational garden domains stay authenticated
                                 // (they fall through to anyRequest below).
                                 .requestMatchers(HttpMethod.GET,
-                                        "/insects/**", "/plants/**",
+                                        "/insects/**", "/plants/**", "/arachnids/**",
                                         "/citations/**", "/concepts/**", "/glossary/**").permitAll()
                                 // Admin console (GET and POST).
                                 .requestMatchers(ObservedAccessDeniedHandler.ADMIN).hasRole("ADMIN")
