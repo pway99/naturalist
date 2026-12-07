@@ -46,6 +46,11 @@ interface ArachnidGenusMapper {
     @Select("SELECT " + COLUMNS + FROM + " WHERE f.name = #{familyName} ORDER BY g.name")
     List<ArachnidGenusDbo> selectByFamilyName(String familyName);
 
+    @Select("<script>SELECT " + COLUMNS + FROM
+            + "WHERE f.name IN <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>"
+            + " ORDER BY g.name</script>")
+    List<ArachnidGenusDbo> selectByFamilyNames(@Param("names") Collection<String> familyNames);
+
     @Select("SELECT " + COLUMNS + FROM + " ORDER BY g.name LIMIT #{limit} OFFSET #{offset}")
     List<ArachnidGenusDbo> selectPage(@Param("limit") int limit, @Param("offset") int offset);
 

@@ -16,12 +16,18 @@ class ArachnidRepository {
             extends EntityRepository<ArachnidFamilyName, ArachnidFamily> {
 
         List<ArachnidFamily> getByOrderName(ArachnidOrderName orderName);
+
+        /** Batched sibling of {@link #getByOrderName} across a set of orders. */
+        List<ArachnidFamily> getByOrderNames(Set<ArachnidOrderName> orderNames);
     }
 
     protected interface GenusRepository
             extends EntityRepository<ArachnidGenusName, ArachnidGenus> {
 
         List<ArachnidGenus> getByFamilyName(ArachnidFamilyName familyName);
+
+        /** Batched sibling of {@link #getByFamilyName} across a set of families. */
+        List<ArachnidGenus> getByFamilyNames(Set<ArachnidFamilyName> familyNames);
     }
 
     protected interface SpeciesRepository
@@ -39,6 +45,10 @@ class ArachnidRepository {
 
         List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> getByParentName(
                 ArachnidRankName parentName);
+
+        /** Batched sibling of {@link #getByParentName} across a set of parents, at any rank. */
+        List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> getByParentNames(
+                Set<ArachnidRankName> parentNames);
     }
 
     protected interface ObservationRepository

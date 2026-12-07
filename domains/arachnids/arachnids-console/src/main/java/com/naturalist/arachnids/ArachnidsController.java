@@ -1,5 +1,6 @@
 package com.naturalist.arachnids;
 
+import com.naturalist.arachnids.ArachnidEntityCollections.ImageGallery;
 import com.naturalist.clades.Arachnida;
 import com.naturalist.clades.Clade;
 import com.naturalist.clades.CladeName;
@@ -44,10 +45,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The arachnid catalog pages: species, rank pages, the clades within Arachnida, and the photos. Each rank page
@@ -158,6 +165,7 @@ public class ArachnidsController {
         model.addAttribute("order", order);
         model.addAttribute("families", families);
         model.addAttribute("images", imagesOf(orderName));
+        model.addAttribute("childImages", subtreeImagesOf(families.stream().map(ArachnidFamily::name)));
         model.addAttribute("breadcrumb", breadcrumb(null, null, null,
                 BreadcrumbSegment.current(NamedValues.value(order.order()), "Order")));
         model.addAttribute("cladeTrail", cladeTrailFor(order));
@@ -200,6 +208,7 @@ public class ArachnidsController {
         model.addAttribute("genera", genera);
         model.addAttribute("huntingStrategy", family.huntingStrategy());
         model.addAttribute("images", imagesOf(familyName));
+        model.addAttribute("childImages", subtreeImagesOf(genera.stream().map(ArachnidGenus::name)));
         model.addAttribute("breadcrumb", breadcrumb(order, null, null,
                 BreadcrumbSegment.current(NamedValues.value(family.family()), "Family")));
         model.addAttribute("cladeTrail", cladeTrailFor(order));
@@ -244,6 +253,7 @@ public class ArachnidsController {
         // a genus hunts as its family does
         model.addAttribute("huntingStrategy", family == null ? null : family.huntingStrategy());
         model.addAttribute("images", imagesOf(genusName));
+        model.addAttribute("childImages", subtreeImagesOf(species.stream().map(ArachnidSpecies::name)));
         model.addAttribute("breadcrumb", breadcrumb(order, family, null,
                 BreadcrumbSegment.current(NamedValues.value(genus.genus()), "Genus")));
         model.addAttribute("cladeTrail", cladeTrailFor(order));
@@ -321,6 +331,28 @@ public class ArachnidsController {
         return arachnidQuery.images().forParentName(rankName).stream()
                 .filter(observer.validState("imagesOf", Level.WARN, (c, image) -> c.namedEntity(image, "image")))
                 .toList();
+    }
+
+    /**
+     * Each child card's pictures: the photos of that child's whole subtree, read in one batched call
+     * across the siblings. The page's own photos stay {@link #imagesOf}, so none shows twice.
+     */
+    private Map<ArachnidRankName, List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>>>
+    subtreeImagesOf(Stream<? extends ArachnidRankName> children) {
+        Set<ArachnidRankName> childNames = children.collect(Collectors.toCollection(LinkedHashSet::new));
+        if (childNames.isEmpty()) {
+            return Map.of();
+        }
+        ImageGallery gallery = arachnidQuery.images().forRankHierarchies(childNames);
+        Map<ArachnidRankName, List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>>> byChild =
+                new LinkedHashMap<>();
+        for (ArachnidRankName child : childNames) {
+            // a stored image that fails its invariants is counted to fix and left out; the rest still show
+            byChild.put(child, gallery.forEntity(child).stream()
+                    .filter(observer.validState("subtreeImagesOf", Level.WARN, (c, image) -> c.namedEntity(image, "image")))
+                    .toList());
+        }
+        return byChild;
     }
 
     // ── Breadcrumb, clade trail and ancestor intros ──────────────────────

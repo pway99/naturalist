@@ -3,6 +3,7 @@ package com.naturalist.arachnids;
 import com.naturalist.arachnids.ArachnidEntityCollections.FamilyCollection;
 import com.naturalist.arachnids.ArachnidEntityCollections.GenusCollection;
 import com.naturalist.arachnids.ArachnidEntityCollections.ImageCollection;
+import com.naturalist.arachnids.ArachnidEntityCollections.ImageGallery;
 import com.naturalist.arachnids.ArachnidEntityCollections.ObservationCollection;
 import com.naturalist.arachnids.ArachnidEntityCollections.OrderCollection;
 import com.naturalist.arachnids.ArachnidEntityCollections.SpeciesCollection;
@@ -65,6 +66,9 @@ public interface ArachnidQuery {
 
         /** Families under an order, joined on the family's typed upward FK. */
         FamilyCollection forOrderName(ArachnidOrderName orderName);
+
+        /** Batched sibling of {@link #forOrderName(ArachnidOrderName)} across a set of orders. */
+        FamilyCollection forOrderNames(Set<ArachnidOrderName> orderNames);
     }
 
     interface GenusQuery extends EntityQuery<ArachnidGenusName, ArachnidGenus, GenusCollection> {
@@ -74,6 +78,9 @@ public interface ArachnidQuery {
          * upward FK — the family &rarr; genera rollup the family detail page renders.
          */
         GenusCollection forFamilyName(ArachnidFamilyName familyName);
+
+        /** Batched sibling of {@link #forFamilyName(ArachnidFamilyName)} across a set of families. */
+        GenusCollection forFamilyNames(Set<ArachnidFamilyName> familyNames);
     }
 
     interface SpeciesQuery extends EntityQuery<ArachnidSpeciesName, ArachnidSpecies, SpeciesCollection> {
@@ -101,5 +108,15 @@ public interface ArachnidQuery {
          * genus's own photos, not its species'.
          */
         ImageCollection forParentName(ArachnidRankName parentName);
+
+        /**
+         * The photographs of each rank's whole subtree, grouped under that rank: a photo of a species
+         * is in its genus's, family's and order's group. Every requested rank is a key, empty when its
+         * subtree has no photos. When one requested rank lies below another, a photo goes to the
+         * nearer one only, so ask with siblings. The child cards of a rank page read their pictures
+         * from this; the page's own photos stay {@link #forParentName(ArachnidRankName)}, so none
+         * shows twice.
+         */
+        ImageGallery forRankHierarchies(Set<ArachnidRankName> rankNames);
     }
 }

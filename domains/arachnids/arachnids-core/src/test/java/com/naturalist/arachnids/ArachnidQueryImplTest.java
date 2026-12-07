@@ -3,14 +3,17 @@ package com.naturalist.arachnids;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observation.OrganismImage;
 import com.naturalist.test.context.Wired;
 import com.naturalist.test.observability.ObserverCount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.lang.reflect.Proxy;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -90,6 +93,43 @@ class ArachnidQueryImplTest {
     }
 
     @Test
+    void images_forRankHierarchies_showsTheCrabSpiderOnTheChildCardAtEveryLevel() {
+        ArachnidImageId crabSpider = TestArachnidsIdentifiers.Species.MisumessusOblongus.Images.GreenCrabSpider;
+
+        assertThat(subtreePhotos(TestArachnidsIdentifiers.ArachnidOrders.Araneae.name)).containsExactly(crabSpider);
+        assertThat(subtreePhotos(TestArachnidsIdentifiers.ArachnidFamilies.Thomisidae.name)).containsExactly(crabSpider);
+        assertThat(subtreePhotos(TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name)).containsExactly(crabSpider);
+        assertThat(subtreePhotos(TestArachnidsIdentifiers.Species.MisumessusOblongus.name)).containsExactly(crabSpider);
+    }
+
+    @Test
+    void images_forRankHierarchies_nestedRoots_photoGoesToTheNearestRoot() {
+        ArachnidEntityCollections.ImageGallery gallery = query.images().forRankHierarchies(Set.of(
+                TestArachnidsIdentifiers.ArachnidOrders.Araneae.name,
+                TestArachnidsIdentifiers.ArachnidFamilies.Thomisidae.name));
+
+        assertThat(gallery.forEntity(TestArachnidsIdentifiers.ArachnidFamilies.Thomisidae.name).stream()).hasSize(1);
+        assertThat(gallery.forEntity(TestArachnidsIdentifiers.ArachnidOrders.Araneae.name).stream()).isEmpty();
+    }
+
+    @Test
+    void images_forRankHierarchies_rootsWithoutPhotosAreEmpty() {
+        ArachnidEntityCollections.ImageGallery gallery = query.images().forRankHierarchies(Set.of(
+                TestArachnidsIdentifiers.ArachnidOrders.Opiliones.name,
+                TestArachnidsIdentifiers.ArachnidFamilies.Salticidae.name));
+
+        assertThat(gallery.forEntity(TestArachnidsIdentifiers.ArachnidOrders.Opiliones.name).stream()).isEmpty();
+        assertThat(gallery.forEntity(TestArachnidsIdentifiers.ArachnidFamilies.Salticidae.name).stream()).isEmpty();
+    }
+
+    @Test
+    void images_forRankHierarchies_rejectsNull() {
+        assertThatThrownBy(() -> query.images().forRankHierarchies(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("rankNames");
+    }
+
+    @Test
     void observations_getByName_findsTheSeededSighting() {
         assertThat(query.observations().getByName(TestArachnidsIdentifiers.FieldObservations.PatrickCrabSpider))
                 .isPresent();
@@ -148,6 +188,12 @@ class ArachnidQueryImplTest {
     void huntingStrategyOf_unknownFamilyAskedFor_isEmptyAndNotCountedAsOurs() {
         assertThat(query.huntingStrategyOf(TestArachnidsIdentifiers.ArachnidFamilies.NotFound.name)).isEmpty();
         assertThat(nte.counts().violations()).isEmpty();
+    }
+
+    /** The photo ids a child card for {@code root} shows, asked with its siblings as the page asks. */
+    private List<ArachnidImageId> subtreePhotos(ArachnidRankName root) {
+        return query.images().forRankHierarchies(Set.of(root, TestArachnidsIdentifiers.ArachnidOrders.Opiliones.name))
+                .forEntity(root).stream().map(OrganismImage::id).toList();
     }
 
     private void assertWarned(String name) {

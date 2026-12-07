@@ -115,4 +115,27 @@ interface ArachnidGenusRepositoryTest
 
         assertThat(results).isEmpty();
     }
+
+    @Test
+    default void getByFamilyNames_rejectsNull() {
+        assertThatThrownBy(() -> repository().getByFamilyNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("familyNames");
+    }
+
+    @Test
+    default void getByFamilyNames_partialMatch_returnsOnlyKnownFamilies() {
+        List<ArachnidGenus> results = repository().getByFamilyNames(Set.of(
+                TestArachnidsIdentifiers.ArachnidFamilies.Thomisidae.name,
+                TestArachnidsIdentifiers.ArachnidFamilies.Salticidae.name,
+                TestArachnidsIdentifiers.ArachnidFamilies.NotFound.name));
+
+        assertThat(results)
+                .extracting(ArachnidGenus::name)
+                .contains(TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name,
+                        TestArachnidsIdentifiers.ArachnidGenera.Phidippus.name);
+        assertThat(results).allSatisfy(genus -> assertThat(genus.familyName()).isIn(
+                TestArachnidsIdentifiers.ArachnidFamilies.Thomisidae.name,
+                TestArachnidsIdentifiers.ArachnidFamilies.Salticidae.name));
+    }
 }

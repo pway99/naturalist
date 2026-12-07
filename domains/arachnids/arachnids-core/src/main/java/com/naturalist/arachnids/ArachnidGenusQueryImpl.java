@@ -32,4 +32,11 @@ class ArachnidGenusQueryImpl
                 .throwWhenInvalid();
         return GenusCollection.of(repository().getByFamilyName(familyName));
     }
+
+    @Override
+    public GenusCollection forFamilyNames(Set<ArachnidFamilyName> familyNames) {
+        observer().arguments("forFamilyNames", i -> i.entityNameCollection(familyNames, "familyNames"))
+                .throwWhenInvalid();
+        return GenusCollection.of(repository().getByFamilyNames(familyNames));
+    }
 }

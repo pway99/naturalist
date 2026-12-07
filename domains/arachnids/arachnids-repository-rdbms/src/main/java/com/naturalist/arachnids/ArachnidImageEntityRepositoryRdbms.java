@@ -23,7 +23,7 @@ import java.util.Set;
  * RDBMS adapter for arachnid {@link OrganismImage}s — a surrogate-UUID entity with no owned children. Its
  * polymorphic {@code parentName} is stored flat and rebuilt in-module; its optional {@code observationId}
  * is a direct within-arachnids FK. Mirrors the chemistry depiction adapter, plus the {@code getByParentName}
- * lookup.
+ * lookup and its batched sibling {@code getByParentNames}.
  */
 @DomainService
 class ArachnidImageEntityRepositoryRdbms
@@ -112,5 +112,17 @@ class ArachnidImageEntityRepositoryRdbms
                 .throwWhenInvalid();
         return mapper.selectByParentName(parentName.rank().name(), parentName.value()).stream()
                 .map(ArachnidImageDbo::toEntity).toList();
+    }
+
+    @Override
+    public List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> getByParentNames(
+            Set<ArachnidRankName> parentNames) {
+        observer().arguments("getByParentNames", i -> i.observableCollection(parentNames, "parentNames"))
+                .throwWhenInvalid();
+        if (parentNames.isEmpty()) return List.of();
+        List<ArachnidRankKey> keys = parentNames.stream()
+                .map(p -> new ArachnidRankKey(p.rank().name(), p.value()))
+                .toList();
+        return mapper.selectByParentNames(keys).stream().map(ArachnidImageDbo::toEntity).toList();
     }
 }

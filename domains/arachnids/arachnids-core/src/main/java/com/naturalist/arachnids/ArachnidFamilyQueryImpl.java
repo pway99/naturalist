@@ -32,4 +32,11 @@ class ArachnidFamilyQueryImpl
                 .throwWhenInvalid();
         return FamilyCollection.of(repository().getByOrderName(orderName));
     }
+
+    @Override
+    public FamilyCollection forOrderNames(Set<ArachnidOrderName> orderNames) {
+        observer().arguments("forOrderNames", i -> i.entityNameCollection(orderNames, "orderNames"))
+                .throwWhenInvalid();
+        return FamilyCollection.of(repository().getByOrderNames(orderNames));
+    }
 }

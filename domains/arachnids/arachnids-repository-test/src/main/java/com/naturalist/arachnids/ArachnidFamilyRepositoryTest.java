@@ -117,4 +117,25 @@ interface ArachnidFamilyRepositoryTest
 
         assertThat(results).isEmpty();
     }
+
+    @Test
+    default void getByOrderNames_rejectsNull() {
+        assertThatThrownBy(() -> repository().getByOrderNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("orderNames");
+    }
+
+    @Test
+    default void getByOrderNames_partialMatch_returnsOnlyKnownOrders() {
+        List<ArachnidFamily> results = repository().getByOrderNames(Set.of(
+                TestArachnidsIdentifiers.ArachnidOrders.Araneae.name,
+                TestArachnidsIdentifiers.ArachnidOrders.NotFound.name));
+
+        assertThat(results)
+                .extracting(ArachnidFamily::name)
+                .contains(TestArachnidsIdentifiers.ArachnidFamilies.Thomisidae.name,
+                        TestArachnidsIdentifiers.ArachnidFamilies.Salticidae.name);
+        assertThat(results).allSatisfy(family -> assertThat(family.orderName())
+                .isEqualTo(TestArachnidsIdentifiers.ArachnidOrders.Araneae.name));
+    }
 }

@@ -14,6 +14,7 @@
 @param List<ArachnidGenus> genera = java.util.List.of()
 @param HuntingStrategy huntingStrategy = null
 @param List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> images = java.util.List.of()
+@param java.util.Map<ArachnidRankName, List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>>> childImages = java.util.Map.of()
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
 @param List<CladeStep> cladeTrail = java.util.List.of()
 @param List<AncestorIntro> ancestorIntros = java.util.List.of()
@@ -62,6 +63,10 @@
                         </header>
                         <p class="taxonomy"><em>${g.genus().value()}</em></p>
                         <p class="description-preview">${g.description().preschool()}</p>
+                        !{var cardImages = childImages.getOrDefault(g.name(), java.util.List.of());}
+                        @if(!cardImages.isEmpty())
+                            @template.arachnids.cardImages(images = cardImages, linkUrl = "/arachnids/genera/" + g.name().value(), alt = genusCommonName)
+                        @endif
                     </article>
                 @endfor
             </div>
