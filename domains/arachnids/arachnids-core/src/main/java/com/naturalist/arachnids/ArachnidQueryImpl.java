@@ -86,19 +86,20 @@ class ArachnidQueryImpl implements ArachnidQuery {
             case ArachnidOrderName ignored -> Optional.empty();
             case ArachnidFamilyName family -> familyQuery.getByName(family)
                     .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "family")))
-                    .flatMap(found -> HuntingStrategy.nearest(null, found));
+                    .map(ArachnidFamily::huntingStrategy);
             case ArachnidGenusName genus -> genusQuery.getByName(genus)
                     .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "genus")))
+                    // a genus hunts as its family does
                     .flatMap(found -> referencedFamily(methodObserver, found.familyName()))
-                    .flatMap(found -> HuntingStrategy.nearest(null, found));
+                    .map(ArachnidFamily::huntingStrategy);
             // the genus and family are read only when the species states no strategy of its own
             case ArachnidSpeciesName species -> speciesQuery.getByName(species)
                     .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "species")))
                     .flatMap(found -> found.huntingStrategy() != null
-                            ? HuntingStrategy.nearest(found.huntingStrategy(), null)
+                            ? found.huntingStrategyOr(null)
                             : referencedGenus(methodObserver, found.genusName())
                             .flatMap(genus -> referencedFamily(methodObserver, genus.familyName()))
-                            .flatMap(family -> HuntingStrategy.nearest(null, family)));
+                            .flatMap(found::huntingStrategyOr));
         };
     }
 

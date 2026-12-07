@@ -55,10 +55,10 @@ import java.util.concurrent.TimeUnit;
  * spider hunts where an insect page shows a guild; and it has no life-stages plate, because spiders do not
  * metamorphose.
  *
- * <p>Each page reads its rank chain once, upward from the subject. The hunting strategy comes from
- * {@link HuntingStrategy#nearest}, the rule {@link ArachnidQuery#huntingStrategyOf} also applies, over the
- * records the page has already read: asking the query would read the same species, genus and family again
- * within one request.
+ * <p>Each page reads its rank chain once, upward from the subject. The hunting strategy comes from the
+ * records the page has already read: the family's own on a family or genus page, and
+ * {@link ArachnidSpecies#huntingStrategyOr}, the rule {@link ArachnidQuery#huntingStrategyOf} also applies,
+ * on a species page. Asking the query would read the same species, genus and family again within one request.
  */
 @Controller
 @RequestMapping("/arachnids")
@@ -198,7 +198,7 @@ public class ArachnidsController {
                 .toList();
         model.addAttribute("family", family);
         model.addAttribute("genera", genera);
-        model.addAttribute("huntingStrategy", HuntingStrategy.nearest(null, family).orElse(null));
+        model.addAttribute("huntingStrategy", family.huntingStrategy());
         model.addAttribute("images", imagesOf(familyName));
         model.addAttribute("breadcrumb", breadcrumb(order, null, null,
                 BreadcrumbSegment.current(NamedValues.value(family.family()), "Family")));
@@ -242,7 +242,7 @@ public class ArachnidsController {
         model.addAttribute("genus", genus);
         model.addAttribute("species", species);
         // a genus hunts as its family does
-        model.addAttribute("huntingStrategy", HuntingStrategy.nearest(null, family).orElse(null));
+        model.addAttribute("huntingStrategy", family == null ? null : family.huntingStrategy());
         model.addAttribute("images", imagesOf(genusName));
         model.addAttribute("breadcrumb", breadcrumb(order, family, null,
                 BreadcrumbSegment.current(NamedValues.value(genus.genus()), "Genus")));
@@ -283,7 +283,7 @@ public class ArachnidsController {
         model.addAttribute("species", species);
         model.addAttribute("genus", genus);
         // the species' own strategy where it states one, else its family's
-        model.addAttribute("huntingStrategy", HuntingStrategy.nearest(species.huntingStrategy(), family).orElse(null));
+        model.addAttribute("huntingStrategy", species.huntingStrategyOr(family).orElse(null));
         model.addAttribute("images", imagesOf(speciesName));
         model.addAttribute("breadcrumb", breadcrumb(order, family, genus,
                 BreadcrumbSegment.current(NamedValues.value(species.epithet()), "Species")));

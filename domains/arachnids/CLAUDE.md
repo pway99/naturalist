@@ -10,8 +10,8 @@ where the biology does.
   decomposer guilds do not apply. `ArachnidFamily.huntingStrategy` is required, because in
   spiders the strategy is a family trait (crab spiders ambush, wolf spiders pursue, orb
   weavers build webs). `ArachnidSpecies.huntingStrategy` is an optional override. The rule
-  "species' own, else its family's" lives once, in `HuntingStrategy.nearest`; the query and
-  the console both call it. Orders carry no strategy.
+  "species' own, else its family's" lives once, in `ArachnidSpecies.huntingStrategyOr`; the
+  query and the species page both call it. Family and genus pages read the family's directly. Orders carry no strategy.
 - **No life stages.** Spiders hatch as spiderlings and molt to adulthood; there is no
   metamorphosis, so there is no life-stage model and no life-stages page.
 - **Clade.** Orders are placed in `Arachnida` (kernels/clades), whose parent is `Arthropoda`.
@@ -24,7 +24,7 @@ where the biology does.
 ```
 arachnids-api/com/naturalist/arachnids/
   ArachnidOrder, ArachnidFamily, ArachnidGenus, ArachnidSpecies — rank records
-  HuntingStrategy                                              — vocabulary + nearest()
+  HuntingStrategy                                              — vocabulary
   ArachnidRepository, ArachnidQuery, ArachnidEntityCollections — namespaces
   ArachnidsDomain                                              — DomainId subtype
 ```

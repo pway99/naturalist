@@ -4,9 +4,12 @@ import com.naturalist.ddd.NamedEntity;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -22,7 +25,7 @@ import java.util.function.Consumer;
  * <p>
  * {@code huntingStrategy} is <b>optional</b> at the species rung: the strategy normally
  * belongs to the family ({@link ArachnidFamily#huntingStrategy()}), and a species states
- * its own only where it departs from it. {@code ArachnidQuery.huntingStrategyOf} answers
+ * its own only where it departs from it. {@link #huntingStrategyOr(ArachnidFamily)} answers
  * the effective strategy — the species' own, else its family's. {@code sightingNotes}
  * captures garden field observations and is {@link Nullable}.
  * <p>
@@ -39,6 +42,8 @@ public record ArachnidSpecies(
         @Nullable String sightingNotes
 ) implements NamedEntity<ArachnidSpeciesName> {
 
+    private static final Observer observer = Observer.forClass(ArachnidSpecies.class);
+
     /** The longest epithet the store holds (the {@code arachnid_species.epithet} column). */
     public static final Integer MAX_EPITHET_LENGTH = 128;
 
@@ -51,5 +56,24 @@ public record ArachnidSpecies(
                 .maxLength(epithet, TaxonomicSpecies::value, MAX_EPITHET_LENGTH, "epithet")
                 .valueObject(description, "description")
                 .valueObjectCollection(commonNames, "commonNames");
+    }
+
+    /**
+     * The strategy this species hunts by: its own where it states one, else its {@code family}'s. Empty when
+     * it states none and the family is not known ({@code null}, as on a page whose family record is missing).
+     * The one place this rule lives: {@code ArachnidQuery.huntingStrategyOf} and the species page both ask it.
+     * An invalid family is counted and answered as not known.
+     */
+    public Optional<HuntingStrategy> huntingStrategyOr(@Nullable ArachnidFamily family) {
+        if (huntingStrategy != null) {
+            return Optional.of(huntingStrategy);
+        }
+        if (observer.arguments("huntingStrategyOr", i -> i
+                .namedEntityOrNull(family, "family"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(family).map(ArachnidFamily::huntingStrategy);
     }
 }
