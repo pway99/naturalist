@@ -2,10 +2,8 @@ package com.naturalist.arachnids;
 
 import com.naturalist.RandomValue;
 import com.naturalist.fieldnotes.CommonName;
-import com.naturalist.fieldnotes.Description;
 import com.naturalist.persistence.test.RdbmsTestExtension;
 import com.naturalist.taxonomy.TaxonomicOrder;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -22,19 +20,6 @@ class ArachnidOrderEntityRepositoryRdbmsIT implements ArachnidOrderRepositoryTes
 
     @RegisterExtension
     static RdbmsTestExtension rdbms = RdbmsTestExtension.shared();
-
-    /**
-     * The seed holds one record for this rank and the contract needs two known entities, so a
-     * clearly test-only second one is inserted per test — into the mock source the contract reads
-     * its expectations from and into Postgres, inside the extension's rolled-back transaction. It
-     * never appears in a seed file and is never committed.
-     */
-    @BeforeEach
-    void insertTestOnlySecondEntity() {
-        ArachnidOrder entity = new ArachnidOrder(TestArachnidsIdentifiers.TestOnly.order, TaxonomicOrder.of("TestOnlyOrder"), new Description("test-only", "test-only", "test-only", "test-only"), Set.of(), null);
-        db.getNamed(ArachnidOrderTestEntitySource.class).insert(entity);
-        repository().insert(entity);
-    }
 
     @Override
     public ArachnidRepository.OrderRepository repository() {

@@ -99,7 +99,7 @@ interface ArachnidFamilyRepositoryTest
 
     @Test
     default void getByOrderName_returnsFamiliesWithMatchingOrderName() {
-        // Araneae carries three catalogued families — enough to distinguish a real
+        // Araneae carries four catalogued families — enough to distinguish a real
         // order join from a single-entity lookup.
         List<ArachnidFamily> results = repository().getByOrderName(
                 TestArachnidsIdentifiers.ArachnidOrders.Araneae.name);
@@ -107,7 +107,7 @@ interface ArachnidFamilyRepositoryTest
         assertThat(results)
                 .extracting(ArachnidFamily::name)
                 .extracting(ArachnidFamilyName::value)
-                .containsExactlyInAnyOrder("thomisidae", "lycosidae", "araneidae");
+                .containsExactlyInAnyOrder("thomisidae", "lycosidae", "araneidae", "salticidae");
     }
 
     @Test

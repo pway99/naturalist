@@ -23,11 +23,6 @@ interface ArachnidOrderRepositoryTest
     @Override
     ArachnidRepository.OrderRepository repository();
 
-    /** The seed holds one record; with the test-only second entity there are two, paged one at a time. */
-    @Override
-    default int pageSize() {
-        return 1;
-    }
 
     @Override
     default TestEntitySource<ArachnidOrderName, ArachnidOrder> source() {
@@ -43,7 +38,7 @@ interface ArachnidOrderRepositoryTest
     default List<ArachnidOrderName> knownEntityNames() {
         return List.of(
                 TestArachnidsIdentifiers.ArachnidOrders.Araneae.name,
-                TestArachnidsIdentifiers.TestOnly.order);
+                TestArachnidsIdentifiers.ArachnidOrders.Opiliones.name);
     }
 
     @Override

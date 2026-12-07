@@ -17,5 +17,65 @@
     ],
     "huntingStrategy": null,
     "sightingNotes": "Spider is positioned on the underside of the calyx of what appears to be a Malva or Sidalcea (mallow family) bloom — a classic ambush site where pollinators land. The vivid yellow-green coloration is a strong indicator for M. oblongus over the more commonly photographed M. vatia. Two small insects (possibly tiny flies or gnats) are also visible on the flower face, suggesting active prey opportunity at this location."
+  },
+  {
+    "name": "argiope-aurantia",
+    "genusName": "argiope",
+    "epithet": "aurantia",
+    "description": {
+      "preschool": "The yellow garden spider is big, with a black and yellow body. It builds a large round web in sunny gardens and adds a white zigzag in the middle. It sits upside down and waits for grasshoppers and flies.",
+      "elementary": "The yellow garden spider, Argiope aurantia, is one of the biggest and easiest spiders to spot in late summer gardens across North America. The female has a black and bright yellow abdomen and long black-and-orange legs. She builds a large round web among tall flowers or tomato plants and hangs head down at the centre, usually with a thick white zigzag of silk above and below her. If disturbed, she shakes the web hard so it is hard for a bird to grab her. In autumn she makes round, brown, papery egg sacs; the spiderlings hatch inside but stay there until spring.",
+      "secondary": "Argiope aurantia, the yellow garden spider or black-and-yellow garden spider, is a large orb weaver found throughout much of North America and into Central America. Females reach about 19–28 mm in body length, while males are much smaller at about 5–9 mm. The female's abdomen is egg-shaped with bold black and yellow markings; the prosoma is covered in silvery hairs. Webs are built in sunny, sheltered spots among tall herbaceous plants and can be more than half a metre across, typically with a vertical zigzag stabilimentum. When threatened the spider may pump the web vigorously or drop to the ground. Adults are most visible from late summer into autumn. Females produce one or more brown, pear-shaped egg sacs; spiderlings hatch in autumn but overwinter inside the sac and disperse in spring.",
+      "university": "Argiope aurantia Lucas, 1833 (Araneidae) is a Nearctic and northern Neotropical orb weaver with extreme sexual size dimorphism. Males mature earlier, build small webs near or in the female's web, and mate at most twice: males commonly die during or soon after copulation, a form of terminal investment that limits each male to one female. The stabilimentum in this species is usually a linear zigzag above and below the hub, and juveniles often build a discoid form; experimental studies in A. aurantia have supported both a bird-avoidance and a prey-attraction role. The species takes prey across a wide size range, including Orthoptera and Hymenoptera that exceed the spider's mass, immobilising them by wrapping before the bite. Egg sacs with a tough outer layer protect overwintering spiderlings from desiccation and parasitoids, though some egg-sac predators and parasitoids specialise on them. In gardens it favours tall, unmown herbaceous structure and is a conspicuous indicator of low-disturbance management."
+    },
+    "commonNames": [
+      {
+        "label": "Yellow Garden Spider",
+        "locale": "en"
+      },
+      {
+        "label": "Black-and-yellow Garden Spider",
+        "locale": "en"
+      }
+    ],
+    "huntingStrategy": null,
+    "sightingNotes": null
+  },
+  {
+    "name": "pardosa-milvina",
+    "genusName": "pardosa",
+    "epithet": "milvina",
+    "description": {
+      "preschool": "This is a small brown wolf spider that runs fast over the soil in fields and gardens. The mother spider carries her babies on her back.",
+      "elementary": "Pardosa milvina is a small wolf spider from eastern North America. It is brown and grey with light stripes and is only about half a centimetre long. It hunts in the daytime, running over bare soil, mulch and short plants near water and in farm fields and gardens. It does not make a web. A mother spider carries a round egg sac stuck to the end of her body, and when the babies hatch they climb on her back. This spider eats many small insects, such as springtails, aphids and tiny flies.",
+      "secondary": "Pardosa milvina is a small wolf spider (about 4–6 mm) of eastern and central North America. It is common in open, disturbed habitats such as stream banks, pond margins, lawns, gardens and crop fields, and is often the most numerous wolf spider on the soil surface of soybean and corn fields. It is a diurnal hunter that runs down prey on the ground, feeding on springtails, aphids, small flies and other soft-bodied arthropods. Females carry the egg sac attached to the spinnerets and then carry the spiderlings. Because it is abundant and easy to keep, P. milvina is one of the most studied spiders in agricultural ecology, especially in research on how predators interact with each other and how the presence of a larger predator changes its behaviour.",
+      "university": "Pardosa milvina (Hentz, 1844) (Lycosidae) is a small, eurytopic wolf spider of the eastern Nearctic and a dominant member of the cursorial predator guild in North American row crops. Its ecology has been studied in detail in the context of intraguild predation with the larger lycosid Tigrosa helluo (formerly Hogna helluo): P. milvina reduces activity, shifts microhabitat and alters foraging when exposed to silk and excreta cues of the larger predator, a well-documented non-consumptive effect that can cascade to its prey. Experiments have also shown sublethal effects of insecticides on its locomotion and prey capture. Population density increases with surface residue and mulch, which provide refuge and support detrital prey such as Collembola, linking it to the brown food web. Its abundance, tolerance of disturbance and ease of culture have made it a standard laboratory model for predator–prey behaviour in spiders."
+    },
+    "commonNames": [],
+    "huntingStrategy": null,
+    "sightingNotes": null
+  },
+  {
+    "name": "phidippus-audax",
+    "genusName": "phidippus",
+    "epithet": "audax",
+    "description": {
+      "preschool": "The bold jumping spider is black and fuzzy with white spots and shiny green fangs. It looks at you with its big eyes and then jumps onto insects to catch them.",
+      "elementary": "The bold jumping spider, Phidippus audax, is one of the most common jumping spiders in North America. It is black and hairy, usually with a white or orange spot in the middle of its back and white stripes on its legs. Its chelicerae, the mouthparts in front of the fangs, shine bright metallic green or blue. It hunts in the daytime on plants, fences, walls and tree trunks, using its large front eyes to judge exactly how far to jump. Bold jumping spiders are not dangerous to people and are good helpers in the garden, eating caterpillars, flies and beetles.",
+      "secondary": "Phidippus audax, the bold jumping spider (also called the daring jumping spider), is a widespread North American salticid, introduced to Hawaii. Adults are about 8–15 mm long, black with a large central white, yellow or orange spot on the abdomen, smaller paired spots, and banded legs; the chelicerae are iridescent green or blue. It hunts by day on vegetation and structures, stalking prey and jumping onto it with a safety dragline attached. Prey includes caterpillars, flies, grasshoppers, beetles and other spiders, often larger than the spider itself. It builds a dense silk retreat for moulting, overwintering and egg-laying. It is one of the most studied jumping spiders, used in research on vision, prey choice and the mechanics of jumping.",
+      "university": "Phidippus audax (Hentz, 1845) (Salticidae: Dendryphantini) is distributed from southern Canada through the United States into northern Mexico, with introduced populations in Hawaii. It is a large-bodied, generalist visual predator whose principal eyes give it high acuity and depth perception over a narrow field, combined with wide-field motion detection by the secondary eyes, allowing prey to be detected, identified and approached from distances of many body lengths. Jump trajectory is adjusted to target distance, and laboratory studies with P. audax have characterised take-off kinematics, the role of the dragline in stabilising flight, and the visual cues used to choose prey. Its diet breadth on crop foliage includes lepidopteran larvae such as corn earworm and cabbage looper, as well as other natural enemies, so its net effect in biological control depends on intraguild predation. Its tolerance of anthropogenic habitats makes it one of the most frequently encountered spiders on buildings and garden structures."
+    },
+    "commonNames": [
+      {
+        "label": "Bold Jumping Spider",
+        "locale": "en"
+      },
+      {
+        "label": "Daring Jumping Spider",
+        "locale": "en"
+      }
+    ],
+    "huntingStrategy": null,
+    "sightingNotes": null
   }
 ]

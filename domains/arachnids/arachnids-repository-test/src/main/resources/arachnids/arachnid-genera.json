@@ -11,5 +11,54 @@
       "university": "Misumessus Banks, 1904 (Thomisidae: Thomisinae) is a small New World genus of ambush-predatory crab spiders. The genus conforms to thomisid morphology: laterigrade legs with enlarged anterior pairs I and II bearing ventral spination for prey capture, a relatively simple eye arrangement with limited acuity, and reliance on rapid cheliceral envenomation of prey frequently exceeding the spider's own mass. They forage by crypsis on inflorescences and foliage, with body colour in the green to yellow-green range, and they act as intraguild predators of pollinators and other floral visitors. The best-known species, Misumessus oblongus, is widely distributed across North America."
     },
     "commonNames": []
+  },
+  {
+    "name": "argiope",
+    "familyName": "araneidae",
+    "family": "Araneidae",
+    "genus": "Argiope",
+    "description": {
+      "preschool": "Argiope spiders are big orb weaver spiders, often black and yellow or striped. They hang head down in the middle of a round web, and many add a thick zigzag of white silk to it.",
+      "elementary": "Argiope is a group of large orb-weaving spiders found around the world. The females are often brightly coloured with yellow, black, white or silver stripes and bands. They build big round webs in sunny spots among tall plants and hang head down at the centre. Many Argiope spiders weave a thick white zigzag band of silk into the middle of the web, called a stabilimentum. Scientists still argue about what it is for: it may warn birds not to fly through the web, or it may attract insects. Argiope catch grasshoppers, flies, bees and moths.",
+      "secondary": "Argiope is a genus of Araneidae with about 90 species distributed worldwide, mostly in warm temperate and tropical regions. Females are large (often 15–25 mm body length) and conspicuously patterned, while males are much smaller. They build orb webs in open, sunny vegetation and rest head down at the hub, often with legs held in pairs so the spider forms an X shape. Many species add a stabilimentum, a band or cross of dense, zigzag silk, to the web. Proposed functions include deterring birds from damaging the web, attracting prey by reflecting ultraviolet light, and concealing or camouflaging the spider; the evidence differs between species. Argiope prey on a wide range of flying and jumping insects, including grasshoppers, which few other web builders can hold.",
+      "university": "Argiope Audouin, 1826 (Araneidae: Argiopinae) comprises about 90 species worldwide. Diagnostic features include a flattened, often lobed or shield-shaped opisthosoma with transverse banding, a silvery prosoma, and strong sexual size dimorphism, with males sometimes less than a fifth of the female body length; males of several species die during or shortly after mating, and genital mutilation or plugging occurs. The web is a vertical orb with a dense hub, frequently decorated with a stabilimentum of aciniform silk in linear, cruciate or discoid forms. The function of web decorations has been tested in many studies, with support for bird-avoidance (visual signalling to vertebrates) in some systems and for prey attraction through UV reflectance in others, and with costs from attracting spider-hunting predators; no single function explains the trait across the genus. Argiope are classic models for orb-weaver ecology and for silk biomechanics, and are common in gardens with tall herbaceous structure left standing through late summer."
+    },
+    "commonNames": [
+      {
+        "label": "garden spiders",
+        "locale": "en"
+      }
+    ]
+  },
+  {
+    "name": "pardosa",
+    "familyName": "lycosidae",
+    "family": "Lycosidae",
+    "genus": "Pardosa",
+    "description": {
+      "preschool": "Pardosa spiders are small wolf spiders with long thin legs. They run very fast over the ground in the sunshine, and the mothers carry their round white egg sacs stuck to the back of their body.",
+      "elementary": "Pardosa is a large group of wolf spiders, sometimes called thin-legged wolf spiders. They are small to medium-sized, brown or grey, with long spiny legs. Unlike many wolf spiders, Pardosa usually hunt during the day, running across soil, mulch and grass in sunny places. They do not build webs to catch prey. A mother Pardosa carries her egg sac attached to her spinnerets, and when the babies hatch they ride on her back. Pardosa are among the most common spiders in gardens and farm fields, where they eat many small insects.",
+      "secondary": "Pardosa is one of the largest genera of Lycosidae, with more than 500 species found worldwide. They are small to medium wolf spiders (about 4–10 mm) with long, spiny legs and are typically active by day, running across the soil surface, leaf litter and low vegetation in open habitats. Like all lycosids they hunt without a capture web, using vision and vibration to detect prey. Females carry their egg sac attached to the spinnerets and later carry the spiderlings on the abdomen. Pardosa are often the most abundant spiders on the ground in agricultural fields and gardens, where they prey on aphids, leafhoppers, springtails, flies and small caterpillars. Their numbers drop sharply after soil tillage and broad-spectrum insecticide sprays.",
+      "university": "Pardosa C. L. Koch, 1847 (Lycosidae: Lycosinae) is among the most speciose spider genera, with over 500 described species, and is dominant in many temperate open habitats from salt marsh and alpine meadow to arable land. Species are diurnal, cursorial predators identified largely by genital morphology (male palpal tegular apophysis and female epigyne), with many species groups difficult to separate by somatic characters. Maternal care follows the lycosid pattern: the egg sac is carried on the spinnerets and the spiderlings on the female's dorsum. Pardosa have been widely studied in agroecosystems as generalist predators whose population density responds to habitat structure (mulch, residue and non-crop margins) and to disturbance. They are also used as model organisms for intraguild predation and for non-consumptive effects, in which predator cues alter the behaviour of prey and other predators. Their sensitivity to pyrethroids and organophosphates makes them useful indicators of pesticide impact on soil-surface predator communities."
+    },
+    "commonNames": [
+      {
+        "label": "thin-legged wolf spiders",
+        "locale": "en"
+      }
+    ]
+  },
+  {
+    "name": "phidippus",
+    "familyName": "salticidae",
+    "family": "Salticidae",
+    "genus": "Phidippus",
+    "description": {
+      "preschool": "Phidippus are big, fuzzy jumping spiders. Many have shiny green or blue mouthparts that sparkle in the sun. They are brave little hunters that jump onto insects.",
+      "elementary": "Phidippus is a group of large jumping spiders found mostly in North America. They are stocky and hairy, and many species are black with white, orange or red markings. A special feature is their chelicerae, the mouthparts in front of the fangs, which shine metallic green or blue. Phidippus hunt in the daytime on plants, fences and walls. They use their excellent eyesight to stalk insects and then pounce. They build silk sleeping bags under bark or leaves where they rest at night and lay their eggs.",
+      "secondary": "Phidippus is a genus of Salticidae with about 60 species, nearly all in North and Central America. They are among the largest jumping spiders, often 8–20 mm long, with a stout, hairy body and conspicuous colour patterns, frequently black with white, red or orange spots and bands. The chelicerae are typically iridescent green, blue or violet. Like other salticids they hunt by sight, stalking prey and jumping onto it, and they build dense silk retreats in which they moult, overwinter and guard eggs. Their large size lets them take prey as large as grasshoppers and moths as well as flies and caterpillars. Some species, especially red-and-black ones, are thought to mimic velvet ants (mutillid wasps), which have a painful sting.",
+      "university": "Phidippus C. L. Koch, 1846 (Salticidae: Salticinae: Dendryphantini) comprises roughly 60 species, with its greatest diversity in the southern United States and Mexico. Edwards' revision divided the genus into species groups based on male palpal and female epigynal structure and colour pattern. Members are large-bodied dendryphantines with iridescent chelicerae, dense setal scales forming colour patterns, and in several species striking sexual dichromatism. Colour patterns in some species groups have been interpreted as Batesian mimicry of Mutillidae. Phidippus are generalist diurnal predators of foliage and structural surfaces, building tubular silk nests used for moulting, overwintering and brooding; P. audax and P. johnsoni have been widely used in studies of salticid vision, predatory decision-making and jumping biomechanics. In agricultural systems they are recorded as predators of lepidopteran larvae and hemipterans on crop foliage."
+    },
+    "commonNames": []
   }
 ]

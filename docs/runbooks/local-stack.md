@@ -90,8 +90,11 @@ The SQL step is one transaction. It finds the whole `araneae` subtree by query, 
 spiders that vision identifications added, with their observations, candidates and photos. It
 refuses and changes nothing if a feature assignment, functional role, life stage, library citation or
 mismatched photo refers to a spider, or if a spider family has no known hunting strategy (only
-`thomisidae`, `lycosidae` and `araneidae` have one). The error names each reason. It adds
-`lycosidae` and `araneidae` from the arachnids seed when the subtree has neither, and logs a
+`thomisidae`, `lycosidae`, `araneidae` and `salticidae` have one). The error names each reason. It
+adds the arachnids seed's other taxa where the database has none of that name (the families
+`lycosidae`, `araneidae` and `salticidae`; the orders `opiliones`, `pseudoscorpiones` and
+`mesostigmata`; the genera `argiope`, `pardosa` and `phidippus` and one species of each), logs an
+`added from the arachnids seed: ...` line counting them, and logs a
 `dropped, ...` line counting the insects-only rows it leaves behind (supporting plants, habitat
 zones and layers, protected stages).
 

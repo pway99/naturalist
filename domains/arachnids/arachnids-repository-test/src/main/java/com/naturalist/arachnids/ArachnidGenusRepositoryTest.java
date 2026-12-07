@@ -29,11 +29,6 @@ interface ArachnidGenusRepositoryTest
     @Override
     ArachnidRepository.GenusRepository repository();
 
-    /** The seed holds one record; with the test-only second entity there are two, paged one at a time. */
-    @Override
-    default int pageSize() {
-        return 1;
-    }
 
     @Override
     default TestEntitySource<ArachnidGenusName, ArachnidGenus> source() {
@@ -49,7 +44,7 @@ interface ArachnidGenusRepositoryTest
     default List<ArachnidGenusName> knownEntityNames() {
         return List.of(
                 TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name,
-                TestArachnidsIdentifiers.TestOnly.genus);
+                TestArachnidsIdentifiers.ArachnidGenera.Argiope.name);
     }
 
     @Override

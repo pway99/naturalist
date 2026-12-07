@@ -59,9 +59,14 @@ class ArachnidQueryImplTest {
     }
 
     @Test
-    void families_forOrderName_returnsTheThreeSpiderFamilies() {
+    void families_forOrderName_returnsTheFourSpiderFamilies() {
         assertThat(query.families().forOrderName(TestArachnidsIdentifiers.ArachnidOrders.Araneae.name).stream())
-                .hasSize(3);
+                .extracting(ArachnidFamily::name)
+                .containsExactlyInAnyOrder(
+                        TestArachnidsIdentifiers.ArachnidFamilies.Thomisidae.name,
+                        TestArachnidsIdentifiers.ArachnidFamilies.Lycosidae.name,
+                        TestArachnidsIdentifiers.ArachnidFamilies.Araneidae.name,
+                        TestArachnidsIdentifiers.ArachnidFamilies.Salticidae.name);
     }
 
     @Test

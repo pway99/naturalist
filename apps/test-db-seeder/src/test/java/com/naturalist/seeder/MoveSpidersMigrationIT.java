@@ -52,7 +52,14 @@ class MoveSpidersMigrationIT {
     private static final List<String> SPIDER_NAMES = List.of("araneae", "thomisidae", "misumessus", "misumessus-oblongus");
 
     /** The seed's families that main's insect JSON never held, which the script adds from the arachnids seed. */
-    private static final List<String> SEED_ONLY_FAMILIES = List.of("lycosidae", "araneidae");
+    private static final List<String> SEED_ONLY_FAMILIES = List.of("lycosidae", "araneidae", "salticidae");
+
+    /** The seed's other real orders, genera and species, which the script adds from the arachnids seed. */
+    private static final List<String> SEED_ONLY_ORDERS = List.of("opiliones", "pseudoscorpiones", "mesostigmata");
+
+    private static final List<String> SEED_ONLY_GENERA = List.of("argiope", "pardosa", "phidippus");
+
+    private static final List<String> SEED_ONLY_SPECIES = List.of("argiope-aurantia", "pardosa-milvina", "phidippus-audax");
 
     private Connection connection;
 
@@ -84,23 +91,31 @@ class MoveSpidersMigrationIT {
         assertThat(count("SELECT count(*) FROM insect_family_common_name")).isZero();
 
         assertThat(strings("SELECT name || ' ' || taxonomic_order || ' ' || placed_in FROM arachnid_order"))
-                .containsExactly("araneae Araneae arachnida");
+                .containsExactlyInAnyOrder("araneae Araneae arachnida", "opiliones Opiliones arachnida",
+                        "pseudoscorpiones Pseudoscorpiones arachnida", "mesostigmata Mesostigmata arachnida");
         assertThat(strings("SELECT f.name || ' ' || f.taxonomic_family || ' ' || f.hunting_strategy || ' ' || o.name"
                 + " FROM arachnid_family f JOIN arachnid_order o ON f.order_id = o.id"))
                 .containsExactlyInAnyOrder("thomisidae Thomisidae AMBUSH araneae",
-                        "lycosidae Lycosidae ACTIVE_PURSUIT araneae", "araneidae Araneidae WEB_BUILDER araneae");
+                        "lycosidae Lycosidae ACTIVE_PURSUIT araneae", "araneidae Araneidae WEB_BUILDER araneae",
+                        "salticidae Salticidae AMBUSH araneae");
         assertThat(strings("SELECT label FROM arachnid_family_common_name"))
-                .containsExactlyInAnyOrder("crab spiders", "wolf spiders", "orb weavers");
-        assertThat(strings("SELECT label FROM arachnid_order_common_name")).containsExactly("spiders");
+                .containsExactlyInAnyOrder("crab spiders", "wolf spiders", "orb weavers", "jumping spiders");
+        assertThat(strings("SELECT label FROM arachnid_order_common_name"))
+                .containsExactlyInAnyOrder("spiders", "harvestmen", "daddy longlegs", "pseudoscorpions", "predatory mites");
         assertThat(strings("SELECT g.name || ' ' || g.taxonomic_family || ' ' || g.taxonomic_genus || ' ' || f.name"
                 + " FROM arachnid_genus g JOIN arachnid_family f ON g.family_id = f.id"))
-                .containsExactly("misumessus Thomisidae Misumessus thomisidae");
+                .containsExactlyInAnyOrder("misumessus Thomisidae Misumessus thomisidae",
+                        "argiope Araneidae Argiope araneidae", "pardosa Lycosidae Pardosa lycosidae",
+                        "phidippus Salticidae Phidippus salticidae");
         assertThat(strings("SELECT s.name || ' ' || s.epithet || ' ' || coalesce(s.hunting_strategy, '-') || ' '"
                 + " || s.sighting_notes || ' ' || s.description_university || ' ' || g.name"
-                + " FROM arachnid_species s JOIN arachnid_genus g ON s.genus_id = g.id"))
+                + " FROM arachnid_species s JOIN arachnid_genus g ON s.genus_id = g.id WHERE s.name = 'misumessus-oblongus'"))
                 .containsExactly("misumessus-oblongus oblongus - On the underside of a mallow calyx."
                         + " Misumessus oblongus (Keyserling, 1880). misumessus");
-        assertThat(strings("SELECT label FROM arachnid_species_common_name")).containsExactly("Green Crab Spider");
+        assertThat(strings("SELECT name FROM arachnid_species")).containsExactlyInAnyOrder("misumessus-oblongus",
+                "argiope-aurantia", "pardosa-milvina", "phidippus-audax");
+        assertThat(strings("SELECT label FROM arachnid_species_common_name s JOIN arachnid_species sp ON s.species_id = sp.id"
+                + " WHERE sp.name = 'misumessus-oblongus'")).containsExactly("Green Crab Spider");
         assertThat(strings("SELECT id || ' ' || subject_rank || ' ' || subject || ' ' || observed_by || ' '"
                 + " || identification_confidence FROM arachnid_observation"))
                 .containsExactly("019f5f92-64d7-797a-832f-bf56b8556939 SPECIES misumessus-oblongus patrick-way 0.78");
@@ -115,6 +130,7 @@ class MoveSpidersMigrationIT {
         assertThat(run.notices()).contains("move-photo 019f5f92-05e3-72ec-bc50-e6acdb7b9af4.jpg",
                 "move-photo 019f6000-0000-7000-8000-0000000000aa.jpg");
         assertThat(run.notices()).noneMatch(notice -> notice.contains("0000000000bb"));
+        assertThat(run.notices()).contains("added from the arachnids seed: 3 orders, 3 families, 3 genera, 3 species");
         assertThat(run.notices()).contains("dropped, insects-only and not carried over: 0 supporting plants,"
                 + " 1 habitat zones, 0 habitat layers, 0 protected stages");
 
@@ -139,9 +155,9 @@ class MoveSpidersMigrationIT {
         assertThat(strings("SELECT sighting_notes FROM arachnid_family WHERE name = 'thomisidae'"))
                 .containsExactly(family.get("sightingNotes").asText());
         assertThat(familyCommonNames("thomisidae")).containsExactly(commonNames(family));
-        assertThat(strings("SELECT cn.label || ' ' || cn.locale FROM arachnid_order_common_name cn"))
+        assertThat(commonNamesOf("order", "araneae"))
                 .containsExactly(commonNames(seed("arachnid-orders.json", "araneae")));
-        assertThat(strings("SELECT description_university FROM arachnid_species"))
+        assertThat(strings("SELECT description_university FROM arachnid_species WHERE name = 'misumessus-oblongus'"))
                 .containsExactly("Misumessus oblongus (Keyserling, 1880).");
     }
 
@@ -156,12 +172,48 @@ class MoveSpidersMigrationIT {
         for (String name : SEED_ONLY_FAMILIES) {
             JsonNode family = seed("arachnid-families.json", name);
             assertDescription("arachnid_family", name, family.get("description"));
-            assertThat(strings("SELECT f.taxonomic_family || ' ' || f.hunting_strategy || ' ' || f.sighting_notes || ' ' || o.name"
+            assertThat(strings("SELECT f.taxonomic_family || ' ' || f.hunting_strategy || ' ' || coalesce(f.sighting_notes, '-') || ' ' || o.name"
                     + " FROM arachnid_family f JOIN arachnid_order o ON f.order_id = o.id WHERE f.name = '" + name + "'"))
                     .as(name)
                     .containsExactly(family.get("family").asText() + " " + family.get("huntingStrategy").asText() + " "
-                            + family.get("sightingNotes").asText() + " " + family.get("orderName").asText());
+                            + orDash(family.get("sightingNotes")) + " " + family.get("orderName").asText());
             assertThat(familyCommonNames(name)).as(name).containsExactly(commonNames(family));
+        }
+    }
+
+    /** The seed's other real orders, genera and species are added whole too: the literals must equal the seed JSON. */
+    @Test
+    void addsTheSeedTaxaBeyondTheSpiders() throws SQLException {
+        assertThat(runTheScript().failureMessage()).isNull();
+
+        for (String name : SEED_ONLY_ORDERS) {
+            JsonNode order = seed("arachnid-orders.json", name);
+            assertDescription("arachnid_order", name, order.get("description"));
+            assertThat(strings("SELECT taxonomic_order || ' ' || placed_in FROM arachnid_order WHERE name = '" + name + "'"))
+                    .as(name)
+                    .containsExactly(order.get("order").asText() + " " + order.get("placedIn").asText());
+            assertThat(commonNamesOf("order", name)).as(name).containsExactly(commonNames(order));
+        }
+        for (String name : SEED_ONLY_GENERA) {
+            JsonNode genus = seed("arachnid-genera.json", name);
+            assertDescription("arachnid_genus", name, genus.get("description"));
+            assertThat(strings("SELECT g.taxonomic_family || ' ' || g.taxonomic_genus || ' ' || f.name"
+                    + " FROM arachnid_genus g JOIN arachnid_family f ON g.family_id = f.id WHERE g.name = '" + name + "'"))
+                    .as(name)
+                    .containsExactly(genus.get("family").asText() + " " + genus.get("genus").asText() + " "
+                            + genus.get("familyName").asText());
+            assertThat(commonNamesOf("genus", name)).as(name).containsExactly(commonNames(genus));
+        }
+        for (String name : SEED_ONLY_SPECIES) {
+            JsonNode species = seed("arachnid-species.json", name);
+            assertDescription("arachnid_species", name, species.get("description"));
+            assertThat(strings("SELECT s.epithet || ' ' || coalesce(s.hunting_strategy, '-') || ' '"
+                    + " || coalesce(s.sighting_notes, '-') || ' ' || g.name"
+                    + " FROM arachnid_species s JOIN arachnid_genus g ON s.genus_id = g.id WHERE s.name = '" + name + "'"))
+                    .as(name)
+                    .containsExactly(species.get("epithet").asText() + " " + orDash(species.get("huntingStrategy")) + " "
+                            + orDash(species.get("sightingNotes")) + " " + species.get("genusName").asText());
+            assertThat(commonNamesOf("species", name)).as(name).containsExactly(commonNames(species));
         }
     }
 
@@ -181,7 +233,7 @@ class MoveSpidersMigrationIT {
                 .containsExactly("w ACTIVE_PURSUIT -");
         assertThat(familyCommonNames("lycosidae")).isEmpty();
         assertDescription("arachnid_family", "araneidae", seed("arachnid-families.json", "araneidae").get("description"));
-        assertThat(strings("SELECT label FROM arachnid_order_common_name")).containsExactly("true spiders");
+        assertThat(commonNamesOf("order", "araneae")).containsExactly("true spiders en");
     }
 
     @Test
@@ -193,7 +245,7 @@ class MoveSpidersMigrationIT {
         assertThat(runTheScript().failureMessage()).isNull();
 
         assertThat(strings("SELECT description_preschool || ' / ' || description_elementary || ' / '"
-                + " || description_secondary || ' / ' || description_university FROM arachnid_genus"))
+                + " || description_secondary || ' / ' || description_university FROM arachnid_genus WHERE name = 'misumessus'"))
                 .containsExactly("Edited on the site. / " + PLACEHOLDER + " / " + PLACEHOLDER + " / " + PLACEHOLDER);
         assertThat(familyCommonNames("thomisidae")).containsExactly("flower crab spiders en");
         assertDescription("arachnid_family", "thomisidae", seed("arachnid-families.json", "thomisidae").get("description"));
@@ -349,8 +401,18 @@ class MoveSpidersMigrationIT {
     }
 
     private List<String> familyCommonNames(String family) throws SQLException {
-        return strings("SELECT cn.label || ' ' || cn.locale FROM arachnid_family_common_name cn"
-                + " JOIN arachnid_family f ON cn.family_id = f.id WHERE f.name = '" + family + "' ORDER BY 1");
+        return commonNamesOf("family", family);
+    }
+
+    /** A rank's common names, each as {@code label locale}, sorted: {@code rank} is order, family, genus or species. */
+    private List<String> commonNamesOf(String rank, String name) throws SQLException {
+        return strings("SELECT cn.label || ' ' || cn.locale FROM arachnid_" + rank + "_common_name cn"
+                + " JOIN arachnid_" + rank + " r ON cn." + rank + "_id = r.id WHERE r.name = '" + name + "' ORDER BY 1");
+    }
+
+    /** A seed JSON value as the SQL above reads it: {@code -} for a null. */
+    private static String orDash(JsonNode value) {
+        return value == null || value.isNull() ? "-" : value.asText();
     }
 
     /** A seed entry's common names, each as {@code label locale}, in the order {@link #familyCommonNames} reads them. */
