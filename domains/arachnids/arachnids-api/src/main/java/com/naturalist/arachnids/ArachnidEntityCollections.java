@@ -1,11 +1,13 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.ddd.BehavioralMap;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Namespace for the arachnids top-level sub-context's {@link BehavioralCollection}
@@ -85,6 +87,30 @@ public interface ArachnidEntityCollections {
 
         public static ImageCollection empty() {
             return new ImageCollection(List.of());
+        }
+    }
+
+    /**
+     * Photos grouped under the rank whose card shows them, which may be an ancestor of the rank
+     * each photo is attached to (an order card showing its species' photos).
+     */
+    final class ImageGallery extends BehavioralMap<ArachnidRankName, OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> {
+
+        ImageGallery(Map<ArachnidRankName, ? extends Collection<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>>> groups) {
+            super(groups);
+        }
+
+        public static ImageGallery grouped(Map<ArachnidRankName, ? extends Collection<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>>> groups) {
+            return new ImageGallery(groups);
+        }
+
+        public static ImageGallery empty() {
+            return new ImageGallery(Map.of());
+        }
+
+        /** The photos grouped under {@code name}, empty when it has none. */
+        public ImageCollection forEntity(ArachnidRankName name) {
+            return ImageCollection.of(elementsForKey(name));
         }
     }
 

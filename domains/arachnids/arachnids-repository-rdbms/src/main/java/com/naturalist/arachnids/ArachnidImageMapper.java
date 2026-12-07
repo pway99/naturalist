@@ -46,6 +46,16 @@ interface ArachnidImageMapper {
             """)
     List<ArachnidImageDbo> selectByParentName(@Param("rank") String rank, @Param("name") String name);
 
+    @Select("""
+            <script>
+            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            FROM arachnid_image WHERE (parent_rank, parent_name) IN
+            <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.rank}, #{k.name})</foreach>
+            ORDER BY id
+            </script>
+            """)
+    List<ArachnidImageDbo> selectByParentNames(@Param("keys") Collection<ArachnidRankKey> keys);
+
     @Insert("""
             INSERT INTO arachnid_image (id, parent_rank, parent_name, date_added, resource_name, observation_id)
             VALUES (#{id}::uuid, #{parentRank}, #{parentName}, #{dateAdded}, #{resourceName}, #{observationId}::uuid)

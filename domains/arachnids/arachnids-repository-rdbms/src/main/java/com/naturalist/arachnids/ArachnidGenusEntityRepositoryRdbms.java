@@ -101,6 +101,17 @@ class ArachnidGenusEntityRepositoryRdbms
         return assemble(parents, names);
     }
 
+    @Override
+    public List<ArachnidGenus> getByFamilyNames(Set<ArachnidFamilyName> familyNames) {
+        observer().arguments("getByFamilyNames", i -> i.entityNameCollection(familyNames, "familyNames"))
+                .throwWhenInvalid();
+        if (familyNames.isEmpty()) return List.of();
+        Set<String> familySlugs = familyNames.stream().map(ArachnidFamilyName::value).collect(Collectors.toSet());
+        List<ArachnidGenusDbo> parents = mapper.selectByFamilyNames(familySlugs);
+        Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
+        return assemble(parents, names);
+    }
+
     /** Assemble records from parent rows + one batched common-name load. */
     private List<ArachnidGenus> assemble(List<ArachnidGenusDbo> parents, Set<String> names) {
         if (parents.isEmpty()) return List.of();

@@ -5,6 +5,7 @@ import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
 
 import java.util.List;
+import java.util.Set;
 
 @MockDomainService
 class ArachnidGenusRepositoryMock
@@ -21,6 +22,15 @@ class ArachnidGenusRepositoryMock
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(g -> familyName.equals(g.familyName()))
+                .toList();
+    }
+
+    @Override
+    public List<ArachnidGenus> getByFamilyNames(Set<ArachnidFamilyName> familyNames) {
+        observer().arguments("getByFamilyNames", i -> i.entityNameCollection(familyNames, "familyNames"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(g -> familyNames.contains(g.familyName()))
                 .toList();
     }
 }

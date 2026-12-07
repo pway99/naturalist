@@ -101,6 +101,17 @@ class ArachnidFamilyEntityRepositoryRdbms
         return assemble(parents, names);
     }
 
+    @Override
+    public List<ArachnidFamily> getByOrderNames(Set<ArachnidOrderName> orderNames) {
+        observer().arguments("getByOrderNames", i -> i.entityNameCollection(orderNames, "orderNames"))
+                .throwWhenInvalid();
+        if (orderNames.isEmpty()) return List.of();
+        Set<String> orderSlugs = orderNames.stream().map(ArachnidOrderName::value).collect(Collectors.toSet());
+        List<ArachnidFamilyDbo> parents = mapper.selectByOrderNames(orderSlugs);
+        Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
+        return assemble(parents, names);
+    }
+
     /** Assemble records from parent rows + one batched common-name load. */
     private List<ArachnidFamily> assemble(List<ArachnidFamilyDbo> parents, Set<String> names) {
         if (parents.isEmpty()) return List.of();

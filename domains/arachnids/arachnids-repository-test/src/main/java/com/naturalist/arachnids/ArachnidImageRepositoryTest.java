@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -112,5 +113,26 @@ interface ArachnidImageRepositoryTest
                 TestArachnidsIdentifiers.ArachnidGenera.NotFound.name);
 
         assertThat(results).isEmpty();
+    }
+
+    @Test
+    default void getByParentNames_rejectsNull() {
+        assertThatThrownBy(() -> repository().getByParentNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("parentNames");
+    }
+
+    @Test
+    default void getByParentNames_returnsImagesAcrossTheGivenParents() {
+        List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> results = repository().getByParentNames(Set.of(
+                TestArachnidsIdentifiers.Species.MisumessusOblongus.name,
+                TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name,
+                TestArachnidsIdentifiers.Species.NotFound.name));
+
+        assertThat(results.stream().map(OrganismImage::id))
+                .contains(TestArachnidsIdentifiers.Species.MisumessusOblongus.Images.GreenCrabSpider);
+        assertThat(results).allSatisfy(image -> assertThat(image.parentName()).isIn(
+                TestArachnidsIdentifiers.Species.MisumessusOblongus.name,
+                TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name));
     }
 }

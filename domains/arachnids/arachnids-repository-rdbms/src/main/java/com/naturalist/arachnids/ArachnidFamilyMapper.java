@@ -46,6 +46,11 @@ interface ArachnidFamilyMapper {
     @Select("SELECT " + COLUMNS + FROM + " WHERE o.name = #{orderName} ORDER BY f.name")
     List<ArachnidFamilyDbo> selectByOrderName(String orderName);
 
+    @Select("<script>SELECT " + COLUMNS + FROM
+            + "WHERE o.name IN <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>"
+            + " ORDER BY f.name</script>")
+    List<ArachnidFamilyDbo> selectByOrderNames(@Param("names") Collection<String> orderNames);
+
     @Select("SELECT " + COLUMNS + FROM + " ORDER BY f.name LIMIT #{limit} OFFSET #{offset}")
     List<ArachnidFamilyDbo> selectPage(@Param("limit") int limit, @Param("offset") int offset);
 
