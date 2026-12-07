@@ -15,5 +15,60 @@
         "locale": "en"
       }
     ]
+  },
+  {
+    "name": "opiliones",
+    "order": "Opiliones",
+    "placedIn": "arachnida",
+    "description": {
+      "preschool": "Harvestmen look like spiders with very long, thin legs, but their body is one round little ball. They cannot spin webs and they have no venom. They wander around at night looking for tiny bits of food.",
+      "elementary": "Harvestmen, often called daddy longlegs, are arachnids but not spiders. Their body looks like one small oval, because the front and back parts are joined together without a narrow waist. They have eight very long legs and only two eyes, which sit on a little bump on top. Harvestmen make no silk and have no venom glands, so they cannot spin webs or bite to poison. They eat small insects, dead animals, fallen fruit and fungus. If a bird grabs one by the leg, the leg can come off so the harvestman can escape.",
+      "secondary": "Opiliones, the harvestmen, are an order of arachnids with more than 6,500 described species. They differ from spiders in several ways: the prosoma and opisthosoma are broadly joined, so the body appears as a single unit; there is a single pair of eyes, usually on a raised tubercle; and there are no silk glands and no venom glands. The second pair of legs is often the longest and works as a pair of feelers. Unlike most arachnids, harvestmen can swallow small solid particles, not only liquids. They are omnivores and scavengers, taking small soft-bodied arthropods, carrion, plant material and fungi. Many species defend themselves with scent glands that release bad-smelling secretions, and they can drop a leg to escape a predator (autotomy); a lost leg does not grow back.",
+      "university": "Order Opiliones (Chelicerata: Arachnida) comprises over 6,500 described species in four suborders: Cyphophthalmi, Eupnoi, Dyspnoi and Laniatores. Diagnostic features include a broad fusion of prosoma and opisthosoma without a pedicel, a single pair of median eyes typically borne on an ocularium, paired prosomal repugnatorial (scent) glands, and the absence of both silk and venom glands. The chelicerae are three-segmented and chelate. Feeding is notable among arachnids for the ingestion of particulate food rather than strictly extraoral digestion followed by suction. Reproduction is by direct sperm transfer through a male intromittent organ, unusual among arachnids. Molecular phylogenies variously recover Opiliones as sister to the scorpion-pseudoscorpion lineage or in a clade with other apulmonate orders, and their placement remains an active question. In gardens, Eupnoi such as Phalangium opilio are generalist predators and scavengers of the soil surface and low vegetation, and contribute to the consumption of aphids, mites and small caterpillars."
+    },
+    "commonNames": [
+      {
+        "label": "harvestmen",
+        "locale": "en"
+      },
+      {
+        "label": "daddy longlegs",
+        "locale": "en"
+      }
+    ]
+  },
+  {
+    "name": "pseudoscorpiones",
+    "order": "Pseudoscorpiones",
+    "placedIn": "arachnida",
+    "description": {
+      "preschool": "Pseudoscorpions are tiny animals that look like scorpions with big pinchers, but they have no tail and no sting. They are smaller than a grain of rice and live under bark, leaves and stones, where they catch even tinier bugs.",
+      "elementary": "Pseudoscorpions are very small arachnids, usually only a few millimetres long. They look like tiny scorpions because they have two large pincers in front, but they have no long tail and no stinger. Instead, many have venom in the tips of their pincers to catch prey. They live in leaf litter, under bark, in moss and sometimes in houses, where they eat mites, springtails and small insect larvae. Pseudoscorpions can spin silk from their mouthparts to make little cocoons for moulting and for winter. Some even hitch rides by holding on to the legs of flies.",
+      "secondary": "Pseudoscorpiones are an order of small arachnids, generally 2–8 mm long, with about 4,000 described species. They resemble scorpions in having large chelate pedipalps but lack the scorpion's segmented tail (metasoma) and sting. In most families venom glands open through the fixed or movable finger of the pedipalp chela. Silk glands open on the chelicerae, not on the abdomen as in spiders, and the silk is used to build chambers for moulting, brooding and overwintering. Pseudoscorpions are predators of mites, springtails, small insect larvae and other soil arthropods, and are common in leaf litter, under bark and in moss. Females carry their eggs in a brood sac and nourish the developing embryos. Some species disperse by phoresy, clinging to flies, beetles or harvestmen.",
+      "university": "Order Pseudoscorpiones (Chelicerata: Arachnida) comprises roughly 4,000 described species in about 26 families. They are characterised by chelate pedipalps that in most groups (the Iocheirata) bear venom glands opening on the chela fingers, cheliceral silk glands with a spinneret (galea) on the movable cheliceral finger, an opisthosoma of twelve segments without a metasoma, and indirect sperm transfer via a stalked spermatophore. Embryonic development is matrotrophic: embryos in an external brood sac are supplied with a nutritive fluid secreted by the female's ovarian tissue. Phylogenomic analyses support a close relationship with scorpions, although long-branch effects have made their placement unstable. Ecologically, pseudoscorpions are cryptic predators of the soil and litter microfauna, feeding on mites, Collembola and dipteran larvae, and phoretic dispersal on winged insects is documented across several families. They are favoured by undisturbed litter, mulch and bark, the same habitat structure that supports other generalist arthropod predators."
+    },
+    "commonNames": [
+      {
+        "label": "pseudoscorpions",
+        "locale": "en"
+      }
+    ]
+  },
+  {
+    "name": "mesostigmata",
+    "order": "Mesostigmata",
+    "placedIn": "arachnida",
+    "description": {
+      "preschool": "Some mites are hunters. These mites are so small you need a magnifying glass to see them, and they run around on leaves and in the soil eating other tiny mites and bugs. Gardeners even buy them to protect their plants!",
+      "elementary": "Mesostigmata is a large group of mites. Mites are arachnids, but most are smaller than a pinhead. Many mites in this group are fast-moving hunters that live in soil, compost and on plant leaves. They eat other mites, including the spider mites that suck juice from plant leaves, as well as thrips, insect eggs and tiny worms. Because they are such good hunters, some kinds are raised in large numbers and sold to gardeners and greenhouse growers to control pests. A few kinds in this group live on other animals, like the mites that live on bees and birds.",
+      "secondary": "Mesostigmata is one of the largest groups of mites, with more than 11,000 described species. Its members are named for the stigmata, the breathing openings, that lie on the sides of the body between the second and fourth legs, each usually with a long groove called the peritreme. Most are free-living predators in soil, litter, compost and on plants, where they eat other mites, springtails, nematodes, thrips and insect eggs. The family Phytoseiidae is especially important in agriculture: species such as Phytoseiulus persimilis and Neoseiulus californicus are mass-reared and released to control spider mites and thrips in greenhouses and gardens. Not all mesostigmatans are predators; the group also includes parasites of birds, mammals and insects, such as the honey bee mite Varroa destructor.",
+      "university": "Mesostigmata (Acari: Parasitiformes), sometimes ranked as an order and sometimes as a suborder within Parasitiformes, comprises more than 11,000 described species in about 110 families. The diagnostic character is a pair of lateral stigmata between coxae II and IV, typically associated with elongate peritremes. The gnathosoma bears chelate-dentate chelicerae, and the dorsal idiosoma is usually covered by one or two sclerotised shields. Most taxa are free-living predators that form a key component of soil food webs, regulating populations of Collembola, nematodes, enchytraeids and other mites. The Phytoseiidae are the best-studied arthropod biological control agents after the parasitoid wasps, with generalist and specialist species (Types I–IV in the McMurtry classification) used against Tetranychidae, Eriophyoidea and thrips. Their abundance in a garden is supported by pollen as an alternative food, plant leaf domatia and the avoidance of broad-spectrum acaricides and pyrethroids. The group also includes significant parasites, notably Dermanyssus gallinae and Varroa destructor."
+    },
+    "commonNames": [
+      {
+        "label": "predatory mites",
+        "locale": "en"
+      }
+    ]
   }
 ]

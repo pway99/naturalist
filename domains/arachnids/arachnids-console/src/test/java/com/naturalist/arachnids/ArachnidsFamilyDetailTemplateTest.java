@@ -21,12 +21,12 @@ class ArachnidsFamilyDetailTemplateTest {
     MockMvc mockMvc;
 
     @Test
-    void familyWithoutGenera_showsItsStrategyAndNoGeneraSection() throws Exception {
+    void family_showsItsOwnStrategyAndItsGenus() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.get("/arachnids/families/lycosidae"))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("wolf spiders")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("Active pursuit")))
-                .andExpect(MockMvcResultMatchers.content().string(Matchers.not(Matchers.containsString("Genera in this family"))));
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("href=\"/arachnids/genera/pardosa\"")));
     }
 
     @Test

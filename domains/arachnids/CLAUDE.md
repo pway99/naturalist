@@ -6,7 +6,7 @@ where the biology does.
 
 ## How spiders differ from insects in this model
 
-- **Hunting strategy, not guild.** Every arachnid here is a predator, so pollinator /
+- **Hunting strategy, not guild.** Every spider is a predator, so pollinator /
   decomposer guilds do not apply. `ArachnidFamily.huntingStrategy` is required, because in
   spiders the strategy is a family trait (crab spiders ambush, wolf spiders pursue, orb
   weavers build webs). `ArachnidSpecies.huntingStrategy` is an optional override. The rule
@@ -37,7 +37,15 @@ Names and ids (`ArachnidOrderName` … `ArachnidSpeciesName`, sealed `ArachnidRa
 
 ## Test data
 
-The seed JSON is deployed, so it holds only real records: one order, three families, one
-genus, one species, one observation and one photo. Most ranks therefore have a single real
-record; contract tests that need two insert a clearly test-only entity
-(`TestArachnidsIdentifiers.TestOnly`) in per-test setup, never in the seed files.
+The seed JSON is deployed, so it holds only real records. The taxa are real catalogue entries
+written from published sources: four orders (Araneae, Opiliones, Pseudoscorpiones,
+Mesostigmata), four families, four genera and four species, so every rank meets the default
+floor of four. Observations and photos are the exception: they are the naturalist's own
+sightings and cannot be gathered from references, so the seed holds one of each, their
+`TestEntitySourceTest`s keep a floor of one, and their contract tests insert a clearly
+test-only second entity (`TestArachnidsIdentifiers.TestOnly`) in per-test setup, never in
+the seed files. Raise that floor as real sightings are added.
+
+Not every order is spiders: harvestmen are omnivores and scavengers, and mites include
+parasites. A hunting strategy belongs to spider families only, which is why orders carry
+none.

@@ -55,5 +55,24 @@
     ],
     "huntingStrategy": "WEB_BUILDER",
     "sightingNotes": "Juveniles and adults documented in the garden in April 2026 on trellis and fence wire at bed margins. Web placement consistent with active interception of flying pest corridor. No intervention warranted — ideal trellis positioning."
+  },
+  {
+    "name": "salticidae",
+    "orderName": "araneae",
+    "family": "Salticidae",
+    "description": {
+      "preschool": "Jumping spiders have big round eyes on the front of their face, like headlights. They do not make webs to catch food. They creep up on bugs and then jump on them! They can jump many times longer than their own body.",
+      "elementary": "Jumping spiders are small, often fuzzy spiders with two huge eyes on the front of the face and more eyes around the head. They have the best eyesight of any spider and can see colours and judge distance very well. Instead of building a web, a jumping spider watches an insect, sneaks closer, and then leaps onto it. Before it jumps, it attaches a silk safety line, so if it misses it can climb back up. Jumping spiders are curious and will often turn to look at you. They catch flies, caterpillars, aphids and many other garden insects.",
+      "secondary": "Salticidae, the jumping spiders, are the largest spider family, with more than 6,000 described species. They are visual hunters: the large anterior median eyes have a long tube-like structure with a layered retina that gives high spatial resolution and depth perception, while the other eyes detect motion across a wide field. Instead of building capture webs, salticids stalk prey, orient toward it, and jump using a rapid increase in blood pressure in the legs rather than large leg muscles. A silk dragline is attached before each jump. Males perform elaborate courtship displays with coloured chelicerae, pedipalps and legs. Jumping spiders shelter in silk retreats under bark, leaves and on walls. In gardens they take a wide range of prey, including flies, caterpillars, leafhoppers and aphids.",
+      "university": "Family Salticidae (Araneae: Araneomorphae: Dionycha) is the most species-rich spider family, with over 6,500 described species in some 650 genera. Its hallmark is a visual system of four pairs of eyes in which the enlarged anterior median (principal) eyes have a telephoto optical arrangement and a tiered retina with at least four photoreceptor layers, allowing depth perception by image defocus and high acuity within a narrow, movable field of view; the secondary eyes act as wide-field motion detectors that direct the principal eyes. Jumping is powered hydraulically by haemolymph pressure in the legs, with the fourth or third leg pair providing thrust. Salticids are stalking predators whose foraging is classed here under ambush, since the strike comes from a stationary position after a slow approach. Some lineages show flexible, planned predatory behaviour; Portia, which preys on other spiders, can take long detour routes to reach prey. Prey breadth in agricultural settings is wide, and salticids are among the most frequent spider families recorded from crop foliage."
+    },
+    "commonNames": [
+      {
+        "label": "jumping spiders",
+        "locale": "en"
+      }
+    ],
+    "huntingStrategy": "AMBUSH",
+    "sightingNotes": null
   }
 ]
