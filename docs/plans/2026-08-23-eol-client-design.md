@@ -60,19 +60,74 @@ but the production seam now exists — the real client is a body swap, not a rew
   `https://eol.org/pages/{id}`, and `EolPageId`. Build refs as
   `new AuthorityReference(Eol.SOURCE, Eol.deepLink(pageId))`.
 
-### EOL API — MUST verify against live docs before coding (not yet done)
-The exact endpoints/JSON were **not** confirmed this session. Before writing request/parse
-code, WebFetch EOL's API docs (start: `https://eol.org/docs/what-is-eol/classic-apis`) and
-capture live fixtures for a known taxon (e.g. *Apis mellifera*). Confirm:
-- **Search** endpoint + params: name → results carrying a numeric page id. (Classic v1.0 was
-  `https://eol.org/api/search/1.0.json?q=<name>`.) Record the JSON path to the page id.
-- **Pages** endpoint + params to return descriptive text. (Classic v1.0:
-  `https://eol.org/api/pages/1.0/<id>.json?...`.) Record the JSON path to the overview/
-  description text.
-- **Whether a token is required** by the current supported API — if so, it changes the config
-  (add an API-key field, sourced from env like `VisionConfiguration` reads `MODEL_CREDENTIAL`)
-  and the wiring; STOP and flag before proceeding.
-Save the two responses as fixtures under `eol-client/src/test/resources/eol/`.
+### EOL API — verified 2026-12-07 (live calls), checked against the docs 2026-12-08
+The docs page (`https://eol.org/docs/what-is-eol/classic-apis`) sits behind a Cloudflare bot
+check that blocks scripted readers; Pat cleared it in Chrome on 2026-12-08 so it could be
+read. The `/api/` paths answered without a challenge. Fixtures:
+`eol-client/src/test/resources/eol/` (its `README.md` lists each request).
+
+**The docs and the live API disagree; build against the live behaviour.** The docs call these
+"Classic APIs" from EOL v2, to be "rebuilt with back compatibility in due course". On
+2026-12-08, with `Apis mellifera` and `Apis` as test cases, none of the documented filters had
+any effect:
+
+| Documented | What the docs say | Live |
+|---|---|---|
+| search `exact` (prose only, not in the parameter table) | return only whole-name matches | ignored (`true` and `1` alike) |
+| search `page` | 30 results a page | 50 a page (`itemsPerPage: 50`) |
+| search `key=` (in the sample URL) | not described | not needed |
+| pages `details` | default `false`: identifiers, type and subject only | descriptions arrive with or without it |
+| pages `language` | default `en`; "provides the results in the specified language" | ignored, also with `zh-Hans` |
+| pages `licenses` | pipe-delimited filter, e.g. `cc-by\|pd` | ignored: CC BY-SA and BY-NC-SA texts still come back |
+| pages `subjects` | pipe-delimited filter | ignored (`overview`, `brief_summary`) |
+| pages `vetted` | `0`–`4`, values undefined | ignored (`1`) |
+| pages ordering | trusted first, then by rating; "the overview text has highest priority" | consistent (all texts `Trusted`), but the language mix means the first text is often not English |
+
+So the client filters by language, licence and subject itself. If EOL ever starts honouring
+these filters, the client-side filtering stays correct; it just has less to remove.
+
+- **No token.** Both endpoints answer `200` anonymously. Nothing to add to `SecretProvider`.
+- **Search:** `GET https://eol.org/api/search/1.0.json?q=<name>` →
+  `{totalResults, startIndex, itemsPerPage: 50, results: [{id, title, link, content}]}`.
+  Page id = `results[].id` (numeric). No match = `200` with `totalResults: 0, results: []`.
+  - The match is **fuzzy, and `exact=true` changes nothing**: `q=Apis` puts *Avicennia
+    officinalis* first and the genus (`104135`) fourth. The client must keep only results whose
+    `title` equals the subject's name (case-insensitive).
+  - **Several pages can share a title** (`Apidae` → 677, 66506830, 66506994, …; `Hymenoptera`
+    → 648, 67810251, …). The lowest-numbered page was the established one in both cases, but
+    that is an observation, not a documented rule. `lookup` returns a `Set`, so returning one
+    reference per same-titled page is also legal. Decide this.
+  - `EntityName` is kebab-case (`apis-mellifera`); the query needs the scientific name
+    (`Apis mellifera`). Converting needs only the first letter capitalised for a species, but the
+    client receives a bare `EntityName` without its rank.
+- **Pages:** `GET https://eol.org/api/pages/1.0/<id>.json?details=true&texts_per_page=75&images_per_page=0&videos_per_page=0&sounds_per_page=0&maps_per_page=0&taxonomy=false`
+  → `{taxonConcept: {identifier, scientificName, richness_score, dataObjects: [...]}}`.
+  Text = `dataObjects[].description` (HTML, so strip the tags), with `language`, `subject`
+  (e.g. `["Brief Summary"]`, `["Comprehensive Description"]`, `["Habitat"]`), `vettedStatus`,
+  `title`, `license`, `rightsHolder`, `source`.
+  - **`language=en` is ignored**, and so are `subjects=` and `vetted=`: the first objects
+    returned for *Apis mellifera* are Chinese. The client must ask for many texts and keep
+    `language == "en"`, preferring `Brief Summary`.
+  - **`details=false` is ignored** too: descriptions always arrive. Responses are large
+    (0.7–2 MB at 75 texts for one page), so allow a generous read timeout and size budget.
+  - `texts_per_page` is capped at 75; `texts_page=2,3,…` pages further (the genus *Apis* has 110
+    texts, and the third page is empty).
+  - **English coverage at parent ranks is patchy:** species *Apis mellifera* has 8 English
+    texts, family *Apidae* 4, order *Hymenoptera* 1, and genus *Apis* **none** in all 110.
+    So even the real client leaves some new parent ranks without content (PL-13's option c
+    caveat, now measured): `fetchContent`'s no-English-text branch is a normal path, not an
+    edge case.
+- **Unknown page id → HTTP 500** with an HTML body, not a 404. Treat a non-`200` as "nothing
+  known" only after the search said the page exists; otherwise it is a failure to notice.
+- **Each text carries its own `license`** (CC BY-SA, CC BY-NC, …) and attribution
+  (`rightsHolder`, `source`). Text that is passed to the model and stored in a description is
+  derived content. Decide what attribution the stored description needs, and which licences
+  to accept: the `licenses` filter is ignored, so excluding NC or SA texts happens client-side.
+  Of the 75 *Apis mellifera* texts, 65 are CC BY-SA, 7 BY-NC-SA, 2 BY-NC and 1 CC BY.
+- **Host:** `eol.org` (Cloudflare-fronted). Add it to the ADR-029 egress allowlist when the
+  real client lands. Cloudflare already challenges the site's HTML pages, so if it ever does the
+  same to `/api/`, the client sees HTML instead of JSON. Parse failures must be noticed, not
+  swallowed.
 
 ### Implementation shape
 - `EolClientConfig` record (`baseUrl`, search/pages paths, timeout, `searchLimit`) with
@@ -101,7 +156,7 @@ will require any class depending on an `okhttp3` type to be `@Resilient` AND to 
 ## Swap checklist (turning the placeholder into the real client)
 1. Add `okhttp3` (+ `mockwebserver` test) to `eol-client/pom.xml` and pin the OkHttp version in
    root `dependencyManagement`.
-2. Verify the EOL API + capture fixtures (above).
+2. ~~Verify the EOL API + capture fixtures~~ — done 2026-12-07 (above).
 3. Replace `EolClient extends EolClientMock` with the OkHttp body + `EolClientConfig` +
    DTOs + parse methods; ctor `(EolClientConfig, Resilience)`.
 4. Swap `@ResilienceExempt` → `@Resilient(name="authority.eol")`; register the config.
