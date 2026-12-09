@@ -56,6 +56,13 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
+        <!-- eol-core's test context provides EolHierarchyPublicationsMock from eol-client-mock; eol-core
+             takes that at test scope, which does not pass on to this module. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>eol-client-mock</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>eol-repository-test</artifactId>
