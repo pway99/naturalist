@@ -71,9 +71,20 @@ evidence; it does not overrule the student on which organism it is.
 - `canonicalName` is wrong on about 2,900 higher-rank rows (mostly plant nothogenera). Matching
   already goes through EOL's name matching, which follows synonyms and ignores diacritics and rank
   markers.
-- No geography: EOL's hierarchy has no distribution. TraitBank has "geographic distribution" (about
-  5.6M records) and "habitat" (about 3.5M) of unknown granularity and insect coverage; the TraitBank
-  session profiles it.
+- No geography: EOL's hierarchy has no distribution. TraitBank (profiled by the TraitBank session,
+  2026-12-09) has some, at coarse grain:
+  - **Distribution is country level.** 213k of 331k insect pages have it (median two countries).
+    Finer than country is rare (US states, a few ecoregions). It has no range maps or polygons.
+    Native and introduced ranges barely cover insects (257 and 3,078 pages).
+    Insect distribution comes largely from taxonomic treatments: it lists where a species was
+    described or recorded, not its full range. Some records are inferred, set on a higher taxon and
+    applied to its descendants; the page labels those as inherited.
+  - **Habitat** is ENVO terms on 44k insect pages (about 13%), mostly text-mined from literature.
+  - **The dump carries no licence.** EOL keeps licences per resource, and that list needs a second
+    source.
+
+  So TraitBank cannot say "recorded near you". Only GBIF can. The country list and habitat are
+  context, and a missing fact means "no record", never "not found there".
 
 ## Approaches considered
 
@@ -193,7 +204,7 @@ The vision call is unchanged. After it:
 4. **Describe new parent ranks (D6, PL-13).** For each order, family or genus that is new to the
    catalogue, call the existing enrichment generation with EOL facts as its source: the taxon's
    lineage, its number of child genera or species, its common name if EOL has one, and TraitBank
-   traits once that source exists. The text is stored labelled as model-written. This removes
+   traits once that source exists and its facts carry per-resource attribution. The text is stored labelled as model-written. This removes
    `FALLBACK_DESCRIPTION` from the normal path and collapses it with
    `InsectCatalogIdentificationTransaction.PLACEHOLDER`. These calls are site cost, not the
    student's allowance, as enrichment is today.
@@ -213,11 +224,13 @@ for one observation the viewer owns:
   finding that is not `ACCEPTED`;
 - the placement **today**: `place` re-run against the current release from the stored answer, with
   any difference from the stored findings called out ("EOL has moved this genus since");
-- sections for TraitBank habitat and GBIF records within a 25–50 km neighbourhood of the
-  observation's `GridCell`, each present only when its source is wired, and each saying
+- a TraitBank section (habitat, and the countries where it is recorded) and GBIF records within a
+  25–50 km neighbourhood of the observation's `GridCell`, each present only when its source is
+  wired, the TraitBank one only once its facts carry per-resource attribution, and each saying
   "not available" when its source fails (the failure noticed, `Handling.SWALLOWED`; the page
   degrades, never throws);
-- look-alikes: alternatives the model listed that a source records nearby, flagged for comparison.
+- look-alikes: alternatives the model listed that GBIF records nearby, flagged for comparison
+  (TraitBank's country-level distribution is too coarse for "nearby").
 
 No model call. Location appears only as "within N km" counts, never the cell, coordinates or a
 map. Only the observation's owner can open it until teacher sharing (row 20) designs otherwise.
@@ -232,7 +245,7 @@ Convergent lady beetle — Hippodamia convergens          model: fairly sure (0.
   The tree (EOL 3.2)    Insecta › Coleoptera › Coccinellidae › Hippodamia › H. convergens  ✓
   The model also said   family Chrysomelidae — EOL places Hippodamia in Coccinellidae
   Near you (GBIF)       412 records within 50 km, most recent June 2026        [when row 21 lands]
-  Lives in (TraitBank)  grassland, cropland, gardens                          [when TraitBank lands]
+  Lives in (TraitBank)  grassland, cropland; recorded in US, Canada, Mexico  [when TraitBank lands]
 
   [Ask again — free once]
 ```
