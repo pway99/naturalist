@@ -84,6 +84,12 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
         return List.of();
     }
 
+    /**
+     * The intra-domain foreign keys an insert, update or load must satisfy, and a delete must not break. A
+     * constraint may name this source's own class (a tree, such as a taxon's parent): it then resolves against
+     * this source, a loaded file is checked once all its rows are in, and a delete may remove a parent together
+     * with its children.
+     */
     protected List<ForeignKeyConstraint<ENTITY, ?>> foreignKeyConstraints() {
         return List.of();
     }
@@ -170,6 +176,16 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
     }
 
     void preSaveChecks(ENTITY entity, NAME excludeName) {
+        checksBesideSelfReferences(entity, excludeName);
+        checkSelfReferences(entity);
+    }
+
+    /**
+     * The unique checks and the foreign keys into other sources. The foreign keys into this source itself are
+     * {@link #checkSelfReferences}, which {@link #loadFile(String, Function)} runs once the whole file is in,
+     * since a file need not list a parent before its children.
+     */
+    private void checksBesideSelfReferences(ENTITY entity, @Nullable NAME excludeName) {
         for (UniqueConstraint<ENTITY> uniqueConstraint : uniqueConstraints()) {
             Object entityValue = uniqueConstraint.value(entity);
             if (entityValue != null && entityMap.values().stream()
@@ -180,7 +196,17 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
             }
         }
         for (ForeignKeyConstraint<ENTITY, ?> foreignKeyConstraint : foreignKeyConstraints()) {
-            checkForeignKey(foreignKeyConstraint, entity);
+            if (!isSelfReference(foreignKeyConstraint)) {
+                checkForeignKey(foreignKeyConstraint, entity);
+            }
+        }
+    }
+
+    private void checkSelfReferences(ENTITY entity) {
+        for (ForeignKeyConstraint<ENTITY, ?> foreignKeyConstraint : foreignKeyConstraints()) {
+            if (isSelfReference(foreignKeyConstraint)) {
+                checkForeignKey(foreignKeyConstraint, entity);
+            }
         }
     }
 
@@ -189,32 +215,43 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
         if (foreignValue == null) {
             return;
         }
+        if (isSelfReference(fk)) {
+            // A tree (a taxon's parent is a taxon) refers to this source. Asking the database for it
+            // would build it again while it is still loading, and recurse.
+            if (!entityMap.containsKey(foreignValue)) {
+                throw new ForeignKeyConstraintException(entity, fk.name(), foreignValue);
+            }
+            return;
+        }
         TestEntitySource<FK_NAME, ?> foreignSource = database.getNamed(fk.foreignSourceClass());
         if (foreignSource.getByName(foreignValue).isEmpty()) {
             throw new ForeignKeyConstraintException(entity, fk.name(), foreignValue);
         }
     }
 
+    private boolean isSelfReference(ForeignKeyConstraint<ENTITY, ?> fk) {
+        return fk.foreignSourceClass().equals(getClass());
+    }
+
     public void insert(ENTITY entity) {
         SelectTrace.recordWrite();
-        insertCommon(observer.forMethod("insert"), entity);
+        requireNew(observer.forMethod("insert"), entity);
+        preSaveChecks(entity, null);
         NAME name = entity.key();
+        entityMap.put(name, entity);
         if (!originFile.containsKey(name)) {
             originFile.put(name, defaultInsertFile);
         }
         flushIfWritable();
     }
 
-    /** Validates and stores {@code entity}, observing under the caller's method ({@code insert} or {@code loadFile}). */
-    private void insertCommon(MethodObserver methodObserver, ENTITY entity) {
+    /** Refuses a null or invalid {@code entity}, or one whose key is taken, observing under the caller's method. */
+    private void requireNew(MethodObserver methodObserver, ENTITY entity) {
         final ENTITY argument = entity;
         methodObserver.arguments(i -> i.namedEntity(argument, "entity")).throwWhenInvalid();
-        NAME name = entity.key();
-        if (entityMap.containsKey(name)) {
+        if (entityMap.containsKey(entity.key())) {
             throw new PrimaryKeyConstraintException(entity);
         }
-        preSaveChecks(entity, null);
-        entityMap.put(name, entity);
     }
 
     public void update(ENTITY entity) {
@@ -278,6 +315,9 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
                 continue;
             }
             for (CHILD row : child.entityMap.values()) {
+                if (child == this && names.contains(row.key())) {
+                    continue; // in a tree, a child deleted together with its parent does not keep the parent
+                }
                 Object foreignValue = fk.value(row);
                 if (foreignValue != null && names.contains(foreignValue)) {
                     return new ForeignKeyConstraintException(row, fk.name(), foreignValue);
@@ -438,9 +478,15 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
         }
         String json = TestDataHelper.readFileToString(relativePath);
         MethodObserver methodObserver = observer.forMethod("loadFile");
-        for (ENTITY entity : parser.apply(json)) {
-            insertCommon(methodObserver, entity);
+        List<ENTITY> loaded = parser.apply(json);
+        for (ENTITY entity : loaded) {
+            requireNew(methodObserver, entity);
+            checksBesideSelfReferences(entity, null);
+            entityMap.put(entity.key(), entity);
             originFile.put(entity.key(), relativePath);
+        }
+        for (ENTITY entity : loaded) {
+            checkSelfReferences(entity);
         }
     }
 

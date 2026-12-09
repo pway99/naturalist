@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -86,6 +87,58 @@ class ForeignKeyConstraintTest {
         assertThat(children.getByName("a1")).isPresent();
     }
 
+    @Test
+    void treeInsertWithKnownParentPasses() {
+        NodeSource nodes = nte.getNamed(NodeSource.class);
+        nodes.insert(new Node("root", null));
+
+        nodes.insert(new Node("leaf", "root"));
+
+        assertThat(nodes.getByName("leaf")).isPresent();
+    }
+
+    @Test
+    void treeInsertWithUnknownParentThrows() {
+        NodeSource nodes = nte.getNamed(NodeSource.class);
+
+        assertThatThrownBy(() -> nodes.insert(new Node("leaf", "missing")))
+                .isInstanceOf(ForeignKeyConstraintException.class)
+                .hasMessageContaining("parentName")
+                .hasMessageContaining("missing");
+    }
+
+    @Test
+    void treeLoadAcceptsAChildListedBeforeItsParent() {
+        LoadedNodeSource nodes = nte.getNamed(LoadedNodeSource.class);
+
+        assertThat(nodes.getByName("leaf")).isPresent();
+        assertThat(nodes.getByName("root")).isPresent();
+    }
+
+    @Test
+    void treeLoadWithAnUnknownParentThrows() {
+        assertThatThrownBy(() -> nte.getNamed(DanglingNodeSource.class))
+                .hasRootCauseInstanceOf(ForeignKeyConstraintException.class)
+                .rootCause()
+                .hasMessageContaining("nowhere");
+    }
+
+    @Test
+    void treeDeleteOfAParentThatKeepsAChildIsRefused() {
+        LoadedNodeSource nodes = nte.getNamed(LoadedNodeSource.class);
+
+        assertThatThrownBy(() -> nodes.delete(Set.of("root")))
+                .isInstanceOf(ForeignKeyConstraintException.class)
+                .hasMessageContaining("root");
+    }
+
+    @Test
+    void treeDeleteOfAParentTogetherWithItsChildPasses() {
+        LoadedNodeSource nodes = nte.getNamed(LoadedNodeSource.class);
+
+        assertThat(nodes.delete(Set.of("root", "leaf"))).isEqualTo(2);
+    }
+
     // ── fakes ────────────────────────────────────────────────────────────
 
     record Parent(String name) implements Named<String> {
@@ -129,6 +182,56 @@ class ForeignKeyConstraintTest {
                     "parentName",
                     Child::parentName,
                     ParentSource.class));
+        }
+    }
+
+    record Node(String name, String parentName) implements Named<String> {
+        @Override
+        public String key() {
+            return name;
+        }
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i.notBlank(name, "name");
+        }
+    }
+
+    /** A tree: each node's parent is a node of this same source. */
+    public static class NodeSource extends TestEntitySource<String, Node> {
+        public NodeSource(NaturalistDatabase database) {
+            super(database);
+        }
+
+        @Override
+        protected List<ForeignKeyConstraint<Node, ?>> foreignKeyConstraints() {
+            return List.of(ForeignKeyConstraint.of("parentName", Node::parentName, NodeSource.class));
+        }
+    }
+
+    /** The tree loaded from a file that lists the leaf before its root. */
+    public static class LoadedNodeSource extends TestEntitySource<String, Node> {
+        public LoadedNodeSource(NaturalistDatabase database) {
+            super(database);
+            loadFile("data/tree-nodes.json");
+        }
+
+        @Override
+        protected List<ForeignKeyConstraint<Node, ?>> foreignKeyConstraints() {
+            return List.of(ForeignKeyConstraint.of("parentName", Node::parentName, LoadedNodeSource.class));
+        }
+    }
+
+    /** A file whose only node names a parent that does not exist. */
+    public static class DanglingNodeSource extends TestEntitySource<String, Node> {
+        public DanglingNodeSource(NaturalistDatabase database) {
+            super(database);
+            loadFile("data/tree-nodes-dangling.json");
+        }
+
+        @Override
+        protected List<ForeignKeyConstraint<Node, ?>> foreignKeyConstraints() {
+            return List.of(ForeignKeyConstraint.of("parentName", Node::parentName, DanglingNodeSource.class));
         }
     }
 }
