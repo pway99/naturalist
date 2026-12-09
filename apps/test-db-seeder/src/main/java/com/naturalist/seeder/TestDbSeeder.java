@@ -13,7 +13,7 @@ import java.util.Set;
  * tables before reseeding.
  *
  * <p>With no arguments, seeds every domain. Pass domain names ({@code naturalists}, {@code accounts},
- * {@code chemistry}, {@code library}, {@code clades}, {@code plants}, {@code insects}, {@code arachnids}, {@code eol}) to seed only those —
+ * {@code chemistry}, {@code library}, {@code clades}, {@code plants}, {@code insects}, {@code arachnids}, {@code eol}: the EOL hierarchy and traits) to seed only those —
  * e.g. {@code -Dexec.args="insects"}.
  */
 public final class TestDbSeeder {
@@ -39,10 +39,13 @@ public final class TestDbSeeder {
         if (only.isEmpty() || only.contains("garden")) GardenSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("soil")) SoilSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("usage")) UsageSeeding.seed(dataSource, database);
-        if (only.isEmpty() || only.contains("eol")) EolSeeding.seed(dataSource, database);
+        if (only.isEmpty() || only.contains("eol")) {
+            EolSeeding.seed(dataSource, database);
+            EolTraitsSeeding.seed(dataSource, database);
+        }
 
         if (!only.isEmpty() && Set.of("eol", "clades").containsAll(only)) {
-            // Neither the EOL hierarchy (its own schema) nor clades feed the public catalog view or the photo store,
+            // Neither the EOL hierarchy and traits (their own schemas) nor clades feed the public catalog view or the photo store,
             // so a run for them alone has nothing more to rebuild and leaves every other table as it found it.
             System.out.println("Seed complete (" + String.join(", ", only) + ").");
             return;
