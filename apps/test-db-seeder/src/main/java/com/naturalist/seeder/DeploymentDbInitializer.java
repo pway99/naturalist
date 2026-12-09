@@ -53,6 +53,12 @@ public final class DeploymentDbInitializer {
     private static final String COLUMNS = "SELECT table_name, column_name, data_type, is_nullable"
             + " FROM information_schema.columns WHERE table_schema = '%s'";
 
+    /** Where {@link #drift} builds the EOL hierarchy's declared schema, beside {@value #EXPECTED_SCHEMA}. */
+    private static final String EXPECTED_EOL_SCHEMA = "naturalist_expected_eol";
+
+    /** The EOL hierarchy's DDL, applied inside its own Postgres schema, never in {@code public}. */
+    private static final String EOL_DDL = "schema/eol.sql";
+
     /** In dependency order: {@code catalog} is last because its view reads the domains' views. */
     private static final List<String> SCHEMAS = List.of("naturalists", "accounts", "chemistry", "library", "plants", "insects", "arachnids", "garden", "soil", "usage", "catalog");
 
@@ -120,6 +126,7 @@ public final class DeploymentDbInitializer {
                     statement.execute(ddl);
                 }
             }
+            createEolHierarchy(statement);
         }
 
         NaturalistDatabase database = NaturalistDatabase.create();
@@ -133,6 +140,19 @@ public final class DeploymentDbInitializer {
         try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute("CREATE TABLE " + MARKER_TABLE + " (completed_at TIMESTAMPTZ NOT NULL)");
             statement.execute("INSERT INTO " + MARKER_TABLE + " VALUES (now())");
+        }
+    }
+
+    /** The EOL hierarchy's empty tables, in their own schema. The search_path is put back to {@code public}. */
+    private static void createEolHierarchy(Statement statement) throws SQLException {
+        statement.execute("CREATE SCHEMA IF NOT EXISTS " + EolSeeding.SCHEMA);
+        statement.execute("SET search_path TO " + EolSeeding.SCHEMA);
+        try {
+            for (String ddl : withoutDrops(read(EOL_DDL))) {
+                statement.execute(ddl);
+            }
+        } finally {
+            statement.execute("SET search_path TO public");
         }
     }
 
@@ -158,12 +178,15 @@ public final class DeploymentDbInitializer {
      * Each column that the schema files declare and {@code connection}'s {@code public} schema lacks ({@code missing ...})
      * or holds with another type or nullability ({@code differs ...}), and each column {@code public} holds that they do
      * not declare ({@code unexpected ...}), as {@code table.column type NULL|NOT NULL}, tables and views alike; the marker
-     * table is not compared. The declared schema is built in {@value #EXPECTED_SCHEMA} inside a savepoint that is always rolled
+     * table is not compared. The EOL hierarchy's columns are compared in schema {@value EolSeeding#SCHEMA}, named
+     * {@code eol_hierarchy.table.column}. The declared schemas are built in {@value #EXPECTED_SCHEMA} and
+     * {@value #EXPECTED_EOL_SCHEMA} inside a savepoint that is always rolled
      * back, so {@code connection} must not be in auto-commit mode, and nothing it holds is changed.
      */
     static List<String> drift(Connection connection) throws SQLException {
         Map<String, String> actual = columns(connection, "public");
         actual.keySet().removeIf(column -> column.startsWith(MARKER_TABLE + "."));
+        actual.putAll(inSchema(EolSeeding.SCHEMA, columns(connection, EolSeeding.SCHEMA)));
         Map<String, String> expected;
         Savepoint savepoint = connection.setSavepoint();
         try (Statement statement = connection.createStatement()) {
@@ -175,6 +198,12 @@ public final class DeploymentDbInitializer {
                 }
             }
             expected = columns(connection, EXPECTED_SCHEMA);
+            statement.execute("CREATE SCHEMA " + EXPECTED_EOL_SCHEMA);
+            statement.execute("SET LOCAL search_path TO " + EXPECTED_EOL_SCHEMA);
+            for (String ddl : withoutDrops(read(EOL_DDL))) {
+                statement.execute(ddl);
+            }
+            expected.putAll(inSchema(EolSeeding.SCHEMA, columns(connection, EXPECTED_EOL_SCHEMA)));
         } finally {
             connection.rollback(savepoint);
         }
@@ -193,6 +222,13 @@ public final class DeploymentDbInitializer {
             }
         });
         return drift;
+    }
+
+    /** The same columns keyed {@code schema.table.column}, so the EOL hierarchy's tables read apart from {@code public}'s. */
+    private static Map<String, String> inSchema(String schema, Map<String, String> columns) {
+        Map<String, String> qualified = new TreeMap<>();
+        columns.forEach((column, declared) -> qualified.put(schema + "." + column, declared));
+        return qualified;
     }
 
     /** Keyed {@code table.column}, valued {@code " type NULL|NOT NULL"}, in name order. */

@@ -1,5 +1,6 @@
 package com.naturalist.seeder;
 
+import com.naturalist.observability.Observer;
 import com.naturalist.persistence.test.SchemaApplier;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.ddd.NamedValues;
@@ -8,6 +9,7 @@ import com.naturalist.data.FileName;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -20,6 +22,8 @@ import java.io.IOException;
 /** Shared helper for the per-domain seeders. */
 final class Seeding {
 
+    private static final Observer observer = Observer.forClass(Seeding.class);
+
     private Seeding() {
     }
 
@@ -31,6 +35,36 @@ final class Seeding {
             SchemaApplier.applyResource(connection, resource);
         } catch (Exception e) {
             throw new IllegalStateException("Failed applying schema " + resource, e);
+        }
+    }
+
+    /**
+     * Drop + recreate the tables of a schema-qualified area from its {@code schema/*.sql} DDL resource, inside the
+     * Postgres schema {@code schemaName}: created if absent, made the {@code search_path} while the unqualified DDL
+     * runs, and the {@code search_path} is put back to {@code public} afterwards. Nothing outside {@code schemaName}
+     * is touched.
+     */
+    static void applySchema(DataSource dataSource, String resource, String schemaName) {
+        observer.arguments("applySchema", i -> i
+                .notBlank(resource, "resource")
+                .notBlank(schemaName, "schemaName")
+                .isTrue(schemaName != null && schemaName.matches("[a-z][a-z0-9_]*"), "schemaNameIsAnIdentifier"))
+                .throwWhenInvalid();
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("CREATE SCHEMA IF NOT EXISTS " + schemaName);
+                statement.execute("SET search_path TO " + schemaName);
+                connection.commit();
+                SchemaApplier.applyResource(connection, resource);
+            } finally {
+                try (Statement reset = connection.createStatement()) {
+                    reset.execute("SET search_path TO public");
+                    connection.commit();
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed applying schema " + resource + " in " + schemaName, e);
         }
     }
 

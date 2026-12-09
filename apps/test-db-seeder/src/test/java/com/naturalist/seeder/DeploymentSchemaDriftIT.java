@@ -45,12 +45,31 @@ class DeploymentSchemaDriftIT {
                 .containsExactly("unexpected insect_observation.retired text NOT NULL");
     }
 
+    /** The EOL hierarchy's tables are in schema {@code eol_hierarchy}, and the check reads them there. */
+    @Test
+    void missingEolColumn_isNamedWithItsSchema() throws SQLException {
+        try (Statement statement = rdbms.connection().createStatement()) {
+            statement.execute("ALTER TABLE eol_hierarchy.taxon DROP COLUMN landmark");
+        }
+        assertThat(DeploymentDbInitializer.drift(rdbms.connection()))
+                .containsExactly("missing eol_hierarchy.taxon.landmark smallint NULL");
+    }
+
+    @Test
+    void unexpectedEolColumn_isNamedWithItsSchema() throws SQLException {
+        try (Statement statement = rdbms.connection().createStatement()) {
+            statement.execute("ALTER TABLE eol_hierarchy.release ADD COLUMN retired TEXT NOT NULL DEFAULT ''");
+        }
+        assertThat(DeploymentDbInitializer.drift(rdbms.connection()))
+                .containsExactly("unexpected eol_hierarchy.release.retired text NOT NULL");
+    }
+
     @Test
     void drift_leavesNoExpectedSchemaBehind() throws SQLException {
         DeploymentDbInitializer.drift(rdbms.connection());
         try (Statement statement = rdbms.connection().createStatement();
-             ResultSet rows = statement.executeQuery(
-                     "SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'naturalist_expected'")) {
+             ResultSet rows = statement.executeQuery("SELECT count(*) FROM information_schema.schemata"
+                     + " WHERE schema_name IN ('naturalist_expected', 'naturalist_expected_eol')")) {
             rows.next();
             assertThat(rows.getLong(1)).isZero();
         }

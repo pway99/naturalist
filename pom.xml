@@ -347,6 +347,11 @@
                 <artifactId>eol-core</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>eol-repository-rdbms</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- ADAPTERS -->
             <dependency>
                 <groupId>com.naturalist</groupId>
