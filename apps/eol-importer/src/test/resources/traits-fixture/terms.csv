@@ -1,0 +1,69 @@
+label,uri,kind
+schmidt sting pain index,http://www.wikidata.org/entity/Q1818052,measurement
+trophic guild,http://eol.org/schema/terms/TrophicGuild,measurement
+head,http://purl.obolibrary.org/obo/UBERON_0000033,metadata
+skeleton contains,http://purl.obolibrary.org/obo/OBA_1000106,measurement
+stops at,https://eol.org/schema/terms/stops_at,metadata
+life span,http://purl.obolibrary.org/obo/PATO_0000050,measurement
+developmental mode,http://eol.org/schema/terms/DevelopmentalMode,measurement
+sucking mouthparts,https://eol.org/schema/terms/sucking,value
+Mozambique,https://www.geonames.org/1036973,value
+biting-chewing mouthparts,https://eol.org/schema/terms/bitingChewing,value
+adult,http://www.ebi.ac.uk/efo/EFO_0001272,value
+tree,http://purl.obolibrary.org/obo/FLOPO_0900033,value
+million years ago,http://eol.org/schema/terms/paleo_megaannum,value
+population trend,http://eol.org/schema/terms/population_trend,measurement
+predator,https://www.wikidata.org/entity/Q170430,value
+standard deviation,http://semanticscience.org/resource/SIO_000770,value
+max,http://semanticscience.org/resource/SIO_001114,value
+plant growth form,http://purl.obolibrary.org/obo/FLOPO_0900032,measurement
+Essig Museum of Entomology,https://www.gbif.org/dataset/5d283bb6-64dd-4626-8b3b-a4e8db5415c3,value
+inherited from,https://eol.org/schema/terms/starts_at,metadata
+mm,http://purl.obolibrary.org/obo/UO_0000016,value
+geographic distribution,http://eol.org/schema/terms/Present,measurement
+Libya,http://www.geonames.org/2215636,value
+first appearance,http://eol.org/schema/terms/FossilFirst,measurement
+cm,http://purl.obolibrary.org/obo/UO_0000015,value
+establishment means,http://rs.tdwg.org/dwc/terms/establishmentMeans,metadata
+carnivore,https://www.wikidata.org/entity/Q81875,value
+Mexico,http://www.geonames.org/3996063,value
+hemimetabolous,http://eol.org/schema/terms/hemimetabolous,value
+multicellular,http://purl.obolibrary.org/obo/PATO_0001993,value
+institution code,http://rs.tdwg.org/dwc/terms/institutionCode,metadata
+measurement accuracy,http://rs.tdwg.org/dwc/terms/measurementAccuracy,metadata
+holometabolous,http://eol.org/schema/terms/holometabolous,value
+terrestrial,http://purl.obolibrary.org/obo/ENVO_00000446,value
+extant,http://eol.org/schema/terms/extant,value
+days,http://purl.obolibrary.org/obo/UO_0000033,value
+catalog number,http://rs.tdwg.org/dwc/terms/catalogNumber,metadata
+female,http://purl.obolibrary.org/obo/PATO_0000383,value
+honey bee pain scale,http://eol.org/schema/terms/HoneyBeePain,measurement
+average,http://eol.org/schema/terms/average,value
+number of public records in bold,http://eol.org/schema/terms/NumberPublicRecordsInBOLD,measurement
+Anne Thessen,https://orcid.org/0000-0002-2908-3327,value
+feeding structure,https://eol.org/schema/terms/FeedingStructure,measurement
+Japan,http://www.geonames.org/1861060,value
+introduced range includes,http://eol.org/schema/terms/IntroducedRange,measurement
+Sarah Miller,https://github.com/millerse,value
+onset of fertility,http://purl.obolibrary.org/obo/VT_0002683,measurement
+biting mouthparts,https://eol.org/schema/terms/biting,value
+cellularity,http://purl.obolibrary.org/obo/PATO_0001992,measurement
+body part,http://eol.org/schema/terms/bodyPart,measurement
+AM: Freshwater Invertebrates (1900-2005),https://www.gbif.org/dataset/2ca312ee-40cf-49e0-b864-31531b7eba81,value
+chitin,http://purl.obolibrary.org/obo/CHEBI_17029,value
+United States,http://www.geonames.org/6252001,value
+locality,http://rs.tdwg.org/dwc/terms/locality,metadata
+Aruba,http://www.geonames.org/3577279,value
+reference,http://eol.org/schema/reference/referenceID,measurement
+Southern Ocean,http://www.marineregions.org/mrgid/1907,value
+contributor,http://purl.org/dc/terms/contributor,metadata
+extinction status,http://eol.org/schema/terms/ExtinctionStatus,measurement
+years,http://purl.obolibrary.org/obo/UO_0000036,value
+habitat,http://purl.obolibrary.org/obo/RO_0002303,measurement
+Egypt,http://www.geonames.org/357994,value
+number of fossil occurrences,http://eol.org/schema/terms/fossilOccPBDB,measurement
+North Pacific,http://www.marineregions.org/mrgid/1908,value
+body length,http://purl.obolibrary.org/obo/CMO_0000013,measurement
+valley,http://purl.obolibrary.org/obo/ENVO_00000100,value
+larval stage,http://purl.obolibrary.org/obo/UBERON_0000069,value
+a second row,http://www.wikidata.org/entity/Q1818052,gibberish

@@ -1,0 +1,45 @@
+measurement,eol_pk,predicate,units,value_term,literal
+,Occurrencemetadatum-29967863,http://rs.tdwg.org/dwc/terms/institutionCode,,,USNM
+2412281,Occurrencemetadatum-30065134,http://rs.tdwg.org/dwc/terms/catalogNumber,,,
+,Occurrencemetadatum-30148215,http://rs.tdwg.org/dwc/terms/establishmentMeans,,,Alien
+,Occurrencemetadatum-30148216,http://rs.tdwg.org/dwc/terms/locality,,,Japan
+,Occurrencemetadatum-30214958,http://rs.tdwg.org/dwc/terms/establishmentMeans,,,Alien
+,Occurrencemetadatum-30214959,http://rs.tdwg.org/dwc/terms/locality,,,Libya
+,Occurrencemetadatum-53374808,http://rs.tdwg.org/dwc/terms/measurementAccuracy,,,acceptable
+,Reference-12841321,http://eol.org/schema/reference/referenceID,,,FreshData. https://github.com/gimmefreshdata/freshdata/wiki/api Accessed November 2017
+,Reference-12841322,http://eol.org/schema/reference/referenceID,,,"GeoNames, http://www.geonames.org/, Accessed Feb 2017"
+,Reference-13915381,http://eol.org/schema/reference/referenceID,,,FreshData. https://github.com/gimmefreshdata/freshdata/wiki/api Accessed December 2017
+,Reference-13915382,http://eol.org/schema/reference/referenceID,,,"International Hydrographic Association, IHO 23-3rd: Limits of Oceans and Seas, Special Publication 23, 3rd Edition 1953, published by the International Hydrographic Organization., Accessed at http://www.marineregions.org June 2017"
+,Reference-13915419,http://eol.org/schema/reference/referenceID,,,FreshData. https://github.com/gimmefreshdata/freshdata/wiki/api Accessed December 2017
+,Reference-13915420,http://eol.org/schema/reference/referenceID,,,"International Hydrographic Association, IHO 23-3rd: Limits of Oceans and Seas, Special Publication 23, 3rd Edition 1953, published by the International Hydrographic Organization., Accessed at http://www.marineregions.org June 2017"
+,Reference-145743494,http://eol.org/schema/reference/referenceID,,,personal observation
+,Reference-145743495,http://eol.org/schema/reference/referenceID,,,"Schmidt, J. O. In Press. Chemistry, pharamacology, and chemical ecology of ant venoms. In T. Piek, ed., Venoms of the Hymenoptera, Academic Press, New York."
+,Reference-145743833,http://eol.org/schema/reference/referenceID,,,"Cresswell, S. 2010-2014. American Insects. http://www.americaninsects.net"
+,Reference-1544923,http://eol.org/schema/reference/referenceID,,,FreshData. https://github.com/gimmefreshdata/freshdata/wiki/api Accessed November 2017
+,Reference-1544924,http://eol.org/schema/reference/referenceID,,,"GeoNames, http://www.geonames.org/, Accessed Feb 2017"
+,Reference-26591611,http://eol.org/schema/reference/referenceID,,,"Gross J, Oboyski P (). Essig Museum of Entomology. Version .. Berkeley Natural History Museums. Occurrence dataset https://doi.org/./saucj accessed via GBIF.org on --."
+,Reference-26593046,http://eol.org/schema/reference/referenceID,,,"de Moor F, Ranwashe F (). AM: Freshwater Invertebrates (-). Version .. South African National Biodiversity Institute. Occurrence dataset https://doi.org/./spzgor accessed via GBIF.org on --."
+,Reference-28356985,http://eol.org/schema/reference/referenceID,,,FreshData. https://github.com/gimmefreshdata/freshdata/wiki/api Accessed November 
+,Reference-28356986,http://eol.org/schema/reference/referenceID,,,"GeoNames, http://www.geonames.org/, Accessed Feb "
+3016961,Trait-204111247,https://eol.org/schema/terms/starts_at,,,
+38464909,Trait-204111260,https://eol.org/schema/terms/starts_at,,,
+,Trait-218017254,http://purl.org/dc/terms/contributor,,https://www.gbif.org/dataset/5d283bb6-64dd-4626-8b3b-a4e8db5415c3,
+,Trait-219282939,http://purl.org/dc/terms/contributor,,https://www.gbif.org/dataset/2ca312ee-40cf-49e0-b864-31531b7eba81,
+47170524,Trait-287628650,https://eol.org/schema/terms/starts_at,,,
+1,Trait-287628857,https://eol.org/schema/terms/starts_at,,,
+416,Trait-289513239,https://eol.org/schema/terms/starts_at,,,
+769,Trait-289513571,https://eol.org/schema/terms/stops_at,,,
+166,Trait-289513682,https://eol.org/schema/terms/starts_at,,,
+752,Trait-289513722,https://eol.org/schema/terms/stops_at,,,
+797,Trait-289514358,https://eol.org/schema/terms/stops_at,,,
+10591871,Trait-289514360,https://eol.org/schema/terms/starts_at,,,
+416,Trait-289514375,https://eol.org/schema/terms/starts_at,,,
+826,Trait-289514520,https://eol.org/schema/terms/stops_at,,,
+799,Trait-289514620,https://eol.org/schema/terms/stops_at,,,
+777,Trait-289514929,https://eol.org/schema/terms/stops_at,,,
+765,Trait-289515407,https://eol.org/schema/terms/stops_at,,,
+767,Trait-289515665,https://eol.org/schema/terms/stops_at,,,
+747,Trait-289515740,https://eol.org/schema/terms/starts_at,,,
+,Trait-291503136,http://eol.org/schema/terms/bodyPart,,http://purl.obolibrary.org/obo/UBERON_0000033,
+0.6,Trait-291503161,http://semanticscience.org/resource/SIO_000770,,,
+,MetaTrait-999,http://eol.org/schema/terms/FossilFirst,,,nobody's

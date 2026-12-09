@@ -51,6 +51,17 @@ A module belongs in `apps/` when **all** of the following are true:
   database in scratch schemas `eol_it_<random>` that it always drops. After `promote` or `rollback`, press
   Refresh tree of life on `/admin/catalog` (or restart the app) so the running app rebuilds its tree. Design:
   `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
+  The `traits` family (`traits load|promote|rollback|drop-previous`, package `traits`, default schema
+  `eol_traits`) does the same for EOL TraitBank: `load` reads the CSV set the Neo4j export writes
+  (`src/main/neo4j/README.md`; columns by header name), checks the archive's md5 and `source.txt` against
+  `--md5`, streams every file through `COPY` into `UNLOGGED` staging, resolves ids by join, stores each
+  text once (by `md5(text)`, then the text), counts every rejected row by reason through the Observer, and
+  writes `temp/eol-import/traits-<snapshot>-report.md`. Unknown terms are added label-less and unknown
+  resources get a placeholder, both counted. Its IT (`EolTraitsImporterIT`) loads `traits-fixture/`
+  (built by `src/test/python/build_trait_fixture.py` from the test sample) into scratch schemas
+  `eol_traits_it_<random>` and compares it column by column with the seeded `eol_traits`. Runbook:
+  `docs/runbooks/local-stack.md`, "Loading a TraitBank release". Design:
+  `docs/plans/2026-12-09-eol-traits-design.md`.
 
 Future members anticipated by the runtime architecture refactor plan
 (`docs/plans/runtime-architecture-refactor.md`):
