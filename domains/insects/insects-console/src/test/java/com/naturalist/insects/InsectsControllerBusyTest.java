@@ -146,7 +146,7 @@ class InsectsControllerBusyTest {
                 context.insectQuery(),
                 context.insectViewQuery(),
                 context.insectCommand(),
-                libraryContext.cladeQuery(),
+                libraryContext.treeOfLifeQuery(),
                 libraryContext.glossaryTermQuery(),
                 imageStore);
     }
@@ -171,7 +171,7 @@ class InsectsControllerBusyTest {
         InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), IdentificationBudget.noOp(),
                 new NoOpVisionService(), InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), libraryContext.cladeQuery(), libraryContext.glossaryTermQuery(), busyStore);
+                context.insectCommand(), libraryContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
 
         ResponseEntity<Resource> response = controller.image(FileName.of("anything.jpg"));
 
@@ -192,7 +192,7 @@ class InsectsControllerBusyTest {
         InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), IdentificationBudget.noOp(),
                 new NoOpVisionService(), InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), libraryContext.cladeQuery(), libraryContext.glossaryTermQuery(), busyStore);
+                context.insectCommand(), libraryContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
 
         ResponseEntity<Resource> response = controller.tile(FileName.of("anything.jpg"));
 
@@ -213,7 +213,7 @@ class InsectsControllerBusyTest {
         InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), IdentificationBudget.noOp(),
                 new NoOpVisionService(), InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), libraryContext.cladeQuery(), libraryContext.glossaryTermQuery(), busyStore);
+                context.insectCommand(), libraryContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
@@ -238,7 +238,7 @@ class InsectsControllerBusyTest {
         InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), counting,
                 new NoOpVisionService(), InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), libraryContext.cladeQuery(), libraryContext.glossaryTermQuery(), busyStore);
+                context.insectCommand(), libraryContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);

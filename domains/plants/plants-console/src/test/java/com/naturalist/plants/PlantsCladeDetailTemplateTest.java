@@ -3,10 +3,12 @@ package com.naturalist.plants;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.clades.Asterids;
+import com.naturalist.clades.CladeName;
 import com.naturalist.clades.CladeTraversal;
 import com.naturalist.clades.Superasterids;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
@@ -35,7 +37,8 @@ class PlantsCladeDetailTemplateTest {
                 .filter(o -> NamedValues.value(o.name()).equals("caryophyllales"))
                 .findFirst().orElseThrow();
         List<CladeStep> trail = CladeTraversal.ancestry(new Superasterids()).reversed().stream()
-                .map(c -> new CladeStep(c.slug(), c.displayName(), Optional.empty()))
+                .map(c -> CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(c.slug()), c.displayName(), null, Optional.empty(),
+                        "eukaryota".equals(c.slug()) ? CladeRegion.ROOT : CladeRegion.PLANT, null, List.of()))
                 .toList();
 
         StringOutput output = new StringOutput();

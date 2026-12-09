@@ -1,3 +1,4 @@
+@import com.naturalist.ddd.NamedValues
 @import com.naturalist.insects.CladeTrail
 @import com.naturalist.insects.CladeNav
 @import com.naturalist.clades.Clade
@@ -17,7 +18,7 @@
             <span class="clade-trail-sep" aria-hidden="true">›</span>
         @endif
         !{var step = trail.steps().get(i);}
-        !{var node = Clade.of(step.cladeSlug());}
+        !{var node = Clade.of(NamedValues.value(step.name()));}
         !{var narrower = CladeCatalog.childrenOf(node);}
         <span class="clade-node">
             <a class="clade-trail-node" href="${CladeNav.pageUrl(node)}">${step.displayName()}</a>

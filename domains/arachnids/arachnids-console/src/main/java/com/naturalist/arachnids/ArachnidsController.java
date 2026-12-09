@@ -13,7 +13,7 @@ import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
-import com.naturalist.library.CladeQuery;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
 import com.naturalist.observability.Handling;
@@ -76,16 +76,16 @@ public class ArachnidsController {
     private static final String ORDERS = "/arachnids/orders";
 
     private final ArachnidQuery arachnidQuery;
-    private final CladeQuery cladeQuery;
+    private final TreeOfLifeQuery treeOfLifeQuery;
     private final ImageStore imageStore;
     private final DescriptionRenderer descriptionRenderer;
 
-    ArachnidsController(ArachnidQuery arachnidQuery, CladeQuery cladeQuery, ImageStore imageStore) {
+    ArachnidsController(ArachnidQuery arachnidQuery, TreeOfLifeQuery treeOfLifeQuery, ImageStore imageStore) {
         Objects.requireNonNull(arachnidQuery, "arachnidQuery");
-        Objects.requireNonNull(cladeQuery, "cladeQuery");
+        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(imageStore, "imageStore");
         this.arachnidQuery = arachnidQuery;
-        this.cladeQuery = cladeQuery;
+        this.treeOfLifeQuery = treeOfLifeQuery;
         this.imageStore = imageStore;
         this.descriptionRenderer = new DescriptionRenderer(List.of("In the garden"));
     }
@@ -399,7 +399,7 @@ public class ArachnidsController {
      */
     private List<CladeStep> stepsFor(Clade clade) {
         MethodObserver methodObserver = observer.forMethod("stepsFor");
-        Optional<CladeView> found = cladeQuery.getBySlug(clade.slug());
+        Optional<CladeView> found = treeOfLifeQuery.getByName(CladeName.of(clade.slug()));
         if (methodObserver.state(c -> c
                 .isPresent(found, "cladeViewFound"))
                 .observe(Level.WARN)

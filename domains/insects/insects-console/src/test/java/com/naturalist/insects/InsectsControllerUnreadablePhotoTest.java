@@ -55,7 +55,7 @@ class InsectsControllerUnreadablePhotoTest {
         InsectsTestContext context = InsectsTestContext.create(nte, imageStore, Resilience.noOp(), counting,
                 unreadable, InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), libraryContext.cladeQuery(), libraryContext.glossaryTermQuery(), imageStore);
+                context.insectCommand(), libraryContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), imageStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);

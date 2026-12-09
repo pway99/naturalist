@@ -250,7 +250,7 @@ class ObservationAreaWebMvcTest {
                 InsectsControllerTestConfig.INSECTS.insectQuery(),
                 InsectsControllerTestConfig.INSECTS.insectViewQuery(),
                 command,
-                library.cladeQuery(),
+                library.treeOfLifeQuery(),
                 library.glossaryTermQuery(),
                 InsectsControllerTestConfig.IMAGE_STORE))
                 .build();

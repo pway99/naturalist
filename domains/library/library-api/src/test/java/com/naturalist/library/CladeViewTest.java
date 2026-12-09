@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.clades.CladeName;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -19,16 +20,21 @@ class CladeViewTest {
     void validViewPassesAllInvariants() {
         MethodObserver methodObserver = observer.forMethod("validViewPassesAllInvariants");
         CladeView view = new CladeView(
-                new CladeStep("lepidoptera", "Lepidoptera", Optional.of(LinealRank.ORDER)),
+                step("lepidoptera", "Lepidoptera", Optional.of(LinealRank.ORDER)),
                 List.of(
-                        new CladeStep("eukaryota", "Eukaryota", Optional.empty()),
-                        new CladeStep("animalia", "Animalia", Optional.of(LinealRank.KINGDOM))),
+                        step("eukaryota", "Eukaryota", Optional.empty()),
+                        step("animalia", "Animalia", Optional.of(LinealRank.KINGDOM))),
                 List.of(
-                        new CladeStep("papilionoidea", "Papilionoidea", Optional.empty())));
+                        step("papilionoidea", "Papilionoidea", Optional.empty())));
 
         InvariantObservation result = methodObserver.observable(view, "view");
 
         assertThat(result.violations()).isEmpty();
+    }
+
+    private static CladeStep step(String name, String displayName, Optional<LinealRank> rank) {
+        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), displayName, null, rank,
+                CladeRegion.ANIMAL, null, List.of());
     }
 
     @Test

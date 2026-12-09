@@ -1,3 +1,4 @@
+@import com.naturalist.ddd.NamedValues
 @import com.naturalist.clades.Clade
 @import com.naturalist.library.CladeStep
 @import com.naturalist.arachnids.ArachnidCladeTree
@@ -17,12 +18,12 @@
                 <span class="clade-trail-sep" aria-hidden="true">›</span>
             @endif
             !{var node = cladeTrail.get(i);}
-            !{var narrower = ArachnidCladeTree.narrower(Clade.of(node.cladeSlug()));}
+            !{var narrower = ArachnidCladeTree.narrower(Clade.of(NamedValues.value(node.name())));}
             <span class="clade-node">
-                @if(current != null && node.cladeSlug().equals(current.slug()))
+                @if(current != null && NamedValues.value(node.name()).equals(current.slug()))
                     <span class="clade-trail-node clade-trail-current"><strong>${node.displayName()}</strong></span>
                 @else
-                    <a class="clade-trail-node" href="${ArachnidCladeTree.pageUrl(Clade.of(node.cladeSlug()))}">${node.displayName()}</a>
+                    <a class="clade-trail-node" href="${ArachnidCladeTree.pageUrl(Clade.of(NamedValues.value(node.name())))}">${node.displayName()}</a>
                 @endif
                 @if(!narrower.isEmpty())
                     <span class="clade-node-caret" aria-hidden="true">▾</span>

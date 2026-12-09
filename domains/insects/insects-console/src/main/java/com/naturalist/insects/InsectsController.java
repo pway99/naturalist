@@ -25,7 +25,7 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.data.Pages;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
 import com.naturalist.insects.render.InsectsParagraphCues;
-import com.naturalist.library.CladeQuery;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
 import com.naturalist.library.GlossaryLinker;
@@ -114,7 +114,7 @@ public class InsectsController {
     private final InsectQuery insectQuery;
     private final InsectViewQuery insectViewQuery;
     private final InsectCommand insectCommand;
-    private final CladeQuery cladeQuery;
+    private final TreeOfLifeQuery treeOfLifeQuery;
     private final DescriptionRenderer descriptionRenderer;
     private final ImageStore imageStore;
     private final GlossaryLinker glossaryLinker;
@@ -122,19 +122,19 @@ public class InsectsController {
     InsectsController(InsectQuery insectQuery,
                       InsectViewQuery insectViewQuery,
                       InsectCommand insectCommand,
-                      CladeQuery cladeQuery,
+                      TreeOfLifeQuery treeOfLifeQuery,
                       com.naturalist.library.GlossaryTermQuery glossaryTermQuery,
                       ImageStore imageStore) {
         Objects.requireNonNull(insectQuery, "insectQuery");
         Objects.requireNonNull(insectViewQuery, "insectViewQuery");
         Objects.requireNonNull(insectCommand, "insectCommand");
-        Objects.requireNonNull(cladeQuery, "cladeQuery");
+        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(glossaryTermQuery, "glossaryTermQuery");
         Objects.requireNonNull(imageStore, "imageStore");
         this.insectQuery = insectQuery;
         this.insectViewQuery = insectViewQuery;
         this.insectCommand = insectCommand;
-        this.cladeQuery = cladeQuery;
+        this.treeOfLifeQuery = treeOfLifeQuery;
         this.descriptionRenderer = new DescriptionRenderer(InsectsParagraphCues.CUES);
         this.imageStore = imageStore;
         this.glossaryLinker = GlossaryLinker.of(glossaryTermQuery
@@ -306,7 +306,7 @@ public class InsectsController {
             return null;
         }
         InsectCladeAnchors.Anchor anchor = InsectCladeAnchors.resolve(lineage);
-        Optional<CladeView> found = cladeQuery.getBySlug(anchor.cladeSlug());
+        Optional<CladeView> found = treeOfLifeQuery.getByName(CladeName.of(anchor.cladeSlug()));
         // a catalog entry missing its ancestry or subject would throw below: counted, no trail
         if (methodObserver.state(s -> s
                 .readModel(found.orElse(null), "anchorClade"))
@@ -373,7 +373,7 @@ public class InsectsController {
     }
 
     private CladeTrail cladeTrailAt(String slug) {
-        Optional<CladeView> found = cladeQuery.getBySlug(slug);
+        Optional<CladeView> found = treeOfLifeQuery.getByName(CladeName.of(slug));
         // A clade the clade catalog does not know renders its page with no trail: counted, our catalog to fix.
         if (observer.state("cladeTrailAt", s -> s
                 .readModel(found.orElse(null), "catalogClade"))

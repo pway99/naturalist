@@ -40,9 +40,10 @@ taxonomy). These are a parallel sub-context: a citation never references a
 concept.
 
 **Clade navigation is a read-side projection over the tree of life.** `CladeView`
-(a `ReadModel`) and `CladeStep` (a `ValueObject`), served by `CladeQuery`, derive
-a clade's ancestry and children directly from the sealed permits in
-`kernels/clades`. There is no repository or persisted data behind them — the tree
+(a `ReadModel`) and `CladeStep` (a `ValueObject`), served by `TreeOfLifeQuery`
+(`getByName`, `ancestry`, `tree`), derive a clade's ancestry and children directly from
+the sealed permits in `kernels/clades`; each step carries its `CladeRegion`, which the
+consoles route its page by. There is no repository or persisted data behind them — the tree
 is the kernel's vocabulary read at query time.
 
 ---
@@ -52,7 +53,7 @@ is the kernel's vocabulary read at query time.
 Follows the standard domain split described in the
 [top-level README](../../README.md#architecture-at-a-glance). The api depends only
 on kernels — `framework`, `identifiers`, `field-notes`, `authority`, `catalog`,
-`clades`, `taxonomy` — and on no other domain. Domain-specific notes:
+`clades`, `taxonomy`, `eol-api` — and on no other domain. Domain-specific notes:
 
 - The module is organized as parallel, non-interacting sub-contexts (reference
   entries, citation, citation-association, clade-navigation) that share one

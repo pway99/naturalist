@@ -7,8 +7,9 @@ import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.EntityName;
-import com.naturalist.library.CladeQuery;
+import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.test.observability.ObserverCount;
 import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
@@ -37,11 +38,17 @@ class CladesControllerTest {
     private final AtomicInteger lookups = new AtomicInteger();
 
     /** A clade catalog that knows no clade, and counts how often it is asked. */
-    private final CladeQuery noClades = new CladeQuery() {
+    private final TreeOfLifeQuery noClades = new TreeOfLifeQuery() {
         @Override
-        public Optional<CladeView> getBySlug(String slug) {
+        public Optional<CladeView> getByName(CladeName name) {
             lookups.incrementAndGet();
             return Optional.empty();
+        }
+
+        @Override
+        public List<CladeStep> ancestry(CladeName name) {
+            lookups.incrementAndGet();
+            return List.of();
         }
 
         @Override

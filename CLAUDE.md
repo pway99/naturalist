@@ -132,7 +132,7 @@ Rules:
    arachnids, insects, library and plants; `observation` in arachnids, insects and
    plants; `habitat` in insects; `biogeography` in plants; `measurements` in sensors,
    soil, weather and zone; `catalog` in arachnids, chemistry, insects, library and
-   plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades; `vision` and
+   plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades and library; `vision` and
    `identification` in insects.
 2. core may import another domain's **api** only — never its core, repository-test, or
    repository-rdms.

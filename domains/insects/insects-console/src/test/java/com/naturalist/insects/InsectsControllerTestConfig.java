@@ -78,7 +78,7 @@ class InsectsControllerTestConfig {
                 INSECTS.insectQuery(),
                 INSECTS.insectViewQuery(),
                 INSECTS.insectCommand(),
-                library.cladeQuery(),
+                library.treeOfLifeQuery(),
                 library.glossaryTermQuery(),
                 IMAGE_STORE);
     }

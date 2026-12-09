@@ -16,7 +16,7 @@ import com.naturalist.data.Pages;
 import com.naturalist.data.PageRequest;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
-import com.naturalist.library.CladeQuery;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
 import com.naturalist.observation.ImageStore;
@@ -73,7 +73,7 @@ public class PlantsController {
     private final SeedLineageQuery seedLineageQuery;
     private final PlantProgramQuery plantProgramQuery;
     private final PhytochemicalConstituentQuery phytochemicalConstituentQuery;
-    private final CladeQuery cladeQuery;
+    private final TreeOfLifeQuery treeOfLifeQuery;
     private final DescriptionRenderer descriptionRenderer;
     private final ImageStore imageStore;
 
@@ -82,21 +82,21 @@ public class PlantsController {
                      SeedLineageQuery seedLineageQuery,
                      PlantProgramQuery plantProgramQuery,
                      PhytochemicalConstituentQuery phytochemicalConstituentQuery,
-                     CladeQuery cladeQuery,
+                     TreeOfLifeQuery treeOfLifeQuery,
                      ImageStore imageStore) {
         Objects.requireNonNull(plantQuery, "plantQuery");
         Objects.requireNonNull(cultivarQuery, "cultivarQuery");
         Objects.requireNonNull(seedLineageQuery, "seedLineageQuery");
         Objects.requireNonNull(plantProgramQuery, "plantProgramQuery");
         Objects.requireNonNull(phytochemicalConstituentQuery, "phytochemicalConstituentQuery");
-        Objects.requireNonNull(cladeQuery, "cladeQuery");
+        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(imageStore, "imageStore");
         this.plantQuery = plantQuery;
         this.cultivarQuery = cultivarQuery;
         this.seedLineageQuery = seedLineageQuery;
         this.plantProgramQuery = plantProgramQuery;
         this.phytochemicalConstituentQuery = phytochemicalConstituentQuery;
-        this.cladeQuery = cladeQuery;
+        this.treeOfLifeQuery = treeOfLifeQuery;
         this.descriptionRenderer = new DescriptionRenderer(PlantsParagraphCues.CUES);
         this.imageStore = imageStore;
     }
@@ -246,7 +246,7 @@ public class PlantsController {
      */
     private List<CladeStep> stepsFor(Clade clade) {
         MethodObserver methodObserver = observer.forMethod("stepsFor");
-        Optional<CladeView> found = cladeQuery.getBySlug(clade.slug());
+        Optional<CladeView> found = treeOfLifeQuery.getByName(CladeName.of(clade.slug()));
         if (methodObserver.state(c -> c
                 .isPresent(found, "cladeViewFound"))
                 .observe(Level.WARN)

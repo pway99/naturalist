@@ -153,7 +153,7 @@ it does **not** depend on `insects-api`. Design: `docs/plans/2026-08-16-plants-c
 ### Console clade trail (Tree-of-Life row)
 
 `plants-console` sources the Tree-of-Life trail from the shared library read
-model — `library.CladeQuery.getBySlug(slug)` → `CladeView` → `List<CladeStep>`,
+model — `library.TreeOfLifeQuery.getByName(name)` → `CladeView` → `List<CladeStep>`,
 flattened `ancestry ++ subject` (root→subject) by `PlantsController.stepsFor` —
 the same read model `insects-console` uses. Plants needs no anchor/override map
 (insects' `InsectCladeAnchors`): the trail slug comes straight off the order's

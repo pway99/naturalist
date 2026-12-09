@@ -2,6 +2,8 @@ package com.naturalist.insects;
 
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
+import com.naturalist.clades.CladeName;
+import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
@@ -17,8 +19,10 @@ class InsectsCladeTrailTemplateTest {
     @Test
     void rendersCladeNodesLinkingIntoClades() {
         CladeTrail trail = new CladeTrail(List.of(
-                new CladeStep("eukaryota", "Eukaryota", Optional.empty()),
-                new CladeStep("insecta", "Insecta", Optional.empty())), null);
+                CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("eukaryota"), "Eukaryota", null, Optional.empty(),
+                        CladeRegion.ROOT, null, List.of()),
+                CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("insecta"), "Insecta", null, Optional.empty(),
+                        CladeRegion.ANIMAL, null, List.of())), null);
         StringOutput output = new StringOutput();
 
         ConsoleSliceTemplates.create().render(
@@ -44,7 +48,8 @@ class InsectsCladeTrailTemplateTest {
     @Test
     void rendersGhostNodeForUnmappedEntity() {
         CladeTrail trail = new CladeTrail(List.of(
-                new CladeStep("insecta", "Insecta", Optional.empty())), "Coleoptera");
+                CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("insecta"), "Insecta", null, Optional.empty(),
+                        CladeRegion.ANIMAL, null, List.of())), "Coleoptera");
         StringOutput output = new StringOutput();
 
         ConsoleSliceTemplates.create().render(

@@ -2,8 +2,10 @@ package com.naturalist.insects;
 
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
+import com.naturalist.clades.CladeName;
 import com.naturalist.clades.Holometabola;
 import com.naturalist.clades.Lepidoptera;
+import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
@@ -24,8 +26,10 @@ class InsectsCladeDetailTemplateTest {
     @Test
     void cladeDetail_groupsTaxaByRankAndListsChildCladesInConsole() {
         CladeTrail trail = new CladeTrail(List.of(
-                new CladeStep("eukaryota", "Eukaryota", Optional.empty()),
-                new CladeStep("holometabola", "Holometabola", Optional.empty())), null);
+                CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("eukaryota"), "Eukaryota", null, Optional.empty(),
+                        CladeRegion.ROOT, null, List.of()),
+                CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("holometabola"), "Holometabola", null, Optional.empty(),
+                        CladeRegion.ANIMAL, null, List.of())), null);
 
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render("insects/clades/detail.jte", Map.of(

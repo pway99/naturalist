@@ -2,9 +2,10 @@ package com.naturalist.insects;
 
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.library.CladeQuery;
+import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
 import com.naturalist.library.LibraryTestContext;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.usage.IdentificationBudget;
@@ -17,6 +18,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.ui.ExtendedModelMap;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,10 +38,15 @@ class InsectsControllerUnknownCladeTest {
     Path imageRoot;
 
     /** A clade catalog that knows no clade; its tree is never asked for by these pages. */
-    private static final CladeQuery NO_CLADES = new CladeQuery() {
+    private static final TreeOfLifeQuery NO_CLADES = new TreeOfLifeQuery() {
         @Override
-        public Optional<CladeView> getBySlug(String slug) {
+        public Optional<CladeView> getByName(CladeName name) {
             return Optional.empty();
+        }
+
+        @Override
+        public List<CladeStep> ancestry(CladeName name) {
+            return List.of();
         }
 
         @Override
