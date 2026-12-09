@@ -46,6 +46,13 @@ a `ChallengeSubmission` in, a `ChallengeVerdict` of `PASSED | FAILED | UNAVAILAB
 out; the fail-open/closed decision belongs to the caller, never the port). Every
 default is an explicit composition-root opt-in, never a silent fallback.
 
+The framework also ships **`DomainEvents`** (`com.naturalist.events`): an in-process event port. A publisher
+hands a `ValueObject` event over and every subscriber whose type matches receives it; a handler that throws is
+counted (`noticeError`) and never stops the handlers after it. `InMemoryDomainEvents` delivers on one daemon thread
+named `domain-events`, in publish order; `DomainEvents.immediate()` delivers synchronously on the publishing thread,
+for test graphs. Delivery stays inside one JVM: a second application instance would not hear the event and needs
+another transport behind the same port.
+
 ### framework-test
 
 Test infrastructure. `TestEntitySource`, `TestEntitySourceTest`,
