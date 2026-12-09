@@ -10,7 +10,7 @@ Builds on two kernel languages — read those first if the rank or clade vocabul
 unfamiliar:
 
 - [`kernels/taxonomy/docs/taxonomy-ubl.md`](../../../kernels/taxonomy/docs/taxonomy-ubl.md) — Linnaean rank
-- [`kernels/clades/docs/clades-ubl.md`](../../../kernels/clades/docs/clades-ubl.md) — evolutionary placement
+- [`domains/clades/CLAUDE.md`](../../clades/CLAUDE.md) — evolutionary placement
 
 > Where the code has not yet caught up to this model, the
 > [consistency plan](../../../docs/plans/2026-08-15-plants-domain-consistency-plan.md)

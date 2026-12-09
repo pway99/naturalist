@@ -116,88 +116,11 @@ Lowercases, collapses whitespace/underscores to hyphens.
 
 ---
 
-## 3. clades — `com.naturalist.clades`
+## 3. clades — deleted
 
-Depends on `framework` and `field-notes`. Organism domains use it.
-
-### `Clade` — sealed interface (17 permits)
-
-```java
-public sealed interface Clade
-    permits Eukaryota, Animalia, Anthophila, Apoidea, Arthropoda,
-            Blattodea, DrosophilaSensuStricto, Drosophilinae, Hemiptera,
-            Holometabola, Insecta, Lepidoptera, Papilionidae,
-            Papilionoidea, Sophophora, Termitoidae, Troidini
-```
-
-Interface methods:
-- `String slug()` — `@JsonValue`
-- `String displayName()`
-- `Description description()` — four-level Durrell
-- `Optional<Clade> parent()` — empty only at `Eukaryota`
-
-`@JsonCreator static Clade of(String slug)` — throws on unknown slugs.
-
-All permits are **stateless no-arg records**. Value equality is
-structural (`record equals`/`hashCode`), not singleton identity. Adding
-a clade is a deliberate kernel PR, not free-text data entry.
-
-**Parent tree (current):**
-
-```
-Eukaryota (root)
-└── Animalia
-    └── Arthropoda
-        └── Insecta
-            ├── Holometabola
-            │   ├── Lepidoptera
-            │   │   └── Papilionoidea
-            │   │       └── Papilionidae
-            │   │           └── Troidini
-            │   ├── Apoidea
-            │   │   └── Anthophila
-            │   └── Drosophilinae
-            │       ├── DrosophilaSensuStricto
-            │       └── Sophophora
-            ├── Blattodea
-            │   └── Termitoidae
-            └── Hemiptera
-```
-
-### `Trait` — marker interface (open, not sealed)
-
-```java
-public interface Trait { }
-```
-
-The kernel declares no trait types. Owning domains declare them (e.g.
-insects declares `MetabolyTrait`). The recommended shape for the
-trait-declaration function is a pattern-matching `switch` over sealed
-permits:
-
-```java
-public static Set<Trait> insectTraits(Clade c) {
-    return switch (c) {
-        case Holometabola _ -> Set.of(new MetabolyTrait(HOLOMETABOLOUS));
-        case Blattodea _    -> Set.of(new MetabolyTrait(HEMIMETABOLOUS));
-        case Hemiptera _    -> Set.of(new MetabolyTrait(HEMIMETABOLOUS));
-        default             -> Set.of();
-    };
-}
-```
-
-### `CladeTraversal` — static helpers
-
-- `findTrait(Clade start, Class<T> traitType, Function<Clade, Set<Trait>> traitsFor)`
-  — walks parent chain upward, returns nearest ancestor's matching trait.
-- `ancestry(Clade start)` — chain from start to root inclusive.
-
-### `CladeCatalog` — static helpers
-
-- `all()` — enumerates all permits via reflection. Automatically tracks
-  new permits.
-- `childrenOf(Clade parent)` — direct descendants sorted by
-  `displayName()`.
+`kernels/clades` (the sealed `Clade` vocabulary, `CladeTraversal`, `CladeCatalog`) was deleted on
+2026-12-08. Clades are now the `domains/clades` domain, placed on EOL's tree; see
+`domains/clades/CLAUDE.md`.
 
 ---
 
@@ -235,8 +158,8 @@ predicates: `occupies(HabitatZone)`, `operatesIn(VerticalLayer)`,
 
 ## 5. biogeography — `com.naturalist.biogeography`
 
-Depends on `framework` and `field-notes`. Same sealed-record shape as
-`clades`.
+Depends on `framework` and `field-notes`. A sealed interface with one
+record permit per bioregion.
 
 ### `Bioregion` — sealed interface (6 permits)
 
@@ -441,7 +364,6 @@ habitat              → framework
 measurements         → framework
 authority            → framework
 catalog              → framework
-clades               → framework, field-notes
 biogeography         → framework, field-notes
 catalog-inmem        → framework, catalog
 ```
@@ -450,7 +372,7 @@ Domain api dependency rules:
 
 - **All domain apis** depend on `framework`, `identifiers`, `field-notes`.
 - **Organism apis** (insects, plants, etc.) additionally depend on
-  `taxonomy`, `habitat`, `clades`, `biogeography`.
+  `taxonomy`, `habitat`, `biogeography`, and name a clade by `CladeName`.
 - **Domain cores** that contribute to the catalog depend on `catalog`.
 - `catalog-inmem` is wired at the composition-root layer only.
 - `authority` is consumed by the library domain; other domains reach
@@ -463,10 +385,7 @@ Domain api dependency rules:
 
 - **Do not add domain-specific logic to a kernel.** If it is not truly
   cross-cutting, it belongs in the domain module.
-- **Do not declare trait types in the clades kernel.** Traits are
-  domain-owned — declared via pattern-matching `switch` in the
-  consuming domain.
-- **Do not add free-text clade or bioregion permits.** Each permit is a
+- **Do not add free-text bioregion permits.** Each permit is a
   deliberate kernel PR. The set is curated, not data-driven.
 - **Do not import `catalog-inmem` from domain code.** It is a
   composition-root dependency only.

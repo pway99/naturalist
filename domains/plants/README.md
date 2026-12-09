@@ -27,7 +27,7 @@ supported — `thymus-thymol` is a genus-level constituent, not a placeholder fo
 a species. `rank()` is total: every permit answers with its `LinealRank`.
 
 **Clade placement is an axis, and it attaches at order only.** `PlantOrder`
-carries a nullable `Clade` (`kernels/clades`) locating the order in the
+carries a nullable `CladeName` (a clade of `domains/clades`) locating the order in the
 rank-free phylogenetic tree; families, genera, and species resolve their clade
 by walking up. This is a stated deviation from insects — every mainstream
 botanical clade node is supra-ordinal (APG IV), so a per-rank placement would

@@ -25,10 +25,9 @@ library-api  →  framework, identifiers, field-notes, authority, catalog,
   Citation is a kernel type, not a library-domain record.
 - `kernels/catalog` — for `EntityRef` (domain-agnostic entity reference
   used by `CitationAssociation` to point at any cataloged entity).
-- `kernels/clades` — for `Clade` (sealed interface), `CladeCatalog`,
-  `CladeTraversal`. Used by the clade-navigation sub-context.
-- `kernels/taxonomy` — for `LinealRank` (enum). Used by `CladeStep` and
-  `CladeRanks` to associate Linnaean ranks with clades.
+- `eol-api` — for `EolPageId`, the EOL node a `CladeStep` stands on.
+- `kernels/taxonomy` — for `LinealRank` (enum). Used by `CladeStep` for the
+  rank EOL gives a node.
 
 No cross-domain api dependencies. All external references go to kernels.
 
@@ -60,8 +59,8 @@ com.naturalist.library/
 All four sub-contexts (concept, citation, citation-association,
 clade-navigation) live in the same `com.naturalist.library` package.
 The N=1 collapse rule is applied to the first three — no outer namespace
-wrappers. Clade-navigation has no repository or collection — it reads
-from the `kernels/clades` sealed permits.
+wrappers. Clade-navigation has no repository or collection: library-api holds only
+the `TreeOfLifeQuery` port and its read models, which clades-core implements.
 
 ### Identifier locations
 
@@ -221,10 +220,11 @@ public record EntityRef(
 
 ## 7. Clade-navigation — tree-of-life read models
 
-The clade-navigation sub-context provides read-side projections over
-the `kernels/clades` sealed `Clade` type. It has no repository, no
-collection, and no persisted entities — everything is derived from
-the kernel's sealed permits at query time.
+The clade-navigation sub-context is the `TreeOfLifeQuery` port and its
+read models: the clades domain's bookmarks and between-rungs clades
+overlaid on EOL's lineages. library-api owns the port; clades-core
+implements it (`TreeOfLifeQueryImpl`, `CladeForest`; Pat's ruling C,
+2026-12-08). See `domains/clades/CLAUDE.md`, "The tree read".
 
 ### `CladeStep` — ValueObject
 
@@ -305,11 +305,12 @@ Unranked clades (Holometabola, Apoidea, Anthophila, etc.) return
 entries are added when a clade gains a Linnaean-rank association in
 the domain.
 
-### `CladeViewFactory` — assembly (package-private, in library-core)
+### `CladeForest` — assembly (package-private, in clades-core)
 
-Builds `CladeView` from the clade hierarchy using `CladeCatalog`,
-`CladeTraversal`, and `CladeRanks`. Also builds the full `CladeTreeNode`
-tree recursively from the Eukaryota root.
+Builds every trail, child list and the `CladeTreeNode` tree from three
+reads: every clade info, one batched EOL lineages read, and every
+reference. (It replaced library-core's `CladeViewFactory` and
+`CladeRanks` when `kernels/clades` was deleted.)
 
 ---
 

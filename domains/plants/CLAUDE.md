@@ -46,7 +46,7 @@ model rejects it, that is a domain-model error worth stopping for. A missing par
 is not that; it is a gap to author.
 
 **3. Align first, abstract second.** Generalising into `kernels/taxonomy` or
-`kernels/clades` waits until plants matches insects and the two can be read side by side.
+`kernels/clades` (since replaced by the clades domain) waited until plants matches insects and the two can be read side by side.
 An abstraction drawn from one finished domain and one mid-migration is drawn from noise.
 
 **4. Model accuracy outranks a green build — during this migration only.** Getting the
@@ -151,7 +151,7 @@ node). There is **no
 plants-owned trait function** — plants declares no clade trait, so clade is pure
 placement, not inheritance. There is deliberately **no `PlantClass` rank**; supra-ordinal
 structure is clade content, never a fifth rung. `plants-api` needs only `identifiers` for this
-(`CladeName`); it depends on neither `kernels/clades` nor `insects-api`. Design: `docs/plans/2026-08-16-plants-clades-design.md`.
+(`CladeName`); it depends on neither the clades domain nor `insects-api`. Design: `docs/plans/2026-08-16-plants-clades-design.md`.
 
 ### Console clade trail (Tree-of-Life row)
 

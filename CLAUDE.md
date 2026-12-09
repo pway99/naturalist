@@ -74,7 +74,6 @@ kernels/
                         NaturalistDatabase, NaturalistTestExtension, TestDataHelper
   field-notes/        — Description (four-level Durrell description)
   taxonomy/           — TaxonomicClassification (organism domains only)
-  clades/             — Clade sealed type (no longer used; deleted in clades finish step 6)
   catalog/            — cross-domain reference resolution (DomainId, Catalog)
   catalog-inmem/      — in-memory reference adapter for catalog
   identification/     — IdentificationRefused (port-level refusal; pipeline joins later)
@@ -115,7 +114,6 @@ taxonomy                    →  framework
 habitat                     →  framework
 measurements                →  framework
 authority                   →  framework
-clades                      →  framework, identifiers, field-notes
 clades-api                  →  framework, identifiers, field-notes, authority, eol-api
 clades-core                 →  clades-api, library-api, eol-api
 eol-core                    →  eol-api
@@ -135,12 +133,11 @@ framework-test              →  framework
 Rules:
 
 1. api modules depend only on `framework`, `identifiers` and `field-notes`, plus — as
-   the domain needs them — `taxonomy`, `clades`, `observation`, `habitat`,
+   the domain needs them — `taxonomy`, `observation`, `habitat`,
    `biogeography`, `measurements`, `catalog`, `authority`, `eol-api`, `vision` and
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
-   `taxonomy` in arachnids, insects, library, microbes, plants and worms; `clades` in
-   none (no module uses the kernel since clades finish step 5; step 6 deletes it); `observation` in arachnids, insects and
+   `taxonomy` in arachnids, insects, library, microbes, plants and worms; `observation` in arachnids, insects and
    plants; `habitat` in insects; `biogeography` in plants; `measurements` in sensors,
    soil, weather and zone; `catalog` in arachnids, chemistry, insects, library and
    plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades and library; `vision` and
