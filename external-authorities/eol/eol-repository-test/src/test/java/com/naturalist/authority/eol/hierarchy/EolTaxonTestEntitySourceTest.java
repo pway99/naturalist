@@ -48,4 +48,24 @@ class EolTaxonTestEntitySourceTest
                 .toList();
         assertThat(pages).doesNotHaveDuplicates();
     }
+
+    /** Every page id clades.json places on or between rungs of the EOL tree (copied; this module must not read clades). */
+    private static final List<String> CLADE_PAGE_IDS = List.of(
+            "1", "164", "165", "282", "283", "284", "344", "413", "462", "539", "676", "679", "744", "747", "854",
+            "884", "4075", "4188", "4199", "4205", "4207", "4276", "4300", "4311", "4385", "4430", "95037", "733739",
+            "733824", "2515513", "2908256", "3016961", "6349111", "8772139", "42430800", "46807741", "46947847",
+            "47105706", "47107716", "47107717", "47127779");
+
+    @Test
+    void everyCladePageIdIsInTheSlice() {
+        EolTaxonTestEntitySource source = nte.getNamed(EolTaxonTestEntitySource.class);
+        Set<EolPageId> pages = source.entityStream()
+                .map(EolTaxon::pageId)
+                .filter(pageId -> pageId != null)
+                .collect(Collectors.toSet());
+        List<String> absent = CLADE_PAGE_IDS.stream()
+                .filter(id -> !pages.contains(EolPageId.of(id)))
+                .toList();
+        assertThat(absent).isEmpty();
+    }
 }

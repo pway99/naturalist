@@ -10,6 +10,7 @@ import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -40,6 +41,12 @@ public interface EolHierarchyQuery {
 
         /** The path from Life down to the taxon with this page id, root first; empty when none has it. */
         Optional<EolLineage> lineage(EolPageId pageId);
+
+        /**
+         * Batched sibling of {@link #lineage(EolPageId)}: each page id that has a taxon maps to its lineage; page
+         * ids with no taxon are skipped. One repository call, however many page ids.
+         */
+        Map<EolPageId, EolLineage> lineages(Set<EolPageId> pageIds);
 
         /** The path from Life down to the named taxon, root first; empty when it is not found. */
         Optional<EolLineage> lineage(EolTaxonName name);

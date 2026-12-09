@@ -48,6 +48,22 @@ class EolTaxonEntityRepositoryRdbmsIT implements EolTaxonRepositoryTest {
                 .hasMessageContaining("lineageWithinLimit");
     }
 
+    /** One cycle among the requested lineages refuses the whole batched call. */
+    @Test
+    void getLineagesByPageIds_parentCycle_isRefused() throws SQLException {
+        try (Statement statement = rdbms.connection().createStatement()) {
+            statement.execute("UPDATE eol_hierarchy.taxon SET parent_id ="
+                    + " (SELECT id FROM eol_hierarchy.taxon WHERE taxon_id = '"
+                    + NamedValues.value(TestEolHierarchyIdentifiers.Taxa.ApisMellifera.name) + "')"
+                    + " WHERE taxon_id = '" + NamedValues.value(TestEolHierarchyIdentifiers.Taxa.Life.name) + "'");
+        }
+
+        assertThatThrownBy(() -> repository().getLineagesByPageIds(Set.of(
+                TestEolHierarchyIdentifiers.PageIds.ApisMellifera, TestEolHierarchyIdentifiers.PageIds.Araneae)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("lineageWithinLimit");
+    }
+
     @Test
     void insert_duplicatePageId_throwsUniqueConstraintException() {
         EolTaxon taken = repository().getByPageId(TestEolHierarchyIdentifiers.PageIds.ApisMellifera).orElseThrow();

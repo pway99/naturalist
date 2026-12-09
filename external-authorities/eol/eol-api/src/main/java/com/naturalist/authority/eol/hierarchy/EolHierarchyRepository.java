@@ -7,6 +7,7 @@ import com.naturalist.data.PageRequest;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -24,6 +25,12 @@ class EolHierarchyRepository {
 
         /** As {@link #getLineage}, found by page id; empty when no taxon has the page id. */
         List<EolTaxon> getLineageByPageId(EolPageId pageId);
+
+        /**
+         * Batched sibling of {@link #getLineageByPageId}: each page id that has a taxon maps to its lineage, root
+         * first; page ids with no taxon are absent from the map. One parent cycle refuses the whole call.
+         */
+        Map<EolPageId, List<EolTaxon>> getLineagesByPageIds(Set<EolPageId> pageIds);
 
         /** The direct children of a taxon, by canonical name and then name. */
         Page<EolTaxon> getChildren(EolTaxonName parent, PageRequest request);

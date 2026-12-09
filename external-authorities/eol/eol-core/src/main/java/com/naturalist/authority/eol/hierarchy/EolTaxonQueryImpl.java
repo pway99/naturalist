@@ -89,6 +89,28 @@ class EolTaxonQueryImpl
     }
 
     @Override
+    public Map<EolPageId, EolLineage> lineages(Set<EolPageId> pageIds) {
+        MethodObserver methodObserver = observer().forMethod("lineages");
+        methodObserver.arguments(i -> i
+                .notNull(pageIds, "pageIds")
+                .noNullElements(pageIds, "pageIds"))
+                .throwWhenInvalid();
+        for (EolPageId pageId : pageIds) {
+            methodObserver.arguments(i -> i.namedValue(pageId, "pageIds"))
+                    .throwWhenInvalid();
+        }
+        Map<EolPageId, EolLineage> lineages = new LinkedHashMap<>();
+        for (Map.Entry<EolPageId, List<EolTaxon>> found : repository().getLineagesByPageIds(pageIds).entrySet()) {
+            if (!found.getValue().isEmpty()) {
+                Optional.of(EolLineage.of(found.getValue()))
+                        .filter(methodObserver.validState(Level.WARN, (i, lineage) -> i.readModel(lineage, "lineage")))
+                        .ifPresent(lineage -> lineages.put(found.getKey(), lineage));
+            }
+        }
+        return lineages;
+    }
+
+    @Override
     public Optional<EolLineage> lineage(EolTaxonName name) {
         MethodObserver methodObserver = observer().forMethod("lineage");
         methodObserver.arguments(i -> i.entityName(name, "name"))
