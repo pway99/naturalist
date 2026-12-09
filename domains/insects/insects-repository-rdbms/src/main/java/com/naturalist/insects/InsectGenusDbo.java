@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -25,8 +25,8 @@ import java.util.function.Consumer;
  * reached by resolving the parent family. The {@code commonNames} become the
  * {@link InsectGenusCommonNameDbo} child table.
  *
- * <p>{@code placedIn} is a nullable {@code kernels/clades} slug ({@code placed_in}, no FK) and is not
- * validated. {@code id} is a DB-generated identity.
+ * <p>{@code placedIn} is a nullable clade name ({@code placed_in}, no FK), mapped as stored: only its form
+ * is checked here; whether a clade by that name exists is the reader's question. {@code id} is a DB-generated identity.
  */
 @DboSchema(table = "insect_genus", primaryKey = "id", unique = {"name"},
         foreignKeys = @Fk(columns = "family_id", references = "insect_family(id)"),
@@ -36,7 +36,7 @@ final class InsectGenusDbo implements Dbo {
     String name;
     String familyName;    // JOIN projection (read) / nested-select key (write); stored as family_id
     String taxonomicGenus;
-    String placedIn;      // clade slug (kernels/clades), nullable
+    String placedIn;      // clade name, nullable (no FK)
     String descriptionPreschool;
     String descriptionElementary;
     String descriptionSecondary;
@@ -52,7 +52,7 @@ final class InsectGenusDbo implements Dbo {
         d.name = NamedValues.value(genus.name());
         d.familyName = NamedValues.value(genus.familyName());
         d.taxonomicGenus = NamedValues.value(genus.genus());
-        d.placedIn = genus.placedIn() == null ? null : genus.placedIn().slug();
+        d.placedIn = genus.placedIn() == null ? null : NamedValues.value(genus.placedIn());
         Description desc = genus.description();
         d.descriptionPreschool = desc.preschool();
         d.descriptionElementary = desc.elementary();
@@ -77,7 +77,7 @@ final class InsectGenusDbo implements Dbo {
                         descriptionSecondary,
                         descriptionUniversity),
                 commonNames,
-                placedIn == null ? null : Clade.find(placedIn).orElse(null));
+                placedIn == null ? null : CladeName.of(placedIn));
     }
 
     @Override
@@ -92,6 +92,6 @@ final class InsectGenusDbo implements Dbo {
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
                 .notBlank(descriptionUniversity, "descriptionUniversity")
-                .whenNotNull(placedIn, p -> p.isTrue(Clade.find(placedIn).isPresent(), "isCladeSlug"));
+                .entityNameOrNull(placedIn == null ? null : CladeName.of(placedIn), "placedIn");
     }
 }

@@ -15,7 +15,10 @@ import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -37,11 +40,14 @@ class CladeViewFactory {
 
         List<CladeStep> ancestry = ancestorsOf(clade);
         CladeStep subject = toStep(clade, clade.description());
-        List<CladeStep> children = CladeCatalog.childrenOf(clade).stream()
-                .map(child -> toStep(child, child.description()))
-                .toList();
+        List<CladeStep> children = childrenOf(clade);
 
-        CladeView view = new CladeView(subject, ancestry, children);
+        Map<CladeName, List<CladeStep>> narrower = new LinkedHashMap<>();
+        for (Clade trailClade : CladeTraversal.ancestry(clade).reversed()) { // [root, ..., parent, clade]
+            narrower.put(CladeName.of(trailClade.slug()), trailClade.equals(clade) ? children : childrenOf(trailClade));
+        }
+
+        CladeView view = new CladeView(subject, ancestry, children, Collections.unmodifiableMap(narrower));
         methodObserver.state(i -> i.readModel(view, "cladeView")).observe(Level.WARN);
         return Optional.of(view);
     }
@@ -73,6 +79,15 @@ class CladeViewFactory {
                 .toList();
         return TreeOfLifeQuery.CladeTreeNode.of(
                 CladeName.of(clade.slug()), clade.displayName(), CladeRanks.rankFor(clade), children);
+    }
+
+    /**
+     * The clade's child clades, each with its description.
+     */
+    private static List<CladeStep> childrenOf(Clade clade) {
+        return CladeCatalog.childrenOf(clade).stream()
+                .map(child -> toStep(child, child.description()))
+                .toList();
     }
 
     /**

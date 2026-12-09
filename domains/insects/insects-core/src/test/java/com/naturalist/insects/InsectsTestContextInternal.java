@@ -9,6 +9,7 @@ import com.naturalist.featuresearch.FeatureCorpus;
 import com.naturalist.featuresearch.FeatureSearch;
 import com.naturalist.featuresearch.InMemoryFeatureSearch;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
+import com.naturalist.insects.lifestage.InsectLifeStages;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
@@ -76,7 +77,7 @@ public class InsectsTestContextInternal extends TestContext {
                 g.get(InsectQuery.GenusQuery.class), g.get(InsectQuery.FamilyQuery.class),
                 g.get(InsectQuery.OrderQuery.class), g.get(InsectLifeStageQuery.class),
                 g.get(InsectCitationQueryImpl.class), g.get(InsectFeatureQueryImpl.class),
-                g.get(InsectQuery.FunctionalRoleQuery.class)));
+                g.get(InsectQuery.FunctionalRoleQuery.class), g.get(InsectLifeStages.class)));
     }
 
     private static ImageStore tempImageStore() {

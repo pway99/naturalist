@@ -3,8 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.RandomValue;
-import com.naturalist.clades.Clade;
-import com.naturalist.clades.Papilionidae;
+import com.naturalist.clades.CladeName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.observability.MethodObserver;
@@ -18,16 +17,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 class InsectSpeciesInfoTest {
 
     @Test
-    void withPlacedInReturnsNewInstanceWithUpdatedClade() {
+    void withPlacedInReturnsNewInstanceWithUpdatedCladeName() {
         InsectSpeciesInfo species = speciesWithPlacedIn(null);
 
-        InsectSpeciesInfo updated = species.withPlacedIn(new Papilionidae());
+        InsectSpeciesInfo updated = species.withPlacedIn(CladeName.of("papilionidae"));
 
-        assertThat(updated.placedIn()).isEqualTo(new Papilionidae());
+        assertThat(updated.placedIn()).isEqualTo(CladeName.of("papilionidae"));
         assertThat(species.placedIn()).isNull();
     }
 
-    private static InsectSpeciesInfo speciesWithPlacedIn(Clade placedIn) {
+    private static InsectSpeciesInfo speciesWithPlacedIn(CladeName placedIn) {
         return new InsectSpeciesInfo(
                 InsectSpeciesName.of("battus-philenor"),
                 InsectGenusName.of("battus"),
@@ -148,5 +147,15 @@ class InsectSpeciesInfoTest {
     private static Set<String> violationsOf(Observable entity) {
         MethodObserver methodObserver = Observer.forClass(InsectSpeciesInfoTest.class).forMethod("violationsOf");
         return methodObserver.observable(entity, "entity").violationNamesRemovingPrefix(methodObserver.observationPoint());
+    }
+
+    @Test
+    void placedIn_isViolatedWhenNotACladeSlug() {
+        assertThat(violationsOf(ruleSpecies("agraulis-vanillae", "agraulis", "vanillae").withPlacedIn(CladeName.of("Not A Slug")))).containsExactly(".entity.placedIn");
+    }
+
+    @Test
+    void placedIn_holdsWhenNull() {
+        assertThat(violationsOf(ruleSpecies("agraulis-vanillae", "agraulis", "vanillae"))).doesNotContain(".entity.placedIn");
     }
 }

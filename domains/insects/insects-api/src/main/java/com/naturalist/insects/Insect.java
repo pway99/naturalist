@@ -87,8 +87,8 @@ import java.util.stream.Collectors;
  * deferred to a follow-up effort — see
  * {@code docs/plans/insect-aggregate.md} phase 3.
  *
- * @see com.naturalist.insects.lifestage.InsectLifeStages for the clade-DAG
- *      walk-up resolver used by the deferred invariants
+ * <p>insects-core's {@code InsectLifeStages} is the clade-ancestry resolver the deferred
+ * invariants would use.
  */
 public record Insect(
         ImageCollection observations,

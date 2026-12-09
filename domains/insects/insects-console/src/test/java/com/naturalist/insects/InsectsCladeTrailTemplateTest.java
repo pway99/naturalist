@@ -18,11 +18,12 @@ class InsectsCladeTrailTemplateTest {
 
     @Test
     void rendersCladeNodesLinkingIntoClades() {
-        CladeTrail trail = new CladeTrail(List.of(
-                CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("eukaryota"), "Eukaryota", null, Optional.empty(),
-                        CladeRegion.ROOT, null, List.of()),
-                CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("insecta"), "Insecta", null, Optional.empty(),
-                        CladeRegion.ANIMAL, null, List.of())), null);
+        CladeStep eukaryota = step("eukaryota", "Eukaryota", CladeRegion.ROOT);
+        CladeStep insecta = step("insecta", "Insecta", CladeRegion.ANIMAL);
+        CladeTrail trail = new CladeTrail(List.of(eukaryota, insecta), Map.of(
+                CladeName.of("eukaryota"), List.of(step("animalia", "Animalia", CladeRegion.ANIMAL),
+                        step("plantae", "Plantae", CladeRegion.PLANT)),
+                CladeName.of("insecta"), List.of(step("holometabola", "Holometabola", CladeRegion.ANIMAL))), null);
         StringOutput output = new StringOutput();
 
         ConsoleSliceTemplates.create().render(
@@ -47,9 +48,8 @@ class InsectsCladeTrailTemplateTest {
 
     @Test
     void rendersGhostNodeForUnmappedEntity() {
-        CladeTrail trail = new CladeTrail(List.of(
-                CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("insecta"), "Insecta", null, Optional.empty(),
-                        CladeRegion.ANIMAL, null, List.of())), "Coleoptera");
+        CladeTrail trail = new CladeTrail(List.of(step("insecta", "Insecta", CladeRegion.ANIMAL)), Map.of(),
+                "Coleoptera");
         StringOutput output = new StringOutput();
 
         ConsoleSliceTemplates.create().render(
@@ -58,5 +58,10 @@ class InsectsCladeTrailTemplateTest {
         String html = output.toString();
         assertThat(html).contains("Coleoptera — not yet placed");
         assertThat(html).contains("href=\"/concepts/placing-clades\"");
+    }
+
+    private static CladeStep step(String name, String displayName, CladeRegion region) {
+        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), displayName, null, Optional.empty(), region,
+                null, List.of());
     }
 }

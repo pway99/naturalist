@@ -1,6 +1,5 @@
 package com.naturalist.insects;
 
-import com.naturalist.clades.Clade;
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
@@ -14,11 +13,6 @@ import com.naturalist.insects.lifestage.InsectLifeStageEntityCollections.LifeSta
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.clades.CladeCatalog;
-import com.naturalist.clades.CladeTraversal;
-import com.naturalist.clades.Eukaryota;
-import com.naturalist.clades.Insecta;
-import com.naturalist.clades.Plantae;
 import com.naturalist.data.FileName;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -27,6 +21,7 @@ import com.naturalist.fieldnotes.render.DescriptionRenderer;
 import com.naturalist.insects.render.InsectsParagraphCues;
 import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.library.CladeStep;
+import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeView;
 import com.naturalist.library.GlossaryLinker;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,6 +30,7 @@ import jakarta.servlet.http.HttpSession;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import com.naturalist.resilience.BulkheadFullException;
+import com.naturalist.taxonomy.LinealRank;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
@@ -64,6 +60,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.Locale;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
@@ -157,8 +154,36 @@ public class InsectsController {
                 descriptionRenderer.render(d.university()));
     }
 
-    private AncestorIntro classInsectaIntro() {
-        return intro("Class Insecta", "intro-class-open", new Insecta().description());
+    /**
+     * Class Insecta's intro, from the tree of life's description of the clade; none when the tree does not know
+     * or describe Insecta.
+     */
+    private List<AncestorIntro> classInsectaIntros() {
+        MethodObserver methodObserver = observer.forMethod("classInsectaIntros");
+        Optional<CladeView> found = treeOfLifeQuery.getByName(INSECTA);
+        // a tree that does not know Insecta, or hands a malformed view of it, leaves the class intro off: counted
+        if (methodObserver.state(s -> s
+                .readModel(found.orElse(null), "insecta"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
+        Description description = found.get().subject().description();
+        // a tree that does not describe Insecta leaves the class intro off: counted, our tree to fix
+        if (methodObserver.state(s -> s
+                .valueObject(description, "insectaDescription"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
+        return List.of(intro("Class Insecta", "intro-class-open", description));
+    }
+
+    /** Class Insecta's intro, then {@code below} in order. */
+    private List<AncestorIntro> withClassIntro(AncestorIntro... below) {
+        List<AncestorIntro> intros = new ArrayList<>(classInsectaIntros());
+        intros.addAll(List.of(below));
+        return List.copyOf(intros);
     }
 
     /**
@@ -166,26 +191,23 @@ public class InsectsController {
      * and the order detail page (no Linnaean rank sits above Order).
      */
     private List<AncestorIntro> classOnlyIntros() {
-        return List.of(classInsectaIntro());
+        return classInsectaIntros();
     }
 
     private List<AncestorIntro> introsForFamily(InsectOrderInfo order) {
-        return List.of(
-                classInsectaIntro(),
+        return withClassIntro(
                 intro("Order " + NamedValues.value(order.order()), "intro-order-open", order.description()));
     }
 
     private List<AncestorIntro> introsForGenus(InsectOrderInfo order, InsectFamilyInfo family) {
-        return List.of(
-                classInsectaIntro(),
+        return withClassIntro(
                 intro("Order " + NamedValues.value(order.order()), "intro-order-open", order.description()),
                 intro("Family " + NamedValues.value(family.family()), "intro-family-open", family.description()));
     }
 
     private List<AncestorIntro> introsForSpecies(InsectOrderInfo order, InsectFamilyInfo family,
                                                  InsectGenusInfo genus) {
-        return List.of(
-                classInsectaIntro(),
+        return withClassIntro(
                 intro("Order " + NamedValues.value(order.order()), "intro-order-open", order.description()),
                 intro("Family " + NamedValues.value(family.family()), "intro-family-open", family.description()),
                 intro("Genus " + NamedValues.value(genus.genus()), "intro-genus-open", genus.description()));
@@ -194,44 +216,43 @@ public class InsectsController {
     private List<AncestorIntro> introsForLifeStages(InsectOrderInfo order, InsectFamilyInfo family,
                                                     InsectGenusInfo genus, InsectSpeciesInfo species) {
         String binomial = NamedValues.value(genus.genus()) + " " + NamedValues.value(species.epithet());
-        return List.of(
-                classInsectaIntro(),
+        return withClassIntro(
                 intro("Order " + NamedValues.value(order.order()), "intro-order-open", order.description()),
                 intro("Family " + NamedValues.value(family.family()), "intro-family-open", family.description()),
                 intro("Genus " + NamedValues.value(genus.genus()), "intro-genus-open", genus.description()),
                 intro("Species " + binomial, "intro-species-open", species.description()));
     }
 
-    /**
-     * Linnaean rank label for each Insecta-ancestry clade that has one.
-     * The kernel deliberately keeps clades and ranks as separate concepts
-     * (clades = evolutionary tree, ranks = Linnaean scheme); the controller
-     * supplies the rank label at the breadcrumb construction site for those
-     * clades that happen to coincide with a named rank.
-     */
-    private static final Map<String, String> CLADE_RANK_LABEL = Map.of(
-            "animalia", "Kingdom",
-            "arthropoda", "Phylum",
-            "insecta", "Class");
+    /** Every catalogued insect sits within class Insecta: the clade the rank breadcrumbs start from. */
+    private static final CladeName INSECTA = CladeName.of("insecta");
 
     /**
      * URL overrides for clades that own a landing page elsewhere in this
      * console. Insecta points at the catalog root (the orders listing) so its
      * breadcrumb segment is a click-back-to-the-top affordance. Every other
-     * clade falls back to its in-console clade page at {@code /insects/clades/{slug}} —
+     * clade falls back to its in-console clade page ({@link CladeNav#pageUrl}) —
      * never the shared tree-of-life browser.
      */
-    private static final Map<String, String> CLADE_URL = Map.of(
-            "insecta", "/insects/orders");
+    private static final Map<CladeName, String> CLADE_URL = Map.of(
+            INSECTA, "/insects/orders");
 
+    /**
+     * The breadcrumb's tree-of-life prefix every rank page shares: the trail to Insecta below the shared root,
+     * each step labelled with the Linnaean rank it holds (Kingdom Animalia → Phylum Arthropoda → Class Insecta).
+     */
     private List<BreadcrumbSegment> cladePrefix() {
-        return CladeTraversal.ancestry(new Insecta()).reversed().stream()
-                .filter(c -> !(c instanceof Eukaryota))
-                .map(c -> {
-                    String rank = CLADE_RANK_LABEL.get(c.slug());
-                    String url = CLADE_URL.getOrDefault(c.slug(), "/insects/clades/" + c.slug());
-                    return BreadcrumbSegment.link(c.displayName(), url, rank);
-                })
+        MethodObserver methodObserver = observer.forMethod("cladePrefix");
+        List<CladeStep> ancestry = treeOfLifeQuery.ancestry(INSECTA);
+        // a tree that does not know Insecta leaves the rank pages without the prefix: counted, our tree to fix
+        methodObserver.state(s -> s
+                .notEmpty(ancestry, "insectaKnown"))
+                .observe(Level.WARN);
+        return ancestry.stream()
+                // a malformed step is left out of the prefix: counted, our tree to fix
+                .filter(methodObserver.validState(Level.WARN, (s, step) -> s
+                        .valueObject(step, "step")))
+                .filter(step -> step.region() != CladeRegion.ROOT)
+                .map(this::cladeSegment)
                 .toList();
     }
 
@@ -242,15 +263,23 @@ public class InsectsController {
      * so there is no single rank path to descend into; the ladder simply stops at the last
      * rank the clade unambiguously sits below.
      */
-    private List<BreadcrumbSegment> cladeTaxonomicPrefix(Clade clade) {
-        return CladeTraversal.ancestry(clade).reversed().stream()
-                .filter(c -> CLADE_RANK_LABEL.containsKey(c.slug()))
-                .map(c -> {
-                    String rank = CLADE_RANK_LABEL.get(c.slug());
-                    String url = CLADE_URL.getOrDefault(c.slug(), "/insects/clades/" + c.slug());
-                    return BreadcrumbSegment.link(c.displayName(), url, rank);
-                })
+    private List<BreadcrumbSegment> cladeTaxonomicPrefix(CladeView view) {
+        return view.ancestry().stream()
+                .filter(step -> step.rank().isPresent())
+                .map(this::cladeSegment)
                 .toList();
+    }
+
+    private BreadcrumbSegment cladeSegment(CladeStep step) {
+        String url = step.name() == null ? null : CLADE_URL.get(step.name());
+        return BreadcrumbSegment.link(step.displayName(), url != null ? url : CladeNav.pageUrl(step),
+                step.rank().map(InsectsController::rankLabel).orElse(null));
+    }
+
+    /** {@code KINGDOM} → {@code "Kingdom"}. */
+    private static String rankLabel(LinealRank rank) {
+        String name = rank.name();
+        return name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
     }
 
     private List<BreadcrumbSegment> breadcrumbToOrder(InsectOrderInfo order) {
@@ -297,7 +326,7 @@ public class InsectsController {
 
     private CladeTrail cladeTrail(List<InsectCladeAnchors.LineageEntry> lineage) {
         MethodObserver methodObserver = observer.forMethod("cladeTrail");
-        // A page with no lineage, or whose anchor clade the clade catalog does not know, renders with no
+        // A page with no lineage, or whose anchor clade the tree of life does not know, renders with no
         // trail: counted, our catalog to fix.
         if (methodObserver.arguments(i -> i
                 .notNull(lineage, "lineage"))
@@ -306,7 +335,7 @@ public class InsectsController {
             return null;
         }
         InsectCladeAnchors.Anchor anchor = InsectCladeAnchors.resolve(lineage);
-        Optional<CladeView> found = treeOfLifeQuery.getByName(CladeName.of(anchor.cladeSlug()));
+        Optional<CladeView> found = treeOfLifeQuery.getByName(anchor.clade());
         // a catalog entry missing its ancestry or subject would throw below: counted, no trail
         if (methodObserver.state(s -> s
                 .readModel(found.orElse(null), "anchorClade"))
@@ -314,10 +343,17 @@ public class InsectsController {
                 .isNotValid()) {
             return null;
         }
-        CladeView view = found.get();
+        return trailOf(found.get(), anchor.gapLabel());
+    }
+
+    /**
+     * The trail to {@code view}'s clade (root first, the clade last), each named step with the narrower clades
+     * its hover menu offers, all read off the view. The caller has checked {@code view}.
+     */
+    private static CladeTrail trailOf(CladeView view, String gapLabel) {
         List<CladeStep> steps = new ArrayList<>(view.ancestry());
         steps.add(view.subject());
-        return new CladeTrail(steps, anchor.gapLabel());
+        return new CladeTrail(steps, view.narrower(), gapLabel);
     }
 
     // ── Clade pages (the tree of life, kept in-console) ──────────────────
@@ -340,54 +376,52 @@ public class InsectsController {
                 .isNotValid()) {
             return notFound(response, model, "clade", NamedValues.value(slug), "/insects/orders");
         }
-        Optional<Clade> found = Clade.find(slug);
+        Optional<CladeView> found = treeOfLifeQuery.getByName(slug);
         if (methodObserver.state(i -> i
                 .isPresent(found, "knownSlug"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notFound(response, model, "clade", NamedValues.value(slug), "/insects/orders");
         }
-        Clade clade = found.get();
-        if (CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Plantae)) {
-            // a checked kebab-case slug, which is why plain concatenation is safe
-            return "redirect:/plants/clades/" + clade.slug();
+        CladeView view = found.get();
+        // a malformed view of a known clade cannot be shown: counted, answered as not found, our tree to fix
+        if (methodObserver.state(i -> i
+                .readModel(view, "clade"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return notFound(response, model, "clade", NamedValues.value(slug), "/insects/orders");
         }
-        if (CladeNav.isArachnid(clade)) {
+        CladeStep clade = view.subject();
+        if (clade.region() == CladeRegion.PLANT) {
             // a checked kebab-case slug, which is why plain concatenation is safe
-            return "redirect:/arachnids/clades/" + clade.slug();
+            return "redirect:/plants/clades/" + NamedValues.value(slug);
+        }
+        if (clade.region() == CladeRegion.ARACHNID) {
+            // a checked kebab-case slug, which is why plain concatenation is safe
+            return "redirect:/arachnids/clades/" + NamedValues.value(slug);
         }
         Description description = clade.description();
+        // a clade page without its description renders the rest of the page: counted, our tree to fix
+        boolean described = !methodObserver.state(i -> i
+                .valueObject(description, "description"))
+                .observe(Level.WARN)
+                .isNotValid();
         model.addAttribute("clade", clade);
-        model.addAttribute("orders", ordersPlacedAt(clade));
-        model.addAttribute("families", familiesPlacedAt(clade));
-        model.addAttribute("genera", generaPlacedAt(clade));
-        model.addAttribute("species", speciesPlacedAt(clade));
-        model.addAttribute("childClades", CladeCatalog.childrenOf(clade));
-        model.addAttribute("breadcrumb", cladeTaxonomicPrefix(clade));
-        model.addAttribute("cladeTrail", cladeTrailAt(clade.slug()));
-        model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
-        model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
-        model.addAttribute("descriptionSecondary", descriptionRenderer.render(description.secondary()));
-        model.addAttribute("descriptionUniversity", descriptionRenderer.render(description.university()));
+        model.addAttribute("orders", ordersPlacedAt(slug));
+        model.addAttribute("families", familiesPlacedAt(slug));
+        model.addAttribute("genera", generaPlacedAt(slug));
+        model.addAttribute("species", speciesPlacedAt(slug));
+        model.addAttribute("childClades", view.children());
+        model.addAttribute("breadcrumb", cladeTaxonomicPrefix(view));
+        model.addAttribute("cladeTrail", trailOf(view, null));
+        model.addAttribute("descriptionPreschool", described ? descriptionRenderer.render(description.preschool()) : "");
+        model.addAttribute("descriptionElementary", described ? descriptionRenderer.render(description.elementary()) : "");
+        model.addAttribute("descriptionSecondary", described ? descriptionRenderer.render(description.secondary()) : "");
+        model.addAttribute("descriptionUniversity", described ? descriptionRenderer.render(description.university()) : "");
         return "insects/clades/detail";
     }
 
-    private CladeTrail cladeTrailAt(String slug) {
-        Optional<CladeView> found = treeOfLifeQuery.getByName(CladeName.of(slug));
-        // A clade the clade catalog does not know renders its page with no trail: counted, our catalog to fix.
-        if (observer.state("cladeTrailAt", s -> s
-                .readModel(found.orElse(null), "catalogClade"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return null;
-        }
-        CladeView view = found.get();
-        List<CladeStep> steps = new ArrayList<>(view.ancestry());
-        steps.add(view.subject());
-        return new CladeTrail(steps, null);
-    }
-
-    private List<CladeTaxonCard> ordersPlacedAt(Clade clade) {
+    private List<CladeTaxonCard> ordersPlacedAt(CladeName clade) {
         return Pages.stream(1000, insectQuery.orders()::findPage)
                 .filter(o -> clade.equals(o.placedIn()))
                 // a stored order failing its invariants is left out of the list and counted to fix
@@ -398,7 +432,7 @@ public class InsectsController {
                 .toList();
     }
 
-    private List<CladeTaxonCard> familiesPlacedAt(Clade clade) {
+    private List<CladeTaxonCard> familiesPlacedAt(CladeName clade) {
         return Pages.stream(1000, insectQuery.families()::findPage)
                 .filter(f -> clade.equals(f.placedIn()))
                 // a stored family failing its invariants is left out of the list and counted to fix
@@ -409,7 +443,7 @@ public class InsectsController {
                 .toList();
     }
 
-    private List<CladeTaxonCard> generaPlacedAt(Clade clade) {
+    private List<CladeTaxonCard> generaPlacedAt(CladeName clade) {
         return Pages.stream(1000, insectQuery.genera()::findPage)
                 .filter(g -> clade.equals(g.placedIn()))
                 // a stored genus failing its invariants is left out of the list and counted to fix
@@ -420,7 +454,7 @@ public class InsectsController {
                 .toList();
     }
 
-    private List<CladeTaxonCard> speciesPlacedAt(Clade clade) {
+    private List<CladeTaxonCard> speciesPlacedAt(CladeName clade) {
         MethodObserver methodObserver = observer.forMethod("speciesPlacedAt");
         List<InsectSpeciesInfo> placedSpecies = Pages.stream(1000, insectQuery.species()::findPage)
                 .filter(s -> clade.equals(s.placedIn()))
@@ -451,22 +485,22 @@ public class InsectsController {
 
     private List<InsectCladeAnchors.LineageEntry> lineageToOrder(InsectOrderInfo order) {
         return List.of(new InsectCladeAnchors.LineageEntry(
-                NamedValues.value(order.name()), NamedValues.value(order.order())));
+                order.placedIn(), NamedValues.value(order.order())));
     }
 
     private List<InsectCladeAnchors.LineageEntry> lineageToFamily(InsectFamilyInfo family, InsectOrderInfo order) {
         return List.of(
-                new InsectCladeAnchors.LineageEntry(NamedValues.value(family.name()), NamedValues.value(family.family())),
-                new InsectCladeAnchors.LineageEntry(NamedValues.value(order.name()), NamedValues.value(order.order())));
+                new InsectCladeAnchors.LineageEntry(family.placedIn(), NamedValues.value(family.family())),
+                new InsectCladeAnchors.LineageEntry(order.placedIn(), NamedValues.value(order.order())));
     }
 
     private List<InsectCladeAnchors.LineageEntry> lineageToGenus(InsectGenusInfo genus,
                                                                  InsectFamilyInfo family,
                                                                  InsectOrderInfo order) {
         return List.of(
-                new InsectCladeAnchors.LineageEntry(NamedValues.value(genus.name()), NamedValues.value(genus.genus())),
-                new InsectCladeAnchors.LineageEntry(NamedValues.value(family.name()), NamedValues.value(family.family())),
-                new InsectCladeAnchors.LineageEntry(NamedValues.value(order.name()), NamedValues.value(order.order())));
+                new InsectCladeAnchors.LineageEntry(genus.placedIn(), NamedValues.value(genus.genus())),
+                new InsectCladeAnchors.LineageEntry(family.placedIn(), NamedValues.value(family.family())),
+                new InsectCladeAnchors.LineageEntry(order.placedIn(), NamedValues.value(order.order())));
     }
 
     private List<InsectCladeAnchors.LineageEntry> lineageToSpecies(InsectSpeciesInfo species,
@@ -475,10 +509,10 @@ public class InsectsController {
                                                                    InsectOrderInfo order) {
         String binomial = NamedValues.value(genus.genus()) + " " + NamedValues.value(species.epithet());
         return List.of(
-                new InsectCladeAnchors.LineageEntry(NamedValues.value(species.name()), binomial),
-                new InsectCladeAnchors.LineageEntry(NamedValues.value(genus.name()), NamedValues.value(genus.genus())),
-                new InsectCladeAnchors.LineageEntry(NamedValues.value(family.name()), NamedValues.value(family.family())),
-                new InsectCladeAnchors.LineageEntry(NamedValues.value(order.name()), NamedValues.value(order.order())));
+                new InsectCladeAnchors.LineageEntry(species.placedIn(), binomial),
+                new InsectCladeAnchors.LineageEntry(genus.placedIn(), NamedValues.value(genus.genus())),
+                new InsectCladeAnchors.LineageEntry(family.placedIn(), NamedValues.value(family.family())),
+                new InsectCladeAnchors.LineageEntry(order.placedIn(), NamedValues.value(order.order())));
     }
 
     @GetMapping

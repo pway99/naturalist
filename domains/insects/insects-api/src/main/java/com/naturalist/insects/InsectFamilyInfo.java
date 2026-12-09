@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
@@ -42,10 +42,10 @@ public record InsectFamilyInfo(
         TaxonomicFamily family,
         Description description,
         Set<CommonName> commonNames,
-        @Nullable Clade placedIn
+        @Nullable CladeName placedIn
 ) implements NamedEntity<InsectFamilyName>, LinnaeanFamily<InsectOrderName> {
 
-    public InsectFamilyInfo withPlacedIn(@Nullable Clade value) {
+    public InsectFamilyInfo withPlacedIn(@Nullable CladeName value) {
         return new InsectFamilyInfo(name, orderName, family, description, commonNames,
                 value);
     }
@@ -59,6 +59,7 @@ public record InsectFamilyInfo(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
+                .entityNameOrNull(placedIn, "placedIn")
                 .entityName(orderName, "orderName")
                 .namedValue(family, "family")
                 .valueObject(description, "description")

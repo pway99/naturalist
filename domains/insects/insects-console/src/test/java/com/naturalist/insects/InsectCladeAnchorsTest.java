@@ -1,104 +1,109 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladeName;
+import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.insects.InsectCladeAnchors.Anchor;
 import com.naturalist.insects.InsectCladeAnchors.LineageEntry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class InsectCladeAnchorsTest {
 
+    private static final CladeName INSECTA = CladeName.of("insecta");
+
+    @RegisterExtension
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
+
     @Test
     void emptyLineageAnchorsAtInsectaWithNoGap() {
         Anchor anchor = InsectCladeAnchors.resolve(List.of());
-        assertThat(anchor.cladeSlug()).isEqualTo("insecta");
+        assertThat(anchor.clade()).isEqualTo(INSECTA);
         assertThat(anchor.gapLabel()).isNull();
     }
 
     @Test
-    void missingLineageAnchorsAtInsectaWithNoGap() {
+    void missingLineageAnchorsAtInsectaWithNoGap_andIsCounted() {
         Anchor anchor = InsectCladeAnchors.resolve(null);
-        assertThat(anchor.cladeSlug()).isEqualTo("insecta");
+        assertThat(anchor.clade()).isEqualTo(INSECTA);
+        assertThat(anchor.gapLabel()).isNull();
+        assertThat(nte.counts().violations("InsectCladeAnchors.resolve.lineage")).hasSize(1);
+    }
+
+    @Test
+    void placedOrderResolvesToItsCladeWithNoGap() {
+        Anchor anchor = InsectCladeAnchors.resolve(List.of(
+                entry("lepidoptera", "Lepidoptera")));
+        assertThat(anchor.clade()).isEqualTo(CladeName.of("lepidoptera"));
         assertThat(anchor.gapLabel()).isNull();
     }
 
     @Test
-    void mappedOrderResolvesToItsCladeWithNoGap() {
+    void unplacedOrderFallsToInsectaWithGap() {
         Anchor anchor = InsectCladeAnchors.resolve(List.of(
-                new LineageEntry("lepidoptera", "Lepidoptera")));
-        assertThat(anchor.cladeSlug()).isEqualTo("lepidoptera");
+                entry(null, "Odonata")));
+        assertThat(anchor.clade()).isEqualTo(INSECTA);
+        assertThat(anchor.gapLabel()).isEqualTo("Odonata");
+    }
+
+    @Test
+    void currentEntityPlacementWinsWithNoGap() {
+        // genus battus is placed in tribe Troidini, deeper than its family's Papilionidae
+        Anchor anchor = InsectCladeAnchors.resolve(List.of(
+                entry("troidini", "Battus"),
+                entry("papilionidae", "Papilionidae"),
+                entry("lepidoptera", "Lepidoptera")));
+        assertThat(anchor.clade()).isEqualTo(CladeName.of("troidini"));
         assertThat(anchor.gapLabel()).isNull();
     }
 
     @Test
-    void unmappedOrderFallsToInsectaWithGap() {
+    void deepGapAnchorsAtNearestPlacedAncestor() {
+        // species unplaced; genus vanessa is placed in the Papilionoidea superfamily,
+        // so the trail descends there and gaps at the species
         Anchor anchor = InsectCladeAnchors.resolve(List.of(
-                new LineageEntry("coleoptera", "Coleoptera")));
-        assertThat(anchor.cladeSlug()).isEqualTo("insecta");
-        assertThat(anchor.gapLabel()).isEqualTo("Coleoptera");
-    }
-
-    @Test
-    void curatedOverrideResolvesCurrentEntityWithNoGap() {
-        // Genus battus has no "battus" clade, but is curated to tribe Troidini.
-        Anchor anchor = InsectCladeAnchors.resolve(List.of(
-                new LineageEntry("battus", "Battus")));
-        assertThat(anchor.cladeSlug()).isEqualTo("troidini");
-        assertThat(anchor.gapLabel()).isNull();
-    }
-
-    @Test
-    void deepGapAnchorsAtNearestMappedAncestor() {
-        // Species unmapped; genus vanessa is curated to the Papilionoidea
-        // superfamily, so the trail descends there and gaps at the species.
-        Anchor anchor = InsectCladeAnchors.resolve(List.of(
-                new LineageEntry("vanessa-cardui", "Vanessa cardui"),
-                new LineageEntry("vanessa", "Vanessa"),
-                new LineageEntry("nymphalidae", "Nymphalidae"),
-                new LineageEntry("lepidoptera", "Lepidoptera")));
-        assertThat(anchor.cladeSlug()).isEqualTo("papilionoidea");
+                entry(null, "Vanessa cardui"),
+                entry("papilionoidea", "Vanessa"),
+                entry("lepidoptera", "Nymphalidae"),
+                entry("lepidoptera", "Lepidoptera")));
+        assertThat(anchor.clade()).isEqualTo(CladeName.of("papilionoidea"));
         assertThat(anchor.gapLabel()).isEqualTo("Vanessa cardui");
     }
 
     @Test
-    void fullyUnmappedLineageFallsToInsectaWithCurrentEntityGap() {
-        // Beetles have no clade at any rank the kernel models — an honest gap.
+    void fullyUnplacedLineageFallsToInsectaWithCurrentEntityGap() {
         Anchor anchor = InsectCladeAnchors.resolve(List.of(
-                new LineageEntry("hippodamia-convergens", "Hippodamia convergens"),
-                new LineageEntry("hippodamia", "Hippodamia"),
-                new LineageEntry("coccinellidae", "Coccinellidae"),
-                new LineageEntry("coleoptera", "Coleoptera")));
-        assertThat(anchor.cladeSlug()).isEqualTo("insecta");
-        assertThat(anchor.gapLabel()).isEqualTo("Hippodamia convergens");
+                entry(null, "Libellula saturata"),
+                entry(null, "Libellula"),
+                entry(null, "Libellulidae"),
+                entry(null, "Odonata")));
+        assertThat(anchor.clade()).isEqualTo(INSECTA);
+        assertThat(anchor.gapLabel()).isEqualTo("Libellula saturata");
     }
 
     @Test
-    void beeGenusAnchorsAtAnthophila() {
+    void anEntryWithAPlacementThatIsNoCladeName_isLeftOutOfTheWalk_andCounted() {
         Anchor anchor = InsectCladeAnchors.resolve(List.of(
-                new LineageEntry("apis", "Apis")));
-        assertThat(anchor.cladeSlug()).isEqualTo("anthophila");
-        assertThat(anchor.gapLabel()).isNull();
+                entry("Not A Slug", "Apis"),
+                entry("anthophila", "Apidae")));
+        assertThat(anchor.clade()).isEqualTo(CladeName.of("anthophila"));
+        assertThat(nte.counts().violations("InsectCladeAnchors.resolve.placedIn")).hasSize(1);
     }
 
     @Test
-    void drosophilaSpeciesAnchorAtTheirRespectiveSubgenera() {
-        assertThat(InsectCladeAnchors.resolve(List.of(
-                new LineageEntry("drosophila-melanogaster", "Drosophila melanogaster"),
-                new LineageEntry("drosophila", "Drosophila"))).cladeSlug())
-                .isEqualTo("sophophora");
-        assertThat(InsectCladeAnchors.resolve(List.of(
-                new LineageEntry("drosophila-funebris", "Drosophila funebris"),
-                new LineageEntry("drosophila", "Drosophila"))).cladeSlug())
-                .isEqualTo("drosophila-sensu-stricto");
+    void aMissingEntry_isLeftOutOfTheWalk_andCounted() {
+        Anchor anchor = InsectCladeAnchors.resolve(Arrays.asList(
+                null,
+                entry("anthophila", "Apidae")));
+        assertThat(anchor.clade()).isEqualTo(CladeName.of("anthophila"));
+        assertThat(nte.counts().violations("InsectCladeAnchors.resolve.entry")).hasSize(1);
     }
 
-    @Test
-    void termiteGenusAnchorsAtTermitoidae() {
-        Anchor anchor = InsectCladeAnchors.resolve(List.of(
-                new LineageEntry("reticulitermes", "Reticulitermes")));
-        assertThat(anchor.cladeSlug()).isEqualTo("termitoidae");
-        assertThat(anchor.gapLabel()).isNull();
+    private static LineageEntry entry(String placedIn, String displayName) {
+        return new LineageEntry(placedIn == null ? null : CladeName.of(placedIn), displayName);
     }
 }

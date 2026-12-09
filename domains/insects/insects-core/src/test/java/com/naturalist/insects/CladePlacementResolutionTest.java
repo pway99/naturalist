@@ -1,16 +1,12 @@
 package com.naturalist.insects;
 
-import com.naturalist.clades.CladeTraversal;
-import com.naturalist.clades.Hemiptera;
-import com.naturalist.clades.Holometabola;
-import com.naturalist.clades.Lepidoptera;
-import com.naturalist.clades.Papilionidae;
-import com.naturalist.clades.Troidini;
+import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.insects.lifestage.Hemimetabolous;
 import com.naturalist.insects.lifestage.Holometabolous;
 import com.naturalist.insects.lifestage.InsectLifeStages;
-import com.naturalist.insects.lifestage.MetabolyTrait;
+import com.naturalist.insects.lifestage.Metaboly;
+import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -19,18 +15,19 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * End-to-end resolution from loaded JSON catalog through {@code placedIn}
- * and {@link CladeTraversal} to a {@link MetabolyTrait}, and through the
- * Phase 5 {@link InsectLifeStages} resolver to the stage-kind list. The
- * Phase 1 sealed-clade vocabulary, the Phase 2 trait declarations on
- * {@code Holometabola}, the Phase 3 {@code placedIn} field on insect
- * records, and the Phase 5 organism-level resolver all line up against
+ * End-to-end resolution from the loaded JSON catalog through {@code placedIn} and the tree of life
+ * ({@link com.naturalist.library.TreeOfLifeQuery}) to a {@link Metaboly}, and through
+ * {@link InsectLifeStages} to the stage-kind list: the catalog's placements, the metaboly declarations on
+ * {@code holometabola}, {@code hemiptera} and {@code blattodea}, and the tree's ancestry all line up against
  * real catalog data rather than synthetic fixtures.
  */
 class CladePlacementResolutionTest {
 
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    @Wired
+    InsectLifeStages lifeStages;
 
     @Test
     void battusPhilenorPlacementResolvesToHolometabolyTraitViaTroidini() {
@@ -41,14 +38,11 @@ class CladePlacementResolutionTest {
                 .getByName(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name)
                 .orElseThrow();
 
-        assertThat(battusPhilenor.placedIn()).isEqualTo(new Troidini());
+        assertThat(battusPhilenor.placedIn()).isEqualTo(CladeName.of("troidini"));
 
-        Optional<MetabolyTrait> resolved = CladeTraversal.findTrait(
-                battusPhilenor.placedIn(),
-                MetabolyTrait.class,
-                InsectClades::traitsFor);
+        Optional<Metaboly> resolved = lifeStages.metabolyOf(battusPhilenor.placedIn());
 
-        assertThat(resolved).contains(new MetabolyTrait(new Holometabolous()));
+        assertThat(resolved).contains(new Holometabolous());
     }
 
     @Test
@@ -60,7 +54,7 @@ class CladePlacementResolutionTest {
                 .getByName(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name)
                 .orElseThrow();
 
-        assertThat(InsectLifeStages.stagesOf(battusPhilenor))
+        assertThat(lifeStages.stagesOf(battusPhilenor))
                 .containsExactly(
                         LifeStageKind.EGG,
                         LifeStageKind.LARVA,
@@ -77,7 +71,7 @@ class CladePlacementResolutionTest {
                 .getByName(TestInsectsIdentifiers.InsectFamily.Papilionidae.name)
                 .orElseThrow();
 
-        assertThat(InsectLifeStages.stagesOf(papilionidae))
+        assertThat(lifeStages.stagesOf(papilionidae))
                 .containsExactly(
                         LifeStageKind.EGG,
                         LifeStageKind.LARVA,
@@ -94,8 +88,8 @@ class CladePlacementResolutionTest {
                 .getByName(TestInsectsIdentifiers.InsectGenus.Andrena.name)
                 .orElseThrow();
 
-        assertThat(andrena.placedIn()).isEqualTo(new Holometabola());
-        assertThat(InsectLifeStages.stagesOf(andrena))
+        assertThat(andrena.placedIn()).isEqualTo(CladeName.of("anthophila"));
+        assertThat(lifeStages.stagesOf(andrena))
                 .containsExactly(
                         LifeStageKind.EGG,
                         LifeStageKind.LARVA,
@@ -112,8 +106,8 @@ class CladePlacementResolutionTest {
                 .getByName(TestInsectsIdentifiers.InsectGenus.Halictus.name)
                 .orElseThrow();
 
-        assertThat(halictus.placedIn()).isEqualTo(new Holometabola());
-        assertThat(InsectLifeStages.stagesOf(halictus))
+        assertThat(halictus.placedIn()).isEqualTo(CladeName.of("anthophila"));
+        assertThat(lifeStages.stagesOf(halictus))
                 .containsExactly(
                         LifeStageKind.EGG,
                         LifeStageKind.LARVA,
@@ -130,14 +124,11 @@ class CladePlacementResolutionTest {
                 .getByName(TestInsectsIdentifiers.InsectGenus.Empoasca.name)
                 .orElseThrow();
 
-        assertThat(empoasca.placedIn()).isEqualTo(new Hemiptera());
+        assertThat(empoasca.placedIn()).isEqualTo(CladeName.of("hemiptera"));
 
-        Optional<MetabolyTrait> resolved = CladeTraversal.findTrait(
-                empoasca.placedIn(),
-                MetabolyTrait.class,
-                InsectClades::traitsFor);
+        Optional<Metaboly> resolved = lifeStages.metabolyOf(empoasca.placedIn());
 
-        assertThat(resolved).contains(new MetabolyTrait(new Hemimetabolous()));
+        assertThat(resolved).contains(new Hemimetabolous());
     }
 
     @Test
@@ -149,7 +140,7 @@ class CladePlacementResolutionTest {
                 .getByName(TestInsectsIdentifiers.InsectGenus.Empoasca.name)
                 .orElseThrow();
 
-        assertThat(InsectLifeStages.stagesOf(empoasca))
+        assertThat(lifeStages.stagesOf(empoasca))
                 .containsExactly(
                         LifeStageKind.EGG,
                         LifeStageKind.NYMPH,
@@ -165,8 +156,8 @@ class CladePlacementResolutionTest {
                 .getByName(TestInsectsIdentifiers.InsectGenus.Chrysoperla.name)
                 .orElseThrow();
 
-        assertThat(chrysoperla.placedIn()).isEqualTo(new Holometabola());
-        assertThat(InsectLifeStages.stagesOf(chrysoperla))
+        assertThat(chrysoperla.placedIn()).isEqualTo(CladeName.of("holometabola"));
+        assertThat(lifeStages.stagesOf(chrysoperla))
                 .containsExactly(
                         LifeStageKind.EGG,
                         LifeStageKind.LARVA,
@@ -178,39 +169,39 @@ class CladePlacementResolutionTest {
     void syrphidaeFamilyStagesResolveToHolometabolousSequenceViaResolver() {
         assertFamilyResolvesToHolometabolousStages(
                 TestInsectsIdentifiers.InsectFamily.Syrphidae.name,
-                new Holometabola());
+                CladeName.of("holometabola"));
     }
 
     @Test
     void carabidaeFamilyStagesResolveToHolometabolousSequenceViaResolver() {
         assertFamilyResolvesToHolometabolousStages(
                 TestInsectsIdentifiers.InsectFamily.Carabidae.name,
-                new Holometabola());
+                CladeName.of("holometabola"));
     }
 
     @Test
     void tipulidaeFamilyStagesResolveToHolometabolousSequenceViaResolver() {
         assertFamilyResolvesToHolometabolousStages(
                 TestInsectsIdentifiers.InsectFamily.Tipulidae.name,
-                new Holometabola());
+                CladeName.of("holometabola"));
     }
 
     @Test
     void hesperiidaeFamilyStagesResolveToHolometabolousSequenceViaResolver() {
         assertFamilyResolvesToHolometabolousStages(
                 TestInsectsIdentifiers.InsectFamily.Hesperiidae.name,
-                new Lepidoptera());
+                CladeName.of("lepidoptera"));
     }
 
     private void assertFamilyResolvesToHolometabolousStages(
-            InsectFamilyName name, com.naturalist.clades.Clade expectedPlacement) {
+            InsectFamilyName name, CladeName expectedPlacement) {
         InsectFamilyTestEntitySource families =
                 nte.getNamed(InsectFamilyTestEntitySource.class);
 
         InsectFamilyInfo family = families.getByName(name).orElseThrow();
 
         assertThat(family.placedIn()).isEqualTo(expectedPlacement);
-        assertThat(InsectLifeStages.stagesOf(family))
+        assertThat(lifeStages.stagesOf(family))
                 .containsExactly(
                         LifeStageKind.EGG,
                         LifeStageKind.LARVA,
@@ -227,6 +218,6 @@ class CladePlacementResolutionTest {
                 .getByName(TestInsectsIdentifiers.InsectFamily.Papilionidae.name)
                 .orElseThrow();
 
-        assertThat(papilionidae.placedIn()).isEqualTo(new Papilionidae());
+        assertThat(papilionidae.placedIn()).isEqualTo(CladeName.of("papilionidae"));
     }
 }

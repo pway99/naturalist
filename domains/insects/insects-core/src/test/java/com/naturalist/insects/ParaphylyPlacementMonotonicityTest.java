@@ -1,20 +1,14 @@
 package com.naturalist.insects;
 
-import com.naturalist.clades.Anthophila;
-import com.naturalist.clades.Apoidea;
-import com.naturalist.clades.Blattodea;
-import com.naturalist.clades.Clade;
-import com.naturalist.clades.CladeTraversal;
-import com.naturalist.clades.DrosophilaSensuStricto;
-import com.naturalist.clades.Drosophilinae;
-import com.naturalist.clades.Holometabola;
-import com.naturalist.clades.Sophophora;
-import com.naturalist.clades.Termitoidae;
-import com.naturalist.clades.Troidini;
+import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.insects.lifestage.Hemimetabolous;
 import com.naturalist.insects.lifestage.Holometabolous;
-import com.naturalist.insects.lifestage.MetabolyTrait;
+import com.naturalist.insects.lifestage.InsectLifeStages;
+import com.naturalist.insects.lifestage.Metaboly;
+import com.naturalist.library.CladeStep;
+import com.naturalist.library.TreeOfLifeQuery;
+import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -42,14 +36,20 @@ class ParaphylyPlacementMonotonicityTest {
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
+    @Wired
+    InsectLifeStages lifeStages;
+
+    @Wired
+    TreeOfLifeQuery treeOfLifeQuery;
+
     // -- Utility: DAG-descendant check --
 
     /**
      * Returns true if {@code candidate} is a descendant-or-equal of
-     * {@code ancestor} in the clade parent-chain DAG.
+     * {@code ancestor} in the tree of life: {@code ancestor} is on the trail to {@code candidate}.
      */
-    private static boolean isDescendantOrEqual(Clade candidate, Clade ancestor) {
-        return CladeTraversal.ancestry(candidate).contains(ancestor);
+    private boolean isDescendantOrEqual(CladeName candidate, CladeName ancestor) {
+        return treeOfLifeQuery.ancestry(candidate).stream().map(CladeStep::name).toList().contains(ancestor);
     }
 
     // ===== 2.0 Control — Battus philenor (monophyletic) =====
@@ -59,12 +59,12 @@ class ParaphylyPlacementMonotonicityTest {
         InsectSpeciesInfo species = loadSpecies(
                 TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name);
 
-        assertThat(species.placedIn()).isEqualTo(new Troidini());
+        assertThat(species.placedIn()).isEqualTo(CladeName.of("troidini"));
     }
 
     @Test
     void control_troidiniIsDescendantOfHolometabola() {
-        assertThat(isDescendantOrEqual(new Troidini(), new Holometabola())).isTrue();
+        assertThat(isDescendantOrEqual(CladeName.of("troidini"), CladeName.of("holometabola"))).isTrue();
     }
 
     @Test
@@ -72,10 +72,9 @@ class ParaphylyPlacementMonotonicityTest {
         InsectSpeciesInfo species = loadSpecies(
                 TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name);
 
-        Optional<MetabolyTrait> trait = CladeTraversal.findTrait(
-                species.placedIn(), MetabolyTrait.class, InsectClades::traitsFor);
+        Optional<Metaboly> trait = lifeStages.metabolyOf(species.placedIn());
 
-        assertThat(trait).contains(new MetabolyTrait(new Holometabolous()));
+        assertThat(trait).contains(new Holometabolous());
     }
 
     // ===== 2.1 Drosophila — genus paraphyly (decisive case) =====
@@ -85,7 +84,7 @@ class ParaphylyPlacementMonotonicityTest {
         InsectGenusInfo genus = loadGenus(
                 TestInsectsIdentifiers.InsectGenus.Drosophila.name);
 
-        assertThat(genus.placedIn()).isEqualTo(new Drosophilinae());
+        assertThat(genus.placedIn()).isEqualTo(CladeName.of("drosophilinae"));
     }
 
     @Test
@@ -93,7 +92,7 @@ class ParaphylyPlacementMonotonicityTest {
         InsectSpeciesInfo species = loadSpecies(
                 TestInsectsIdentifiers.InsectSpecies.DrosophilaMelanogaster.name);
 
-        assertThat(species.placedIn()).isEqualTo(new Sophophora());
+        assertThat(species.placedIn()).isEqualTo(CladeName.of("sophophora"));
     }
 
     @Test
@@ -101,17 +100,17 @@ class ParaphylyPlacementMonotonicityTest {
         InsectSpeciesInfo species = loadSpecies(
                 TestInsectsIdentifiers.InsectSpecies.DrosophilaFunebris.name);
 
-        assertThat(species.placedIn()).isEqualTo(new DrosophilaSensuStricto());
+        assertThat(species.placedIn()).isEqualTo(CladeName.of("drosophila-sensu-stricto"));
     }
 
     @Test
     void drosophila_monotonicity_sophohoraDescendantOfDrosophilinae() {
-        assertThat(isDescendantOrEqual(new Sophophora(), new Drosophilinae())).isTrue();
+        assertThat(isDescendantOrEqual(CladeName.of("sophophora"), CladeName.of("drosophilinae"))).isTrue();
     }
 
     @Test
     void drosophila_monotonicity_drosophilaSensuStrictoDescendantOfDrosophilinae() {
-        assertThat(isDescendantOrEqual(new DrosophilaSensuStricto(), new Drosophilinae()))
+        assertThat(isDescendantOrEqual(CladeName.of("drosophila-sensu-stricto"), CladeName.of("drosophilinae")))
                 .isTrue();
     }
 
@@ -120,10 +119,9 @@ class ParaphylyPlacementMonotonicityTest {
         InsectSpeciesInfo species = loadSpecies(
                 TestInsectsIdentifiers.InsectSpecies.DrosophilaMelanogaster.name);
 
-        Optional<MetabolyTrait> trait = CladeTraversal.findTrait(
-                species.placedIn(), MetabolyTrait.class, InsectClades::traitsFor);
+        Optional<Metaboly> trait = lifeStages.metabolyOf(species.placedIn());
 
-        assertThat(trait).contains(new MetabolyTrait(new Holometabolous()));
+        assertThat(trait).contains(new Holometabolous());
     }
 
     @Test
@@ -131,10 +129,9 @@ class ParaphylyPlacementMonotonicityTest {
         InsectSpeciesInfo species = loadSpecies(
                 TestInsectsIdentifiers.InsectSpecies.DrosophilaFunebris.name);
 
-        Optional<MetabolyTrait> trait = CladeTraversal.findTrait(
-                species.placedIn(), MetabolyTrait.class, InsectClades::traitsFor);
+        Optional<Metaboly> trait = lifeStages.metabolyOf(species.placedIn());
 
-        assertThat(trait).contains(new MetabolyTrait(new Holometabolous()));
+        assertThat(trait).contains(new Holometabolous());
     }
 
     // ===== 2.2 Blattodea/termites — order absorption =====
@@ -144,7 +141,7 @@ class ParaphylyPlacementMonotonicityTest {
         InsectOrderInfo order = loadOrder(
                 TestInsectsIdentifiers.InsectOrder.Blattodea.name);
 
-        assertThat(order.placedIn()).isEqualTo(new Blattodea());
+        assertThat(order.placedIn()).isEqualTo(CladeName.of("blattodea"));
     }
 
     @Test
@@ -152,7 +149,7 @@ class ParaphylyPlacementMonotonicityTest {
         InsectSpeciesInfo species = loadSpecies(
                 TestInsectsIdentifiers.InsectSpecies.PeriplanetaAmericana.name);
 
-        assertThat(species.placedIn()).isEqualTo(new Blattodea());
+        assertThat(species.placedIn()).isEqualTo(CladeName.of("blattodea"));
     }
 
     @Test
@@ -160,12 +157,12 @@ class ParaphylyPlacementMonotonicityTest {
         InsectSpeciesInfo species = loadSpecies(
                 TestInsectsIdentifiers.InsectSpecies.ReticulitermesHesperus.name);
 
-        assertThat(species.placedIn()).isEqualTo(new Termitoidae());
+        assertThat(species.placedIn()).isEqualTo(CladeName.of("termitoidae"));
     }
 
     @Test
     void blattodea_monotonicity_termitoidaeDescendantOfBlattodea() {
-        assertThat(isDescendantOrEqual(new Termitoidae(), new Blattodea())).isTrue();
+        assertThat(isDescendantOrEqual(CladeName.of("termitoidae"), CladeName.of("blattodea"))).isTrue();
     }
 
     @Test
@@ -173,10 +170,9 @@ class ParaphylyPlacementMonotonicityTest {
         InsectSpeciesInfo species = loadSpecies(
                 TestInsectsIdentifiers.InsectSpecies.PeriplanetaAmericana.name);
 
-        Optional<MetabolyTrait> trait = CladeTraversal.findTrait(
-                species.placedIn(), MetabolyTrait.class, InsectClades::traitsFor);
+        Optional<Metaboly> trait = lifeStages.metabolyOf(species.placedIn());
 
-        assertThat(trait).contains(new MetabolyTrait(new Hemimetabolous()));
+        assertThat(trait).contains(new Hemimetabolous());
     }
 
     @Test
@@ -184,10 +180,9 @@ class ParaphylyPlacementMonotonicityTest {
         InsectSpeciesInfo species = loadSpecies(
                 TestInsectsIdentifiers.InsectSpecies.ReticulitermesHesperus.name);
 
-        Optional<MetabolyTrait> trait = CladeTraversal.findTrait(
-                species.placedIn(), MetabolyTrait.class, InsectClades::traitsFor);
+        Optional<Metaboly> trait = lifeStages.metabolyOf(species.placedIn());
 
-        assertThat(trait).contains(new MetabolyTrait(new Hemimetabolous()));
+        assertThat(trait).contains(new Hemimetabolous());
     }
 
     // ===== 2.3 Bees within apoid wasps — rank-less clade =====
@@ -197,7 +192,7 @@ class ParaphylyPlacementMonotonicityTest {
         InsectFamilyInfo family = loadFamily(
                 TestInsectsIdentifiers.InsectFamily.Apidae.name);
 
-        assertThat(family.placedIn()).isEqualTo(new Anthophila());
+        assertThat(family.placedIn()).isEqualTo(CladeName.of("anthophila"));
     }
 
     @Test
@@ -205,12 +200,12 @@ class ParaphylyPlacementMonotonicityTest {
         InsectFamilyInfo family = loadFamily(
                 TestInsectsIdentifiers.InsectFamily.Crabronidae.name);
 
-        assertThat(family.placedIn()).isEqualTo(new Apoidea());
+        assertThat(family.placedIn()).isEqualTo(CladeName.of("apoidea"));
     }
 
     @Test
     void bees_monotonicity_anthophilaDescendantOfApoidea() {
-        assertThat(isDescendantOrEqual(new Anthophila(), new Apoidea())).isTrue();
+        assertThat(isDescendantOrEqual(CladeName.of("anthophila"), CladeName.of("apoidea"))).isTrue();
     }
 
     @Test
@@ -218,10 +213,9 @@ class ParaphylyPlacementMonotonicityTest {
         InsectFamilyInfo family = loadFamily(
                 TestInsectsIdentifiers.InsectFamily.Apidae.name);
 
-        Optional<MetabolyTrait> trait = CladeTraversal.findTrait(
-                family.placedIn(), MetabolyTrait.class, InsectClades::traitsFor);
+        Optional<Metaboly> trait = lifeStages.metabolyOf(family.placedIn());
 
-        assertThat(trait).contains(new MetabolyTrait(new Holometabolous()));
+        assertThat(trait).contains(new Holometabolous());
     }
 
     @Test
@@ -229,10 +223,9 @@ class ParaphylyPlacementMonotonicityTest {
         InsectFamilyInfo family = loadFamily(
                 TestInsectsIdentifiers.InsectFamily.Crabronidae.name);
 
-        Optional<MetabolyTrait> trait = CladeTraversal.findTrait(
-                family.placedIn(), MetabolyTrait.class, InsectClades::traitsFor);
+        Optional<Metaboly> trait = lifeStages.metabolyOf(family.placedIn());
 
-        assertThat(trait).contains(new MetabolyTrait(new Holometabolous()));
+        assertThat(trait).contains(new Holometabolous());
     }
 
     // -- Helpers --

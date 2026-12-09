@@ -41,7 +41,7 @@
     "label" : "Grey Mining Bee",
     "locale" : "en"
   } ],
-  "placedIn" : "holometabola"
+  "placedIn" : "anthophila"
 }, {
   "name" : "apis",
   "familyName" : "apidae",
@@ -56,7 +56,7 @@
     "label" : "honey bees",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "anthophila"
 }, {
   "name": "bagrada",
   "familyName": "pentatomidae",
@@ -84,7 +84,7 @@
     "label" : "Pipevine Swallowtail Genus",
     "locale" : "en"
   } ],
-  "placedIn" : "papilionidae"
+  "placedIn" : "troidini"
 }, {
   "name" : "blattella",
   "familyName" : "ectobiidae",
@@ -129,7 +129,7 @@
     "label" : "Sulphur Butterfly Genus",
     "locale" : "en"
   } ],
-  "placedIn" : "lepidoptera"
+  "placedIn" : "papilionoidea"
 }, {
   "name" : "drosophila",
   "familyName" : "drosophilidae",
@@ -180,7 +180,7 @@
     "label" : "Native Sweat Bee",
     "locale" : "en"
   } ],
-  "placedIn" : "holometabola"
+  "placedIn" : "anthophila"
 }, {
   "name" : "hippodamia",
   "familyName" : "coccinellidae",
@@ -263,7 +263,7 @@
     "label" : "beewolves",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "apoidea"
 }, {
   "name" : "reticulitermes",
   "familyName" : "rhinotermitidae",
@@ -278,7 +278,7 @@
     "label" : "subterranean termites",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "termitoidae"
 }, {
   "name" : "vanessa",
   "familyName" : "nymphalidae",
@@ -296,7 +296,7 @@
     "label" : "Vanessa Butterfly",
     "locale" : "en"
   } ],
-  "placedIn" : "lepidoptera"
+  "placedIn" : "papilionoidea"
 }, {
   "name" : "xylocopa",
   "familyName" : "apidae",
@@ -311,5 +311,5 @@
     "label" : "Carpenter Bee",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "anthophila"
 } ]

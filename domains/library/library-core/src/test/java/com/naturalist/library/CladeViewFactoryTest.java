@@ -216,6 +216,51 @@ class CladeViewFactoryTest {
         assertThat(methodObserver.observable(tree, "tree").violations()).isEmpty();
     }
 
+    // ----- narrower: the child clades of every named clade on the trail -----
+
+    @Test
+    void narrowerHoldsEveryNamedTrailClade() {
+        CladeView view = factory.buildByName(CladeName.of("lepidoptera")).orElseThrow();
+
+        assertThat(view.narrower().keySet()).extracting(NamedValues::value)
+                .containsExactlyInAnyOrder("eukaryota", "animalia", "arthropoda", "insecta", "holometabola", "lepidoptera");
+    }
+
+    @Test
+    void narrowerOfTheSubjectIsItsChildren() {
+        CladeView view = factory.buildByName(CladeName.of("insecta")).orElseThrow();
+
+        assertThat(view.narrower().get(CladeName.of("insecta"))).isEqualTo(view.children());
+    }
+
+    @Test
+    void narrowerOfAnAncestorIsItsChildClades() {
+        CladeView view = factory.buildByName(CladeName.of("lepidoptera")).orElseThrow();
+
+        assertThat(names(view.narrower().get(CladeName.of("eukaryota")))).contains("animalia", "plantae");
+        assertThat(names(view.narrower().get(CladeName.of("insecta")))).contains("holometabola", "hemiptera", "blattodea");
+        assertThat(view.narrower().get(CladeName.of("eukaryota")))
+                .filteredOn(step -> CladeName.of("plantae").equals(step.name()))
+                .singleElement()
+                .satisfies(plantae -> assertThat(plantae.region()).isEqualTo(CladeRegion.PLANT));
+    }
+
+    @Test
+    void narrowerStepsCarryTheirDescriptions() {
+        CladeView view = factory.buildByName(CladeName.of("lepidoptera")).orElseThrow();
+
+        assertThat(view.narrower().values()).allSatisfy(children ->
+                assertThat(children).allSatisfy(child -> assertThat(child.description()).isNotNull()));
+    }
+
+    @Test
+    void builtView_withItsNarrowerClades_hasNoInvariantViolations() {
+        MethodObserver methodObserver = observer.forMethod("builtView_withItsNarrowerClades_hasNoInvariantViolations");
+        CladeView view = factory.buildByName(CladeName.of("troidini")).orElseThrow();
+
+        assertThat(methodObserver.observable(view, "view").violations()).isEmpty();
+    }
+
     private CladeRegion regionOf(String name) {
         Optional<CladeView> result = factory.buildByName(CladeName.of(name));
         assertThat(result).isPresent();
