@@ -41,18 +41,20 @@ are built. What remains is the code gaps below and the setup that only happens o
   each of its ~750 source datasets keeps its own. EOL publishes each source as a Zenodo record
   linked to `eol.org/resources/<id>`, which gives its name and, for about half, a licence (CC0 or
   CC-BY 4.0); the rest say "not specified" there and need their licence from the source's own
-  archive or by hand. Every fact the app shows names its source, links back, and states the licence
+  archive or by hand. The June 2026 dump itself is CC-BY-4.0 as EOL's compilation, credited once per page; that does
+  not settle any source's own licence. Every fact the app shows names its source, links back, and states the licence
   ([traits design](plans/2026-12-09-eol-traits-design.md)). Before going public, no shown source
   may be left without a known licence, and any non-commercial source must go if the app ever charges.
 - [ ] **Room for the EOL data in hosted Postgres.** The whole TraitBank is hosted (Pat, 2026-12-09:
-  "host the trait data on the server"), beside the EOL hierarchy. Estimated 6–8 GB for traits (repeated
-  texts stored once) and ~5 GB for the hierarchy; a load needs room for two releases of each, about
-  26 GB at peak plus WAL, on the 80 GB Droplet disk beside photos, logs and Prometheus. Measure the real
-  size after the local import; if peak plus other use passes 60% of the disk, attach a DigitalOcean
-  block volume for `/data/database` and point the storage alerts at it. Run the importers on the VM from
-  a copied CSV set, not through a tunnel, and `drop-previous` after each promote. Trimming (kinds of
-  fact nobody browses, such as type-specimen repositories) stays an option if the size disappoints
-  ([traits design](plans/2026-12-09-eol-traits-design.md), "On the hosted VM").
+  "host the trait data on the server"), beside the EOL hierarchy, from the June 2026 Neo4j dump.
+  Estimated 11–14 GB for traits (repeated texts stored once) and ~5 GB for the hierarchy; a traits load
+  needs room for two releases, about 28 GB at peak beside the live hierarchy, plus WAL, on the 80 GB
+  Droplet disk beside photos, logs and Prometheus. Measure the real size after the local import; if peak
+  plus other use passes 60% of the disk (likely), attach a DigitalOcean block volume for
+  `/data/database` and point the storage alerts at it. Export the dump to CSV on the laptop, run the
+  importers on the VM from the copied CSV set, not through a tunnel, and `drop-previous` after each
+  promote. Trimming (kinds of fact nobody browses, such as type-specimen repositories) stays an option
+  if the size disappoints ([traits design](plans/2026-12-09-eol-traits-design.md), "On the hosted VM").
 - [x] **Measure image reads under load.** Done 2026-11-10: buffering whole photos took the app down at
   100 concurrent 20 MB reads, so reads now stream from disk; 200 concurrent are all served with the
   heap under 160 MB (PL-16).
