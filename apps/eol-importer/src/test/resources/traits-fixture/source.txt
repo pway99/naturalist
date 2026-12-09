@@ -1,0 +1,15 @@
+dump=graph.db-fixture.dump
+md5=2a52635c26bfa704b0901088a17434ec
+snapshot=2026-06-26
+neo4j=5.26.30
+check_errors=0
+check_relationship_records=0
+rows.traits.csv=45
+rows.trait_people.csv=10
+rows.metadata.csv=44
+rows.trait_metadata.csv=50
+rows.inferred.csv=13
+rows.terms.csv=68
+rows.term_parents.csv=4
+rows.resources.csv=21
+unreadable=1

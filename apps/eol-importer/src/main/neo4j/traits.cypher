@@ -1,0 +1,31 @@
+// One row per Trait node whose id is in $ids (the ids come from a label scan, never a traversal), read from the Trait end only (design, "Snapshot").
+// The export judges nothing: a field the node lacks is null, and the importer decides.
+UNWIND $ids AS i
+MATCH (t:Trait) WHERE id(t) = i
+RETURN id(t) AS node_id,
+       t.eol_pk AS eol_pk,
+       [(p:Page)-[:trait]->(t) | p.page_id][0] AS page_id,
+       [(t)-[:supplier]->(r:Resource) | r.resource_id][0] AS resource_id,
+       [(t)-[:predicate]->(x) | x.uri][0] AS predicate,
+       [(t)-[:object_term]->(x) | x.uri][0] AS value_term,
+       [(t)-[:object_page]->(x) | x.page_id][0] AS object_page_id,
+       t.literal AS literal,
+       t.measurement AS measurement,
+       [(t)-[:units_term]->(x) | x.uri][0] AS units,
+       t.normal_measurement AS normal_measurement,
+       [(t)-[:normal_units_term]->(x) | x.uri][0] AS normal_units,
+       t.scientific_name AS scientific_name,
+       t.source AS source,
+       t.citation AS citation,
+       t.method AS method,
+       t.remarks AS remarks,
+       t.sample_size AS sample_size,
+       [(t)-[:sex_term]->(x) | x.uri][0] AS sex,
+       [(t)-[:lifestage_term]->(x) | x.uri][0] AS life_stage,
+       [(t)-[:statistical_method_term]->(x) | x.uri][0] AS statistical_method,
+       [(t)-[:compiler]->(x) | x.uri] AS compilers,
+       [(t)-[:contributor]->(x) | x.uri] AS contributors,
+       [(t)-[:determined_by]->(x) | x.uri] AS determined_by,
+       [(t)-[:metadata]->(m) | m.eol_pk] AS metadata,
+       [(t)-[:metadata]->(m) | id(m)] AS metadata_node_ids,
+       [(p:Page)-[:inferred_trait]->(t) | p.page_id] AS inferred_by

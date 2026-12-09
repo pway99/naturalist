@@ -1,0 +1,1 @@
+Stands in for the TraitBank dump in the traits importer IT; only its md5 matters.

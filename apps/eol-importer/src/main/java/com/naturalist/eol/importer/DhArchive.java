@@ -14,12 +14,8 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.DigestInputStream;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.Comparator;
 import java.util.Enumeration;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -117,25 +113,7 @@ public final class DhArchive implements Closeable {
      * of its {@value #TAXA}. Read in a stream, never held.
      */
     public String md5() {
-        MethodObserver methodObserver = observer.forMethod("md5");
-        Path digested = zip != null ? path : taxaFile;
-        MessageDigest digest;
-        try {
-            digest = MessageDigest.getInstance("MD5");
-        } catch (NoSuchAlgorithmException e) {
-            methodObserver.noticeError("digestCreate", e, Handling.WRAPPED);
-            throw new IllegalStateException("This JVM has no MD5 digest", e);
-        }
-        try (InputStream in = new DigestInputStream(Files.newInputStream(digested), digest)) {
-            byte[] buffer = new byte[1 << 16];
-            while (in.read(buffer) >= 0) {
-                // the digest reads as it goes
-            }
-        } catch (IOException e) {
-            methodObserver.noticeError("fileRead", e, Handling.WRAPPED);
-            throw new UncheckedIOException("Cannot read " + digested, e);
-        }
-        return HexFormat.of().formatHex(digest.digest());
+        return ArchiveDigest.md5(zip != null ? path : taxaFile);
     }
 
     /** A fresh UTF-8 reader of {@value #TAXA}, header first; the caller closes it. */

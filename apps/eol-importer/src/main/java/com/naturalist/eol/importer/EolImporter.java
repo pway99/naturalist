@@ -2,6 +2,7 @@ package com.naturalist.eol.importer;
 
 import com.naturalist.authority.eol.hierarchy.EolReleaseName;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.eol.importer.traits.EolTraitsImporter;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Metric;
@@ -10,7 +11,6 @@ import com.naturalist.secrets.FileSecretProvider;
 import com.naturalist.secrets.SecretName;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import org.apache.commons.lang3.StringUtils;
 
 import javax.sql.DataSource;
 import java.io.BufferedReader;
@@ -21,8 +21,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,6 +35,7 @@ import java.util.Set;
  * eol-importer promote
  * eol-importer drop-previous
  * eol-importer rollback
+ * eol-importer traits load|promote|rollback|drop-previous ...   (see {@link EolTraitsImporter})
  * </pre>
  *
  * Every command takes {@code --schema} (default {@value #DEFAULT_SCHEMA}): the live schema, beside which {@code load}
@@ -62,6 +62,7 @@ public final class EolImporter {
     private static final String PROMOTE = "promote";
     private static final String DROP_PREVIOUS = "drop-previous";
     private static final String ROLLBACK = "rollback";
+    private static final String TRAITS = "traits";
     private static final Set<String> COMMANDS = Set.of(LOAD, PROMOTE, DROP_PREVIOUS, ROLLBACK);
 
     private static final String ARCHIVE = "--archive";
@@ -71,11 +72,12 @@ public final class EolImporter {
     private static final String SCHEMA = "--schema";
     private static final String REPORT_DIR = "--report-dir";
     private static final Set<String> OPTIONS = Set.of(ARCHIVE, VERSION, ZENODO_RECORD, MD5, SCHEMA, REPORT_DIR);
-    private static final List<String> LOAD_OPTIONS = List.of(ARCHIVE, VERSION, ZENODO_RECORD, MD5);
+    private static final Map<String, List<String>> REQUIRED = Map.of(LOAD, List.of(ARCHIVE, VERSION, ZENODO_RECORD, MD5));
 
     private static final String USAGE = "usage: eol-importer load --archive <zip|dir> --version <v> --zenodo-record <id>"
             + " --md5 <md5> [--schema <name>] [--report-dir <dir>]\n"
-            + "       eol-importer promote|drop-previous|rollback [--schema <name>]";
+            + "       eol-importer promote|drop-previous|rollback [--schema <name>]\n"
+            + EolTraitsImporter.USAGE;
 
     private static final Observer observer = Observer.forClass(EolImporter.class);
 
@@ -93,7 +95,13 @@ public final class EolImporter {
     /** Runs one command against {@code dataSource}: 0 when it succeeded, 1 when it was refused or failed. */
     public static int run(String[] args, DataSource dataSource) {
         try {
-            Invocation invocation = Invocation.parse(args);
+            if (args != null && args.length > 0 && TRAITS.equals(args[0])) {
+                String command = EolTraitsImporter.run(Arrays.asList(args).subList(1, args.length), dataSource);
+                phase(TRAITS + "-" + command);
+                return 0;
+            }
+            Invocation invocation = Invocation.parse(args == null ? List.of() : Arrays.asList(args), COMMANDS, OPTIONS,
+                    REQUIRED, USAGE);
             ImportSchemas schemas = new ImportSchemas(invocation.option(SCHEMA, DEFAULT_SCHEMA));
             switch (invocation.command()) {
                 case LOAD -> load(invocation, schemas, dataSource);
@@ -107,42 +115,6 @@ public final class EolImporter {
             observer.noticeError("run", "commandRun", e, Handling.SWALLOWED);
             System.err.println("eol-importer: " + e.getMessage());
             return 1;
-        }
-    }
-
-    /** A parsed command line: the command, then {@code --option value} pairs. */
-    record Invocation(String command, Map<String, String> options) {
-
-        static Invocation parse(String[] args) {
-            String command = args == null || args.length == 0 ? null : args[0];
-            Map<String, String> options = new LinkedHashMap<>();
-            List<String> problems = new ArrayList<>();
-            for (int i = 1; args != null && i < args.length; i += 2) {
-                if (!OPTIONS.contains(args[i])) {
-                    problems.add("unknown option " + args[i]);
-                } else if (i + 1 >= args.length || StringUtils.isBlank(args[i + 1])) {
-                    problems.add(args[i] + " needs a value");
-                } else {
-                    options.put(args[i], args[i + 1]);
-                }
-            }
-            if (LOAD.equals(command)) {
-                for (String required : LOAD_OPTIONS) {
-                    if (!options.containsKey(required)) {
-                        problems.add(LOAD + " needs " + required);
-                    }
-                }
-            }
-            observer.state("parse", s -> s
-                    .isTrue(command != null && COMMANDS.contains(command), "knownCommand")
-                    .isTrue(problems.isEmpty(), "wellFormedOptions"))
-                    .throwWhenInvalid(() -> new IllegalArgumentException(
-                            (problems.isEmpty() ? "unknown command " + command : String.join("; ", problems)) + "\n" + USAGE));
-            return new Invocation(command, options);
-        }
-
-        String option(String name, String fallback) {
-            return options.getOrDefault(name, fallback);
         }
     }
 
@@ -232,7 +204,7 @@ public final class EolImporter {
     }
 
     /** Counts a finished phase ({@code eol.import.phase}, tagged {@code phase}) and says so on the console. */
-    private static void phase(String phase) {
+    public static void phase(String phase) {
         Metric.counter("eol.import.phase").tag("phase", phase).incrementCounter();
         System.out.println("eol-importer: " + phase);
     }

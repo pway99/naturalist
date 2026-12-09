@@ -13,19 +13,15 @@ import org.postgresql.copy.CopyManager;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -95,8 +91,8 @@ public final class StagingLoad {
 
     /** The tables of {@value #DDL} in {@code next}, without their indexes, and the two staging tables. */
     public void createTables(Statement statement) throws SQLException {
-        for (String ddl : statements()) {
-            if (!isIndex(ddl)) {
+        for (String ddl : DdlStatements.of(DDL)) {
+            if (!DdlStatements.isIndex(ddl)) {
                 statement.execute(ddl);
             }
         }
@@ -183,7 +179,7 @@ public final class StagingLoad {
     private static void appendTaxon(StringBuilder rows, DhRowCheck.Accepted accepted, long seq, Tally tally) {
         DhRow row = accepted.row();
         String canonical = repaired(row, tally);
-        appendRow(rows, String.valueOf(seq), NamedValues.value(accepted.name()), accepted.parent(), row.scientificName(),
+        CopyRows.append(rows, String.valueOf(seq), NamedValues.value(accepted.name()), accepted.parent(), row.scientificName(),
                 canonical, blankAsNull(row.authorship()), blankAsNull(row.taxonRank()),
                 accepted.pageId() == null ? null : NamedValues.value(accepted.pageId()),
                 accepted.landmark() == null ? null : String.valueOf(NamedValues.value(accepted.landmark())),
@@ -194,7 +190,7 @@ public final class StagingLoad {
     private static void appendSynonym(StringBuilder rows, DhRowCheck.Synonym synonym, Tally tally) {
         DhRow row = synonym.row();
         String canonical = repaired(row, tally);
-        appendRow(rows, NamedValues.value(synonym.name()), synonym.acceptedTaxon(), row.scientificName(), canonical,
+        CopyRows.append(rows, NamedValues.value(synonym.name()), synonym.acceptedTaxon(), row.scientificName(), canonical,
                 blankAsNull(row.authorship()), blankAsNull(row.taxonRank()), row.datasetId(), row.source(),
                 blankAsNull(row.furtherInformationUrl()), EolSearchName.of(canonical).matchKey());
     }
@@ -210,31 +206,6 @@ public final class StagingLoad {
 
     private static @Nullable String blankAsNull(String value) {
         return value == null || value.isEmpty() ? null : value;
-    }
-
-    /** One line of {@code COPY}'s text format: tab-separated, {@code \N} for null, backslash escapes. */
-    private static void appendRow(StringBuilder rows, @Nullable String... values) {
-        for (int i = 0; i < values.length; i++) {
-            if (i > 0) {
-                rows.append('\t');
-            }
-            String value = values[i];
-            if (value == null) {
-                rows.append("\\N");
-                continue;
-            }
-            for (int c = 0; c < value.length(); c++) {
-                char ch = value.charAt(c);
-                switch (ch) {
-                    case '\\' -> rows.append("\\\\");
-                    case '\t' -> rows.append("\\t");
-                    case '\n' -> rows.append("\\n");
-                    case '\r' -> rows.append("\\r");
-                    default -> rows.append(ch);
-                }
-            }
-        }
-        rows.append('\n');
     }
 
     private void flush(CopyManager copy, String table, StringBuilder rows) throws SQLException, IOException {
@@ -282,8 +253,8 @@ public final class StagingLoad {
         observer.arguments("createIndexes", i -> i
                 .notNull(unique, "unique"))
                 .throwWhenInvalid();
-        for (String ddl : statements()) {
-            if (isIndex(ddl) && isUnique(ddl) == unique) {
+        for (String ddl : DdlStatements.of(DDL)) {
+            if (DdlStatements.isIndex(ddl) && DdlStatements.isUnique(ddl) == unique) {
                 statement.execute(ddl);
             }
         }
@@ -294,44 +265,5 @@ public final class StagingLoad {
     public void dropStaging(Statement statement) throws SQLException {
         statement.execute("DROP TABLE " + schema + ".staging_taxon");
         statement.execute("DROP TABLE " + schema + ".staging_synonym");
-    }
-
-    /**
-     * The statements of {@value #DDL} without their leading comments, and without its {@code DROP}s: {@code next} is
-     * always a fresh schema. They name tables unqualified, so they run with {@code search_path} set to {@code next}.
-     */
-    private static List<String> statements() {
-        MethodObserver methodObserver = observer.forMethod("statements");
-        String sql;
-        try (InputStream in = StagingLoad.class.getClassLoader().getResourceAsStream(DDL)) {
-            methodObserver.state(s -> s.notNull(in, "ddlOnClasspath")).throwWhenInvalid();
-            sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            methodObserver.noticeError("resourceRead", e, Handling.WRAPPED);
-            throw new UncheckedIOException("Cannot read " + DDL, e);
-        }
-        return Arrays.stream(sql.split(";"))
-                .map(StagingLoad::withoutLeadingComments)
-                .filter(ddl -> !ddl.isEmpty())
-                .filter(ddl -> !ddl.toUpperCase(Locale.ROOT).startsWith("DROP "))
-                .toList();
-    }
-
-    private static boolean isIndex(String ddl) {
-        String upper = ddl.toUpperCase(Locale.ROOT);
-        return upper.startsWith("CREATE INDEX ") || upper.startsWith("CREATE UNIQUE INDEX ");
-    }
-
-    private static boolean isUnique(String ddl) {
-        return ddl.toUpperCase(Locale.ROOT).startsWith("CREATE UNIQUE INDEX ");
-    }
-
-    private static String withoutLeadingComments(String statement) {
-        String remaining = statement.strip();
-        while (remaining.startsWith("--")) {
-            int lineEnd = remaining.indexOf('\n');
-            remaining = lineEnd < 0 ? "" : remaining.substring(lineEnd + 1).strip();
-        }
-        return remaining;
     }
 }

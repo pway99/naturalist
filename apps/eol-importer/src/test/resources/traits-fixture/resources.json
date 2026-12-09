@@ -1,0 +1,167 @@
+{
+  "resources": [
+    {
+      "id": 1062,
+      "name": "Insect Development",
+      "partner": {
+        "name": "Insect Development",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 1143,
+      "name": "Cellularity and growth form",
+      "partner": {
+        "name": "Cellularity Growth Form",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 1173,
+      "name": "Arthropod Trophic Ecology Data",
+      "partner": {
+        "name": "Arthropod Trophic Ecology",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 168,
+      "name": "Mexico Species List",
+      "partner": {
+        "name": "National Checklists",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 178,
+      "name": "Mozambique Species List",
+      "partner": {
+        "name": "National Checklists",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 23,
+      "name": "Southern Ocean Species List",
+      "partner": {
+        "name": "Water Body Checklists",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 239,
+      "name": "United States Species List",
+      "partner": {
+        "name": "National Checklists",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 396,
+      "name": "Global Biotic Interactions",
+      "partner": {
+        "name": "Eol Glob Tar",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 411,
+      "name": "Plant Growth Form Data from NMNH Botany specimens",
+      "partner": {
+        "name": "NMNH Botany Plant Habit Data",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 413,
+      "name": "Wikipedia (inferred records)",
+      "partner": {
+        "name": "Environments EOL project",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 452,
+      "name": "Paleobiology Database",
+      "partner": {
+        "name": "The Paleobiology Database",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 465,
+      "name": "Barcode of Life Data Systems",
+      "partner": {
+        "name": "Barcode of Life Data Systems",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 488,
+      "name": "Sting Pain literature",
+      "partner": {
+        "name": "Insect Pain Database",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 5,
+      "name": "IUCN",
+      "partner": {
+        "name": "International Union for Conservation of Nature",
+        "homepage_url": "https://www.iucn.org/"
+      }
+    },
+    {
+      "id": 50,
+      "name": "AnAge",
+      "partner": {
+        "name": "AnAge",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 51,
+      "name": "AmericanInsects",
+      "partner": {
+        "name": "AmericanInsects",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 54,
+      "name": "North Pacific Species List",
+      "partner": {
+        "name": "Water Body Checklists",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 56,
+      "name": "Egypt Species List",
+      "partner": {
+        "name": "National Checklists",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 756,
+      "name": "Global Register of Introduced and Invasive Species",
+      "partner": {
+        "name": "Global Register of Introduced and Invasive Species",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "id": 77,
+      "name": "Aruba Species List",
+      "partner": {
+        "name": "National Checklists",
+        "homepage_url": "not a link"
+      }
+    },
+    {
+      "name": "An entry without an id"
+    }
+  ]
+}

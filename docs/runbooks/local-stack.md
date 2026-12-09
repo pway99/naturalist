@@ -237,6 +237,48 @@ docker compose up -d
 investigate. The tables start empty; the EOL importer fills them. The nightly `pg_dump` leaves
 `eol_traits*` out, as it does `eol_hierarchy*`: the importer rebuilds both.
 
+### Loading a TraitBank release
+
+The importer reads the CSV set the export step writes from the Neo4j dump
+(`apps/eol-importer/src/main/neo4j/README.md`); it never talks to Neo4j and downloads nothing. Build it
+once, from the checkout:
+
+```bash
+mvn -pl apps/eol-importer -am package -DskipTests
+```
+
+Then load the set into `eol_traits_next`, against the stack's database. `--archive` is the dump as
+downloaded from Zenodo and `--md5` its md5 on the Zenodo record: the importer digests the archive and
+checks the md5 the export wrote into `source.txt`, and refuses on either mismatch. `--resources` is
+EOL's `resources.json`, saved from eol.org; `--licences` (optional) is the licences file, tab-separated
+with the columns `resource_id`, `licence`, `origin` (`ZENODO` or `CURATED`) and optionally
+`zenodo_record` and `note`. A resource it does not name is loaded as `unknown`, origin `NONE`.
+
+```bash
+java -Dnaturalist.db.url=jdbc:postgresql://localhost:5433/naturalist -Dnaturalist.db.username=naturalist \
+  -Dnaturalist.secrets.directory=secrets \
+  -jar apps/eol-importer/target/eol-importer-1.0.0-SNAPSHOT-jar-with-dependencies.jar \
+  traits load --archive temp/eol-traits/download-neo4j-2026-06/graph.db-20260626-170239-neo4j-v5.2.30.dump \
+  --md5 464bf234fe5170d42d5a726c71d91a95 --dir temp/eol-traits/export-2026-06-26 \
+  --snapshot 2026-06-26 --zenodo-record 22927080 --release-licence cc-by-4.0 \
+  --resources temp/eol-traits/eol-resources.json
+```
+
+It changes nothing live, writes `temp/eol-import/traits-2026-06-26-report.md` (rejections by reason and
+resource, licences, pages missing from the hierarchy, the difference from the live release) and ends
+with `Read the report, then promote.` A refused or failed load leaves its report and no
+`eol_traits_next`. Read the report: on the June 2026 dump expect about 19.64M records imported and
+3.87M rejected, mostly `no-page`, `no-resource` and `no-predicate`, and `unreadable` no more than about
+16k. If a count is far off, stop and look. Then, with the same `java -D… -jar …` prefix:
+
+```bash
+… traits promote        # eol_traits becomes eol_traits_previous, eol_traits_next becomes eol_traits
+… traits rollback       # the same renames the other way
+… traits drop-previous  # frees the space once the new release is trusted
+```
+
+Trait reads are not cached, so the running app sees a promoted release at once.
+
 ## Insect clade placements (one-off)
 
 Insect genera now carry the clade their tree-of-life trail is anchored on, a placement the insects
