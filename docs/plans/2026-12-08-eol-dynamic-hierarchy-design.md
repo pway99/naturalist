@@ -389,6 +389,10 @@ above.
 
 ## Left to the builder
 
+- **Measured on 3.2 (2026-12-09, local stack):** the full load, checks included, takes 182 s, and the
+  schema is 1,924 MB of tables and indexes. The lineage check materializes the taxa the root reaches
+  into an analyzed temporary table: run as one anti-join over the recursive query, Postgres misjudged
+  its size and did not finish in over an hour.
 - Exact column widths, index names, the CTE's SQL, `COPY` batching and the importer's memory budget
   (stream; never hold 4.7M rows).
 - Whether the importer's staging tables are `UNLOGGED`.

@@ -59,6 +59,13 @@ The first two need no host and can start now.
   injection. Install Docker from Docker's own `docker-ce` packages, **Engine 26 or later**, not
   Ubuntu's `docker.io`: older engines still resolve outside names on the app's internal network
   (ADR-029).
+- [ ] **EOL hierarchy:** size the Postgres disk for it. DH 3.2 is 1.9 GB of tables and indexes, and
+  an import holds two copies (live plus `_next`, or live plus `_previous` until `drop-previous`), so
+  plan on 4 GB, plus about 2 GB of write-ahead log while it loads. The nightly `pg_dump` (launch 3.5)
+  leaves it out with `--exclude-schema 'eol_hierarchy*'`: the importer rebuilds it from the Zenodo
+  archive. Before the first start, run the EOL migration
+  ([local-stack runbook](runbooks/local-stack.md), "Adding the EOL hierarchy"), then load and promote
+  with `apps/eol-importer`.
 - [ ] **Tunnel** (edge runbook, step 2), with no inbound ports on the origin.
 - [ ] **Email:** the sending domain, and a real `naturalist.email.from`.
 - [ ] **Heartbeat:** create the outside check, and put its private address in `secrets/heartbeat-url`.
