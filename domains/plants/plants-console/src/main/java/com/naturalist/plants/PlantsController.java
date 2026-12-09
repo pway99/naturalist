@@ -1,9 +1,6 @@
 package com.naturalist.plants;
 
-import com.naturalist.clades.Clade;
 import com.naturalist.clades.CladeName;
-import com.naturalist.clades.CladeTraversal;
-import com.naturalist.clades.Plantae;
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
@@ -16,7 +13,9 @@ import com.naturalist.data.Pages;
 import com.naturalist.data.PageRequest;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
-import com.naturalist.library.CladeQuery;
+import com.naturalist.library.CladeRegion;
+import com.naturalist.library.TreeOfLifeQuery;
+import com.naturalist.library.TreeOfLifeQuery.CladeTreeNode;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
 import com.naturalist.observation.ImageStore;
@@ -55,9 +54,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.io.IOException;
@@ -73,7 +74,7 @@ public class PlantsController {
     private final SeedLineageQuery seedLineageQuery;
     private final PlantProgramQuery plantProgramQuery;
     private final PhytochemicalConstituentQuery phytochemicalConstituentQuery;
-    private final CladeQuery cladeQuery;
+    private final TreeOfLifeQuery treeOfLifeQuery;
     private final DescriptionRenderer descriptionRenderer;
     private final ImageStore imageStore;
 
@@ -82,21 +83,21 @@ public class PlantsController {
                      SeedLineageQuery seedLineageQuery,
                      PlantProgramQuery plantProgramQuery,
                      PhytochemicalConstituentQuery phytochemicalConstituentQuery,
-                     CladeQuery cladeQuery,
+                     TreeOfLifeQuery treeOfLifeQuery,
                      ImageStore imageStore) {
         Objects.requireNonNull(plantQuery, "plantQuery");
         Objects.requireNonNull(cultivarQuery, "cultivarQuery");
         Objects.requireNonNull(seedLineageQuery, "seedLineageQuery");
         Objects.requireNonNull(plantProgramQuery, "plantProgramQuery");
         Objects.requireNonNull(phytochemicalConstituentQuery, "phytochemicalConstituentQuery");
-        Objects.requireNonNull(cladeQuery, "cladeQuery");
+        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(imageStore, "imageStore");
         this.plantQuery = plantQuery;
         this.cultivarQuery = cultivarQuery;
         this.seedLineageQuery = seedLineageQuery;
         this.plantProgramQuery = plantProgramQuery;
         this.phytochemicalConstituentQuery = phytochemicalConstituentQuery;
-        this.cladeQuery = cladeQuery;
+        this.treeOfLifeQuery = treeOfLifeQuery;
         this.descriptionRenderer = new DescriptionRenderer(PlantsParagraphCues.CUES);
         this.imageStore = imageStore;
     }
@@ -219,6 +220,9 @@ public class PlantsController {
         return segments;
     }
 
+    /** The plant kingdom: the catalog landing's clade row when no order is placed in the tree. */
+    private static final CladeName PLANTAE = CladeName.of("plantae");
+
     /**
      * The clade-row counterpart to {@link #plantaeRoot()} for a kingdom-level catalog
      * landing (all orders, all families, all species). Rather than stopping at the plant
@@ -227,62 +231,104 @@ public class PlantsController {
      * {@code Eukaryota › Plantae › Angiosperms}. It shortens automatically if a lineage
      * outside that clade is ever added (a conifer, say, would pull the shared ancestor
      * back up to Plantae). The row runs to Eukaryota, the shared root, so the naturalist
-     * can cross into the animal kingdom there.
+     * can cross into the animal kingdom there. The shared clade is read off the clade tree
+     * in one read, not one ancestry read per placement.
      */
-    private List<CladeStep> catalogCladeRoot() {
+    private PlantCladeTrail catalogCladeRoot() {
+        MethodObserver methodObserver = observer.forMethod("catalogCladeRoot");
         // an order that fails its invariants is counted and left out, so it does not shape the row
-        List<Clade> orderClades = Pages.stream(1000, plantQuery.orders()::findPage)
-                .filter(observer.validState("catalogCladeRoot", Level.WARN, (i, order) -> i.namedEntity(order, "order")))
+        Set<CladeName> placements = Pages.stream(1000, plantQuery.orders()::findPage)
+                .filter(methodObserver.validState(Level.WARN, (i, order) -> i.namedEntity(order, "order")))
                 .map(PlantOrder::placedIn)
-                .filter(clade -> clade != null)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        CladeTreeNode tree = treeOfLifeQuery.tree();
+        // a malformed clade tree cannot place the orders: counted, our tree to fix; the row starts at the kingdom
+        if (methodObserver.state(s -> s
+                .readModel(tree, "tree"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return trailTo(PLANTAE, null);
+        }
+        // a placement naming a clade the tree does not know is our catalog out of step: counted, left out
+        List<List<CladeName>> paths = placements.stream()
+                .map(placement -> pathTo(tree, placement))
+                .filter(methodObserver.validState(Level.WARN, (s, path) -> s.notEmpty(path, "placementKnown")))
                 .toList();
-        Clade sharedAncestor = lowestCommonAncestor(orderClades);
-        return stepsFor(sharedAncestor == null ? new Plantae() : sharedAncestor);
+        CladeName shared = deepestShared(paths);
+        return trailTo(shared == null ? PLANTAE : shared, null);
     }
 
     /**
-     * Root→subject clade steps for a clade, sourced from the shared library read model. A clade the library holds
-     * no view for is our own data out of step, counted to fix; the page still renders, without its Tree of Life row.
+     * The clade names from {@code node} down to the clade named {@code target}, both ends included; empty when
+     * {@code target} is not in {@code node}'s subtree. Private: its callers hand it a checked tree.
      */
-    private List<CladeStep> stepsFor(Clade clade) {
-        MethodObserver methodObserver = observer.forMethod("stepsFor");
-        Optional<CladeView> found = cladeQuery.getBySlug(clade.slug());
+    private static List<CladeName> pathTo(CladeTreeNode node, CladeName target) {
+        if (node.name().equals(target)) {
+            return List.of(node.name());
+        }
+        for (CladeTreeNode child : node.children()) {
+            List<CladeName> below = pathTo(child, target);
+            if (!below.isEmpty()) {
+                ArrayList<CladeName> path = new ArrayList<CladeName>();
+                path.add(node.name());
+                path.addAll(below);
+                return path;
+            }
+        }
+        return List.of();
+    }
+
+    /**
+     * The deepest clade on every one of {@code paths} — their lowest common ancestor — or {@code null} when there
+     * are none. Each path runs from the tree's root, so the shared clades are the paths' common prefix.
+     */
+    private static @Nullable CladeName deepestShared(List<List<CladeName>> paths) {
+        if (paths.isEmpty()) {
+            return null;
+        }
+        CladeName shared = null;
+        List<CladeName> first = paths.getFirst();
+        for (int depth = 0; depth < first.size(); depth++) {
+            CladeName candidate = first.get(depth);
+            int at = depth;
+            if (!paths.stream().allMatch(path -> path.size() > at && path.get(at).equals(candidate))) {
+                break;
+            }
+            shared = candidate;
+        }
+        return shared;
+    }
+
+    /**
+     * The Tree of Life row to the clade named {@code name}, sourced from the shared library read model: its steps
+     * root → clade, each named step with the narrower clades its hover menu offers. A clade the library holds no
+     * view for is our own data out of step, counted to fix; the page still renders, without its Tree of Life row.
+     */
+    private PlantCladeTrail trailTo(CladeName name, @Nullable CladeName current) {
+        MethodObserver methodObserver = observer.forMethod("trailTo");
+        Optional<CladeView> found = treeOfLifeQuery.getByName(name);
         if (methodObserver.state(c -> c
                 .isPresent(found, "cladeViewFound"))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            return List.of();
+            return PlantCladeTrail.none();
         }
         CladeView view = found.get();
         if (methodObserver.state(c -> c
                 .readModel(view, "cladeView"))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            return List.of();
+            return PlantCladeTrail.none();
         }
-        ArrayList<CladeStep> steps = new ArrayList<CladeStep>(view.ancestry());
-        steps.add(view.subject());
-        return steps;
+        return trailOf(view, current);
     }
 
-    /**
-     * The deepest clade shared by every clade in {@code clades} — their lowest common
-     * ancestor — or {@code null} when the set is empty. Walks the first clade's ancestry
-     * from the node upward and returns the first ancestor present in every clade's
-     * lineage. Private: its one caller builds {@code clades} itself, with no null element.
-     */
-    private static @Nullable Clade lowestCommonAncestor(List<Clade> clades) {
-        if (clades.isEmpty()) {
-            return null;
-        }
-        for (Clade candidate : CladeTraversal.ancestry(clades.getFirst())) {
-            boolean sharedByAll = clades.stream()
-                    .allMatch(clade -> CladeTraversal.ancestry(clade).contains(candidate));
-            if (sharedByAll) {
-                return candidate;
-            }
-        }
-        return null;
+    /** The row to {@code view}'s clade, all read off the view. The caller has checked {@code view}. */
+    private static PlantCladeTrail trailOf(CladeView view, @Nullable CladeName current) {
+        ArrayList<CladeStep> steps = new ArrayList<CladeStep>(view.ancestry());
+        steps.add(view.subject());
+        return new PlantCladeTrail(steps, view.narrower(), current);
     }
 
     private static BreadcrumbSegment orderLink(PlantOrder order) {
@@ -345,15 +391,15 @@ public class PlantsController {
      * (present for every rank via the resolved ancestry); empty when the order carries no
      * placement. Plant clades are supra-ordinal, so lower ranks resolve through the order.
      */
-    private List<CladeStep> cladeTrailFor(Plant plant) {
+    private PlantCladeTrail cladeTrailFor(Plant plant) {
         if (plant.order() == null) {
-            return List.of();
+            return PlantCladeTrail.none();
         }
-        Clade placedIn = plant.order().order().placedIn();
+        CladeName placedIn = plant.order().order().placedIn();
         if (placedIn == null) {
-            return List.of();
+            return PlantCladeTrail.none();
         }
-        return stepsFor(placedIn);
+        return trailTo(placedIn, null);
     }
 
     // ── Rank pages ────────────────────────────────────────────────────────
@@ -428,34 +474,53 @@ public class PlantsController {
                 .isNotValid()) {
             return notInCatalog(response, model, slug, "/plants/orders");
         }
-        Optional<Clade> found = Clade.find(slug);
+        Optional<CladeView> found = treeOfLifeQuery.getByName(slug);
         if (methodObserver.state(c -> c
                 .isPresent(found, "clade"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notInCatalog(response, model, slug, "/plants/orders");
         }
-        Clade clade = found.get();
-        if (PlantCladeTree.isAnimal(clade)) {
-            // pageUrl builds from a checked kebab-case slug, which is why plain concatenation is safe:
-            // an arachnid clade goes to the arachnids console, any other animal clade to the insects console
-            return "redirect:" + PlantCladeTree.pageUrl(clade);
+        CladeView view = found.get();
+        // a malformed view of a known clade cannot be shown: counted, answered as not found, our tree to fix
+        if (methodObserver.state(c -> c
+                .readModel(view, "cladeView"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return notInCatalog(response, model, slug, "/plants/orders");
         }
+        CladeStep clade = view.subject();
+        // a checked kebab-case slug, which is why plain concatenation is safe:
+        // an arachnid clade goes to the arachnids console, any other animal clade to the insects console
+        if (clade.region() == CladeRegion.ARACHNID) {
+            return "redirect:/arachnids/clades/" + NamedValues.value(slug);
+        }
+        if (clade.region() == CladeRegion.ANIMAL) {
+            return "redirect:/insects/clades/" + NamedValues.value(slug);
+        }
+        Description description = clade.description();
+        // a clade page without its description renders the rest of the page: counted, our tree to fix
+        boolean described = !methodObserver.state(c -> c
+                .valueObject(description, "description"))
+                .observe(Level.WARN)
+                .isNotValid();
         model.addAttribute("clade", clade);
-        model.addAttribute("orders", ordersPlacedAt(clade));
-        model.addAttribute("childClades", PlantCladeTree.narrower(clade));
+        model.addAttribute("orders", ordersPlacedAt(slug));
+        model.addAttribute("childClades", view.children());
         model.addAttribute("breadcrumb", plantaeRoot());
-        model.addAttribute("cladeTrail", stepsFor(clade));
-        addDescription(model, clade.description());
+        model.addAttribute("cladeTrail", trailOf(view, slug));
+        if (described) {
+            addDescription(model, description);
+        }
         return "plants/clades/detail";
     }
 
     /**
-     * The catalogued orders placed directly at {@code clade} (its exact placement).
+     * The catalogued orders placed directly at the clade named {@code clade} (its exact placement).
      * Internal clades hold none — their orders live in the narrower clades below,
      * reached through the breadcrumb dropdowns.
      */
-    private List<PlantOrder> ordersPlacedAt(Clade clade) {
+    private List<PlantOrder> ordersPlacedAt(CladeName clade) {
         // a list answers what it can: a stored order that fails its invariants is counted and left out
         return Pages.stream(1000, plantQuery.orders()::findPage)
                 .filter(observer.validState("ordersPlacedAt", Level.WARN, (i, order) -> i.namedEntity(order, "order")))

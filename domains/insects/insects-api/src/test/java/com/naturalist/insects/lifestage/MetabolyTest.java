@@ -38,10 +38,4 @@ class MetabolyTest {
         assertThat(new Hemimetabolous()).isNotEqualTo((Object) new Ametabolous());
     }
 
-    @Test
-    void metabolyTraitWrapsTheGivenMetaboly() {
-        MetabolyTrait trait = new MetabolyTrait(new Holometabolous());
-
-        assertThat(trait.metaboly()).isEqualTo(new Holometabolous());
-    }
 }

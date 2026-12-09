@@ -7,8 +7,11 @@ import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.EntityName;
-import com.naturalist.library.CladeQuery;
+import com.naturalist.fieldnotes.Description;
+import com.naturalist.library.CladeRegion;
+import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.test.observability.ObserverCount;
 import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
@@ -37,11 +40,17 @@ class CladesControllerTest {
     private final AtomicInteger lookups = new AtomicInteger();
 
     /** A clade catalog that knows no clade, and counts how often it is asked. */
-    private final CladeQuery noClades = new CladeQuery() {
+    private final TreeOfLifeQuery noClades = new TreeOfLifeQuery() {
         @Override
-        public Optional<CladeView> getBySlug(String slug) {
+        public Optional<CladeView> getByName(CladeName name) {
             lookups.incrementAndGet();
             return Optional.empty();
+        }
+
+        @Override
+        public List<CladeStep> ancestry(CladeName name) {
+            lookups.incrementAndGet();
+            return List.of();
         }
 
         @Override
@@ -110,6 +119,61 @@ class CladesControllerTest {
         assertThat(counts.violations("CladesController.detail.knownSlug")).singleElement()
                 .extracting(ObserverCount::level).isEqualTo("info");
         assertThat(counts.violationsUnder("CladesController.detail.slug")).isEmpty();
+    }
+
+    @Test
+    void aKnownClade_showsTheDescriptionOfItsSubject() {
+        ExtendedModelMap model = new ExtendedModelMap();
+        Description description = new Description("eight legs", "two body parts", "chelicerae", "Arachnida s.s.");
+
+        String view = controllerKnowing(arachnida(description)).detail(CladeName.of("arachnida"),
+                new MockHttpServletResponse(), model);
+
+        assertThat(view).isEqualTo("clades/detail");
+        assertThat(model.get("descriptionPreschool")).asString().contains("eight legs");
+        assertThat(model.get("descriptionUniversity")).asString().contains("Arachnida s.s.");
+        assertThat(counts.violationsUnder("CladesController.detail")).isEmpty();
+    }
+
+    @Test
+    void aKnownCladeWithNoDescription_rendersWithoutOne_andIsCountedAtWarn() {
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        String view = controllerKnowing(arachnida(null)).detail(CladeName.of("arachnida"),
+                new MockHttpServletResponse(), model);
+
+        assertThat(view).isEqualTo("clades/detail");
+        assertThat(model.get("descriptionPreschool")).isEqualTo("");
+        assertThat(model.get("descriptionUniversity")).isEqualTo("");
+        assertThat(counts.violations("CladesController.detail.description")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+    }
+
+    private static CladeView arachnida(Description description) {
+        CladeStep subject = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("arachnida"), "Arachnida", null,
+                Optional.empty(), CladeRegion.ARACHNID, description, List.of());
+        return new CladeView(subject, List.of(), List.of(), Map.of(CladeName.of("arachnida"), List.of()));
+    }
+
+    /** A controller over a tree of life that knows only {@code view}. */
+    private static CladesController controllerKnowing(CladeView view) {
+        TreeOfLifeQuery knowsOne = new TreeOfLifeQuery() {
+            @Override
+            public Optional<CladeView> getByName(CladeName name) {
+                return view.subject().name().equals(name) ? Optional.of(view) : Optional.empty();
+            }
+
+            @Override
+            public List<CladeStep> ancestry(CladeName name) {
+                throw new AssertionError("ancestry is not read by a clade page");
+            }
+
+            @Override
+            public CladeTreeNode tree() {
+                throw new AssertionError("tree is not read by a clade page");
+            }
+        };
+        return new CladesController(UNUSED_CATALOG, UNUSED_LINKER, knowsOne);
     }
 
     @Test

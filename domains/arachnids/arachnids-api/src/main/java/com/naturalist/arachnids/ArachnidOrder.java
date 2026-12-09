@@ -1,6 +1,6 @@
 package com.naturalist.arachnids;
 
-import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -25,8 +25,9 @@ import java.util.function.Consumer;
  * Its practical job is anchoring the chain: with {@code ArachnidOrder} in place every rung
  * references its parent, and every rank fixture can declare a foreign key.
  * <p>
- * {@code placedIn} locates the order in the rank-free phylogenetic tree
- * ({@code kernels/clades}) — Arachnida and its ancestors. Like plants, <b>arachnids
+ * {@code placedIn} names the deepest clade of the rank-free phylogenetic tree the order sits in (Arachnida,
+ * today), a plain {@link CladeName} with no foreign key: whether a clade by that name exists is the reader's
+ * question, asked of library's {@code TreeOfLifeQuery}. Like plants, <b>arachnids
  * attach the clade axis here and nowhere lower</b>: a family, genus or species resolves
  * its clade transitively by walking up to its order, so a per-rank {@code placedIn} would
  * only replicate the order's value and invite drift. The reference is {@link Nullable}: an
@@ -42,13 +43,13 @@ public record ArachnidOrder(
         TaxonomicOrder order,
         Description description,
         Set<CommonName> commonNames,
-        @Nullable Clade placedIn
+        @Nullable CladeName placedIn
 ) implements NamedEntity<ArachnidOrderName>, LinnaeanOrder {
 
     /** The longest taxonomic order the store holds (the {@code arachnid_order.taxonomic_order} column). */
     public static final Integer MAX_ORDER_LENGTH = 128;
 
-    public ArachnidOrder withPlacedIn(@Nullable Clade value) {
+    public ArachnidOrder withPlacedIn(@Nullable CladeName value) {
         return new ArachnidOrder(name, order, description, commonNames, value);
     }
 
@@ -59,6 +60,7 @@ public record ArachnidOrder(
                 .namedValue(order, "order")
                 .maxLength(order, TaxonomicOrder::value, MAX_ORDER_LENGTH, "order")
                 .valueObject(description, "description")
-                .valueObjectCollection(commonNames, "commonNames");
+                .valueObjectCollection(commonNames, "commonNames")
+                .entityNameOrNull(placedIn, "placedIn");
     }
 }

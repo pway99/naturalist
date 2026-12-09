@@ -162,7 +162,7 @@ class InsectsControllerRateLimitedTest {
                 context.insectQuery(),
                 context.insectViewQuery(),
                 context.insectCommand(),
-                libraryContext.cladeQuery(),
+                libraryContext.treeOfLifeQuery(),
                 libraryContext.glossaryTermQuery(),
                 imageStore);
     }

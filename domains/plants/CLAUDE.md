@@ -136,28 +136,39 @@ fails at load rather than at some later query. `PlantOrder` is the top and decla
 none.
 
 **Clade placement is an axis, and it attaches at `PlantOrder` only.** `PlantOrder`
-carries `@Nullable Clade placedIn` (`kernels/clades`) locating the order in the
-rank-free phylogenetic tree (angiosperms → magnoliids / monocots / eudicots → …).
+carries `@Nullable CladeName placedIn` naming the deepest clade of the rank-free
+phylogenetic tree the order sits in (angiosperms → magnoliids / monocots / eudicots → …).
 This is a **stated deviation from insects**, which carries `placedIn` on every rank:
 every mainstream botanical clade node is *supra-ordinal* (above Order in APG IV), so
 a family, genus, or species resolves its clade transitively by walking up to its
 order — a per-rank `placedIn` would only replicate the order's value and invite drift.
-No `ForeignKeyConstraint`: integrity is type-level, since `Clade.of(slug)` throws on an
-unknown slug at fixture load, and `placedIn` is nullable-by-design (an order of genuinely
-uncertain placement carries `null`, never a fabricated node). There is **no
+No `ForeignKeyConstraint`: `placedIn` is a plain clade name, checked for its form only
+(`entityNameOrNull`); whether a clade by that name exists is the reader's question, asked of
+library's `TreeOfLifeQuery`, and `PlantPlacementsNameKnownCladesTest` (plants-core) holds every
+placement in the JSON to a clade the tree knows, so a stale name fails the build. `placedIn` is
+nullable-by-design (an order of genuinely uncertain placement carries `null`, never a fabricated
+node). There is **no
 plants-owned trait function** — plants declares no clade trait, so clade is pure
 placement, not inheritance. There is deliberately **no `PlantClass` rank**; supra-ordinal
-structure is clade content, never a fifth rung. `plants-api` depends on `clades` for this;
-it does **not** depend on `insects-api`. Design: `docs/plans/2026-08-16-plants-clades-design.md`.
+structure is clade content, never a fifth rung. `plants-api` needs only `identifiers` for this
+(`CladeName`); it depends on neither `kernels/clades` nor `insects-api`. Design: `docs/plans/2026-08-16-plants-clades-design.md`.
 
 ### Console clade trail (Tree-of-Life row)
 
-`plants-console` sources the Tree-of-Life trail from the shared library read
-model — `library.CladeQuery.getBySlug(slug)` → `CladeView` → `List<CladeStep>`,
-flattened `ancestry ++ subject` (root→subject) by `PlantsController.stepsFor` —
-the same read model `insects-console` uses. Plants needs no anchor/override map
-(insects' `InsectCladeAnchors`): the trail slug comes straight off the order's
-`placedIn`, because plant clades are supra-ordinal.
+`plants-console` reads the tree of life only through library's `TreeOfLifeQuery` — the
+same port `insects-console` uses. `PlantsController.trailTo(name, current)` reads
+`getByName(name)` → `CladeView` (checked with `readModel` at WARN) into a `PlantCladeTrail`:
+the steps `ancestry ++ subject` (root→subject), the view's `narrower` map, which feeds every
+node's hover menu with no further read, and the clade whose own page this is (the bold,
+unlinked node). `PlantCladeTree.pageUrl(CladeStep)` routes a step by its `region`: plant
+clades and the shared Eukaryota root to `/plants/clades/`, arachnid clades to
+`/arachnids/clades/`, other animal clades to `/insects/clades/`; a plain `EOL_NODE` step
+links out to `Eol.deepLink(node)`, or nowhere when it has no node. The clade page
+(`/plants/clades/{slug}`) redirects an animal or arachnid clade by its subject's region and
+lists the orders whose `placedIn` equals the slug. The catalog landings' row runs to the
+deepest clade shared by every order's placement, read off `TreeOfLifeQuery.tree()` in one
+read. The trail's clade comes straight off the order's `placedIn`; insects instead takes the
+deepest `placedIn` across the whole lineage (it places at every rank), with an `insecta` floor.
 
 Three differences from the insects clade UX are **intentional**, not drift, and
 follow from order-only clade placement — do not "reconcile" them:
@@ -245,7 +256,7 @@ set, blank provenance, nullable-by-design fields).
 
 - `PlantOrder` — `name`, `order`, `description`, `commonNames` required. The top
   of the chain, so no upward FK. An empty `commonNames` set means *no asserted
-  vernacular name yet*. `placedIn` (`@Nullable Clade`, `kernels/clades`) is a
+  vernacular name yet*. `placedIn` (`@Nullable CladeName`) is a
   nullable-by-design axis, not an invariant — see the clade-axis note below.
 - `PlantFamily` — `name`, `orderName`, `family`, `description`, `commonNames`
   required.
@@ -405,9 +416,9 @@ Each entry must include:
   order epithet (`"lamiales"`, `"piperales"`)
 - `"order": "<Order>"` — `TaxonomicOrder` epithet, capitalised as in the
   Linnaean literature
-- `"placedIn": "<clade-slug>"` — the most-specific `kernels/clades` node for this
-  order (`"magnoliids"`, `"lamiids"`, `"fabids"`, …). Loaded via `Clade.of(slug)`;
-  an unknown slug fails at fixture load. Omit the field (or `null`) only when the
+- `"placedIn": "<clade-slug>"` — the deepest clade (a `CladeName`) for this
+  order (`"magnoliids"`, `"lamiids"`, `"fabids"`, …). A name the tree of life does
+  not know fails `PlantPlacementsNameKnownCladesTest`. Omit the field (or `null`) only when the
   APG IV placement is genuinely uncertain — never fabricate a node
 - `"description": { ... }`, `"commonNames": [ ... ]` — as below
 

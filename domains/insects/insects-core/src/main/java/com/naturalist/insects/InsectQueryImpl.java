@@ -2,6 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
+import com.naturalist.insects.lifestage.InsectLifeStages;
 import com.naturalist.observability.Observer;
 
 import java.util.Objects;
@@ -32,7 +33,8 @@ class InsectQueryImpl implements InsectQuery {
                     InsectCitationQueryImpl citationQuery,
                     InsectFeatureQueryImpl featureQuery,
                     InsectLifeStageQuery insectLifeStageQuery,
-                    ObservationQuery observationQuery) {
+                    ObservationQuery observationQuery,
+                    InsectLifeStages lifeStages) {
         Objects.requireNonNull(speciesQuery, "speciesQuery");
         Objects.requireNonNull(imageQuery, "imageQuery");
         Objects.requireNonNull(familyQuery, "familyQuery");
@@ -43,6 +45,7 @@ class InsectQueryImpl implements InsectQuery {
         Objects.requireNonNull(featureQuery, "featureQuery");
         Objects.requireNonNull(insectLifeStageQuery, "insectLifeStageQuery");
         Objects.requireNonNull(observationQuery, "observationQuery");
+        Objects.requireNonNull(lifeStages, "lifeStages");
         this.speciesQuery = speciesQuery;
         this.imageQuery = imageQuery;
         this.observationQuery = observationQuery;
@@ -55,7 +58,7 @@ class InsectQueryImpl implements InsectQuery {
         this.insectFactory = new InsectFactory(
                 speciesQuery, imageQuery, genusQuery, familyQuery, orderQuery,
                 insectLifeStageQuery, citationQuery, featureQuery,
-                this.functionalRoleQuery);
+                this.functionalRoleQuery, lifeStages);
     }
 
     @Override

@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
@@ -57,7 +57,7 @@ final class InsectSpeciesDbo implements Dbo {
     String name;
     String genusName;     // JOIN projection (read) / nested-select key (write); stored as genus_id
     String epithet;
-    String placedIn;      // nullable clade slug (no FK)
+    String placedIn;      // clade name, nullable (no FK)
     String sightingNotes; // nullable
 
     // ── ChemicalDefense (null group: present iff chemMechanism non-null) ──────
@@ -109,7 +109,7 @@ final class InsectSpeciesDbo implements Dbo {
         d.name = NamedValues.value(species.name());
         d.genusName = NamedValues.value(species.genusName());
         d.epithet = NamedValues.value(species.epithet());
-        d.placedIn = species.placedIn() == null ? null : species.placedIn().slug();
+        d.placedIn = species.placedIn() == null ? null : NamedValues.value(species.placedIn());
         d.sightingNotes = species.sightingNotes();
 
         Description desc = species.description();
@@ -244,7 +244,7 @@ final class InsectSpeciesDbo implements Dbo {
                 description,
                 commonNames,
                 sightingNotes,
-                placedIn == null ? null : Clade.find(placedIn).orElse(null),
+                placedIn == null ? null : CladeName.of(placedIn),
                 chemicalDefense,
                 voltinism,
                 habitatProfile,
@@ -262,7 +262,6 @@ final class InsectSpeciesDbo implements Dbo {
                 .kebabFormat(genusName, "genusName")
                 .notBlank(epithet, "epithet")
                 .maxLength(epithet, 128, "epithet")
-                .maxLength(placedIn, 64, "placedIn")
                 .maxLength(voltinismPattern, 24, "voltinismPattern")
                 .enumValue(voltinismPattern, InsectSpeciesInfo.Voltinism.VoltinismPattern.class, "voltinismPattern")
                 .maxLength(habitatMoisture, 24, "habitatMoisture")
@@ -273,7 +272,7 @@ final class InsectSpeciesDbo implements Dbo {
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
                 .notBlank(descriptionUniversity, "descriptionUniversity")
-                .whenNotNull(placedIn, p -> p.isTrue(Clade.find(placedIn).isPresent(), "isCladeSlug"))
+                .entityNameOrNull(placedIn == null ? null : CladeName.of(placedIn), "placedIn")
                 .isTrue(chemistryColumnsHaveMechanism(), "chemistryColumnsHaveMechanism")
                 .isTrue(voltinismNotesHavePattern(), "voltinismNotesHavePattern")
                 .isTrue(beneficialColumnsHaveSignificance(), "beneficialColumnsHaveSignificance");

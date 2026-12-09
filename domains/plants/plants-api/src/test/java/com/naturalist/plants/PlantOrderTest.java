@@ -1,7 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.RandomValue;
-import com.naturalist.clades.Magnoliids;
+import com.naturalist.clades.CladeName;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.InvariantObservation;
@@ -26,7 +26,7 @@ class PlantOrderTest {
                 TaxonomicOrder.of("Lamiales"),
                 description(),
                 Set.of(CommonName.of("mint order")),
-                new Magnoliids());
+                CladeName.of("magnoliids"));
 
         InvariantObservation result = methodObserver.namedEntity(order, "order");
 
@@ -64,7 +64,7 @@ class PlantOrderTest {
     }
 
     @Test
-    void withPlacedInReturnsNewInstanceWithUpdatedClade() {
+    void withPlacedInReturnsNewInstanceWithUpdatedCladeName() {
         PlantOrder order = new PlantOrder(
                 PlantOrderName.of("piperales"),
                 TaxonomicOrder.of("Piperales"),
@@ -72,10 +72,26 @@ class PlantOrderTest {
                 Set.of(),
                 null);
 
-        PlantOrder updated = order.withPlacedIn(new Magnoliids());
+        PlantOrder updated = order.withPlacedIn(CladeName.of("magnoliids"));
 
-        assertThat(updated.placedIn()).isEqualTo(new Magnoliids());
+        assertThat(updated.placedIn()).isEqualTo(CladeName.of("magnoliids"));
         assertThat(order.placedIn()).isNull();
+    }
+
+    @Test
+    void placedIn_isViolatedWhenNotACladeName() {
+        MethodObserver methodObserver = observer.forMethod("placedIn_isViolatedWhenNotACladeName");
+        PlantOrder order = new PlantOrder(
+                PlantOrderName.of("piperales"),
+                TaxonomicOrder.of("Piperales"),
+                description(),
+                Set.of(),
+                CladeName.of("Not A Slug"));
+
+        InvariantObservation result = methodObserver.namedEntity(order, "order");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".order.placedIn");
     }
 
     /** A common name past {@link CommonName#MAX_LABEL_LENGTH} is reported by the order's own invariants. */

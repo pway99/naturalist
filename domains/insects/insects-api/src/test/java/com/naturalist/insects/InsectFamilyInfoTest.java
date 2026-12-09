@@ -2,8 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.RandomValue;
-import com.naturalist.clades.Clade;
-import com.naturalist.clades.Papilionidae;
+import com.naturalist.clades.CladeName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.observability.MethodObserver;
@@ -18,16 +17,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 class InsectFamilyInfoTest {
 
     @Test
-    void withPlacedInReturnsNewInstanceWithUpdatedClade() {
+    void withPlacedInReturnsNewInstanceWithUpdatedCladeName() {
         InsectFamilyInfo family = familyWithPlacedIn(null);
 
-        InsectFamilyInfo updated = family.withPlacedIn(new Papilionidae());
+        InsectFamilyInfo updated = family.withPlacedIn(CladeName.of("papilionidae"));
 
-        assertThat(updated.placedIn()).isEqualTo(new Papilionidae());
+        assertThat(updated.placedIn()).isEqualTo(CladeName.of("papilionidae"));
         assertThat(family.placedIn()).isNull();
     }
 
-    private static InsectFamilyInfo familyWithPlacedIn(Clade placedIn) {
+    private static InsectFamilyInfo familyWithPlacedIn(CladeName placedIn) {
         return new InsectFamilyInfo(
                 InsectFamilyName.of("papilionidae"),
                 InsectOrderName.of("lepidoptera"),
@@ -101,5 +100,15 @@ class InsectFamilyInfoTest {
     private static Set<String> violationsOf(Observable entity) {
         MethodObserver methodObserver = Observer.forClass(InsectFamilyInfoTest.class).forMethod("violationsOf");
         return methodObserver.observable(entity, "entity").violationNamesRemovingPrefix(methodObserver.observationPoint());
+    }
+
+    @Test
+    void placedIn_isViolatedWhenNotACladeSlug() {
+        assertThat(violationsOf(familyWithPlacedIn(null).withPlacedIn(CladeName.of("Not A Slug")))).containsExactly(".entity.placedIn");
+    }
+
+    @Test
+    void placedIn_holdsWhenNull() {
+        assertThat(violationsOf(familyWithPlacedIn(null))).doesNotContain(".entity.placedIn");
     }
 }

@@ -1,9 +1,8 @@
 package com.naturalist.insects.lifestage;
 
 import com.naturalist.RandomValue;
-import com.naturalist.clades.Clade;
-import com.naturalist.clades.Hemiptera;
-import com.naturalist.clades.Papilionidae;
+import com.naturalist.clades.CladeName;
+import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.insects.InsectFamilyInfo;
 import com.naturalist.insects.InsectFamilyName;
@@ -14,7 +13,7 @@ import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectSpeciesInfo;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.LifeStageKind;
-import com.naturalist.test.observability.ObserverCounts;
+import com.naturalist.test.context.Wired;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicOrder;
@@ -42,13 +41,16 @@ class InsectLifeStagesTest {
             LifeStageKind.ADULT);
 
     @RegisterExtension
-    final ObserverCounts counts = ObserverCounts.create();
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    @Wired
+    InsectLifeStages lifeStages;
 
     @Test
     void stagesOfSpeciesPlacedInPapilionidaeReturnsHolometabolousStages() {
-        InsectSpeciesInfo species = speciesWithPlacedIn(new Papilionidae());
+        InsectSpeciesInfo species = speciesWithPlacedIn(CladeName.of("papilionidae"));
 
-        assertThat(InsectLifeStages.stagesOf(species))
+        assertThat(lifeStages.stagesOf(species))
                 .containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
     }
 
@@ -56,14 +58,14 @@ class InsectLifeStagesTest {
     void stagesOfUnplacedSpeciesReturnsEmptyList() {
         InsectSpeciesInfo species = speciesWithPlacedIn(null);
 
-        assertThat(InsectLifeStages.stagesOf(species)).isEmpty();
+        assertThat(lifeStages.stagesOf(species)).isEmpty();
     }
 
     @Test
     void stagesOfGenusPlacedInPapilionidaeReturnsHolometabolousStages() {
-        InsectGenusInfo genus = genusWithPlacedIn(new Papilionidae());
+        InsectGenusInfo genus = genusWithPlacedIn(CladeName.of("papilionidae"));
 
-        assertThat(InsectLifeStages.stagesOf(genus))
+        assertThat(lifeStages.stagesOf(genus))
                 .containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
     }
 
@@ -71,14 +73,14 @@ class InsectLifeStagesTest {
     void stagesOfUnplacedGenusReturnsEmptyList() {
         InsectGenusInfo genus = genusWithPlacedIn(null);
 
-        assertThat(InsectLifeStages.stagesOf(genus)).isEmpty();
+        assertThat(lifeStages.stagesOf(genus)).isEmpty();
     }
 
     @Test
     void stagesOfFamilyPlacedInPapilionidaeReturnsHolometabolousStages() {
-        InsectFamilyInfo family = familyWithPlacedIn(new Papilionidae());
+        InsectFamilyInfo family = familyWithPlacedIn(CladeName.of("papilionidae"));
 
-        assertThat(InsectLifeStages.stagesOf(family))
+        assertThat(lifeStages.stagesOf(family))
                 .containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
     }
 
@@ -86,25 +88,25 @@ class InsectLifeStagesTest {
     void stagesOfUnplacedFamilyReturnsEmptyList() {
         InsectFamilyInfo family = familyWithPlacedIn(null);
 
-        assertThat(InsectLifeStages.stagesOf(family)).isEmpty();
+        assertThat(lifeStages.stagesOf(family)).isEmpty();
     }
 
     @Test
     void stagesOfWalkUpUsesSpeciesPlacementWhenSet() {
-        InsectSpeciesInfo species = speciesWithPlacedIn(new Papilionidae());
+        InsectSpeciesInfo species = speciesWithPlacedIn(CladeName.of("papilionidae"));
 
-        assertThat(InsectLifeStages.stagesOf(species, null, null, null))
+        assertThat(lifeStages.stagesOf(species, null, null, null))
                 .containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
     }
 
     @Test
     void stagesOfWalkUpPrefersCloserParentWhenSpeciesUnplaced() {
         InsectSpeciesInfo species = speciesWithPlacedIn(null);
-        InsectGenusInfo genus = genusWithPlacedIn(new Papilionidae());
+        InsectGenusInfo genus = genusWithPlacedIn(CladeName.of("papilionidae"));
         InsectFamilyInfo family = familyWithPlacedIn(null);
         InsectOrderInfo order = orderWithPlacedIn(null);
 
-        assertThat(InsectLifeStages.stagesOf(species, genus, family, order))
+        assertThat(lifeStages.stagesOf(species, genus, family, order))
                 .containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
     }
 
@@ -112,10 +114,10 @@ class InsectLifeStagesTest {
     void stagesOfWalkUpUsesFamilyPlacementWhenSpeciesAndGenusUnplaced() {
         InsectSpeciesInfo species = speciesWithPlacedIn(null);
         InsectGenusInfo genus = genusWithPlacedIn(null);
-        InsectFamilyInfo family = familyWithPlacedIn(new Papilionidae());
+        InsectFamilyInfo family = familyWithPlacedIn(CladeName.of("papilionidae"));
         InsectOrderInfo order = orderWithPlacedIn(null);
 
-        assertThat(InsectLifeStages.stagesOf(species, genus, family, order))
+        assertThat(lifeStages.stagesOf(species, genus, family, order))
                 .containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
     }
 
@@ -124,9 +126,9 @@ class InsectLifeStagesTest {
         InsectSpeciesInfo species = speciesWithPlacedIn(null);
         InsectGenusInfo genus = genusWithPlacedIn(null);
         InsectFamilyInfo family = familyWithPlacedIn(null);
-        InsectOrderInfo order = orderWithPlacedIn(new Papilionidae());
+        InsectOrderInfo order = orderWithPlacedIn(CladeName.of("papilionidae"));
 
-        assertThat(InsectLifeStages.stagesOf(species, genus, family, order))
+        assertThat(lifeStages.stagesOf(species, genus, family, order))
                 .containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
     }
 
@@ -137,28 +139,28 @@ class InsectLifeStagesTest {
         InsectFamilyInfo family = familyWithPlacedIn(null);
         InsectOrderInfo order = orderWithPlacedIn(null);
 
-        assertThat(InsectLifeStages.stagesOf(species, genus, family, order)).isEmpty();
+        assertThat(lifeStages.stagesOf(species, genus, family, order)).isEmpty();
     }
 
     @Test
     void stagesOfWalkUpResolvesHemimetabolousFromFamilyPlacement() {
         InsectSpeciesInfo species = speciesWithPlacedIn(null);
         InsectGenusInfo genus = genusWithPlacedIn(null);
-        InsectFamilyInfo family = familyWithPlacedIn(new Hemiptera());
+        InsectFamilyInfo family = familyWithPlacedIn(CladeName.of("hemiptera"));
         InsectOrderInfo order = orderWithPlacedIn(null);
 
-        assertThat(InsectLifeStages.stagesOf(species, genus, family, order))
+        assertThat(lifeStages.stagesOf(species, genus, family, order))
                 .containsExactlyElementsOf(HEMIMETABOLOUS_STAGES);
     }
 
     @Test
     void stagesOfWalkUpAcceptsNullParentsWhenSpeciesPlacedIn() {
-        InsectSpeciesInfo species = speciesWithPlacedIn(new Papilionidae());
+        InsectSpeciesInfo species = speciesWithPlacedIn(CladeName.of("papilionidae"));
 
         // Identical call shape to Task 2's pilot — kept as a separate test
         // to document the nullable-parents contract independently from the
         // precedence assertion the pilot is responsible for.
-        assertThat(InsectLifeStages.stagesOf(species, null, null, null))
+        assertThat(lifeStages.stagesOf(species, null, null, null))
                 .containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
     }
 
@@ -166,10 +168,10 @@ class InsectLifeStagesTest {
     void stagesOfWalkUpReturnsEmptyWhenSpeciesUnplacedAndParentsNull() {
         InsectSpeciesInfo species = speciesWithPlacedIn(null);
 
-        assertThat(InsectLifeStages.stagesOf(species, null, null, null)).isEmpty();
+        assertThat(lifeStages.stagesOf(species, null, null, null)).isEmpty();
     }
 
-    private static InsectOrderInfo orderWithPlacedIn(@Nullable Clade placedIn) {
+    private static InsectOrderInfo orderWithPlacedIn(@Nullable CladeName placedIn) {
         return new InsectOrderInfo(
                 InsectOrderName.of("lepidoptera"),
                 TaxonomicOrder.of("Lepidoptera"),
@@ -178,7 +180,7 @@ class InsectLifeStagesTest {
                 placedIn);
     }
 
-    private static InsectFamilyInfo familyWithPlacedIn(@Nullable Clade placedIn) {
+    private static InsectFamilyInfo familyWithPlacedIn(@Nullable CladeName placedIn) {
         return new InsectFamilyInfo(
                 InsectFamilyName.of("papilionidae"),
                 InsectOrderName.of("lepidoptera"),
@@ -188,7 +190,7 @@ class InsectLifeStagesTest {
                 placedIn);
     }
 
-    private static InsectGenusInfo genusWithPlacedIn(@Nullable Clade placedIn) {
+    private static InsectGenusInfo genusWithPlacedIn(@Nullable CladeName placedIn) {
         return new InsectGenusInfo(
                 InsectGenusName.of("battus"),
                 InsectFamilyName.of("papilionidae"),
@@ -198,7 +200,7 @@ class InsectLifeStagesTest {
                 placedIn);
     }
 
-    private static InsectSpeciesInfo speciesWithPlacedIn(@Nullable Clade placedIn) {
+    private static InsectSpeciesInfo speciesWithPlacedIn(@Nullable CladeName placedIn) {
         return new InsectSpeciesInfo(
                 InsectSpeciesName.of("battus-philenor"),
                 InsectGenusName.of("battus"),
@@ -220,13 +222,45 @@ class InsectLifeStagesTest {
 
     @Test
     void stagesOf_aNullSubject_answersEmptyWithoutThrowing_andIsCounted() {
-        assertThat(InsectLifeStages.stagesOf((InsectSpeciesInfo) null)).isEmpty();
-        assertThat(InsectLifeStages.stagesOf((InsectGenusInfo) null)).isEmpty();
-        assertThat(InsectLifeStages.stagesOf((InsectFamilyInfo) null)).isEmpty();
-        assertThat(InsectLifeStages.stagesOf(null, null, null, null)).isEmpty();
+        assertThat(lifeStages.stagesOf((InsectSpeciesInfo) null)).isEmpty();
+        assertThat(lifeStages.stagesOf((InsectGenusInfo) null)).isEmpty();
+        assertThat(lifeStages.stagesOf((InsectFamilyInfo) null)).isEmpty();
+        assertThat(lifeStages.stagesOf(null, null, null, null)).isEmpty();
 
-        assertThat(counts.violations("InsectLifeStages.stagesOf.species")).hasSize(2);
-        assertThat(counts.violations("InsectLifeStages.stagesOf.genus")).hasSize(1);
-        assertThat(counts.violations("InsectLifeStages.stagesOf.family")).hasSize(1);
+        assertThat(nte.counts().violations("InsectLifeStages.stagesOf.species")).hasSize(2);
+        assertThat(nte.counts().violations("InsectLifeStages.stagesOf.genus")).hasSize(1);
+        assertThat(nte.counts().violations("InsectLifeStages.stagesOf.family")).hasSize(1);
+    }
+
+    // ----- a placement the tree cannot resolve answers empty and is counted -----
+
+    @Test
+    void stagesOf_aPlacementTheTreeDoesNotKnow_answersEmpty_andIsCounted() {
+        InsectGenusInfo genus = genusWithPlacedIn(CladeName.of("unobtainium-clade"));
+
+        assertThat(lifeStages.stagesOf(genus)).isEmpty();
+        assertThat(nte.counts().violations("InsectLifeStages.stagesOf.placedInIsKnown")).hasSize(1);
+    }
+
+    @Test
+    void stagesOf_aPlacementThatIsNoCladeName_answersEmpty_andIsCounted() {
+        InsectFamilyInfo family = familyWithPlacedIn(CladeName.of("Not A Slug"));
+
+        assertThat(lifeStages.stagesOf(family)).isEmpty();
+        assertThat(nte.counts().violations("InsectLifeStages.stagesOf.placedIn")).hasSize(1);
+    }
+
+    @Test
+    void stagesOf_nearestDeclaringCladeWins() {
+        // termitoidae sits under blattodea (hemimetabolous); lepidoptera under holometabola
+        assertThat(lifeStages.stagesOf(familyWithPlacedIn(CladeName.of("termitoidae"))))
+                .containsExactlyElementsOf(HEMIMETABOLOUS_STAGES);
+        assertThat(lifeStages.stagesOf(familyWithPlacedIn(CladeName.of("lepidoptera"))))
+                .containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
+    }
+
+    @Test
+    void stagesOf_aCladeWithNoMetabolyUpItsAncestry_answersEmpty() {
+        assertThat(lifeStages.stagesOf(familyWithPlacedIn(CladeName.of("insecta")))).isEmpty();
     }
 }

@@ -2,8 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.RandomValue;
-import com.naturalist.clades.Clade;
-import com.naturalist.clades.Papilionidae;
+import com.naturalist.clades.CladeName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.observability.MethodObserver;
@@ -18,16 +17,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 class InsectGenusInfoTest {
 
     @Test
-    void withPlacedInReturnsNewInstanceWithUpdatedClade() {
+    void withPlacedInReturnsNewInstanceWithUpdatedCladeName() {
         InsectGenusInfo genus = genusWithPlacedIn(null);
 
-        InsectGenusInfo updated = genus.withPlacedIn(new Papilionidae());
+        InsectGenusInfo updated = genus.withPlacedIn(CladeName.of("papilionidae"));
 
-        assertThat(updated.placedIn()).isEqualTo(new Papilionidae());
+        assertThat(updated.placedIn()).isEqualTo(CladeName.of("papilionidae"));
         assertThat(genus.placedIn()).isNull();
     }
 
-    private static InsectGenusInfo genusWithPlacedIn(Clade placedIn) {
+    private static InsectGenusInfo genusWithPlacedIn(CladeName placedIn) {
         return new InsectGenusInfo(
                 InsectGenusName.of("battus"),
                 InsectFamilyName.of("papilionidae"),
@@ -96,5 +95,15 @@ class InsectGenusInfoTest {
     private static Set<String> violationsOf(Observable entity) {
         MethodObserver methodObserver = Observer.forClass(InsectGenusInfoTest.class).forMethod("violationsOf");
         return methodObserver.observable(entity, "entity").violationNamesRemovingPrefix(methodObserver.observationPoint());
+    }
+
+    @Test
+    void placedIn_isViolatedWhenNotACladeSlug() {
+        assertThat(violationsOf(genusWithPlacedIn(null).withPlacedIn(CladeName.of("Not A Slug")))).containsExactly(".entity.placedIn");
+    }
+
+    @Test
+    void placedIn_holdsWhenNull() {
+        assertThat(violationsOf(genusWithPlacedIn(null))).doesNotContain(".entity.placedIn");
     }
 }

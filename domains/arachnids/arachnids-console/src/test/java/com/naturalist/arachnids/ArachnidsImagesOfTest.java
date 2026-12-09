@@ -71,6 +71,6 @@ class ArachnidsImagesOfTest {
                     }
                 });
         LibraryTestContext library = LibraryTestContext.create(database);
-        return new ArachnidsController(spoiled, library.cladeQuery(), ArachnidsControllerTestConfig.IMAGE_STORE);
+        return new ArachnidsController(spoiled, library.treeOfLifeQuery(), ArachnidsControllerTestConfig.IMAGE_STORE);
     }
 }

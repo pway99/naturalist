@@ -1,13 +1,12 @@
 @import com.naturalist.insects.CladeTrail
 @import com.naturalist.insects.CladeNav
-@import com.naturalist.clades.Clade
-@import com.naturalist.clades.CladeCatalog
 
 @param CladeTrail trail
 
 <%-- The phylogenetic tree-of-life row: a lineage of clade links. Every node links to its
-     in-console clade page (routed by CladeNav.pageUrl — insect/animal clades to
-     /insects/clades, plant clades to /plants/clades), so the row never strands the
+     in-console clade page (routed by CladeNav.pageUrl on the step's region — insect/animal
+     clades to /insects/clades, plant clades to /plants/clades, arachnid clades to
+     /arachnids/clades), so the row never strands the
      naturalist in the shared browser. On hover each node opens a dropdown of its narrower
      (child) clades for quick drilling; the clade pages also list those clades. --%>
 <nav class="clade-trail" aria-label="Phylogenetic lineage">
@@ -17,15 +16,24 @@
             <span class="clade-trail-sep" aria-hidden="true">›</span>
         @endif
         !{var step = trail.steps().get(i);}
-        !{var node = Clade.of(step.cladeSlug());}
-        !{var narrower = CladeCatalog.childrenOf(node);}
+        !{var narrower = trail.narrowerOf(step);}
+        !{var url = CladeNav.pageUrl(step);}
         <span class="clade-node">
-            <a class="clade-trail-node" href="${CladeNav.pageUrl(node)}">${step.displayName()}</a>
+            @if(url != null)
+                <a class="clade-trail-node" href="${url}">${step.displayName()}</a>
+            @else
+                <span class="clade-trail-node">${step.displayName()}</span>
+            @endif
             @if(!narrower.isEmpty())
                 <span class="clade-node-caret" aria-hidden="true">▾</span>
                 <span class="clade-menu" role="menu">
                     @for(var child : narrower)
-                        <a role="menuitem" href="${CladeNav.pageUrl(child)}">${child.displayName()}</a>
+                        !{var childUrl = CladeNav.pageUrl(child);}
+                        @if(childUrl != null)
+                            <a role="menuitem" href="${childUrl}">${child.displayName()}</a>
+                        @else
+                            <span role="menuitem">${child.displayName()}</span>
+                        @endif
                     @endfor
                 </span>
             @endif

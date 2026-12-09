@@ -1,16 +1,16 @@
-@import com.naturalist.clades.Clade
+@import com.naturalist.library.CladeStep
 @import com.naturalist.insects.CladeTaxonCard
 @import com.naturalist.insects.CladeNav
 @import com.naturalist.insects.BreadcrumbSegment
 @import com.naturalist.insects.CladeTrail
 @import java.util.List
 
-@param Clade clade
+@param CladeStep clade
 @param List<CladeTaxonCard> orders = java.util.List.of()
 @param List<CladeTaxonCard> families = java.util.List.of()
 @param List<CladeTaxonCard> genera = java.util.List.of()
 @param List<CladeTaxonCard> species = java.util.List.of()
-@param List<Clade> childClades = java.util.List.of()
+@param List<CladeStep> childClades = java.util.List.of()
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
 @param CladeTrail cladeTrail = null
 @param String descriptionPreschool = ""
@@ -41,10 +41,17 @@
             <div class="entity-grid">
                 @for(var child : childClades)
                     <article>
+                        !{var childUrl = CladeNav.pageUrl(child);}
                         <header>
-                            <a href="${CladeNav.pageUrl(child)}"><strong>${child.displayName()}</strong></a>
+                            @if(childUrl != null)
+                                <a href="${childUrl}"><strong>${child.displayName()}</strong></a>
+                            @else
+                                <strong>${child.displayName()}</strong>
+                            @endif
                         </header>
-                        <p class="description-preview">${child.description().preschool()}</p>
+                        @if(child.description() != null)
+                            <p class="description-preview">${child.description().preschool()}</p>
+                        @endif
                     </article>
                 @endfor
             </div>

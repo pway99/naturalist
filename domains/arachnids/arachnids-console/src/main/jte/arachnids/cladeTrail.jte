@@ -1,34 +1,42 @@
-@import com.naturalist.clades.Clade
-@import com.naturalist.library.CladeStep
+@import com.naturalist.arachnids.ArachnidCladeTrail
 @import com.naturalist.arachnids.ArachnidCladeTree
-@import java.util.List
 
-@param List<CladeStep> cladeTrail = java.util.List.of()
-@param Clade current = null
+@param ArachnidCladeTrail cladeTrail = ArachnidCladeTrail.none()
 
 <%-- The phylogenetic tree-of-life row, distinct from the rank ladder. Each node links to the console that
-     owns its page (ArachnidCladeTree.pageUrl: Arachnida and below here, plant clades to /plants/clades, the
-     other animal clades to /insects/clades). Hover or focus opens a dropdown of the node's narrower clades. --%>
+     owns its page (ArachnidCladeTree.pageUrl on the step's region: Arachnida and below here, plant clades to
+     /plants/clades, the other animal clades and the shared Eukaryota root to /insects/clades); a plain EOL
+     node links out to its EOL page. Hover or focus opens a dropdown of the node's narrower clades. --%>
 @if(!cladeTrail.isEmpty())
     <nav class="clade-trail" aria-label="Phylogenetic lineage">
         <span class="clade-trail-label">Tree of life</span>
-        @for(int i = 0; i < cladeTrail.size(); i++)
+        @for(int i = 0; i < cladeTrail.steps().size(); i++)
             @if(i > 0)
                 <span class="clade-trail-sep" aria-hidden="true">›</span>
             @endif
-            !{var node = cladeTrail.get(i);}
-            !{var narrower = ArachnidCladeTree.narrower(Clade.of(node.cladeSlug()));}
+            !{var node = cladeTrail.steps().get(i);}
+            !{var narrower = cladeTrail.narrowerOf(node);}
             <span class="clade-node">
-                @if(current != null && node.cladeSlug().equals(current.slug()))
+                @if(cladeTrail.isCurrent(node))
                     <span class="clade-trail-node clade-trail-current"><strong>${node.displayName()}</strong></span>
                 @else
-                    <a class="clade-trail-node" href="${ArachnidCladeTree.pageUrl(Clade.of(node.cladeSlug()))}">${node.displayName()}</a>
+                    !{var url = ArachnidCladeTree.pageUrl(node);}
+                    @if(url != null)
+                        <a class="clade-trail-node" href="${url}">${node.displayName()}</a>
+                    @else
+                        <span class="clade-trail-node">${node.displayName()}</span>
+                    @endif
                 @endif
                 @if(!narrower.isEmpty())
                     <span class="clade-node-caret" aria-hidden="true">▾</span>
                     <span class="clade-menu" role="menu">
                         @for(var child : narrower)
-                            <a role="menuitem" href="${ArachnidCladeTree.pageUrl(child)}">${child.displayName()}</a>
+                            !{var childUrl = ArachnidCladeTree.pageUrl(child);}
+                            @if(childUrl != null)
+                                <a role="menuitem" href="${childUrl}">${child.displayName()}</a>
+                            @else
+                                <span role="menuitem">${child.displayName()}</span>
+                            @endif
                         @endfor
                     </span>
                 @endif

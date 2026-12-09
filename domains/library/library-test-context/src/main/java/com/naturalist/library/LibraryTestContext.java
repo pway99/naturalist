@@ -45,8 +45,8 @@ public class LibraryTestContext {
         return graph.get(CitationAssociationQuery.class);
     }
 
-    public CladeQuery cladeQuery() {
-        return graph.get(CladeQuery.class);
+    public TreeOfLifeQuery treeOfLifeQuery() {
+        return graph.get(TreeOfLifeQuery.class);
     }
 
     public LibraryCommand libraryCommand() {

@@ -2,8 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.RandomValue;
-import com.naturalist.clades.Clade;
-import com.naturalist.clades.Holometabola;
+import com.naturalist.clades.CladeName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
@@ -51,16 +50,16 @@ class InsectOrderInfoTest {
     }
 
     @Test
-    void withPlacedInReturnsNewInstanceWithUpdatedClade() {
+    void withPlacedInReturnsNewInstanceWithUpdatedCladeName() {
         InsectOrderInfo order = orderWithPlacedIn(null);
 
-        InsectOrderInfo updated = order.withPlacedIn(new Holometabola());
+        InsectOrderInfo updated = order.withPlacedIn(CladeName.of("holometabola"));
 
-        assertThat(updated.placedIn()).isEqualTo(new Holometabola());
+        assertThat(updated.placedIn()).isEqualTo(CladeName.of("holometabola"));
         assertThat(order.placedIn()).isNull();
     }
 
-    private static InsectOrderInfo orderWithPlacedIn(Clade placedIn) {
+    private static InsectOrderInfo orderWithPlacedIn(CladeName placedIn) {
         return new InsectOrderInfo(
                 InsectOrderName.of("diptera"),
                 TaxonomicOrder.of("Diptera"),
@@ -128,5 +127,15 @@ class InsectOrderInfoTest {
     private static Set<String> violationsOf(Observable entity) {
         MethodObserver methodObserver = Observer.forClass(InsectOrderInfoTest.class).forMethod("violationsOf");
         return methodObserver.observable(entity, "entity").violationNamesRemovingPrefix(methodObserver.observationPoint());
+    }
+
+    @Test
+    void placedIn_isViolatedWhenNotACladeSlug() {
+        assertThat(violationsOf(orderWithPlacedIn(null).withPlacedIn(CladeName.of("Not A Slug")))).containsExactly(".entity.placedIn");
+    }
+
+    @Test
+    void placedIn_holdsWhenNull() {
+        assertThat(violationsOf(orderWithPlacedIn(null))).doesNotContain(".entity.placedIn");
     }
 }

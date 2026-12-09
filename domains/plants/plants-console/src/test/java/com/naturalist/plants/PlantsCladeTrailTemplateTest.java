@@ -2,13 +2,19 @@ package com.naturalist.plants;
 
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
-import com.naturalist.clades.Clade;
-import com.naturalist.clades.CladeTraversal;
-import com.naturalist.clades.Magnoliids;
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.clades.CladeName;
+import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
+import com.naturalist.library.CladeView;
+import com.naturalist.library.LibraryTestContext;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,27 +23,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Smoke test for {@code plants/cladeTrail.jte} — the phylogenetic tree-of-life row,
- * now fed the shared library read model's {@link CladeStep}s (root→subject).
+ * fed the shared library read model's {@link CladeView} (steps root→subject, and the
+ * narrower clades of every step on the trail).
  */
 class PlantsCladeTrailTemplateTest {
 
-    /**
-     * Real lineage as {@link CladeStep}s. {@code rank} is left {@link Optional#empty()}
-     * here — unlike the runtime {@code CladeViewFactory}, which populates it — because
-     * the template never reads it; only slug and displayName drive the rendered row.
-     */
-    private static List<CladeStep> steps(Clade tip) {
-        return CladeTraversal.ancestry(tip).reversed().stream()
-                .map(c -> new CladeStep(c.slug(), c.displayName(), Optional.empty()))
-                .toList();
-    }
+    @RegisterExtension
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
 
-    // Piperales → magnoliids; the trail runs root→subject, Eukaryota → … → Magnoliids.
-    private static final List<CladeStep> MAGNOLIID_TRAIL = steps(new Magnoliids());
+    LibraryTestContext library = LibraryTestContext.create(nte);
+
+    /** Piperales → magnoliids; the trail runs root→subject, Eukaryota → … → Magnoliids. */
+    private PlantCladeTrail magnoliidTrail() {
+        CladeView view = library.treeOfLifeQuery().getByName(CladeName.of("magnoliids")).orElseThrow();
+        List<CladeStep> steps = new ArrayList<>(view.ancestry());
+        steps.add(view.subject());
+        return new PlantCladeTrail(steps, view.narrower(), null);
+    }
 
     @Test
     void trailRunsRootToSubjectEndingAtMagnoliids() {
-        assertThat(MAGNOLIID_TRAIL).extracting(CladeStep::cladeSlug)
+        assertThat(magnoliidTrail().steps()).extracting(step -> NamedValues.value(step.name()))
                 .startsWith("eukaryota", "plantae")
                 .endsWith("magnoliids");
     }
@@ -46,7 +52,7 @@ class PlantsCladeTrailTemplateTest {
     void rendersInConsoleLineageWithHoverDropdownsAndTheEukaryotaCrossover() {
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render(
-                "plants/cladeTrail.jte", Map.of("cladeTrail", MAGNOLIID_TRAIL), output);
+                "plants/cladeTrail.jte", Map.of("cladeTrail", magnoliidTrail()), output);
 
         String html = output.toString();
         assertThat(html).contains("Tree of life");
@@ -64,10 +70,38 @@ class PlantsCladeTrailTemplateTest {
     }
 
     @Test
+    void theCurrentCladeIsTheBoldUnlinkedNode() {
+        PlantCladeTrail trail = magnoliidTrail();
+        StringOutput output = new StringOutput();
+        ConsoleSliceTemplates.create().render("plants/cladeTrail.jte", Map.of("cladeTrail",
+                new PlantCladeTrail(trail.steps(), trail.narrower(), CladeName.of("magnoliids"))), output);
+
+        String html = output.toString();
+        assertThat(html).contains("clade-trail-current");
+        assertThat(html).contains("<strong>Magnoliids</strong>");
+        assertThat(html).doesNotContain("class=\"clade-trail-node\" href=\"/plants/clades/magnoliids\"");
+    }
+
+    @Test
+    void anEolNodeLinksOutToEol_orIsPlainTextWithNoPage() {
+        CladeStep linked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", EolPageId.of("4077"),
+                Optional.empty(), CladeRegion.PLANT, null, List.of());
+        CladeStep unlinked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Unpaged node", null,
+                Optional.empty(), CladeRegion.PLANT, null, List.of());
+        StringOutput output = new StringOutput();
+        ConsoleSliceTemplates.create().render("plants/cladeTrail.jte", Map.of("cladeTrail",
+                new PlantCladeTrail(List.of(linked, unlinked), Map.of(), null)), output);
+
+        String html = output.toString();
+        assertThat(html).contains("href=\"https://eol.org/pages/4077\"");
+        assertThat(html).contains("<span class=\"clade-trail-node\">Unpaged node</span>");
+    }
+
+    @Test
     void surfacesTheMissingClassAsALearningLink() {
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render(
-                "plants/cladeTrail.jte", Map.of("cladeTrail", MAGNOLIID_TRAIL), output);
+                "plants/cladeTrail.jte", Map.of("cladeTrail", magnoliidTrail()), output);
 
         // Plants carry no Class rank (design D1). Rather than silently skipping it,
         // the trail links a learner to the four-level "What is a class?" concept, so
@@ -79,7 +113,7 @@ class PlantsCladeTrailTemplateTest {
     void emptyTrailRendersNothing() {
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render(
-                "plants/cladeTrail.jte", Map.of("cladeTrail", List.<CladeStep>of()), output);
+                "plants/cladeTrail.jte", Map.of("cladeTrail", PlantCladeTrail.none()), output);
 
         assertThat(output.toString()).doesNotContain("Tree of life");
     }

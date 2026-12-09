@@ -50,7 +50,7 @@ class InsectsControllerPipelineInvariantTest {
         LibraryTestContext library = LibraryTestContext.create(nte);
         InsectsController controller = new InsectsController(
                 context.insectQuery(), context.insectViewQuery(), context.insectCommand(),
-                library.cladeQuery(), library.glossaryTermQuery(), imageStore);
+                library.treeOfLifeQuery(), library.glossaryTermQuery(), imageStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);

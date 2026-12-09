@@ -1,22 +1,22 @@
-@import com.naturalist.clades.Clade
 @import com.naturalist.library.CladeStep
 @import com.naturalist.plants.PlantOrder
 @import com.naturalist.plants.BreadcrumbSegment
+@import com.naturalist.plants.PlantCladeTrail
 @import com.naturalist.plants.PlantCladeTree
 @import java.util.List
 
-@param Clade clade
+@param CladeStep clade
 @param List<PlantOrder> orders = java.util.List.of()
-@param List<Clade> childClades = java.util.List.of()
+@param List<CladeStep> childClades = java.util.List.of()
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
-@param List<CladeStep> cladeTrail = java.util.List.of()
+@param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
 @param String descriptionPreschool = ""
 @param String descriptionElementary = ""
 @param String descriptionSecondary = ""
 @param String descriptionUniversity = ""
 
 @template.layout.page(title = clade.displayName(), content = @`
-    @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail, current = clade)
+    @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>${clade.displayName()}</h1>
     <p><em>A clade — a branch of the tree of life, not a Linnaean rank.</em></p>
 
@@ -55,12 +55,17 @@
             <div class="entity-grid">
                 @for(var child : childClades)
                     <article>
+                        !{var childUrl = PlantCladeTree.pageUrl(child);}
                         <header>
-                            <a href="${PlantCladeTree.pageUrl(child)}">
+                            @if(childUrl != null)
+                                <a href="${childUrl}"><strong>${child.displayName()}</strong></a>
+                            @else
                                 <strong>${child.displayName()}</strong>
-                            </a>
+                            @endif
                         </header>
-                        <p class="description-preview">${child.description().preschool()}</p>
+                        @if(child.description() != null)
+                            <p class="description-preview">${child.description().preschool()}</p>
+                        @endif
                     </article>
                 @endfor
             </div>

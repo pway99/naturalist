@@ -2,12 +2,12 @@
 @import com.naturalist.data.Page
 @import com.naturalist.arachnids.AncestorIntro
 @import com.naturalist.arachnids.BreadcrumbSegment
-@import com.naturalist.library.CladeStep
+@import com.naturalist.arachnids.ArachnidCladeTrail
 @import java.util.List
 
 @param Page<ArachnidOrder> ordersPage
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
-@param List<CladeStep> cladeTrail = java.util.List.of()
+@param ArachnidCladeTrail cladeTrail = ArachnidCladeTrail.none()
 @param List<AncestorIntro> ancestorIntros = java.util.List.of()
 
 @template.layout.page(title = "Arachnid Orders", content = @`

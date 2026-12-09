@@ -33,10 +33,6 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>clades-kernel</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.naturalist</groupId>
             <artifactId>library-api</artifactId>
         </dependency>
         <dependency>

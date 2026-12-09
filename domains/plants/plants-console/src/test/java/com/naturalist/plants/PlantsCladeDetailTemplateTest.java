@@ -2,19 +2,19 @@ package com.naturalist.plants;
 
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
-import com.naturalist.clades.Asterids;
-import com.naturalist.clades.CladeTraversal;
-import com.naturalist.clades.Superasterids;
+import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.library.CladeStep;
+import com.naturalist.library.CladeView;
+import com.naturalist.library.LibraryTestContext;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,6 +27,8 @@ class PlantsCladeDetailTemplateTest {
     @RegisterExtension
     private final NaturalistTestExtension nte = NaturalistTestExtension.create();
 
+    private final LibraryTestContext library = LibraryTestContext.create(nte);
+
     @Test
     void cladeDetail_showsDirectOrdersAndBreadcrumbDropdowns() {
         // Superasterids is the "both" case: Caryophyllales is placed directly on it, and it
@@ -34,16 +36,17 @@ class PlantsCladeDetailTemplateTest {
         PlantOrder caryophyllales = nte.getNamed(PlantOrderTestEntitySource.class).entityStream()
                 .filter(o -> NamedValues.value(o.name()).equals("caryophyllales"))
                 .findFirst().orElseThrow();
-        List<CladeStep> trail = CladeTraversal.ancestry(new Superasterids()).reversed().stream()
-                .map(c -> new CladeStep(c.slug(), c.displayName(), Optional.empty()))
-                .toList();
+        CladeView superasterids = library.treeOfLifeQuery().getByName(CladeName.of("superasterids")).orElseThrow();
+        List<CladeStep> steps = new ArrayList<>(superasterids.ancestry());
+        steps.add(superasterids.subject());
 
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render("plants/clades/detail.jte", Map.of(
-                "clade", new Superasterids(),
-                "orders", List.of(caryophyllales),
-                "childClades", List.of(new Asterids()),
-                "cladeTrail", trail), output);
+                        "clade", superasterids.subject(),
+                        "orders", List.of(caryophyllales),
+                        "childClades", superasterids.children(),
+                        "cladeTrail", new PlantCladeTrail(steps, superasterids.narrower(), CladeName.of("superasterids"))),
+                output);
 
         String html = output.toString();
         // The order placed directly here links into the order catalog.

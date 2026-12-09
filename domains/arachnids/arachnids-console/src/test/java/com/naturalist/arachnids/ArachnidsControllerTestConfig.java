@@ -47,7 +47,7 @@ class ArachnidsControllerTestConfig {
         LibraryTestContext library = LibraryTestContext.create(DATABASE);
         return new ArachnidsController(
                 arachnids.get(ArachnidQuery.class),
-                library.cladeQuery(),
+                library.treeOfLifeQuery(),
                 IMAGE_STORE);
     }
 }

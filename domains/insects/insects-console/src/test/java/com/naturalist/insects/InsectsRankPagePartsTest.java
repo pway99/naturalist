@@ -131,7 +131,7 @@ class InsectsRankPagePartsTest {
                 });
         LibraryTestContext library = LibraryTestContext.create(database);
         return new InsectsController(InsectsControllerTestConfig.INSECTS.insectQuery(), spoiled,
-                InsectsControllerTestConfig.INSECTS.insectCommand(), library.cladeQuery(), library.glossaryTermQuery(),
+                InsectsControllerTestConfig.INSECTS.insectCommand(), library.treeOfLifeQuery(), library.glossaryTermQuery(),
                 InsectsControllerTestConfig.IMAGE_STORE);
     }
 }

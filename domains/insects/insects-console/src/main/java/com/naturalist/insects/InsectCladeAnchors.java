@@ -1,57 +1,28 @@
 package com.naturalist.insects;
 
-import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Map;
 
 /**
- * Resolves the deepest tree-of-life clade for an insect catalog lineage.
+ * Resolves the tree-of-life clade an insect catalog page anchors its trail on: the deepest clade placement
+ * across the page's lineage, the current entity's own first, else the class Insecta floor.
  *
- * <p>The catalog (Linnaean ranks) and the clade tree (evolutionary lineages)
- * diverge: many catalogued taxa have no clade node (e.g. order Coleoptera),
- * and some map to a clade under a different slug (e.g. genus {@code battus} →
- * tribe {@code troidini}). Slug-equality resolves the common case; the curated
- * {@link #OVERRIDE} map covers the divergent ones. A catalog entity with no
- * clade of its own is a genuine gap — a research invitation, not an error.
+ * <p>The catalog (Linnaean ranks) and the clade tree (evolutionary lineages) diverge: many catalogued taxa
+ * carry no placement of their own (order Odonata, most families), and a placement names the deepest clade the
+ * taxon belongs to, which may be no rank at all (genus {@code battus} sits in tribe {@code troidini}). A
+ * catalog entity with no placement of its own is a genuine gap — a research invitation, not an error.
  */
 final class InsectCladeAnchors {
 
-    /**
-     * Catalog slug → clade slug, for entities whose clade lives under a
-     * different name (or a deeper clade the kernel models but the catalog
-     * doesn't name identically). Keys may be genus or species slugs — the
-     * resolver checks the deepest lineage entry first, so a species-level
-     * entry wins over its genus. Extend as the naturalist maps more lineages;
-     * a taxon absent here with no slug-equal clade is a genuine, honest gap.
-     */
-    private static final Map<String, String> OVERRIDE = Map.ofEntries(
-            // Butterflies — pipevine swallowtail sits in tribe Troidini; the
-            // other two butterflies have no family clade, so they anchor at the
-            // Papilionoidea superfamily and gap honestly at their unmodelled family.
-            Map.entry("battus", "troidini"),
-            Map.entry("vanessa", "papilionoidea"),
-            Map.entry("colias", "papilionoidea"),
-            // Bees — Anthophila is the clade of all bees.
-            Map.entry("apis", "anthophila"),
-            Map.entry("xylocopa", "anthophila"),
-            Map.entry("andrena", "anthophila"),
-            Map.entry("halictus", "anthophila"),
-            // Beewolf — an apoid wasp: within Apoidea but outside the bee clade.
-            Map.entry("philanthus", "apoidea"),
-            // Fruit flies — genus to its subfamily, each species to its subgenus.
-            Map.entry("drosophila", "drosophilinae"),
-            Map.entry("drosophila-melanogaster", "sophophora"),
-            Map.entry("drosophila-funebris", "drosophila-sensu-stricto"),
-            // Subterranean termite.
-            Map.entry("reticulitermes", "termitoidae")
-    );
-
     /** Every catalogued insect sits at least within class Insecta. */
-    private static final String FLOOR = "insecta";
+    private static final CladeName FLOOR = CladeName.of("insecta");
+
+    private static final Observer observer = Observer.forClass(InsectCladeAnchors.class);
 
     private InsectCladeAnchors() {
     }
@@ -59,8 +30,8 @@ final class InsectCladeAnchors {
     /**
      * @param lineage current entity first (deepest), then each ancestor; empty
      *                for rank-list pages.
-     * @return the anchor clade slug plus a gap label (the current entity's
-     *         display name) when the current entity itself is unmapped.
+     * @return the anchor clade plus a gap label (the current entity's display name)
+     *         when the anchor is not the current entity's own placement.
      */
     static Anchor resolve(List<LineageEntry> lineage) {
         MethodObserver methodObserver = observer.forMethod("resolve");
@@ -74,10 +45,10 @@ final class InsectCladeAnchors {
         String currentLabel = null;
         for (int index = 0; index < lineage.size(); index++) {
             LineageEntry entry = lineage.get(index);
-            // an entry with no slug names no clade: left out of the walk and counted, our lineage to fix
+            // a missing entry, or one placed by no clade name, is left out of the walk and counted: our lineage to fix
             if (methodObserver.arguments(i -> i
                     .notNull(entry, "entry")
-                    .whenNotNull(entry, e -> e.notNull(entry.slug(), "slug")))
+                    .whenNotNull(entry, e -> e.entityNameOrNull(entry.placedIn(), "placedIn")))
                     .observe(Level.WARN)
                     .isNotValid()) {
                 continue;
@@ -85,24 +56,18 @@ final class InsectCladeAnchors {
             if (index == 0) {
                 currentLabel = entry.displayName();
             }
-            String cladeSlug = OVERRIDE.getOrDefault(entry.slug(), entry.slug());
-            if (isClade(cladeSlug)) {
+            if (entry.placedIn() != null) {
                 String gapLabel = (index == 0) ? null : currentLabel;
-                return new Anchor(cladeSlug, gapLabel);
+                return new Anchor(entry.placedIn(), gapLabel);
             }
         }
         return new Anchor(FLOOR, currentLabel);
     }
 
-    private static final Observer observer = Observer.forClass(InsectCladeAnchors.class);
-
-    private static boolean isClade(String slug) {
-        return Clade.find(slug).isPresent();
+    /** One rank of a page's lineage: its clade placement, if it has one, and how the page names it. */
+    record LineageEntry(@Nullable CladeName placedIn, String displayName) {
     }
 
-    record LineageEntry(String slug, String displayName) {
-    }
-
-    record Anchor(String cladeSlug, String gapLabel) {
+    record Anchor(CladeName clade, String gapLabel) {
     }
 }

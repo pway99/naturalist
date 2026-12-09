@@ -1,8 +1,6 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.arachnids.ArachnidEntityCollections.ImageGallery;
-import com.naturalist.clades.Arachnida;
-import com.naturalist.clades.Clade;
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.FileName;
 import com.naturalist.data.Page;
@@ -13,7 +11,8 @@ import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
-import com.naturalist.library.CladeQuery;
+import com.naturalist.library.CladeRegion;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
 import com.naturalist.observability.Handling;
@@ -75,17 +74,20 @@ public class ArachnidsController {
 
     private static final String ORDERS = "/arachnids/orders";
 
+    /** Class Arachnida: the catalog landings' Tree of Life row ends here, and its intro heads every page. */
+    private static final CladeName ARACHNIDA = CladeName.of("arachnida");
+
     private final ArachnidQuery arachnidQuery;
-    private final CladeQuery cladeQuery;
+    private final TreeOfLifeQuery treeOfLifeQuery;
     private final ImageStore imageStore;
     private final DescriptionRenderer descriptionRenderer;
 
-    ArachnidsController(ArachnidQuery arachnidQuery, CladeQuery cladeQuery, ImageStore imageStore) {
+    ArachnidsController(ArachnidQuery arachnidQuery, TreeOfLifeQuery treeOfLifeQuery, ImageStore imageStore) {
         Objects.requireNonNull(arachnidQuery, "arachnidQuery");
-        Objects.requireNonNull(cladeQuery, "cladeQuery");
+        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(imageStore, "imageStore");
         this.arachnidQuery = arachnidQuery;
-        this.cladeQuery = cladeQuery;
+        this.treeOfLifeQuery = treeOfLifeQuery;
         this.imageStore = imageStore;
         this.descriptionRenderer = new DescriptionRenderer(List.of("In the garden"));
     }
@@ -128,8 +130,8 @@ public class ArachnidsController {
     /** The context bar of a catalog-wide list: the Arachnids root and the Tree of Life row down to Arachnida. */
     private void addCatalogContext(Model model) {
         model.addAttribute("breadcrumb", List.of(root()));
-        model.addAttribute("cladeTrail", stepsFor(new Arachnida()));
-        model.addAttribute("ancestorIntros", List.of(classIntro()));
+        model.addAttribute("cladeTrail", trailTo(ARACHNIDA, null));
+        model.addAttribute("ancestorIntros", classIntros());
     }
 
     // ── Rank pages ───────────────────────────────────────────────────────
@@ -386,36 +388,42 @@ public class ArachnidsController {
      * The Tree of Life row for a rank page: the lineage down to the order's placement. Arachnids attach the
      * clade at the order, so lower ranks resolve through it; empty when the order is unknown or unplaced.
      */
-    private List<CladeStep> cladeTrailFor(@Nullable ArachnidOrder order) {
+    private ArachnidCladeTrail cladeTrailFor(@Nullable ArachnidOrder order) {
         if (order == null || order.placedIn() == null) {
-            return List.of();
+            return ArachnidCladeTrail.none();
         }
-        return stepsFor(order.placedIn());
+        return trailTo(order.placedIn(), null);
     }
 
     /**
-     * Root→subject clade steps for a clade, from the shared library read model. A clade the library holds no
-     * view for is our own data out of step, counted to fix; the page renders without its Tree of Life row.
+     * The Tree of Life row to the clade named {@code name}, from the shared library read model: its steps root →
+     * clade, each named step with the narrower clades its hover menu offers. A clade the library holds no view for
+     * is our own data out of step, counted to fix; the page renders without its Tree of Life row.
      */
-    private List<CladeStep> stepsFor(Clade clade) {
-        MethodObserver methodObserver = observer.forMethod("stepsFor");
-        Optional<CladeView> found = cladeQuery.getBySlug(clade.slug());
+    private ArachnidCladeTrail trailTo(CladeName name, @Nullable CladeName current) {
+        MethodObserver methodObserver = observer.forMethod("trailTo");
+        Optional<CladeView> found = treeOfLifeQuery.getByName(name);
         if (methodObserver.state(c -> c
                 .isPresent(found, "cladeViewFound"))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            return List.of();
+            return ArachnidCladeTrail.none();
         }
         CladeView view = found.get();
         if (methodObserver.state(c -> c
                 .readModel(view, "cladeView"))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            return List.of();
+            return ArachnidCladeTrail.none();
         }
+        return trailOf(view, current);
+    }
+
+    /** The row to {@code view}'s clade, all read off the view. The caller has checked {@code view}. */
+    private static ArachnidCladeTrail trailOf(CladeView view, @Nullable CladeName current) {
         ArrayList<CladeStep> steps = new ArrayList<CladeStep>(view.ancestry());
         steps.add(view.subject());
-        return steps;
+        return new ArachnidCladeTrail(steps, view.narrower(), current);
     }
 
     private AncestorIntro intro(String label, String storageKey, Description description) {
@@ -426,16 +434,36 @@ public class ArachnidsController {
                 descriptionRenderer.render(description.university()));
     }
 
-    /** Class Arachnida: the body-plan contrast with the insects, on every page. */
-    private AncestorIntro classIntro() {
-        return intro("Class Arachnida", "intro-class-open", new Arachnida().description());
+    /**
+     * Class Arachnida's intro, the body-plan contrast with the insects, on every page: from the tree of life's
+     * description of the clade; none when the tree does not know or describe Arachnida.
+     */
+    private List<AncestorIntro> classIntros() {
+        MethodObserver methodObserver = observer.forMethod("classIntros");
+        Optional<CladeView> found = treeOfLifeQuery.getByName(ARACHNIDA);
+        // a tree that does not know Arachnida, or hands a malformed view of it, leaves the class intro off: counted
+        if (methodObserver.state(s -> s
+                .readModel(found.orElse(null), "arachnida"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
+        Description description = found.get().subject().description();
+        // a tree that does not describe Arachnida leaves the class intro off: counted, our tree to fix
+        if (methodObserver.state(s -> s
+                .valueObject(description, "arachnidaDescription"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
+        return List.of(intro("Class Arachnida", "intro-class-open", description));
     }
 
     /** Class Arachnida, then each known ancestor rank of the subject, broadest first. */
     private List<AncestorIntro> intros(@Nullable ArachnidOrder order, @Nullable ArachnidFamily family,
                                        @Nullable ArachnidGenus genus) {
         ArrayList<AncestorIntro> intros = new ArrayList<AncestorIntro>();
-        intros.add(classIntro());
+        intros.addAll(classIntros());
         if (order != null) {
             intros.add(intro("Order " + NamedValues.value(order.order()), "intro-order-open", order.description()));
         }
@@ -464,30 +492,50 @@ public class ArachnidsController {
                 .isNotValid()) {
             return notInCatalog(response, model, slug, ORDERS);
         }
-        Optional<Clade> found = Clade.find(slug);
+        Optional<CladeView> found = treeOfLifeQuery.getByName(slug);
         if (methodObserver.state(c -> c
                 .isPresent(found, "clade"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notInCatalog(response, model, slug, ORDERS);
         }
-        Clade clade = found.get();
-        if (!ArachnidCladeTree.isArachnid(clade)) {
-            // pageUrl builds from a checked kebab-case slug, which is why plain concatenation is safe
-            return "redirect:" + ArachnidCladeTree.pageUrl(clade);
+        CladeView view = found.get();
+        // a malformed view of a known clade cannot be shown: counted, answered as not found, our tree to fix
+        if (methodObserver.state(c -> c
+                .readModel(view, "cladeView"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return notInCatalog(response, model, slug, ORDERS);
+        }
+        CladeStep clade = view.subject();
+        // a checked kebab-case slug, which is why plain concatenation is safe: a plant clade goes to the plants
+        // console, any other clade outside Arachnida (other animals, the shared root) to the insects console
+        if (clade.region() == CladeRegion.PLANT) {
+            return "redirect:/plants/clades/" + NamedValues.value(slug);
+        }
+        if (clade.region() != CladeRegion.ARACHNID) {
+            return "redirect:/insects/clades/" + NamedValues.value(slug);
         }
         // a list answers what it can: a stored order that fails its invariants is counted and left out
         List<ArachnidOrder> orders = Pages.stream(1000, arachnidQuery.orders()::findPage)
                 .filter(methodObserver.validState(Level.WARN, (c, order) -> c.namedEntity(order, "order")))
-                .filter(order -> clade.equals(order.placedIn()))
+                .filter(order -> slug.equals(order.placedIn()))
                 .sorted(Comparator.comparing((ArachnidOrder order) -> NamedValues.value(order.name())))
                 .toList();
+        Description description = clade.description();
+        // a clade page without its description renders the rest of the page: counted, our tree to fix
+        boolean described = !methodObserver.state(c -> c
+                .valueObject(description, "description"))
+                .observe(Level.WARN)
+                .isNotValid();
         model.addAttribute("clade", clade);
         model.addAttribute("orders", orders);
-        model.addAttribute("childClades", ArachnidCladeTree.narrower(clade));
+        model.addAttribute("childClades", view.children());
         model.addAttribute("breadcrumb", List.of(root()));
-        model.addAttribute("cladeTrail", stepsFor(clade));
-        addDescription(model, clade.description());
+        model.addAttribute("cladeTrail", trailOf(view, slug));
+        if (described) {
+            addDescription(model, description);
+        }
         return "arachnids/clades/detail";
     }
 

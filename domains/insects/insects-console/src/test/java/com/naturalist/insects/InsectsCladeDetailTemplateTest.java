@@ -2,8 +2,9 @@ package com.naturalist.insects;
 
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
-import com.naturalist.clades.Holometabola;
-import com.naturalist.clades.Lepidoptera;
+import com.naturalist.clades.CladeName;
+import com.naturalist.fieldnotes.Description;
+import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
@@ -24,15 +25,20 @@ class InsectsCladeDetailTemplateTest {
     @Test
     void cladeDetail_groupsTaxaByRankAndListsChildCladesInConsole() {
         CladeTrail trail = new CladeTrail(List.of(
-                new CladeStep("eukaryota", "Eukaryota", Optional.empty()),
-                new CladeStep("holometabola", "Holometabola", Optional.empty())), null);
+                CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("eukaryota"), "Eukaryota", null, Optional.empty(),
+                        CladeRegion.ROOT, null, List.of()),
+                CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("holometabola"), "Holometabola", null, Optional.empty(),
+                        CladeRegion.ANIMAL, null, List.of())), Map.of(), null);
 
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render("insects/clades/detail.jte", Map.of(
-                "clade", new Holometabola(),
+                "clade", CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("holometabola"), "Holometabola", null,
+                        Optional.empty(), CladeRegion.ANIMAL, new Description("p", "e", "s", "u"), List.of()),
                 "orders", List.of(new CladeTaxonCard("/insects/orders/lepidoptera", "Lepidoptera")),
                 "species", List.of(new CladeTaxonCard("/insects/battus-philenor", "Battus philenor")),
-                "childClades", List.of(new Lepidoptera()),
+                "childClades", List.of(CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("lepidoptera"), "Lepidoptera",
+                        null, Optional.empty(), CladeRegion.ANIMAL, new Description("Butterflies and moths.", "e", "s", "u"),
+                        List.of())),
                 "cladeTrail", trail), output);
 
         String html = output.toString();
@@ -44,6 +50,7 @@ class InsectsCladeDetailTemplateTest {
         // Child clades drill deeper, staying in the insects console (never the shared browser).
         assertThat(html).contains("Clades within Holometabola");
         assertThat(html).contains("href=\"/insects/clades/lepidoptera\"");
+        assertThat(html).contains("Butterflies and moths.");
         assertThat(html).doesNotContain("href=\"/clades/");
     }
 }

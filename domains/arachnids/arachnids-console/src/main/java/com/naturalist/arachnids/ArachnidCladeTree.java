@@ -1,19 +1,21 @@
 package com.naturalist.arachnids;
 
-import com.naturalist.clades.Arachnida;
-import com.naturalist.clades.Clade;
-import com.naturalist.clades.CladeCatalog;
-import com.naturalist.clades.CladeTraversal;
-import com.naturalist.clades.Plantae;
+import com.naturalist.authority.eol.Eol;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.library.CladeStep;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
-
-import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Navigation over the shared clade tree for the arachnids console's Tree of Life row. Arachnida and every
- * clade within it have their page here; plant clades belong to the plants console, and every other clade
- * (the animal clades above Arachnida, Insecta and its branches, the shared Eukaryota root) to the insects
- * console, so the row never strands the naturalist outside a console.
+ * Where a step of the arachnid tree-of-life trail links to, so the row never strands the naturalist outside a
+ * console. A clade's {@link CladeStep#region() region} routes it to its in-console page: Arachnida and every clade
+ * within it have their page here ({@code /arachnids/clades/{slug}}), plant clades belong to the plants console
+ * ({@code /plants/clades/{slug}}), and every other clade (the animal clades above Arachnida, Insecta and its
+ * branches, the shared Eukaryota root) to the insects console ({@code /insects/clades/{slug}}). A plain node of
+ * EOL's tree, which no clade bookmarks, has no clade page: it links out to its EOL page, or nowhere when EOL gives
+ * it no page id. The mirror of the insects console's {@code CladeNav.pageUrl} and the plants console's
+ * {@code PlantCladeTree.pageUrl}; the consoles share no code, so the tiny routing rule lives once in each.
  */
 public final class ArachnidCladeTree {
 
@@ -22,34 +24,25 @@ public final class ArachnidCladeTree {
     private ArachnidCladeTree() {
     }
 
-    /** Direct child clades — the narrower branches to drill into. */
-    public static List<Clade> narrower(Clade clade) {
-        observer.arguments("narrower", i -> i
-                .notNull(clade, "clade"))
-                .throwWhenInvalid();
-        return CladeCatalog.childrenOf(clade);
-    }
-
-    /** The in-console page for a clade. */
-    public static String pageUrl(Clade clade) {
-        observer.arguments("pageUrl", i -> i
-                .notNull(clade, "clade"))
-                .throwWhenInvalid();
-        if (isArachnid(clade)) {
-            return "/arachnids/clades/" + clade.slug();
+    /** The step's page, or null (shown as plain text) for an EOL node with no EOL page and, counted, for a
+     * malformed step. */
+    public static @Nullable String pageUrl(CladeStep step) {
+        // a malformed step has no page: counted, and it renders as plain text
+        if (observer.arguments("pageUrl", i -> i
+                .valueObject(step, "step"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
         }
-        return isPlant(clade) ? "/plants/clades/" + clade.slug() : "/insects/clades/" + clade.slug();
-    }
-
-    /** A clade belongs to the arachnid catalog iff its lineage passes through Arachnida. */
-    public static boolean isArachnid(Clade clade) {
-        observer.arguments("isArachnid", i -> i
-                .notNull(clade, "clade"))
-                .throwWhenInvalid();
-        return CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Arachnida);
-    }
-
-    private static boolean isPlant(Clade clade) {
-        return CladeTraversal.ancestry(clade).stream().anyMatch(node -> node instanceof Plantae);
+        if (step.kind() == CladeStep.Kind.EOL_NODE) {
+            return step.node() == null ? null : NamedValues.value(Eol.deepLink(step.node()));
+        }
+        // a checked kebab-case slug, which is why plain concatenation is safe
+        String slug = NamedValues.value(step.name());
+        return switch (step.region()) {
+            case ARACHNID -> "/arachnids/clades/" + slug;
+            case PLANT -> "/plants/clades/" + slug;
+            case ANIMAL, ROOT -> "/insects/clades/" + slug;
+        };
     }
 }

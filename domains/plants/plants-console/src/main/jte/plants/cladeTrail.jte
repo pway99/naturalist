@@ -1,39 +1,47 @@
-@import com.naturalist.clades.Clade
-@import com.naturalist.library.CladeStep
+@import com.naturalist.plants.PlantCladeTrail
 @import com.naturalist.plants.PlantCladeTree
-@import java.util.List
 
-@param List<CladeStep> cladeTrail = java.util.List.of()
-@param Clade current = null
+@param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
 
 <%-- The phylogenetic tree-of-life row: a lineage of clade links, distinct from the
      taxonomic rank breadcrumb. Every node links to its in-console clade page (routed by
-     PlantCladeTree.pageUrl — plant clades to /plants/clades, animal clades to
-     /insects/clades, the shared Eukaryota root to the current domain), so the row never
-     strands the naturalist in the shared tree-of-life browser. On hover or keyboard focus
-     each node opens a dropdown of its narrower (child) clades for quick drilling; the
-     child pages also list those clades. The row runs up to Eukaryota, the shared root
-     where the kingdoms meet — hovering it surfaces Animalia, the crossover to the insects. --%>
+     PlantCladeTree.pageUrl on the step's region — plant clades and the shared Eukaryota
+     root to /plants/clades, arachnid clades to /arachnids/clades, other animal clades to
+     /insects/clades), so the row never strands the naturalist in the shared tree-of-life
+     browser; a plain EOL node links out to its EOL page. On hover or keyboard focus each
+     node opens a dropdown of its narrower (child) clades for quick drilling; the child
+     pages also list those clades. The row runs up to Eukaryota, the shared root where the
+     kingdoms meet — hovering it surfaces Animalia, the crossover to the insects. --%>
 @if(!cladeTrail.isEmpty())
     <nav class="clade-trail" aria-label="Phylogenetic lineage">
         <span class="clade-trail-label">Tree of life</span>
-        @for(int i = 0; i < cladeTrail.size(); i++)
+        @for(int i = 0; i < cladeTrail.steps().size(); i++)
             @if(i > 0)
                 <span class="clade-trail-sep" aria-hidden="true">›</span>
             @endif
-            !{var node = cladeTrail.get(i);}
-            !{var narrower = PlantCladeTree.narrower(Clade.of(node.cladeSlug()));}
+            !{var node = cladeTrail.steps().get(i);}
+            !{var narrower = cladeTrail.narrowerOf(node);}
             <span class="clade-node">
-                @if(current != null && node.cladeSlug().equals(current.slug()))
+                @if(cladeTrail.isCurrent(node))
                     <span class="clade-trail-node clade-trail-current"><strong>${node.displayName()}</strong></span>
                 @else
-                    <a class="clade-trail-node" href="${PlantCladeTree.pageUrl(Clade.of(node.cladeSlug()))}">${node.displayName()}</a>
+                    !{var url = PlantCladeTree.pageUrl(node);}
+                    @if(url != null)
+                        <a class="clade-trail-node" href="${url}">${node.displayName()}</a>
+                    @else
+                        <span class="clade-trail-node">${node.displayName()}</span>
+                    @endif
                 @endif
                 @if(!narrower.isEmpty())
                     <span class="clade-node-caret" aria-hidden="true">▾</span>
                     <span class="clade-menu" role="menu">
                         @for(var child : narrower)
-                            <a role="menuitem" href="${PlantCladeTree.pageUrl(child)}">${child.displayName()}</a>
+                            !{var childUrl = PlantCladeTree.pageUrl(child);}
+                            @if(childUrl != null)
+                                <a role="menuitem" href="${childUrl}">${child.displayName()}</a>
+                            @else
+                                <span role="menuitem">${child.displayName()}</span>
+                            @endif
                         @endfor
                     </span>
                 @endif

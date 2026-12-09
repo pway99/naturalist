@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.AggregateRoot;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.NamedValues;
@@ -89,7 +89,7 @@ public record InsectSpeciesInfo(
         Description description,
         Set<CommonName> commonNames,
         @Nullable String sightingNotes,
-        @Nullable Clade placedIn,
+        @Nullable CladeName placedIn,
         @Nullable ChemicalDefense chemicalDefense,
         @Nullable Voltinism voltinism,
         @Nullable HabitatProfile habitatProfile,
@@ -99,7 +99,7 @@ public record InsectSpeciesInfo(
         @Nullable EcologicalSignificance ecologicalSignificance
 ) implements NamedEntity<InsectSpeciesName> {
 
-    public InsectSpeciesInfo withPlacedIn(@Nullable Clade value) {
+    public InsectSpeciesInfo withPlacedIn(@Nullable CladeName value) {
         return new InsectSpeciesInfo(
                 name, genusName, epithet, description, commonNames,
                 sightingNotes,
@@ -117,6 +117,7 @@ public record InsectSpeciesInfo(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
+                .entityNameOrNull(placedIn, "placedIn")
                 .entityName(genusName, "genusName")
                 .namedValue(epithet, "epithet")
                 .valueObject(description, "description")

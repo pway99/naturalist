@@ -1,4 +1,4 @@
-@import com.naturalist.library.CladeQuery.CladeTreeNode
+@import com.naturalist.library.TreeOfLifeQuery.CladeTreeNode
 @import com.naturalist.library.CladeView
 
 @param CladeTreeNode root

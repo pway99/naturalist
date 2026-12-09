@@ -106,7 +106,7 @@ bootstrap                   →  application
 <domain>-core               →  <domain>-api
 <domain>-api                →  framework, identifiers, field-notes, and any kernel on
                                the rule-1 allow-list below
-<organism>-api              →  the same, plus taxonomy and clades
+<organism>-api              →  the same, plus taxonomy
 identifiers                 →  framework
 field-notes                 →  framework
 taxonomy                    →  framework
@@ -138,10 +138,10 @@ Rules:
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
    `taxonomy` in arachnids, insects, library, microbes, plants and worms; `clades` in
-   arachnids, insects, library and plants; `observation` in arachnids, insects and
+   library; `observation` in arachnids, insects and
    plants; `habitat` in insects; `biogeography` in plants; `measurements` in sensors,
    soil, weather and zone; `catalog` in arachnids, chemistry, insects, library and
-   plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades; `vision` and
+   plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades and library; `vision` and
    `identification` in insects.
 2. core may import another domain's **api** only — never its core, repository-test, or
    repository-rdms.

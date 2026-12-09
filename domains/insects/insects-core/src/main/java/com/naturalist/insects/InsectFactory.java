@@ -49,6 +49,7 @@ class InsectFactory {
     private final InsectCitationQueryImpl citationQuery;
     private final InsectFeatureQueryImpl featureQuery;
     private final InsectQuery.FunctionalRoleQuery roleQuery;
+    private final InsectLifeStages lifeStages;
 
     InsectFactory(InsectQuery.SpeciesQuery speciesQuery,
                   InsectQuery.ImageQuery imageQuery,
@@ -58,7 +59,8 @@ class InsectFactory {
                   InsectLifeStageQuery lifeStageQuery,
                   InsectCitationQueryImpl citationQuery,
                   InsectFeatureQueryImpl featureQuery,
-                  InsectQuery.FunctionalRoleQuery roleQuery) {
+                  InsectQuery.FunctionalRoleQuery roleQuery,
+                  InsectLifeStages lifeStages) {
         Objects.requireNonNull(speciesQuery, "speciesQuery");
         Objects.requireNonNull(imageQuery, "imageQuery");
         Objects.requireNonNull(genusQuery, "genusQuery");
@@ -68,6 +70,7 @@ class InsectFactory {
         Objects.requireNonNull(citationQuery, "citationQuery");
         Objects.requireNonNull(featureQuery, "featureQuery");
         Objects.requireNonNull(roleQuery, "roleQuery");
+        Objects.requireNonNull(lifeStages, "lifeStages");
         this.speciesQuery = speciesQuery;
         this.imageQuery = imageQuery;
         this.genusQuery = genusQuery;
@@ -77,6 +80,7 @@ class InsectFactory {
         this.citationQuery = citationQuery;
         this.featureQuery = featureQuery;
         this.roleQuery = roleQuery;
+        this.lifeStages = lifeStages;
     }
 
     Optional<Insect> buildByName(InsectRankName name) {
@@ -103,7 +107,7 @@ class InsectFactory {
                 if (genus.isPresent()) insect = insect.withGenus(InsectGenus.of(genus.get()));
                 if (family.isPresent()) insect = insect.withFamily(InsectFamily.of(family.get()));
                 if (order.isPresent()) insect = insect.withOrder(InsectOrder.of(order.get()));
-                return observe(methodObserver, withOrderedStages(insect, InsectLifeStages.stagesOf(species,
+                return observe(methodObserver, withOrderedStages(insect, lifeStages.stagesOf(species,
                         genus.orElse(null), family.orElse(null), order.orElse(null))));
             });
             case InsectGenusName gn -> genusQuery.getByName(gn).map(genus -> {
@@ -120,7 +124,7 @@ class InsectFactory {
                         .withChildren(speciesChildren(gn));
                 if (family.isPresent()) insect = insect.withFamily(InsectFamily.of(family.get()));
                 if (order.isPresent()) insect = insect.withOrder(InsectOrder.of(order.get()));
-                return observe(methodObserver, withOrderedStages(insect, InsectLifeStages.stagesOf(genus)));
+                return observe(methodObserver, withOrderedStages(insect, lifeStages.stagesOf(genus)));
             });
             case InsectFamilyName fn -> familyQuery.getByName(fn).map(family -> {
                 methodObserver.state(s -> s.observable(family, "family")).observe(Level.WARN);
@@ -130,7 +134,7 @@ class InsectFactory {
                         .withFamily(InsectFamily.of(family))
                         .withChildren(genusChildren(fn));
                 if (order.isPresent()) insect = insect.withOrder(InsectOrder.of(order.get()));
-                return observe(methodObserver, withOrderedStages(insect, InsectLifeStages.stagesOf(family)));
+                return observe(methodObserver, withOrderedStages(insect, lifeStages.stagesOf(family)));
             });
             case InsectOrderName on -> orderQuery.getByName(on).map(order -> observe(methodObserver,
                     base(on, lineage(on)).withOrder(InsectOrder.of(order)).withChildren(familyChildren(on))));

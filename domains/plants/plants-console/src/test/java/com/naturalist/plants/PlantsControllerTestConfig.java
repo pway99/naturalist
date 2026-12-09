@@ -43,7 +43,7 @@ class PlantsControllerTestConfig {
                 plants.seedLineageQuery(),
                 plants.plantProgramQuery(),
                 plants.phytochemicalConstituentQuery(),
-                library.cladeQuery(),
+                library.treeOfLifeQuery(),
                 IMAGE_STORE);
     }
 }
