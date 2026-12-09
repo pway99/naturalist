@@ -266,8 +266,9 @@ java -Dnaturalist.db.url=jdbc:postgresql://localhost:5433/naturalist -Dnaturalis
 
 It changes nothing live, writes `temp/eol-import/traits-2026-06-26-report.md` (rejections by reason and
 resource, licences, pages missing from the hierarchy, the difference from the live release) and ends
-with `Read the report, then promote.` A refused or failed load leaves its report and no
-`eol_traits_next`. Read the report: on the June 2026 dump expect about 19.64M records imported and
+with `Read the report, then promote.` A load refused by its structure checks leaves its report; any
+refused or failed load leaves no `eol_traits_next`. The load uses the server's own memory settings, so it
+fits the database container's 512 MB cap: large sorts spill to temporary files on disk. Read the report: on the June 2026 dump expect about 19.64M records imported and
 3.87M rejected, mostly `no-page`, `no-resource` and `no-predicate`, and `unreadable` no more than about
 16k. If a count is far off, stop and look. Then, with the same `java -D… -jar …` prefix:
 

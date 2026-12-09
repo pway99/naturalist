@@ -156,8 +156,8 @@ public final class EolTraitsImporter {
             try (Statement statement = connection.createStatement()) {
                 statement.execute("CREATE SCHEMA " + next);
                 statement.execute("SET LOCAL search_path TO " + next);
-                statement.execute("SET LOCAL work_mem = '128MB'");
-                statement.execute("SET LOCAL maintenance_work_mem = '1GB'");
+                // The server's own memory settings stand: the database runs capped (compose.yaml, 512 MB), and
+                // raising work_mem for a 23M-row GROUP BY got Postgres killed. Big sorts spill to disk instead.
                 staging.createTables(statement);
 
                 staging.stage(connection, csv, resources, tally);
