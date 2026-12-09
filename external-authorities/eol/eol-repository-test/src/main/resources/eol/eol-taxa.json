@@ -1,0 +1,1997 @@
+[
+  {
+    "name": "eol-000000000001",
+    "parent": null,
+    "scientificName": "Life",
+    "canonicalName": "Life",
+    "authorship": null,
+    "rank": null,
+    "pageId": "2913056",
+    "landmark": 3,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000000001",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000000002",
+    "parent": "eol-000000000001",
+    "scientificName": "Cellular Organisms",
+    "canonicalName": "Cellular Organisms",
+    "authorship": null,
+    "rank": null,
+    "pageId": "6061725",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000000002",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000025791",
+    "parent": "eol-000000000002",
+    "scientificName": "Eukaryota",
+    "canonicalName": "Eukaryota",
+    "authorship": null,
+    "rank": "domain",
+    "pageId": "2908256",
+    "landmark": 3,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000025791",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000095511",
+    "parent": "eol-000000025791",
+    "scientificName": "Amoebozoa",
+    "canonicalName": "Amoebozoa",
+    "authorship": null,
+    "rank": null,
+    "pageId": "2915041",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000095511",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000097815",
+    "parent": "eol-000000025791",
+    "scientificName": "Archaeplastida",
+    "canonicalName": "Archaeplastida",
+    "authorship": null,
+    "rank": "kingdom",
+    "pageId": "42430800",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000097815",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000541396",
+    "parent": "eol-000000025791",
+    "scientificName": "Opisthokonta",
+    "canonicalName": "Opisthokonta",
+    "authorship": null,
+    "rank": null,
+    "pageId": "2910700",
+    "landmark": 3,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000541396",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000085509",
+    "parent": "eol-000000095511",
+    "scientificName": "Corallomyxa",
+    "canonicalName": "Corallomyxa",
+    "authorship": null,
+    "rank": "genus",
+    "pageId": "2911477",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "NCBI",
+      "source": "NCBI:438412",
+      "furtherInformation": "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=438412"
+    }
+  },
+  {
+    "name": "eol-000000102131",
+    "parent": "eol-000000097815",
+    "scientificName": "Chloroplastida",
+    "canonicalName": "Chloroplastida",
+    "authorship": null,
+    "rank": null,
+    "pageId": "8654492",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000102131",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000541397",
+    "parent": "eol-000000541396",
+    "scientificName": "Metazoa",
+    "canonicalName": "Metazoa",
+    "authorship": null,
+    "rank": "kingdom",
+    "pageId": "1",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000541397",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000104836",
+    "parent": "eol-000000102131",
+    "scientificName": "Streptophyta",
+    "canonicalName": "Streptophyta",
+    "authorship": null,
+    "rank": null,
+    "pageId": "11823577",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000104836",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000566058",
+    "parent": "eol-000000541397",
+    "scientificName": "Bilateria",
+    "canonicalName": "Bilateria",
+    "authorship": null,
+    "rank": null,
+    "pageId": "3014411",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000566058",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000003317374",
+    "parent": "eol-000000085509",
+    "scientificName": "Corallomyxa multipara Grell, 1988",
+    "canonicalName": "Corallomyxa multipara",
+    "authorship": "Grell, 1988",
+    "rank": "species",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000003317374",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000105445",
+    "parent": "eol-000000104836",
+    "scientificName": "Embryophytes",
+    "canonicalName": "Embryophytes",
+    "authorship": null,
+    "rank": null,
+    "pageId": "47170524",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000105445",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000566664",
+    "parent": "eol-000000566058",
+    "scientificName": "Deuterostomia",
+    "canonicalName": "Deuterostomia",
+    "authorship": null,
+    "rank": null,
+    "pageId": "8814528",
+    "landmark": 3,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000566664",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000702341",
+    "parent": "eol-000000566058",
+    "scientificName": "Protostomia",
+    "canonicalName": "Protostomia",
+    "authorship": null,
+    "rank": null,
+    "pageId": "10459935",
+    "landmark": 3,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000702341",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000105446",
+    "parent": "eol-000000105445",
+    "scientificName": "Tracheophyta",
+    "canonicalName": "Tracheophyta",
+    "authorship": null,
+    "rank": "phylum",
+    "pageId": "4077",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL",
+      "source": "COL:TP",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/TP"
+    }
+  },
+  {
+    "name": "eol-000000517691",
+    "parent": "eol-000000105445",
+    "scientificName": "Bryophyta Schimp.",
+    "canonicalName": "Bryophyta",
+    "authorship": "Schimp.",
+    "rank": "phylum",
+    "pageId": "3768",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:BJ5TM",
+      "furtherInformation": "https://www.tropicos.org/name/43000002"
+    }
+  },
+  {
+    "name": "eol-000000541008",
+    "parent": "eol-000000105445",
+    "scientificName": "Anthocerotophyta Stotler & Crand.-Stotl.",
+    "canonicalName": "Anthocerotophyta",
+    "authorship": "Stotler & Crand.-Stotl.",
+    "rank": "phylum",
+    "pageId": "3678",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:9JHQ8",
+      "furtherInformation": "https://www.tropicos.org/name/35207907"
+    }
+  },
+  {
+    "name": "eol-000000580649",
+    "parent": "eol-000000566664",
+    "scientificName": "Chordata",
+    "canonicalName": "Chordata",
+    "authorship": null,
+    "rank": "phylum",
+    "pageId": "694",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000580649",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000879088",
+    "parent": "eol-000000702341",
+    "scientificName": "Ecdysozoa",
+    "canonicalName": "Ecdysozoa",
+    "authorship": null,
+    "rank": null,
+    "pageId": "8880788",
+    "landmark": 3,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000879088",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000105447",
+    "parent": "eol-000000105446",
+    "scientificName": "Spermatophytes",
+    "canonicalName": "Spermatophytes",
+    "authorship": null,
+    "rank": null,
+    "pageId": "8665119",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000105447",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000505122",
+    "parent": "eol-000000105446",
+    "scientificName": "Polypodiopsida",
+    "canonicalName": "Polypodiopsida",
+    "authorship": null,
+    "rank": "class",
+    "pageId": "4495",
+    "landmark": 2,
+    "provenance": {
+      "datasetId": "COL",
+      "source": "COL:GV",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/GV"
+    }
+  },
+  {
+    "name": "eol-000000517801",
+    "parent": "eol-000000517691",
+    "scientificName": "Bryopsida Ritgen",
+    "canonicalName": "Bryopsida",
+    "authorship": "Ritgen",
+    "rank": "class",
+    "pageId": "3774",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:CHTRW",
+      "furtherInformation": "https://www.tropicos.org/name/43000122"
+    }
+  },
+  {
+    "name": "eol-000000541014",
+    "parent": "eol-000000541008",
+    "scientificName": "Anthocerotopsida Jancz.",
+    "canonicalName": "Anthocerotopsida",
+    "authorship": "Jancz.",
+    "rank": "class",
+    "pageId": "3679",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:KZQF9",
+      "furtherInformation": "https://www.tropicos.org/name/35211690"
+    }
+  },
+  {
+    "name": "eol-000000580650",
+    "parent": "eol-000000580649",
+    "scientificName": "Vertebrata",
+    "canonicalName": "Vertebrata",
+    "authorship": null,
+    "rank": "subphylum",
+    "pageId": "2774383",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000580650",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000884395",
+    "parent": "eol-000000879088",
+    "scientificName": "Arthropoda",
+    "canonicalName": "Arthropoda",
+    "authorship": null,
+    "rank": "phylum",
+    "pageId": "164",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000884395",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000105448",
+    "parent": "eol-000000105447",
+    "scientificName": "Angiosperms",
+    "canonicalName": "Angiosperms",
+    "authorship": null,
+    "rank": null,
+    "pageId": "282",
+    "landmark": 2,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000105448",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000506398",
+    "parent": "eol-000000505122",
+    "scientificName": "Polypodiales Link",
+    "canonicalName": "Polypodiales",
+    "authorship": "Link",
+    "rank": "order",
+    "pageId": "4504",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1140",
+      "source": "COL:B8TXB",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/B8TXB"
+    }
+  },
+  {
+    "name": "eol-000000580651",
+    "parent": "eol-000000580650",
+    "scientificName": "Gnathostomata",
+    "canonicalName": "Gnathostomata",
+    "authorship": null,
+    "rank": null,
+    "pageId": "46557929",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000580651",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000890724",
+    "parent": "eol-000000884395",
+    "scientificName": "Chelicerata",
+    "canonicalName": "Chelicerata",
+    "authorship": null,
+    "rank": "subphylum",
+    "pageId": "2579982",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000890724",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000976487",
+    "parent": "eol-000000884395",
+    "scientificName": "Pancrustacea",
+    "canonicalName": "Pancrustacea",
+    "authorship": null,
+    "rank": null,
+    "pageId": "10578120",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000976487",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000003410852",
+    "parent": "eol-000000541014",
+    "scientificName": "Anthocerotidae Engl.",
+    "canonicalName": "Anthocerotidae",
+    "authorship": "Engl.",
+    "rank": "subclass",
+    "pageId": "65018753",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:9JHXM",
+      "furtherInformation": "https://www.tropicos.org/name/35213555"
+    }
+  },
+  {
+    "name": "eol-000003411028",
+    "parent": "eol-000000517801",
+    "scientificName": "Dicranidae Doweld",
+    "canonicalName": "Dicranidae",
+    "authorship": "Doweld",
+    "rank": "subclass",
+    "pageId": "65021855",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:9JHXR",
+      "furtherInformation": "https://www.tropicos.org/name/35214716"
+    }
+  },
+  {
+    "name": "eol-000000193520",
+    "parent": "eol-000000105448",
+    "scientificName": "Eudicots",
+    "canonicalName": "Eudicots",
+    "authorship": null,
+    "rank": null,
+    "pageId": "283",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000193520",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000508545",
+    "parent": "eol-000000506398",
+    "scientificName": "Cystopteridaceae (Payer) Shmakov",
+    "canonicalName": "Cystopteridaceae",
+    "authorship": "(Payer) Shmakov",
+    "rank": "family",
+    "pageId": "6359846",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1140",
+      "source": "COL:B8WSB",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/B8WSB"
+    }
+  },
+  {
+    "name": "eol-000000528302",
+    "parent": "eol-000003411028",
+    "scientificName": "Pottiales M. Fleisch.",
+    "canonicalName": "Pottiales",
+    "authorship": "M. Fleisch.",
+    "rank": "order",
+    "pageId": "3877",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:9JFY7",
+      "furtherInformation": "https://www.tropicos.org/name/35213138"
+    }
+  },
+  {
+    "name": "eol-000000541169",
+    "parent": "eol-000003410852",
+    "scientificName": "Anthocerotales Rabenh.",
+    "canonicalName": "Anthocerotales",
+    "authorship": "Rabenh.",
+    "rank": "order",
+    "pageId": "3680",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:KYLYL",
+      "furtherInformation": "https://www.tropicos.org/name/35211682"
+    }
+  },
+  {
+    "name": "eol-000000580653",
+    "parent": "eol-000000580651",
+    "scientificName": "Osteichthyes",
+    "canonicalName": "Osteichthyes",
+    "authorship": null,
+    "rank": null,
+    "pageId": "2775704",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000580653",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000890725",
+    "parent": "eol-000000890724",
+    "scientificName": "Arachnida",
+    "canonicalName": "Arachnida",
+    "authorship": null,
+    "rank": "class",
+    "pageId": "165",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "COL",
+      "source": "COL:CCQKT",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/CCQKT"
+    }
+  },
+  {
+    "name": "eol-000000976488",
+    "parent": "eol-000000976487",
+    "scientificName": "Hexapoda",
+    "canonicalName": "Hexapoda",
+    "authorship": null,
+    "rank": "subphylum",
+    "pageId": "2634370",
+    "landmark": 2,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000976488",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000369883",
+    "parent": "eol-000000193520",
+    "scientificName": "Superrosids",
+    "canonicalName": "Superrosids",
+    "authorship": null,
+    "rank": null,
+    "pageId": "47107716",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000369883",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000520928",
+    "parent": "eol-000000528302",
+    "scientificName": "Ditrichaceae Limpr.",
+    "canonicalName": "Ditrichaceae",
+    "authorship": "Limpr.",
+    "rank": "family",
+    "pageId": "3799",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:9JG2D",
+      "furtherInformation": "https://www.tropicos.org/name/35002687"
+    }
+  },
+  {
+    "name": "eol-000000541170",
+    "parent": "eol-000000541169",
+    "scientificName": "Anthocerotaceae Dumort.",
+    "canonicalName": "Anthocerotaceae",
+    "authorship": "Dumort.",
+    "rank": "family",
+    "pageId": "3681",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:9JFYS",
+      "furtherInformation": "https://www.tropicos.org/name/35002588"
+    }
+  },
+  {
+    "name": "eol-000000618815",
+    "parent": "eol-000000580653",
+    "scientificName": "Sarcopterygii",
+    "canonicalName": "Sarcopterygii",
+    "authorship": null,
+    "rank": null,
+    "pageId": "8909",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000618815",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000890726",
+    "parent": "eol-000000890725",
+    "scientificName": "Araneae",
+    "canonicalName": "Araneae",
+    "authorship": null,
+    "rank": "order",
+    "pageId": "166",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "COL-56185",
+      "source": "COL:RN",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/RN"
+    }
+  },
+  {
+    "name": "eol-000000976489",
+    "parent": "eol-000000976488",
+    "scientificName": "Insecta",
+    "canonicalName": "Insecta",
+    "authorship": null,
+    "rank": "class",
+    "pageId": "344",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000976489",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000374057",
+    "parent": "eol-000000369883",
+    "scientificName": "Rosids",
+    "canonicalName": "Rosids",
+    "authorship": null,
+    "rank": null,
+    "pageId": "47107717",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000374057",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000618832",
+    "parent": "eol-000000618815",
+    "scientificName": "Tetrapoda",
+    "canonicalName": "Tetrapoda",
+    "authorship": null,
+    "rank": null,
+    "pageId": "46557930",
+    "landmark": 3,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000618832",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000890727",
+    "parent": "eol-000000890726",
+    "scientificName": "Mesothelae",
+    "canonicalName": "Mesothelae",
+    "authorship": null,
+    "rank": "suborder",
+    "pageId": "2580342",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000890727",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000890856",
+    "parent": "eol-000000890726",
+    "scientificName": "Opisthothelae",
+    "canonicalName": "Opisthothelae",
+    "authorship": null,
+    "rank": "suborder",
+    "pageId": "2580343",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000890856",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000938995",
+    "parent": "eol-000000890726",
+    "scientificName": "Hypochilidae Marx, 1888",
+    "canonicalName": "Hypochilidae",
+    "authorship": "Marx, 1888",
+    "rank": "family",
+    "pageId": "8785",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-56185",
+      "source": "COL:CV76H",
+      "furtherInformation": "https://wsc.nmbe.ch/lsid/urn:lsid:nmbe.ch:spiderfam:0013"
+    }
+  },
+  {
+    "name": "eol-000000976490",
+    "parent": "eol-000000976489",
+    "scientificName": "Pterygota",
+    "canonicalName": "Pterygota",
+    "authorship": null,
+    "rank": null,
+    "pageId": "2634372",
+    "landmark": 2,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000976490",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000003410856",
+    "parent": "eol-000000541170",
+    "scientificName": "Anthoceroites Khursel & Narkhede",
+    "canonicalName": "Anthoceroites",
+    "authorship": "Khursel & Narkhede",
+    "rank": "genus",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:BLRRF",
+      "furtherInformation": "https://www.tropicos.org/name/100535857"
+    }
+  },
+  {
+    "name": "eol-000003414942",
+    "parent": "eol-000000520928",
+    "scientificName": "× Pleuriditrichum A.L. Andrews & F.J. Herm.",
+    "canonicalName": "× Pleuriditrichum",
+    "authorship": "A.L. Andrews & F.J. Herm.",
+    "rank": "genus",
+    "pageId": "65022117",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:9RL6P",
+      "furtherInformation": "https://www.tropicos.org/name/35000980"
+    }
+  },
+  {
+    "name": "eol-000000414019",
+    "parent": "eol-000000374057",
+    "scientificName": "Fagales",
+    "canonicalName": "Fagales",
+    "authorship": null,
+    "rank": "order",
+    "pageId": "4072",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL",
+      "source": "COL:384",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/384"
+    }
+  },
+  {
+    "name": "eol-000000438010",
+    "parent": "eol-000000374057",
+    "scientificName": "Rosales Bercht. & J. Presl",
+    "canonicalName": "Rosales",
+    "authorship": "Bercht. & J. Presl",
+    "rank": "order",
+    "pageId": "4385",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL",
+      "source": "COL:BMGVT",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/BMGVT"
+    }
+  },
+  {
+    "name": "eol-000000627525",
+    "parent": "eol-000000618832",
+    "scientificName": "Amniota",
+    "canonicalName": "Amniota",
+    "authorship": null,
+    "rank": null,
+    "pageId": "3014446",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000627525",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000987353",
+    "parent": "eol-000000976490",
+    "scientificName": "Neoptera",
+    "canonicalName": "Neoptera",
+    "authorship": null,
+    "rank": null,
+    "pageId": "1327472",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000987353",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000003410863",
+    "parent": "eol-000003410856",
+    "scientificName": "Anthoceroites deccani Khursel & Narkhede",
+    "canonicalName": "Anthoceroites deccani",
+    "authorship": "Khursel & Narkhede",
+    "rank": "species",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-170394",
+      "source": "COL:BLRMG",
+      "furtherInformation": "https://www.tropicos.org/name/100535860"
+    }
+  },
+  {
+    "name": "eol-000000414020",
+    "parent": "eol-000000414019",
+    "scientificName": "Fagaceae",
+    "canonicalName": "Fagaceae",
+    "authorship": null,
+    "rank": "family",
+    "pageId": "4197",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-2232",
+      "source": "COL:623R7",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/623R7"
+    }
+  },
+  {
+    "name": "eol-000000438311",
+    "parent": "eol-000000438010",
+    "scientificName": "Moraceae Gaudin",
+    "canonicalName": "Moraceae",
+    "authorship": "Gaudin",
+    "rank": "family",
+    "pageId": "4450",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:CXM",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/CXM"
+    }
+  },
+  {
+    "name": "eol-000000642285",
+    "parent": "eol-000000627525",
+    "scientificName": "Reptilia",
+    "canonicalName": "Reptilia",
+    "authorship": null,
+    "rank": null,
+    "pageId": "1703",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000642285",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000987354",
+    "parent": "eol-000000987353",
+    "scientificName": "Endopterygota",
+    "canonicalName": "Endopterygota",
+    "authorship": null,
+    "rank": null,
+    "pageId": "3016961",
+    "landmark": 2,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000987354",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000002006090",
+    "parent": "eol-000000987353",
+    "scientificName": "Polyneoptera",
+    "canonicalName": "Polyneoptera",
+    "authorship": null,
+    "rank": null,
+    "pageId": "38464909",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000002006090",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000414036",
+    "parent": "eol-000000414020",
+    "scientificName": "Quercus L.",
+    "canonicalName": "Quercus",
+    "authorship": "L.",
+    "rank": "genus",
+    "pageId": "47119566",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-2232",
+      "source": "COL:8W2YL",
+      "furtherInformation": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:325819-2"
+    }
+  },
+  {
+    "name": "eol-000000642286",
+    "parent": "eol-000000642285",
+    "scientificName": "Diapsida",
+    "canonicalName": "Diapsida",
+    "authorship": null,
+    "rank": null,
+    "pageId": "42329830",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000642286",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000987355",
+    "parent": "eol-000000987354",
+    "scientificName": "Hymenoptera",
+    "canonicalName": "Hymenoptera",
+    "authorship": null,
+    "rank": "order",
+    "pageId": "648",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000987355",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001665393",
+    "parent": "eol-000000987354",
+    "scientificName": "Amphiesmenoptera",
+    "canonicalName": "Amphiesmenoptera",
+    "authorship": null,
+    "rank": null,
+    "pageId": "10588138",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001665393",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000002006091",
+    "parent": "eol-000002006090",
+    "scientificName": "Dictyoptera",
+    "canonicalName": "Dictyoptera",
+    "authorship": null,
+    "rank": "superorder",
+    "pageId": "46937352",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000002006091",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000003402142",
+    "parent": "eol-000000438311",
+    "scientificName": "Moreae Dumort.",
+    "canonicalName": "Moreae",
+    "authorship": "Dumort.",
+    "rank": "tribe",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:KVK2V",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/KVK2V"
+    }
+  },
+  {
+    "name": "eol-000000414037",
+    "parent": "eol-000000414036",
+    "scientificName": "Quercus petraea (Matt.) Liebl.",
+    "canonicalName": "Quercus petraea",
+    "authorship": "(Matt.) Liebl.",
+    "rank": "species",
+    "pageId": "1151364",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-2232",
+      "source": "COL:4R5SK",
+      "furtherInformation": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:359961-1"
+    }
+  },
+  {
+    "name": "eol-000000414043",
+    "parent": "eol-000000414036",
+    "scientificName": "Quercus radiata Trel.",
+    "canonicalName": "Quercus radiata",
+    "authorship": "Trel.",
+    "rank": "species",
+    "pageId": "8696950",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-2232",
+      "source": "COL:4R5WV",
+      "furtherInformation": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:216295-2"
+    }
+  },
+  {
+    "name": "eol-000000414044",
+    "parent": "eol-000000414036",
+    "scientificName": "Quercus vaseyana Buckley",
+    "canonicalName": "Quercus vaseyana",
+    "authorship": "Buckley",
+    "rank": "species",
+    "pageId": "1151198",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-2232",
+      "source": "COL:4R6DX",
+      "furtherInformation": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:284116-2"
+    }
+  },
+  {
+    "name": "eol-000000414045",
+    "parent": "eol-000000414036",
+    "scientificName": "Quercus depressipes Trel.",
+    "canonicalName": "Quercus depressipes",
+    "authorship": "Trel.",
+    "rank": "species",
+    "pageId": "1151244",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-2232",
+      "source": "COL:4R4SB",
+      "furtherInformation": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:215755-2"
+    }
+  },
+  {
+    "name": "eol-000000414332",
+    "parent": "eol-000000414036",
+    "scientificName": "Quercus agrifolia Née",
+    "canonicalName": "Quercus agrifolia",
+    "authorship": "Née",
+    "rank": "species",
+    "pageId": "1151806",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-2232",
+      "source": "COL:4R47M",
+      "furtherInformation": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:295759-1"
+    }
+  },
+  {
+    "name": "eol-000000438417",
+    "parent": "eol-000003402142",
+    "scientificName": "Morus L.",
+    "canonicalName": "Morus",
+    "authorship": "L.",
+    "rank": "genus",
+    "pageId": "72690",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:5VCQ",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/5VCQ"
+    }
+  },
+  {
+    "name": "eol-000000658714",
+    "parent": "eol-000000642286",
+    "scientificName": "Archosauromorpha",
+    "canonicalName": "Archosauromorpha",
+    "authorship": null,
+    "rank": null,
+    "pageId": "3014671",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000658714",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000987454",
+    "parent": "eol-000000987355",
+    "scientificName": "Apocrita",
+    "canonicalName": "Apocrita",
+    "authorship": null,
+    "rank": null,
+    "pageId": "2717184",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000987454",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001665394",
+    "parent": "eol-000001665393",
+    "scientificName": "Lepidoptera",
+    "canonicalName": "Lepidoptera",
+    "authorship": null,
+    "rank": "order",
+    "pageId": "747",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001665394",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000002006092",
+    "parent": "eol-000002006091",
+    "scientificName": "Mantodea",
+    "canonicalName": "Mantodea",
+    "authorship": null,
+    "rank": "order",
+    "pageId": "416",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000002006092",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000658762",
+    "parent": "eol-000000658714",
+    "scientificName": "Archosauria",
+    "canonicalName": "Archosauria",
+    "authorship": null,
+    "rank": null,
+    "pageId": "42329834",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000658762",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001009275",
+    "parent": "eol-000000987454",
+    "scientificName": "Aculeata",
+    "canonicalName": "Aculeata",
+    "authorship": null,
+    "rank": "suborder",
+    "pageId": "2723467",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001009275",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001665533",
+    "parent": "eol-000001665394",
+    "scientificName": "Glossata",
+    "canonicalName": "Glossata",
+    "authorship": null,
+    "rank": "suborder",
+    "pageId": "10591871",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001665533",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000002007186",
+    "parent": "eol-000002006092",
+    "scientificName": "Mantidae",
+    "canonicalName": "Mantidae",
+    "authorship": null,
+    "rank": "family",
+    "pageId": "418",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL",
+      "source": "COL:7bf90d62b0a312d19d9bf4d8201e6505",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/8NKMJ"
+    }
+  },
+  {
+    "name": "eol-000000659240",
+    "parent": "eol-000000658762",
+    "scientificName": "Dinosauria",
+    "canonicalName": "Dinosauria",
+    "authorship": null,
+    "rank": null,
+    "pageId": "3014672",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000659240",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001044698",
+    "parent": "eol-000001009275",
+    "scientificName": "Apoidea",
+    "canonicalName": "Apoidea",
+    "authorship": null,
+    "rank": "superfamily",
+    "pageId": "676",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001044698",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001665568",
+    "parent": "eol-000001665533",
+    "scientificName": "Coelolepida",
+    "canonicalName": "Coelolepida",
+    "authorship": null,
+    "rank": null,
+    "pageId": "42386804",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001665568",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000002007285",
+    "parent": "eol-000002007186",
+    "scientificName": "Stagmomantis",
+    "canonicalName": "Stagmomantis",
+    "authorship": null,
+    "rank": "genus",
+    "pageId": "50565",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL",
+      "source": "COL:57a297bc1dc382c03b4b67481c6afc9a",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/8NZFW"
+    }
+  },
+  {
+    "name": "eol-000000659834",
+    "parent": "eol-000000659240",
+    "scientificName": "Saurischia",
+    "canonicalName": "Saurischia",
+    "authorship": null,
+    "rank": null,
+    "pageId": "4531095",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000659834",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001055205",
+    "parent": "eol-000001044698",
+    "scientificName": "Anthophila",
+    "canonicalName": "Anthophila",
+    "authorship": null,
+    "rank": null,
+    "pageId": "95037",
+    "landmark": 2,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001055205",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001665569",
+    "parent": "eol-000001665568",
+    "scientificName": "Myoglossata",
+    "canonicalName": "Myoglossata",
+    "authorship": null,
+    "rank": null,
+    "pageId": "12087032",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001665569",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000002007286",
+    "parent": "eol-000002007285",
+    "scientificName": "Stagmomantis hebardi Rehn, 1935",
+    "canonicalName": "Stagmomantis hebardi",
+    "authorship": "Rehn, 1935",
+    "rank": "species",
+    "pageId": "8101798",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-62",
+      "source": "COL:5a2b750a56220620129527cb78ef79a0",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/4ZGRY"
+    }
+  },
+  {
+    "name": "eol-000002007287",
+    "parent": "eol-000002007285",
+    "scientificName": "Stagmomantis carolina (Johansson, 1763)",
+    "canonicalName": "Stagmomantis carolina",
+    "authorship": "(Johansson, 1763)",
+    "rank": "species",
+    "pageId": "613537",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-62",
+      "source": "COL:cb241d36fed7bc1f8235421f3985c60e",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/4ZGRN"
+    }
+  },
+  {
+    "name": "eol-000002007288",
+    "parent": "eol-000002007285",
+    "scientificName": "Stagmomantis maya Saussure & Zehntner, 1894",
+    "canonicalName": "Stagmomantis maya",
+    "authorship": "Saussure & Zehntner, 1894",
+    "rank": "species",
+    "pageId": "8101784",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-62",
+      "source": "COL:f907a2aa903df2d6f0acdd9f7d40be64",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/4ZGS5"
+    }
+  },
+  {
+    "name": "eol-000002007289",
+    "parent": "eol-000002007285",
+    "scientificName": "Stagmomantis theophila Rehn, 1904",
+    "canonicalName": "Stagmomantis theophila",
+    "authorship": "Rehn, 1904",
+    "rank": "species",
+    "pageId": "8101788",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-62",
+      "source": "COL:242aa14438b1a2b85fa577b83ea6cdd8",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/4ZGSC"
+    }
+  },
+  {
+    "name": "eol-000002007293",
+    "parent": "eol-000002007285",
+    "scientificName": "Stagmomantis californica Rehn & Hebard, 1909",
+    "canonicalName": "Stagmomantis californica",
+    "authorship": "Rehn & Hebard, 1909",
+    "rank": "species",
+    "pageId": "396549",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-62",
+      "source": "COL:9333c83951b3888dc955055d5dcbb280",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/4ZGRM"
+    }
+  },
+  {
+    "name": "eol-000000659835",
+    "parent": "eol-000000659834",
+    "scientificName": "Theropoda",
+    "canonicalName": "Theropoda",
+    "authorship": null,
+    "rank": null,
+    "pageId": "4531545",
+    "landmark": 2,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000659835",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001066630",
+    "parent": "eol-000001055205",
+    "scientificName": "Apidae",
+    "canonicalName": "Apidae",
+    "authorship": null,
+    "rank": "family",
+    "pageId": "677",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001066630",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001665588",
+    "parent": "eol-000001665569",
+    "scientificName": "Neolepidoptera",
+    "canonicalName": "Neolepidoptera",
+    "authorship": null,
+    "rank": null,
+    "pageId": "7027213",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001665588",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000659838",
+    "parent": "eol-000000659835",
+    "scientificName": "Tetanurae",
+    "canonicalName": "Tetanurae",
+    "authorship": null,
+    "rank": null,
+    "pageId": "4658726",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000659838",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001666298",
+    "parent": "eol-000001665588",
+    "scientificName": "Heteroneura",
+    "canonicalName": "Heteroneura",
+    "authorship": null,
+    "rank": "infraorder",
+    "pageId": "1331575",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001666298",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000003070254",
+    "parent": "eol-000001066630",
+    "scientificName": "Apinae",
+    "canonicalName": "Apinae",
+    "authorship": null,
+    "rank": "subfamily",
+    "pageId": "51384186",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:633913",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=633913"
+    }
+  },
+  {
+    "name": "eol-000000659839",
+    "parent": "eol-000000659838",
+    "scientificName": "Coelurosauria",
+    "canonicalName": "Coelurosauria",
+    "authorship": null,
+    "rank": null,
+    "pageId": "4434257",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000659839",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001666299",
+    "parent": "eol-000001666298",
+    "scientificName": "Eulepidoptera",
+    "canonicalName": "Eulepidoptera",
+    "authorship": null,
+    "rank": null,
+    "pageId": "42386808",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001666299",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000003070259",
+    "parent": "eol-000003070254",
+    "scientificName": "Apini",
+    "canonicalName": "Apini",
+    "authorship": null,
+    "rank": "tribe",
+    "pageId": "47480933",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:633932",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=633932"
+    }
+  },
+  {
+    "name": "eol-000000659932",
+    "parent": "eol-000000659839",
+    "scientificName": "Maniraptoriformes",
+    "canonicalName": "Maniraptoriformes",
+    "authorship": null,
+    "rank": null,
+    "pageId": "42332710",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000659932",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001071519",
+    "parent": "eol-000003070259",
+    "scientificName": "Apis Linnaeus, 1758",
+    "canonicalName": "Apis",
+    "authorship": "Linnaeus, 1758",
+    "rank": "genus",
+    "pageId": "104135",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:154395",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=154395"
+    }
+  },
+  {
+    "name": "eol-000001667065",
+    "parent": "eol-000001666299",
+    "scientificName": "Ditrysia",
+    "canonicalName": "Ditrysia",
+    "authorship": null,
+    "rank": null,
+    "pageId": "3017645",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001667065",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000659952",
+    "parent": "eol-000000659932",
+    "scientificName": "Maniraptora",
+    "canonicalName": "Maniraptora",
+    "authorship": null,
+    "rank": null,
+    "pageId": "42329847",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000659952",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001071520",
+    "parent": "eol-000001071519",
+    "scientificName": "Apis koschevnikovi Enderlein, 1906",
+    "canonicalName": "Apis koschevnikovi",
+    "authorship": "Enderlein, 1906",
+    "rank": "species",
+    "pageId": "2754889",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:763554",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=763554"
+    }
+  },
+  {
+    "name": "eol-000001071521",
+    "parent": "eol-000001071519",
+    "scientificName": "Apis cerana Fabricius, 1793",
+    "canonicalName": "Apis cerana",
+    "authorship": "Fabricius, 1793",
+    "rank": "species",
+    "pageId": "2754886",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:763551",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=763551"
+    }
+  },
+  {
+    "name": "eol-000001071522",
+    "parent": "eol-000001071519",
+    "scientificName": "Apis andreniformis Smith, 1857",
+    "canonicalName": "Apis andreniformis",
+    "authorship": "Smith, 1857",
+    "rank": "species",
+    "pageId": "2754885",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:763550",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=763550"
+    }
+  },
+  {
+    "name": "eol-000001071523",
+    "parent": "eol-000001071519",
+    "scientificName": "Apis dorsata Fabricius, 1793",
+    "canonicalName": "Apis dorsata",
+    "authorship": "Fabricius, 1793",
+    "rank": "species",
+    "pageId": "2754887",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:763552",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=763552"
+    }
+  },
+  {
+    "name": "eol-000001071526",
+    "parent": "eol-000001071519",
+    "scientificName": "Apis mellifera Linnaeus, 1758",
+    "canonicalName": "Apis mellifera",
+    "authorship": "Linnaeus, 1758",
+    "rank": "species",
+    "pageId": "1045608",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:154396",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=154396"
+    }
+  },
+  {
+    "name": "eol-000001673816",
+    "parent": "eol-000001667065",
+    "scientificName": "Apoditrysia",
+    "canonicalName": "Apoditrysia",
+    "authorship": null,
+    "rank": null,
+    "pageId": "11554376",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001673816",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000660136",
+    "parent": "eol-000000659952",
+    "scientificName": "Aves",
+    "canonicalName": "Aves",
+    "authorship": null,
+    "rank": "class",
+    "pageId": "695",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000660136",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001708929",
+    "parent": "eol-000001673816",
+    "scientificName": "Obtectomera",
+    "canonicalName": "Obtectomera",
+    "authorship": null,
+    "rank": null,
+    "pageId": "11564941",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001708929",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000660137",
+    "parent": "eol-000000660136",
+    "scientificName": "Ornithurae",
+    "canonicalName": "Ornithurae",
+    "authorship": null,
+    "rank": null,
+    "pageId": "4434408",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000660137",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001796926",
+    "parent": "eol-000001708929",
+    "scientificName": "Papilionoidea",
+    "canonicalName": "Papilionoidea",
+    "authorship": null,
+    "rank": "superfamily",
+    "pageId": "854",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001796926",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000660138",
+    "parent": "eol-000000660137",
+    "scientificName": "Neornithes",
+    "canonicalName": "Neornithes",
+    "authorship": null,
+    "rank": null,
+    "pageId": "3014678",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000660138",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001803388",
+    "parent": "eol-000001796926",
+    "scientificName": "Nymphalidae",
+    "canonicalName": "Nymphalidae",
+    "authorship": null,
+    "rank": "family",
+    "pageId": "876",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001803388",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000660432",
+    "parent": "eol-000000660138",
+    "scientificName": "Neognathae",
+    "canonicalName": "Neognathae",
+    "authorship": null,
+    "rank": null,
+    "pageId": "4434461",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000660432",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001807004",
+    "parent": "eol-000001803388",
+    "scientificName": "Danaus",
+    "canonicalName": "Danaus",
+    "authorship": null,
+    "rank": "genus",
+    "pageId": "2682738",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL",
+      "source": "COL:8821bd5fa699e3c13418a8f8efd7f23d",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/926LC"
+    }
+  },
+  {
+    "name": "eol-000000660433",
+    "parent": "eol-000000660432",
+    "scientificName": "Neoaves",
+    "canonicalName": "Neoaves",
+    "authorship": null,
+    "rank": null,
+    "pageId": "3014698",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000660433",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000001807005",
+    "parent": "eol-000001807004",
+    "scientificName": "Danaus (Anosia) genutia Cramer, 1779",
+    "canonicalName": "Danaus genutia",
+    "authorship": "Cramer, 1779",
+    "rank": "species",
+    "pageId": "3012964",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-18",
+      "source": "COL:7ce73186d67c464982b54502c97fe354",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/343SN"
+    }
+  },
+  {
+    "name": "eol-000001807023",
+    "parent": "eol-000001807004",
+    "scientificName": "Danaus (Anosia) cleophile Godart, 1819",
+    "canonicalName": "Danaus cleophile",
+    "authorship": "Godart, 1819",
+    "rank": "species",
+    "pageId": "4090132",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-18",
+      "source": "COL:3117eaab22295915bf467fd2ce80b280",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/92ZBM"
+    }
+  },
+  {
+    "name": "eol-000001807024",
+    "parent": "eol-000001807004",
+    "scientificName": "Danaus infumatus Aurivillius",
+    "canonicalName": "Danaus infumatus",
+    "authorship": "Aurivillius",
+    "rank": "species",
+    "pageId": "30500928",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-18",
+      "source": "COL:3acc4ae8c25bd7500b0015eb28b13542",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/6CB8Q"
+    }
+  },
+  {
+    "name": "eol-000001807025",
+    "parent": "eol-000001807004",
+    "scientificName": "Danaus (Anosia) eresimus Cramer, 1777",
+    "canonicalName": "Danaus eresimus",
+    "authorship": "Cramer, 1777",
+    "rank": "species",
+    "pageId": "4090129",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-18",
+      "source": "COL:c9b7b2bd66c2b807e7ea437d6200bac6",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/343SL"
+    }
+  },
+  {
+    "name": "eol-000001807041",
+    "parent": "eol-000001807004",
+    "scientificName": "Danaus (Anosia) plexippus Linnaeus, 1758",
+    "canonicalName": "Danaus plexippus",
+    "authorship": "Linnaeus, 1758",
+    "rank": "species",
+    "pageId": "2682739",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-18",
+      "source": "COL:87439c1bdcff0577816212e9a67ebfe9",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/6CB8P"
+    }
+  },
+  {
+    "name": "eol-000000690015",
+    "parent": "eol-000000660433",
+    "scientificName": "waterbirds",
+    "canonicalName": "waterbirds",
+    "authorship": null,
+    "rank": null,
+    "pageId": "47042625",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000690015",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000690016",
+    "parent": "eol-000000690015",
+    "scientificName": "Suliformes",
+    "canonicalName": "Suliformes",
+    "authorship": null,
+    "rank": "order",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3.2:000000690016",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000690045",
+    "parent": "eol-000000690016",
+    "scientificName": "Sulidae",
+    "canonicalName": "Sulidae",
+    "authorship": null,
+    "rank": "family",
+    "pageId": "7984",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "IOC-15.1",
+      "source": "IOC-15.1:Sulidae",
+      "furtherInformation": "https://www.worldbirdnames.org/new/ioc-lists/master-list-2/"
+    }
+  },
+  {
+    "name": "eol-000000690046",
+    "parent": "eol-000000690045",
+    "scientificName": "Morus Vieillot, 1816",
+    "canonicalName": "Morus",
+    "authorship": "Vieillot, 1816",
+    "rank": "genus",
+    "pageId": "45509064",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "IOC-15.1",
+      "source": "IOC-15.1:Morus",
+      "furtherInformation": "https://www.worldbirdnames.org/new/ioc-lists/master-list-2/"
+    }
+  }
+]

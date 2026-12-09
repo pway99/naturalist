@@ -1,6 +1,8 @@
 package com.naturalist.authority.eol;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,5 +21,16 @@ class EolPageIdTest {
     @Test
     void blankValueIsNotValid() {
         assertThat(new EolPageId("  ").isValid()).isFalse();
+    }
+
+    @Test
+    void positiveWholeNumberIsValid() {
+        assertThat(EolPageId.of("1045608").isValid()).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"new", "0", "-5", "12a", ""})
+    void nonNumericOrNonPositiveValueIsNotValid(String value) {
+        assertThat(EolPageId.of(value).isValid()).isFalse();
     }
 }

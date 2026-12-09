@@ -16,5 +16,6 @@
         <module>eol-api</module>
         <module>eol-client</module>
         <module>eol-client-mock</module>
+        <module>eol-repository-test</module>
     </modules>
 </project>

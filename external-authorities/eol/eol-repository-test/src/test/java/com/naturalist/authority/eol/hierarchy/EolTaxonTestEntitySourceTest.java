@@ -1,0 +1,51 @@
+package com.naturalist.authority.eol.hierarchy;
+
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.data.TestEntitySourceTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class EolTaxonTestEntitySourceTest
+        extends TestEntitySourceTest<EolTaxonName, EolTaxon, EolTaxonTestEntitySource> {
+
+    @RegisterExtension
+    private final NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    @Test
+    void everyTaxonButLifeHasAParentInTheFile() {
+        EolTaxonTestEntitySource source = nte.getNamed(EolTaxonTestEntitySource.class);
+        Set<EolTaxonName> names = source.entityStream().map(EolTaxon::name).collect(Collectors.toSet());
+        List<EolTaxon> orphans = source.entityStream()
+                .filter(t -> t.parent() != null)
+                .filter(t -> !names.contains(t.parent()))
+                .toList();
+        assertThat(orphans).isEmpty();
+    }
+
+    @Test
+    void lifeIsTheOnlyRoot() {
+        EolTaxonTestEntitySource source = nte.getNamed(EolTaxonTestEntitySource.class);
+        List<EolTaxonName> roots = source.entityStream()
+                .filter(t -> t.parent() == null)
+                .map(EolTaxon::name)
+                .toList();
+        assertThat(roots).containsExactly(TestEolHierarchyIdentifiers.Taxa.Life.name);
+    }
+
+    @Test
+    void pageIdsAreUnique() {
+        EolTaxonTestEntitySource source = nte.getNamed(EolTaxonTestEntitySource.class);
+        List<EolPageId> pages = source.entityStream()
+                .map(EolTaxon::pageId)
+                .filter(pageId -> pageId != null)
+                .toList();
+        assertThat(pages).doesNotHaveDuplicates();
+    }
+}

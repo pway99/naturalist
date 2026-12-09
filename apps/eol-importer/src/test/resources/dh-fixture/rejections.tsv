@@ -1,0 +1,9 @@
+scientificName	taxonID	eolID	taxonRank	parentNameUsageID	canonicalName	taxonomicStatus	higherClassification	acceptedNameUsageID	source	Landmark	scientificNameAuthorship	datasetID	furtherInformationURL
+Badidus idus	EOL-12345	7000001	species	EOL-000000541397	Badidus idus	accepted			hand:1			patch3.2	https://example.org/x
+Statusus unknownus	EOL-000009000002	7000002	species	EOL-000000541397	Statusus unknownus	doubtful			hand:1			patch3.2	https://example.org/x
+Orphanus solus	EOL-000009000003	7000003	species		Orphanus solus	accepted			hand:1			patch3.2	https://example.org/x
+Loosus synonymus	SYN-000009000004		species		Loosus synonymus	not accepted			hand:1			patch3.2	https://example.org/x
+Parentus synonymus	SYN-000009000005		species	EOL-000000541397	Parentus synonymus	not accepted		EOL-000000541397	hand:1			patch3.2	https://example.org/x
+Pagelessus bad	EOL-000009000006	12ab	species	EOL-000000541397	Pagelessus bad	accepted			hand:1			patch3.2	https://example.org/x
+Landmarkus bad	EOL-000009000007	7000007	species	EOL-000000541397	Landmarkus bad	accepted			hand:1	9		patch3.2	https://example.org/x
+	EOL-000009000008	7000008	species	EOL-000000541397		accepted			hand:1			patch3.2	https://example.org/x

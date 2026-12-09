@@ -1,0 +1,93 @@
+[
+  {
+    "name": "syn-000001680852",
+    "acceptedTaxon": "eol-000000097815",
+    "scientificName": "Plantae",
+    "canonicalName": "Plantae",
+    "authorship": null,
+    "rank": "kingdom",
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001680852",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "syn-000001680935",
+    "acceptedTaxon": "eol-000000541397",
+    "scientificName": "Animalia",
+    "canonicalName": "Animalia",
+    "authorship": null,
+    "rank": "kingdom",
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000001680935",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "syn-100000090886",
+    "acceptedTaxon": "eol-000001071526",
+    "scientificName": "Apis caffra Lepeletier, 1836",
+    "canonicalName": "Apis caffra",
+    "authorship": "Lepeletier, 1836",
+    "rank": "species",
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:1128076",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=1128076"
+    }
+  },
+  {
+    "name": "syn-100000090887",
+    "acceptedTaxon": "eol-000001071526",
+    "scientificName": "Apis cerifera Scopoli, 1770",
+    "canonicalName": "Apis cerifera",
+    "authorship": "Scopoli, 1770",
+    "rank": "species",
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:1128077",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=1128077"
+    }
+  },
+  {
+    "name": "syn-100000090890",
+    "acceptedTaxon": "eol-000001071526",
+    "scientificName": "Apis australis Kiesenwetter, 1860",
+    "canonicalName": "Apis australis",
+    "authorship": "Kiesenwetter, 1860",
+    "rank": "species",
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:1128080",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=1128080"
+    }
+  },
+  {
+    "name": "syn-100000092462",
+    "acceptedTaxon": "eol-000001071526",
+    "scientificName": "Apis aenigmaticus Rayment, 1925",
+    "canonicalName": "Apis aenigmaticus",
+    "authorship": "Rayment, 1925",
+    "rank": "species",
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:1129715",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=1129715"
+    }
+  },
+  {
+    "name": "syn-100000092943",
+    "acceptedTaxon": "eol-000001071526",
+    "scientificName": "Apis adansonii Latreille, 1804",
+    "canonicalName": "Apis adansonii",
+    "authorship": "Latreille, 1804",
+    "rank": "species",
+    "provenance": {
+      "datasetId": "ITIS",
+      "source": "ITIS:1130459",
+      "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=1130459"
+    }
+  }
+]
