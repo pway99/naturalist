@@ -1,0 +1,52 @@
+[
+  {
+    "id": "01a2573d-d600-7c1a-8d00-000000000001",
+    "clade": "fabids",
+    "citation": "apg-iv-2016"
+  },
+  {
+    "id": "01a2573d-d600-7c1a-8d00-000000000002",
+    "clade": "malvids",
+    "citation": "apg-iv-2016"
+  },
+  {
+    "id": "01a2573d-d600-7c1a-8d00-000000000003",
+    "clade": "lamiids",
+    "citation": "apg-iv-2016"
+  },
+  {
+    "id": "01a2573d-d600-7c1a-8d00-000000000004",
+    "clade": "campanulids",
+    "citation": "apg-iv-2016"
+  },
+  {
+    "id": "01a2573d-d600-7c1a-8d00-000000000005",
+    "clade": "commelinids",
+    "citation": "apg-iv-2016"
+  },
+  {
+    "id": "01a2573d-d600-7c1a-8d00-000000000006",
+    "clade": "drosophilinae",
+    "citation": "finet-2021-drosophyla"
+  },
+  {
+    "id": "01a2573d-d600-7c1a-8d00-000000000007",
+    "clade": "sophophora",
+    "citation": "finet-2021-drosophyla"
+  },
+  {
+    "id": "01a2573d-d600-7c1a-8d00-000000000008",
+    "clade": "drosophila-sensu-stricto",
+    "citation": "finet-2021-drosophyla"
+  },
+  {
+    "id": "01a2573d-d600-7c1a-8d00-000000000009",
+    "clade": "troidini",
+    "citation": "silva-brandao-2005-troidini"
+  },
+  {
+    "id": "01a2573d-d600-7c1a-8d00-00000000000a",
+    "clade": "termitoidae",
+    "citation": "eggleton-2007-termitoidae"
+  }
+]

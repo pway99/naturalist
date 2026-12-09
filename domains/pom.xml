@@ -31,6 +31,7 @@
         <module>insects</module>
         <module>library</module>
         <module>arachnids</module>
+        <module>clades</module>
         <module>worms</module>
         <module>molluscs</module>
         <module>vertebrates</module>

@@ -233,7 +233,7 @@
             </dependency>
             <dependency>
                 <groupId>com.naturalist</groupId>
-                <artifactId>clades</artifactId>
+                <artifactId>clades-kernel</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -423,6 +423,26 @@
             <dependency>
                 <groupId>com.naturalist</groupId>
                 <artifactId>arachnids-console</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>clades-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>clades-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>clades-repository-test</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>clades-repository-rdbms</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- CHEMISTRY -->
