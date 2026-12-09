@@ -17,7 +17,12 @@ csv.field_size_limit(10 ** 9)
 
 LIFE = 'EOL-000000000001'
 PAGES = ['1045608', '1', '396549', '2682739', '166', '1151806', '3016961']
+# page ids the clades domain names (clades.json placements): lineages only, no siblings, no children
+CLADE_PAGES = ['284', '413', '462', '539', '679', '744', '884', '4075', '4188', '4199', '4205', '4207', '4276',
+               '4300', '4311', '4430', '733739', '733824', '2515513', '6349111', '8772139', '46807741', '46947847',
+               '47105706', '47127779']
 SPECIES_PAGES = ['1045608', '396549', '2682739', '1151806']
+ALL_PAGES = PAGES + CLADE_PAGES
 LIFE_PAGE = '2913056'
 APIS_PAGE = '1045608'
 SIBLINGS = 4
@@ -29,6 +34,17 @@ NOTHOGENUS = 'EOL-000003414942'
 CYSTOPTERIDACEAE = 'EOL-000000508545'
 SYNONYM_KINGDOMS = ('Animalia', 'Plantae')
 SPECIES_SYNONYMS = 5
+# invented, test-only: DH 3.2 holds no genus synonym with the homonym's name; appended to eol-synonyms.json only
+# (not to the DH fixture, which is raw DH rows), so a rerun reproduces the committed JSON
+TEST_ONLY_SYNONYM = {
+    'name': 'syn-100000000001',
+    'acceptedTaxon': 'eol-000000438417',
+    'scientificName': 'Morus Tourn. ex L.',
+    'canonicalName': 'Morus',
+    'authorship': 'Tourn. ex L.',
+    'rank': 'genus',
+    'provenance': {'datasetId': 'test-only', 'source': 'test:100000000001', 'furtherInformation': None},
+}
 
 # column order of the importer fixture (a fixed shuffle: the importer must read by header name)
 FIXTURE_COLUMNS = ['scientificName', 'taxonID', 'eolID', 'taxonRank', 'parentNameUsageID', 'canonicalName',
@@ -69,10 +85,10 @@ def main():
         tid = r['taxonID']
         if tid.startswith('EOL-'):
             parent[tid] = r['parentNameUsageID']
-            if r['eolID'] in PAGES + [LIFE_PAGE]:
+            if r['eolID'] in ALL_PAGES + [LIFE_PAGE]:
                 by_page[r['eolID']] = tid
             children.setdefault(r['parentNameUsageID'], []).append((tid, r['eolID']))
-    missing = [p for p in PAGES if p not in by_page]
+    missing = [p for p in ALL_PAGES if p not in by_page]
     if missing:
         sys.exit('pages not found: %s' % missing)
 
@@ -84,7 +100,7 @@ def main():
         return out
 
     selected = set()
-    seeds = [by_page[p] for p in PAGES] + [HOMONYM_ID_PLANT, HOMONYM_ID_ANIMAL, NOTHOGENUS, CYSTOPTERIDACEAE] \
+    seeds = [by_page[p] for p in ALL_PAGES] + [HOMONYM_ID_PLANT, HOMONYM_ID_ANIMAL, NOTHOGENUS, CYSTOPTERIDACEAE] \
         + PAGELESS_BLANK + PAGELESS_NEW
     for s in seeds:
         selected.update(chain(s))
@@ -153,7 +169,7 @@ def main():
 
     os.makedirs(os.path.join(args.out, 'dh-fixture'), exist_ok=True)
     for fname, data in (('eol-taxa.json', [taxon_json(r) for r in taxa]),
-                        ('eol-synonyms.json', [synonym_json(r) for r in synonyms]),
+                        ('eol-synonyms.json', [synonym_json(r) for r in synonyms] + [TEST_ONLY_SYNONYM]),
                         ('eol-releases.json', release)):
         with open(os.path.join(args.out, fname), 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, indent=2)

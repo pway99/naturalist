@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -38,6 +39,23 @@ class EolHierarchyQueryImplTest {
         assertThat(steps.getFirst().canonicalName()).isEqualTo("Life");
         assertThat(steps.getLast().pageId()).isEqualTo(PageIds.ApisMellifera);
         assertThat(steps.getLast().taxon()).isEqualTo(Taxa.ApisMellifera.name);
+    }
+
+    @Test
+    void lineages_skipsUnknown_andMatchesSingleLineage() {
+        Map<EolPageId, EolLineage> lineages = query.taxa().lineages(
+                Set.of(PageIds.ApisMellifera, PageIds.NotFound, PageIds.Araneae));
+
+        assertThat(lineages).containsOnlyKeys(PageIds.ApisMellifera, PageIds.Araneae);
+        assertThat(Optional.of(lineages.get(PageIds.ApisMellifera))).isEqualTo(query.taxa().lineage(PageIds.ApisMellifera));
+        assertThat(Optional.of(lineages.get(PageIds.Araneae))).isEqualTo(query.taxa().lineage(PageIds.Araneae));
+    }
+
+    @Test
+    void lineages_rejectsNull() {
+        assertThatThrownBy(() -> query.taxa().lineages(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageIds");
     }
 
     @Test

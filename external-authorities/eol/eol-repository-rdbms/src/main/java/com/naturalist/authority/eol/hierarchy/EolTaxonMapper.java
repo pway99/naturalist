@@ -87,6 +87,31 @@ interface EolTaxonMapper {
             """ + LINEAGE_RECURSION + LINEAGE)
     List<EolTaxonDbo> selectLineageByPageId(@Param("pageId") Long pageId);
 
+    /**
+     * The walk up from every requested page id in one recursive query, the starting page id carried through the
+     * recursion as {@code start_page_id}. It stops at depth 200, like the single lineages. Rows come back grouped
+     * by starting page id, each group root first.
+     */
+    @Select("""
+            <script>
+            WITH RECURSIVE up(start_page_id, id, parent_id, depth) AS (
+                SELECT page_id, id, parent_id, 0 FROM eol_hierarchy.taxon
+                WHERE page_id IN <foreach item='n' collection='pageIds' open='(' separator=',' close=')'>#{n}</foreach>
+              UNION ALL
+                SELECT up.start_page_id, t.id, t.parent_id, up.depth + 1
+                FROM eol_hierarchy.taxon t JOIN up ON t.id = up.parent_id
+                WHERE up.depth &lt; 200
+            )
+            SELECT up.start_page_id, t.taxon_id, p.taxon_id AS parent_taxon_id, t.scientific_name, t.canonical_name,
+                   t.authorship, t.rank, t.page_id, t.landmark, t.dataset_id, t.source, t.further_information,
+                   t.match_key
+            FROM up JOIN eol_hierarchy.taxon t ON t.id = up.id
+            LEFT JOIN eol_hierarchy.taxon p ON p.id = t.parent_id
+            ORDER BY up.start_page_id, up.depth DESC
+            </script>
+            """)
+    List<EolTaxonDbo> selectLineagesByPageIds(@Param("pageIds") Collection<Long> pageIds);
+
     @Select("SELECT " + COLUMNS + FROM + " WHERE p.taxon_id = #{parent}"
             + " ORDER BY t.canonical_name COLLATE \"C\", t.taxon_id LIMIT #{limit} OFFSET #{offset}")
     List<EolTaxonDbo> selectChildren(@Param("parent") String parent, @Param("limit") int limit,
