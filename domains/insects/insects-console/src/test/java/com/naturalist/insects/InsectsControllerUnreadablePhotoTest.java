@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.observability.Level;
@@ -39,6 +40,8 @@ class InsectsControllerUnreadablePhotoTest {
 
     LibraryTestContext libraryContext = LibraryTestContext.create(nte);
 
+    CladesTestContext cladesContext = CladesTestContext.create(nte);
+
     private static final byte[] JPEG_BYTES = ImageFixtures.decodableJpeg();
 
     @TempDir
@@ -55,7 +58,7 @@ class InsectsControllerUnreadablePhotoTest {
         InsectsTestContext context = InsectsTestContext.create(nte, imageStore, Resilience.noOp(), counting,
                 unreadable, InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), libraryContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), imageStore);
+                context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), imageStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);

@@ -301,9 +301,18 @@ Recorded as a hand-over note for that session; not designed here:
   creating clades by name.
 - `EolPageId`'s home module (see above).
 
-### Library reads through clades-api
+### The tree read: port in library-api, implementation in clades-core
 
-`library-core`'s `CladeViewFactory` builds the trail as: **EOL lineage of the anchor's node**, with
+**Ruling (Pat, 2026-12-08, option C).** The tree read model's port (`TreeOfLifeQuery`, with `CladeView`,
+`CladeStep` and `CladeRegion`) stays in library-api, and its implementation lives in clades-core. Placing the
+implementation in library-core would close a Maven cycle: clades-core already reads library's `CitationQuery`
+(the `referencesKnown` rule), so library-core cannot depend on clades. library-core therefore has no clade
+dependency at all, and library-api drops the clades kernel. The implementation (`TreeOfLifeQueryImpl` and its
+package-private `CladeForest`) sits in package `com.naturalist.library` inside clades-core, the port's package,
+because the dynamic test contexts find a port's implementation only in the package of the context that owns it.
+Consumers' tests reach it through `clades-test-context`.
+
+clades-core's `TreeOfLifeQueryImpl` builds the trail as: **EOL lineage of the anchor's node**, with
 `byEolNodes(lineage)` overlaid. EOL nodes with no clade are plain steps; `OnEol` clades are
 bookmark steps; a `BetweenRungs` clade is inserted after its `upper` when the next lineage node is in
 its `lower`, nested by the rule above, and marked `betweenRungs = true` with its references.
@@ -313,9 +322,9 @@ A plain EOL step links out to EOL (`Eol.deepLink`), not to a clade page. insects
 `Map<CladeName, Metaboly>` reads the steps that have a name and skips the rest. The Part 1 templates
 change once more here; that rework is accepted (small, and Part 1 cannot know EOL's shape).
 
-**Two queries, two jobs.** clades-api's `CladeQuery` reads clade entities. Library's tree read
-model (trail, tree, clade pages: EOL lineage plus clades) stays in library and is renamed
-`TreeOfLifeQuery` in Part 2 to end the name clash; Part 1's widening of it is permanent, not
+**Two queries, two jobs.** clades-api's `CladeQuery` reads clade entities. The tree read
+model (trail, tree, clade pages: EOL lineage plus clades) is library's port, renamed `TreeOfLifeQuery` in Part 2
+to end the name clash, and clades-core implements it (ruling C above); Part 1's widening of it is permanent, not
 temporary. The anchor's
 node is the `OnEol` node, or for a `BetweenRungs` anchor, its `upper` (then the clade itself and its
 nested chain are appended). `CladeRanks` is deleted. `CladeRegion` comes from whether the lineage
@@ -360,7 +369,8 @@ trail. Identification creates no clades.
 - PR split and order inside each part (one concern per PR; `domains/CLAUDE.md`).
 - Exact JSON shape of `placement` and the rdbms migration for the standing test DB (rerun
   `apps/test-db-seeder`; usage tables stay empty).
-- Whether `CladeRegion` is computed in library-core per request or cached.
+- Whether `CladeRegion` is computed per request or cached (settled: clades-core reads the whole forest at most once
+  every five minutes, so a page's several tree reads select once).
 - Which module owns the two placement data tests after the move.
 - Every gate in the root `CLAUDE.md`: `mvn verify` scoped, `mvn install -DskipTests && mvn
   rewrite:run`, the credential grep, the observability review.

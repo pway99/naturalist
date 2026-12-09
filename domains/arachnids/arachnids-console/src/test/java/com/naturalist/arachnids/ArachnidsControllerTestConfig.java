@@ -1,5 +1,6 @@
 package com.naturalist.arachnids;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -45,9 +46,10 @@ class ArachnidsControllerTestConfig {
     ArachnidsController arachnidsController() {
         TestGraph arachnids = TestGraph.create(DATABASE);
         LibraryTestContext library = LibraryTestContext.create(DATABASE);
+        CladesTestContext clades = CladesTestContext.create(DATABASE);
         return new ArachnidsController(
                 arachnids.get(ArachnidQuery.class),
-                library.treeOfLifeQuery(),
+                clades.treeOfLifeQuery(),
                 IMAGE_STORE);
     }
 }

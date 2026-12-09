@@ -96,7 +96,7 @@ class InsectsControllerUnknownCladeTest {
 
     @Test
     void cladePage_isNotFound_whenTheTreeHandsAMalformedView() {
-        CladeStep subject = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("lepidoptera"), "Lepidoptera", null,
+        CladeStep subject = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("lepidoptera"), "Lepidoptera", null, null,
                 Optional.empty(), CladeRegion.ANIMAL, null, List.of());
         TreeOfLifeQuery malformed = new TreeOfLifeQuery() {
             @Override

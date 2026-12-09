@@ -67,7 +67,7 @@ class PlantsOrderListTemplateTest {
     }
 
     private static CladeStep step(String name, String displayName) {
-        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), displayName, null, Optional.empty(),
+        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), displayName, null, null, Optional.empty(),
                 CladeRegion.PLANT, null, List.of());
     }
 }

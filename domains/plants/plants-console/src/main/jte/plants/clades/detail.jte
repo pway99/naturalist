@@ -19,6 +19,17 @@
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>${clade.displayName()}</h1>
     <p><em>A clade — a branch of the tree of life, not a Linnaean rank.</em></p>
+    @if(clade.eolNameDiffers())
+        <p class="clade-eol-name">EOL: ${clade.eolName()}</p>
+    @endif
+    @if(clade.kind() == CladeStep.Kind.BETWEEN_RUNGS)
+        <p class="clade-between-rungs"><strong>Not in EOL's tree.</strong> Scientists recognise this group between
+            two of EOL's rungs; it rests on
+            @for(var citation : clade.references())<span class="clade-reference">${citation.value()}</span> @endfor
+        </p>
+    @elseif(clade.eolPage() != null)
+        <p class="clade-eol-link"><a href="${clade.eolPage().value()}" rel="external">This clade on EOL</a></p>
+    @endif
 
     @template.components.description(
     preschool = descriptionPreschool,

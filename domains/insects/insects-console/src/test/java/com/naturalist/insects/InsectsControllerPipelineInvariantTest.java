@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.library.LibraryTestContext;
@@ -48,9 +49,10 @@ class InsectsControllerPipelineInvariantTest {
                 },
                 InsectsTestContext.noOpAuthority());
         LibraryTestContext library = LibraryTestContext.create(nte);
+        CladesTestContext clades = CladesTestContext.create(nte);
         InsectsController controller = new InsectsController(
                 context.insectQuery(), context.insectViewQuery(), context.insectCommand(),
-                library.treeOfLifeQuery(), library.glossaryTermQuery(), imageStore);
+                clades.treeOfLifeQuery(), library.glossaryTermQuery(), imageStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);

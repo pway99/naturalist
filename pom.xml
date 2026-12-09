@@ -460,6 +460,11 @@
                 <artifactId>clades-repository-rdbms</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>clades-test-context</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- CHEMISTRY -->
             <dependency>
                 <groupId>com.naturalist</groupId>

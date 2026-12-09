@@ -3,9 +3,6 @@ package com.naturalist.clades;
 import com.naturalist.RandomValue;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.persistence.test.RdbmsTestExtension;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -13,28 +10,13 @@ import java.util.Set;
 
 /**
  * The {@link CladeInfoRepositoryTest} behavioral contract re-run against real Postgres: the {@code clade} row with its
- * flattened placement and four-column {@code Description}, and the {@code clade_lower_boundary} children. The tables
- * live in {@link CladesScratchSchema} until Part 2b.
+ * flattened placement and four-column {@code Description}, and the {@code clade_lower_boundary} children. Runs against the
+ * standing test database, which the seeder builds and seeds.
  */
 class CladeInfoEntityRepositoryRdbmsIT implements CladeInfoRepositoryTest {
 
     @RegisterExtension
     static RdbmsTestExtension rdbms = RdbmsTestExtension.shared();
-
-    @BeforeAll
-    static void buildAndSeedScratchSchema() throws Exception {
-        CladesScratchSchema.buildAndSeed(db);
-    }
-
-    @AfterAll
-    static void dropScratchSchema() throws Exception {
-        CladesScratchSchema.drop();
-    }
-
-    @BeforeEach
-    void useScratchSchema() throws Exception {
-        CladesScratchSchema.use(rdbms.connection());
-    }
 
     @Override
     public CladeRepository.InfoRepository repository() {
