@@ -80,7 +80,10 @@ You review one change for observability. You report; you never fix.
    M13 applies to every `Observer`/`MethodObserver` declaration inside a changed method, old or new.
    Class-level rules (M8, the `Observer` field) are checked on every class the change touches:
    - every `throw` and every `catch` in a changed method (J1, J3, P2);
-   - every refusal after a decision (J2): find the decider, not a caller that translates it;
+   - every refusal after a decision (J2): find the decider, not a caller that translates it. A
+     refusal that throws ends its check in `throwWhenInvalid()` (counted at `ERROR`), with every rule
+     evaluated before the throw; `observe(Level.WARN)` followed by a hand-written throw is a finding
+     (Pat, 2026-12-08);
    - values handed on or consumed (J4), `invariants()` (J5), names (J6). A J5 "can never fail"
      finding is only for a constraint that cannot fail *by construction*, because the same code
      guarantees it. A constraint that can't fail only because other code keeps a contract today
