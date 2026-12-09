@@ -33,6 +33,7 @@ expect() {
 
 expect 200 "$(ask 'CONNECT api.anthropic.com:443' api.anthropic.com:443)" "model API is reachable"
 expect 200 "$(ask 'CONNECT challenges.cloudflare.com:443' challenges.cloudflare.com:443)" "challenge endpoint is reachable"
+expect 200 "$(ask 'CONNECT zenodo.org:443' zenodo.org:443)" "the DH release feed is reachable"
 expect 403 "$(ask 'CONNECT example.com:443' example.com:443)" "an unlisted host is refused"
 expect 403 "$(ask 'CONNECT api.anthropic.com:80' api.anthropic.com:80)" "a listed host on another port is refused"
 expect 403 "$(ask 'CONNECT 160.79.104.10:443' 160.79.104.10:443)" "an IP literal is refused"

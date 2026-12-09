@@ -7,7 +7,7 @@
 http_port 3128
 
 # Exact names only, never a wildcard. -n: an IP literal never matches by reverse lookup.
-acl https_hosts dstdomain -n api.anthropic.com challenges.cloudflare.com
+acl https_hosts dstdomain -n api.anthropic.com challenges.cloudflare.com zenodo.org
 acl https_port port 443
 acl mail_host dstdomain -n @SMTP_HOST@
 acl mail_port port @SMTP_PORT@

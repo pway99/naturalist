@@ -10,14 +10,18 @@ class EolHierarchyQueryImpl implements EolHierarchyQuery {
     private final TaxonQuery taxonQuery;
     private final SynonymQuery synonymQuery;
     private final ReleaseQuery releaseQuery;
+    private final ReleaseStatusQuery releaseStatusQuery;
 
-    EolHierarchyQueryImpl(TaxonQuery taxonQuery, SynonymQuery synonymQuery, ReleaseQuery releaseQuery) {
+    EolHierarchyQueryImpl(TaxonQuery taxonQuery, SynonymQuery synonymQuery, ReleaseQuery releaseQuery,
+                          ReleaseStatusQuery releaseStatusQuery) {
         Objects.requireNonNull(taxonQuery, "taxonQuery");
         Objects.requireNonNull(synonymQuery, "synonymQuery");
         Objects.requireNonNull(releaseQuery, "releaseQuery");
+        Objects.requireNonNull(releaseStatusQuery, "releaseStatusQuery");
         this.taxonQuery = taxonQuery;
         this.synonymQuery = synonymQuery;
         this.releaseQuery = releaseQuery;
+        this.releaseStatusQuery = releaseStatusQuery;
     }
 
     @Override
@@ -33,5 +37,10 @@ class EolHierarchyQueryImpl implements EolHierarchyQuery {
     @Override
     public ReleaseQuery releases() {
         return releaseQuery;
+    }
+
+    @Override
+    public ReleaseStatusQuery releaseStatus() {
+        return releaseStatusQuery;
     }
 }

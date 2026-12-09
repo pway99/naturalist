@@ -37,9 +37,9 @@ public record EolHierarchyRelease(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
-                .notBlank(version, "version")
+                .isTrue(DhVersions.isVersion(version), "version")
                 .isTrue(nameMatchesVersion(), "nameMatchesVersion")
-                .notBlank(zenodoRecord, "zenodoRecord")
+                .isTrue(PublishedRelease.isRecordId(zenodoRecord), "zenodoRecord")
                 .isTrue(hasMd5Archive(), "archiveMd5")
                 .notNull(importedAt, "importedAt")
                 .atLeast(taxonCount, 0L, "taxonCount")

@@ -1,5 +1,6 @@
 package com.naturalist.console.resilience;
 
+import com.naturalist.authority.eol.ZenodoHierarchyPublications;
 import com.naturalist.metrics.prometheus.PrometheusMetricsSource;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
@@ -27,6 +28,11 @@ import java.util.List;
  *       timeout (a fan-out is on the request path; anything slower belongs on
  *       a worker) plus a circuit breaker so a consistently failing provider
  *       stops being called for thirty seconds before the next probe.</li>
+ *   <li><b>{@code eol.hierarchy.publications}</b> — bounds the daily DH release check's Zenodo request
+ *       ({@code ZenodoHierarchyPublications.STRATEGY}): a plain 2&nbsp;s timeout, the request-path ceiling, over the
+ *       adapter's own 1&nbsp;s connect and 1.5&nbsp;s request timeouts. A timeout answers {@code UNKNOWN} and the
+ *       next daily run is the retry, so no retry and no breaker. A background timeout class is a possible
+ *       follow-up (coordinator, 2026-12-09).</li>
  *   <li><b>{@code image.store}</b> — bounds every {@code FilesystemImageStore}
  *       operation (declared by {@code FilesystemImageStore.STRATEGY}): a 2&nbsp;s
  *       timeout, the full request-path ceiling, since serving a stored photo is
@@ -265,6 +271,12 @@ public class ResilienceConfiguration {
                 80.0f,
                 Duration.ofSeconds(30),
                 4);
+    }
+
+    @Bean
+    TimeoutConfig eolHierarchyPublicationsTimeout() {
+        // The daily release check's whole Zenodo request, at the request-path ceiling; a timeout answers UNKNOWN.
+        return new TimeoutConfig(ZenodoHierarchyPublications.STRATEGY, Duration.ofSeconds(2));
     }
 
     @Bean

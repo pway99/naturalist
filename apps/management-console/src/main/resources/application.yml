@@ -86,6 +86,10 @@ mybatis:
     map-underscore-to-camel-case: true
 
 naturalist:
+  # Where the DH release watch asks for the newest published release: zenodo (the real feed, through the
+  # egress proxy, ADR-029) or fixture (the in-process EolHierarchyPublicationsMock, a standing WARN). Required.
+  eol:
+    release-feed: zenodo
   # The Prometheus /metrics reads. compose.yaml points the app at http://prometheus:9090.
   metrics:
     prometheus:

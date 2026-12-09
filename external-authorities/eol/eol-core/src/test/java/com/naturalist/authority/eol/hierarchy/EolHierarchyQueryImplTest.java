@@ -31,6 +31,15 @@ class EolHierarchyQueryImplTest {
     EolHierarchyQuery query;
 
     @Test
+    void releaseStatus_beforeAnyCheck_isNotYetChecked() {
+        EolReleaseStatus status = query.releaseStatus().status();
+
+        assertThat(status.verdict()).isEqualTo(EolReleaseStatus.Verdict.UNKNOWN);
+        assertThat(status.published()).isNull();
+        assertThat(status.lastSuccessAt()).isNull();
+    }
+
+    @Test
     void lineage_byPageId_apisMellifera_rootFirst() {
         Optional<EolLineage> lineage = query.taxa().lineage(PageIds.ApisMellifera);
 

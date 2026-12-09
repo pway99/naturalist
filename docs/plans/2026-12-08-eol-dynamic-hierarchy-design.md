@@ -323,6 +323,8 @@ variant: worth a look, rarely worth an import), `NEWER_VERSION` (a higher versio
 management-console app (my call: DH releases come months apart, and one small request a day is well inside
 Zenodo's rate limits). The console page and the metrics read the last answer; no page view calls Zenodo.
 
+Timeout 2 s (request-path ceiling); a BACKGROUND timeout class is a possible follow-up (coordinator, 2026-12-09).
+
 **Failure.** Degrade, never throw (the metrics-page ruling). A failed request or an unparsable answer is
 noticed through the Observer (`noticeError`, `Handling.SWALLOWED`), the verdict becomes `UNKNOWN`, and
 the last good `published` and `lastSuccessAt` are kept, so the page can say "last checked successfully on

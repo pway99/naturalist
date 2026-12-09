@@ -31,7 +31,12 @@ class EolHierarchyInvariantsTest {
     }
 
     private static EolHierarchyRelease release(String name, String version, String md5, Long taxa, Long synonyms) {
-        return new EolHierarchyRelease(EolReleaseName.of(name), version, "123", md5, Instant.EPOCH, taxa, synonyms);
+        return release(name, version, "123", md5, taxa, synonyms);
+    }
+
+    private static EolHierarchyRelease release(String name, String version, String record, String md5, Long taxa,
+                                               Long synonyms) {
+        return new EolHierarchyRelease(EolReleaseName.of(name), version, record, md5, Instant.EPOCH, taxa, synonyms);
     }
 
     private static String violations(String method, NamedEntity<?> entity) {
@@ -106,5 +111,19 @@ class EolHierarchyInvariantsTest {
 
         assertThat(violations("taxonOwnParent", taxon("EOL-000000000001", self)))
                 .contains("notOwnParent");
+    }
+
+    @Test
+    void releaseZenodoRecord() {
+        assertThat(violations("releaseZenodoRecord", release("dh-3-2", "3.2", "../18341714", MD5, 1L, 1L)))
+                .contains("zenodoRecord");
+    }
+
+    @Test
+    void releaseVersionThatIsNotADottedNumber() {
+        assertThat(violations("releaseVersionNotNumeric", release("dh-3-2a", "3.2a", MD5, 1L, 1L)))
+                .contains("version");
+        assertThat(violations("releaseVersionNull", release("dh-3-2", null, MD5, 1L, 1L)))
+                .contains("version");
     }
 }
