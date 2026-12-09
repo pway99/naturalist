@@ -1,0 +1,477 @@
+[
+  {
+    "name": "t-033f131ef1d3115e3ce7",
+    "uri": "http://www.wikidata.org/entity/Q1818052",
+    "label": "schmidt sting pain index",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-05e19bfbbfbf8f72fa68",
+    "uri": "http://eol.org/schema/terms/TrophicGuild",
+    "label": "trophic guild",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-0ae5a1fe214b0a1849d9",
+    "uri": "http://purl.obolibrary.org/obo/UBERON_0000033",
+    "label": "head",
+    "kind": "METADATA",
+    "parents": []
+  },
+  {
+    "name": "t-0cdbf52b0b8a898f4a0f",
+    "uri": "http://purl.obolibrary.org/obo/OBA_1000106",
+    "label": "skeleton contains",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-0dce0336f31daf1bee8b",
+    "uri": "https://eol.org/schema/terms/stops_at",
+    "label": "stops at",
+    "kind": "METADATA",
+    "parents": []
+  },
+  {
+    "name": "t-11c0be013c4634d7ae70",
+    "uri": "http://purl.obolibrary.org/obo/PATO_0000050",
+    "label": "life span",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-1344bae2bbe55a77df6b",
+    "uri": "http://eol.org/schema/terms/DevelopmentalMode",
+    "label": "developmental mode",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-15abe02bf18e00241681",
+    "uri": "https://eol.org/schema/terms/sucking",
+    "label": "sucking mouthparts",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-168204eaea8b92c59485",
+    "uri": "https://www.geonames.org/1036973",
+    "label": "Mozambique",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-174960ae2c7a4758a7ec",
+    "uri": "https://eol.org/schema/terms/bitingChewing",
+    "label": "biting-chewing mouthparts",
+    "kind": "VALUE",
+    "parents": [
+      "https://eol.org/schema/terms/biting"
+    ]
+  },
+  {
+    "name": "t-17bb61d1dccb05ef1e35",
+    "uri": "http://www.ebi.ac.uk/efo/EFO_0001272",
+    "label": "adult",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-1f3e8432f371cdc5e0fb",
+    "uri": "http://purl.obolibrary.org/obo/FLOPO_0900033",
+    "label": "tree",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-22bf45ae9e1a44970f6f",
+    "uri": "http://eol.org/schema/terms/paleo_megaannum",
+    "label": "million years ago",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-2af27f7a3f05bb731b30",
+    "uri": "http://eol.org/schema/terms/population_trend",
+    "label": "population trend",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-2c60cc7e2dae4f6b4e0e",
+    "uri": "https://www.wikidata.org/entity/Q170430",
+    "label": "predator",
+    "kind": "VALUE",
+    "parents": [
+      "https://www.wikidata.org/entity/Q81875"
+    ]
+  },
+  {
+    "name": "t-2f0b102e2cec03029067",
+    "uri": "http://semanticscience.org/resource/SIO_000770",
+    "label": "standard deviation",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-32bfd9a2eaa0961d95ba",
+    "uri": "http://semanticscience.org/resource/SIO_001114",
+    "label": "max",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-3d124b0734a6f9fb458a",
+    "uri": "http://purl.obolibrary.org/obo/FLOPO_0900032",
+    "label": "plant growth form",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-3dad920f811801c556a2",
+    "uri": "https://www.gbif.org/dataset/5d283bb6-64dd-4626-8b3b-a4e8db5415c3",
+    "label": "Essig Museum of Entomology",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-41f27ccab7741b817c2d",
+    "uri": "https://eol.org/schema/terms/starts_at",
+    "label": "inherited from",
+    "kind": "METADATA",
+    "parents": []
+  },
+  {
+    "name": "t-4615aac62b99eaf696f5",
+    "uri": "http://purl.obolibrary.org/obo/UO_0000016",
+    "label": "mm",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-4cce7e7d68e6ff2ad1a1",
+    "uri": "http://eol.org/schema/terms/Present",
+    "label": "geographic distribution",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-53156b5f512c0931ecbb",
+    "uri": "http://www.geonames.org/2215636",
+    "label": "Libya",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-5f01428c8a05ca7be29f",
+    "uri": "http://eol.org/schema/terms/FossilFirst",
+    "label": "first appearance",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-61e16d2428fea63a0c47",
+    "uri": "http://purl.obolibrary.org/obo/UO_0000015",
+    "label": "cm",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-623171a4193ff976db2c",
+    "uri": "http://rs.tdwg.org/dwc/terms/establishmentMeans",
+    "label": "establishment means",
+    "kind": "METADATA",
+    "parents": []
+  },
+  {
+    "name": "t-65b1bab67e55bb10f7f0",
+    "uri": "https://www.wikidata.org/entity/Q81875",
+    "label": "carnivore",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-679f407ab391743e01a6",
+    "uri": "http://www.geonames.org/3996063",
+    "label": "Mexico",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-6ba20e6d800f33260a9d",
+    "uri": "http://eol.org/schema/terms/hemimetabolous",
+    "label": "hemimetabolous",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-6d1b2c5ff61043caa077",
+    "uri": "http://purl.obolibrary.org/obo/PATO_0001993",
+    "label": "multicellular",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-705b85a145ceaa98e369",
+    "uri": "http://rs.tdwg.org/dwc/terms/institutionCode",
+    "label": "institution code",
+    "kind": "METADATA",
+    "parents": []
+  },
+  {
+    "name": "t-7135577124dfbb0fdc79",
+    "uri": "http://rs.tdwg.org/dwc/terms/measurementAccuracy",
+    "label": "measurement accuracy",
+    "kind": "METADATA",
+    "parents": []
+  },
+  {
+    "name": "t-7304fa3552f6b0b026ad",
+    "uri": "http://eol.org/schema/terms/holometabolous",
+    "label": "holometabolous",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-78d0fa7eaadb8ebd44a3",
+    "uri": "http://purl.obolibrary.org/obo/ENVO_00000446",
+    "label": "terrestrial",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-7972cf8f3c6cc2e5d61f",
+    "uri": "http://eol.org/schema/terms/extant",
+    "label": "extant",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-7b5b0b7c9fc8ed1b2b34",
+    "uri": "http://purl.obolibrary.org/obo/UO_0000033",
+    "label": "days",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-88f8e13444c35dfcd820",
+    "uri": "http://rs.tdwg.org/dwc/terms/catalogNumber",
+    "label": "catalog number",
+    "kind": "METADATA",
+    "parents": []
+  },
+  {
+    "name": "t-8cb7bcf902a905bf8c85",
+    "uri": "http://purl.obolibrary.org/obo/PATO_0000383",
+    "label": "female",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-8f0396198e582ec787a7",
+    "uri": "http://eol.org/schema/terms/HoneyBeePain",
+    "label": "honey bee pain scale",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-9091b0b3f4e603aad95f",
+    "uri": "http://eol.org/schema/terms/average",
+    "label": "average",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-95f5a4a4b7102354fae5",
+    "uri": "http://eol.org/schema/terms/NumberPublicRecordsInBOLD",
+    "label": "number of public records in bold",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-973630603a89fa4bd2a9",
+    "uri": "https://orcid.org/0000-0002-2908-3327",
+    "label": "Anne Thessen",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-9738e43c507926087950",
+    "uri": "https://eol.org/schema/terms/FeedingStructure",
+    "label": "feeding structure",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-9809900b5550878b35be",
+    "uri": "http://www.geonames.org/1861060",
+    "label": "Japan",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-a08ef6691bb6ba7a7e61",
+    "uri": "http://eol.org/schema/terms/IntroducedRange",
+    "label": "introduced range includes",
+    "kind": "MEASUREMENT",
+    "parents": [
+      "http://eol.org/schema/terms/Present"
+    ]
+  },
+  {
+    "name": "t-a4505d1a73c132178db1",
+    "uri": "https://github.com/millerse",
+    "label": "Sarah Miller",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-a60c03018e5099e27a55",
+    "uri": "http://purl.obolibrary.org/obo/VT_0002683",
+    "label": "onset of fertility",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-b2b0535a4b59b42351b8",
+    "uri": "https://eol.org/schema/terms/biting",
+    "label": "biting mouthparts",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-b7191bff090eb4c4f65a",
+    "uri": "http://purl.obolibrary.org/obo/PATO_0001992",
+    "label": "cellularity",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-b732ae2ec6a15b8890b1",
+    "uri": "http://eol.org/schema/terms/bodyPart",
+    "label": "body part",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-b8ec5cd6ef32901be278",
+    "uri": "https://www.gbif.org/dataset/2ca312ee-40cf-49e0-b864-31531b7eba81",
+    "label": "AM: Freshwater Invertebrates (1900-2005)",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-c054281adb6f7593e35c",
+    "uri": "http://purl.obolibrary.org/obo/CHEBI_17029",
+    "label": "chitin",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-d1d173bc7c29ff64055a",
+    "uri": "http://www.geonames.org/6252001",
+    "label": "United States",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-d35f2e54412b1fb8f84c",
+    "uri": "http://rs.tdwg.org/dwc/terms/locality",
+    "label": "locality",
+    "kind": "METADATA",
+    "parents": []
+  },
+  {
+    "name": "t-daa231691795356fc0b2",
+    "uri": "http://www.geonames.org/3577279",
+    "label": "Aruba",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-dab04c2487d35d865ff9",
+    "uri": "http://eol.org/schema/reference/referenceID",
+    "label": "reference",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-dfbb923240ad98ee0feb",
+    "uri": "http://www.marineregions.org/mrgid/1907",
+    "label": "Southern Ocean",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-e5c9b24be70102648e14",
+    "uri": "http://purl.org/dc/terms/contributor",
+    "label": "contributor",
+    "kind": "METADATA",
+    "parents": []
+  },
+  {
+    "name": "t-e74ef959e8a5e3e573eb",
+    "uri": "http://eol.org/schema/terms/ExtinctionStatus",
+    "label": "extinction status",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-e83aff10ee1306d2d617",
+    "uri": "http://purl.obolibrary.org/obo/UO_0000036",
+    "label": "years",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-ef4946b7d127fac309b6",
+    "uri": "http://purl.obolibrary.org/obo/RO_0002303",
+    "label": "habitat",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-f0d47dbbe160aeaf01ca",
+    "uri": "http://www.geonames.org/357994",
+    "label": "Egypt",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-f1727b28e8114c6d007c",
+    "uri": "http://eol.org/schema/terms/fossilOccPBDB",
+    "label": "number of fossil occurrences",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-f2dd5be86628b95f858a",
+    "uri": "http://www.marineregions.org/mrgid/1908",
+    "label": "North Pacific",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-f79aef5ecde62daaca2a",
+    "uri": "http://purl.obolibrary.org/obo/CMO_0000013",
+    "label": "body length",
+    "kind": "MEASUREMENT",
+    "parents": []
+  },
+  {
+    "name": "t-fb991edba7e70374d9ff",
+    "uri": "http://purl.obolibrary.org/obo/ENVO_00000100",
+    "label": "valley",
+    "kind": "VALUE",
+    "parents": []
+  },
+  {
+    "name": "t-fd6cc2c6387af140ae0d",
+    "uri": "http://purl.obolibrary.org/obo/UBERON_0000069",
+    "label": "larval stage",
+    "kind": "VALUE",
+    "parents": []
+  }
+]

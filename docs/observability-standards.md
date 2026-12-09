@@ -437,6 +437,13 @@ a licence to re-check a single row the read only passes on; that row is still ha
 Example: `EolTaxonRepositoryMock.lineageOf` (`lineageWithinLimit`), and the rdbms lineage query
 beside it (Pat, 2026-12-08).
 
+**A foreign-key extractor hands on.** The function a `TestEntitySource`'s `ForeignKeyConstraint` uses to
+read a key from a record answers null when the record's own value is null or malformed, rather than
+throwing while it builds a key from it. A null key passes the constraint, and the record's `invariants()`
+report the bad value under the record. This applies only to a malformed value inside the record; the
+store's constraints stay as strict as they are. Example: `EolTraitTestEntitySource.predicateTerm`
+(Pat, 2026-12-09).
+
 **A command observes what it builds before handing it on.** An aggregate, entity or value a
 command instantiates is observed with its kind's constraint (`aggregate(...)`, `valueObject(...)`,
 `observable(...)`, M14) and `throwWhenInvalid()` before it is passed to a transaction, so an

@@ -459,7 +459,7 @@ eol-importer traits promote | rollback | drop-previous
    Never hold a file in memory.
 3. Validate each row and count rejections by reason through the Observer, first examples in the report:
    bad `eol_pk`, non-numeric page id, no page, no resource, no predicate (the half-loaded sources),
-   unreadable in the export (from `unreadable.csv`), unknown predicate term, unparseable normal
+   unreadable in the export (from `unreadable.csv`), unparseable normal
    measurement, metadata pointing at a missing record, inferred link to a missing record. Metadata no
    imported record points to is not loaded, and counted.
 4. Structure checks, any failure aborts with nothing promoted: record ids unique; every predicate, value

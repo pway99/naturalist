@@ -1,0 +1,975 @@
+[
+  {
+    "name": "041c7aaf9053f8821c03c2e577e8439d",
+    "page": "95037",
+    "resource": "resource-452",
+    "predicate": "http://eol.org/schema/terms/FossilFirst",
+    "value": {
+      "kind": "measurement",
+      "measurement": "70.59999999999999",
+      "units": "http://eol.org/schema/terms/paleo_megaannum",
+      "normal": "70.6",
+      "normalUnits": "http://eol.org/schema/terms/paleo_megaannum"
+    },
+    "scientificName": "Anthophila",
+    "source": "https://paleobiodb.org/classic/checkTaxonInfo?is_real_user=1&taxon_no=255345",
+    "citation": "The Paleobiology Database, https://paleobiodb.org",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": "http://semanticscience.org/resource/SIO_001114",
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "07c1fd53bbb7eb438c61080213d7dda5",
+    "page": "1045608",
+    "resource": "resource-452",
+    "predicate": "http://eol.org/schema/terms/FossilFirst",
+    "value": {
+      "kind": "measurement",
+      "measurement": "0.0117",
+      "units": "http://eol.org/schema/terms/paleo_megaannum",
+      "normal": "0.0117",
+      "normalUnits": "http://eol.org/schema/terms/paleo_megaannum"
+    },
+    "scientificName": "Apis (Apis) mellifera",
+    "source": "https://paleobiodb.org/classic/checkTaxonInfo?is_real_user=1&taxon_no=235173",
+    "citation": "The Paleobiology Database, https://paleobiodb.org",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": "http://semanticscience.org/resource/SIO_001114",
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "377fc1b82293fed55e2ef85da888563b",
+    "page": "1045608",
+    "resource": "resource-452",
+    "predicate": "http://eol.org/schema/terms/ExtinctionStatus",
+    "value": {
+      "kind": "term",
+      "term": "http://eol.org/schema/terms/extant"
+    },
+    "scientificName": "Apis (Apis) mellifera",
+    "source": "https://paleobiodb.org/classic/checkTaxonInfo?is_real_user=1&taxon_no=235173",
+    "citation": "The Paleobiology Database, https://paleobiodb.org",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "3daf712d5224e02ea0d72ef8936b6b43",
+    "page": "1045608",
+    "resource": "resource-452",
+    "predicate": "http://purl.obolibrary.org/obo/OBA_1000106",
+    "value": {
+      "kind": "term",
+      "term": "http://purl.obolibrary.org/obo/CHEBI_17029"
+    },
+    "scientificName": "Apis (Apis) mellifera",
+    "source": "https://paleobiodb.org/classic/checkTaxonInfo?is_real_user=1&taxon_no=235173",
+    "citation": "The Paleobiology Database, https://paleobiodb.org",
+    "method": null,
+    "remarks": "Inferred from Insecta.",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "ba4572b6c797bb423dd8ad253ce4dd43",
+    "page": "1045608",
+    "resource": "resource-452",
+    "predicate": "http://eol.org/schema/terms/fossilOccPBDB",
+    "value": {
+      "kind": "measurement",
+      "measurement": "1",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    },
+    "scientificName": "Apis (Apis) mellifera",
+    "source": "https://paleobiodb.org/classic/checkTaxonInfo?is_real_user=1&taxon_no=235173",
+    "citation": "The Paleobiology Database, https://paleobiodb.org",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "r100-pk131537264",
+    "page": "2682739",
+    "resource": "resource-23",
+    "predicate": "http://eol.org/schema/terms/Present",
+    "value": {
+      "kind": "term",
+      "term": "http://www.marineregions.org/mrgid/1907"
+    },
+    "scientificName": "Danaus plexippus",
+    "source": "https://www.gbif.org/occurrence/map?taxon_key=5133088&geometry=POLYGON((180.0%20-60.0%2C%20168.25%20-83.077%2C%20166.52%20-78.55%2C%20166.163%20-74.028%2C%20159.797%20-69.786%2C%20135.021%20-65.36%2C%20109.476%20-66.677%2C%2087.399%20-66.87%2C%2069.926%20-68.913%2C%2050.937%20-67.123%2C%2032.779%20-69.687%2C%20-2.717%20-70.446%2C%20-27.866%20-76.195%2C%20-48.642%20-81.753%2C%20-54.626%20-79.979%2C%20-54.623%20-79.302%2C%20-81.844%20-78.444%2C%20-62.104%20-74.907%2C%20-63.245%20-69.16%2C%20-61.427%20-66.107%2C%20-60.021%20-63.856%2C%20-66.155%20-66.602%2C%20-70.258%20-73.284%2C%20-92.942%20-73.202%2C%20-108.307%20-74.681%2C%20-134.167%20-74.835%2C%20-149.695%20-77.817%2C%20-153.264%20-81.199%2C%20-157.551%20-85.484%2C%20-180.0%20-69.7%2C%20-144.76%20-60.0%2C%20-99.81%20-60.0%2C%20-54.901%20-60.0%2C%20-9.937%20-60.0%2C%2035.02%20-60.0%2C%2079.984%20-60.0%2C%20124.948%20-60.0%2C%20169.849%20-60.0%2C%20180.0%20-60.0))",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": "1",
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [
+      "https://orcid.org/0000-0002-2908-3327"
+    ],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-13915420",
+      "reference-13915419"
+    ]
+  },
+  {
+    "name": "r101-pk131217610",
+    "page": "1045608",
+    "resource": "resource-54",
+    "predicate": "http://eol.org/schema/terms/Present",
+    "value": {
+      "kind": "term",
+      "term": "http://www.marineregions.org/mrgid/1908"
+    },
+    "scientificName": "Apis mellifera",
+    "source": "https://www.gbif.org/occurrence/map?taxon_key=1341976&geometry=POLYGON((163.019%2056.537%2C%20179.033%2051.344%2C%20179.033%20-0.615%2C%20130.128%200.01%2C%20138.05%209.425%2C%20138.131%209.523%2C%20138.177%209.563%2C%20139.048%2010.079%2C%20139.644%2035.138%2C%20139.965%2035.45%2C%20140.694%2035.929%2C%20141.046%2038.339%2C%20141.295%2038.604%2C%20141.915%2039.24%2C%20141.56%2040.538%2C%20141.298%2042.512%2C%20144.727%2042.972%2C%20154.572%2049.086%2C%20158.493%2052.794%2C%20159.792%2053.455%2C%20161.977%2055.004%2C%20163.019%2056.537))&geometry=POLYGON((-178.945%2051.275%2C%20-167.695%2052.789%2C%20-155.390%2057.028%2C%20-151.875%2059.433%2C%20-145.546875%2060.316%2C%20-137.460%2058.528%2C%20-123.398%2048.560%2C%20-124.453%2041.623%2C%20-120.585%2034.434%2C%20-117.685%2033.284%2C%20-113.554%2026.588%2C%20-110.126%2023.322%2C%20-114.873%2031.052%2C%20-113.554%2031.203%2C%20-106.083%2022.350%2C%20-104.589%2018.979%2C%20-99.843%2016.446%2C%20-96.767%2015.199%2C%20-94.570%2016.446%2C%20-88.593%2012.704%2C%20-80.947%207.275%2C%20-79.101%208.754%2C%20-77.343%205.769%2C%20-77.519%203.601%2C%20-80.595%20-0.439%2C%20-179.208%200.966%2C%20-178.945%2051.275))",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": "2649",
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [
+      "https://orcid.org/0000-0002-2908-3327"
+    ],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-13915381",
+      "reference-13915382"
+    ]
+  },
+  {
+    "name": "r101-pk131219330",
+    "page": "1151806",
+    "resource": "resource-54",
+    "predicate": "http://eol.org/schema/terms/Present",
+    "value": {
+      "kind": "term",
+      "term": "http://www.marineregions.org/mrgid/1908"
+    },
+    "scientificName": "Quercus agrifolia",
+    "source": "https://www.gbif.org/occurrence/map?taxon_key=2880791&geometry=POLYGON((163.019%2056.537%2C%20179.033%2051.344%2C%20179.033%20-0.615%2C%20130.128%200.01%2C%20138.05%209.425%2C%20138.131%209.523%2C%20138.177%209.563%2C%20139.048%2010.079%2C%20139.644%2035.138%2C%20139.965%2035.45%2C%20140.694%2035.929%2C%20141.046%2038.339%2C%20141.295%2038.604%2C%20141.915%2039.24%2C%20141.56%2040.538%2C%20141.298%2042.512%2C%20144.727%2042.972%2C%20154.572%2049.086%2C%20158.493%2052.794%2C%20159.792%2053.455%2C%20161.977%2055.004%2C%20163.019%2056.537))&geometry=POLYGON((-178.945%2051.275%2C%20-167.695%2052.789%2C%20-155.390%2057.028%2C%20-151.875%2059.433%2C%20-145.546875%2060.316%2C%20-137.460%2058.528%2C%20-123.398%2048.560%2C%20-124.453%2041.623%2C%20-120.585%2034.434%2C%20-117.685%2033.284%2C%20-113.554%2026.588%2C%20-110.126%2023.322%2C%20-114.873%2031.052%2C%20-113.554%2031.203%2C%20-106.083%2022.350%2C%20-104.589%2018.979%2C%20-99.843%2016.446%2C%20-96.767%2015.199%2C%20-94.570%2016.446%2C%20-88.593%2012.704%2C%20-80.947%207.275%2C%20-79.101%208.754%2C%20-77.343%205.769%2C%20-77.519%203.601%2C%20-80.595%20-0.439%2C%20-179.208%200.966%2C%20-178.945%2051.275))",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": "655",
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [
+      "https://orcid.org/0000-0002-2908-3327"
+    ],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-13915382",
+      "reference-13915381"
+    ]
+  },
+  {
+    "name": "r101-pk131293564",
+    "page": "396549",
+    "resource": "resource-54",
+    "predicate": "http://eol.org/schema/terms/Present",
+    "value": {
+      "kind": "term",
+      "term": "http://www.marineregions.org/mrgid/1908"
+    },
+    "scientificName": "Stagmomantis californica",
+    "source": "https://www.gbif.org/occurrence/map?taxon_key=1404928&geometry=POLYGON((163.019%2056.537%2C%20179.033%2051.344%2C%20179.033%20-0.615%2C%20130.128%200.01%2C%20138.05%209.425%2C%20138.131%209.523%2C%20138.177%209.563%2C%20139.048%2010.079%2C%20139.644%2035.138%2C%20139.965%2035.45%2C%20140.694%2035.929%2C%20141.046%2038.339%2C%20141.295%2038.604%2C%20141.915%2039.24%2C%20141.56%2040.538%2C%20141.298%2042.512%2C%20144.727%2042.972%2C%20154.572%2049.086%2C%20158.493%2052.794%2C%20159.792%2053.455%2C%20161.977%2055.004%2C%20163.019%2056.537))&geometry=POLYGON((-178.945%2051.275%2C%20-167.695%2052.789%2C%20-155.390%2057.028%2C%20-151.875%2059.433%2C%20-145.546875%2060.316%2C%20-137.460%2058.528%2C%20-123.398%2048.560%2C%20-124.453%2041.623%2C%20-120.585%2034.434%2C%20-117.685%2033.284%2C%20-113.554%2026.588%2C%20-110.126%2023.322%2C%20-114.873%2031.052%2C%20-113.554%2031.203%2C%20-106.083%2022.350%2C%20-104.589%2018.979%2C%20-99.843%2016.446%2C%20-96.767%2015.199%2C%20-94.570%2016.446%2C%20-88.593%2012.704%2C%20-80.947%207.275%2C%20-79.101%208.754%2C%20-77.343%205.769%2C%20-77.519%203.601%2C%20-80.595%20-0.439%2C%20-179.208%200.966%2C%20-178.945%2051.275))",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": "8",
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [
+      "https://orcid.org/0000-0002-2908-3327"
+    ],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-13915382",
+      "reference-13915381"
+    ]
+  },
+  {
+    "name": "r1118-pk204111246",
+    "page": "3016961",
+    "resource": "resource-1062",
+    "predicate": "http://eol.org/schema/terms/DevelopmentalMode",
+    "value": {
+      "kind": "term",
+      "term": "http://eol.org/schema/terms/holometabolous"
+    },
+    "scientificName": "Endopterygota",
+    "source": "http://doi.org/10.1016/j.cub.2019.10.009",
+    "citation": "Truman, J.W., 2019. The evolution of insect metamorphosis. Current Biology, 29(23), pp.R1252-R1268. DOI: 10.1016/j.cub.2019.10.009",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-204111247"
+    ]
+  },
+  {
+    "name": "r1118-pk204111259",
+    "page": "38464909",
+    "resource": "resource-1062",
+    "predicate": "http://eol.org/schema/terms/DevelopmentalMode",
+    "value": {
+      "kind": "term",
+      "term": "http://eol.org/schema/terms/hemimetabolous"
+    },
+    "scientificName": "Polyneoptera",
+    "source": "http://doi.org/10.1016/j.cub.2019.10.009",
+    "citation": "Truman, J.W., 2019. The evolution of insect metamorphosis. Current Biology, 29(23), pp.R1252-R1268. DOI: 10.1016/j.cub.2019.10.009",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-204111260"
+    ]
+  },
+  {
+    "name": "r1194-pk287629543",
+    "page": "1",
+    "resource": "resource-1143",
+    "predicate": "http://purl.obolibrary.org/obo/PATO_0001992",
+    "value": {
+      "kind": "term",
+      "term": "http://purl.obolibrary.org/obo/PATO_0001993"
+    },
+    "scientificName": "Metazoa",
+    "source": "https://doi.org/10.1016/j.devcel.2004.08.010",
+    "citation": "King, N., 2004. The Unicellular Ancestry of Animal Development. Developmental Cell 7, 313–325.",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-287628857"
+    ]
+  },
+  {
+    "name": "r1194-pk287629791",
+    "page": "47170524",
+    "resource": "resource-1143",
+    "predicate": "http://purl.obolibrary.org/obo/PATO_0001992",
+    "value": {
+      "kind": "term",
+      "term": "http://purl.obolibrary.org/obo/PATO_0001993"
+    },
+    "scientificName": "Embryophytes",
+    "source": "https://doi.org/10.1016/j.devcel.2004.08.010",
+    "citation": "King, N., 2004. The Unicellular Ancestry of Animal Development. Developmental Cell 7, 313–325.",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-287628650"
+    ]
+  },
+  {
+    "name": "r1216-pk289513520",
+    "page": "416",
+    "resource": "resource-1173",
+    "predicate": "https://eol.org/schema/terms/FeedingStructure",
+    "value": {
+      "kind": "term",
+      "term": "https://eol.org/schema/terms/biting"
+    },
+    "scientificName": "Mantodea",
+    "source": "https://doi.org/10.1007/978-3-030-29654-4_2",
+    "citation": "Krenn H.W. (2019) Form and Function of Insect Mouthparts. In: Krenn H. (eds) Insect Mouthparts. Zoological Monographs, vol 5. Springer, Cham. DOI: 10.1007/978-3-030-29654-4_2",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-289514375"
+    ]
+  },
+  {
+    "name": "r1216-pk289514319",
+    "page": "166",
+    "resource": "resource-1173",
+    "predicate": "http://eol.org/schema/terms/TrophicGuild",
+    "value": {
+      "kind": "term",
+      "term": "https://www.wikidata.org/entity/Q81875"
+    },
+    "scientificName": "Araneae",
+    "source": null,
+    "citation": "Foelix, R., 2011. Biology of Spiders. 3rd edition. Oxford University Press, New York.",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-289513682"
+    ]
+  },
+  {
+    "name": "r1216-pk289515070",
+    "page": "416",
+    "resource": "resource-1173",
+    "predicate": "http://eol.org/schema/terms/TrophicGuild",
+    "value": {
+      "kind": "term",
+      "term": "https://www.wikidata.org/entity/Q170430"
+    },
+    "scientificName": "Mantodea",
+    "source": "https://www.wikidata.org/entity/Q118956339",
+    "citation": "Grimaldi, D. & Engel, M.S. 2005. Evolution of the Insects. Cambridge University Press.",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-289513239"
+    ]
+  },
+  {
+    "name": "r1216-pk289515126",
+    "page": "747",
+    "resource": "resource-1173",
+    "predicate": "https://eol.org/schema/terms/FeedingStructure",
+    "value": {
+      "kind": "term",
+      "term": "https://eol.org/schema/terms/bitingChewing"
+    },
+    "scientificName": "Lepidoptera",
+    "source": "https://doi.org/10.1007/978-3-030-29654-4_2",
+    "citation": "Krenn H.W. (2019) Form and Function of Insect Mouthparts. In: Krenn H. (eds) Insect Mouthparts. Zoological Monographs, vol 5. Springer, Cham. DOI: 10.1007/978-3-030-29654-4_2",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": "http://purl.obolibrary.org/obo/UBERON_0000069",
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-289515740"
+    ]
+  },
+  {
+    "name": "r1216-pk289515805",
+    "page": "10591871",
+    "resource": "resource-1173",
+    "predicate": "https://eol.org/schema/terms/FeedingStructure",
+    "value": {
+      "kind": "term",
+      "term": "https://eol.org/schema/terms/sucking"
+    },
+    "scientificName": "Glossata",
+    "source": "https://doi.org/10.1146/annurev-ento-112408-085338",
+    "citation": "Krenn, H.W., 2010. Feeding Mechanisms of Adult Lepidoptera: Structure, Function, and Evolution of the Mouthparts. Annu. Rev. Entomol. 55, 307–327.",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": "http://www.ebi.ac.uk/efo/EFO_0001272",
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-289514520",
+      "trait-289513571",
+      "trait-289515665",
+      "trait-289515407",
+      "trait-289514929",
+      "trait-289514360",
+      "trait-289514620",
+      "trait-289513722",
+      "trait-289514358"
+    ]
+  },
+  {
+    "name": "r143-pk286483017",
+    "page": "1045608",
+    "resource": "resource-50",
+    "predicate": "http://purl.obolibrary.org/obo/PATO_0000050",
+    "value": {
+      "kind": "measurement",
+      "measurement": "8",
+      "units": "http://purl.obolibrary.org/obo/UO_0000036",
+      "normal": "8",
+      "normalUnits": "http://purl.obolibrary.org/obo/UO_0000036"
+    },
+    "scientificName": "Apis mellifera",
+    "source": "http://genomics.senescence.info/species/entry.php?species=Apis_mellifera",
+    "citation": null,
+    "method": null,
+    "remarks": "Confidence in the longevity data (data quality) is classified as: 'low' (only used for species without an established maximum longevity in AnAge), 'questionable', 'acceptable' and 'high'. This qualifier is based on the reliability of the original reference from which maximum longevity was obtained, sample size, whether a given species has been studied and reproduces in captivity, and whether there are any conflicting reports.",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": "http://semanticscience.org/resource/SIO_001114",
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "occurrencemetadatum-53374808"
+    ]
+  },
+  {
+    "name": "r143-pk286498722",
+    "page": "733739",
+    "resource": "resource-50",
+    "predicate": "http://purl.obolibrary.org/obo/VT_0002683",
+    "value": {
+      "kind": "measurement",
+      "measurement": "7",
+      "units": "http://purl.obolibrary.org/obo/UO_0000033",
+      "normal": "0.019165349048919554",
+      "normalUnits": "http://purl.obolibrary.org/obo/UO_0000036"
+    },
+    "scientificName": "Drosophila melanogaster",
+    "source": "http://genomics.senescence.info/species/entry.php?species=Drosophila_melanogaster",
+    "citation": null,
+    "method": null,
+    "remarks": "Life history data based on reviews and large-scale datasets, see source for details.",
+    "sampleSize": null,
+    "sex": "http://purl.obolibrary.org/obo/PATO_0000383",
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "r145-pk291513099",
+    "page": "1045608",
+    "resource": "resource-51",
+    "predicate": "http://purl.obolibrary.org/obo/CMO_0000013",
+    "value": {
+      "kind": "measurement",
+      "measurement": "12",
+      "units": "http://purl.obolibrary.org/obo/UO_0000016",
+      "normal": "1.2000000000000002",
+      "normalUnits": "http://purl.obolibrary.org/obo/UO_0000015"
+    },
+    "scientificName": "Apis mellifera",
+    "source": "http://americaninsects.net//hy/apis-mellifera.html",
+    "citation": null,
+    "method": null,
+    "remarks": "Source data are expressed as a range: male drone 15 - 16 mm. (15.5 mm. average). (12 mm. average).",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": "http://www.ebi.ac.uk/efo/EFO_0001272",
+    "statisticalMethod": "http://eol.org/schema/terms/average",
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-145743833"
+    ]
+  },
+  {
+    "name": "r145-pk291513191",
+    "page": "1045608",
+    "resource": "resource-51",
+    "predicate": "http://purl.obolibrary.org/obo/CMO_0000013",
+    "value": {
+      "kind": "measurement",
+      "measurement": "15.5",
+      "units": "http://purl.obolibrary.org/obo/UO_0000016",
+      "normal": "1.55",
+      "normalUnits": "http://purl.obolibrary.org/obo/UO_0000015"
+    },
+    "scientificName": "Apis mellifera",
+    "source": "http://americaninsects.net//hy/apis-mellifera.html",
+    "citation": null,
+    "method": null,
+    "remarks": "Source data are expressed as a range: male drone 15 - 16 mm. (15.5 mm. average).",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": "http://www.ebi.ac.uk/efo/EFO_0001272",
+    "statisticalMethod": "http://eol.org/schema/terms/average",
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-145743833"
+    ]
+  },
+  {
+    "name": "r149-pk59772066",
+    "page": "703436",
+    "resource": "resource-56",
+    "predicate": "http://eol.org/schema/terms/Present",
+    "value": {
+      "kind": "term",
+      "term": "http://www.geonames.org/357994"
+    },
+    "scientificName": "Trifolium repens",
+    "source": "http://gimmefreshdata.github.io/?limit=5000000&taxonSelector=Trifolium repens&traitSelector=&wktString=GEOMETRYCOLLECTION%28POLYGON%20%28%2835.622%2023.146%2C%2036.75%2022.162%2C%2033.166%2022.006%2C%2031.319%2022.006%2C%2024.753%2030.096%2C%2024.883%2031.134%2C%2025.276%2031.504%2C%2027.084%2031.382%2C%2027.862%2031.246%2C%2030.066%2031.329%2C%2030.377%2031.448%2C%2030.546%2031.391%2C%2030.98%2031.445%2C%2031.027%2031.6%2C%2031.919%2031.53%2C%2031.848%2031.497%2C%2031.827%2031.375%2C%2031.833%2031.246%2C%2032.09%2031.165%2C%2032.281%2031.131%2C%2032.383%2031.189%2C%2032.708%2031.024%2C%2032.951%2031.098%2C%2033.29%2031.092%2C%2033.39%2031.113%2C%2034.23%2031.33%2C%2034.911%2029.497%2C%2034.261%2027.789%2C%2033.564%2028.292%2C%2032.747%2029.447%2C%2032.572%2029.918%2C%2032.361%2029.68%2C%2032.813%2028.763%2C%2033.588%2027.842%2C%2033.58%2027.678%2C%2033.847%2027.249%2C%2033.937%2026.668%2C%2034.948%2025.002%2C%2035.499%2024.104%2C%2035.794%2023.907%2C%2035.475%2023.93%2C%2035.573%2023.222%2C%2035.622%2023.146%29%29%29",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": "1",
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [
+      "https://orcid.org/0000-0002-2908-3327"
+    ],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-1544924",
+      "reference-1544923"
+    ]
+  },
+  {
+    "name": "r159-pk218021175",
+    "page": "166",
+    "resource": "resource-77",
+    "predicate": "http://eol.org/schema/terms/Present",
+    "value": {
+      "kind": "term",
+      "term": "http://www.geonames.org/3577279"
+    },
+    "scientificName": "Araneae",
+    "source": "https://doi.org/10.15468/dl.n3l3pq",
+    "citation": "GBIF.org (23 October 2019) GBIF Occurrence Download https://doi.org/10.15468/dl.n3l3pq",
+    "method": null,
+    "remarks": null,
+    "sampleSize": "8",
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-218017254",
+      "reference-26591611"
+    ]
+  },
+  {
+    "name": "r253-pk125367207",
+    "page": "396549",
+    "resource": "resource-168",
+    "predicate": "http://eol.org/schema/terms/Present",
+    "value": {
+      "kind": "term",
+      "term": "http://www.geonames.org/3996063"
+    },
+    "scientificName": "Stagmomantis californica",
+    "source": "https://www.gbif.org/occurrence/map?taxon_key=1404928&geometry=POLYGON((-114.851%2032.676%2C%20-110.961%2031.372%2C%20-106.567%2031.728%2C%20-104.852%2030.381%2C%20-104.106%2029.401%2C%20-102.992%2029.173%2C%20-102.385%2029.763%2C%20-101.401%2029.768%2C%20-100.675%2029.102%2C%20-98.665%2026.232%2C%20-97.15%2025.948%2C%20-97.846%2024.591%2C%20-97.787%2023.277%2C%20-97.187%2020.706%2C%20-95.936%2018.882%2C%20-94.086%2018.333%2C%20-91.955%2018.791%2C%20-90.979%2019.123%2C%20-90.32%2021.02%2C%20-88.395%2021.698%2C%20-86.594%2021.616%2C%20-86.594%2020.241%2C%20-87.887%2018.216%2C%20-88.279%2018.487%2C%20-89.147%2017.809%2C%20-90.988%2017.769%2C%20-91.23%2017.161%2C%20-90.417%2016.32%2C%20-91.757%2016.003%2C%20-92.23%2014.533%2C%20-94.196%2015.94%2C%20-95.753%2015.897%2C%20-96.416%2015.496%2C%20-101.359%2017.329%2C%20-103.557%2018.229%2C%20-105.086%2019.453%2C%20-105.632%2020.469%2C%20-106.918%2021.186%2C%20-106.567%2022.978%2C%20-108.164%2025.108%2C%20-109.249%2025.637%2C%20-109.28%2026.532%2C%20-110.631%2027.611%2C%20-112.631%2028.748%2C%20-112.58%2029.713%2C%20-113.123%2031.053%2C%20-114.565%2031.597%2C%20-114.808%2031.046%2C%20-114.405%2029.892%2C%20-113.137%2029.496%2C%20-112.784%2028.195%2C%20-112.025%2027.028%2C%20-111.317%2026.098%2C%20-110.756%2025.017%2C%20-110.241%2024.352%2C%20-109.16%2023.322%2C%20-109.929%2022.755%2C%20-112.302%2024.806%2C%20-112.061%2025.496%2C%20-112.675%2026.214%2C%20-113.621%2026.721%2C%20-115.861%2028.401%2C%20-115.202%2028.536%2C%20-114.653%2027.955%2C%20-114.15%2028.567%2C%20-115.815%2029.952%2C%20-116.269%2030.963%2C%20-117.487%2032.528%2C%20-114.851%2032.676))",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": "5",
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [
+      "https://orcid.org/0000-0002-2908-3327"
+    ],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-12841322",
+      "reference-12841321"
+    ]
+  },
+  {
+    "name": "r266-pk219257906",
+    "page": "166",
+    "resource": "resource-178",
+    "predicate": "http://eol.org/schema/terms/Present",
+    "value": {
+      "kind": "term",
+      "term": "https://www.geonames.org/1036973"
+    },
+    "scientificName": "Araneae",
+    "source": "https://doi.org/10.15468/dl.gshtu6",
+    "citation": "GBIF.org (9 September 2020) GBIF Occurrence Download https://doi.org/10.15468/dl.gshtu6",
+    "method": null,
+    "remarks": null,
+    "sampleSize": "4",
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-219282939",
+      "reference-26593046"
+    ]
+  },
+  {
+    "name": "r344-pk220729191",
+    "page": "396549",
+    "resource": "resource-239",
+    "predicate": "http://eol.org/schema/terms/Present",
+    "value": {
+      "kind": "term",
+      "term": "http://www.geonames.org/6252001"
+    },
+    "scientificName": "Stagmomantis californica",
+    "source": "https://www.gbif.org/occurrence/map?taxon_key=1404928&geometry=POLYGON((-90.706%2029.151%2C%20-122.761%2047.269%2C%20-75.09%2038.321%2C%20-81.461%2030.757%2C%20-90.706%2029.151%2C%20-90.706%2029.151))",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": "279",
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [
+      "https://orcid.org/0000-0002-2908-3327"
+    ],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-28356986",
+      "reference-28356985"
+    ]
+  },
+  {
+    "name": "r510-pk193889359",
+    "page": "1151806",
+    "resource": "resource-411",
+    "predicate": "http://purl.obolibrary.org/obo/FLOPO_0900032",
+    "value": {
+      "kind": "term",
+      "term": "http://purl.obolibrary.org/obo/FLOPO_0900033"
+    },
+    "scientificName": "Quercus agrifolia var. oxyadenia (Torr.) J. T. Howell",
+    "source": "http://collections.mnh.si.edu/search/botany/?irn=10177296",
+    "citation": "Smithsonian Institution, National Museum of Narutal History, Department of Botany. Data for specimen 2412281. http://collections.mnh.si.edu/search/botany/",
+    "method": null,
+    "remarks": "Source term: Tree",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "occurrencemetadatum-29967863",
+      "occurrencemetadatum-30065134"
+    ]
+  },
+  {
+    "name": "r512-pk300764279",
+    "page": "396549",
+    "resource": "resource-413",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002303",
+    "value": {
+      "kind": "term",
+      "term": "http://purl.obolibrary.org/obo/ENVO_00000100"
+    },
+    "scientificName": "Stagmomantis californica",
+    "source": "http://en.wikipedia.org/w/index.php?title=Stagmomantis_californica&oldid=1164072689",
+    "citation": null,
+    "method": null,
+    "remarks": "source text: \"valley\"",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "r539-pk289573243",
+    "page": "1151806",
+    "resource": "resource-465",
+    "predicate": "http://eol.org/schema/terms/NumberPublicRecordsInBOLD",
+    "value": {
+      "kind": "measurement",
+      "measurement": "5",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    },
+    "scientificName": "Quercus agrifolia",
+    "source": "http://www.boldsystems.org/index.php/Taxbrowser_Taxonpage?taxid=748647",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "r564-pk291503029",
+    "page": "1045608",
+    "resource": "resource-488",
+    "predicate": "http://www.wikidata.org/entity/Q1818052",
+    "value": {
+      "kind": "measurement",
+      "measurement": "2",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    },
+    "scientificName": "Apis mellifera",
+    "source": null,
+    "citation": "Starr, C. K. (1985). A simple pain scale for field comparison of hymenopteran stings. Journal of Entomological Science, 20(2), 225-232.",
+    "method": "Based on at least two stings.",
+    "remarks": "Painful",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [
+      "https://github.com/millerse"
+    ],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-145743495",
+      "reference-145743494"
+    ]
+  },
+  {
+    "name": "r564-pk291503031",
+    "page": "1045608",
+    "resource": "resource-488",
+    "predicate": "http://eol.org/schema/terms/HoneyBeePain",
+    "value": {
+      "kind": "measurement",
+      "measurement": "2.3",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    },
+    "scientificName": "Apis mellifera",
+    "source": null,
+    "citation": "Smith (2014), Honey bee sting pain index by body location. PeerJ 2:e338; DOI 10.7717/peerj.338",
+    "method": "Twenty-five sting locations were selected throughout the body. The author self-administered five stings per day. The first sting and last sting were the internal standards (forearm). These stings were given a score of “5”, and the three “test” stings were rated relative to the pain of the forearm stings. All stings occurred between 0900 h and 1000 h, to avoid time of day effects. At least 5 min of delay was given between stings, longer if pain from the previous sting persisted.",
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": "http://eol.org/schema/terms/average",
+    "compilers": [
+      "https://github.com/millerse"
+    ],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "trait-291503161",
+      "trait-291503136"
+    ]
+  },
+  {
+    "name": "r6-pk245938866",
+    "page": "1151244",
+    "resource": "resource-5",
+    "predicate": "http://eol.org/schema/terms/population_trend",
+    "value": {
+      "kind": "literal",
+      "text": "Unknown"
+    },
+    "scientificName": "Quercus depressipes Trel.",
+    "source": "http://apiv3.iucnredlist.org/api/v3/taxonredirect/32762",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "r840-pk198192920",
+    "page": "1045608",
+    "resource": "resource-756",
+    "predicate": "http://eol.org/schema/terms/IntroducedRange",
+    "value": {
+      "kind": "term",
+      "term": "http://www.geonames.org/1861060"
+    },
+    "scientificName": "Apis mellifera Linnaeus 1758",
+    "source": "https://www.gbif.org/dataset/5c5a6e45-d510-45ed-b7bf-6d0624fac056",
+    "citation": null,
+    "method": null,
+    "remarks": "Alien (Present)",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "occurrencemetadatum-30148216",
+      "occurrencemetadatum-30148215"
+    ]
+  },
+  {
+    "name": "r840-pk198194133",
+    "page": "1045608",
+    "resource": "resource-756",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002303",
+    "value": {
+      "kind": "term",
+      "term": "http://purl.obolibrary.org/obo/ENVO_00000446"
+    },
+    "scientificName": "Apis mellifera Linnaeus 1758",
+    "source": "https://www.gbif.org/dataset/b286f8ee-1e29-4f8a-a041-9106bb1796f3",
+    "citation": null,
+    "method": null,
+    "remarks": "Terrestrial",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "r840-pk198221771",
+    "page": "1151806",
+    "resource": "resource-756",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002303",
+    "value": {
+      "kind": "term",
+      "term": "http://purl.obolibrary.org/obo/ENVO_00000446"
+    },
+    "scientificName": "Quercus agrifolia Nee",
+    "source": "https://www.gbif.org/dataset/0620579e-9ee4-453a-be7d-ce14149aec76",
+    "citation": null,
+    "method": null,
+    "remarks": "Terrestrial",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
+  },
+  {
+    "name": "r840-pk198273418",
+    "page": "1151806",
+    "resource": "resource-756",
+    "predicate": "http://eol.org/schema/terms/IntroducedRange",
+    "value": {
+      "kind": "term",
+      "term": "http://www.geonames.org/2215636"
+    },
+    "scientificName": "Quercus agrifolia Nee",
+    "source": "https://www.gbif.org/dataset/0620579e-9ee4-453a-be7d-ce14149aec76",
+    "citation": null,
+    "method": null,
+    "remarks": "Alien (Present)",
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "occurrencemetadatum-30214958",
+      "occurrencemetadatum-30214959"
+    ]
+  }
+]
