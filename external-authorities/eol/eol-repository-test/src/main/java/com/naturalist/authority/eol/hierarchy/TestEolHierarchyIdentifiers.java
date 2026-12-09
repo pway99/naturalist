@@ -39,6 +39,11 @@ public class TestEolHierarchyIdentifiers {
             public static final EolTaxonName name = EolTaxonName.of("eol-000000987355");
         }
 
+        /** Danaus, the milkweed butterfly genus: five species children in the slice. */
+        public static class Danaus {
+            public static final EolTaxonName name = EolTaxonName.of("eol-000001807004");
+        }
+
         public static class ApisMellifera {
             public static final EolTaxonName name = EolTaxonName.of("eol-000001071526");
         }
