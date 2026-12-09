@@ -37,6 +37,9 @@ server:
       redirect-context-root: false
 
 naturalist:
+  # App tests never ask Zenodo: the release watch reads the in-process fixture feed.
+  eol:
+    release-feed: fixture
   admin:
     username: test-admin
     password: test-password

@@ -35,6 +35,7 @@ and `default`. It allows `CONNECT` tunnels only, to these destinations:
 | --- | --- | --- |
 | `api.anthropic.com` | 443 | `AnthropicVisionService`, `AnthropicTextGenerationService` |
 | `challenges.cloudflare.com` | 443 | `TurnstileChallengeVerifier` |
+| `zenodo.org` | 443 | `ZenodoHierarchyPublications` |
 | `${SPRING_MAIL_HOST}` | `${SPRING_MAIL_PORT}` | `SmtpEmailSender` (production only) |
 
 It also refuses plain HTTP, IP literals, and any destination in a private, loopback or link-local

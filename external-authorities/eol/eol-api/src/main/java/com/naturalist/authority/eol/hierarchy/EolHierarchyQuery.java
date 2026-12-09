@@ -21,6 +21,7 @@ import java.util.Set;
  *   <li>{@link TaxonQuery}: accepted taxa, their lineages, children and name matches.</li>
  *   <li>{@link SynonymQuery}: the names EOL treats as other names for an accepted taxon.</li>
  *   <li>{@link ReleaseQuery}: the imported releases of the hierarchy.</li>
+ *   <li>{@link ReleaseStatusQuery}: the release watch's last answer on whether a newer release is published.</li>
  * </ul>
  */
 public interface EolHierarchyQuery {
@@ -30,6 +31,8 @@ public interface EolHierarchyQuery {
     SynonymQuery synonyms();
 
     ReleaseQuery releases();
+
+    ReleaseStatusQuery releaseStatus();
 
     interface TaxonQuery extends EntityQuery<EolTaxonName, EolTaxon, TaxonCollection> {
 
@@ -75,5 +78,11 @@ public interface EolHierarchyQuery {
 
         /** The release imported last; empty when none is imported. */
         Optional<EolHierarchyRelease> current();
+    }
+
+    interface ReleaseStatusQuery {
+
+        /** The last check's answer, or {@link EolReleaseStatus#notYetChecked} before the first; never asks Zenodo. */
+        EolReleaseStatus status();
     }
 }
