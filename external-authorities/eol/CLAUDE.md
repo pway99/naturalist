@@ -1,0 +1,85 @@
+# EOL (Encyclopedia of Life)
+
+Two things live here. The **hierarchy** (`com.naturalist.authority.eol.hierarchy`) is EOL's Dynamic
+Hierarchy (DH): the backbone taxonomy, held in our own Postgres schema and read through
+`EolHierarchyQuery`. The **client** (`eol-client`, `eol-client-mock`) is the `ExternalAuthority` seam
+for EOL's live pages. Design: `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
+
+```
+eol-api               — EolPageId, the hierarchy model, EolHierarchyQuery, EolHierarchyRepository
+eol-core              — the query implementations (@DomainService)
+eol-repository-test   — mocks, TestEntitySources, the seed slice, contract interfaces
+eol-repository-rdbms  — DBOs, mappers, rdbms repositories, schema/eol.sql
+eol-client            — EolClient, the real EOL client (not yet behind the seam, PL-13)
+eol-client-mock       — EolClientMock, the ExternalAuthority stand-in
+apps/eol-importer     — loads a release into Postgres; see apps/CLAUDE.md
+```
+
+## Vocabulary
+
+**taxon** — an accepted DH node, `EolTaxon`, a `NamedEntity<EolTaxonName>`. The DH's own `taxonID`
+(`EOL-` + 12 digits) lowercased is the slug. `parent` is null only for Life.
+
+**synonym** — a name EOL does not accept, `EolSynonym`, keyed `syn-` + 12 digits, pointing at its
+accepted taxon. It never has a page id, a parent or a path.
+
+**page id** — `EolPageId`, the numeric id of EOL's web page for a taxon. It is not the key: about 68k
+accepted taxa have none, and synonyms never do. A page id is unique where present.
+
+**landmark** — `EolLandmark` 1 to 3, higher is more prominent (Life is 3). EOL uses it to pick the nodes
+worth showing in a shortened lineage. Blank on most rows.
+
+**release** — `EolHierarchyRelease`, one imported DH version (`dh-3-2`: Zenodo record, archive md5,
+counts, import time). Each schema carries its own release row.
+
+## Data facts the importer relies on
+
+- Columns are mapped **by header name**. 3.2 reordered them and renamed `authority` to
+  `scientificNameAuthorship`.
+- `taxonID` is `EOL-` + 12 digits for accepted rows and `SYN-` + 12 digits for synonyms.
+  `taxonomicStatus` is exactly `accepted` or `not accepted`.
+- `eolID` on an accepted row is numeric (unique), blank or the literal `new`; the last two mean no page id.
+- `taxonRank` is free text from EOL's vocabulary (38 terms, e.g. `species group`, `epifamily`), and blank
+  for unranked clades such as Endopterygota. `EolRank` is an open vocabulary, never an enum.
+- DH 3.2 has 4,716,439 rows: 2,551,661 accepted taxa and 2,164,778 synonyms. Stream it; never hold it.
+- Page ids and `taxonID`s carry over between releases at 99.99%.
+- `higherClassification` is not stored. The parent chain holds the same information.
+
+## Repair rules (`CanonicalNameRepair`, at import and nowhere else)
+
+EOL's canonical forms are kept as they are (rank markers and subgenera dropped, diacritics folded, quotes
+removed). Only two parsing bugs are repaired, on accepted taxa and synonyms alike, because both are
+matched by name:
+
+1. `scientificName` starts with `× ` and `canonicalName` does not: prefix it with `× `.
+2. The authorship starts with `(` + `canonicalName` + `)`, and `scientificName` ends with the authorship:
+   the canonical name is `scientificName` without that trailing authorship.
+
+On 3.2 rule 1 fires on 3,820 rows (2,770 accepted) and rule 2 on 11 (3 accepted). The import report counts
+each. A count far from those means a rule is wrong: stop and look before promoting.
+
+`match_key` is `EolSearchName.matchKey()` of the repaired canonical name. That function is the only place
+the normalisation lives; matching a name goes through it too.
+
+## Schema-swap lifecycle
+
+The hierarchy has a Postgres schema of its own, `eol_hierarchy`, so a release swaps as a unit. Mappers
+name tables schema-qualified; `schema/eol.sql` names them unqualified and is applied with `search_path`
+set to the target schema.
+
+1. `load` builds `eol_hierarchy_next` in one transaction and touches nothing live. Rejected rows are counted
+   and reported, never dropped silently. A failed structure check (one root, parents and accepted taxa exist, every lineage reaches the
+   root, page ids unique) or missing column rolls it all back. The `release` row is written last.
+2. `promote` renames `eol_hierarchy` to `eol_hierarchy_previous` and `_next` to `eol_hierarchy`, in one
+   transaction. Readers wait milliseconds and then see the new release whole.
+3. `rollback` is the same rename the other way; `drop-previous` frees the space once the new release is
+   trusted.
+
+The standing test database's `eol_hierarchy` is a fixed fixture seeded from the seed slice; the importer
+IT works in scratch `eol_it_<random>` schemas it always drops. Nothing here touches `public`.
+
+## Never
+
+- **Never switch `ExternalAuthority.lookup` to the DH before the real client lands (PL-13).** The DH
+  answers hierarchy questions (lineage, children, name matches); the live client answers page and
+  authority questions. They stay separate until the real client is in.
