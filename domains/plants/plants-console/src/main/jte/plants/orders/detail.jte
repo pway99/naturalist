@@ -2,7 +2,7 @@
 @import com.naturalist.plants.PlantOrder
 @import java.util.List
 @import com.naturalist.plants.BreadcrumbSegment
-@import com.naturalist.library.CladeStep
+@import com.naturalist.plants.PlantCladeTrail
 @import com.naturalist.taxonomy.OrganismFeatureView
 @import com.naturalist.plants.PlantFeature
 @import com.naturalist.observation.OrganismImage
@@ -17,7 +17,7 @@
 @param String descriptionSecondary = ""
 @param String descriptionUniversity = ""
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
-@param List<CladeStep> cladeTrail = java.util.List.of()
+@param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
 @param OrganismFeatureView<PlantRankName, PlantFeature> features = null
 @param List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> images = java.util.List.of()
 

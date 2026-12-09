@@ -1,6 +1,6 @@
 package com.naturalist.plants;
 
-import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -21,8 +21,9 @@ import java.util.function.Consumer;
  * Durrell {@link Description}) flatten onto columns here; the multi-valued {@code commonNames}
  * become the {@link PlantOrderCommonNameDbo} child table, loaded in one batched query.
  *
- * <p>{@code placedIn} is a nullable {@code kernels/clades} slug ({@code placed_in}, no FK) — an
- * order of genuinely uncertain placement stores {@code null} rather than a fabricated node.
+ * <p>{@code placedIn} is a nullable clade name ({@code placed_in}, no FK), mapped as stored: only its form
+ * is checked here; whether a clade by that name exists is the reader's question. An order of genuinely
+ * uncertain placement stores {@code null} rather than a fabricated node.
  * Fields are camelCase; MyBatis translates the snake_case columns across on read
  * ({@code taxonomic_order} → {@code taxonomicOrder}). {@code id} is a DB-generated identity,
  * populated on insert and never surfaced in the domain.
@@ -32,7 +33,7 @@ final class PlantOrderDbo implements Dbo {
     Long id;              // numeric identity anchor (BIGINT IDENTITY); null before insert.
     String name;
     String taxonomicOrder;
-    String placedIn;      // clade slug (kernels/clades), nullable
+    String placedIn;      // clade name, nullable (no FK)
     String descriptionPreschool;
     String descriptionElementary;
     String descriptionSecondary;
@@ -47,7 +48,7 @@ final class PlantOrderDbo implements Dbo {
         PlantOrderDbo d = new PlantOrderDbo();
         d.name = NamedValues.value(o.name());
         d.taxonomicOrder = NamedValues.value(o.order());
-        d.placedIn = o.placedIn() == null ? null : o.placedIn().slug();
+        d.placedIn = o.placedIn() == null ? null : NamedValues.value(o.placedIn());
         Description desc = o.description();
         d.descriptionPreschool = desc.preschool();
         d.descriptionElementary = desc.elementary();
@@ -71,7 +72,7 @@ final class PlantOrderDbo implements Dbo {
                         descriptionSecondary,
                         descriptionUniversity),
                 commonNames,
-                placedIn == null ? null : Clade.find(placedIn).orElse(null));
+                placedIn == null ? null : CladeName.of(placedIn));
     }
 
     @Override
@@ -81,7 +82,7 @@ final class PlantOrderDbo implements Dbo {
                 .maxLength(name, 64, "name")
                 .notBlank(taxonomicOrder, "taxonomicOrder")
                 .maxLength(taxonomicOrder, PlantOrder.MAX_ORDER_LENGTH, "taxonomicOrder")
-                .whenNotNull(placedIn, p -> p.isTrue(Clade.find(placedIn).isPresent(), "isClade"))
+                .entityNameOrNull(placedIn == null ? null : CladeName.of(placedIn), "placedIn")
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")

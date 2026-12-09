@@ -2,7 +2,6 @@ package com.naturalist.insects;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.clades.CladeName;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
 import org.junit.jupiter.api.Test;
@@ -11,7 +10,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Each clade's page lives in the console that owns its region: plants, arachnids, or here. */
 class CladeNavTest {
@@ -34,16 +32,16 @@ class CladeNavTest {
     }
 
     @Test
-    void pageUrl_refusesNoStep() {
-        assertThatThrownBy(() -> CladeNav.pageUrl(null)).isInstanceOf(InvariantViolationException.class);
+    void pageUrl_noStepHasNoPage() {
+        assertThat(CladeNav.pageUrl(null)).isNull();
     }
 
     @Test
-    void pageUrl_refusesAnInvalidStep() {
+    void pageUrl_anInvalidStepHasNoPage() {
         CladeStep namelessBookmark = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Blattoidea", null, Optional.empty(),
                 CladeRegion.ANIMAL, null, List.of());
 
-        assertThatThrownBy(() -> CladeNav.pageUrl(namelessBookmark)).isInstanceOf(InvariantViolationException.class);
+        assertThat(CladeNav.pageUrl(namelessBookmark)).isNull();
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.library.CladeStep;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -23,11 +24,16 @@ public final class CladeNav {
     private CladeNav() {
     }
 
-    /** The step's page, or null for an EOL node with no EOL page (shown as plain text). */
+    /** The step's page, or null (shown as plain text) for an EOL node with no EOL page and, counted, for a
+     * malformed step. */
     public static @Nullable String pageUrl(CladeStep step) {
-        observer.arguments("pageUrl", i -> i
+        // a malformed step has no page: counted, and it renders as plain text
+        if (observer.arguments("pageUrl", i -> i
                 .valueObject(step, "step"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
         if (step.kind() == CladeStep.Kind.EOL_NODE) {
             return step.node() == null ? null : NamedValues.value(Eol.deepLink(step.node()));
         }

@@ -1,6 +1,6 @@
 package com.naturalist.plants;
 
-import com.naturalist.clades.Clade;
+import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -27,8 +27,9 @@ import java.util.function.Consumer;
  * rescued from. With {@code PlantOrder} in place every rung references its parent, and
  * every rank fixture can declare a foreign key.
  * <p>
- * {@code placedIn} locates the order in the rank-free phylogenetic tree
- * ({@code kernels/clades}) — angiosperms → magnoliids / monocots / eudicots → … .
+ * {@code placedIn} names the deepest clade of the rank-free phylogenetic tree the order sits in
+ * (angiosperms → magnoliids / monocots / eudicots → …), a plain {@link CladeName} with no foreign key:
+ * whether a clade by that name exists is the reader's question, asked of library's {@code TreeOfLifeQuery}.
  * <b>Plants attaches the clade axis here and nowhere lower</b>, unlike insects, which
  * carries {@code placedIn} on every rank. Every mainstream botanical clade node is
  * supra-ordinal (above Order in APG IV), so a family, genus, or species resolves its
@@ -42,13 +43,13 @@ public record PlantOrder(
         TaxonomicOrder order,
         Description description,
         Set<CommonName> commonNames,
-        @Nullable Clade placedIn
+        @Nullable CladeName placedIn
 ) implements NamedEntity<PlantOrderName>, LinnaeanOrder {
 
     /** The longest taxonomic order the store holds (the {@code plant_order.taxonomic_order} column). */
     public static final Integer MAX_ORDER_LENGTH = 128;
 
-    public PlantOrder withPlacedIn(@Nullable Clade value) {
+    public PlantOrder withPlacedIn(@Nullable CladeName value) {
         return new PlantOrder(name, order, description, commonNames, value);
     }
 
@@ -59,6 +60,7 @@ public record PlantOrder(
                 .namedValue(order, "order")
                 .maxLength(order, TaxonomicOrder::value, MAX_ORDER_LENGTH, "order")
                 .valueObject(description, "description")
-                .valueObjectCollection(commonNames, "commonNames");
+                .valueObjectCollection(commonNames, "commonNames")
+                .entityNameOrNull(placedIn, "placedIn");
     }
 }

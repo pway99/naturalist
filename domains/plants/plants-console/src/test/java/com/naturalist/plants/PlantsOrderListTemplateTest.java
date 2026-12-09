@@ -2,9 +2,7 @@ package com.naturalist.plants;
 
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
-import com.naturalist.clades.Angiosperms;
 import com.naturalist.clades.CladeName;
-import com.naturalist.clades.Plantae;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -58,15 +56,18 @@ class PlantsOrderListTemplateTest {
         ConsoleSliceTemplates.create().render(
                 "plants/orders/list.jte",
                 Map.of("ordersPage", ordersPage,
-                        "cladeTrail", java.util.List.of(new Plantae(), new Angiosperms()).stream()
-                                .map(c -> CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(c.slug()), c.displayName(), null,
-                                        Optional.empty(), CladeRegion.PLANT, null, List.of()))
-                                .toList()),
+                        "cladeTrail", new PlantCladeTrail(List.of(step("plantae", "Plantae"), step("angiosperms", "Angiosperms")),
+                                Map.of(), null)),
                 output);
 
         assertThat(output.toString())
                 .contains("Tree of life")
                 .contains("href=\"/plants/clades/plantae\"")
                 .contains("href=\"/plants/clades/angiosperms\"");
+    }
+
+    private static CladeStep step(String name, String displayName) {
+        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), displayName, null, Optional.empty(),
+                CladeRegion.PLANT, null, List.of());
     }
 }

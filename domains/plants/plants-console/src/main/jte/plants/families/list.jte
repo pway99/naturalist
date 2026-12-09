@@ -1,12 +1,12 @@
 @import com.naturalist.data.Page
 @import com.naturalist.plants.PlantFamily
 @import com.naturalist.plants.BreadcrumbSegment
-@import com.naturalist.library.CladeStep
+@import com.naturalist.plants.PlantCladeTrail
 @import java.util.List
 
 @param Page<PlantFamily> familiesPage
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
-@param List<CladeStep> cladeTrail = java.util.List.of()
+@param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
 
 @template.layout.page(title = "Plant Families", content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)

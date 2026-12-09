@@ -33,7 +33,7 @@ CREATE TABLE plant_order (
     id                     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name                   VARCHAR(64)  NOT NULL UNIQUE,
     taxonomic_order        VARCHAR(128) NOT NULL,
-    placed_in              VARCHAR(64),                       -- clade slug (kernels/clades), no FK
+    placed_in              VARCHAR(64),                       -- clade name, no FK
     description_preschool  TEXT NOT NULL,
     description_elementary TEXT NOT NULL,
     description_secondary  TEXT NOT NULL,
