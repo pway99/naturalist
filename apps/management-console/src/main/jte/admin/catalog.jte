@@ -2,6 +2,8 @@
 @import java.util.List
 
 @param List<DomainGroup> groups
+@param boolean refreshed = false
+@param org.springframework.security.web.csrf.CsrfToken _csrf = null
 
 @template.layout.page(title = "Catalog", content = @`
     @template.admin.nav(current = "catalog")
@@ -12,6 +14,19 @@
             <code>Catalog</code> bean was built from. A heading present here
             is one the composition root registered; absence on a domain you
             expected is a wiring defect.</p>
+
+        <h2>Tree of life</h2>
+        <p>The clade tree is a snapshot. Press Refresh after an EOL hierarchy
+            promote or rollback to rebuild it.</p>
+        @if(refreshed)
+            <p>Tree of life refresh requested.</p>
+        @endif
+        <form method="post" action="/admin/tree-of-life/refresh" class="admin-catalog-refresh">
+            @if(_csrf != null)
+                <input type="hidden" name="${_csrf.getParameterName()}" value="${_csrf.getToken()}">
+            @endif
+            <button type="submit">Refresh tree of life</button>
+        </form>
 
         @if(groups.isEmpty())
             <p><em>No domains registered.</em></p>

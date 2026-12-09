@@ -79,8 +79,13 @@ clades would close a cycle. library-core has no clade dependency.
 
 - `TreeOfLifeQueryImpl` and `CladeForest` sit in package `com.naturalist.library` inside clades-core: the dynamic test
   contexts find a port's implementation only in the package of the context that owns the port.
-- The forest is every clade info, one batched `lineages(...)` read of their EOL anchors, and every reference. It is
-  read at most once every five minutes and shared, so a page's several tree reads select once (the N+1 gate).
+- The tree is a snapshot of structure: every clade info and one batched `lineages(...)` read of their EOL anchors. It is
+  built in the constructor and built again, off to the side and swapped in with one reference write, on `CladesChanged`
+  (published on a clade save) or `EolHierarchyChanged` (published by the admin "Refresh tree of life" action). Events
+  that arrive during a build collapse into one more build. A failed build is noticed and the snapshot before it stays.
+- References are not in the snapshot. `getByName` reads those of every step it shows in one batched read, once per
+  clade detail page, so they are never stale. `outline` answers the same view with every step's references empty and
+  reads nothing: trails and ancestor intros use it, so they select nothing.
 - A trail is EOL's lineage of the anchor (a bookmark's node, a between-rungs clade's `upper`), root first, with
   bookmarks overlaid (`BOOKMARK`, carrying EOL's name as `eolName`), between-rungs clades inserted where the lineage
   enters their lower set (`BETWEEN_RUNGS`, flagged "not in EOL's tree"), and every other node a plain `EOL_NODE`.

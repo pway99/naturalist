@@ -1,5 +1,7 @@
 package com.naturalist.console.admin;
 
+import com.naturalist.authority.eol.hierarchy.EolHierarchyChanged;
+import com.naturalist.events.DomainEvents;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,11 +10,18 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -36,6 +45,9 @@ class AdminCatalogControllerWebMvcTest {
 
     @Autowired
     WebApplicationContext context;
+
+    @Autowired
+    DomainEvents events;
 
     MockMvc mockMvc;
 
@@ -96,6 +108,49 @@ class AdminCatalogControllerWebMvcTest {
         String html = render();
 
         assertThat(html).contains("href=\"/admin/catalog\" aria-current=\"page\"");
+    }
+
+    @Test
+    void refresh_publishesEolHierarchyChangedAndRedirects() throws Exception {
+        CountDownLatch received = new CountDownLatch(1);
+        events.subscribe(EolHierarchyChanged.class, event -> received.countDown());
+
+        mockMvc.perform(post("/admin/tree-of-life/refresh").with(csrf())
+                .with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/admin/catalog?refreshed"));
+
+        assertThat(received.await(10, TimeUnit.SECONDS)).as("EolHierarchyChanged delivered").isTrue();
+    }
+
+    @Test
+    void refresh_withoutCsrf_isRefused() throws Exception {
+        AtomicInteger received = new AtomicInteger();
+        events.subscribe(EolHierarchyChanged.class, event -> received.incrementAndGet());
+
+        mockMvc.perform(post("/admin/tree-of-life/refresh")
+                .with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+
+        Thread.sleep(300);
+        assertThat(received.get()).as("nothing published").isZero();
+    }
+
+    @Test
+    void admin_catalog_offersTheRefreshForm() throws Exception {
+        assertThat(render())
+                .contains("action=\"/admin/tree-of-life/refresh\"")
+                .contains("Refresh tree of life");
+    }
+
+    @Test
+    void admin_catalog_afterRefresh_confirms() throws Exception {
+        String html = mockMvc.perform(get("/admin/catalog?refreshed")
+                .with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("Tree of life refresh requested");
     }
 
     private String render() throws Exception {

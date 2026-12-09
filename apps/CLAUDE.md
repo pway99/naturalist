@@ -48,7 +48,8 @@ A module belongs in `apps/` when **all** of the following are true:
   `promote` / `rollback` / `drop-previous` swap the schemas by rename. Connection settings as
   `DeploymentDbInitializer` takes them (`naturalist.db.url`, `naturalist.db.username`, the
   `database-credential` file in `naturalist.secrets.directory`). Its IT runs on the standing test
-  database in scratch schemas `eol_it_<random>` that it always drops. Design:
+  database in scratch schemas `eol_it_<random>` that it always drops. After `promote` or `rollback`, press
+  Refresh tree of life on `/admin/catalog` (or restart the app) so the running app rebuilds its tree. Design:
   `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
 
 Future members anticipated by the runtime architecture refactor plan

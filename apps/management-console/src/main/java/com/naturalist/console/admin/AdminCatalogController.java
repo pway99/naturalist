@@ -1,14 +1,19 @@
 package com.naturalist.console.admin;
 
+import com.naturalist.authority.eol.hierarchy.EolHierarchyChanged;
 import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityReferences;
+import com.naturalist.events.DomainEvents;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -47,17 +52,27 @@ public class AdminCatalogController {
     private final List<DomainId> domains;
     private final List<CatalogContribution> contributions;
     private final List<EntityReferences<?>> providers;
+    private final DomainEvents events;
 
     AdminCatalogController(List<DomainId> domains,
                            List<CatalogContribution> contributions,
-                           List<EntityReferences<?>> providers) {
+                           List<EntityReferences<?>> providers,
+                           DomainEvents events) {
         this.domains = Objects.requireNonNull(domains, "domains");
         this.contributions = Objects.requireNonNull(contributions, "contributions");
         this.providers = Objects.requireNonNull(providers, "providers");
+        this.events = Objects.requireNonNull(events, "events");
+    }
+
+    /** Tells the tree of life its hierarchy changed, so it rebuilds its snapshot; for after an EOL promote or rollback. */
+    @PostMapping("/admin/tree-of-life/refresh")
+    String refreshTreeOfLife() {
+        events.publish(EolHierarchyChanged.of());
+        return "redirect:/admin/catalog?refreshed";
     }
 
     @GetMapping("/admin/catalog")
-    String catalog(Model model) {
+    String catalog(Model model, HttpServletRequest request) {
         MethodObserver methodObserver = observer.forMethod("catalog");
         Map<String, DomainGroup> bySlug = new TreeMap<>();
         for (DomainId domain : domains) {
@@ -87,6 +102,11 @@ public class AdminCatalogController {
                     .thenComparing(Provider::fullyQualifiedName));
         }
         model.addAttribute("groups", groups);
+        model.addAttribute("refreshed", request.getParameterMap().containsKey("refreshed"));
+        CsrfToken csrf = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+        if (csrf != null) {
+            model.addAttribute("_csrf", csrf);
+        }
         return "admin/catalog";
     }
 

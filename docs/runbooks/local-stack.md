@@ -205,6 +205,9 @@ docker compose up -d
 `docker compose logs db-init` must say the database matches the schema. If it reports drift, stop and
 investigate. The tables start empty; the EOL importer fills them.
 
+After `eol-importer promote` or `rollback`, the running app still holds the tree it built before. Press
+Refresh tree of life on `/admin/catalog`, or restart the app.
+
 ## Insect clade placements (one-off)
 
 Insect genera now carry the clade their tree-of-life trail is anchored on, a placement the insects
