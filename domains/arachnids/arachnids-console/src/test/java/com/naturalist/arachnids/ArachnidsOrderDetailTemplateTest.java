@@ -56,6 +56,34 @@ class ArachnidsOrderDetailTemplateTest {
     }
 
     @Test
+    void arachnidaCladePage_isTheBoldUnlinkedNodeOfItsTrail() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/arachnids/clades/arachnida"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("clade-trail-current")))
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("href=\"/insects/clades/arthropoda\"")));
+    }
+
+    @Test
+    void aPlantClade_redirectsToThePlantsConsole() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/arachnids/clades/angiosperms"))
+                .andExpect(MockMvcResultMatchers.status().is3xxRedirection())
+                .andExpect(MockMvcResultMatchers.redirectedUrl("/plants/clades/angiosperms"));
+    }
+
+    @Test
+    void theSharedRoot_redirectsToTheInsectsConsole() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/arachnids/clades/eukaryota"))
+                .andExpect(MockMvcResultMatchers.status().is3xxRedirection())
+                .andExpect(MockMvcResultMatchers.redirectedUrl("/insects/clades/eukaryota"));
+    }
+
+    @Test
+    void anUnknownClade_isTheNotFoundPage() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/arachnids/clades/unobtainium-clade"))
+                .andExpect(MockMvcResultMatchers.status().isNotFound());
+    }
+
+    @Test
     void unknownOrder_isTheNotFoundPage() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.get("/arachnids/orders/no-such-order"))
                 .andExpect(MockMvcResultMatchers.status().isNotFound());

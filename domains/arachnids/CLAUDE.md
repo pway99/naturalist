@@ -14,8 +14,14 @@ where the biology does.
   query and the species page both call it. Family and genus pages read the family's directly. Orders carry no strategy.
 - **No life stages.** Spiders hatch as spiderlings and molt to adulthood; there is no
   metamorphosis, so there is no life-stage model and no life-stages page.
-- **Clade.** Orders are placed in `Arachnida` (kernels/clades), whose parent is `Arthropoda`.
-  Clade links for Arachnida and below go to `/arachnids/clades/{slug}` from every console.
+- **Clade.** `ArachnidOrder.placedIn` is a `@Nullable CladeName` (`arachnida` for every order today), a plain
+  name with no foreign key, checked for its form only; `ArachnidPlacementsNameKnownCladesTest` (arachnids-core)
+  holds every placement in the JSON to a clade library's `TreeOfLifeQuery` knows. `arachnids-api` needs only
+  `identifiers` for it. arachnids-console reads the tree only through `TreeOfLifeQuery`: an `ArachnidCladeTrail`
+  (steps, the view's `narrower` hover menus, the current clade), and `ArachnidCladeTree.pageUrl` routing a
+  `CladeStep` by region: Arachnida and below to `/arachnids/clades/{slug}`, plant clades to `/plants/clades/`,
+  other animal clades and the shared Eukaryota root to `/insects/clades/`, a plain EOL node out to EOL. Clade
+  links for Arachnida and below go to `/arachnids/clades/{slug}` from every console.
 - `sightingNotes` sits on family and species: the original field notes were family-level
   and dated to the month, too coarse to become observations.
 

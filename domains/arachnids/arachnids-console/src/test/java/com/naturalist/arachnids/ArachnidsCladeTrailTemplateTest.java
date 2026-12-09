@@ -1,0 +1,95 @@
+package com.naturalist.arachnids;
+
+import com.naturalist.spring.console.ConsoleSliceTemplates;
+
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.clades.CladeName;
+import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.library.CladeRegion;
+import com.naturalist.library.CladeStep;
+import com.naturalist.library.CladeView;
+import com.naturalist.library.LibraryTestContext;
+import gg.jte.output.StringOutput;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * {@code arachnids/cladeTrail.jte}, fed the shared library read model's {@link CladeView}: the steps root → subject
+ * and the narrower clades of every step on the trail.
+ */
+class ArachnidsCladeTrailTemplateTest {
+
+    @RegisterExtension
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    LibraryTestContext library = LibraryTestContext.create(nte);
+
+    /** Araneae → arachnida; the trail runs root → subject, Eukaryota → … → Arachnida. */
+    private ArachnidCladeTrail arachnidaTrail(CladeName current) {
+        CladeView view = library.treeOfLifeQuery().getByName(CladeName.of("arachnida")).orElseThrow();
+        List<CladeStep> steps = new ArrayList<>(view.ancestry());
+        steps.add(view.subject());
+        return new ArachnidCladeTrail(steps, view.narrower(), current);
+    }
+
+    @Test
+    void rendersEachNodeInTheConsoleThatOwnsIt_withHoverDropdowns() {
+        StringOutput output = new StringOutput();
+        ConsoleSliceTemplates.create().render(
+                "arachnids/cladeTrail.jte", Map.of("cladeTrail", arachnidaTrail(null)), output);
+
+        String html = output.toString();
+        assertThat(html).contains("Tree of life");
+        assertThat(html).contains("href=\"/insects/clades/eukaryota\"");
+        assertThat(html).contains("href=\"/insects/clades/arthropoda\"");
+        assertThat(html).contains("href=\"/arachnids/clades/arachnida\"");
+        // Arthropoda's dropdown offers Insecta, in the insects console; Eukaryota's reaches Plantae, in plants.
+        assertThat(html).contains("clade-menu");
+        assertThat(html).contains("href=\"/insects/clades/insecta\"");
+        assertThat(html).contains("href=\"/plants/clades/plantae\"");
+        assertThat(html).doesNotContain("href=\"/clades/");
+    }
+
+    @Test
+    void theCurrentCladeIsTheBoldUnlinkedNode() {
+        StringOutput output = new StringOutput();
+        ConsoleSliceTemplates.create().render("arachnids/cladeTrail.jte",
+                Map.of("cladeTrail", arachnidaTrail(CladeName.of("arachnida"))), output);
+
+        String html = output.toString();
+        assertThat(html).contains("clade-trail-current");
+        assertThat(html).contains("<strong>Arachnida</strong>");
+        assertThat(html).doesNotContain("class=\"clade-trail-node\" href=\"/arachnids/clades/arachnida\"");
+    }
+
+    @Test
+    void anEolNodeLinksOutToEol_orIsPlainTextWithNoPage() {
+        CladeStep linked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", EolPageId.of("2634"),
+                Optional.empty(), CladeRegion.ANIMAL, null, List.of());
+        CladeStep unlinked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Unpaged node", null,
+                Optional.empty(), CladeRegion.ANIMAL, null, List.of());
+        StringOutput output = new StringOutput();
+        ConsoleSliceTemplates.create().render("arachnids/cladeTrail.jte", Map.of("cladeTrail",
+                new ArachnidCladeTrail(List.of(linked, unlinked), Map.of(), null)), output);
+
+        String html = output.toString();
+        assertThat(html).contains("href=\"https://eol.org/pages/2634\"");
+        assertThat(html).contains("<span class=\"clade-trail-node\">Unpaged node</span>");
+    }
+
+    @Test
+    void emptyTrailRendersNothing() {
+        StringOutput output = new StringOutput();
+        ConsoleSliceTemplates.create().render(
+                "arachnids/cladeTrail.jte", Map.of("cladeTrail", ArachnidCladeTrail.none()), output);
+
+        assertThat(output.toString()).doesNotContain("Tree of life");
+    }
+}

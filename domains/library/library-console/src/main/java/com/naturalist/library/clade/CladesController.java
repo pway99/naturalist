@@ -2,7 +2,6 @@ package com.naturalist.library.clade;
 
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRefLinker;
-import com.naturalist.clades.Clade;
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
@@ -92,7 +91,13 @@ public class CladesController {
             // the tree holds it, but the view built from it is invalid: counted to fix, answered as not found
             return notFound(response, model, slug);
         }
-        String[] description = findCladeDescription(slug);
+        Description subjectDescription = v.subject().description();
+        // a clade page without its description renders the rest of the page: counted, our tree to fix
+        boolean described = !methodObserver.state(i -> i
+                .valueObject(subjectDescription, "description"))
+                .observe(Level.WARN)
+                .isNotValid();
+        String[] description = described ? rendered(subjectDescription) : new String[]{"", "", "", ""};
         model.addAttribute("view", v);
         model.addAttribute("rankLinks", rankLinks(v));
         model.addAttribute("descriptionPreschool", description[0]);
@@ -118,21 +123,8 @@ public class CladesController {
         return links;
     }
 
-    /**
-     * Resolves the four-level description for a clade by its slug.
-     * Clade descriptions live on the Clade sealed permits in the clades kernel,
-     * accessed indirectly through the kernel's static API.
-     */
-    private String[] findCladeDescription(CladeName slug) {
-        Optional<Clade> found = Clade.find(slug);
-        // a guard: every CladeView slug names a kernel Clade, so this fails only if that contract breaks
-        if (observer.state("findCladeDescription", i -> i
-                .isPresent(found, "cladeKnown"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return new String[]{"", "", "", ""};
-        }
-        Description description = found.get().description();
+    /** The four levels of a checked {@code description}, rendered. */
+    private String[] rendered(Description description) {
         return new String[]{
                 descriptionRenderer.render(description.preschool()),
                 descriptionRenderer.render(description.elementary()),

@@ -45,7 +45,7 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>clades-kernel</artifactId>
+            <artifactId>eol-api</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
