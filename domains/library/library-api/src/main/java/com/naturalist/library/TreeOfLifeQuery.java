@@ -22,6 +22,12 @@ public interface TreeOfLifeQuery {
     Optional<CladeView> getByName(CladeName name);
 
     /**
+     * The same view as {@link #getByName}, but every step's {@code references} empty, answered without reading
+     * anything: for clade trails and ancestor intros. {@link #getByName} is for a page that shows a clade's references.
+     */
+    Optional<CladeView> outline(CladeName name);
+
+    /**
      * The trail to the clade named {@code name}: the root first, the clade itself last; empty when no clade has the
      * name.
      */

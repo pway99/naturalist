@@ -48,6 +48,12 @@ class CladesControllerTest {
         }
 
         @Override
+        public Optional<CladeView> outline(CladeName name) {
+            lookups.incrementAndGet();
+            return Optional.empty();
+        }
+
+        @Override
         public List<CladeStep> ancestry(CladeName name) {
             lookups.incrementAndGet();
             return List.of();
@@ -161,6 +167,11 @@ class CladesControllerTest {
             @Override
             public Optional<CladeView> getByName(CladeName name) {
                 return view.subject().name().equals(name) ? Optional.of(view) : Optional.empty();
+            }
+
+            @Override
+            public Optional<CladeView> outline(CladeName name) {
+                return getByName(name);
             }
 
             @Override

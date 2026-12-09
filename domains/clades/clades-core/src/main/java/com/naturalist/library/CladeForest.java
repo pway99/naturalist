@@ -28,9 +28,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The clades laid over EOL's tree: every clade's trail, parent and child clades, built from the clades, the lineages
- * of their anchor nodes and the clades' references, each read once by {@link TreeOfLifeQueryImpl}. Immutable once
- * built.
+ * The clades laid over EOL's tree: every clade's trail, parent and child clades, built from the clades and the lineages
+ * of their anchor nodes, each read once by {@link TreeOfLifeQueryImpl}. Structure only: a view reads its references
+ * itself and {@link #dressed dresses} its steps with them. Every trail is built in {@link #of}, so nothing in a forest
+ * changes after it is built, and one forest is shared by any number of readers.
  * <p>
  * A clade's anchor is its bookmarked node, or a between-rungs clade's {@code upper}. The trail of a lineage walks it
  * root first: a node a clade bookmarks is that clade's step, any other node a plain EOL step, and after each node come
@@ -69,19 +70,16 @@ final class CladeForest {
 
     private final Map<CladeName, CladeInfo> clades;
     private final Map<EolPageId, EolLineage> lineages;
-    private final Map<CladeName, List<CitationName>> references;
     private final Map<EolPageId, CladeInfo> bookmarks;
     private final Map<EolPageId, List<CladeInfo>> betweenRungsByUpper;
     private final Map<CladeName, List<CladeStep>> trails = new HashMap<>();
     private final Map<CladeName, List<CladeInfo>> children = new HashMap<>();
     private final List<CladeInfo> roots = new ArrayList<>();
 
-    private CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages,
-                        Map<CladeName, List<CitationName>> references) {
+    private CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages) {
         this.clades = clades.stream()
                 .collect(Collectors.toMap(CladeInfo::name, Function.identity(), (first, second) -> first, LinkedHashMap::new));
         this.lineages = lineages;
-        this.references = references;
         this.bookmarks = clades.stream()
                 .filter(info -> info.placement() instanceof CladeInfo.OnEol)
                 .collect(Collectors.toMap(info -> ((CladeInfo.OnEol) info.placement()).node(), Function.identity(),
@@ -90,9 +88,7 @@ final class CladeForest {
                 .filter(CladeInfo::isBetweenRungs)
                 .collect(Collectors.groupingBy(info -> betweenRungs(info).upper()));
         for (CladeInfo info : this.clades.values()) {
-            if (isPlaced(info)) {
-                trails.put(info.name(), trailOf(info));
-            }
+            trails.put(info.name(), isPlaced(info) ? trailOf(info) : List.of(standalone(info)));
         }
         for (CladeInfo info : this.clades.values()) {
             if (isPlaced(info)) {
@@ -109,26 +105,28 @@ final class CladeForest {
     }
 
     /**
-     * The forest over {@code clades}, the lineages of their anchor nodes, and the citation names of each clade; a clade
-     * whose anchor has no lineage there stands alone. The caller hands on only valid clades and lineages (the query
+     * The forest over {@code clades} and the lineages of their anchor nodes; a clade whose anchor has no lineage there
+     * stands alone. The caller hands on only valid clades and lineages (the query
      * counts and leaves out the rest), so the element checks here are guards. Two clades of one name, or two bookmarks
      * on one EOL node, are structure the writer guarantees and no trail can answer around: refused (J4).
      */
-    static CladeForest of(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages,
-                          Map<CladeName, List<CitationName>> references) {
+    static CladeForest of(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages) {
         MethodObserver methodObserver = observer.forMethod("of");
         methodObserver.arguments(i -> i
                 .observableCollection(clades, "clades")
                 .notNull(lineages, "lineages")
-                .observableCollection(lineages == null ? List.of() : lineages.values(), "lineageValues")
-                .notNull(references, "references")
-                .entityNameCollection(references == null ? Set.of() : references.keySet(), "referenceClades"))
+                .observableCollection(lineages == null ? List.of() : lineages.values(), "lineageValues"))
                 .throwWhenInvalid();
         methodObserver.state(i -> i
                 .isTrue(clades.stream().map(CladeInfo::name).distinct().count() == clades.size(), "uniqueName")
                 .isTrue(bookmarkNodes(clades).distinct().count() == bookmarkNodes(clades).count(), "uniqueBookmark"))
                 .throwWhenInvalid();
-        return new CladeForest(clades, lineages, references);
+        return new CladeForest(clades, lineages);
+    }
+
+    /** The forest of no clades: what the tree answers before its first build succeeds. */
+    static CladeForest empty() {
+        return new CladeForest(List.of(), Map.of());
     }
 
     private static Stream<EolPageId> bookmarkNodes(List<CladeInfo> clades) {
@@ -155,20 +153,18 @@ final class CladeForest {
         return Optional.ofNullable(clades.get(name));
     }
 
-    /** True when EOL has the clade's anchor, so the clade has a trail and a place in the tree. */
+    /** True when EOL has the clade's anchor, so the clade has a trail through EOL's tree and a place in the tree. */
     private boolean isPlaced(CladeInfo info) {
         return lineages.containsKey(anchorOf(info));
     }
 
-    /** The clade's trail, root first and the clade itself last, with no descriptions and no references. */
+    /**
+     * The clade's trail, root first and the clade itself last, with no descriptions and no references; the clade's one
+     * step for a clade off the tree, none for an unknown name.
+     */
     List<CladeStep> trail(CladeName name) {
         observer.arguments("trail", i -> i.entityName(name, "name")).throwWhenInvalid();
-        List<CladeStep> trail = trails.get(name);
-        if (trail != null) {
-            return trail;
-        }
-        CladeInfo info = clades.get(name);
-        return info == null ? List.of() : List.of(standalone(info));
+        return trails.getOrDefault(name, List.of());
     }
 
     /** The clade's child clades, by display name; none for a clade off the tree. */
@@ -191,19 +187,18 @@ final class CladeForest {
         return trail.getLast();
     }
 
-    /**
-     * {@code step} as shown: with {@code description}, and with its clade's references when it names one.
-     */
-    CladeStep dressed(CladeStep step, @Nullable Description description) {
+    /** {@code step} as shown: with {@code description} and the citations its clade rests on. */
+    static CladeStep dressed(CladeStep step, @Nullable Description description, List<CitationName> cited) {
         observer.arguments("dressed", i -> i
                 .notNull(step, "step")
-                .valueObjectOrNull(description, "description"))
+                .valueObjectOrNull(description, "description")
+                .entityNameCollection(cited, "cited"))
                 .throwWhenInvalid();
-        List<CitationName> cited = step.name() == null ? List.of() : references.getOrDefault(step.name(), List.of());
         return CladeStep.of(step.kind(), step.name(), step.displayName(), step.node(), step.eolName(), step.rank(),
                 step.region(), description, cited);
     }
 
+    /** The last clade before {@code name} on its trail; called only for a placed clade, whose trail is built. */
     private Optional<CladeName> parentOf(CladeName name) {
         List<CladeStep> trail = trails.get(name);
         for (int i = trail.size() - 2; i >= 0; i--) {

@@ -49,7 +49,7 @@ public class CladesController {
         // the tree is our own vocabulary: an invalid node is a defect, counted, and the tree still renders
         methodObserver.state(i -> i.readModel(root, "root")).observe(Level.WARN);
         model.addAttribute("root", root);
-        Optional<CladeView> eukaryota = treeOfLifeQuery.getByName(CladeName.of("eukaryota"));
+        Optional<CladeView> eukaryota = treeOfLifeQuery.outline(CladeName.of("eukaryota"));
         // a missing root view is a defect too, and the tree still renders without it
         if (!methodObserver.state(i -> i
                 .isPresent(eukaryota, "eukaryota")

@@ -46,6 +46,11 @@ class InsectsControllerUnknownCladeTest {
         }
 
         @Override
+        public Optional<CladeView> outline(CladeName name) {
+            return Optional.empty();
+        }
+
+        @Override
         public List<CladeStep> ancestry(CladeName name) {
             return List.of();
         }
@@ -102,6 +107,11 @@ class InsectsControllerUnknownCladeTest {
             @Override
             public Optional<CladeView> getByName(CladeName name) {
                 return Optional.of(new CladeView(subject, List.of(), List.of(), null));
+            }
+
+            @Override
+            public Optional<CladeView> outline(CladeName name) {
+                return getByName(name);
             }
 
             @Override

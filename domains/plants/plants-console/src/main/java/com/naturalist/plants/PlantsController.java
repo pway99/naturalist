@@ -307,7 +307,7 @@ public class PlantsController {
      */
     private PlantCladeTrail trailTo(CladeName name, @Nullable CladeName current) {
         MethodObserver methodObserver = observer.forMethod("trailTo");
-        Optional<CladeView> found = treeOfLifeQuery.getByName(name);
+        Optional<CladeView> found = treeOfLifeQuery.outline(name);
         if (methodObserver.state(c -> c
                 .isPresent(found, "cladeViewFound"))
                 .observe(Level.WARN)

@@ -160,7 +160,7 @@ public class InsectsController {
      */
     private List<AncestorIntro> classInsectaIntros() {
         MethodObserver methodObserver = observer.forMethod("classInsectaIntros");
-        Optional<CladeView> found = treeOfLifeQuery.getByName(INSECTA);
+        Optional<CladeView> found = treeOfLifeQuery.outline(INSECTA);
         // a tree that does not know Insecta, or hands a malformed view of it, leaves the class intro off: counted
         if (methodObserver.state(s -> s
                 .readModel(found.orElse(null), "insecta"))
@@ -335,7 +335,7 @@ public class InsectsController {
             return null;
         }
         InsectCladeAnchors.Anchor anchor = InsectCladeAnchors.resolve(lineage);
-        Optional<CladeView> found = treeOfLifeQuery.getByName(anchor.clade());
+        Optional<CladeView> found = treeOfLifeQuery.outline(anchor.clade());
         // a catalog entry missing its ancestry or subject would throw below: counted, no trail
         if (methodObserver.state(s -> s
                 .readModel(found.orElse(null), "anchorClade"))

@@ -2,12 +2,20 @@ package com.naturalist.library;
 
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.hierarchy.EolHierarchyChanged;
+import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
+import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.clades.Clade;
 import com.naturalist.clades.CladeCommand;
 import com.naturalist.clades.CladeInfo;
 import com.naturalist.clades.CladeName;
+import com.naturalist.clades.CladeQuery;
+import com.naturalist.clades.CladesChanged;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.MethodObserver;
@@ -17,19 +25,31 @@ import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 /**
  * The tree of life as the consoles read it: the clades of the seed overlaid on EOL's lineages from the in-memory
- * EOL slice (Dynamic Hierarchy 3.2). The forest reads the clades, the lineages and the references once each; the
- * N+1 gate of {@link NaturalistTestExtension} fails a test that reads any of them per clade.
+ * EOL slice (Dynamic Hierarchy 3.2). The snapshot reads the clades and the lineages once each per build, and a clade's
+ * page reads its references once; the N+1 gate of {@link NaturalistTestExtension} fails a test that reads any of them
+ * per clade. The snapshot tests build their own tree over the graph's queries, with one method stood in for (a build
+ * blocked, failed or counted on cue), and their own synchronous {@link DomainEvents}.
  */
 class TreeOfLifeQueryImplTest {
 
@@ -43,6 +63,12 @@ class TreeOfLifeQueryImplTest {
 
     @Wired
     CladeCommand cladeCommand;
+
+    @Wired
+    CladeQuery cladeQuery;
+
+    @Wired
+    EolHierarchyQuery eolHierarchyQuery;
 
     // ----- trails -----
 
@@ -92,7 +118,14 @@ class TreeOfLifeQueryImplTest {
         assertThat(fabids.node()).isNull();
         assertThat(fabids.eolName()).isNull();
         assertThat(fabids.rank()).isEmpty();
-        assertThat(fabids.references()).containsExactly(CitationName.of("apg-iv-2016"));
+        assertThat(query.getByName(CladeName.of("fabids")).orElseThrow().subject().references())
+                .containsExactly(CitationName.of("apg-iv-2016"));
+    }
+
+    @Test
+    void ancestry_isStructureOnly_carryingNoReferences() {
+        assertThat(query.ancestry(CladeName.of("fabids")))
+                .allSatisfy(step -> assertThat(step.references()).isEmpty());
     }
 
     @Test
@@ -289,6 +322,217 @@ class TreeOfLifeQueryImplTest {
         MethodObserver methodObserver = observer.forMethod("tree_hasNoInvariantViolations");
 
         assertThat(methodObserver.observable(query.tree(), "tree").violations()).isEmpty();
+    }
+
+    // ----- the snapshot and its rebuilds -----
+
+    @Test
+    void emptyDatabase_answersEmptyTree() {
+        CladeQuery noClades = overriding(CladeQuery.class, cladeQuery, "infos", args ->
+                overriding(CladeQuery.InfoQuery.class, cladeQuery.infos(), "findPage", page ->
+                        emptyPage((PageRequest) page[0])));
+        TreeOfLifeQuery empty = new TreeOfLifeQueryImpl(noClades, eolHierarchyQuery, DomainEvents.immediate());
+
+        assertThat(empty.tree().children()).isEmpty();
+        assertThat(empty.getByName(CladeName.of("anthophila"))).isEmpty();
+        assertThat(empty.ancestry(CladeName.of("anthophila"))).isEmpty();
+    }
+
+    @Test
+    void save_thenRead_showsTheNewClade() {
+        CladeName lost = CladeName.of("lost-clade");
+        assertThat(query.getByName(lost)).isEmpty();
+
+        cladeCommand.save(Clade.citing(CladeInfo.of(lost, "Lost clade", description(),
+                CladeInfo.OnEol.of(EolPageId.of("999999991"))), Set.of()));
+
+        assertThat(query.getByName(lost)).isPresent();
+    }
+
+    @Test
+    void read_duringRebuild_answersFromOldSnapshot() throws InterruptedException {
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicBoolean blockNext = new AtomicBoolean();
+        DomainEvents events = DomainEvents.immediate();
+        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(cladeQuery, lineagesThen(() -> {
+            if (blockNext.compareAndSet(true, false)) {
+                entered.countDown();
+                await(release);
+            }
+        }), events);
+        saveLostClade();
+        blockNext.set(true);
+
+        Thread publisher = Thread.ofPlatform().start(() -> events.publish(EolHierarchyChanged.of()));
+        try {
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+            Optional<CladeView> old = assertTimeoutPreemptively(Duration.ofMillis(200),
+                    () -> tree.getByName(CladeName.of("anthophila")));
+            assertThat(old).isPresent();
+            assertThat(tree.getByName(CladeName.of("lost-clade"))).isEmpty();
+        } finally {
+            release.countDown();
+            publisher.join(5000);
+        }
+        assertThat(tree.getByName(CladeName.of("lost-clade"))).isPresent();
+    }
+
+    @Test
+    void rebuild_failing_keepsOldSnapshot() {
+        AtomicBoolean failNext = new AtomicBoolean();
+        DomainEvents events = DomainEvents.immediate();
+        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(cladeQuery, lineagesThen(() -> {
+            if (failNext.compareAndSet(true, false)) {
+                throw new IllegalStateException("lineages failed");
+            }
+        }), events);
+        saveLostClade();
+        failNext.set(true);
+
+        events.publish(EolHierarchyChanged.of());
+
+        assertThat(tree.getByName(CladeName.of("anthophila"))).isPresent();
+        assertThat(tree.getByName(CladeName.of("lost-clade"))).isEmpty();
+
+        events.publish(EolHierarchyChanged.of());
+
+        assertThat(tree.getByName(CladeName.of("lost-clade"))).isPresent();
+    }
+
+    @Test
+    void burst_ofEvents_coalescesToAtMostTwoBuilds() throws InterruptedException {
+        AtomicInteger builds = new AtomicInteger();
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicBoolean blockNext = new AtomicBoolean();
+        DomainEvents events = DomainEvents.immediate();
+        new TreeOfLifeQueryImpl(cladeQuery, lineagesThen(() -> {
+            builds.incrementAndGet();
+            if (blockNext.compareAndSet(true, false)) {
+                entered.countDown();
+                await(release);
+            }
+        }), events);
+        builds.set(0);
+        blockNext.set(true);
+
+        Thread publisher = Thread.ofPlatform().start(() -> events.publish(EolHierarchyChanged.of()));
+        try {
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+            for (int i = 1; i < 20; i++) {
+                events.publish(CladesChanged.of(CladeName.of("anthophila")));
+            }
+        } finally {
+            release.countDown();
+            publisher.join(5000);
+        }
+
+        assertThat(builds.get()).isBetween(1, 2);
+    }
+
+    @Test
+    void getByName_readsReferencesOnce() {
+        AtomicInteger reads = new AtomicInteger();
+        CladeQuery counting = overriding(CladeQuery.class, cladeQuery, "references", args ->
+                overriding(CladeQuery.ReferenceQuery.class, cladeQuery.references(), "forCladeNames", names -> {
+                    reads.incrementAndGet();
+                    return cladeQuery.references().forCladeNames(castNames(names[0]));
+                }));
+        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(counting, eolHierarchyQuery, DomainEvents.immediate());
+
+        CladeView rosids = tree.getByName(CladeName.of("rosids")).orElseThrow();
+
+        assertThat(rosids.children()).allSatisfy(child ->
+                assertThat(child.references()).containsExactly(CitationName.of("apg-iv-2016")));
+        assertThat(reads.get()).isEqualTo(1);
+    }
+
+    @Test
+    void outline_selectsNothing_andCarriesNoReferences() {
+        AtomicInteger reads = new AtomicInteger();
+        CladeQuery counting = overriding(CladeQuery.class, cladeQuery, "references", args -> {
+            reads.incrementAndGet();
+            return cladeQuery.references();
+        });
+        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(counting, eolHierarchyQuery, DomainEvents.immediate());
+
+        CladeView rosids = tree.outline(CladeName.of("rosids")).orElseThrow();
+
+        assertThat(names(rosids.children())).containsExactly("fabids", "malvids");
+        assertThat(rosids.subject().description()).isNotNull();
+        List<CladeStep> shown = new ArrayList<>(rosids.ancestry());
+        shown.add(rosids.subject());
+        rosids.narrower().values().forEach(shown::addAll);
+        assertThat(shown).allSatisfy(step -> assertThat(step.references()).isEmpty());
+        assertThat(reads.get()).isZero();
+    }
+
+    @Test
+    void outline_unknownName_isEmpty() {
+        assertThat(query.outline(CladeName.of("unobtainium"))).isEmpty();
+    }
+
+    @Test
+    void outline_rejectsNull() {
+        assertThatThrownBy(() -> query.outline(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("name");
+    }
+
+    private void saveLostClade() {
+        cladeCommand.save(Clade.citing(CladeInfo.of(CladeName.of("lost-clade"), "Lost clade", description(),
+                CladeInfo.OnEol.of(EolPageId.of("999999991"))), Set.of()));
+    }
+
+    /** The graph's EOL query, whose {@code lineages} runs {@code before} first: a build blocked or failed on cue. */
+    private EolHierarchyQuery lineagesThen(Runnable before) {
+        EolHierarchyQuery.TaxonQuery taxa = eolHierarchyQuery.taxa();
+        return overriding(EolHierarchyQuery.class, eolHierarchyQuery, "taxa", args ->
+                overriding(EolHierarchyQuery.TaxonQuery.class, taxa, "lineages", anchors -> {
+                    before.run();
+                    Map<EolPageId, EolLineage> lineages = taxa.lineages(castAnchors(anchors[0]));
+                    return lineages;
+                }));
+    }
+
+    /** {@code target} with one method answered by {@code answer}: a delegating stand-in, not a whole fake. */
+    private static <T> T overriding(Class<T> port, T target, String method, Function<Object[], Object> answer) {
+        return port.cast(Proxy.newProxyInstance(port.getClassLoader(), new Class<?>[]{port}, (proxy, called, args) -> {
+            if (called.getName().equals(method)) {
+                return answer.apply(args);
+            }
+            try {
+                return called.invoke(target, args);
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
+        }));
+    }
+
+    private static Page<CladeInfo> emptyPage(PageRequest request) {
+        return new Page<>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Set<EolPageId> castAnchors(Object anchors) {
+        return (Set<EolPageId>) anchors;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Set<CladeName> castNames(Object names) {
+        return (Set<CladeName>) names;
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            if (!latch.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("the latch was never released");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void collect(TreeOfLifeQuery.CladeTreeNode node, List<String> into) {

@@ -402,7 +402,7 @@ public class ArachnidsController {
      */
     private ArachnidCladeTrail trailTo(CladeName name, @Nullable CladeName current) {
         MethodObserver methodObserver = observer.forMethod("trailTo");
-        Optional<CladeView> found = treeOfLifeQuery.getByName(name);
+        Optional<CladeView> found = treeOfLifeQuery.outline(name);
         if (methodObserver.state(c -> c
                 .isPresent(found, "cladeViewFound"))
                 .observe(Level.WARN)
@@ -440,7 +440,7 @@ public class ArachnidsController {
      */
     private List<AncestorIntro> classIntros() {
         MethodObserver methodObserver = observer.forMethod("classIntros");
-        Optional<CladeView> found = treeOfLifeQuery.getByName(ARACHNIDA);
+        Optional<CladeView> found = treeOfLifeQuery.outline(ARACHNIDA);
         // a tree that does not know Arachnida, or hands a malformed view of it, leaves the class intro off: counted
         if (methodObserver.state(s -> s
                 .readModel(found.orElse(null), "arachnida"))
