@@ -35,14 +35,15 @@ only"); fact-checking the 32 descriptions; a redesigned Tree of Life page.
    `name` is null exactly for `EOL_NODE`; `description` is filled for the subject and child steps only. In Part 1
    every step is `BOOKMARK` with `node` null and no references (the kernel knows neither). `CladeTreeNode` carries
    `CladeName name`. library-api gains `eol-api` and `authority` (both on the rule-1 allow-list).
-2. **Part 2b builds a clade forest per request:** all clade infos (one read), the lineages of their EOL nodes (one
+2. **Part 2b builds a clade forest** (read at most once every five minutes, see step 5): all clade infos (one read), the lineages of their EOL nodes (one
    batched read), then nesting by the design's rule. Every `TreeOfLifeQuery` call derives from that and, for a trail,
    the anchor's lineage. A batched `TaxonQuery.lineages(Set<EolPageId>)` is asked of the EOL effort (the N+1 gate
    forbids one lineage read per clade); so is widening the seed slice to the 25 clade page ids it lacks. Both asks:
    `side-session-notes/.../clades-finish-needs-seed-slice.md`. If either has not landed when Part 2b starts, the
    builder stops and asks the coordinator rather than working around the gate.
 3. **The placement data tests move to insects-core** (`CladePlacementResolutionTest`,
-   `ParaphylyPlacementMonotonicityTest`), reading the tree through `TreeOfLifeQuery` from `library-test-context`.
+   `ParaphylyPlacementMonotonicityTest`), reading the tree through `TreeOfLifeQuery` (from `clades-test-context` since
+   step 5).
    Insects-core already depends on library-api and its tests already use library-test-context.
 4. **Rank in Part 2b** is EOL's rank mapped onto `LinealRank` where one matches (kingdom…species); `CladeRanks` is
    deleted. Metazoa and Archaeplastida carry no EOL rank of kingdom in DH 3.2; `region` keeps the routing honest, and
@@ -52,7 +53,7 @@ only"); fact-checking the 32 descriptions; a redesigned Tree of Life page.
 
 Run from the worktree, every Maven run with `-Dmaven.repo.local=$PWD/temp/m2`:
 
-1. `mvn verify -pl <changed modules> -amd` (full reactor `mvn verify` for step 7).
+1. `mvn verify -pl <changed modules> -amd` (full reactor `mvn verify` for steps 5 and 6).
 2. `mvn install -DskipTests` then `mvn rewrite:run` (no `-q`, no trailing command); keep its fixes, fix any marker by
    hand, rerun only if markers were fixed.
 3. The credential grep from root `CLAUDE.md`.
@@ -116,35 +117,45 @@ updates to "`clades` in library".
 
 ## Part 2b — library on clades-api and EOL, then the kernel goes
 
-### Step 5: `TreeOfLifeQuery` over clades-api + EOL
+### Step 5: `TreeOfLifeQuery` over clades-api + EOL; clades in the seeder, the deployment schema and the hosted-DB migration
 
-- library-api and library-core drop `clades-kernel`; library-core depends on `clades-api` and `eol-api`;
-  library-test-context brings `clades-test-context`-equivalent wiring (clades-core test-jar context) and the EOL
-  test context. `clades-core`'s pom exclusions of `clades-kernel` go.
-- `TreeOfLifeQueryImpl` + `CladeForest` (package-private, library-core): forest from `cladeQuery.infos()` (all) and
-  `taxonQuery.lineages(nodes)`; trail = anchor lineage (the `OnEol` node, or a `BetweenRungs` anchor's `upper`) with
-  bookmarks overlaid and between-rungs clades inserted after their `upper` when the next lineage node is in their
-  `lower`, nested per the design; region from Metazoa (1), Archaeplastida (42430800), Arachnida (165).
-  References from `cladeQuery.references()` for the steps shown.
-- `CladeRanks`, `CladeRanksTest` deleted.
-- Templates: an `EOL_NODE` step links to `Eol.deepLink`, a `BETWEEN_RUNGS` step is flagged "not in EOL's tree" with its
-  references; the clade page shows EOL's name beside ours when they differ.
-- J4: an anchor whose lineage cannot be read answers an empty trail counted at WARN in the consumer; corrupt lineage
+Steps 5 and 6 of the first draft are one step: the app cannot compose a `TreeOfLifeQuery` that reads clades until
+clades is in the deployment schema, so neither half is green alone.
+
+**Ruling (Pat, 2026-12-08, option C).** The first draft put the implementation in library-core, which closes a Maven
+cycle (clades-core reads library's `CitationQuery` for `referencesKnown`). The port (`TreeOfLifeQuery`, `CladeView`,
+`CladeStep`, `CladeRegion`) stays in library-api; the implementation lives in clades-core.
+
+- library-api drops `clades-kernel`; library-core drops every clade dependency (`TreeOfLifeQueryImpl`,
+  `CladeViewFactory`, `CladeRanks` and their tests are deleted there). clades-core gains `eol-api`, and its pom
+  exclusions of `clades-kernel` go.
+- `TreeOfLifeQueryImpl` (`@DomainService`) + `CladeForest` (package-private) in clades-core, in package
+  `com.naturalist.library` (the port's package, where the dynamic test contexts look for its implementation): forest
+  from every clade info and one batched `lineages(nodes)`; trail = anchor lineage (the `OnEol` node, or a
+  `BetweenRungs` anchor's `upper`) with bookmarks overlaid and between-rungs clades inserted after their `upper` when
+  the next lineage node is in their `lower`, nested per the design; region from Arachnida (165), else
+  Archaeplastida (42430800), else Metazoa (1), else root. References for the named steps. The forest is read at most
+  once every five minutes, so a page's several tree reads select once (the N+1 gate counts per call).
+- `CladeStep` gains `@Nullable String eolName` (EOL's canonical name for a step on EOL's tree).
+- New `domains/clades/clades-test-context` facade (clades-core + test-jar, clades-repository-test, eol-core +
+  test-jar, eol-repository-test, library-test-context); insects-, plants-, arachnids-core and the consoles' tests read
+  `TreeOfLifeQuery` through it.
+- Templates: an `EOL_NODE` step links to `Eol.deepLink`, a `BETWEEN_RUNGS` step is flagged "not in EOL's tree" with
+  its references; the clade page shows EOL's name beside ours when they differ, and a bookmark links to its EOL page.
+- J4: an anchor whose lineage cannot be read is counted at WARN and the clade stands alone; corrupt lineage
   structure is EOL's `lineageWithinLimit` throw.
-
-### Step 6: clades in the seeder, the deployment schema and the hosted-DB migration
-
 - `apps/test-db-seeder` seeds `clade`, `clade_lower_boundary`, `clade_reference` from `clades.json` /
-  `clade-references.json`; `schema/clades.sql` joins the deployment schema the same way the other domains' do;
-  management-console composes clades-core and clades-repository-rdbms.
-- `CladesScratchSchema` and the scratch-schema ITs' `search_path` scaffolding are deleted; the ITs run against the
-  standing test DB like every other domain.
-- `deploy/migrations/2026-12-08-add-clades.sql`: creates the three tables and inserts the 32 clades and their
-  references, refusing if the tables already exist. Written, not applied.
-- Standing test DB: rerun the seeder; checksum `public` before and after; only the clades tables differ.
+  `clade-references.json` (`CladesSeeding`, after library); `schema/clades.sql` joins the deployment schema;
+  management-console composes clades-core, clades-repository-rdbms, eol-core and eol-repository-rdbms (their
+  `-repository-test` mocks under `mock-data`).
+- `CladesScratchSchema` and the ITs' `search_path` scaffolding are deleted; the ITs run against the standing test DB.
+- `deploy/migrations/2026-12-08-add-clades.sql`: creates the three tables and inserts the 32 clades, their lower
+  boundaries and references, refusing if any table already exists. Written, not applied. Tested by
+  `AddCladesMigrationIT`.
+- Standing test DB: rerun the seeder for `clades`; checksum every other `public` table before and after; only the
+  clades tables differ.
 
-### Step 7: delete `kernels/clades`
+### Step 6: delete `kernels/clades`
 
 Delete the module, its root-pom `dependencyManagement` entry, `kernels/pom.xml` module line, root `CLAUDE.md` module
-layout and DAG `clades` lines and rule-1 mention, `kernels/CLAUDE.md` clades section, `domains/clades/CLAUDE.md`
-"Coexisting" section, `docs/plans/clades-kernel.md` marked superseded. Full reactor `mvn verify`.
+layout and DAG `clades` lines and rule-1 mention, `kernels/CLAUDE.md` clades section, `docs/plans/clades-kernel.md` marked superseded. Full reactor `mvn verify`.

@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -61,6 +62,8 @@ class InsectsControllerRateLimitedTest {
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
     LibraryTestContext libraryContext = LibraryTestContext.create(nte);
+
+    CladesTestContext cladesContext = CladesTestContext.create(nte);
 
     // Minimal valid JPEG (magic bytes, padded to the 12 bytes ImageUpload sniffs) --
     // a valid upload, so the refusal can only come from the rate gate.
@@ -162,7 +165,7 @@ class InsectsControllerRateLimitedTest {
                 context.insectQuery(),
                 context.insectViewQuery(),
                 context.insectCommand(),
-                libraryContext.treeOfLifeQuery(),
+                cladesContext.treeOfLifeQuery(),
                 libraryContext.glossaryTermQuery(),
                 imageStore);
     }

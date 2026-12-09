@@ -1,5 +1,6 @@
 package com.naturalist.arachnids;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.authority.eol.EolPageId;
@@ -31,9 +32,11 @@ class ArachnidsCladeTrailTemplateTest {
 
     LibraryTestContext library = LibraryTestContext.create(nte);
 
+    CladesTestContext clades = CladesTestContext.create(nte);
+
     /** Araneae → arachnida; the trail runs root → subject, Eukaryota → … → Arachnida. */
     private ArachnidCladeTrail arachnidaTrail(CladeName current) {
-        CladeView view = library.treeOfLifeQuery().getByName(CladeName.of("arachnida")).orElseThrow();
+        CladeView view = clades.treeOfLifeQuery().getByName(CladeName.of("arachnida")).orElseThrow();
         List<CladeStep> steps = new ArrayList<>(view.ancestry());
         steps.add(view.subject());
         return new ArachnidCladeTrail(steps, view.narrower(), current);
@@ -71,9 +74,9 @@ class ArachnidsCladeTrailTemplateTest {
 
     @Test
     void anEolNodeLinksOutToEol_orIsPlainTextWithNoPage() {
-        CladeStep linked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", EolPageId.of("2634"),
+        CladeStep linked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", EolPageId.of("2634"), null,
                 Optional.empty(), CladeRegion.ANIMAL, null, List.of());
-        CladeStep unlinked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Unpaged node", null,
+        CladeStep unlinked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Unpaged node", null, null,
                 Optional.empty(), CladeRegion.ANIMAL, null, List.of());
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render("arachnids/cladeTrail.jte", Map.of("cladeTrail",

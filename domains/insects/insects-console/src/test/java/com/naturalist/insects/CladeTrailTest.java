@@ -19,9 +19,9 @@ class CladeTrailTest {
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
     private static final CladeStep INSECTA = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("insecta"), "Insecta",
-            null, Optional.empty(), CladeRegion.ANIMAL, null, List.of());
+            null, null, Optional.empty(), CladeRegion.ANIMAL, null, List.of());
     private static final CladeStep HOLOMETABOLA = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("holometabola"),
-            "Holometabola", null, Optional.empty(), CladeRegion.ANIMAL, null, List.of());
+            "Holometabola", null, null, Optional.empty(), CladeRegion.ANIMAL, null, List.of());
 
     private final CladeTrail trail = new CladeTrail(List.of(INSECTA),
             Map.of(CladeName.of("insecta"), List.of(HOLOMETABOLA)), null);
@@ -33,7 +33,7 @@ class CladeTrailTest {
 
     @Test
     void narrowerOf_anEolNode_isNone() {
-        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Blattoidea", null, Optional.empty(),
+        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Blattoidea", null, null, Optional.empty(),
                 CladeRegion.ANIMAL, null, List.of());
 
         assertThat(trail.narrowerOf(eolNode)).isEmpty();
@@ -42,7 +42,7 @@ class CladeTrailTest {
 
     @Test
     void narrowerOf_aMalformedStep_isNone_andIsCounted() {
-        CladeStep malformed = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Insecta", null, Optional.empty(),
+        CladeStep malformed = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Insecta", null, null, Optional.empty(),
                 CladeRegion.ANIMAL, null, List.of());
 
         assertThat(trail.narrowerOf(malformed)).isEmpty();

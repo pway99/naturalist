@@ -150,7 +150,7 @@ class CladesControllerTest {
     }
 
     private static CladeView arachnida(Description description) {
-        CladeStep subject = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("arachnida"), "Arachnida", null,
+        CladeStep subject = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("arachnida"), "Arachnida", null, null,
                 Optional.empty(), CladeRegion.ARACHNID, description, List.of());
         return new CladeView(subject, List.of(), List.of(), Map.of(CladeName.of("arachnida"), List.of()));
     }

@@ -3,9 +3,6 @@ package com.naturalist.clades;
 import com.naturalist.authority.CitationName;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.persistence.test.RdbmsTestExtension;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -13,28 +10,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The {@link CladeReferenceRepositoryTest} behavioral contract re-run against real Postgres: the
- * {@code clade_reference} row, its uuid key, and its {@code clade_id} resolved from the clade name. The tables live in
- * {@link CladesScratchSchema} until Part 2b.
+ * {@code clade_reference} row, its uuid key, and its {@code clade_id} resolved from the clade name. Runs against the
+ * standing test database, which the seeder builds and seeds.
  */
 class CladeReferenceEntityRepositoryRdbmsIT implements CladeReferenceRepositoryTest {
 
     @RegisterExtension
     static RdbmsTestExtension rdbms = RdbmsTestExtension.shared();
-
-    @BeforeAll
-    static void buildAndSeedScratchSchema() throws Exception {
-        CladesScratchSchema.buildAndSeed(db);
-    }
-
-    @AfterAll
-    static void dropScratchSchema() throws Exception {
-        CladesScratchSchema.drop();
-    }
-
-    @BeforeEach
-    void useScratchSchema() throws Exception {
-        CladesScratchSchema.use(rdbms.connection());
-    }
 
     @Override
     public CladeRepository.ReferenceRepository repository() {

@@ -1,4 +1,5 @@
 @import com.naturalist.ddd.NamedValues
+@import com.naturalist.library.CladeStep
 @import com.naturalist.library.CladeView
 @import com.naturalist.library.clade.CladeUrls
 @import java.util.Map
@@ -15,11 +16,23 @@
         <nav class="breadcrumb-trail" aria-label="Phylogenetic lineage">
             @for(var step : view.ancestry())
                 <span class="breadcrumb-segment">
-                    @if(step.rank().isPresent())
-                        !{var r = step.rank().get().name();}
-                        <span class="breadcrumb-rank"><a href="${rankLinks.get(NamedValues.value(step.name()))}">${r.charAt(0) + r.substring(1).toLowerCase()}</a></span>
+                    @if(step.kind() == CladeStep.Kind.EOL_NODE)
+                        <%-- a node of EOL's tree no clade bookmarks: no page of ours, so it links out to EOL --%>
+                        @if(step.eolPage() != null)
+                            <a href="${step.eolPage().value()}" rel="external">${step.displayName()}</a>
+                        @else
+                            ${step.displayName()}
+                        @endif
+                    @else
+                        @if(step.rank().isPresent())
+                            !{var r = step.rank().get().name();}
+                            <span class="breadcrumb-rank"><a href="${rankLinks.get(NamedValues.value(step.name()))}">${r.charAt(0) + r.substring(1).toLowerCase()}</a></span>
+                        @endif
+                        <a href="${CladeUrls.of(NamedValues.value(step.name()))}">${step.displayName()}</a>
+                        @if(step.kind() == CladeStep.Kind.BETWEEN_RUNGS)
+                            <span class="clade-trail-flag" title="Not in EOL's tree">ⓘ</span>
+                        @endif
                     @endif
-                    <a href="${CladeUrls.of(NamedValues.value(step.name()))}">${step.displayName()}</a>
                 </span>
                 <span class="breadcrumb-sep" aria-hidden="true">›</span>
             @endfor
@@ -42,6 +55,17 @@
     </div>
 
     <h1>${view.subject().displayName()}</h1>
+    @if(view.subject().eolNameDiffers())
+        <p class="clade-eol-name">EOL: ${view.subject().eolName()}</p>
+    @endif
+    @if(view.subject().kind() == CladeStep.Kind.BETWEEN_RUNGS)
+        <p class="clade-between-rungs"><strong>Not in EOL's tree.</strong> Scientists recognise this group between
+            two of EOL's rungs; it rests on
+            @for(var citation : view.subject().references())<span class="clade-reference">${citation.value()}</span> @endfor
+        </p>
+    @elseif(view.subject().eolPage() != null)
+        <p class="clade-eol-link"><a href="${view.subject().eolPage().value()}" rel="external">This clade on EOL</a></p>
+    @endif
 
     <p class="clade-concept-links">
         <a href="/concepts/clade">What is a clade?</a> ·

@@ -50,6 +50,11 @@
         <!-- TEST: the tree of life, so the placement data test can hold every order's placedIn to a known clade. -->
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>clades-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>library-test-context</artifactId>
             <scope>test</scope>
         </dependency>

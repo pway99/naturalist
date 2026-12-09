@@ -65,7 +65,7 @@ depends on the database:
 | Is already initialized, but its columns differ from the schema files | Refuses, names every missing, different or unexpected column, changes nothing, and stops the app from starting |
 | Has tables but no completion record | Refuses, changes nothing, and stops the app from starting |
 
-It loads chemistry, library, plants, insects and the usage budgets. The plants and insects load
+It loads chemistry, library, the curated clades, plants, insects, arachnids and the usage budgets. The plants and insects load
 includes the seed field observations, because catalog photos hang off them. It loads no accounts,
 naturalists, garden or soil records, so those tables start empty.
 
@@ -204,6 +204,48 @@ docker compose up -d
 
 `docker compose logs db-init` must say the database matches the schema. If it reports drift, stop and
 investigate. The tables start empty; the EOL importer fills them.
+
+## Insect clade placements (one-off)
+
+Insect genera now carry the clade their tree-of-life trail is anchored on, a placement the insects
+console used to hold in code. A database initialized before it keeps the older placements: pages
+still work, but nine genera show a shallower trail. The schema is unchanged, so `db-init` does not
+refuse. Run the update once, against the running database, from the checkout of the new version. It
+is one transaction, touches only `insect_genus.placed_in`, skips a genus the database does not hold,
+and changes nothing when run again.
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-08-insect-clade-placements.sql
+```
+
+## Adding the clades (one-off)
+
+A database initialized before the clades domain has no `clade`, `clade_lower_boundary` or
+`clade_reference` table, and the first start of a version that includes clades refuses: `db-init`
+reports their columns as missing. Run the migration once, before that start, from the checkout of the
+new version, with the same `-f` files you start the stack with. It is one transaction: it creates the
+three tables and their indexes, inserts the 32 curated clades with their lower boundaries and
+references, and touches no other table. It refuses, changing nothing, when any clade table already
+exists, so a second run fails with `Refusing to add the clades`.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-08-add-clades.sql
+```
+
+A successful run prints `NOTICE: added 32 clades, 17 lower boundaries, 10 references` and ends with
+`DO`. Then start the new version:
+
+```bash
+docker compose up -d
+```
+
+`docker compose logs db-init` must say the database matches the schema. If it reports drift, stop and
+investigate. The clade pages and trails read EOL's tree, so they show each clade on its own until the
+EOL importer has filled `eol_hierarchy` (above).
 
 ## Metrics and alerts
 

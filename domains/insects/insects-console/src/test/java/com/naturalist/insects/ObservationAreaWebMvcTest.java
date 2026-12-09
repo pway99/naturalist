@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
@@ -246,11 +247,12 @@ class ObservationAreaWebMvcTest {
     /** A controller over the slice's real queries and the given command, for the cases that inspect the command. */
     private static MockMvc standalone(InsectCommand command) {
         LibraryTestContext library = LibraryTestContext.create(InsectsControllerTestConfig.DATABASE);
+        CladesTestContext clades = CladesTestContext.create(InsectsControllerTestConfig.DATABASE);
         return MockMvcBuilders.standaloneSetup(new InsectsController(
                 InsectsControllerTestConfig.INSECTS.insectQuery(),
                 InsectsControllerTestConfig.INSECTS.insectViewQuery(),
                 command,
-                library.treeOfLifeQuery(),
+                clades.treeOfLifeQuery(),
                 library.glossaryTermQuery(),
                 InsectsControllerTestConfig.IMAGE_STORE))
                 .build();

@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -51,6 +52,8 @@ class InsectsControllerOverBudgetTest {
 
     LibraryTestContext libraryContext = LibraryTestContext.create(nte);
 
+    CladesTestContext cladesContext = CladesTestContext.create(nte);
+
     // Minimal valid JPEG (magic bytes, padded to the 12 bytes ImageUpload sniffs) --
     // a valid upload, so the refusal can only come from the budget.
     private static final byte[] JPEG_BYTES = ImageFixtures.decodableJpeg();
@@ -73,7 +76,7 @@ class InsectsControllerOverBudgetTest {
                 context.insectQuery(),
                 context.insectViewQuery(),
                 context.insectCommand(),
-                libraryContext.treeOfLifeQuery(),
+                cladesContext.treeOfLifeQuery(),
                 libraryContext.glossaryTermQuery(),
                 imageStore);
     }
@@ -101,7 +104,7 @@ class InsectsControllerOverBudgetTest {
         InsectsTestContext context = InsectsTestContext.create(nte, imageStore, Resilience.noOp(), counting,
                 new NoOpVisionService(), InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), libraryContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), imageStore);
+                context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), imageStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "corrupt.png", "image/png", ImageFixtures.corruptBodyPng());

@@ -19,5 +19,6 @@
         <module>clades-core</module>
         <module>clades-repository-test</module>
         <module>clades-repository-rdbms</module>
+        <module>clades-test-context</module>
     </modules>
 </project>

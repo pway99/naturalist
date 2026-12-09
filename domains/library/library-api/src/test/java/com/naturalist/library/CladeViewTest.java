@@ -37,7 +37,7 @@ class CladeViewTest {
     }
 
     private static CladeStep step(String name, String displayName, Optional<LinealRank> rank) {
-        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), displayName, null, rank,
+        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), displayName, null, null, rank,
                 CladeRegion.ANIMAL, null, List.of());
     }
 
