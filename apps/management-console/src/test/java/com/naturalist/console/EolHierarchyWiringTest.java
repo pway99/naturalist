@@ -3,6 +3,7 @@ package com.naturalist.console;
 import com.naturalist.authority.eol.EolHierarchyPublicationsMock;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyPublications;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
+import com.naturalist.authority.eol.hierarchy.EolReleaseStatus;
 import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.PageIds;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,5 +33,14 @@ class EolHierarchyWiringTest {
     @Test
     void theReleaseFeedIsTheFixture_soNoTestAsksZenodo() {
         assertThat(context.getBean(EolHierarchyPublications.class)).isInstanceOf(EolHierarchyPublicationsMock.class);
+    }
+
+    @Test
+    void theStartupCheckRanAgainstTheFixtureFeed() {
+        EolReleaseStatus status = query.releaseStatus().status();
+
+        assertThat(status.lastSuccessAt()).isNotNull();
+        assertThat(status.published()).isNotNull();
+        assertThat(status.published().zenodoRecord()).isEqualTo("18341714");
     }
 }

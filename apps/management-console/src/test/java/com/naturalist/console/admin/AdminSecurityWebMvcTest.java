@@ -55,6 +55,12 @@ class AdminSecurityWebMvcTest {
     }
 
     @Test
+    void nonAdminAuthenticated_eolHierarchy_isForbidden() throws Exception {
+        mockMvc.perform(get("/admin/eol-hierarchy").with(user("alice").roles("USER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void adminAuthenticated_admin_passesSecurityChain() throws Exception {
         mockMvc.perform(get("/admin/anything").with(user("naturalist").roles("ADMIN")))
                 .andExpect(status().isNotFound());

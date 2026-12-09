@@ -59,7 +59,9 @@ class PackagedJarIT {
                 "--naturalist.email.log-only=true",
                 "--naturalist.challenge.log-only=true",
                 // The purge must never run against the standing test database
-                "--naturalist.accounts.purge-cron=-"))
+                "--naturalist.accounts.purge-cron=-",
+                // The release check runs at startup: read the in-process fixture, never ask Zenodo
+                "--naturalist.eol.release-feed=fixture"))
                 .directory(workingDirectory.toFile())
                 .redirectErrorStream(true)
                 .redirectOutput(output.toFile())
