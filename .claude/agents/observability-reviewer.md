@@ -63,7 +63,7 @@ You review one change for observability. You report; you never fix.
    `tooling/naturalist-rewrite` on purpose, in diff and path mode alike, and report nothing
    there (the standards exempt it). Startup and test-only code stay in scope, but no rule asks them to
    count a throw or observe a parameter for one (Rules, "Only the runtime code path is counted": the
-   composition roots, `apps/test-db-seeder` with `db-init`, `kernels/framework-test`,
+   composition roots, `apps/test-db-seeder` with `db-init`, the hand-run `apps/eol-importer`, `kernels/framework-test`,
    `kernels/persistence-test`); the `*-repository-test` mocks and `*-test-context` doubles keep the full
    rules. A diff that changes only tooling Java is
    `No findings: no production Java changed.` For each kept file, map the changed line ranges to their

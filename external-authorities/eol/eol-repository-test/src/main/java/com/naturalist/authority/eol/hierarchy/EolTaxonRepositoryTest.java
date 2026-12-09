@@ -258,6 +258,14 @@ interface EolTaxonRepositoryTest extends EntityRepositoryTest<EolTaxonName, EolT
                 .hasMessageContaining("name");
     }
 
+    /** A rank that fails {@link EolRank}'s own invariants (blank) is refused; a null rank means "any rank". */
+    @Test
+    default void getBySearchName_rejectsAnInvalidRank() {
+        assertThatThrownBy(() -> repository().getBySearchName(EolSearchName.of("Danaus plexippus"), EolRank.of(" ")))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("rank");
+    }
+
     @Test
     default void getBySearchName_rankMarkerAndDiacriticsMatch() {
         assertThat(repository().getBySearchName(EolSearchName.of("Danaus  plexippus"), null))
