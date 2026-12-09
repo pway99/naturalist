@@ -86,10 +86,15 @@ domains/
   <domain>/<domain>-api, <domain>-core, <domain>-repository-test
   clades/             — the clades domain: curated clades bookmarked on EOL's tree, or placed
                         between its rungs (replaces the kernel in Part 2b)
+external-authorities/
+  eol/                — EOL: eol-api (EolPageId, the Dynamic Hierarchy model and EolHierarchyQuery),
+                        eol-core, eol-repository-test, eol-repository-rdbms, eol-client,
+                        eol-client-mock; see external-authorities/eol/CLAUDE.md
 adapters/
   resilience-resilience4j/ — bridges kernel Resilience facade to Resilience4j
 apps/
   management-console/ — composition-root deployment artifact (Spring Boot)
+  eol-importer/       — plain main(): loads an EOL Dynamic Hierarchy release into Postgres
 ```
 
 ## DAG (no cycles)
@@ -111,6 +116,10 @@ authority                   →  framework
 clades                      →  framework, identifiers, field-notes
 clades-api                  →  framework, identifiers, field-notes, authority, eol-api
 clades-core                 →  clades-api, library-api
+eol-core                    →  eol-api
+eol-repository-test         →  eol-api
+eol-repository-rdbms        →  eol-api
+eol-importer                →  eol-api, eol-repository-rdbms (for the schema file), persistence
 biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers
 observation                 →  framework, identifiers, taxonomy
