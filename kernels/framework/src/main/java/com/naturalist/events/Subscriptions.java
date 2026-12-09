@@ -2,6 +2,7 @@ package com.naturalist.events;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.List;
@@ -45,7 +46,8 @@ final class Subscriptions {
     }
 
     void publish(ValueObject event, Executor executor) {
-        observer.arguments("publish", i -> i
+        MethodObserver methodObserver = observer.forMethod("publish");
+        methodObserver.arguments(i -> i
                 .notNull(event, "event")
                 .notNull(executor, "executor"))
                 .throwWhenInvalid();
@@ -53,7 +55,7 @@ final class Subscriptions {
             executor.execute(() -> deliver(event));
         } catch (RejectedExecutionException e) {
             // a publish after close() is dropped, never thrown into the publisher
-            observer.noticeError("publish", "executorSubmit", e, Handling.SWALLOWED);
+            methodObserver.noticeError("executorSubmit", e, Handling.SWALLOWED);
         }
     }
 }
