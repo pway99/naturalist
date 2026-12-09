@@ -3,12 +3,15 @@ package com.naturalist.clades;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,6 +40,32 @@ class CladeCommandImplTest {
 
     @Wired
     CladeQuery query;
+
+    @Wired
+    DomainEvents events;
+
+    @Test
+    void save_publishesCladesChangedForTheSavedClade() {
+        List<CladesChanged> heard = new ArrayList<>();
+        events.subscribe(CladesChanged.class, heard::add);
+        Clade cucurbitales = clade("cucurbitales", CladeInfo.OnEol.of(CUCURBITALES), Set.of());
+
+        command.save(cucurbitales);
+
+        assertThat(heard).containsExactly(CladesChanged.of(cucurbitales.name()));
+    }
+
+    @Test
+    void save_refused_publishesNothing() {
+        List<CladesChanged> heard = new ArrayList<>();
+        events.subscribe(CladesChanged.class, heard::add);
+        Clade second = clade("rosids-again", CladeInfo.OnEol.of(ROSIDS), Set.of());
+
+        assertThatThrownBy(() -> command.save(second))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("uniqueBookmark");
+        assertThat(heard).isEmpty();
+    }
 
     @Test
     void save_secondBookmarkOnOneNode_isRefused() {
