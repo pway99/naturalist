@@ -1,5 +1,6 @@
 package com.naturalist.authority.eol.hierarchy;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -9,6 +10,7 @@ import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -165,6 +167,34 @@ interface EolTaxonRepositoryTest extends EntityRepositoryTest<EolTaxonName, EolT
     @Test
     default void getLineageByPageId_notFound_isEmpty() {
         assertThat(repository().getLineageByPageId(TestEolHierarchyIdentifiers.PageIds.NotFound)).isEmpty();
+    }
+
+    @Test
+    default void getLineagesByPageIds_rejectsNull() {
+        assertThatThrownBy(() -> repository().getLineagesByPageIds(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageIds");
+    }
+
+    @Test
+    default void getLineagesByPageIds_empty_isEmpty() {
+        assertThat(repository().getLineagesByPageIds(Set.of())).isEmpty();
+    }
+
+    @Test
+    default void getLineagesByPageIds_skipsUnknown_andMatchesSingleLineage() {
+        Map<EolPageId, List<EolTaxon>> lineages = repository().getLineagesByPageIds(Set.of(
+                TestEolHierarchyIdentifiers.PageIds.ApisMellifera,
+                TestEolHierarchyIdentifiers.PageIds.NotFound,
+                TestEolHierarchyIdentifiers.PageIds.Araneae));
+
+        assertThat(lineages).containsOnlyKeys(
+                TestEolHierarchyIdentifiers.PageIds.ApisMellifera,
+                TestEolHierarchyIdentifiers.PageIds.Araneae);
+        assertThat(lineages.get(TestEolHierarchyIdentifiers.PageIds.ApisMellifera))
+                .isEqualTo(repository().getLineageByPageId(TestEolHierarchyIdentifiers.PageIds.ApisMellifera));
+        assertThat(lineages.get(TestEolHierarchyIdentifiers.PageIds.Araneae))
+                .isEqualTo(repository().getLineageByPageId(TestEolHierarchyIdentifiers.PageIds.Araneae));
     }
 
     @Test

@@ -11,10 +11,14 @@ import com.naturalist.exception.UniqueConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -149,6 +153,31 @@ class EolTaxonEntityRepositoryRdbms
     }
 
     @Override
+    public Map<EolPageId, List<EolTaxon>> getLineagesByPageIds(Set<EolPageId> pageIds) {
+        MethodObserver methodObserver = observer().forMethod("getLineagesByPageIds");
+        methodObserver.arguments(i -> i
+                .notNull(pageIds, "pageIds")
+                .noNullElements(pageIds, "pageIds"))
+                .throwWhenInvalid();
+        for (EolPageId pageId : pageIds) {
+            methodObserver.arguments(i -> i.namedValue(pageId, "pageIds"))
+                    .throwWhenInvalid();
+        }
+        Map<EolPageId, List<EolTaxon>> lineages = new LinkedHashMap<>();
+        if (pageIds.isEmpty()) return lineages;
+        Set<Long> ids = pageIds.stream().map(id -> Long.valueOf(NamedValues.value(id))).collect(Collectors.toSet());
+        Map<Long, List<EolTaxonDbo>> grouped = new LinkedHashMap<>();
+        for (EolTaxonDbo row : mapper.selectLineagesByPageIds(ids)) {
+            grouped.computeIfAbsent(row.startPageId, key -> new ArrayList<>()).add(row);
+        }
+        Observer lineageObserver = observer();
+        for (Map.Entry<Long, List<EolTaxonDbo>> group : grouped.entrySet()) {
+            lineages.put(EolPageId.of(String.valueOf(group.getKey())), Lineages.lineageOf(lineageObserver, group.getValue()));
+        }
+        return lineages;
+    }
+
+    @Override
     public Page<EolTaxon> getChildren(EolTaxonName parent, PageRequest request) {
         observer().arguments("getChildren", i -> i
                 .entityName(parent, "parent")
@@ -170,15 +199,26 @@ class EolTaxonEntityRepositoryRdbms
                 .map(EolTaxonDbo::toEntity).toList();
     }
 
+    private List<EolTaxon> lineageOf(List<EolTaxonDbo> rootFirst) {
+        return Lineages.lineageOf(observer(), rootFirst);
+    }
+
     /**
      * The rows of a lineage, root first. The select stops at depth 200, so a first row that still has a parent
-     * means the stored parents form a cycle: that is refused, and the cut-off lineage is never returned.
+     * means the stored parents form a cycle: that is refused, and the cut-off lineage is never returned. A plain
+     * helper, not a repository method, so the batched read may call it per page id.
      */
-    private List<EolTaxon> lineageOf(List<EolTaxonDbo> rootFirst) {
-        boolean lineageWithinLimit = rootFirst.isEmpty() || rootFirst.getFirst().parentTaxonId == null;
-        observer().state("lineageOf", i -> i
-                .isTrue(lineageWithinLimit, "lineageWithinLimit"))
-                .throwWhenInvalid();
-        return rootFirst.stream().map(EolTaxonDbo::toEntity).toList();
+    private static final class Lineages {
+
+        private Lineages() {
+        }
+
+        static List<EolTaxon> lineageOf(Observer observer, List<EolTaxonDbo> rootFirst) {
+            boolean lineageWithinLimit = rootFirst.isEmpty() || rootFirst.getFirst().parentTaxonId == null;
+            observer.state("lineageOf", i -> i
+                    .isTrue(lineageWithinLimit, "lineageWithinLimit"))
+                    .throwWhenInvalid();
+            return rootFirst.stream().map(EolTaxonDbo::toEntity).toList();
+        }
     }
 }

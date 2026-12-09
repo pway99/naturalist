@@ -7,11 +7,14 @@ import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -69,6 +72,31 @@ class EolTaxonRepositoryMock
     }
 
     @Override
+    public Map<EolPageId, List<EolTaxon>> getLineagesByPageIds(Set<EolPageId> pageIds) {
+        MethodObserver methodObserver = observer().forMethod("getLineagesByPageIds");
+        methodObserver.arguments(i -> i
+                .notNull(pageIds, "pageIds")
+                .noNullElements(pageIds, "pageIds"))
+                .throwWhenInvalid();
+        for (EolPageId pageId : pageIds) {
+            methodObserver.arguments(i -> i.namedValue(pageId, "pageIds"))
+                    .throwWhenInvalid();
+        }
+        Map<EolPageId, List<EolTaxon>> lineages = new LinkedHashMap<>();
+        if (pageIds.isEmpty()) {
+            return lineages;
+        }
+        Observer lineageObserver = observer();
+        Map<EolTaxonName, EolTaxon> taxa = byName();
+        for (EolTaxon taxon : taxa.values()) {
+            if (taxon.pageId() != null && pageIds.contains(taxon.pageId())) {
+                lineages.put(taxon.pageId(), Lineages.lineageOf(lineageObserver, taxa, taxon.name()));
+            }
+        }
+        return lineages;
+    }
+
+    @Override
     public Page<EolTaxon> getChildren(EolTaxonName parent, PageRequest request) {
         observer().arguments("getChildren", i -> i
                 .entityName(parent, "parent")
@@ -100,17 +128,28 @@ class EolTaxonRepositoryMock
 
     /** The taxon and its ancestors, root first, walked over {@code taxa}; empty when {@code name} is absent. */
     private List<EolTaxon> lineageOf(Map<EolTaxonName, EolTaxon> taxa, EolTaxonName name) {
-        List<EolTaxon> lineage = new ArrayList<>();
-        EolTaxon current = taxa.get(name);
-        while (current != null && lineage.size() < MAX_LINEAGE_STEPS) {
-            lineage.add(current);
-            current = current.parent() == null ? null : taxa.get(current.parent());
+        return Lineages.lineageOf(observer(), taxa, name);
+    }
+
+    /** The walk itself: a plain helper, not a repository method, so the batched read may call it per page id. */
+    private static final class Lineages {
+
+        private Lineages() {
         }
-        boolean lineageWithinLimit = current == null;
-        observer().state("lineageOf", i -> i
-                .isTrue(lineageWithinLimit, "lineageWithinLimit"))
-                .throwWhenInvalid();
-        Collections.reverse(lineage);
-        return lineage;
+
+        static List<EolTaxon> lineageOf(Observer observer, Map<EolTaxonName, EolTaxon> taxa, EolTaxonName name) {
+            List<EolTaxon> lineage = new ArrayList<>();
+            EolTaxon current = taxa.get(name);
+            while (current != null && lineage.size() < MAX_LINEAGE_STEPS) {
+                lineage.add(current);
+                current = current.parent() == null ? null : taxa.get(current.parent());
+            }
+            boolean lineageWithinLimit = current == null;
+            observer.state("lineageOf", i -> i
+                    .isTrue(lineageWithinLimit, "lineageWithinLimit"))
+                    .throwWhenInvalid();
+            Collections.reverse(lineage);
+            return lineage;
+        }
     }
 }
