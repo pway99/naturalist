@@ -1,0 +1,403 @@
+[
+  {
+    "name": "occurrencemetadatum-29967863",
+    "predicate": "http://rs.tdwg.org/dwc/terms/institutionCode",
+    "value": {
+      "kind": "literal",
+      "text": "USNM"
+    }
+  },
+  {
+    "name": "occurrencemetadatum-30065134",
+    "predicate": "http://rs.tdwg.org/dwc/terms/catalogNumber",
+    "value": {
+      "kind": "measurement",
+      "measurement": "2412281",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "occurrencemetadatum-30148215",
+    "predicate": "http://rs.tdwg.org/dwc/terms/establishmentMeans",
+    "value": {
+      "kind": "literal",
+      "text": "Alien"
+    }
+  },
+  {
+    "name": "occurrencemetadatum-30148216",
+    "predicate": "http://rs.tdwg.org/dwc/terms/locality",
+    "value": {
+      "kind": "literal",
+      "text": "Japan"
+    }
+  },
+  {
+    "name": "occurrencemetadatum-30214958",
+    "predicate": "http://rs.tdwg.org/dwc/terms/establishmentMeans",
+    "value": {
+      "kind": "literal",
+      "text": "Alien"
+    }
+  },
+  {
+    "name": "occurrencemetadatum-30214959",
+    "predicate": "http://rs.tdwg.org/dwc/terms/locality",
+    "value": {
+      "kind": "literal",
+      "text": "Libya"
+    }
+  },
+  {
+    "name": "occurrencemetadatum-53374808",
+    "predicate": "http://rs.tdwg.org/dwc/terms/measurementAccuracy",
+    "value": {
+      "kind": "literal",
+      "text": "acceptable"
+    }
+  },
+  {
+    "name": "reference-12841321",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "FreshData. https://github.com/gimmefreshdata/freshdata/wiki/api Accessed November 2017"
+    }
+  },
+  {
+    "name": "reference-12841322",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "GeoNames, http://www.geonames.org/, Accessed Feb 2017"
+    }
+  },
+  {
+    "name": "reference-13915381",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "FreshData. https://github.com/gimmefreshdata/freshdata/wiki/api Accessed December 2017"
+    }
+  },
+  {
+    "name": "reference-13915382",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "International Hydrographic Association, IHO 23-3rd: Limits of Oceans and Seas, Special Publication 23, 3rd Edition 1953, published by the International Hydrographic Organization., Accessed at http://www.marineregions.org June 2017"
+    }
+  },
+  {
+    "name": "reference-13915419",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "FreshData. https://github.com/gimmefreshdata/freshdata/wiki/api Accessed December 2017"
+    }
+  },
+  {
+    "name": "reference-13915420",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "International Hydrographic Association, IHO 23-3rd: Limits of Oceans and Seas, Special Publication 23, 3rd Edition 1953, published by the International Hydrographic Organization., Accessed at http://www.marineregions.org June 2017"
+    }
+  },
+  {
+    "name": "reference-145743494",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "personal observation"
+    }
+  },
+  {
+    "name": "reference-145743495",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "Schmidt, J. O. In Press. Chemistry, pharamacology, and chemical ecology of ant venoms. In T. Piek, ed., Venoms of the Hymenoptera, Academic Press, New York."
+    }
+  },
+  {
+    "name": "reference-145743833",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "Cresswell, S. 2010-2014. American Insects. http://www.americaninsects.net"
+    }
+  },
+  {
+    "name": "reference-1544923",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "FreshData. https://github.com/gimmefreshdata/freshdata/wiki/api Accessed November 2017"
+    }
+  },
+  {
+    "name": "reference-1544924",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "GeoNames, http://www.geonames.org/, Accessed Feb 2017"
+    }
+  },
+  {
+    "name": "reference-26591611",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "Gross J, Oboyski P (). Essig Museum of Entomology. Version .. Berkeley Natural History Museums. Occurrence dataset https://doi.org/./saucj accessed via GBIF.org on --."
+    }
+  },
+  {
+    "name": "reference-26593046",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "de Moor F, Ranwashe F (). AM: Freshwater Invertebrates (-). Version .. South African National Biodiversity Institute. Occurrence dataset https://doi.org/./spzgor accessed via GBIF.org on --."
+    }
+  },
+  {
+    "name": "reference-28356985",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "FreshData. https://github.com/gimmefreshdata/freshdata/wiki/api Accessed November "
+    }
+  },
+  {
+    "name": "reference-28356986",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "GeoNames, http://www.geonames.org/, Accessed Feb "
+    }
+  },
+  {
+    "name": "trait-204111247",
+    "predicate": "https://eol.org/schema/terms/starts_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "3016961",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-204111260",
+    "predicate": "https://eol.org/schema/terms/starts_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "38464909",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-218017254",
+    "predicate": "http://purl.org/dc/terms/contributor",
+    "value": {
+      "kind": "term",
+      "term": "https://www.gbif.org/dataset/5d283bb6-64dd-4626-8b3b-a4e8db5415c3"
+    }
+  },
+  {
+    "name": "trait-219282939",
+    "predicate": "http://purl.org/dc/terms/contributor",
+    "value": {
+      "kind": "term",
+      "term": "https://www.gbif.org/dataset/2ca312ee-40cf-49e0-b864-31531b7eba81"
+    }
+  },
+  {
+    "name": "trait-287628650",
+    "predicate": "https://eol.org/schema/terms/starts_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "47170524",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-287628857",
+    "predicate": "https://eol.org/schema/terms/starts_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "1",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289513239",
+    "predicate": "https://eol.org/schema/terms/starts_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "416",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289513571",
+    "predicate": "https://eol.org/schema/terms/stops_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "769",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289513682",
+    "predicate": "https://eol.org/schema/terms/starts_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "166",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289513722",
+    "predicate": "https://eol.org/schema/terms/stops_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "752",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289514358",
+    "predicate": "https://eol.org/schema/terms/stops_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "797",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289514360",
+    "predicate": "https://eol.org/schema/terms/starts_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "10591871",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289514375",
+    "predicate": "https://eol.org/schema/terms/starts_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "416",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289514520",
+    "predicate": "https://eol.org/schema/terms/stops_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "826",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289514620",
+    "predicate": "https://eol.org/schema/terms/stops_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "799",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289514929",
+    "predicate": "https://eol.org/schema/terms/stops_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "777",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289515407",
+    "predicate": "https://eol.org/schema/terms/stops_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "765",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289515665",
+    "predicate": "https://eol.org/schema/terms/stops_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "767",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-289515740",
+    "predicate": "https://eol.org/schema/terms/starts_at",
+    "value": {
+      "kind": "measurement",
+      "measurement": "747",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  },
+  {
+    "name": "trait-291503136",
+    "predicate": "http://eol.org/schema/terms/bodyPart",
+    "value": {
+      "kind": "term",
+      "term": "http://purl.obolibrary.org/obo/UBERON_0000033"
+    }
+  },
+  {
+    "name": "trait-291503161",
+    "predicate": "http://semanticscience.org/resource/SIO_000770",
+    "value": {
+      "kind": "measurement",
+      "measurement": "0.6",
+      "units": null,
+      "normal": null,
+      "normalUnits": null
+    }
+  }
+]
