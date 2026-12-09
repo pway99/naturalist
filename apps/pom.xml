@@ -18,6 +18,7 @@
     <modules>
         <module>management-console</module>
         <module>test-db-seeder</module>
+        <module>eol-importer</module>
     </modules>
 
 </project>

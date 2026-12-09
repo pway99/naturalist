@@ -41,7 +41,15 @@ A module belongs in `apps/` when **all** of the following are true:
 - `management-console/` — Spring Boot fat jar. Domain catalog UI for
   insects, plants, chemistry. Composes every active domain plus the
   catalog kernel, the spring-runtime adapter, and the
-  resilience-resilience4j adapter. Sole app today.
+  resilience-resilience4j adapter.
+- `eol-importer/` — plain `main()` jar (`jar-with-dependencies`), run by hand. Streams an EOL
+  Dynamic Hierarchy archive (a local `.zip` or extracted directory; it downloads nothing) into
+  `<schema>_next`, checks its structure, writes `temp/eol-import/<version>-report.md`, then
+  `promote` / `rollback` / `drop-previous` swap the schemas by rename. Connection settings as
+  `DeploymentDbInitializer` takes them (`naturalist.db.url`, `naturalist.db.username`, the
+  `database-credential` file in `naturalist.secrets.directory`). Its IT runs on the standing test
+  database in scratch schemas `eol_it_<random>` that it always drops. Design:
+  `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
 
 Future members anticipated by the runtime architecture refactor plan
 (`docs/plans/runtime-architecture-refactor.md`):

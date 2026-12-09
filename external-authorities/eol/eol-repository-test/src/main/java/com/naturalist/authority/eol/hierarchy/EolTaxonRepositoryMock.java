@@ -112,7 +112,9 @@ class EolTaxonRepositoryMock
 
     @Override
     public List<EolTaxon> getBySearchName(EolSearchName name, @Nullable EolRank rank) {
-        observer().arguments("getBySearchName", i -> i.namedValue(name, "name"))
+        observer().arguments("getBySearchName", i -> i
+                .namedValue(name, "name")
+                .namedValueOrNull(rank, "rank"))
                 .throwWhenInvalid();
         String key = name.matchKey();
         return testEntitySource().entityStream()
