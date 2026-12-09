@@ -1,3 +1,4 @@
+@import com.naturalist.library.CladeStep
 @import com.naturalist.insects.CladeTrail
 @import com.naturalist.insects.CladeNav
 
@@ -23,6 +24,9 @@
                 <a class="clade-trail-node" href="${url}">${step.displayName()}</a>
             @else
                 <span class="clade-trail-node">${step.displayName()}</span>
+            @endif
+            @if(step.kind() == CladeStep.Kind.BETWEEN_RUNGS)
+                <span class="clade-trail-flag" title="Not in EOL's tree">ⓘ</span>
             @endif
             @if(!narrower.isEmpty())
                 <span class="clade-node-caret" aria-hidden="true">▾</span>

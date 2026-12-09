@@ -1,3 +1,4 @@
+@import com.naturalist.library.CladeStep
 @import com.naturalist.plants.PlantCladeTrail
 @import com.naturalist.plants.PlantCladeTree
 
@@ -31,6 +32,9 @@
                     @else
                         <span class="clade-trail-node">${node.displayName()}</span>
                     @endif
+                @endif
+                @if(node.kind() == CladeStep.Kind.BETWEEN_RUNGS)
+                    <span class="clade-trail-flag" title="Not in EOL's tree">ⓘ</span>
                 @endif
                 @if(!narrower.isEmpty())
                     <span class="clade-node-caret" aria-hidden="true">▾</span>

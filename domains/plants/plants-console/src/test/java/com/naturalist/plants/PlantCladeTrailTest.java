@@ -19,9 +19,9 @@ class PlantCladeTrailTest {
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
     private static final CladeStep ANGIOSPERMS = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("angiosperms"),
-            "Angiosperms", null, Optional.empty(), CladeRegion.PLANT, null, List.of());
+            "Angiosperms", null, null, Optional.empty(), CladeRegion.PLANT, null, List.of());
     private static final CladeStep MAGNOLIIDS = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("magnoliids"),
-            "Magnoliids", null, Optional.empty(), CladeRegion.PLANT, null, List.of());
+            "Magnoliids", null, null, Optional.empty(), CladeRegion.PLANT, null, List.of());
 
     private final PlantCladeTrail trail = new PlantCladeTrail(List.of(ANGIOSPERMS),
             Map.of(CladeName.of("angiosperms"), List.of(MAGNOLIIDS)), null);
@@ -38,7 +38,7 @@ class PlantCladeTrailTest {
 
     @Test
     void narrowerOf_anEolNode_isNone() {
-        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", null, Optional.empty(),
+        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", null, null, Optional.empty(),
                 CladeRegion.PLANT, null, List.of());
 
         assertThat(trail.narrowerOf(eolNode)).isEmpty();
@@ -47,7 +47,7 @@ class PlantCladeTrailTest {
 
     @Test
     void narrowerOf_aMalformedStep_isNone_andIsCounted() {
-        CladeStep malformed = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Angiosperms", null, Optional.empty(),
+        CladeStep malformed = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Angiosperms", null, null, Optional.empty(),
                 CladeRegion.PLANT, null, List.of());
 
         assertThat(trail.narrowerOf(malformed)).isEmpty();

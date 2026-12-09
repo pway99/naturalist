@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -74,11 +75,12 @@ class InsectsControllerTestConfig {
     @Bean
     InsectsController insectsController() {
         LibraryTestContext library = LibraryTestContext.create(DATABASE);
+        CladesTestContext clades = CladesTestContext.create(DATABASE);
         return new InsectsController(
                 INSECTS.insectQuery(),
                 INSECTS.insectViewQuery(),
                 INSECTS.insectCommand(),
-                library.treeOfLifeQuery(),
+                clades.treeOfLifeQuery(),
                 library.glossaryTermQuery(),
                 IMAGE_STORE);
     }

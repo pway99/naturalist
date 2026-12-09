@@ -2,6 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
+import com.naturalist.authority.CitationName;
 import com.naturalist.clades.CladeName;
 import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
@@ -47,6 +48,22 @@ class InsectsCladeTrailTemplateTest {
     }
 
     @Test
+    void flagsABetweenRungsStepAsNotInEolsTree() {
+        CladeStep papilionidae = step("papilionidae", "Papilionidae", CladeRegion.ANIMAL);
+        CladeStep troidini = CladeStep.of(CladeStep.Kind.BETWEEN_RUNGS, CladeName.of("troidini"), "Troidini", null,
+                null, Optional.empty(), CladeRegion.ANIMAL, null, List.of(CitationName.of("silva-brandao-2005-troidini")));
+        CladeTrail trail = new CladeTrail(List.of(papilionidae, troidini), Map.of(), null);
+        StringOutput output = new StringOutput();
+
+        ConsoleSliceTemplates.create().render(
+                "insects/cladeTrail.jte", Map.of("trail", trail), output);
+
+        String html = output.toString();
+        assertThat(html).containsOnlyOnce("title=\"Not in EOL's tree\"");
+        assertThat(html).contains("href=\"/insects/clades/troidini\"");
+    }
+
+    @Test
     void rendersGhostNodeForUnmappedEntity() {
         CladeTrail trail = new CladeTrail(List.of(step("insecta", "Insecta", CladeRegion.ANIMAL)), Map.of(),
                 "Coleoptera");
@@ -61,7 +78,7 @@ class InsectsCladeTrailTemplateTest {
     }
 
     private static CladeStep step(String name, String displayName, CladeRegion region) {
-        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), displayName, null, Optional.empty(), region,
+        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), displayName, null, null, Optional.empty(), region,
                 null, List.of());
     }
 }

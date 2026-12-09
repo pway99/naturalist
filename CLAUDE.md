@@ -74,7 +74,6 @@ kernels/
                         NaturalistDatabase, NaturalistTestExtension, TestDataHelper
   field-notes/        — Description (four-level Durrell description)
   taxonomy/           — TaxonomicClassification (organism domains only)
-  clades/             — Clade sealed type (evolutionary tree of life, trait-bearing nodes)
   catalog/            — cross-domain reference resolution (DomainId, Catalog)
   catalog-inmem/      — in-memory reference adapter for catalog
   identification/     — IdentificationRefused (port-level refusal; pipeline joins later)
@@ -85,7 +84,9 @@ domains/
                         (EntityId subclasses) only
   <domain>/<domain>-api, <domain>-core, <domain>-repository-test
   clades/             — the clades domain: curated clades bookmarked on EOL's tree, or placed
-                        between its rungs (replaces the kernel in Part 2b)
+                        between its rungs; clades-core also implements library's
+                        TreeOfLifeQuery port over EOL's tree (Pat's ruling C, 2026-12-08),
+                        and clades-test-context serves it to other domains' tests
 external-authorities/
   eol/                — EOL: eol-api (EolPageId, the Dynamic Hierarchy model and EolHierarchyQuery),
                         eol-core, eol-repository-test, eol-repository-rdbms, eol-client,
@@ -113,9 +114,8 @@ taxonomy                    →  framework
 habitat                     →  framework
 measurements                →  framework
 authority                   →  framework
-clades                      →  framework, identifiers, field-notes
 clades-api                  →  framework, identifiers, field-notes, authority, eol-api
-clades-core                 →  clades-api, library-api
+clades-core                 →  clades-api, library-api, eol-api
 eol-core                    →  eol-api
 eol-repository-test         →  eol-api
 eol-repository-rdbms        →  eol-api
@@ -133,12 +133,11 @@ framework-test              →  framework
 Rules:
 
 1. api modules depend only on `framework`, `identifiers` and `field-notes`, plus — as
-   the domain needs them — `taxonomy`, `clades`, `observation`, `habitat`,
+   the domain needs them — `taxonomy`, `observation`, `habitat`,
    `biogeography`, `measurements`, `catalog`, `authority`, `eol-api`, `vision` and
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
-   `taxonomy` in arachnids, insects, library, microbes, plants and worms; `clades` in
-   library; `observation` in arachnids, insects and
+   `taxonomy` in arachnids, insects, library, microbes, plants and worms; `observation` in arachnids, insects and
    plants; `habitat` in insects; `biogeography` in plants; `measurements` in sensors,
    soil, weather and zone; `catalog` in arachnids, chemistry, insects, library and
    plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades and library; `vision` and

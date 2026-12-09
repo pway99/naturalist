@@ -47,7 +47,7 @@ class ArachnidCladeTreeTest {
 
     @Test
     void pageUrl_anInvalidStepHasNoPage_andIsCounted() {
-        CladeStep namelessBookmark = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Arachnida", null, Optional.empty(),
+        CladeStep namelessBookmark = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Arachnida", null, null, Optional.empty(),
                 CladeRegion.ARACHNID, null, List.of());
 
         assertThat(ArachnidCladeTree.pageUrl(namelessBookmark)).isNull();
@@ -56,7 +56,7 @@ class ArachnidCladeTreeTest {
 
     @Test
     void pageUrl_anEolNodeLinksOutToItsEolPage() {
-        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", EolPageId.of("2634"),
+        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", EolPageId.of("2634"), null,
                 Optional.empty(), CladeRegion.ANIMAL, null, List.of());
 
         assertThat(ArachnidCladeTree.pageUrl(eolNode)).isEqualTo("https://eol.org/pages/2634");
@@ -64,7 +64,7 @@ class ArachnidCladeTreeTest {
 
     @Test
     void pageUrl_anEolNodeWithNoPageHasNoLink() {
-        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", null, Optional.empty(),
+        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", null, null, Optional.empty(),
                 CladeRegion.ANIMAL, null, List.of());
 
         assertThat(ArachnidCladeTree.pageUrl(eolNode)).isNull();
@@ -72,7 +72,7 @@ class ArachnidCladeTreeTest {
     }
 
     private static CladeStep step(String name, CladeRegion region) {
-        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), name, null, Optional.empty(), region, null,
+        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), name, null, null, Optional.empty(), region, null,
                 List.of());
     }
 }

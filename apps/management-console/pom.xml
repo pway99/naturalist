@@ -148,13 +148,15 @@
             <groupId>com.naturalist</groupId>
             <artifactId>arachnids-repository-rdbms</artifactId>
         </dependency>
+        <!-- Clades have no console of their own: clades-core serves library's TreeOfLifeQuery (the
+             consoles' clade pages and trails), over EOL's tree from eol-core. -->
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>chemistry-console</artifactId>
+            <artifactId>clades-core</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>chemistry-repository-rdbms</artifactId>
+            <artifactId>clades-repository-rdbms</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
@@ -163,6 +165,14 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>eol-repository-rdbms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>chemistry-console</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>chemistry-repository-rdbms</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
@@ -267,6 +277,12 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>arachnids-repository-test</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>clades-repository-test</artifactId>
             <version>1.0.0-SNAPSHOT</version>
             <scope>test</scope>
         </dependency>
@@ -396,6 +412,7 @@
                         <exclude>com.naturalist:accounts-repository-rdbms</exclude>
                         <exclude>com.naturalist:arachnids-repository-rdbms</exclude>
                         <exclude>com.naturalist:chemistry-repository-rdbms</exclude>
+                        <exclude>com.naturalist:clades-repository-rdbms</exclude>
                         <exclude>com.naturalist:eol-repository-rdbms</exclude>
                         <exclude>com.naturalist:garden-repository-rdbms</exclude>
                         <exclude>com.naturalist:insects-repository-rdbms</exclude>

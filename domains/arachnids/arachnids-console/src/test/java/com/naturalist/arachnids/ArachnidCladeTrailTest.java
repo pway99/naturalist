@@ -19,9 +19,9 @@ class ArachnidCladeTrailTest {
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
     private static final CladeStep ARTHROPODA = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("arthropoda"),
-            "Arthropoda", null, Optional.empty(), CladeRegion.ANIMAL, null, List.of());
+            "Arthropoda", null, null, Optional.empty(), CladeRegion.ANIMAL, null, List.of());
     private static final CladeStep ARACHNIDA = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("arachnida"),
-            "Arachnida", null, Optional.empty(), CladeRegion.ARACHNID, null, List.of());
+            "Arachnida", null, null, Optional.empty(), CladeRegion.ARACHNID, null, List.of());
 
     private final ArachnidCladeTrail trail = new ArachnidCladeTrail(List.of(ARTHROPODA),
             Map.of(CladeName.of("arthropoda"), List.of(ARACHNIDA)), null);
@@ -38,7 +38,7 @@ class ArachnidCladeTrailTest {
 
     @Test
     void narrowerOf_anEolNode_isNone() {
-        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", null, Optional.empty(),
+        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", null, null, Optional.empty(),
                 CladeRegion.ANIMAL, null, List.of());
 
         assertThat(trail.narrowerOf(eolNode)).isEmpty();
@@ -47,7 +47,7 @@ class ArachnidCladeTrailTest {
 
     @Test
     void narrowerOf_aMalformedStep_isNone_andIsCounted() {
-        CladeStep malformed = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Arthropoda", null, Optional.empty(),
+        CladeStep malformed = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Arthropoda", null, null, Optional.empty(),
                 CladeRegion.ANIMAL, null, List.of());
 
         assertThat(trail.narrowerOf(malformed)).isEmpty();

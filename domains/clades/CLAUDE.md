@@ -56,6 +56,9 @@ clades-core/
   CladeQueryImpl + CladeFactory, CladeInfoQueryImpl,
   CladeReferenceQueryImpl                                — reads; the factory adds references in one read
   CladeCommandImpl → CladeSaveTransaction                — writes (reads library's CitationQuery)
+  library/TreeOfLifeQueryImpl + CladeForest              — library's tree port, over EOL's lineages
+clades-test-context/
+  CladesTestContext                                      — facade for other domains' tests
 clades-repository-test/
   clades/clades.json, clades/clade-references.json      — the 32 curated clades and their 10 references
   CladeInfo/CladeReference TestEntitySource, RepositoryMock, RepositoryTest
@@ -68,19 +71,28 @@ clades-repository-rdbms/
 EOL ids and citation slugs are plain columns with no FK. `CladeName` and `CladeReferenceId` live in
 `domains/identifiers` (package `com.naturalist.clades`). `EolPageId` comes from `eol-api`.
 
-## Coexisting with `kernels/clades` (Part 2a)
+## The tree read (library's `TreeOfLifeQuery`)
 
-The sealed `kernels/clades` interface still serves every organism domain until Part 2b moves them onto this domain
-and deletes it. Both declare `com.naturalist.clades.Clade`, so no module may have both on its classpath. The kernel's
-artifactId is `clades-kernel`, leaving `clades` to this domain's aggregator. That shapes Part 2a:
+library-api owns the port (`TreeOfLifeQuery`, `CladeView`, `CladeStep`, `CladeRegion`); clades-core implements it
+(Pat's ruling C, 2026-12-08), since clades-core already reads library's `CitationQuery` and library-core depending on
+clades would close a cycle. library-core has no clade dependency.
 
-- `clades-core` reaches library through `library-api` and `library-test-context`, which carry the kernel, so its pom
-  excludes `com.naturalist:clades-kernel` from both.
-- Nothing that composes the organism domains may depend on this domain yet: not `apps/test-db-seeder`, not
-  `management-console`. So clades has no seeder, and is not in the deployment schema or the standing test database.
-- The rdbms ITs therefore build and seed their own scratch Postgres schema (`CladesScratchSchema`, `clades_it`) from
-  `schema/clades.sql` and the JSON seed, put it on each test's `search_path` with `SET LOCAL`, and drop it after.
-  Part 2b moves clades into the seeder and the deployment schema and drops that scaffolding.
+- `TreeOfLifeQueryImpl` and `CladeForest` sit in package `com.naturalist.library` inside clades-core: the dynamic test
+  contexts find a port's implementation only in the package of the context that owns the port.
+- The forest is every clade info, one batched `lineages(...)` read of their EOL anchors, and every reference. It is
+  read at most once every five minutes and shared, so a page's several tree reads select once (the N+1 gate).
+- A trail is EOL's lineage of the anchor (a bookmark's node, a between-rungs clade's `upper`), root first, with
+  bookmarks overlaid (`BOOKMARK`, carrying EOL's name as `eolName`), between-rungs clades inserted where the lineage
+  enters their lower set (`BETWEEN_RUNGS`, flagged "not in EOL's tree"), and every other node a plain `EOL_NODE`.
+  The region is Arachnida (165), else Archaeplastida (42430800), else Metazoa (1), else root.
+- A clade whose anchor has no lineage is counted at WARN (`anchorOnEol`) and stands alone in the root region.
+- Other domains' tests reach it through `clades-test-context` (test scope), never clades-core.
+
+## Persistence
+
+Clades are seeded by `apps/test-db-seeder` (`CladesSeeding`, after library) and are in the deployment schema
+(`DeploymentDbInitializer`). The rdbms ITs run against the standing test database like every other domain's. A
+database initialized before clades gets them from `deploy/migrations/2026-12-08-add-clades.sql`.
 
 ## Test data
 

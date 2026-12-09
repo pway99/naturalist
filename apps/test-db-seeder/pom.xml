@@ -76,6 +76,14 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>clades-repository-rdbms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>clades-repository-test</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>eol-repository-rdbms</artifactId>
         </dependency>
         <dependency>

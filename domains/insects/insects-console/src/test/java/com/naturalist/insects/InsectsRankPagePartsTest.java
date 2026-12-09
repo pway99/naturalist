@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.insects.lifestage.InsectLifeStageEntityCollections;
 import com.naturalist.ddd.NamedValues;
@@ -130,8 +131,9 @@ class InsectsRankPagePartsTest {
                     return answer;
                 });
         LibraryTestContext library = LibraryTestContext.create(database);
+        CladesTestContext clades = CladesTestContext.create(database);
         return new InsectsController(InsectsControllerTestConfig.INSECTS.insectQuery(), spoiled,
-                InsectsControllerTestConfig.INSECTS.insectCommand(), library.treeOfLifeQuery(), library.glossaryTermQuery(),
+                InsectsControllerTestConfig.INSECTS.insectCommand(), clades.treeOfLifeQuery(), library.glossaryTermQuery(),
                 InsectsControllerTestConfig.IMAGE_STORE);
     }
 }

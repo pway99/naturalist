@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.authority.eol.EolPageId;
@@ -33,9 +34,11 @@ class PlantsCladeTrailTemplateTest {
 
     LibraryTestContext library = LibraryTestContext.create(nte);
 
+    CladesTestContext clades = CladesTestContext.create(nte);
+
     /** Piperales → magnoliids; the trail runs root→subject, Eukaryota → … → Magnoliids. */
     private PlantCladeTrail magnoliidTrail() {
-        CladeView view = library.treeOfLifeQuery().getByName(CladeName.of("magnoliids")).orElseThrow();
+        CladeView view = clades.treeOfLifeQuery().getByName(CladeName.of("magnoliids")).orElseThrow();
         List<CladeStep> steps = new ArrayList<>(view.ancestry());
         steps.add(view.subject());
         return new PlantCladeTrail(steps, view.narrower(), null);
@@ -43,7 +46,10 @@ class PlantsCladeTrailTemplateTest {
 
     @Test
     void trailRunsRootToSubjectEndingAtMagnoliids() {
-        assertThat(magnoliidTrail().steps()).extracting(step -> NamedValues.value(step.name()))
+        // The trail is EOL's lineage from its root, Life; our clades are the named steps on it.
+        assertThat(magnoliidTrail().steps().getFirst().displayName()).isEqualTo("Life");
+        assertThat(magnoliidTrail().steps()).filteredOn(step -> step.name() != null)
+                .extracting(step -> NamedValues.value(step.name()))
                 .startsWith("eukaryota", "plantae")
                 .endsWith("magnoliids");
     }
@@ -84,9 +90,9 @@ class PlantsCladeTrailTemplateTest {
 
     @Test
     void anEolNodeLinksOutToEol_orIsPlainTextWithNoPage() {
-        CladeStep linked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", EolPageId.of("4077"),
+        CladeStep linked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", EolPageId.of("4077"), null,
                 Optional.empty(), CladeRegion.PLANT, null, List.of());
-        CladeStep unlinked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Unpaged node", null,
+        CladeStep unlinked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Unpaged node", null, null,
                 Optional.empty(), CladeRegion.PLANT, null, List.of());
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render("plants/cladeTrail.jte", Map.of("cladeTrail",

@@ -1,7 +1,7 @@
 package com.naturalist.plants;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.library.LibraryTestContext;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
@@ -36,14 +36,14 @@ class PlantsControllerTestConfig {
     @Bean
     PlantsController plantsController() {
         PlantsTestContext plants = PlantsTestContext.create(DATABASE);
-        LibraryTestContext library = LibraryTestContext.create(DATABASE);
+        CladesTestContext clades = CladesTestContext.create(DATABASE);
         return new PlantsController(
                 plants.plantQuery(),
                 plants.cultivarQuery(),
                 plants.seedLineageQuery(),
                 plants.plantProgramQuery(),
                 plants.phytochemicalConstituentQuery(),
-                library.treeOfLifeQuery(),
+                clades.treeOfLifeQuery(),
                 IMAGE_STORE);
     }
 }

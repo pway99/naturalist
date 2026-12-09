@@ -1,9 +1,11 @@
 package com.naturalist.library;
 
 import com.naturalist.authority.CitationName;
+import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.taxonomy.LinealRank;
@@ -22,6 +24,8 @@ import java.util.function.Consumer;
  * @param displayName what the step is shown as
  * @param node        the EOL page the step stands on; null for a step on no EOL node, and for an EOL node EOL
  *                    gives no page id (DH 3.2 has some, such as new subtribes)
+ * @param eolName     EOL's canonical name for the node the step stands on, which a bookmark may show beside its own
+ *                    display name ("Holometabola", EOL: "Endopterygota"); null for a step EOL's tree does not have
  * @param rank        the Linnaean rank the step holds, when it holds one
  * @param region      the part of the tree the step sits in, which routes its page
  * @param description the clade's description on a clade's own page and its children; null on its ancestors
@@ -32,6 +36,7 @@ public record CladeStep(
         @Nullable CladeName name,
         String displayName,
         @Nullable EolPageId node,
+        @Nullable String eolName,
         Optional<LinealRank> rank,
         CladeRegion region,
         @Nullable Description description,
@@ -45,9 +50,19 @@ public record CladeStep(
     }
 
     public static CladeStep of(Kind kind, @Nullable CladeName name, String displayName, @Nullable EolPageId node,
-                               Optional<LinealRank> rank, CladeRegion region, @Nullable Description description,
-                               List<CitationName> references) {
-        return new CladeStep(kind, name, displayName, node, rank, region, description, references);
+                               @Nullable String eolName, Optional<LinealRank> rank, CladeRegion region,
+                               @Nullable Description description, List<CitationName> references) {
+        return new CladeStep(kind, name, displayName, node, eolName, rank, region, description, references);
+    }
+
+    /** The EOL page of the node the step stands on, or null when it stands on none (or on a malformed id). */
+    public @Nullable WebAddress eolPage() {
+        return node == null || node.isNotValid() ? null : Eol.deepLink(node);
+    }
+
+    /** True when EOL names the step's node differently from the step's own display name. */
+    public boolean eolNameDiffers() {
+        return eolName != null && !eolName.equals(displayName);
     }
 
     @Override
@@ -58,6 +73,7 @@ public record CladeStep(
                 .when(kind != Kind.EOL_NODE, c -> c.entityName(name, "name"))
                 .notBlank(displayName, "displayName")
                 .namedValueOrNull(node, "node")
+                .whenNotNull(eolName, c -> c.notBlank(eolName, "eolName"))
                 .notNull(rank, "rank")
                 .notNull(region, "region")
                 .valueObjectOrNull(description, "description")

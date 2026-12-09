@@ -45,10 +45,6 @@ public class LibraryTestContext {
         return graph.get(CitationAssociationQuery.class);
     }
 
-    public TreeOfLifeQuery treeOfLifeQuery() {
-        return graph.get(TreeOfLifeQuery.class);
-    }
-
     public LibraryCommand libraryCommand() {
         return graph.get(LibraryCommand.class);
     }

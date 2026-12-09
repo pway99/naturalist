@@ -38,7 +38,7 @@ class CladeNavTest {
 
     @Test
     void pageUrl_anInvalidStepHasNoPage() {
-        CladeStep namelessBookmark = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Blattoidea", null, Optional.empty(),
+        CladeStep namelessBookmark = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Blattoidea", null, null, Optional.empty(),
                 CladeRegion.ANIMAL, null, List.of());
 
         assertThat(CladeNav.pageUrl(namelessBookmark)).isNull();
@@ -46,7 +46,7 @@ class CladeNavTest {
 
     @Test
     void pageUrl_anEolNodeLinksOutToItsEolPage() {
-        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Blattoidea", EolPageId.of("3016961"),
+        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Blattoidea", EolPageId.of("3016961"), null,
                 Optional.empty(), CladeRegion.ANIMAL, null, List.of());
 
         assertThat(CladeNav.pageUrl(eolNode)).isEqualTo("https://eol.org/pages/3016961");
@@ -54,14 +54,14 @@ class CladeNavTest {
 
     @Test
     void pageUrl_anEolNodeWithNoPageHasNoLink() {
-        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Blattoidea", null, Optional.empty(),
+        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Blattoidea", null, null, Optional.empty(),
                 CladeRegion.ANIMAL, null, List.of());
 
         assertThat(CladeNav.pageUrl(eolNode)).isNull();
     }
 
     private static CladeStep step(String name, CladeRegion region) {
-        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), name, null, Optional.empty(), region, null,
+        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), name, null, null, Optional.empty(), region, null,
                 List.of());
     }
 }

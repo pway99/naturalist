@@ -1,8 +1,8 @@
 package com.naturalist.arachnids;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.arachnids.ArachnidEntityCollections.ImageCollection;
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.library.LibraryTestContext;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.test.context.TestGraph;
 import com.naturalist.test.observability.ObserverCount;
@@ -70,7 +70,7 @@ class ArachnidsImagesOfTest {
                         throw e.getCause();
                     }
                 });
-        LibraryTestContext library = LibraryTestContext.create(database);
-        return new ArachnidsController(spoiled, library.treeOfLifeQuery(), ArachnidsControllerTestConfig.IMAGE_STORE);
+        CladesTestContext clades = CladesTestContext.create(database);
+        return new ArachnidsController(spoiled, clades.treeOfLifeQuery(), ArachnidsControllerTestConfig.IMAGE_STORE);
     }
 }

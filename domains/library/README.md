@@ -41,10 +41,12 @@ concept.
 
 **Clade navigation is a read-side projection over the tree of life.** `CladeView`
 (a `ReadModel`) and `CladeStep` (a `ValueObject`), served by `TreeOfLifeQuery`
-(`getByName`, `ancestry`, `tree`), derive a clade's ancestry and children directly from
-the sealed permits in `kernels/clades`; each step carries its `CladeRegion`, which the
-consoles route its page by. There is no repository or persisted data behind them — the tree
-is the kernel's vocabulary read at query time.
+(`getByName`, `ancestry`, `tree`), are the port every console reads the tree through; each step
+carries its `CladeRegion`, which the consoles route its page by. Library owns the port and its
+read models, but not their implementation: `clades-core` implements it, overlaying the clades
+domain's bookmarks and between-rungs clades on EOL's lineage (Pat's ruling, 2026-12-08: clades-core
+already reads library's `CitationQuery`, so library-core cannot also read clades). Tests reach it
+through `clades-test-context`.
 
 ---
 
@@ -53,14 +55,14 @@ is the kernel's vocabulary read at query time.
 Follows the standard domain split described in the
 [top-level README](../../README.md#architecture-at-a-glance). The api depends only
 on kernels — `framework`, `identifiers`, `field-notes`, `authority`, `catalog`,
-`clades`, `taxonomy`, `eol-api` — and on no other domain. Domain-specific notes:
+`taxonomy`, `eol-api` — and on no other domain. Domain-specific notes:
 
 - The module is organized as parallel, non-interacting sub-contexts (reference
   entries, citation, citation-association, clade-navigation) that share one
-  package. The first three apply ADR-020's N=1 collapse; clade-navigation has no
-  repository at all.
-- **`library-core`** — `CitationAssociationQueryImpl` plus the package-private
-  `CladeViewFactory` and the curated clade-to-rank mapping.
+  package. The first three apply ADR-020's N=1 collapse; clade-navigation is a port
+  only, implemented in `clades-core`.
+- **`library-core`** — `CitationAssociationQueryImpl` and the other query and command
+  implementations; nothing of the tree of life.
 - **`library-repository-rdms`** — production persistence adapter (currently
   delegating to the in-memory mock; see the top-level README).
 

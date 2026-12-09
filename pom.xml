@@ -233,11 +233,6 @@
             </dependency>
             <dependency>
                 <groupId>com.naturalist</groupId>
-                <artifactId>clades-kernel</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.naturalist</groupId>
                 <artifactId>feature-search</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -458,6 +453,11 @@
             <dependency>
                 <groupId>com.naturalist</groupId>
                 <artifactId>clades-repository-rdbms</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>clades-test-context</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- CHEMISTRY -->

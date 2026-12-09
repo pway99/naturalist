@@ -37,7 +37,7 @@ class PlantCladeTreeTest {
 
     @Test
     void pageUrl_anInvalidStepHasNoPage() {
-        CladeStep namelessBookmark = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Magnoliids", null, Optional.empty(),
+        CladeStep namelessBookmark = CladeStep.of(CladeStep.Kind.BOOKMARK, null, "Magnoliids", null, null, Optional.empty(),
                 CladeRegion.PLANT, null, List.of());
 
         assertThat(PlantCladeTree.pageUrl(namelessBookmark)).isNull();
@@ -45,7 +45,7 @@ class PlantCladeTreeTest {
 
     @Test
     void pageUrl_anEolNodeLinksOutToItsEolPage() {
-        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", EolPageId.of("4077"),
+        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", EolPageId.of("4077"), null,
                 Optional.empty(), CladeRegion.PLANT, null, List.of());
 
         assertThat(PlantCladeTree.pageUrl(eolNode)).isEqualTo("https://eol.org/pages/4077");
@@ -53,14 +53,14 @@ class PlantCladeTreeTest {
 
     @Test
     void pageUrl_anEolNodeWithNoPageHasNoLink() {
-        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", null, Optional.empty(),
+        CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", null, null, Optional.empty(),
                 CladeRegion.PLANT, null, List.of());
 
         assertThat(PlantCladeTree.pageUrl(eolNode)).isNull();
     }
 
     private static CladeStep step(String name, CladeRegion region) {
-        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), name, null, Optional.empty(), region, null,
+        return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), name, null, null, Optional.empty(), region, null,
                 List.of());
     }
 }

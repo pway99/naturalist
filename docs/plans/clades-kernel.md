@@ -1,5 +1,8 @@
 # Clades Kernel + Life-Stage Refactor — Effort Plan
 
+> **Superseded (2026-12-08).** `kernels/clades` is deleted. Clades are the `domains/clades` domain, bookmarked
+> on EOL's tree; see [`2026-12-08-clades-domain-design.md`](2026-12-08-clades-domain-design.md). Kept for history.
+
 A refactor that introduces a **Clade DAG** alongside the existing Linnaean
 **Rank DAG**, and moves life-stage modelling from value-objects on
 `InsectSpecies` / `InsectGenus` / `InsectFamily` to a traversal-based

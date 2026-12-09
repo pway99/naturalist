@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.clades.CladeName;
@@ -7,7 +8,6 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
-import com.naturalist.library.LibraryTestContext;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -27,7 +27,7 @@ class PlantsCladeDetailTemplateTest {
     @RegisterExtension
     private final NaturalistTestExtension nte = NaturalistTestExtension.create();
 
-    private final LibraryTestContext library = LibraryTestContext.create(nte);
+    private final CladesTestContext clades = CladesTestContext.create(nte);
 
     @Test
     void cladeDetail_showsDirectOrdersAndBreadcrumbDropdowns() {
@@ -36,7 +36,7 @@ class PlantsCladeDetailTemplateTest {
         PlantOrder caryophyllales = nte.getNamed(PlantOrderTestEntitySource.class).entityStream()
                 .filter(o -> NamedValues.value(o.name()).equals("caryophyllales"))
                 .findFirst().orElseThrow();
-        CladeView superasterids = library.treeOfLifeQuery().getByName(CladeName.of("superasterids")).orElseThrow();
+        CladeView superasterids = clades.treeOfLifeQuery().getByName(CladeName.of("superasterids")).orElseThrow();
         List<CladeStep> steps = new ArrayList<>(superasterids.ancestry());
         steps.add(superasterids.subject());
 

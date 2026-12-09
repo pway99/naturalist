@@ -60,7 +60,7 @@ public final class DeploymentDbInitializer {
     private static final String EOL_DDL = "schema/eol.sql";
 
     /** In dependency order: {@code catalog} is last because its view reads the domains' views. */
-    private static final List<String> SCHEMAS = List.of("naturalists", "accounts", "chemistry", "library", "plants", "insects", "arachnids", "garden", "soil", "usage", "catalog");
+    private static final List<String> SCHEMAS = List.of("naturalists", "accounts", "chemistry", "library", "clades", "plants", "insects", "arachnids", "garden", "soil", "usage", "catalog");
 
     private DeploymentDbInitializer() {
     }
@@ -132,6 +132,7 @@ public final class DeploymentDbInitializer {
         NaturalistDatabase database = NaturalistDatabase.create();
         ChemistrySeeding.loadData(dataSource, database);
         LibrarySeeding.loadData(dataSource, database);
+        CladesSeeding.loadData(dataSource, database);
         PlantsSeeding.loadData(dataSource, database);
         InsectsSeeding.loadData(dataSource, database);
         ArachnidsSeeding.loadData(dataSource, database);
