@@ -1,0 +1,72 @@
+package com.naturalist.authority.eol.hierarchy;
+
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.hierarchy.EolHierarchyEntityCollections.NameMatchCollection;
+import com.naturalist.authority.eol.hierarchy.EolHierarchyEntityCollections.ReleaseCollection;
+import com.naturalist.authority.eol.hierarchy.EolHierarchyEntityCollections.SynonymCollection;
+import com.naturalist.authority.eol.hierarchy.EolHierarchyEntityCollections.TaxonCollection;
+import com.naturalist.data.EntityQuery;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Namespace query for the EOL Dynamic Hierarchy: the single entry point for reading EOL's backbone taxonomy.
+ *
+ * <ul>
+ *   <li>{@link TaxonQuery}: accepted taxa, their lineages, children and name matches.</li>
+ *   <li>{@link SynonymQuery}: the names EOL treats as other names for an accepted taxon.</li>
+ *   <li>{@link ReleaseQuery}: the imported releases of the hierarchy.</li>
+ * </ul>
+ */
+public interface EolHierarchyQuery {
+
+    TaxonQuery taxa();
+
+    SynonymQuery synonyms();
+
+    ReleaseQuery releases();
+
+    interface TaxonQuery extends EntityQuery<EolTaxonName, EolTaxon, TaxonCollection> {
+
+        /** The taxon with this EOL page id; empty when none has it. */
+        Optional<EolTaxon> byPageId(EolPageId pageId);
+
+        /** Batched sibling of {@link #byPageId}; page ids with no taxon are skipped. */
+        TaxonCollection byPageIds(Set<EolPageId> pageIds);
+
+        /** The path from Life down to the taxon with this page id, root first; empty when none has it. */
+        Optional<EolLineage> lineage(EolPageId pageId);
+
+        /** The path from Life down to the named taxon, root first; empty when it is not found. */
+        Optional<EolLineage> lineage(EolTaxonName name);
+
+        /** The direct children of a taxon, by canonical name and then name. */
+        Page<EolTaxon> children(EolTaxonName parent, PageRequest request);
+
+        /** As {@link #children(EolTaxonName, PageRequest)}, found by page id; an empty page when no taxon has it. */
+        Page<EolTaxon> children(EolPageId parent, PageRequest request);
+
+        /**
+         * The accepted taxa a name reaches, directly or through a synonym, each taxon once. Accepted-name
+         * matches come first (by canonical name, then name), then the taxa reached only through a synonym.
+         * A non-null {@code rank} must equal the matched taxon's or synonym's rank.
+         */
+        NameMatchCollection matching(EolSearchName name, @Nullable EolRank rank);
+    }
+
+    interface SynonymQuery extends EntityQuery<EolSynonymName, EolSynonym, SynonymCollection> {
+
+        /** The synonyms of one accepted taxon, by canonical name and then name. */
+        Page<EolSynonym> forTaxon(EolTaxonName taxon, PageRequest request);
+    }
+
+    interface ReleaseQuery extends EntityQuery<EolReleaseName, EolHierarchyRelease, ReleaseCollection> {
+
+        /** The release imported last; empty when none is imported. */
+        Optional<EolHierarchyRelease> current();
+    }
+}

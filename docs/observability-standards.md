@@ -424,6 +424,16 @@ mapping; only this observation sees bad data already stored. The one exception i
 
 **Test.** *Which parts of the value does this method use? Would an invalid one throw here?*
 
+**A read whose answer is undefined on corrupt stored structure throws.** A read assembles its
+answer from several stored rows, such as a lineage walked up through parents. If those rows break
+a rule the writer guarantees, such as a parent cycle the importer rejects before promote, there is
+no correct answer to hand on. A cut-off result would be silently wrong. So the read checks the
+structure it walked with `state(...)` and `throwWhenInvalid()` at `ERROR`, rather than handing on a
+partial result. The corruption is our own defect, not a value for a consumer to judge. This is not
+a licence to re-check a single row the read only passes on; that row is still handed on (above).
+Example: `EolTaxonRepositoryMock.lineageOf` (`lineageWithinLimit`), and the rdbms lineage query
+beside it (Pat, 2026-12-08).
+
 **A command observes what it builds before handing it on.** An aggregate, entity or value a
 command instantiates is observed with its kind's constraint (`aggregate(...)`, `valueObject(...)`,
 `observable(...)`, M14) and `throwWhenInvalid()` before it is passed to a transaction, so an

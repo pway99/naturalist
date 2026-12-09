@@ -1,0 +1,225 @@
+package com.naturalist.authority.eol.hierarchy;
+
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.hierarchy.EolNameMatch.Via;
+import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.PageIds;
+import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.Releases;
+import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.Synonyms;
+import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.Taxa;
+import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.test.context.Wired;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class EolHierarchyQueryImplTest {
+
+    @RegisterExtension
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    @Wired
+    EolHierarchyQuery query;
+
+    @Test
+    void lineage_byPageId_apisMellifera_rootFirst() {
+        Optional<EolLineage> lineage = query.taxa().lineage(PageIds.ApisMellifera);
+
+        assertThat(lineage).isPresent();
+        List<EolLineage.Step> steps = lineage.get().steps();
+        assertThat(steps.getFirst().canonicalName()).isEqualTo("Life");
+        assertThat(steps.getLast().pageId()).isEqualTo(PageIds.ApisMellifera);
+        assertThat(steps.getLast().taxon()).isEqualTo(Taxa.ApisMellifera.name);
+    }
+
+    @Test
+    void lineage_byName_apisMellifera_rootFirst() {
+        Optional<EolLineage> lineage = query.taxa().lineage(Taxa.ApisMellifera.name);
+
+        assertThat(lineage).isPresent();
+        assertThat(lineage.get().steps().getFirst().taxon()).isEqualTo(Taxa.Life.name);
+        assertThat(lineage.get().steps().getLast().taxon()).isEqualTo(Taxa.ApisMellifera.name);
+    }
+
+    @Test
+    void lineage_byPageId_notFound_isEmpty() {
+        assertThat(query.taxa().lineage(PageIds.NotFound)).isEmpty();
+    }
+
+    @Test
+    void lineage_byName_notFound_isEmpty() {
+        assertThat(query.taxa().lineage(Taxa.NotFound.name)).isEmpty();
+    }
+
+    @Test
+    void lineage_rejectsNull() {
+        assertThatThrownBy(() -> query.taxa().lineage((EolPageId) null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageId");
+    }
+
+    @Test
+    void children_byPageId_ofUnknownPage_isEmptyPage() {
+        Page<EolTaxon> page = query.taxa().children(PageIds.NotFound, PageRequest.first(10));
+
+        assertThat(page.content()).isEmpty();
+    }
+
+    @Test
+    void children_byPageId_ofDanaus_isItsSpecies() {
+        EolPageId danausPage = query.taxa().getByName(Taxa.Danaus.name).orElseThrow().pageId();
+
+        Page<EolTaxon> page = query.taxa().children(danausPage, PageRequest.first(10));
+
+        assertThat(page.content()).hasSize(5)
+                .allSatisfy(child -> assertThat(child.parent()).isEqualTo(Taxa.Danaus.name));
+    }
+
+    @Test
+    void children_byName_ofDanaus_isSortedByCanonicalName() {
+        Page<EolTaxon> page = query.taxa().children(Taxa.Danaus.name, PageRequest.first(10));
+
+        assertThat(page.content()).extracting(EolTaxon::canonicalName).isSorted().hasSize(5);
+    }
+
+    @Test
+    void byPageId_apisMellifera_isFound() {
+        assertThat(query.taxa().byPageId(PageIds.ApisMellifera))
+                .map(EolTaxon::name).contains(Taxa.ApisMellifera.name);
+    }
+
+    @Test
+    void byPageIds_skipsUnknownPageIds() {
+        assertThat(query.taxa().byPageIds(Set.of(PageIds.ApisMellifera, PageIds.NotFound)).stream().toList())
+                .extracting(EolTaxon::name).containsExactly(Taxa.ApisMellifera.name);
+    }
+
+    @Test
+    void byPageIds_rejectsNull() {
+        assertThatThrownBy(() -> query.taxa().byPageIds(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageIds");
+    }
+
+    @Test
+    void matching_animalia_reachesMetazoaViaSynonym() {
+        List<EolNameMatch> matches = matches(EolSearchName.of("Animalia"), null);
+
+        assertThat(matches).hasSize(1);
+        EolNameMatch match = matches.getFirst();
+        assertThat(match.via()).isEqualTo(Via.SYNONYM);
+        assertThat(match.synonym().name()).isEqualTo(Synonyms.Animalia.name);
+        assertThat(match.accepted().name()).isEqualTo(Taxa.Metazoa.name);
+    }
+
+    @Test
+    void matching_metazoa_isAcceptedName() {
+        List<EolNameMatch> matches = matches(EolSearchName.of("Metazoa"), null);
+
+        assertThat(matches).hasSize(1);
+        EolNameMatch match = matches.getFirst();
+        assertThat(match.via()).isEqualTo(Via.ACCEPTED_NAME);
+        assertThat(match.synonym()).isNull();
+        assertThat(match.accepted().name()).isEqualTo(Taxa.Metazoa.name);
+    }
+
+    @Test
+    void matching_acceptedAndSynonymBothMatch_listsTaxonOnce() {
+        // "Morus" is two accepted genera and also a synonym of the plant one.
+        List<EolNameMatch> matches = matches(EolSearchName.of("Morus"), null);
+
+        assertThat(matches).extracting(match -> match.accepted().name())
+                .containsExactlyInAnyOrder(Taxa.HomonymPlant.name, Taxa.HomonymAnimal.name);
+        assertThat(matches).extracting(EolNameMatch::via).containsOnly(Via.ACCEPTED_NAME);
+    }
+
+    @Test
+    void matching_synonymOfNoAcceptedMatch_followsToItsAcceptedTaxon() {
+        List<EolNameMatch> matches = matches(EolSearchName.of("Apis cerifera"), null);
+
+        assertThat(matches).hasSize(1);
+        EolNameMatch match = matches.getFirst();
+        assertThat(match.via()).isEqualTo(Via.SYNONYM);
+        assertThat(match.accepted().name()).isEqualTo(Taxa.ApisMellifera.name);
+    }
+
+    @Test
+    void matching_withSubgenusInParentheses_findsSpecies() {
+        List<EolNameMatch> matches = matches(EolSearchName.of("Danaus (Anosia) plexippus"), null);
+
+        assertThat(matches).extracting(match -> match.accepted().name())
+                .containsExactly(Taxa.DanausPlexippus.name);
+    }
+
+    @Test
+    void matching_withRankMarker_findsSpecies() {
+        List<EolNameMatch> matches = matches(EolSearchName.of("Apis mellifera subsp."), null);
+
+        assertThat(matches).extracting(match -> match.accepted().name())
+                .containsExactly(Taxa.ApisMellifera.name);
+    }
+
+    @Test
+    void matching_withDiacritics_findsTaxon() {
+        List<EolNameMatch> matches = matches(EolSearchName.of("Dánaus plexippus"), null);
+
+        assertThat(matches).extracting(match -> match.accepted().name())
+                .containsExactly(Taxa.DanausPlexippus.name);
+    }
+
+    @Test
+    void matching_homonym_returnsBothKingdoms() {
+        List<EolNameMatch> matches = matches(EolSearchName.of("Morus"), null);
+
+        assertThat(matches).extracting(match -> match.accepted().name())
+                .containsExactlyInAnyOrder(Taxa.HomonymPlant.name, Taxa.HomonymAnimal.name);
+    }
+
+    @Test
+    void matching_rankThatNoneHas_isEmpty() {
+        assertThat(matches(EolSearchName.of("Morus"), EolRank.of("species"))).isEmpty();
+    }
+
+    @Test
+    void matching_unknownName_isEmpty() {
+        assertThat(matches(EolSearchName.of("Nonexistentia fictiva"), null)).isEmpty();
+    }
+
+    @Test
+    void matching_rejectsNullName() {
+        assertThatThrownBy(() -> query.taxa().matching(null, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("name");
+    }
+
+    @Test
+    void forTaxon_metazoa_pagesSynonyms() {
+        Page<EolSynonym> page = query.synonyms().forTaxon(Taxa.Metazoa.name, PageRequest.first(10));
+
+        assertThat(page.content()).extracting(EolSynonym::name).containsExactly(Synonyms.Animalia.name);
+    }
+
+    @Test
+    void forTaxon_rejectsNullTaxon() {
+        assertThatThrownBy(() -> query.synonyms().forTaxon(null, PageRequest.first(10)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("taxon");
+    }
+
+    @Test
+    void current_isDh32() {
+        assertThat(query.releases().current()).map(EolHierarchyRelease::name).contains(Releases.Dh32.name);
+    }
+
+    private List<EolNameMatch> matches(EolSearchName name, EolRank rank) {
+        return query.taxa().matching(name, rank).stream().toList();
+    }
+}

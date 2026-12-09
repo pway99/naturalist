@@ -89,5 +89,18 @@
       "source": "ITIS:1130459",
       "furtherInformation": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=1130459"
     }
+  },
+  {
+    "name": "syn-100000000001",
+    "acceptedTaxon": "eol-000000438417",
+    "scientificName": "Morus Tourn. ex L.",
+    "canonicalName": "Morus",
+    "authorship": "Tourn. ex L.",
+    "rank": "genus",
+    "provenance": {
+      "datasetId": "test-only",
+      "source": "test:100000000001",
+      "furtherInformation": null
+    }
   }
 ]

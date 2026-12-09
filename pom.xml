@@ -342,6 +342,11 @@
                 <artifactId>eol-repository-test</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>eol-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- ADAPTERS -->
             <dependency>
                 <groupId>com.naturalist</groupId>
