@@ -7,6 +7,7 @@ import com.naturalist.observability.Observer;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 
 /** The subscriber list and the delivery rule both {@link DomainEvents} implementations share. */
@@ -44,8 +45,15 @@ final class Subscriptions {
     }
 
     void publish(ValueObject event, Executor executor) {
-        observer.arguments("publish", i -> i.notNull(event, "event"))
+        observer.arguments("publish", i -> i
+                .notNull(event, "event")
+                .notNull(executor, "executor"))
                 .throwWhenInvalid();
-        executor.execute(() -> deliver(event));
+        try {
+            executor.execute(() -> deliver(event));
+        } catch (RejectedExecutionException e) {
+            // a publish after close() is dropped, never thrown into the publisher
+            observer.noticeError("publish", "executorSubmit", e, Handling.SWALLOWED);
+        }
     }
 }

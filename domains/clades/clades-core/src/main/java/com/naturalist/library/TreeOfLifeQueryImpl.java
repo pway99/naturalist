@@ -47,7 +47,8 @@ import java.util.stream.Stream;
  * many clades (every clade, and the lineages of their anchor nodes) and built again when the clades change
  * ({@link CladesChanged}) or EOL's tree does ({@link EolHierarchyChanged}). A build runs off to the side and is swapped
  * in with one reference write, so a read never waits: each port call reads the snapshot once and answers from it.
- * Events that arrive while a build runs collapse into one more build, so a burst costs at most two. A build that fails
+ * Events that arrive while a build runs are absorbed by it and cost one more build at most. On the app's bus events are
+ * delivered one by one, so sequential events each rebuild on the bus thread. A build that fails
  * is noticed and the snapshot before it keeps answering; a first build that fails leaves the empty tree. The clades
  * and lineages a build reads are its own to judge (J4): an invalid one is counted at WARN and left out, and so is a
  * clade whose anchor node EOL lacks, which then stands alone.
@@ -80,6 +81,8 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
         this.cladeQuery = Objects.requireNonNull(cladeQuery, "cladeQuery");
         this.eolHierarchyQuery = Objects.requireNonNull(eolHierarchyQuery, "eolHierarchyQuery");
         Objects.requireNonNull(events, "events");
+        // refresh first: no publisher runs during construction, and subscribing first would let `this` escape to the
+        // delivery thread mid-constructor
         refresh();
         events.subscribe(CladesChanged.class, changed -> refresh());
         events.subscribe(EolHierarchyChanged.class, changed -> refresh());
@@ -142,13 +145,12 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
      */
     @Override
     public CladeTreeNode tree() {
-        MethodObserver methodObserver = observer.forMethod("tree");
         CladeForest forest = snapshot.get();
         List<CladeInfo> roots = forest.roots();
         if (roots.isEmpty()) {
             return CladeTreeNode.of(LIFE, "Life", Optional.empty(), List.of());
         }
-        methodObserver.state(i -> i.isTrue(roots.size() == 1, "singleRoot")).observe(Level.WARN);
+        observer.state("tree", i -> i.isTrue(roots.size() == 1, "singleRoot")).observe(Level.WARN);
         return treeNode(forest, roots.getFirst());
     }
 

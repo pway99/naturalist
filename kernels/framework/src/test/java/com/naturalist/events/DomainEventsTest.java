@@ -2,6 +2,7 @@ package com.naturalist.events;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observability.Constraints;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,7 +21,7 @@ class DomainEventsTest {
 
     record A(int number) implements ValueObject {
         @Override
-        public Consumer<com.naturalist.observability.Constraints> invariants() {
+        public Consumer<Constraints> invariants() {
             return c -> {
             };
         }
@@ -27,7 +29,7 @@ class DomainEventsTest {
 
     record B(int number) implements ValueObject {
         @Override
-        public Consumer<com.naturalist.observability.Constraints> invariants() {
+        public Consumer<Constraints> invariants() {
             return c -> {
             };
         }
@@ -85,6 +87,14 @@ class DomainEventsTest {
     }
 
     @Test
+    void inMemory_publishAfterClose_returnsNormally() {
+        InMemoryDomainEvents events = new InMemoryDomainEvents();
+        events.close();
+
+        events.publish(new A(1));
+    }
+
+    @Test
     void inMemory_deliversOffThePublishingThread() throws InterruptedException {
         CountDownLatch received = new CountDownLatch(1);
         AtomicReference<String> threadName = new AtomicReference<>();
@@ -116,7 +126,7 @@ class DomainEventsTest {
             }
 
             assertThat(received.await(1, TimeUnit.SECONDS)).isTrue();
-            assertThat(numbers).containsExactlyElementsOf(java.util.stream.IntStream.range(0, 100).boxed().toList());
+            assertThat(numbers).containsExactlyElementsOf(IntStream.range(0, 100).boxed().toList());
         }
     }
 }

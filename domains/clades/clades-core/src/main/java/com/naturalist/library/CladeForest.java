@@ -72,14 +72,14 @@ final class CladeForest {
     private final Map<EolPageId, EolLineage> lineages;
     private final Map<EolPageId, CladeInfo> bookmarks;
     private final Map<EolPageId, List<CladeInfo>> betweenRungsByUpper;
-    private final Map<CladeName, List<CladeStep>> trails = new HashMap<>();
-    private final Map<CladeName, List<CladeInfo>> children = new HashMap<>();
-    private final List<CladeInfo> roots = new ArrayList<>();
+    private final Map<CladeName, List<CladeStep>> trails;
+    private final Map<CladeName, List<CladeInfo>> children;
+    private final List<CladeInfo> roots;
 
     private CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages) {
         this.clades = clades.stream()
                 .collect(Collectors.toMap(CladeInfo::name, Function.identity(), (first, second) -> first, LinkedHashMap::new));
-        this.lineages = lineages;
+        this.lineages = Map.copyOf(lineages);
         this.bookmarks = clades.stream()
                 .filter(info -> info.placement() instanceof CladeInfo.OnEol)
                 .collect(Collectors.toMap(info -> ((CladeInfo.OnEol) info.placement()).node(), Function.identity(),
@@ -87,21 +87,28 @@ final class CladeForest {
         this.betweenRungsByUpper = clades.stream()
                 .filter(CladeInfo::isBetweenRungs)
                 .collect(Collectors.groupingBy(info -> betweenRungs(info).upper()));
+        Map<CladeName, List<CladeStep>> trailsBuilt = new HashMap<>();
         for (CladeInfo info : this.clades.values()) {
-            trails.put(info.name(), isPlaced(info) ? trailOf(info) : List.of(standalone(info)));
+            trailsBuilt.put(info.name(), isPlaced(info) ? trailOf(info) : List.of(standalone(info)));
         }
+        this.trails = Map.copyOf(trailsBuilt);
+        Map<CladeName, List<CladeInfo>> childrenBuilt = new HashMap<>();
+        List<CladeInfo> rootsBuilt = new ArrayList<>();
         for (CladeInfo info : this.clades.values()) {
             if (isPlaced(info)) {
                 Optional<CladeName> parent = parentOf(info.name());
                 if (parent.isPresent()) {
-                    children.computeIfAbsent(parent.get(), k -> new ArrayList<>()).add(info);
+                    childrenBuilt.computeIfAbsent(parent.get(), k -> new ArrayList<>()).add(info);
                 } else {
-                    roots.add(info);
+                    rootsBuilt.add(info);
                 }
             }
         }
-        children.values().forEach(list -> list.sort(BY_DISPLAY_NAME));
-        roots.sort(BY_DISPLAY_NAME);
+        childrenBuilt.values().forEach(list -> list.sort(BY_DISPLAY_NAME));
+        rootsBuilt.sort(BY_DISPLAY_NAME);
+        this.children = childrenBuilt.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
+        this.roots = List.copyOf(rootsBuilt);
     }
 
     /**
@@ -175,7 +182,7 @@ final class CladeForest {
 
     /** The clades with no clade above them; one (Eukaryota) in a whole tree. */
     List<CladeInfo> roots() {
-        return Collections.unmodifiableList(roots);
+        return roots;
     }
 
     /** The step a clade shows as its own: the last step of its trail. */

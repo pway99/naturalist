@@ -428,7 +428,7 @@ class TreeOfLifeQueryImplTest {
             publisher.join(5000);
         }
 
-        assertThat(builds.get()).isBetween(1, 2);
+        assertThat(builds.get()).isEqualTo(2);
     }
 
     @Test

@@ -81,8 +81,13 @@ clades would close a cycle. library-core has no clade dependency.
   contexts find a port's implementation only in the package of the context that owns the port.
 - The tree is a snapshot of structure: every clade info and one batched `lineages(...)` read of their EOL anchors. It is
   built in the constructor and built again, off to the side and swapped in with one reference write, on `CladesChanged`
-  (published on a clade save) or `EolHierarchyChanged` (published by the admin "Refresh tree of life" action). Events
-  that arrive during a build collapse into one more build. A failed build is noticed and the snapshot before it stays.
+  (published on a clade save) or `EolHierarchyChanged` (published by the admin "Refresh tree of life" action). Readers
+  never wait. A build already running absorbs events that arrive concurrently (one more build at most). On the app's bus
+  events are delivered one by one, so sequential events each rebuild on the bus thread. A failed build is noticed and
+  the snapshot before it stays.
+- Readers never block: each read takes the current snapshot once.
+- An empty database gives a bare root with no children. The root renders as a link to `/clades/life`, which 404s on an
+  empty database (pending Pat, PL-29 item 5).
 - References are not in the snapshot. `getByName` reads those of every step it shows in one batched read, once per
   clade detail page, so they are never stale. `outline` answers the same view with every step's references empty and
   reads nothing: trails and ancestor intros use it, so they select nothing.

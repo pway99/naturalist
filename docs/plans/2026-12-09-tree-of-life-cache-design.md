@@ -58,8 +58,8 @@ synchronously so tests stay deterministic.
 - Built at startup, after the app's context is up. Until the first build finishes, reads answer from an empty tree.
 - On `CladesChanged` or `EolHierarchyChanged`, one refresher builds a new snapshot off to the side and swaps it in with
   a single reference write. Readers read the reference once per call and never lock.
-- Events that arrive while a rebuild runs collapse into one more rebuild (a dirty flag), so a burst of saves costs at
-  most two builds.
+- Readers never wait. A build already running absorbs events that arrive concurrently (a dirty flag): one more build
+  at most. On the app's bus events are delivered one by one, so sequential events each rebuild on the bus thread.
 - A failed rebuild is noticed and leaves the current snapshot in place.
 - The snapshot is complete per build: trails are computed while it is built, not lazily on first read, so nothing in
   it mutates after the swap.
@@ -82,3 +82,13 @@ references are never stale.
 - How startup triggers the first build (a startup event published by the app, or the adapter's own start).
 - Tests: a rebuild swaps in a new snapshot; a read during a rebuild answers from the old one without waiting; a burst
   of events coalesces; a failed rebuild keeps the old snapshot; a save publishes `CladesChanged`.
+
+## As built
+
+- The port has `outline(CladeName)` for trails and class intros: structure only, no select. `getByName` is used only on
+  clade detail pages, and reads the references of the steps it shows in one batched read.
+- The first build is synchronous, in the constructor. A failure leaves an empty tree.
+- An empty tree is a bare root (`life`) with no children.
+- Readers never wait. A build already running absorbs events that arrive concurrently (one more build at most). On the
+  app's bus events are delivered one by one, so sequential events each rebuild on the bus thread.
+- Class intros read no references.

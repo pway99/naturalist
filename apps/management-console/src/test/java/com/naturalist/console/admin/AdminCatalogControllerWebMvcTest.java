@@ -1,7 +1,9 @@
 package com.naturalist.console.admin;
 
 import com.naturalist.authority.eol.hierarchy.EolHierarchyChanged;
+import com.naturalist.ddd.ValueObject;
 import com.naturalist.events.DomainEvents;
+import com.naturalist.observability.Constraints;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +14,9 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -126,14 +130,33 @@ class AdminCatalogControllerWebMvcTest {
     @Test
     void refresh_withoutCsrf_isRefused() throws Exception {
         AtomicInteger received = new AtomicInteger();
-        events.subscribe(EolHierarchyChanged.class, event -> received.incrementAndGet());
+        CountDownLatch sentinelSeen = new CountDownLatch(1);
+        AtomicBoolean active = new AtomicBoolean(true);
+        events.subscribe(EolHierarchyChanged.class, event -> {
+            if (active.get()) {
+                received.incrementAndGet();
+            }
+        });
+        events.subscribe(Sentinel.class, event -> sentinelSeen.countDown());
 
         mockMvc.perform(post("/admin/tree-of-life/refresh")
                 .with(user("naturalist").roles("ADMIN")))
                 .andExpect(status().isForbidden());
 
-        Thread.sleep(300);
+        // delivery is in order: once the sentinel arrives, any EolHierarchyChanged would have arrived before it
+        events.publish(new Sentinel());
+        assertThat(sentinelSeen.await(10, TimeUnit.SECONDS)).as("sentinel delivered").isTrue();
+        active.set(false);
         assertThat(received.get()).as("nothing published").isZero();
+    }
+
+    /** A test-local event, published after the one under test to learn that the bus has caught up. */
+    record Sentinel() implements ValueObject {
+        @Override
+        public Consumer<Constraints> invariants() {
+            return c -> {
+            };
+        }
     }
 
     @Test
