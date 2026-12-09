@@ -84,6 +84,12 @@ The first two need no host and can start now.
   archive. Before the first start, run the EOL migration
   ([local-stack runbook](runbooks/local-stack.md), "Adding the EOL hierarchy"), then load and promote
   with `apps/eol-importer`.
+- [ ] **EOL traits:** size the Postgres disk for them (estimated 11–14 GB live and up to twice that
+  during a load; measure after the local import, design `2026-12-09-eol-traits-design.md`). The nightly
+  `pg_dump` leaves them out with `--exclude-schema 'eol_traits*'`, as it does `eol_hierarchy*`: the
+  importer rebuilds them. Before the first start, run the EOL traits migration
+  ([local-stack runbook](runbooks/local-stack.md), "Adding the EOL traits"), then load and promote
+  with `apps/eol-importer`.
 - [ ] **Tunnel** (edge runbook, step 2), with no inbound ports on the origin.
 - [ ] **Email:** the sending domain, and a real `naturalist.email.from`.
 - [ ] **Heartbeat:** create the outside check, and put its private address in `secrets/heartbeat-url`.

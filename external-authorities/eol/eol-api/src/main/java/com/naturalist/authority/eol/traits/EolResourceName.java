@@ -37,6 +37,21 @@ public final class EolResourceName extends EntityName {
         return Integer.parseInt(value().substring(PREFIX.length()));
     }
 
+    /**
+     * Valid only as {@code resource-} and EOL's id, at least 1 and fitting an {@code int}, as {@link #forResourceId}
+     * builds it: a record naming any other resource is refused wherever the name is observed.
+     */
+    @Override
+    public boolean isValid() {
+        return super.isValid() && hasResourceIdForm();
+    }
+
+    @Override
+    public String errorMessage() {
+        if (!super.isValid()) return super.errorMessage();
+        return hasResourceIdForm() ? "" : "Value '%s' is not resource- and an id that fits an int".formatted(value());
+    }
+
     /** True when the name is {@code resource-} and an id that fits an {@code int}, as {@link #forResourceId} builds it. */
     private boolean hasResourceIdForm() {
         return value() != null

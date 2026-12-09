@@ -211,6 +211,32 @@ Refresh tree of life on `/admin/catalog`, or restart the app.
 If the app started while the database was unreachable, the tree is empty until Refresh tree of life is pressed (or the
 app restarts).
 
+## Adding the EOL traits (one-off)
+
+A database initialized before the EOL traits (TraitBank) has no `eol_traits` schema, and the first
+start of a version that includes them refuses: `db-init` reports the `eol_traits.*` columns as
+missing. Run the migration once, before that start, from the checkout of the new version, with the
+same `-f` files you start the stack with. It is one transaction, creates only the schema
+`eol_traits` with its empty tables and index, drops nothing, and is safe to run twice.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-10-add-eol-traits.sql
+```
+
+A successful run ends with `COMMIT`. Then start the new version:
+
+```bash
+docker compose up -d
+```
+
+`docker compose logs db-init` must say the database matches the schema. If it reports drift, stop and
+investigate. The tables start empty; the EOL importer fills them. The nightly `pg_dump` leaves
+`eol_traits*` out, as it does `eol_hierarchy*`: the importer rebuilds both.
+
 ## Insect clade placements (one-off)
 
 Insect genera now carry the clade their tree-of-life trail is anchored on, a placement the insects

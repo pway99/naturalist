@@ -270,13 +270,14 @@ resource-licence script. Part 1 stores licences; part 2 fills and shows them.
   not). Text columns insert a new text row per write (dedupe is the importer's job); an update replaces
   the trait's text ids and leaves the old text rows (harmless in tests, never in production paths).
 - `value_kind` letters `T`, `M`, `L`, `P`; `toEntity()` observes an inconsistent row (kind letter with the
-  wrong columns) at WARN and refuses it (J4: handed on, the consumer decides).
+  wrong columns) at WARN and hands on the invalid value it reads (J4: a Dbo's read is permissive; the
+  consumer decides).
 - `EolInheritedTrait`'s name is derived from `(page_id, trait_pk)` on read and never stored.
 
 - [ ] **Step 1: Write the failing ITs:** the six contract ITs; `EolTraitsSchemaDriftIT`; and in
   `EolTraitStorageIT`: `twoTraitsSharingACitation_readBackTheSameText`,
   `measurementTrait_roundTripsUnitsAndNormal`, `pageValue_roundTrips`,
-  `personLinks_roundTripAsSets`, `metadataOrder_isKept`, `inconsistentValueKind_isRefusedOnRead`
+  `personLinks_roundTripAsSets`, `metadataOrder_isKept`, `inconsistentValueKind_isObservedOnRead`
   (row inserted by plain SQL with kind `T` and no value term).
 - [ ] **Step 2:** Seed the standing DB's new schema for the ITs (Task 7 does it for real; here run
   `Seeding.applySchema` through Task 7's code, or write Task 7 first and run it) and **run**
@@ -306,8 +307,8 @@ resource-licence script. Part 1 stores licences; part 2 fills and shows them.
 - [ ] **Step 2: Run** `mvn verify -pl apps/test-db-seeder` — FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Seed the standing test database** (the "local database" Pat asked for):
-  `mvn -pl apps/test-db-seeder exec:java -Dexec.args="--only eol"` with the settings the seeder's
-  README/runbook gives; then `psql` counts in `eol_traits` equal the seed JSON counts.
+  `java -jar apps/test-db-seeder/target/test-db-seeder-1.0.0-SNAPSHOT-jar-with-dependencies.jar eol`
+  (the argument is the domain; it touches nothing in `public`); then `psql` counts in `eol_traits` equal the seed JSON counts.
 - [ ] **Step 5: Run** `mvn verify -pl external-authorities/eol/eol-repository-rdbms,apps/test-db-seeder -amd`
   — PASS.
 - [ ] **Step 6: Gate** PR 2, stage, **stop for Pat's review.**

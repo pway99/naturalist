@@ -151,4 +151,18 @@ class EolTraitNamesTest {
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("resourceIdForm");
     }
+
+    /** A resource name is valid only as resource- and an id that fits an int, so a record naming another is refused. */
+    @ParameterizedTest
+    @ValueSource(strings = {"resource-abc", "resource-0", "resource-9999999999", "resources-499", "499"})
+    void resourceName_notInTheResourceIdForm_isInvalid(String slug) {
+        assertThat(EolResourceName.of(slug).isValid()).isFalse();
+        assertThat(EolResourceName.of(slug).errorMessage()).isNotEmpty();
+    }
+
+    @Test
+    void resourceName_inTheResourceIdForm_isValid() {
+        assertThat(EolResourceName.of("resource-452").isValid()).isTrue();
+        assertThat(EolResourceName.of("resource-" + Integer.MAX_VALUE).isValid()).isTrue();
+    }
 }

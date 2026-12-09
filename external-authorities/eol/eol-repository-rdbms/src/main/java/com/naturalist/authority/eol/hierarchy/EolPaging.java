@@ -11,7 +11,7 @@ import java.util.function.IntBinaryOperator;
  * Builds one {@link Page} from a LIMIT n+1 read: the extra row says whether another page follows, and the
  * request's lookahead is answered by one thin count over the window past this page.
  */
-final class EolPaging {
+public final class EolPaging {
 
     private static final Observer observer = Observer.forClass(EolPaging.class);
 
@@ -22,7 +22,7 @@ final class EolPaging {
      * @param fetched       the rows read with {@code LIMIT pageSize + 1}, already in page order
      * @param countInWindow rows in the window starting at its first argument and holding at most its second
      */
-    static <T> Page<T> pageOf(List<T> fetched, PageRequest request, IntBinaryOperator countInWindow) {
+    public static <T> Page<T> pageOf(List<T> fetched, PageRequest request, IntBinaryOperator countInWindow) {
         observer.arguments("pageOf", i -> i
                 .notNull(fetched, "fetched")
                 .valueObject(request, "request")
