@@ -40,7 +40,8 @@ interface EolHierarchyReleaseRepositoryTest extends EntityRepositoryTest<EolRele
         return List.of(TestEolHierarchyIdentifiers.Releases.Dh32.name, older.name());
     }
 
-    private static EolHierarchyRelease olderRelease() {
+    /** The older release the contract adds beside the seeded one; a database adapter writes the same one. */
+    static EolHierarchyRelease olderRelease() {
         return new EolHierarchyRelease(
                 EolReleaseName.forVersion("3.1"),
                 "3.1",

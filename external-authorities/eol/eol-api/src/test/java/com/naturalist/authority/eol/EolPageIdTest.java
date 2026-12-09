@@ -33,4 +33,12 @@ class EolPageIdTest {
     void nonNumericOrNonPositiveValueIsNotValid(String value) {
         assertThat(EolPageId.of(value).isValid()).isFalse();
     }
+
+    /** A page id is stored in a long: 18 digits always fit, 19 digits over Long.MAX_VALUE and longer never do. */
+    @Test
+    void valueBeyondALongIsNotValid() {
+        assertThat(EolPageId.of("999999999999999999").isValid()).isTrue();
+        assertThat(EolPageId.of("9223372036854775808").isValid()).isFalse();
+        assertThat(EolPageId.of("99999999999999999999").isValid()).isFalse();
+    }
 }

@@ -18,5 +18,6 @@
         <module>eol-client-mock</module>
         <module>eol-repository-test</module>
         <module>eol-core</module>
+        <module>eol-repository-rdbms</module>
     </modules>
 </project>

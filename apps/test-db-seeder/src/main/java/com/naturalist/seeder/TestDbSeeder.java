@@ -13,7 +13,7 @@ import java.util.Set;
  * tables before reseeding.
  *
  * <p>With no arguments, seeds every domain. Pass domain names ({@code naturalists}, {@code accounts},
- * {@code chemistry}, {@code library}, {@code plants}, {@code insects}, {@code arachnids}) to seed only those —
+ * {@code chemistry}, {@code library}, {@code plants}, {@code insects}, {@code arachnids}, {@code eol}) to seed only those —
  * e.g. {@code -Dexec.args="insects"}.
  */
 public final class TestDbSeeder {
@@ -38,6 +38,14 @@ public final class TestDbSeeder {
         if (only.isEmpty() || only.contains("garden")) GardenSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("soil")) SoilSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("usage")) UsageSeeding.seed(dataSource, database);
+        if (only.isEmpty() || only.contains("eol")) EolSeeding.seed(dataSource, database);
+
+        if (only.equals(Set.of("eol"))) {
+            // The EOL hierarchy lives in its own schema: the public catalog view and the photo store have nothing to
+            // rebuild, so a run for it alone leaves public as it found it.
+            System.out.println("Seed complete (eol).");
+            return;
+        }
 
         CatalogSeeding.apply(dataSource);   // always last: rebuilds the fan-in view over per-domain views
         Seeding.conformPhotos();

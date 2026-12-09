@@ -180,6 +180,31 @@ To undo after step 3 committed, stop the stack, then restore both volumes from t
 'rm -rf <mount>/* && tar xzf /backup/<file> -C <mount>'`. Use `db` with `/var/lib/postgresql/data`, and
 `db-init` with `/data/images`. Then start the old version.
 
+## Adding the EOL hierarchy (one-off)
+
+A database initialized before the EOL hierarchy has no `eol_hierarchy` schema, and the first start of
+a version that includes it refuses: `db-init` reports the `eol_hierarchy.*` columns as missing. Run
+the migration once, before that start, from the checkout of the new version, with the same `-f` files
+you start the stack with. It is one transaction, creates only the schema `eol_hierarchy` with its
+empty tables and indexes, drops nothing, and is safe to run twice.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-09-add-eol-hierarchy.sql
+```
+
+A successful run ends with `COMMIT`. Then start the new version:
+
+```bash
+docker compose up -d
+```
+
+`docker compose logs db-init` must say the database matches the schema. If it reports drift, stop and
+investigate. The tables start empty; the EOL importer fills them.
+
 ## Metrics and alerts
 
 Prometheus reads `/actuator/prometheus` from the app's management port, 8081, over the private

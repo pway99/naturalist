@@ -42,10 +42,14 @@ class CladeInfoEntityRepositoryRdbmsIT implements CladeInfoRepositoryTest {
                 new CladeInfoTransaction(rdbms.mapper(CladeInfoMapper.class)));
     }
 
+    /** The most digits {@link EolPageId} accepts: it must fit a {@code long}. */
+    private static final Integer WIDEST_PAGE_ID_DIGITS = 18;
+
     /**
      * Every sized free-text column holds a value at its published maximum: {@code display_name} at
-     * {@link CladeInfo#MAX_DISPLAY_NAME_LENGTH} and the {@code eol_node} columns at
-     * {@link CladeInfo#MAX_EOL_NODE_LENGTH}. Runs in the extension's rolled-back transaction.
+     * {@link CladeInfo#MAX_DISPLAY_NAME_LENGTH}, and the {@code eol_node} columns hold the widest page id
+     * {@link EolPageId} accepts (18 digits, within {@link CladeInfo#MAX_EOL_NODE_LENGTH}). Runs in the extension's
+     * rolled-back transaction.
      */
     @Test
     void insert_valuesAtTheMaximumLength_readsBack() {
@@ -54,8 +58,8 @@ class CladeInfoEntityRepositoryRdbmsIT implements CladeInfoRepositoryTest {
                 atLength(CladeInfo.MAX_DISPLAY_NAME_LENGTH),
                 base.description(),
                 CladeInfo.BetweenRungs.of(
-                        EolPageId.of("1" + "0".repeat(CladeInfo.MAX_EOL_NODE_LENGTH - 1)),
-                        Set.of(EolPageId.of("2" + "0".repeat(CladeInfo.MAX_EOL_NODE_LENGTH - 1)))));
+                        EolPageId.of("1" + "0".repeat(WIDEST_PAGE_ID_DIGITS - 1)),
+                        Set.of(EolPageId.of("2" + "0".repeat(WIDEST_PAGE_ID_DIGITS - 1)))));
 
         repository().insert(widest);
 
