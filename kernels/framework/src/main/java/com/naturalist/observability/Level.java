@@ -17,10 +17,12 @@ import java.util.Locale;
  *   <li>{@link #ERROR} — an exception was thrown. Reserved for the
  *       framework; call sites do not pass {@code ERROR} to
  *       {@code observe(Level)} (a fired metric without an accompanying
- *       throw is a contradiction). A wiring defect (the application was
- *       assembled wrong, so no request could succeed) is refused through
- *       {@code throwWhenInvalid()} and counts here, never as a
- *       {@link #WARN} decision.</li>
+ *       throw is a contradiction). A business rule refusing a request is
+ *       thrown through {@code throwWhenInvalid()} and counts here, with
+ *       every rule it broke named in the exception; so is a wiring defect
+ *       (the application was assembled wrong, so no request could
+ *       succeed). Neither is a {@link #WARN} decision followed by a
+ *       hand-written throw.</li>
  *   <li>{@link #WARN} — the emission means <em>something is wrong</em>:
  *       invalid data, broken logic, a structural invariant the producer
  *       believed should hold. Producer self-observation of an assembled

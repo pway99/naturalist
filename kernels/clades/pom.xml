@@ -8,7 +8,7 @@
         <artifactId>kernels</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
-    <artifactId>clades</artifactId>
+    <artifactId>clades-kernel</artifactId>
     <name>kernels :: clades</name>
 
     <dependencies>
@@ -19,6 +19,10 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>field-notes</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identifiers</artifactId>
         </dependency>
 
         <!-- TEST DEPENDENCIES -->

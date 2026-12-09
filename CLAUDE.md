@@ -84,6 +84,8 @@ domains/
   identifiers/        — typed names (EntityName subclasses) and typed ids
                         (EntityId subclasses) only
   <domain>/<domain>-api, <domain>-core, <domain>-repository-test
+  clades/             — the clades domain: curated clades bookmarked on EOL's tree, or placed
+                        between its rungs (replaces the kernel in Part 2b)
 adapters/
   resilience-resilience4j/ — bridges kernel Resilience facade to Resilience4j
 apps/
@@ -106,7 +108,9 @@ taxonomy                    →  framework
 habitat                     →  framework
 measurements                →  framework
 authority                   →  framework
-clades                      →  framework, field-notes
+clades                      →  framework, identifiers, field-notes
+clades-api                  →  framework, identifiers, field-notes, authority, eol-api
+clades-core                 →  clades-api, library-api
 biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers
 observation                 →  framework, identifiers, taxonomy
@@ -121,14 +125,14 @@ Rules:
 
 1. api modules depend only on `framework`, `identifiers` and `field-notes`, plus — as
    the domain needs them — `taxonomy`, `clades`, `observation`, `habitat`,
-   `biogeography`, `measurements`, `catalog`, `authority`, `vision` and
+   `biogeography`, `measurements`, `catalog`, `authority`, `eol-api`, `vision` and
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
    `taxonomy` in arachnids, insects, library, microbes, plants and worms; `clades` in
    arachnids, insects, library and plants; `observation` in arachnids, insects and
    plants; `habitat` in insects; `biogeography` in plants; `measurements` in sensors,
    soil, weather and zone; `catalog` in arachnids, chemistry, insects, library and
-   plants; `authority` in insects, library and `eol-api`; `vision` and
+   plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades; `vision` and
    `identification` in insects.
 2. core may import another domain's **api** only — never its core, repository-test, or
    repository-rdms.

@@ -306,4 +306,60 @@
   "author" : null,
   "year" : null,
   "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "apg-iv-2016",
+  "authorityReference" : {
+    "source" : {
+      "id" : "doi",
+      "displayName" : "Digital Object Identifier"
+    },
+    "url" : "https://doi.org/10.1111/boj.12385"
+  },
+  "title" : "An update of the Angiosperm Phylogeny Group classification for the orders and families of flowering plants: APG IV",
+  "author" : "The Angiosperm Phylogeny Group",
+  "year" : 2016,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eggleton-2007-termitoidae",
+  "authorityReference" : {
+    "source" : {
+      "id" : "doi",
+      "displayName" : "Digital Object Identifier"
+    },
+    "url" : "https://doi.org/10.1098/rsbl.2007.0367"
+  },
+  "title" : "Response to Lo et al.",
+  "author" : "Eggleton, Beccaloni & Inward",
+  "year" : 2007,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "silva-brandao-2005-troidini",
+  "authorityReference" : {
+    "source" : {
+      "id" : "doi",
+      "displayName" : "Digital Object Identifier"
+    },
+    "url" : "https://doi.org/10.1016/j.ympev.2005.04.007"
+  },
+  "title" : "Phylogenetic relationships of butterflies of the tribe Troidini (Lepidoptera, Papilionidae, Papilioninae) based on COI, COII, and EF-1α genes",
+  "author" : "Silva-Brandão et al.",
+  "year" : 2005,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "finet-2021-drosophyla",
+  "authorityReference" : {
+    "source" : {
+      "id" : "doi",
+      "displayName" : "Digital Object Identifier"
+    },
+    "url" : "https://doi.org/10.1093/gbe/evab179"
+  },
+  "title" : "DrosoPhyla: resources for drosophilid phylogeny and systematics",
+  "author" : "Finet et al.",
+  "year" : 2021,
+  "lastModified" : null
 } ]

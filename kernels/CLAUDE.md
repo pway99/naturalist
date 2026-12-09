@@ -137,7 +137,7 @@ The evolutionary tree of life as a curated, controlled vocabulary. `Clade` is a
 four-level Durrell `Description`, and an `Optional<Clade>` parent reference
 (`Optional.empty()` at Eukaryota). The shape mirrors `biogeography.Bioregion`
 — adding a clade is a deliberate kernel PR, not free-text data entry.
-`CladeName` is the clade slug as a typed name: a URL binds it (`@PathVariable CladeName slug`)
+`CladeName` (in `domains/identifiers`, same package, since the clades domain shares it) is the clade slug as a typed name: a URL binds it (`@PathVariable CladeName slug`)
 and `Clade.find(CladeName)` looks it up; `Clade.slug()` stays the `String` it serialises as.
 
 ```java
@@ -307,7 +307,7 @@ matching semantics differ deliberately from the in-memory reference adapter
 ```
 field-notes  →  framework
 taxonomy     →  framework
-clades       →  framework, field-notes
+clades       →  framework, identifiers, field-notes
 
 <any>-api         →  framework, identifiers, field-notes
 <organism>-api    →  framework, identifiers, field-notes, taxonomy

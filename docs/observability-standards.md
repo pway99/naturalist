@@ -46,8 +46,8 @@ The `level` tag says who has to act. `Level`'s Javadoc carries the same rules.
 
 | Level | Means | Who sets it |
 |---|---|---|
-| `ERROR` | An exception was thrown: `throwWhenInvalid()`, or `noticeError`. A wiring defect is `ERROR` too: the application was assembled wrong (a call reaching an unwired default such as `NoOpVisionService`, a lookup of a resilience strategy the composition root never registered), so the code refuses through `throwWhenInvalid()`, or `throwWhenInvalid(() -> refusal)` to keep its own exception type, never through a `WARN` decision (J2). | The framework only. A call site never passes `ERROR` to `observe(...)`; a count with no throw is a contradiction. The one throw counted below `ERROR` is `throwWhenInvalid(level, refusal)`, at an edge whose framework takes its answer as an exception (M1). |
-| `WARN` | Something is wrong: invalid data, broken logic, a business rule saying no (a genuine refusal, J2), a value our own code produced that fails its invariants. The maintainer triages. | The call site, with `observe(Level.WARN)`. |
+| `ERROR` | An exception was thrown: `throwWhenInvalid()`, or `noticeError`. A business rule saying no is one (J2): throwing takes over the caller's control flow, so the refusal counts at `ERROR`, never `WARN`. A wiring defect is one too: the application was assembled wrong (a call reaching an unwired default such as `NoOpVisionService`, a lookup of a resilience strategy the composition root never registered), so the code refuses through `throwWhenInvalid()`, or `throwWhenInvalid(() -> refusal)` to keep its own exception type. | The framework only. A call site never passes `ERROR` to `observe(...)`; a count with no throw is a contradiction. The one throw counted below `ERROR` is `throwWhenInvalid(level, refusal)`, at an edge whose framework takes its answer as an exception (M1). |
+| `WARN` | Something is wrong and the code carries on: invalid data left out, broken logic, a value our own code produced that fails its invariants, a refusal answered without throwing. The maintainer triages. | The call site, with `observe(Level.WARN)`. |
 | `INFO` | Signal, not a problem: what callers ask for that we lack (B1), a restricted path in use (J5). No action needed. | The call site, with `observe(Level.INFO)`. |
 
 ## Principles
@@ -233,7 +233,7 @@ one of three ways:
 | The exception is… | Noticed by |
 |---|---|
 | a refusal of caller input | an `arguments(...).throwWhenInvalid()` constraint (J-rules below, M1) |
-| a refusal by a business rule | a decision constraint observed before the throw (J2) |
+| a refusal by a business rule | a decision constraint ending in `throwWhenInvalid()` (J2) |
 | a failure our code caught | `noticeError(name, e, Handling.X)` (J3) |
 | a failure nobody caught | the edge backstop (P7), which counts it as a defect |
 
@@ -263,20 +263,26 @@ if (!PLANTS.value().equals(domain)) {
 The fix is an `arguments(...)` constraint on `domain` (`isTrue(PLANTS.value().equals(domain),
 "isPlantsDomain")`) followed by `throwWhenInvalid()`.
 
-#### J2. Decisions are observed before the refusal
+#### J2. A refusal is thrown at ERROR, naming every rule it broke
 
 **Kind:** Judgment.
 
-When an operation refuses because a business rule says no, it observes that decision with a
-predicate-named `state(...)` at `WARN` before throwing. The thrown exception and its message do
-not change. A branch that neither refuses nor fails is not a decision under this rule.
+When an operation refuses because a business rule says no, it checks the rule with a predicate-named
+`state(...)` and ends the check in `throwWhenInvalid()`. A refusal is the restrictive side of
+observability: the operation (a write, most often) does not happen, and the throw takes over the
+caller's control flow, so it counts at `ERROR` like every other throw (Levels). Never end the check in
+`observe(Level.WARN)` and then throw by hand.
 
-**A wiring defect is not a decision.** The `WARN` before the throw covers only a genuine refusal:
-a rule saying no to a request the application was built to serve. When the refusal means the
-application was assembled wrong (an unwired default reached, a strategy looked up that nobody
-registered), no request could have succeeded, so it is a defect, not a decision: refuse through
-`throwWhenInvalid()` and count at `ERROR` (Levels). Keep its own exception with
-`throwWhenInvalid(() -> refusal)`:
+Check every rule the operation applies in one chain, so that all of them are evaluated before the
+throw. The `InvariantViolationException` it throws then carries every invariant the request broke,
+not only the first, and the caller can show the user which rules their action broke: the user
+started the action, so they can review why it was refused. A branch that neither refuses nor fails
+is not a decision under this rule. Pat, 2026-12-08: "this is a persistent operation, its the
+restrictive side of observability. throwing with a WARN is odd, its a legitimate ERROR."
+
+A refusal that must keep its own exception type (an edge's framework, or a wiring defect) uses
+`throwWhenInvalid(() -> refusal)`. A wiring defect, where the application was assembled wrong (an
+unwired default reached, a strategy looked up that nobody registered), refuses the same way:
 
 ```java
 // Resilience4jResilience.retry
@@ -287,10 +293,23 @@ observer.state("retry", i -> i.notNull(r, "configured"))
 
 Pat, 2026-11-29.
 
-**Test.** *Does this branch end in a refusal the caller will see? If yes, is there a `state(...)`
-just before it whose name says the reason?*
+**Test.** *Does this branch end in a refusal the caller will see? If yes, is it a `state(...)`
+whose names say the reasons, ending in `throwWhenInvalid()`, with every rule checked before it
+throws?*
 
 Right:
+
+```java
+// CladeSaveTransaction.doExecute: all four rules are evaluated, and the exception names each one broken
+observer().state("doExecute", s -> s
+        .isFalse(neighbours.sharesBookmarkWith(info), "uniqueBookmark")
+        .isTrue(neighbours.nestsOrStaysApartFrom(info), "nestedOrDisjoint")
+        .isFalse(neighbours.duplicatesPlacementOf(info), "distinctPlacement")
+        .isTrue(known.containsAll(citations), "referencesKnown"))
+        .throwWhenInvalid();
+```
+
+Wrong (the form before 2026-12-08, still in existing code; see Known gaps):
 
 ```java
 // AccountCommandImpl.register
@@ -334,8 +353,9 @@ add what each one touches (`sqlInsertParent`). Every path through one catch uses
 The `NoticeNameNamesTheCall` recipe (in `EnforceArchitecture`) marks a name literal ending in
 `-ed` or `-able`, or an irregular past tense such as `found` or `read` (2026-11-29).
 
-A failure the catch turns into a decision (a `WARN` refusal, an `INFO` signal) is recorded as one
-instead (J2): `methodObserver.refused("notBusy").observe(Level.WARN)`. Never record a caught failure
+A failure the catch turns into a decision it answers without throwing (a `WARN` refusal, an `INFO`
+signal) is recorded as one instead: `methodObserver.refused("notBusy").observe(Level.WARN)`. A
+decision that throws ends in `throwWhenInvalid()` (J2). Never record a caught failure
 with `refused` at `ERROR`: that is what `noticeError` is for.
 
 **Test.** *Read the catch's last statement. Does the `Handling` describe it?*
@@ -742,7 +762,7 @@ reviewer checks it.
 | M9 | Range and sign checks use `atLeast` / `atMost` / `greaterThan` / `inRange`, never `isTrue(x >= n, ...)`. |
 | M10 | Inside `invariants()`, use the direct-value form (`notNull(bar, "bar")`), not the by-function form on `this`. |
 | M11 | `accounts-core`, console authentication and registration construct their `Observer` with `MonitoringMode.ALWAYS`; everything else uses the default `ON_FAILURE`. In the console that is `ChallengeGate`, `UnverifiedAccountPurgeTransaction` and `AccountSessions`, password reset (`PasswordResetCommand`, `PasswordResetController`: as much an attack surface as registration; Pat, 2026-11-30), plus `SmtpEmailSender`, which sends the verification mail (its valid `delivered` rows are the delivery baseline). The `TurnstileChallengeVerifier` adapter (`adapters/challenge-turnstile`) is security-critical and uses `ALWAYS` too, through its `static final` field (M8): it decides whether a registration or login challenge passed, so its held rows are the baseline its refusals are read against (Pat, 2026-11-29). Startup configuration (`ChallengeConfiguration`, `EmailConfiguration`), `IdentifyRateLimitFilter`, `ObservedAccessDeniedHandler` and `ClientKey` stay `ON_FAILURE` (Pat, 2026-11-29). |
-| M12 | A decision already made is recorded with `refused(name)` (`MethodObserver`) or `refused(method, name)` (`Observer`), never as a constraint that cannot hold (`state(s -> s.isTrue(false, name))`); the `RefusedDecision` recipe rewrites the old form (PL-21, 2026-11-29). A `catch` uses `refused` only when it turns the failure into a decision (J2, J3); otherwise it notices. |
+| M12 | A decision already made is recorded with `refused(name)` (`MethodObserver`) or `refused(method, name)` (`Observer`), never as a constraint that cannot hold (`state(s -> s.isTrue(false, name))`); the `RefusedDecision` recipe rewrites the old form (PL-21, 2026-11-29). A refused decision that throws ends in `throwWhenInvalid(...)`, never `observe(Level.WARN)` and a hand-written throw (J2, 2026-12-08). A `catch` uses `refused` only when it turns the failure into a decision (J2, J3); otherwise it notices. |
 | M13 | The class's `Observer` field is named `observer` (not `OBSERVER`). A method's `MethodObserver` local is named `methodObserver` (not `m`, and not the method's name), and so is a class's single `MethodObserver` field (`ImageMetadataSegments.Blocks`; Pat, 2026-11-29). A helper's `MethodObserver` parameter is named `methodObserver` too, unless the helper also has a `methodObserver` of its own: the parameter that carries the caller's scope is then named `<caller>Observer` (`reserveStoreAndCatalogue(MethodObserver identifyObserver, …)` counts the budget refusal as `identify.withinBudget` and its own failures through its `methodObserver`). Pat, 2026-11-28. The `ObserverVariableName` recipe (in `EnforceArchitecture`) renames all four and every reference, and marks a rename it cannot make safely: a non-private field, a name already taken in scope (for a `MethodObserver` field, a method with a `methodObserver` of its own that reads the field without `this.`), two `MethodObserver` locals in one method, or a caller-scoped parameter with no single caller in its file (2026-11-29). |
 | M14 | A value of a framework kind is observed with its kind's constraint, which checks null and the type's `invariants()`: `valueObject`, `identifier`, `entityName`, `entityId`, `namedValue`, `observable`, `aggregate`, `readModel` (and their `OrNull` / collection forms). A `NamedValue` (`FileName`, `EmailAddress`) is one of these kinds: `namedValue(name, "name")` checks null and `isValid()`. Not a bare `notNull`, and never a hand-written `== null` check that skips or returns. Example: `DomainId` is a `ValueObject`, so `recordSlug` observes `valueObject(domain, "domain")` instead of `if (domain == null) return;`. Two exemptions (Pat, 2026-11-28). A match guard inside a read filter, which only decides whether an element matches and leads to no response of its own, may test null by hand: `x.parent() != null && names.contains(x.parent())`. And a helper that reads one part of a record its caller has already observed with the record's kind checks that part with `notNull`, not the part's own kind: the caller's count already covers the record (`InsectLifeStages.stagesOf` checks `notNull`, observes at `WARN` and answers `List.of()`). The same holds for a record's own method that reads one part of one of its components: it checks the component and that part with `notNull` and refuses only what would break here, since the component's full rules are the record's `invariants()`' job (`Compound.isChelated` checks `notNull(bioavailability)` and its `chelateEnhanced` flag, not `valueObject(bioavailability)`; Pat, 2026-11-28). A record's wither is exempt the same way: its "cannot hold" check is `notNull` only. It hands the value on as given, and the consumer's `invariants()` judge it, as they judge any record it receives (`Zone.withPestPressureRecord` checks `notNull(record)`, not `valueObject(record)`; C1, Pat, 2026-11-29). A consumer that leaves out invalid elements filters with `validState` / `validArguments`, and skips the whole-collection check, which would refuse every element for one bad one: `ChemistryController.list` checks `notNull(depicted)` and then filters with `methodObserver.validState(Level.WARN, (s, n) -> s.entityName(n, "depictedCompound"))`, which counts each failing element under the caller's scope and leaves it out. `validArguments` is the same for the elements of a parameter (M2). The `ObserveAndFilter` recipe (in `EnforceArchitecture`) rewrites a hand-written `filter(x -> !mo.state(s -> s.K(x, "l")).observe(L).isNotValid())` to the predicate and marks every other `filter` that tests `isNotValid()` (Pat, 2026-11-29). A consumer that degrades a record's parts separately checks them separately, and skips the whole-record kind check, which would replace everything for one bad part: `MetricsController.page` checks `notNull(view)`, `valueObject(view.query())` and `notNull(view.start())`, then each section with its own kind, so one bad section renders "not answered" while the rest of the page still shows (Pat, 2026-12-04). Such a consumer still checks every rule of the record's `invariants()` that spans parts, each with the part it would leave out; none is left to the producer's count. The insect rank pages (`InsectsController.shownParts` and each page's lineage check) check the lineage rules (`familyBelongsToOrder`, ...) with the lineage and `protectedStagesMatchStageRoles` with the life stages (Pat, 2026-12-04). |
 | M15 | A `catch` calls `noticeError` at most once, and never pairs it with a constraint observation for the same exception (P2). Judged inside the one handler; layers elsewhere do not matter. |
@@ -763,6 +783,14 @@ before it, and a `catch` that neither rethrows, notices, observes nor answers. I
 throws (not the catches) of test infrastructure and startup assembly, an in-class private
 exception used as control flow, and a method carrying `@SuppressUnobservedThrow("why")`.
 
+- **Refusals counted at `WARN` before a hand-written throw (J2).** Ruled 2026-12-08; existing code
+  has not been swept. Sites: the rdbms adapters' `rowUpdated` / `parentExists` / `parentFound` /
+  `citationExists` checks before `EntityNotFoundException` (every domain's `*Transaction` and
+  `*EntityRepositoryRdbms`), `AccountCommandImpl.register` / `redeemableToken` / `activeAccount`,
+  `InsectPhotoCommandImpl.add`, `InsectSightingCommandImpl.record` / `updateNotes`,
+  `PasswordResetCommand.permit`, `RegistrationTransaction.register`, `ResilienceNameValidator`,
+  `ChallengeConfiguration.challengeVerifier`, `PhotoScaler.fitJpeg` / `decode` and
+  `ImageDownscaler.fit`. The reviewer reports J2 only inside changed methods.
 - **Primitive parameters and record components (M16).** Added 2026-11-27; existing code has not
   been swept. The reviewer reports M16 only inside changed methods and on record components a
   change adds or edits.
