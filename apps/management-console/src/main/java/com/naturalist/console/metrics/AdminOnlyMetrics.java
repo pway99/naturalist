@@ -4,6 +4,7 @@ import com.naturalist.console.admin.AdminAccountsController;
 import com.naturalist.console.admin.AdminCatalogController;
 import com.naturalist.console.admin.AdminDomainServicesController;
 import com.naturalist.console.admin.AdminResilienceController;
+import com.naturalist.console.eol.AdminEolHierarchyController;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.Observer;
@@ -32,6 +33,7 @@ final class AdminOnlyMetrics {
             AdminAccountsController.class,
             AdminCatalogController.class,
             AdminDomainServicesController.class,
+            AdminEolHierarchyController.class,
             AdminResilienceController.class,
             UsageController.class);
 

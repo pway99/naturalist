@@ -130,7 +130,7 @@ class MetricsExplorerTest {
 
         assertThat(view.query().hidden().get("class")).containsExactly(
                 "AdminAccountsController", "AdminCatalogController", "AdminDomainServicesController",
-                "AdminResilienceController", "UsageController");
+                "AdminEolHierarchyController", "AdminResilienceController", "UsageController");
     }
 
     @Test

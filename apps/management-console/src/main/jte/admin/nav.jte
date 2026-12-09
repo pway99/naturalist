@@ -26,4 +26,9 @@
     @else
         <a href="/admin/accounts">Accounts</a>
     @endif
+    @if(current.equals("eol-hierarchy"))
+        <a href="/admin/eol-hierarchy" aria-current="page">EOL Hierarchy</a>
+    @else
+        <a href="/admin/eol-hierarchy">EOL Hierarchy</a>
+    @endif
 </nav>
