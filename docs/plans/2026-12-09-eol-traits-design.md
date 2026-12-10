@@ -2,9 +2,9 @@
 
 **Date:** 2026-12-09
 **Status:** Draft for Pat's review. Not approved. Uncommitted until Pat says so.
-**Data research:** `temp/eol-traits/profile.md` (the Feb 2024 CSV dump, every number from a full pass;
-not committed, `temp/` is scratch), `temp/eol-traits/neo4j-june-2026.md` (the June 2026 Neo4j dump: counts,
-consistency check, half-loaded sources), `temp/eol-traits/eol-attribution-findings.md` (what eol.org shows).
+**Data research:** `~/dev/eol-data/profile.md` (the Feb 2024 CSV dump, every number from a full pass;
+outside the repo in `~/dev/eol-data`, never committed), `~/dev/eol-data/neo4j-june-2026.md` (the June 2026 Neo4j dump: counts,
+consistency check, half-loaded sources), `~/dev/eol-data/eol-attribution-findings.md` (what eol.org shows).
 **Related:** `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md` (the DH; this design follows its
 shape), the eol-identification design (how identification uses traits; out of scope here),
 `docs/hosting-readiness.md` (two items added by this effort).
@@ -265,7 +265,7 @@ re-use", but neither the dump, eol.org's record pages, nor `resources.json` (rig
 
 1. **EOL's resource list**, `resources.json` from eol.org (1,102 resources: id, name, partner, homepage,
    repository id). eol.org is behind a bot check, so Pat saves it from a browser once per release
-   (already done once: `temp/eol-traits/eol-resources.json`). It covers 750 of the 751 resources the
+   (already done once: `~/dev/eol-data/eol-resources.json`). It covers 750 of the 751 resources the
    Feb 2024 records use. The June dump's own `resources.csv` (1,058 resources, 755 used) gives each
    used resource a name and repository id, so `resources.json` adds only partner and homepage.
 2. **Each resource's Zenodo record** (EOL's Zenodo community, related identifier
@@ -371,7 +371,7 @@ Packing it into numbers (repository id + `INT`, record number + `BIGINT`, or 16 
 form) was considered: it saves about 0.15 GB (2–3%), and costs a second key shape in the mapper and
 the importer.
 
-**Why each text table** (measured on the Feb 2024 dump, `temp/eol-traits/profile.md`):
+**Why each text table** (measured on the Feb 2024 dump, `~/dev/eol-data/profile.md`):
 
 | Column | Records with it | Stored per record | Distinct values | Stored once |
 |---|---|---|---|---|

@@ -9,7 +9,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 main="$here/../../main/neo4j"
 neo4j="http://127.0.0.1:7474"
-out="temp/eol-traits/export-smoke"
+out="$HOME/dev/eol-data/export-smoke"
 while [ $# -gt 0 ]; do
   case "$1" in
     --neo4j) neo4j="$2"; shift 2 ;;

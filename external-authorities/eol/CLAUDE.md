@@ -10,7 +10,9 @@ schema `eol_traits`, read through `EolTraitQuery`. `pageTraits().forPage` gives 
 predicate (own and inherited, the first `EolPageTraits.FIRST_PER_GROUP` of each, each with its
 `EolAttribution`) in a fixed seven selects; `traits().forPage` pages one predicate, own then inherited;
 `EolAttribution.citation()` is the same attribution as a library `OnlineSource` on EOL's record page.
-Design: `docs/plans/2026-12-09-eol-traits-design.md`; plans `2026-12-09-eol-traits-plan.md` and
+EOL's data itself (the TraitBank dumps, the Neo4j store, the CSV exports, the resource and licence lists, the
+research notes) lives outside the repo, in `~/dev/eol-data`, and is never committed; only a CC0/CC-BY test
+sample is. Design: `docs/plans/2026-12-09-eol-traits-design.md`; plans `2026-12-09-eol-traits-plan.md` and
 `2026-12-10-eol-traits-queries-plan.md`.
 
 ```

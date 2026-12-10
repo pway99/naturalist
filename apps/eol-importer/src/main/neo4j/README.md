@@ -6,14 +6,17 @@ production database. Design: `docs/plans/2026-12-09-eol-traits-design.md`, "The 
 
 ## Run it
 
+The EOL data (the downloaded dumps, the Neo4j store, the CSV exports and the research notes) lives outside
+the repo, in `~/dev/eol-data`, and none of it is committed.
+
 Needs Docker and Python 3 (standard library only). About 60 GB of disk for the loaded store, and about
 15 GB for the CSVs.
 
 ```bash
 apps/eol-importer/src/main/neo4j/export-traitbank.sh \
-  --dump-dir temp/eol-traits/download-neo4j-2026-06 \
-  --data-dir "$PWD/temp/eol-traits/neo4j-data" \
-  --out temp/eol-traits/export-2026-06-26
+  --dump-dir ~/dev/eol-data/download-neo4j-2026-06 \
+  --data-dir "$HOME/dev/eol-data/neo4j-data" \
+  --out ~/dev/eol-data/export-2026-06-26
 ```
 
 Steps:
@@ -33,7 +36,7 @@ With the server already running and loaded:
 apps/eol-importer/src/main/neo4j/export-traitbank.sh --loaded \
   --dump graph.db-20260626-170239-neo4j-v5.2.30.dump --md5 464bf234fe5170d42d5a726c71d91a95 \
   --check-summary apps/eol-importer/src/test/neo4j/check-summary-2026-06-26.txt \
-  --out temp/eol-traits/export-2026-06-26
+  --out ~/dev/eol-data/export-2026-06-26
 ```
 
 Then compress the folder and copy it to wherever the importer runs.
