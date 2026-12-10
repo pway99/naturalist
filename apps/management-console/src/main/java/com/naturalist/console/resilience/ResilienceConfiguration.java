@@ -30,10 +30,10 @@ import java.util.List;
  *       a worker) plus a circuit breaker so a consistently failing provider
  *       stops being called for thirty seconds before the next probe.</li>
  *   <li><b>{@code eol.hierarchy.publications}</b> — bounds the daily DH release check's Zenodo request
- *       ({@code ZenodoHierarchyPublications.STRATEGY}): a plain 2&nbsp;s timeout, the request-path ceiling, over the
- *       adapter's own 1&nbsp;s connect and 1.5&nbsp;s request timeouts. A timeout answers {@code UNKNOWN} and the
- *       next daily run is the retry, so no retry and no breaker. A background timeout class is a possible
- *       follow-up (coordinator, 2026-12-09).</li>
+ *       ({@code ZenodoHierarchyPublications.STRATEGY}): a 20&nbsp;s timeout of class {@code BACKGROUND}, since the
+ *       check runs on a schedule and no visitor waits on it (Pat's ruling on PL-30), over the adapter's own
+ *       5&nbsp;s connect and 10&nbsp;s request timeouts. A timeout answers {@code UNKNOWN} and the next daily run is
+ *       the retry, so no retry and no breaker.</li>
  *   <li><b>{@code image.store}</b> — bounds every {@code FilesystemImageStore}
  *       operation (declared by {@code FilesystemImageStore.STRATEGY}): a 2&nbsp;s
  *       timeout, the full request-path ceiling, since serving a stored photo is
@@ -276,8 +276,9 @@ public class ResilienceConfiguration {
 
     @Bean
     TimeoutConfig eolHierarchyPublicationsTimeout() {
-        // The daily release check's whole Zenodo request, at the request-path ceiling; a timeout answers UNKNOWN.
-        return new TimeoutConfig(ZenodoHierarchyPublications.STRATEGY, Duration.ofSeconds(2));
+        // The daily release check's whole Zenodo request: background work, over the adapter's 5 s connect and
+        // 10 s request timeouts with room for Zenodo's redirect; a timeout answers UNKNOWN.
+        return new TimeoutConfig(ZenodoHierarchyPublications.STRATEGY, Duration.ofSeconds(20), TimeoutClass.BACKGROUND);
     }
 
     @Bean

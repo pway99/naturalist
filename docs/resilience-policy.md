@@ -76,7 +76,9 @@ only that worker. Never declare it for a request path, however slow the
 upstream, and never to make a request-path call "fit": a request that needs
 more than 2 s belongs on an event handler, with the visitor told the answer
 comes later. Keep the duration as tight as the upstream allows, below the
-ceiling; the ceiling catches typos, it is not a target.
+ceiling; the ceiling catches typos, it is not a target. The EOL Dynamic
+Hierarchy release watch (`eol.hierarchy.publications`, 20 s over a 5 s connect
+and 10 s request) is the first user.
 
 ## Build-time gate
 
