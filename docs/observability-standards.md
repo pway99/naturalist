@@ -27,6 +27,15 @@ The query is visitor text, so `SearchMisses` (kernel `catalog`) bounds the tag: 
 shaped like a name is `__unshaped__`, and after 256 distinct values a new one is `__overflow__`
 (PL-22). A new meter of this kind needs the same bounds before it tags anything a visitor typed.
 
+One family of meters carries the state of an outside source instead of our own health: the EOL
+release watch (`ReleaseWatch`, `EolReleaseMetrics`) publishes `eol.hierarchy.release.check` (counter,
+tagged `outcome` `ok` / `failed`), and the gauges `eol.hierarchy.release.newer` (1 when EOL has
+published a higher version than the live one), `eol.hierarchy.release.upload` (1 when it has published
+another upload of the same or a lower version), `eol.hierarchy.release.last_success` (epoch seconds
+of the last successful check) and `eol.hierarchy.release.live` (1, tagged with the live `version` and
+`zenodo_record`). A failed check is also noticed (`noticeError`, J3); these meters say what EOL has
+published, so an alert on them asks for an import, not a fix (Pat, 2026-12-10).
+
 A count is only useful if it says what happened and where. So the point that observes is the
 point that knows the context: the operation that was running, what it needed, and whether it
 could carry on. That is why the consumer observes rather than the producer, and why a type that
@@ -536,7 +545,7 @@ for its IT and checks nothing (Pat, 2026-12-04).
 `Constraints` builder methods (`notBlank`, `enumValue`, ...) and the `Observer` / `MethodObserver`
 entry points (`arguments`, `state`, `forMethod`, `noticeError`, ...), which are the observation
 machinery and cannot check themselves without recursing (the method name is a literal at the call
-site, and `ObserverMethodName` checks it; Pat, 2026-11-28), and `Enums.named`, a hot-path lookup
+site, and `ObserverMethodName` checks it; Pat, 2026-11-28), `com.naturalist.observability.Metric`, the instrument the Observer writes its counts to (the only class that touches Micrometer, M7), whose methods would recurse into themselves if they observed their parameters (Pat, 2026-12-10), and `Enums.named`, a hot-path lookup
 whose `type` is always a class literal at the call site. The null-safe accessors `NamedValues.value(...)` take a
 null on purpose: answering null for it is what they are for (Pat, 2026-11-28). So do the readers that rebuild a value from stored columns without throwing (`NamedValues.read`, `InsectRankName.read`, `PlantRankName.read`): a Dbo's `toEntity` passes them its raw columns, and the row's own invariants observe those columns, so the reader answers null or a value as given and counts nothing (Pat, 2026-11-28). Both take a null only from a caller that passes one on
 purpose. A third: the arguments a framework supplies to a callback we implement are not checked.
