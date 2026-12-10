@@ -66,6 +66,9 @@ public final class TraitStagingLoad {
     /** The text tables, each with the staging column(s) its texts come from. */
     private static final List<String> TEXT_TABLES = List.of("source", "citation", "remark", "method", "subject_name",
             "literal");
+    /** The staging tables {@link #stage} fills by {@code COPY}. */
+    private static final List<String> COPIED_TABLES = List.of("staging_term", "staging_term_parent", "staging_trait",
+            "staging_person", "staging_metadata", "staging_trait_metadata", "staging_inferred");
     private static final List<String> STAGING_TABLES = List.of("staging_term", "staging_term_parent", "staging_trait",
             "staging_person", "staging_metadata", "staging_trait_metadata", "staging_inferred", "staging_linked_metadata",
             "staging_text_source", "staging_text_citation", "staging_text_remark", "staging_text_method",
@@ -162,6 +165,20 @@ public final class TraitStagingLoad {
             methodObserver.noticeError("fileRead", e, Handling.WRAPPED);
             throw new UncheckedIOException("Cannot read the TraitBank CSV set", e);
         }
+        try (Statement statement = connection.createStatement()) {
+            for (String table : COPIED_TABLES) {
+                analyze(statement, table);
+            }
+        }
+    }
+
+    /**
+     * Gives the planner the table's statistics. Every table here is created and filled inside the load's own
+     * transaction, where autovacuum cannot see it, so without this the planner takes a table of millions of rows
+     * for an empty one and picks nested loops that run for hours.
+     */
+    private void analyze(Statement statement, String table) throws SQLException {
+        statement.execute("ANALYZE " + q(table));
     }
 
     private void stageResources(Connection connection, TraitCsvSet csv, TraitResources resources,
@@ -496,10 +513,10 @@ public final class TraitStagingLoad {
                 .notNull(resources, "resources")
                 .notNull(rejections, "rejections"))
                 .throwWhenInvalid();
-        statement.execute("ANALYZE " + q("staging_trait"));
         statement.execute("CREATE UNLOGGED TABLE " + q("staging_linked_metadata") + " AS SELECT DISTINCT tm.metadata_pk"
                 + " FROM " + q("staging_trait_metadata") + " tm JOIN " + q("staging_trait") + " t"
                 + " ON t.trait_pk = tm.trait_pk");
+        analyze(statement, "staging_linked_metadata");
         rejectEach(connection, rejections, TraitRejections.Reason.METADATA_WITHOUT_RECORD, TraitCsvSet.File.METADATA,
                 "SELECT 'metadata.csv: eol_pk=' || m.metadata_pk FROM " + q("staging_metadata") + " m WHERE NOT EXISTS"
                         + " (SELECT 1 FROM " + q("staging_linked_metadata") + " l WHERE l.metadata_pk = m.metadata_pk)"
@@ -507,6 +524,8 @@ public final class TraitStagingLoad {
 
         placeholderResources(connection, resources, rejections);
         terms(connection, statement, rejections);
+        analyze(statement, "term");
+        analyze(statement, "resource");
         texts(statement);
         System.out.println("  terms, resources and texts resolved");
 
@@ -524,6 +543,7 @@ public final class TraitStagingLoad {
                 + textJoin("literal", "l", "s.literal") + textJoin("subject_name", "sn", "s.subject_name")
                 + textJoin("source", "so", "s.source") + textJoin("citation", "c", "s.citation")
                 + textJoin("remark", "r", "s.remark") + textJoin("method", "me", "s.method"));
+        analyze(statement, "trait");
         System.out.println("  records inserted");
 
         rejectEach(connection, rejections, TraitRejections.Reason.LINK_WITHOUT_RECORD, TraitCsvSet.File.PEOPLE,
@@ -533,6 +553,7 @@ public final class TraitStagingLoad {
         statement.execute("INSERT INTO " + q("trait_person") + " (trait_id, role, term_id)"
                 + " SELECT DISTINCT t.id, p.role, tm.id FROM " + q("staging_person") + " p"
                 + " JOIN " + q("trait") + " t ON t.trait_pk = p.trait_pk JOIN " + q("term") + " tm ON tm.uri = p.term");
+        analyze(statement, "trait_person");
 
         statement.execute("INSERT INTO " + q("metadata") + " (metadata_pk, predicate_id, value_kind, value_term_id,"
                 + " literal_id, measurement, units_id)"
@@ -542,6 +563,7 @@ public final class TraitStagingLoad {
                 + " JOIN " + q("term") + " pt ON pt.uri = m.predicate"
                 + termJoin("vt", "m.value_term") + termJoin("ut", "m.units") + textJoin("literal", "l", "m.literal"));
 
+        analyze(statement, "metadata");
         rejectEach(connection, rejections, TraitRejections.Reason.LINK_WITHOUT_RECORD, TraitCsvSet.File.TRAIT_METADATA,
                 "SELECT 'trait_metadata.csv: trait_pk=' || s.trait_pk || ', metadata_pk=' || s.metadata_pk FROM "
                         + q("staging_trait_metadata") + " s WHERE NOT EXISTS (SELECT 1 FROM " + q("trait")
@@ -555,6 +577,7 @@ public final class TraitStagingLoad {
                 + " JOIN " + q("metadata") + " m ON m.metadata_pk = s.metadata_pk"
                 + " ORDER BY t.id, m.id, s.position NULLS LAST, s.seq) d");
 
+        analyze(statement, "trait_metadata");
         rejectEach(connection, rejections, TraitRejections.Reason.INFERRED_WITHOUT_RECORD, TraitCsvSet.File.INFERRED,
                 "SELECT 'inferred.csv: page_id=' || s.page_id || ', trait_pk=' || s.trait_pk FROM "
                         + q("staging_inferred") + " s WHERE NOT EXISTS (SELECT 1 FROM " + q("trait")
