@@ -8,8 +8,6 @@ import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.InvariantObservation;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
@@ -84,22 +82,18 @@ class DepictionEntityRepositoryRdbms
             methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
-        InvariantObservation compoundFound = methodObserver
+        methodObserver
                 .state(i -> i.atLeast(inserted, 1, "compoundFound"))
-                .observe(Level.WARN);
-        if (!compoundFound.violations().isEmpty()) {
-            throw new EntityNotFoundException(entity);   // referenced compound absent
-        }
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));   // referenced compound absent
     }
 
     @Override
     protected void doUpdate(CompoundDepiction entity) {
         CompoundDepictionDbo dbo = CompoundDepictionDbo.from(entity);
         Integer updated = mapper.updateById(dbo);
-        InvariantObservation rowUpdated = observer()
+        observer()
                 .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
-                .observe(Level.WARN);
-        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
     }
 
     @Override

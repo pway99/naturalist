@@ -1,8 +1,6 @@
 package com.naturalist.vision.anthropic;
 
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.InvariantObservation;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.vision.UnreadableImageException;
@@ -85,13 +83,10 @@ final class ImageDownscaler {
         Long pixels = read == null ? null : read.pixels();
         // the photo's fault, decided before any decode: no reader recognises the bytes, or the header declares a raster
         // past the limit; refused so the bytes never reach the model
-        InvariantObservation readable = methodObserver.state(i -> i
+        methodObserver.state(i -> i
                 .isTrue(read != null, "readerAvailable")
                 .atMostOrNull(pixels, MAX_PIXELS, "pixels"))
-                .observe(Level.WARN);
-        if (readable.isNotValid()) {
-            throw new UnreadableImageException("image cannot be read: " + mediaType);
-        }
+                .throwWhenInvalid(() -> new UnreadableImageException("image cannot be read: " + mediaType));
         if (Math.max(read.width(), read.height()) <= MAX_EDGE) {
             return new Sized(bytes, mediaType);
         }

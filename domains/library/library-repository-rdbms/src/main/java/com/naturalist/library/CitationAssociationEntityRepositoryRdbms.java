@@ -10,8 +10,6 @@ import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.InvariantObservation;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
@@ -90,20 +88,18 @@ class CitationAssociationEntityRepositoryRdbms
             throw e;
         }
         // the insert selects the citation's id by name: no row means the referenced citation is absent
-        InvariantObservation citationExists = methodObserver
+        methodObserver
                 .state(i -> i.atLeast(inserted, 1, "citationExists"))
-                .observe(Level.WARN);
-        if (!citationExists.violations().isEmpty()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
     }
 
     @Override
     protected void doUpdate(CitationAssociation entity) {
         CitationAssociationDbo dbo = CitationAssociationDbo.from(entity, resolver);
         Integer updated = mapper.updateById(dbo);
-        InvariantObservation rowUpdated = observer()
+        observer()
                 .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
-                .observe(Level.WARN);
-        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
     }
 
     @Override

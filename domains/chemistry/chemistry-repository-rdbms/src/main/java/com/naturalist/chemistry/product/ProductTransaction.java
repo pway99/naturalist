@@ -6,8 +6,6 @@ import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.InvariantObservation;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
@@ -67,10 +65,9 @@ class ProductTransaction {
         methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         ProductDbo dbo = ProductDbo.from(entity);
         Integer updated = mapper.updateProduct(dbo);
-        InvariantObservation rowUpdated = methodObserver
+        methodObserver
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
-                .observe(Level.WARN);
-        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
         String name = NamedValues.value(entity.name());
         mapper.deleteProductCompounds(name);
         mapper.deleteProductProperties(name);
@@ -89,12 +86,9 @@ class ProductTransaction {
         ProductName name = entity.name();
         for (CompoundName compound : entity.compounds()) {
             Integer inserted = mapper.insertProductCompound(ProductCompoundDbo.from(name, compound));
-            InvariantObservation compoundFound = observer
+            observer
                     .state("insertChildren", i -> i.atLeast(inserted, 1, "compoundFound"))
-                    .observe(Level.WARN);
-            if (!compoundFound.violations().isEmpty()) {
-                throw new EntityNotFoundException(entity);   // referenced compound absent
-            }
+                    .throwWhenInvalid(() -> new EntityNotFoundException(entity));   // referenced compound absent
         }
         for (Map.Entry<String, String> property : entity.properties().entrySet()) {
             mapper.insertProductProperty(ProductPropertyDbo.from(name, property.getKey(), property.getValue()));

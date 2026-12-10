@@ -8,8 +8,6 @@ import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.InvariantObservation;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.soil.SoilProfileName;
@@ -88,10 +86,9 @@ class LabAnalysisInfoEntityRepositoryRdbms
     protected void doUpdate(LabAnalysisInfo entity) {
         LabAnalysisInfoDbo dbo = LabAnalysisInfoDbo.from(entity);
         Integer updated = mapper.updateById(dbo);
-        InvariantObservation rowUpdated = observer()
+        observer()
                 .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
-                .observe(Level.WARN);
-        if (rowUpdated.isNotValid()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
     }
 
     @Override

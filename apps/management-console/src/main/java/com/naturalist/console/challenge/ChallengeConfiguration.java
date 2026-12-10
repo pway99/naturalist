@@ -4,8 +4,8 @@ import com.naturalist.challenge.ChallengeVerifier;
 import com.naturalist.challenge.LogOnlyChallengeVerifier;
 import com.naturalist.challenge.turnstile.TurnstileChallengeVerifier;
 import com.naturalist.challenge.turnstile.TurnstileConfig;
-import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.secrets.SecretProvider;
@@ -35,23 +35,21 @@ class ChallengeConfiguration {
         boolean secret = secrets.lookup(TurnstileChallengeVerifier.CREDENTIAL).isPresent();
         boolean logOnly = properties.logOnly();
         boolean siteKey = StringUtils.isNotBlank(properties.siteKey());
-        observer.state("challengeVerifier", (Constraints c) -> c
+        MethodObserver methodObserver = observer.forMethod("challengeVerifier");
+        methodObserver.state(i -> i
+                .isTrue(secret, "turnstile"))
+                .observe(Level.WARN);
+        // A live verifier with no widget refuses every sign-up: each one arrives tokenless.
+        methodObserver.state(i -> i
                 .isTrue(secret || logOnly, "secretConfigured")
-                .isTrue(secret, "turnstile")
-                .isTrue(!secret || siteKey, "siteKeyConfigured")).observe(Level.WARN);
+                .isTrue(!secret || siteKey, "siteKeyConfigured"))
+                .throwWhenInvalid(() -> new IllegalStateException(secret
+                        ? "the challenge-credential secret is set but naturalist.challenge.site-key is not"
+                        : "no challenge verifier configured: supply the challenge-credential secret, or set"
+                        + " naturalist.challenge.log-only=true to opt into the log-only verifier (dev / CI only)"));
         if (secret) {
-            if (!siteKey) {
-                // A live verifier with no widget refuses every sign-up: each one arrives tokenless.
-                throw new IllegalStateException(
-                        "the challenge-credential secret is set but naturalist.challenge.site-key is not");
-            }
             return new TurnstileChallengeVerifier(
                     TurnstileConfig.of(properties.expectedHostname()), secrets, resilience);
-        }
-        if (!logOnly) {
-            throw new IllegalStateException(
-                    "no challenge verifier configured: supply the challenge-credential secret, or set"
-                            + " naturalist.challenge.log-only=true to opt into the log-only verifier (dev / CI only)");
         }
         return new LogOnlyChallengeVerifier();
     }

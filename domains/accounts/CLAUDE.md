@@ -24,6 +24,10 @@ AccountName` link belongs to the naturalists domain.
   unchanged `InvalidTokenException`. Only the metrics tell them apart.
 - **Login fails closed.** Only an account that holds its own invariants resolves to a login. One
   that fails them is refused as not found and counted at WARN.
+- **Admin actions and token redemption fail closed.** `grantVision`, `revokeVision`, `suspend`,
+  `reinstate` and token redemption never change or redeem against a stored account that fails its
+  invariants: it is refused like a missing one (`AccountNotFoundException`, or the one
+  `InvalidTokenException`), counted at ERROR as `account` (Pat, 2026-12-10).
 - **A suspect lapsed record is still purged.** A lapsed account that fails its invariants is
   counted and purged with the rest. Only one with no name is left out, since the deletes address
   accounts by name.

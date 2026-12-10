@@ -8,7 +8,6 @@ import com.naturalist.naturalist.EcologicalStage;
 import com.naturalist.naturalist.NaturalistCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.naturalist.NaturalistRole;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
@@ -128,13 +127,9 @@ class RegistrationTransaction {
         methodObserver.state(i -> i
                 .isTrue(clientPermitted, "withinClientRate")
                 .isTrue(permitted, "withinRate"))
-                .observe(Level.WARN);
-        if (!clientPermitted) {
-            throw new RateLimitExceededException("registration rate limit exceeded for this client", CLIENT_RATE_STRATEGY);
-        }
-        if (!permitted) {
-            throw new RateLimitExceededException("registration rate limit exceeded", RATE_STRATEGY);
-        }
+                .throwWhenInvalid(() -> clientPermitted
+                        ? new RateLimitExceededException("registration rate limit exceeded", RATE_STRATEGY)
+                        : new RateLimitExceededException("registration rate limit exceeded for this client", CLIENT_RATE_STRATEGY));
 
         methodObserver.arguments(i -> i
                 .emailAddress(email, "email")

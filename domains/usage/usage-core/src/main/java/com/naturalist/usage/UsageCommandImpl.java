@@ -79,15 +79,12 @@ class UsageCommandImpl implements UsageCommand {
             methodObserver.state(s -> s.readModel(state, "state")).throwWhenInvalid();
             for (UsageQuery.CounterUsage cu : state.counters()) {
                 UsageCounter rule = cu.rule();
-                if (methodObserver.state(s -> s
-                        .atMost(cu.used(), rule.limit() - 1, "withinBudget"))
-                        .observe(Level.WARN)
-                        .isNotValid()) {
-                    if (rule.scope() == UsageScope.GLOBAL) {
-                        recordAlert(AlertKind.HARD_STOP, rule, cu.used(), now);
-                    }
-                    throw new BudgetExceededException(limitKindOf(rule), UsageWindows.resetAt(rule, now));
+                if (cu.used() > rule.limit() - 1 && rule.scope() == UsageScope.GLOBAL) {
+                    recordAlert(AlertKind.HARD_STOP, rule, cu.used(), now);
                 }
+                methodObserver.state(s -> s
+                        .atMost(cu.used(), rule.limit() - 1, "withinBudget"))
+                        .throwWhenInvalid(() -> new BudgetExceededException(limitKindOf(rule), UsageWindows.resetAt(rule, now)));
                 if (rule.scope() == UsageScope.GLOBAL
                         && cu.used() + 1 == UsagePolicy.warningThreshold(rule.limit(), warningPercent)) {
                     recordAlert(AlertKind.WARNING, rule, cu.used() + 1, now);

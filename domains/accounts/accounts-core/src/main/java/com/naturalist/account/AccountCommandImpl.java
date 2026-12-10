@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.function.Supplier;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -35,9 +36,9 @@ import java.util.Set;
  * public method obtains its {@link MethodObserver} <em>once</em> ({@code observer.forMethod})
  * and routes argument validation, every business decision and the helpers through it — the
  * method name is spelled in exactly one place, so a rename cannot leave a metric scoped to a
- * method that no longer exists. Each decision is a predicate-named constraint observed at
- * {@link Level#WARN} <em>before</em> the exception the port already throws — the thrown message
- * never changes, so nothing new leaks to a caller, while the metric tags say exactly which rule
+ * method that no longer exists. Each decision is a predicate-named constraint that refuses through
+ * {@code throwWhenInvalid(() -> refusal)}, counted at {@link Level#ERROR}, with the exception the
+ * port already throws — the thrown message never changes, so nothing new leaks to a caller, while the metric tags say exactly which rule
  * failed: {@code AccountCommandImpl.register.emailUnregistered} is an enumeration probe,
  * {@code …verifyEmail.tokenKnown} is token guessing, {@code …isConsumed} is a replay,
  * {@code …isExpired} is a slow user, {@code …accountKnown} is a data-integrity hole,
@@ -83,12 +84,9 @@ class AccountCommandImpl implements AccountCommand {
                 .throwWhenInvalid();
 
         Optional<Account> existing = accounts.getByEmail(email);
-        InvariantObservation decision = methodObserver
-                .state(i -> i.isTrue(existing.isEmpty(), "emailUnregistered"))
-                .observe(Level.WARN);
-        if (!decision.violations().isEmpty()) {
-            throw new DuplicateEmailException("email already registered");
-        }
+        methodObserver.state(i -> i
+                .isTrue(existing.isEmpty(), "emailUnregistered"))
+                .throwWhenInvalid(() -> new DuplicateEmailException("email already registered"));
 
         AccountName name = AccountName.create();
         Account created = new Account(
@@ -142,8 +140,7 @@ class AccountCommandImpl implements AccountCommand {
     public void grantVision(AccountName account) {
         MethodObserver methodObserver = observer.forMethod("grantVision");
         methodObserver.arguments(i -> i.entityName(account, "account")).throwWhenInvalid();
-        Account existing = knownAccount(methodObserver, account)
-                .orElseThrow(() -> new AccountNotFoundException(account));
+        Account existing = knownAccount(methodObserver, account, () -> new AccountNotFoundException(account));
         Account granted = existing.withAccess(AccessLevel.VISION);
         methodObserver.namedEntity(granted, "granted").throwWhenInvalid();
         accounts.update(granted);
@@ -153,8 +150,7 @@ class AccountCommandImpl implements AccountCommand {
     public void revokeVision(AccountName account) {
         MethodObserver methodObserver = observer.forMethod("revokeVision");
         methodObserver.arguments(i -> i.entityName(account, "account")).throwWhenInvalid();
-        Account existing = knownAccount(methodObserver, account)
-                .orElseThrow(() -> new AccountNotFoundException(account));
+        Account existing = knownAccount(methodObserver, account, () -> new AccountNotFoundException(account));
         Account revoked = existing.withAccess(AccessLevel.BROWSE_ONLY);
         methodObserver.namedEntity(revoked, "revoked").throwWhenInvalid();
         accounts.update(revoked);
@@ -164,8 +160,7 @@ class AccountCommandImpl implements AccountCommand {
     public void suspend(AccountName account) {
         MethodObserver methodObserver = observer.forMethod("suspend");
         methodObserver.arguments(i -> i.entityName(account, "account")).throwWhenInvalid();
-        Account existing = knownAccount(methodObserver, account)
-                .orElseThrow(() -> new AccountNotFoundException(account));
+        Account existing = knownAccount(methodObserver, account, () -> new AccountNotFoundException(account));
         Account suspended = existing.withStatus(AccountStatus.SUSPENDED);
         methodObserver.namedEntity(suspended, "suspended").throwWhenInvalid();
         accounts.update(suspended);
@@ -175,8 +170,7 @@ class AccountCommandImpl implements AccountCommand {
     public void reinstate(AccountName account) {
         MethodObserver methodObserver = observer.forMethod("reinstate");
         methodObserver.arguments(i -> i.entityName(account, "account")).throwWhenInvalid();
-        Account existing = knownAccount(methodObserver, account)
-                .orElseThrow(() -> new AccountNotFoundException(account));
+        Account existing = knownAccount(methodObserver, account, () -> new AccountNotFoundException(account));
         Account reinstated = existing.withStatus(AccountStatus.ACTIVE);
         methodObserver.namedEntity(reinstated, "reinstated").throwWhenInvalid();
         accounts.update(reinstated);
@@ -305,56 +299,45 @@ class AccountCommandImpl implements AccountCommand {
         EmailVerificationToken token = found.orElse(null);
         // A stored token that fails its own invariants answers exactly like an unknown one, and
         // is refused before its rules run on it (M3).
-        InvariantObservation known = methodObserver
-                .state(i -> i
-                        .isTrue(found.isPresent(), "tokenKnown")
-                        .namedEntityOrNull(token, "token"))
-                .observe(Level.WARN);
-        if (!known.violations().isEmpty()) {
-            throw new InvalidTokenException("invalid token");
-        }
-        InvariantObservation redeemable = methodObserver
-                .state(i -> i
-                        .isTrue(token.hasPurpose(purpose), "hasPurpose")
-                        .isFalse(token.isConsumed(), "isConsumed")
-                        .isFalse(token.isExpired(now), "isExpired"))
-                .observe(Level.WARN);
-        if (!redeemable.violations().isEmpty()) {
-            throw new InvalidTokenException("invalid token");
-        }
+        methodObserver.state(i -> i
+                .isTrue(found.isPresent(), "tokenKnown")
+                .namedEntityOrNull(token, "token"))
+                .throwWhenInvalid(() -> new InvalidTokenException("invalid token"));
+        methodObserver.state(i -> i
+                .isTrue(token.hasPurpose(purpose), "hasPurpose")
+                .isFalse(token.isConsumed(), "isConsumed")
+                .isFalse(token.isExpired(now), "isExpired"))
+                .throwWhenInvalid(() -> new InvalidTokenException("invalid token"));
         return token;
     }
 
     /**
      * The token's owner, which must exist and be {@code ACTIVE} to redeem it — a suspended
      * account may not verify its way into VISION or reset its way back in. Observed as
-     * {@code accountKnown}, {@code account} and {@code accountActive}; a missing or inactive
-     * account is the same unchanged {@link InvalidTokenException} to the caller.
+     * {@code accountKnown}, {@code account} and {@code accountActive}; a missing, broken or
+     * inactive account is the same unchanged {@link InvalidTokenException} to the caller.
      */
     private Account activeAccount(MethodObserver methodObserver, AccountName name) {
-        Account account = knownAccount(methodObserver, name)
-                .orElseThrow(() -> new InvalidTokenException("invalid token"));
-        InvariantObservation decision = methodObserver
-                .state(i -> i.isTrue(account.isActive(), "accountActive"))
-                .observe(Level.WARN);
-        if (!decision.violations().isEmpty()) {
-            throw new InvalidTokenException("invalid token");
-        }
+        Account account = knownAccount(methodObserver, name, () -> new InvalidTokenException("invalid token"));
+        methodObserver.state(i -> i
+                .isTrue(account.isActive(), "accountActive"))
+                .throwWhenInvalid(() -> new InvalidTokenException("invalid token"));
         return account;
     }
 
     /**
-     * Looks an account up by name, observing a miss as {@code accountKnown} and the account read
-     * as {@code account} (J4: the consumer observes what the repository hands on); the caller
-     * picks the exception.
+     * Looks an account up by name and refuses, at ERROR through the caller's {@code refusal}, one
+     * that is missing ({@code accountKnown}) or fails its own invariants ({@code account}, J4: the
+     * consumer observes what the repository hands on). A stored account that is broken is never
+     * changed or redeemed against: this fails closed (Pat, 2026-12-10).
      */
-    private Optional<Account> knownAccount(MethodObserver methodObserver, AccountName name) {
-        Optional<Account> account = accounts.getByName(name);
-        methodObserver
-                .state(i -> i
-                        .isTrue(account.isPresent(), "accountKnown")
-                        .namedEntityOrNull(account.orElse(null), "account"))
-                .observe(Level.WARN);
+    private Account knownAccount(MethodObserver methodObserver, AccountName name, Supplier<? extends RuntimeException> refusal) {
+        Optional<Account> found = accounts.getByName(name);
+        Account account = found.orElse(null);
+        methodObserver.state(i -> i
+                .isTrue(found.isPresent(), "accountKnown")
+                .namedEntityOrNull(account, "account"))
+                .throwWhenInvalid(refusal);
         return account;
     }
 }
