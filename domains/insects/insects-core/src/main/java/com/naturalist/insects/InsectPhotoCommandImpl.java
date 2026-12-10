@@ -1,8 +1,6 @@
 package com.naturalist.insects;
 
 import java.util.Optional;
-import com.naturalist.observability.Level;
-import com.naturalist.observability.InvariantObservation;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.data.FileName;
 import com.naturalist.exception.InvariantViolationException;
@@ -67,12 +65,9 @@ class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
 
         Optional<? extends NamedEntity<?>> found = subjects.find(subject);
         // an uncatalogued subject is refused, counted, before anything is written: the caller answers "no such insect"
-        InvariantObservation subjectCheck = methodObserver.state(s -> s
+        methodObserver.state(s -> s
                 .isPresent(found, "subjectExists"))
-                .observe(Level.WARN);
-        if (subjectCheck.isNotValid()) {
-            throw new UnknownSubjectException(subjectCheck.scope(), subjectCheck.violations());
-        }
+                .throwWhenInvalid(UnknownSubjectException::new);
 
         // The EXIF is read for the cell, then gone: nothing downstream sees the camera's metadata.
         // A strip can leave an upload that was not really an image with no image at all.

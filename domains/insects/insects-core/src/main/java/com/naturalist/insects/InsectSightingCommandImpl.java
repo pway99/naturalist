@@ -3,7 +3,6 @@ package com.naturalist.insects;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -44,12 +43,9 @@ class InsectSightingCommandImpl implements InsectCommand.SightingCommand {
                 .throwWhenInvalid();
         Optional<? extends NamedEntity<?>> found = subjects.find(subject);
         // an uncatalogued subject is refused, counted, before anything is written: the caller answers "no such insect"
-        InvariantObservation subjectCheck = methodObserver.state(s -> s
+        methodObserver.state(s -> s
                 .isPresent(found, "subjectExists"))
-                .observe(Level.WARN);
-        if (subjectCheck.isNotValid()) {
-            throw new UnknownSubjectException(subjectCheck.scope(), subjectCheck.violations());
-        }
+                .throwWhenInvalid(UnknownSubjectException::new);
         InsectObservationId id = InsectObservationId.create();
         OrganismObservation<InsectObservationId, InsectRankName> observation = new OrganismObservation<>(
                 id, naturalist, subject, Instant.now(), blankToNull(notes), null, null, null);
@@ -67,23 +63,17 @@ class InsectSightingCommandImpl implements InsectCommand.SightingCommand {
                 .maxLength(notes, OrganismObservation.MAX_NOTES_LENGTH, "notes"))
                 .throwWhenInvalid();
         // A missing observation, or one the viewer did not record, is refused with one answer (insects CLAUDE.md):
-        // each case is counted under its own name at WARN, and NotesNotSavedException says neither.
+        // each case is counted under its own name at ERROR, and NotesNotSavedException says neither.
         Optional<OrganismObservation<InsectObservationId, InsectRankName>> found =
                 observationQuery.getByName(observationId);
-        InvariantObservation presence = methodObserver
+        methodObserver
                 .state(s -> s.isPresent(found, "observationFound"))
-                .observe(Level.WARN);
-        if (presence.isNotValid()) {
-            throw new NotesNotSavedException(presence.scope(), presence.violations());
-        }
+                .throwWhenInvalid(NotesNotSavedException::new);
         OrganismObservation<InsectObservationId, InsectRankName> observation = found.get();
         methodObserver.state(s -> s.namedEntity(observation, "observation")).observe(Level.WARN);
-        InvariantObservation ownership = methodObserver
+        methodObserver
                 .state(s -> s.isTrue(viewer.equals(observation.observedBy()), "observedByViewer"))
-                .observe(Level.WARN);
-        if (ownership.isNotValid()) {
-            throw new NotesNotSavedException(ownership.scope(), ownership.violations());
-        }
+                .throwWhenInvalid(NotesNotSavedException::new);
         OrganismObservation<InsectObservationId, InsectRankName> updated = observation.withNotes(blankToNull(notes));
         methodObserver.state(s -> s.namedEntity(updated, "updated")).throwWhenInvalid();
         observations.update(updated);
