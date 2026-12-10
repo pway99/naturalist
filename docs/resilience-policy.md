@@ -59,6 +59,25 @@ Reviewers should ask of every PR that touches a cross-boundary call site:
 
 PRs without a declared strategy are blocked until one is added.
 
+## Timeout classes
+
+A `TimeoutConfig` names who waits on the call, and that sets its ceiling
+(`ResilienceConfig.TimeoutClass`):
+
+| Class | Ceiling | Use for |
+| --- | --- | --- |
+| `REQUEST` (default) | 2 s (`MAX_TIMEOUT`) | Anything on a visitor's request path. |
+| `UPLOAD` | 30 s (`MAX_UPLOAD_TIMEOUT`) | A request-path call that ships a binary payload (vision upload, photo store). |
+| `BACKGROUND` | 60 s (`MAX_BACKGROUND_TIMEOUT`) | Scheduled or batch work with no visitor waiting: a release watch, an importer, a nightly job. |
+
+Use `BACKGROUND` only where no request thread can ever reach the call: the
+work runs on a scheduler or a worker of its own, and a slow upstream holds
+only that worker. Never declare it for a request path, however slow the
+upstream, and never to make a request-path call "fit": a request that needs
+more than 2 s belongs on an event handler, with the visitor told the answer
+comes later. Keep the duration as tight as the upstream allows, below the
+ceiling; the ceiling catches typos, it is not a target.
+
 ## Build-time gate
 
 `apps/management-console/src/test/java/com/naturalist/console/architecture/ResilienceComplianceTest`

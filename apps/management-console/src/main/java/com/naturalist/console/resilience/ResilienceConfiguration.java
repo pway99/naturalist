@@ -7,6 +7,7 @@ import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.ResilienceConfig;
 import com.naturalist.resilience.ResilienceConfig.CircuitBreakerConfig;
 import com.naturalist.resilience.ResilienceConfig.RateLimiterConfig;
+import com.naturalist.resilience.ResilienceConfig.TimeoutClass;
 import com.naturalist.resilience.ResilienceConfig.TimeoutConfig;
 import com.naturalist.resilience.resilience4j.Resilience4jResilience;
 import org.springframework.boot.ApplicationRunner;
@@ -45,10 +46,10 @@ import java.util.List;
  *       (declared by {@code FilesystemImageStore.WRITE_STRATEGY}), which decodes the upload,
  *       re-encodes the photo and its tile, and writes both: heap and CPU heavy, so a
  *       {@code BulkheadConfig} of two concurrent stores (2&nbsp;s wait) under a 10&nbsp;s
- *       timeout declared {@code upload = true}. A third concurrent store is refused with the
+ *       timeout of class {@code UPLOAD}. A third concurrent store is refused with the
  *       kernel {@code BulkheadFullException}, and a failed or timed-out store removes both files.</li>
  *   <li><b>{@code vision.identification}</b> — bounds the Anthropic vision API
- *       call in {@code AnthropicVisionService}. Declared {@code upload = true}
+ *       call in {@code AnthropicVisionService}. Of class {@code UPLOAD}
  *       and given the full {@link ResilienceConfig#MAX_UPLOAD_TIMEOUT}: the
  *       request ships base64 image bytes, which is precisely the narrow class
  *       that ceiling exists for. Also carries a {@code RateLimiterConfig}
@@ -152,7 +153,7 @@ public class ResilienceConfiguration {
 
     @Bean
     TimeoutConfig visionIdentificationTimeout() {
-        return new TimeoutConfig("vision.identification", ResilienceConfig.MAX_UPLOAD_TIMEOUT, true);
+        return new TimeoutConfig("vision.identification", ResilienceConfig.MAX_UPLOAD_TIMEOUT, TimeoutClass.UPLOAD);
     }
 
     @Bean
@@ -287,7 +288,7 @@ public class ResilienceConfiguration {
     @Bean
     TimeoutConfig imageStoreWriteTimeout() {
         // Decode, resize and encode a phone photo twice, then write both; an upload, so past the ordinary ceiling.
-        return new TimeoutConfig(FilesystemImageStore.WRITE_STRATEGY, Duration.ofSeconds(10), true);
+        return new TimeoutConfig(FilesystemImageStore.WRITE_STRATEGY, Duration.ofSeconds(10), TimeoutClass.UPLOAD);
     }
 
     @Bean
