@@ -1,6 +1,7 @@
 package com.naturalist.observability;
 
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -274,18 +275,32 @@ public class Observer {
      * {@link MethodObserver#noticeError(String, Throwable, Handling)}.
      */
     public void noticeError(String methodName, String name, Throwable failure, Handling handling) {
-        countError(referenceClass.getSimpleName(), methodName, name, failure, handling);
+        countError(referenceClass.getSimpleName(), methodName, name, failure, handling, null);
     }
 
     /**
-     * The one emission behind {@link #noticeError(String, String, Throwable, Handling)} and
-     * {@link MethodObserver#noticeError(String, Throwable, Handling)}. An anonymous exception class has no simple
-     * name, so it is tagged with its binary name. Never throws.
+     * {@link #noticeError(String, String, Throwable, Handling)} for a failure met while handling an event: the count
+     * also carries the event's type as {@code event} (its simple class name), so it says which subscriber broke. Event
+     * types are our own classes, so the tag's values stay few. Never throws.
      */
-    static void countError(String className, String methodName, String name, Throwable failure, Handling handling) {
+    public void noticeError(String methodName, String name, Throwable failure, Handling handling, Class<?> event) {
+        countError(referenceClass.getSimpleName(), methodName, name, failure, handling, event);
+    }
+
+    /**
+     * The one emission behind the {@code noticeError} methods. An anonymous exception or event class has no simple
+     * name, so it is tagged with its binary name. {@code event} is tagged only when given, so every other caught
+     * failure keeps its tags as they were. Never throws.
+     */
+    static void countError(String className, String methodName, String name, Throwable failure, Handling handling,
+                           @Nullable Class<?> event) {
         try {
             Class<?> failed = failure == null ? null : failure.getClass();
-            Metric.counter(MeterNames.CHECK)
+            Metric metric = Metric.counter(MeterNames.CHECK);
+            if (event != null) {
+                metric.tag(MeterNames.EVENT, StringUtils.defaultIfBlank(event.getSimpleName(), event.getName()));
+            }
+            metric
                     .tag(MeterNames.CLASS, className)
                     .tag(MeterNames.METHOD, methodName)
                     .tag(MeterNames.NAME, className + "." + methodName + "." + name)

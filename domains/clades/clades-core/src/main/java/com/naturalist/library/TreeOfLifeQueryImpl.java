@@ -21,6 +21,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -30,6 +31,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
@@ -49,7 +52,9 @@ import java.util.stream.Stream;
  * in with one reference write, so a read never waits: each port call reads the snapshot once and answers from it.
  * Events that arrive while a build runs are absorbed by it and cost one more build at most. On the app's bus events are
  * delivered one by one, so sequential events each rebuild on the bus thread. A build that fails
- * is noticed and the snapshot before it keeps answering; a first build that fails leaves the empty tree. The clades
+ * is noticed and the snapshot before it keeps answering; a first build that fails (the database unreachable at
+ * startup) leaves the empty tree and schedules one retry {@link #RETRY_DELAY} later, which any successful build before
+ * it makes unneeded (Pat, PL-31). The clades
  * and lineages a build reads are its own to judge (J4): an invalid one is counted at WARN and left out, and so is a
  * clade whose anchor node EOL lacks, which then stands alone.
  * <p>
@@ -68,6 +73,9 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
     /** The name of the empty tree's one node: EOL's root, where every trail starts. */
     static final CladeName LIFE = CladeName.of("life");
 
+    /** How long after a failed first build its one retry runs. */
+    static final Duration RETRY_DELAY = Duration.ofMinutes(1);
+
     private final CladeQuery cladeQuery;
     private final EolHierarchyQuery eolHierarchyQuery;
     private final CitationQuery citationQuery;
@@ -77,6 +85,10 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
     private final AtomicBoolean dirty = new AtomicBoolean();
     /** Held by the one thread building; any other thread only marks the snapshot dirty. */
     private final AtomicBoolean building = new AtomicBoolean();
+    /** Set by the first build that succeeds. */
+    private final AtomicBoolean built = new AtomicBoolean();
+    /** The one retry of a failed first build while it is pending; null once it ran, or a build succeeded. */
+    private final AtomicReference<CompletableFuture<Void>> retry = new AtomicReference<>();
 
     TreeOfLifeQueryImpl(CladeQuery cladeQuery, EolHierarchyQuery eolHierarchyQuery, CitationQuery citationQuery,
                         DomainEvents events) {
@@ -89,6 +101,41 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
         refresh();
         events.subscribe(CladesChanged.class, changed -> refresh());
         events.subscribe(EolHierarchyChanged.class, changed -> refresh());
+        if (!built.get()) {
+            // once, not a loop: the retry schedules nothing, and a build that succeeds first cancels it
+            retry.set(CompletableFuture.runAsync(this::retryFirstBuild,
+                    CompletableFuture.delayedExecutor(RETRY_DELAY.toMillis(), TimeUnit.MILLISECONDS)));
+            if (built.get()) {
+                cancelRetry();
+            }
+        }
+    }
+
+    /**
+     * The one retry of a failed first build: builds unless a build has succeeded since. It runs at most once, whether
+     * the timer fires it or a test does; a later call finds nothing pending.
+     */
+    void retryFirstBuild() {
+        CompletableFuture<Void> pending = retry.getAndSet(null);
+        if (pending == null) {
+            return;
+        }
+        pending.cancel(false);
+        if (!built.get()) {
+            refresh();
+        }
+    }
+
+    /** True while the retry of a failed first build waits to run. */
+    boolean retryPending() {
+        return retry.get() != null;
+    }
+
+    private void cancelRetry() {
+        CompletableFuture<Void> pending = retry.getAndSet(null);
+        if (pending != null) {
+            pending.cancel(false);
+        }
     }
 
     @Override
@@ -231,6 +278,8 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
         MethodObserver methodObserver = observer.forMethod("rebuild");
         try {
             snapshot.set(build(methodObserver));
+            built.set(true);
+            cancelRetry();
         } catch (RuntimeException e) {
             methodObserver.noticeError("build", e, Handling.SWALLOWED);
         }

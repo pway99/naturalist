@@ -406,6 +406,71 @@ class TreeOfLifeQueryImplTest {
     }
 
     @Test
+    void firstBuild_failing_schedulesOneRetry_whichBuildsTheTree() {
+        AtomicInteger builds = new AtomicInteger();
+        AtomicBoolean failNext = new AtomicBoolean(true);
+        TreeOfLifeQueryImpl tree = new TreeOfLifeQueryImpl(cladeQuery, lineagesThen(() -> {
+            builds.incrementAndGet();
+            if (failNext.compareAndSet(true, false)) {
+                throw new IllegalStateException("database unreachable");
+            }
+        }), citationQuery, DomainEvents.immediate());
+
+        assertThat(tree.tree().children()).isEmpty();
+        assertThat(tree.retryPending()).isTrue();
+
+        tree.retryFirstBuild();
+
+        assertThat(tree.getByName(CladeName.of("anthophila"))).isPresent();
+        assertThat(tree.retryPending()).isFalse();
+        tree.retryFirstBuild();
+        assertThat(builds.get()).as("once, not a loop").isEqualTo(2);
+    }
+
+    @Test
+    void firstBuild_failing_thenAnEventRebuilds_cancelsTheRetry() {
+        AtomicInteger builds = new AtomicInteger();
+        AtomicBoolean failNext = new AtomicBoolean(true);
+        DomainEvents events = DomainEvents.immediate();
+        TreeOfLifeQueryImpl tree = new TreeOfLifeQueryImpl(cladeQuery, lineagesThen(() -> {
+            builds.incrementAndGet();
+            if (failNext.compareAndSet(true, false)) {
+                throw new IllegalStateException("database unreachable");
+            }
+        }), citationQuery, events);
+
+        events.publish(EolHierarchyChanged.of());
+
+        assertThat(tree.getByName(CladeName.of("anthophila"))).isPresent();
+        assertThat(tree.retryPending()).isFalse();
+        tree.retryFirstBuild();
+        assertThat(builds.get()).isEqualTo(2);
+    }
+
+    @Test
+    void firstBuild_failingAgainOnItsRetry_keepsTheEmptyTree_andRetriesNoMore() {
+        AtomicInteger builds = new AtomicInteger();
+        TreeOfLifeQueryImpl tree = new TreeOfLifeQueryImpl(cladeQuery, lineagesThen(() -> {
+            builds.incrementAndGet();
+            throw new IllegalStateException("database unreachable");
+        }), citationQuery, DomainEvents.immediate());
+
+        tree.retryFirstBuild();
+
+        assertThat(tree.tree().children()).isEmpty();
+        assertThat(tree.retryPending()).isFalse();
+        assertThat(builds.get()).isEqualTo(2);
+    }
+
+    @Test
+    void firstBuild_succeeding_schedulesNoRetry() {
+        TreeOfLifeQueryImpl tree = new TreeOfLifeQueryImpl(cladeQuery, eolHierarchyQuery, citationQuery,
+                DomainEvents.immediate());
+
+        assertThat(tree.retryPending()).isFalse();
+    }
+
+    @Test
     void burst_ofEvents_coalescesToAtMostTwoBuilds() throws InterruptedException {
         AtomicInteger builds = new AtomicInteger();
         CountDownLatch entered = new CountDownLatch(1);

@@ -40,7 +40,8 @@ final class Subscriptions {
             try {
                 subscription.deliver(event);
             } catch (RuntimeException e) {
-                observer.noticeError("deliver", "handlerInvoke", e, Handling.SWALLOWED);
+                // tagged with the event's type, so the count says which subscriber broke
+                observer.noticeError("deliver", "handlerInvoke", e, Handling.SWALLOWED, event.getClass());
             }
         }
     }

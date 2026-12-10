@@ -85,7 +85,9 @@ clades would close a cycle. library-core has no clade dependency.
   (published on a clade save) or `EolHierarchyChanged` (published by the admin "Refresh tree of life" action). Readers
   never wait. A build already running absorbs events that arrive concurrently (one more build at most). On the app's bus
   events are delivered one by one, so sequential events each rebuild on the bus thread. A failed build is noticed and
-  the snapshot before it stays.
+  the snapshot before it stays. A failed first build (the database unreachable at startup) leaves the empty tree and
+  schedules one retry a minute later; a build that succeeds before then cancels it, and a retry that fails is noticed
+  and not retried again (Pat, PL-31).
 - Readers never block: each read takes the current snapshot once.
 - An empty database gives a bare root with no children. `/clades` links the root only when it has a page
   (`outline` answers it), so the bare root is plain text (Pat, PL-29, 2026-12-10).
