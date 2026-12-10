@@ -8,21 +8,33 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
  * One taxon page's facts for the browser, grouped by predicate. Each {@link Group} counts the page's own records and
  * the records it inherits from another page, and holds the first {@link #FIRST_PER_GROUP} of them, own first; the
- * rest are paged through {@code EolTraitQuery.TraitQuery#forPage}.
+ * rest are paged through {@code EolTraitQuery.TraitQuery#forPage}. {@code terms} holds, by URI, every term the
+ * entries use beside their predicate ({@link EolTrait#termsUsed()}) that storage holds, so a page can label each
+ * value without another read.
  */
-public record EolPageTraits(EolPageId page, List<Group> groups) implements ReadModel {
+public record EolPageTraits(EolPageId page, List<Group> groups, Map<EolTermUri, EolTerm> terms) implements ReadModel {
 
     /** How many entries each group holds; the rest are paged. */
     public static final int FIRST_PER_GROUP = 5;
 
     public EolPageTraits {
         groups = groups == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(groups));
+        terms = terms == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(terms));
+    }
+
+    /** True when every term is keyed by its own URI. */
+    boolean termsKeyedByTheirUri() {
+        return terms.entrySet().stream()
+                .allMatch(entry -> entry.getKey() != null && entry.getValue() != null
+                        && entry.getKey().equals(entry.getValue().uri()));
     }
 
     /** One kind of fact on the page. */
@@ -100,6 +112,8 @@ public record EolPageTraits(EolPageId page, List<Group> groups) implements ReadM
         return i -> i
                 .namedValue(page, "page")
                 .valueObjectCollection(groups, "groups")
-                .isTrue(inheritedFromMatchesRecordPage(), "inheritedFromMatchesRecordPage");
+                .isTrue(inheritedFromMatchesRecordPage(), "inheritedFromMatchesRecordPage")
+                .observableCollection(terms.values(), "terms")
+                .isTrue(termsKeyedByTheirUri(), "termsKeyedByTheirUri");
     }
 }

@@ -157,14 +157,14 @@ class EolAttributionTest {
             entries.add(new EolPageTraits.Entry(trait, null, EolAttribution.of(trait,
                     resource(EolLicence.CC_BY_4_0, EolLicence.Origin.ZENODO), Map.of())));
         }
-        EolPageTraits view = new EolPageTraits(APIS, List.of(new EolPageTraits.Group(present(), 6, 0, entries)));
+        EolPageTraits view = new EolPageTraits(APIS, List.of(new EolPageTraits.Group(present(), 6, 0, entries)), Map.of());
 
         assertThat(violations("pageTraits_tooMany", view)).contains("first");
     }
 
     @Test
     void pageTraits_groupWithNoRecords_violates() {
-        EolPageTraits view = new EolPageTraits(APIS, List.of(new EolPageTraits.Group(present(), 0, 0, List.of())));
+        EolPageTraits view = new EolPageTraits(APIS, List.of(new EolPageTraits.Group(present(), 0, 0, List.of())), Map.of());
 
         assertThat(violations("pageTraits_emptyGroup", view)).contains("hasRecords");
     }
@@ -177,6 +177,6 @@ class EolAttributionTest {
     private static EolPageTraits view(EolTrait trait, EolPageId inheritedFrom) {
         EolPageTraits.Entry entry = new EolPageTraits.Entry(trait, inheritedFrom, EolAttribution.of(trait,
                 resource(EolLicence.CC_BY_4_0, EolLicence.Origin.ZENODO), Map.of()));
-        return new EolPageTraits(APIS, List.of(new EolPageTraits.Group(present(), 0, 1, List.of(entry))));
+        return new EolPageTraits(APIS, List.of(new EolPageTraits.Group(present(), 0, 1, List.of(entry))), Map.of());
     }
 }

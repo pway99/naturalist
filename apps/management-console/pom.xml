@@ -168,6 +168,10 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>eol-console</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>chemistry-console</artifactId>
         </dependency>
         <dependency>
@@ -448,6 +452,7 @@
                                 <resource><directory>${project.basedir}/../../domains/plants/plants-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/soil/soil-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/usage/usage-console/src/main/jte</directory></resource>
+                                <resource><directory>${project.basedir}/../../external-authorities/eol/eol-console/src/main/jte</directory></resource>
                             </resources>
                         </configuration>
                     </execution>

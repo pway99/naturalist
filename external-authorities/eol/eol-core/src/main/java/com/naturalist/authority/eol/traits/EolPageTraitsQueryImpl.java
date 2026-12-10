@@ -97,7 +97,10 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
             shown.put(predicate, first);
         }
 
-        Map<EolTermUri, EolTerm> termsByUri = terms.getByEntityNameSet(predicates.stream()
+        // one read of every term the page shows: the predicates, and what the shown records use beside them
+        Set<EolTermUri> used = new LinkedHashSet<>(predicates);
+        shown.values().stream().flatMap(List::stream).forEach(trait -> used.addAll(trait.termsUsed()));
+        Map<EolTermUri, EolTerm> termsByUri = terms.getByEntityNameSet(used.stream()
                 .map(EolTermName::forUri).collect(Collectors.toSet())).stream()
                 .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "term")))
                 .collect(Collectors.toMap(EolTerm::uri, Function.identity(), (one, other) -> one));
@@ -128,7 +131,12 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
                     inheritedByPredicate.getOrDefault(predicate, List.of()).size(), entries));
         }
         groups.sort(GROUP_ORDER);
-        EolPageTraits view = new EolPageTraits(page, groups);
+        Map<EolTermUri, EolTerm> usedTerms = new LinkedHashMap<>(termsByUri);
+        usedTerms.keySet().retainAll(groups.stream()
+                .flatMap(group -> group.first().stream())
+                .flatMap(entry -> entry.trait().termsUsed().stream())
+                .collect(Collectors.toSet()));
+        EolPageTraits view = new EolPageTraits(page, groups, usedTerms);
         // handed on as composed; its consumer decides
         methodObserver.state(i -> i.readModel(view, "pageTraits"))
                 .observe(Level.WARN);

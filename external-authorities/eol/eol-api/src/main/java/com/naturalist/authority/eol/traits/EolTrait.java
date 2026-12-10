@@ -62,6 +62,31 @@ public record EolTrait(
         return name.traitPk();
     }
 
+    /**
+     * The terms a reader needs to show this record beside its predicate: its value's term or units, and its sex, life
+     * stage and statistical method. The people (compilers and the rest) are left out, since a page names them by
+     * their URI.
+     */
+    public Set<EolTermUri> termsUsed() {
+        Set<EolTermUri> used = new LinkedHashSet<>();
+        switch (value) {
+            case EolTraitValue.TermValue term -> addIfPresent(used, term.term());
+            case EolTraitValue.Measurement measurement -> addIfPresent(used, measurement.units());
+            case null, default -> {
+            }
+        }
+        addIfPresent(used, sex);
+        addIfPresent(used, lifeStage);
+        addIfPresent(used, statisticalMethod);
+        return Collections.unmodifiableSet(used);
+    }
+
+    private static void addIfPresent(Set<EolTermUri> terms, @Nullable EolTermUri term) {
+        if (term != null) {
+            terms.add(term);
+        }
+    }
+
     /** True when every term in {@code terms} is a valid URI (and none is null). */
     private static boolean validTerms(Collection<EolTermUri> terms) {
         return terms.stream().allMatch(term -> term != null && term.isValid());

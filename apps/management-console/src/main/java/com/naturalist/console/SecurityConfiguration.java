@@ -71,12 +71,12 @@ class SecurityConfiguration {
                                 // unverified naturalist gets 403, as BROWSE_ONLY does on identify.
                                 .requestMatchers(HttpMethod.POST, ObservedAccessDeniedHandler.MEMBER_WRITES)
                                 .hasAuthority(NaturalistPrincipal.VERIFIED)
-                                // Anonymous browsing of the public catalog: the organism domains and the
-                                // field-guide library. Operational garden domains stay authenticated
+                                // Anonymous browsing of the public catalog: the organism domains, the
+                                // field-guide library and the EOL browser. Operational garden domains stay authenticated
                                 // (they fall through to anyRequest below).
                                 .requestMatchers(HttpMethod.GET,
                                         "/insects/**", "/plants/**", "/arachnids/**",
-                                        "/citations/**", "/concepts/**", "/glossary/**").permitAll()
+                                        "/citations/**", "/concepts/**", "/glossary/**", "/eol", "/eol/**").permitAll()
                                 // Admin console (GET and POST).
                                 .requestMatchers(ObservedAccessDeniedHandler.ADMIN).hasRole("ADMIN")
                                 // A naturalist's own profile / handle management.

@@ -1,0 +1,71 @@
+package com.naturalist.authority.eol.console;
+
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.hierarchy.EolTaxon;
+import com.naturalist.authority.eol.traits.EolTerm;
+import com.naturalist.authority.eol.traits.EolTermUri;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/**
+ * The words a page of facts needs beside the facts: each term's label and each linked page's canonical name, read
+ * once for the whole page. A term or page this holds no entry for reads as its URI or its page id.
+ */
+public record EolNames(Map<EolTermUri, EolTerm> terms, Map<EolPageId, EolTaxon> pages) implements ValueObject {
+
+    private static final Observer observer = Observer.forClass(EolNames.class);
+
+    public EolNames {
+        terms = terms == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(terms));
+        pages = pages == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(pages));
+    }
+
+    public static EolNames of(Map<EolTermUri, EolTerm> terms, Map<EolPageId, EolTaxon> pages) {
+        return new EolNames(terms, pages);
+    }
+
+    public static EolNames empty() {
+        return new EolNames(Map.of(), Map.of());
+    }
+
+    /** The term's label, else its URI; an empty string for no term. */
+    public String label(@Nullable EolTermUri uri) {
+        if (uri == null) {
+            return "";
+        }
+        EolTerm term = terms.get(uri);
+        return term == null || term.label() == null || term.label().isBlank()
+                ? String.valueOf(NamedValues.value(uri))
+                : term.label();
+    }
+
+    /** The page's canonical name, else "page" and its id; an empty string for no page. */
+    public String pageName(@Nullable EolPageId page) {
+        if (observer.arguments("pageName", i -> i
+                .namedValue(page, "page"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return "";
+        }
+        EolTaxon taxon = pages.get(page);
+        return taxon == null ? "page " + NamedValues.value(page) : taxon.canonicalName();
+    }
+
+    @Override
+    public Consumer<? extends Constraints> invariants() {
+        return i -> i
+                .noNullElements(terms.keySet(), "termUris")
+                .observableCollection(terms.values(), "terms")
+                .noNullElements(pages.keySet(), "pageIds")
+                .observableCollection(pages.values(), "pages");
+    }
+}
