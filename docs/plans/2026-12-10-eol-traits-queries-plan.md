@@ -184,7 +184,6 @@ interface TermQuery extends EntityQuery<EolTermName, EolTerm, TermCollection> {
     TermCollection byUris(Set<EolTermUri> uris);   // via EolTermName.forUri + getByEntityNameSet
 }
 interface ResourceQuery extends EntityQuery<EolResourceName, EolResource, ResourceCollection> {
-    Optional<EolResource> byName(EolResourceName name);
     Page<EolResource> all(PageRequest request);   // repository getPage
 }
 interface ReleaseQuery extends EntityQuery<EolTraitReleaseName, EolTraitRelease, TraitReleaseCollection> {
@@ -201,6 +200,7 @@ interface ReleaseQuery extends EntityQuery<EolTraitReleaseName, EolTraitRelease,
   - `EolTraitReleaseQueryImpl`.
 
   These names avoid clashing with `hierarchy.EolReleaseQueryImpl` as bean names. `EolTraitRecordQueryImpl.attributions` is a package-private method that `EolPageTraitsQueryImpl` reuses through the `TraitQuery` it is given.
+- Create: `eol-core/.../traits/EolInheritedRecords.java` and `EolTraitAttributions.java`, package-private `@DomainService` helpers both the page view and the trait query use (the inherited records of a page; the attributions of records in two selects).
 - Test: `eol-core/src/test/java/com/naturalist/authority/eol/traits/EolTraitQueryImplTest.java` (`@Wired EolTraitQuery`). If the graph needs a context for the package, add `EolTraitsTestContextInternal` with no provisions and register it in `META-INF/services/com.naturalist.test.context.TestContext`.
 
 **`PageTraitsQuery.forPage` composition (7 selects, whatever the page):**

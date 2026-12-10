@@ -1,9 +1,13 @@
 package com.naturalist.authority.eol.traits;
 
 import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Namespace for EOL TraitBank's {@link BehavioralCollection} return types. One file per namespace, nested types for
@@ -53,6 +57,64 @@ public interface EolTraitEntityCollections {
 
         public static ResourceCollection empty() {
             return new ResourceCollection(List.of());
+        }
+    }
+
+    final class MetadataCollection extends BehavioralCollection<EolTraitMetadata> {
+
+        MetadataCollection(Collection<EolTraitMetadata> items) {
+            super(items);
+        }
+
+        public static MetadataCollection of(Collection<EolTraitMetadata> items) {
+            return new MetadataCollection(items);
+        }
+
+        public static MetadataCollection empty() {
+            return new MetadataCollection(List.of());
+        }
+    }
+
+    final class TraitReleaseCollection extends BehavioralCollection<EolTraitRelease> {
+
+        TraitReleaseCollection(Collection<EolTraitRelease> items) {
+            super(items);
+        }
+
+        public static TraitReleaseCollection of(Collection<EolTraitRelease> items) {
+            return new TraitReleaseCollection(items);
+        }
+
+        public static TraitReleaseCollection empty() {
+            return new TraitReleaseCollection(List.of());
+        }
+    }
+
+    final class AttributionCollection extends BehavioralCollection<EolAttribution> {
+
+        private static final Observer observer = Observer.forClass(AttributionCollection.class);
+
+        AttributionCollection(Collection<EolAttribution> items) {
+            super(items);
+        }
+
+        public static AttributionCollection of(Collection<EolAttribution> items) {
+            return new AttributionCollection(items);
+        }
+
+        public static AttributionCollection empty() {
+            return new AttributionCollection(List.of());
+        }
+
+        /** The attribution of the named record; empty when this collection holds none for it. */
+        public Optional<EolAttribution> forTrait(EolTraitName trait) {
+            if (observer.arguments("forTrait", i -> i
+                    .entityName(trait, "trait"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return Optional.empty();
+            }
+            return stream().filter(attribution -> Objects.equals(attribution.trait(), trait)).findFirst();
         }
     }
 }
