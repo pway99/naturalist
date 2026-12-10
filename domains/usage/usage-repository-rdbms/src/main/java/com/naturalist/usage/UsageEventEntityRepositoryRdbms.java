@@ -8,7 +8,6 @@ import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.Level;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.persistence.RdbmsExceptions;
 import org.jspecify.annotations.Nullable;
@@ -85,11 +84,8 @@ class UsageEventEntityRepositoryRdbms
     protected void doUpdate(UsageEvent entity) {
         UsageEventDbo dbo = UsageEventDbo.from(entity);
         Integer updated = mapper.updateById(dbo);
-        if (observer().state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            throw new EntityNotFoundException(entity);
-        }
+        observer().state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
     }
 
     @Override

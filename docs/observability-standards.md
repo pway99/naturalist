@@ -314,6 +314,11 @@ methodObserver.state(s -> s
         .throwWhenInvalid(UnknownSubjectException::new);
 ```
 
+"Every rule" means every distinct rule, not one rule repeated per child row. A check run inside a
+loop over child rows (one `compoundFound` per compound a product lists, in
+`ProductTransaction.insertChildren`) may refuse on the first row that breaks it; it need not collect
+every failing row before the throw (Pat, 2026-12-10: "it can fail on the first thats fine").
+
 Pat, 2026-11-29.
 
 **Test.** *Does this branch end in a refusal the caller will see? If yes, is it a `state(...)`
@@ -823,13 +828,13 @@ before it, and a `catch` that neither rethrows, notices, observes nor answers. I
 throws (not the catches) of test infrastructure and startup assembly, an in-class private
 exception used as control flow, and a method carrying `@SuppressUnobservedThrow("why")`.
 
-- **Refusals counted at `WARN` before a hand-written throw (J2).** Ruled 2026-12-08; existing code
-  has not been swept. Sites: the rdbms adapters' `rowUpdated` / `parentExists` / `parentFound` /
-  `citationExists` checks before `EntityNotFoundException` (every domain's `*Transaction` and
-  `*EntityRepositoryRdbms`), `AccountCommandImpl.register` / `redeemableToken` / `activeAccount`,
-  `PasswordResetCommand.permit`, `RegistrationTransaction.register`, `ResilienceNameValidator`,
-  `ChallengeConfiguration.challengeVerifier`, `PhotoScaler.fitJpeg` / `decode`,
-  `ImageDownscaler.fit` and `FilesystemImageStore.store`. The reviewer reports J2 only inside
+- **Refusals counted at `WARN` before a hand-written throw (J2).** Ruled 2026-12-08. The insects
+  commands and the rdbms adapters' `EntityNotFoundException` checks were swept on 2026-12-10; the
+  rest of existing code has not been. Sites left: `AccountCommandImpl.register` / `redeemableToken` /
+  `activeAccount`, `UsageCommandImpl.reserve`, `PasswordResetCommand.permit`,
+  `RegistrationTransaction.register`, `ResilienceNameValidator`,
+  `ChallengeConfiguration.challengeVerifier`, `EmailConfiguration.emailSender`,
+  `PhotoScaler.fitJpeg` / `decode`, `ImageDownscaler.fit` and `FilesystemImageStore.store`. The reviewer reports J2 only inside
   changed methods. `FilesystemImageStore.store` needs a decision first: it counts `decodable` /
   `tileEncoded` at `WARN` inside the bulkhead worker and throws `ImageRefusedException` later,
   outside it, so moving the count to the throw would leave a refusal after a timeout uncounted

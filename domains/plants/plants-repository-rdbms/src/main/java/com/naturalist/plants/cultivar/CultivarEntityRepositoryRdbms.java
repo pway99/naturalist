@@ -8,8 +8,6 @@ import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.InvariantObservation;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.plants.PlantSpeciesName;
@@ -86,20 +84,18 @@ class CultivarEntityRepositoryRdbms
             throw e;
         }
         // No row inserted: the referenced species is absent.
-        InvariantObservation parentExists = methodObserver
+        methodObserver
                 .state(i -> i.atLeast(rows, 1, "speciesExists"))
-                .observe(Level.WARN);
-        if (!parentExists.violations().isEmpty()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
     }
 
     @Override
     protected void doUpdate(Cultivar entity) {
         CultivarDbo dbo = CultivarDbo.from(entity);
         Integer updated = mapper.updateByName(dbo);
-        InvariantObservation rowUpdated = observer()
+        observer()
                 .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
-                .observe(Level.WARN);
-        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
     }
 
     @Override

@@ -7,8 +7,6 @@ import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.InvariantObservation;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
@@ -60,10 +58,9 @@ class PlantSpeciesTransaction {
             throw e;
         }
         // No row inserted: the referenced genus is absent.
-        InvariantObservation parentExists = methodObserver
+        methodObserver
                 .state(i -> i.atLeast(inserted, 1, "genusExists"))
-                .observe(Level.WARN);
-        if (!parentExists.violations().isEmpty()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
         insertChildren(entity);
     }
 
@@ -74,10 +71,9 @@ class PlantSpeciesTransaction {
         methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         PlantSpeciesDbo dbo = PlantSpeciesDbo.from(entity);
         Integer updated = mapper.updateByName(dbo);
-        InvariantObservation rowUpdated = methodObserver
+        methodObserver
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
-                .observe(Level.WARN);
-        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
         String name = NamedValues.value(entity.name());
         mapper.deleteCommonNames(name);
         mapper.deleteNativeBioregions(name);

@@ -8,8 +8,6 @@ import com.naturalist.habitat.HabitatZone;
 import com.naturalist.habitat.VerticalLayer;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.InvariantObservation;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
@@ -63,10 +61,9 @@ class InsectSpeciesTransaction {
             methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
         }
-        InvariantObservation parentFound = methodObserver
+        methodObserver
                 .state(i -> i.atLeast(inserted, 1, "genusExists"))
-                .observe(Level.WARN);
-        if (!parentFound.violations().isEmpty()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
         insertChildren(entity);
     }
 
@@ -77,10 +74,9 @@ class InsectSpeciesTransaction {
         methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
         InsectSpeciesDbo dbo = InsectSpeciesDbo.from(entity);
         Integer updated = mapper.updateByName(dbo);
-        InvariantObservation rowUpdated = methodObserver
+        methodObserver
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
-                .observe(Level.WARN);
-        if (!rowUpdated.violations().isEmpty()) throw new EntityNotFoundException(entity);
+                .throwWhenInvalid(() -> new EntityNotFoundException(entity));
         String name = NamedValues.value(entity.name());
         mapper.deleteCommonNames(name);
         mapper.deleteProtectedStages(name);
