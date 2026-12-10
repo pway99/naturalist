@@ -35,6 +35,9 @@ evidence; it does not overrule the student on which organism it is.
 5. **Parent ranks get a description** (PL-13): written by the model from EOL (and later TraitBank)
    facts, labelled as model-written, with the facts shown beside it.
 6. **Every catalogued rank links to its EOL page id.**
+7. **Every new catalogued rank is placed in the tree of life.** No identification leaves a page
+   showing "not yet placed" (the one-off backfill of 2026-12-10 placed every rank catalogued before
+   it).
 
 ## Non-goals
 
@@ -197,22 +200,39 @@ The vision call is unchanged. After it:
    are not catalogued. The model's own descriptions and features still describe the identified
    rank; if the placement moved it up a rank (species → genus), the model's species-level
    description is kept on the stored answer only, and the genus is described as a new parent rank
-   would be (step 4).
+   would be (step 5).
 3. **Link page ids.** Every catalogued rank records its `EolPageId` from the lineage, and the
    citation written for it is EOL's page for that id. This replaces the `ExternalAuthority.lookup`
    gate for insects; the model's suggested link stays on the stored answer.
-4. **Describe new parent ranks (D6, PL-13).** For each order, family or genus that is new to the
+4. **Place new ranks in the tree of life.** Each order, family, genus or species that is new to the
+   catalogue gets its `placedIn`: the deepest clade on its own EOL lineage, the lineage `place`
+   already read (no second lineage read). Walking that lineage from the rank up, the first node
+   that a clade bookmarks wins, and at the same node a bookmark comes before a between-rungs clade
+   whose lower set holds the node (the between-rungs clade sits above it); of two between-rungs
+   clades holding one node, the one with the smaller lower set is the deeper. This is the rule the
+   backfill migration used (`deploy/migrations/2026-12-10-insect-placements-from-eol.sql`). The
+   clades live in the tree-of-life snapshot clades-core already holds, so the answer reads nothing:
+   library's `TreeOfLifeQuery` gains a method answering the deepest clade on a list of EOL page
+   ids, root last (the name is the builder's), and insects-core reaches it as it reaches the port
+   today. A rank already catalogued keeps its placement (C1: nothing is re-placed). A new rank
+   whose lineage meets no clade, or that was catalogued without a placement (no current release,
+   C5, or a rung cut by C4), takes its catalogue parent's `placedIn` (as Bagrada took Hemiptera
+   through Pentatomidae, Pat 2026-12-10), and failing that the Insecta floor; either is counted at
+   WARN, since it is a placement our tree should have answered. Identification still creates no
+   clades.
+5. **Describe new parent ranks (D6, PL-13).** For each order, family or genus that is new to the
    catalogue, call the existing enrichment generation with EOL facts as its source: the taxon's
    lineage, its number of child genera or species, its common name if EOL has one, and TraitBank
    traits once that source exists and its facts carry per-resource attribution. The text is stored labelled as model-written. This removes
    `FALLBACK_DESCRIPTION` from the normal path and collapses it with
    `InsectCatalogIdentificationTransaction.PLACEHOLDER`. These calls are site cost, not the
    student's allowance, as enrichment is today.
-5. **Store the answer** (section 2) in the same transaction as the observation.
+6. **Store the answer** (section 2) in the same transaction as the observation.
 
 **No current EOL release** (a fresh dev database, an import in progress): identification still
-works. It catalogues as today (the model's names), records on the answer that no placement was
-made, and observes that at WARN (something is wrong, the code carries on). The evidence page says
+works. It catalogues as today (the model's names), places each new rank by its catalogue parent
+(step 4), records on the answer that no placement was made, and observes that at WARN (something
+is wrong, the code carries on). The evidence page says
 "not checked against EOL".
 
 ### 4. The evidence page (insects-api query, insects-console page)
