@@ -78,5 +78,13 @@
     "subjectRank": "FAMILY",
     "subjectName": "cleridae",
     "note": "Article verified 2026-08-08 as family Cleridae, checkered beetles"
+  },
+  {
+    "id": "01a260b0-5085-7c27-8e16-4f9886630711",
+    "citationName": "uc-ipm-bagrada-bug-agriculture",
+    "subjectDomain": "insects",
+    "subjectRank": "SPECIES",
+    "subjectName": "bagrada-hilaris",
+    "note": "UC IPM's extension page on Bagrada hilaris: identification, life cycle, host range, damage and spread in California and Arizona. Text updated September 2013; its pesticide list is dated (chlorpyrifos is banned in California since 2020)."
   }
 ]

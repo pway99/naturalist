@@ -362,4 +362,18 @@
   "author" : "Finet et al.",
   "year" : 2021,
   "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "uc-ipm-bagrada-bug-agriculture",
+  "authorityReference" : {
+    "source" : {
+      "id" : "uc-ipm",
+      "displayName" : "UC Statewide IPM Program"
+    },
+    "url" : "https://ipm.ucanr.edu/Invasive-and-Exotic-Pests/Bagrada-bug/Bagrada-Bug-in-Agriculture/"
+  },
+  "title" : "Bagrada Bug in Agriculture",
+  "author" : "Natwick, Palumbo & Dara",
+  "year" : 2013,
+  "lastModified" : null
 } ]

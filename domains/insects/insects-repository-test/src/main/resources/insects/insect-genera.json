@@ -9,7 +9,7 @@
     "university": "Identified via vision — description pending."
   },
   "commonNames": [],
-  "placedIn": null
+  "placedIn": "papilionoidea"
 },
   {
     "name": "anax",
@@ -22,7 +22,7 @@
       "university": "Identified via vision — description pending."
     },
     "commonNames": [],
-    "placedIn": null
+    "placedIn": "insecta"
   },
   {
   "name" : "andrena",
@@ -68,7 +68,7 @@
     "university": "Identified via vision — description pending."
   },
   "commonNames": [],
-  "placedIn": null
+  "placedIn": "hemiptera"
 },
   {
   "name" : "battus",
@@ -99,7 +99,7 @@
     "label" : "Field Roach Genus",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "blattodea"
 }, {
   "name" : "chrysoperla",
   "familyName" : "chrysopidae",
@@ -207,7 +207,7 @@
     "university": "Identified via vision — description pending."
   },
   "commonNames": [],
-  "placedIn": null
+  "placedIn": "insecta"
 },
   {
   "name" : "lygaeus",
@@ -220,7 +220,7 @@
     "university" : "Identified via vision — description pending."
   },
   "commonNames" : [ ],
-  "placedIn" : null
+  "placedIn" : "hemiptera"
 }, {
     "name": "papilio",
     "familyName": "papilionidae",
@@ -232,7 +232,7 @@
       "university": "Identified via vision — description pending."
     },
     "commonNames": [],
-    "placedIn": null
+    "placedIn": "papilionidae"
   },
   {
   "name" : "periplaneta",
@@ -248,7 +248,7 @@
     "label" : "large cockroaches",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "blattodea"
 }, {
   "name" : "philanthus",
   "familyName" : "crabronidae",

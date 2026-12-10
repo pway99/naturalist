@@ -15,7 +15,7 @@
     }
   ],
   "sightingNotes": "A beautiful individual nectaring on a pink zinnia (Zinnia elegans) in a garden setting. The presence of raspberry or blackberry canes in the background suggests a productive garden habitat. Look nearby for passionvine (Passiflora), which will be the larval host plant supporting this population.",
-  "placedIn": null,
+  "placedIn": "papilionoidea",
   "chemicalDefense": null,
   "voltinism": null,
   "habitatProfile": null,
@@ -41,7 +41,7 @@
       }
     ],
     "sightingNotes": "Perched dorsally on a zinnia bloom in a Sacramento Valley garden — typical thermoregulating or hunting-perch behavior for this species. Green abdomen suggests female or immature/teneral male. Late summer garden sighting aligns with pre-migratory activity period for A. junius along the Pacific Flyway.",
-    "placedIn": null,
+    "placedIn": "insecta",
     "chemicalDefense": null,
     "voltinism": null,
     "habitatProfile": null,
@@ -65,7 +65,7 @@
     "locale" : "en"
   } ],
   "sightingNotes" : null,
-  "placedIn" : null,
+  "placedIn" : "anthophila",
   "chemicalDefense" : null,
   "voltinism" : null,
   "habitatProfile" : null,
@@ -91,7 +91,7 @@
       }
     ],
     "sightingNotes": "Found on a ripe tomato in a Sacramento Valley garden — within the well-established Central Valley invasion zone for this species. While Brassicaceae are preferred hosts, Bagrada bugs are commonly observed on tomatoes especially late in the season when preferred hosts dry up. Worth monitoring surrounding garden plants, particularly any brassicas, for population buildup. Multiple generations may be active simultaneously in the Sacramento Valley's warm climate through fall.",
-    "placedIn": null,
+    "placedIn": "hemiptera",
     "chemicalDefense": null,
     "voltinism": null,
     "habitatProfile": null,
@@ -168,7 +168,7 @@
     "locale" : "en"
   } ],
   "sightingNotes" : "Confirmed garden resident; found under flat stones and straw mulch. Strictly outdoor species — no indoor control warranted. Population supports garden lizard and toad activity.",
-  "placedIn" : null,
+  "placedIn" : "blattodea",
   "chemicalDefense" : null,
   "voltinism" : null,
   "habitatProfile" : null,
@@ -191,7 +191,7 @@
     "locale" : "en"
   } ],
   "sightingNotes" : "Single individual photographed nectaring on wild radish (Raphanus sativus) flowers in the garden, April 17 2026. Species-level identification confident based on orange-yellow wing coloration, dark forewing borders, and dark discal spot on hindwing — diagnostic for C. eurytheme. Crimson clover cover crop provides potential larval host plant (Fabaceae). Six photos taken from multiple angles.",
-  "placedIn" : null,
+  "placedIn" : "papilionoidea",
   "chemicalDefense" : null,
   "voltinism" : null,
   "habitatProfile" : null,
@@ -257,7 +257,7 @@
     "locale" : "en"
   } ],
   "sightingNotes" : "Adults and larvae confirmed in the garden in April 2026. Breeding population established — do not release purchased overwintered adults. Preserve aphid refugia on border plants to maintain prey base.",
-  "placedIn" : null,
+  "placedIn" : "holometabola",
   "chemicalDefense" : null,
   "voltinism" : null,
   "habitatProfile" : null,
@@ -283,7 +283,7 @@
       }
     ],
     "sightingNotes": "Mature male perched on a metal garden stake amid dense foliage, classic thermoregulatory and territorial perching behavior. The deep uniform amber-orange coloration and large size are consistent with a fully mature male. Location (Sacramento Valley, CA) fits well within the known range of this western U.S. species.",
-    "placedIn": null,
+    "placedIn": "insecta",
     "chemicalDefense": null,
     "voltinism": null,
     "habitatProfile": null,
@@ -306,7 +306,7 @@
     "locale" : "en"
   } ],
   "sightingNotes" : "Observed on broadleaf vegetation (possibly Asclepias or associated riparian plant) in a Sacramento Valley garden. The white flowers visible in the background may be a clue to the host plant. Adult coloration fully expressed — likely a mature adult. Bright aposematic orange-red lateral markings clearly visible. The Sacramento Valley's oak woodland edge habitat is well within the known range and preferred microhabitat of this species.",
-  "placedIn" : null,
+  "placedIn" : "hemiptera",
   "chemicalDefense" : null,
   "voltinism" : null,
   "habitatProfile" : null,
@@ -332,7 +332,7 @@
       }
     ],
     "sightingNotes": "Individual observed nectaring on a hot-pink zinnia (Zinnia elegans) in a garden setting in the garden. Wings held in a characteristic half-open basking posture. The yellow coloration indicates either a male or a yellow-morph female. Hindwing tails appear intact, suggesting a recently eclosed or undamaged adult.",
-    "placedIn": null,
+    "placedIn": "papilionidae",
     "chemicalDefense": null,
     "voltinism": null,
     "habitatProfile": null,
@@ -378,7 +378,7 @@
     "locale" : "en"
   } ],
   "sightingNotes" : null,
-  "placedIn" : null,
+  "placedIn" : "apoidea",
   "chemicalDefense" : null,
   "voltinism" : null,
   "habitatProfile" : null,
@@ -424,7 +424,7 @@
     "locale" : "en"
   } ],
   "sightingNotes" : "Observed in the garden in April 2026 during exceptional Central Valley spring migration event. Adults feeding on dill, sage, and Asteraceae border flowers. Migratory population — not a breeding resident.",
-  "placedIn" : null,
+  "placedIn" : "papilionoidea",
   "chemicalDefense" : null,
   "voltinism" : null,
   "habitatProfile" : null,
@@ -447,7 +447,7 @@
     "locale" : "en"
   } ],
   "sightingNotes" : "Abundant in the garden in April 2026 — multiple males and females observed foraging on tomato, sage, and dill flowers. Nesting in an old fence post confirmed. Key pollinator for tomato buzz pollination.",
-  "placedIn" : null,
+  "placedIn" : "anthophila",
   "chemicalDefense" : null,
   "voltinism" : null,
   "habitatProfile" : null,

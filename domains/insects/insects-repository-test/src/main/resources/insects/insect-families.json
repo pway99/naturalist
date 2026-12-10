@@ -9,7 +9,7 @@
     "university" : "Identified via vision — description pending."
   },
   "commonNames" : [ ],
-  "placedIn" : null
+  "placedIn" : "insecta"
 }, {
   "name" : "andrenidae",
   "orderName" : "hymenoptera",
@@ -24,7 +24,7 @@
     "label" : "Mining Bee Family",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "anthophila"
 }, {
   "name" : "apidae",
   "orderName" : "hymenoptera",
@@ -57,7 +57,7 @@
     "label" : "common cockroaches",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "blattodea"
 }, {
   "name" : "braconidae",
   "orderName" : "hymenoptera",
@@ -102,7 +102,7 @@
     "label" : "Leaf Beetle",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "holometabola"
 }, {
   "name" : "chrysopidae",
   "orderName" : "neuroptera",
@@ -117,7 +117,7 @@
     "label" : "Green Lacewing Family",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "holometabola"
 }, {
   "name" : "cicadellidae",
   "orderName" : "hemiptera",
@@ -132,7 +132,7 @@
     "label" : "Leafhopper Family",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "hemiptera"
 }, {
   "name" : "cleridae",
   "orderName" : "coleoptera",
@@ -147,7 +147,7 @@
     "label" : "Checkered Beetle",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "holometabola"
 }, {
   "name" : "coccinellidae",
   "orderName" : "coleoptera",
@@ -195,7 +195,7 @@
     "label" : "pomace flies",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "holometabola"
 }, {
   "name" : "ectobiidae",
   "orderName" : "blattodea",
@@ -210,7 +210,7 @@
     "label" : "Field Roach Family",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "blattodea"
 }, {
   "name" : "halictidae",
   "orderName" : "hymenoptera",
@@ -225,7 +225,7 @@
     "label" : "Sweat Bee Family",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "anthophila"
 }, {
   "name" : "hesperiidae",
   "orderName" : "lepidoptera",
@@ -252,7 +252,7 @@
     "university" : "Identified via vision — description pending."
   },
   "commonNames" : [ ],
-  "placedIn" : null
+  "placedIn" : "insecta"
 }, {
   "name" : "lygaeidae",
   "orderName" : "hemiptera",
@@ -264,7 +264,7 @@
     "university" : "Identified via vision — description pending."
   },
   "commonNames" : [ ],
-  "placedIn" : null
+  "placedIn" : "hemiptera"
 }, {
   "name" : "nymphalidae",
   "orderName" : "lepidoptera",
@@ -306,7 +306,7 @@
     "university" : "Identified via vision — description pending."
   },
   "commonNames" : [ ],
-  "placedIn" : null
+  "placedIn" : "hemiptera"
 }, {
   "name" : "pieridae",
   "orderName" : "lepidoptera",
@@ -336,7 +336,7 @@
     "label" : "subterranean termites",
     "locale" : "en"
   } ],
-  "placedIn" : null
+  "placedIn" : "termitoidae"
 }, {
   "name" : "syrphidae",
   "orderName" : "diptera",
