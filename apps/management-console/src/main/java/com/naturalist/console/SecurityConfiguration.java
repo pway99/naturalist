@@ -72,11 +72,12 @@ class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.POST, ObservedAccessDeniedHandler.MEMBER_WRITES)
                                 .hasAuthority(NaturalistPrincipal.VERIFIED)
                                 // Anonymous browsing of the public catalog: the organism domains, the
-                                // field-guide library and the EOL browser. Operational garden domains stay authenticated
+                                // field-guide library, the tree of life and the EOL browser. Operational garden domains stay authenticated
                                 // (they fall through to anyRequest below).
                                 .requestMatchers(HttpMethod.GET,
                                         "/insects/**", "/plants/**", "/arachnids/**",
-                                        "/citations/**", "/concepts/**", "/glossary/**", "/eol", "/eol/**").permitAll()
+                                        "/citations/**", "/concepts/**", "/glossary/**", "/clades", "/clades/**",
+                                        "/eol", "/eol/**").permitAll()
                                 // Admin console (GET and POST).
                                 .requestMatchers(ObservedAccessDeniedHandler.ADMIN).hasRole("ADMIN")
                                 // A naturalist's own profile / handle management.
