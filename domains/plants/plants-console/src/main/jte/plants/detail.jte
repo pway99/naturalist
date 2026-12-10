@@ -35,6 +35,8 @@
         <a href="/plants/genera/${plant.genusName().value()}">${plant.genusName().value()}</a>
         &middot; <em>${plant.epithet().value()}</em>
     </p>
+    !{var genusSlug = plant.genusName().value();}
+    @template.components.eolFacts(name = genusSlug.substring(0, 1).toUpperCase() + genusSlug.substring(1) + " " + plant.epithet().value(), rank = "species")
 
     @template.components.description(
     preschool = descriptionPreschool,

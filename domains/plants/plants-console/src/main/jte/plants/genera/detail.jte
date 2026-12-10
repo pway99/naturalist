@@ -30,6 +30,7 @@
 @template.layout.page(title = genus.genus().value(), content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>${commonName}</h1>
+    @template.components.eolFacts(name = genus.genus().value(), rank = "genus")
     @if(missing != null)
         <p class="not-yet-added">No record for <code>${missing.value()}</code> yet; here is its genus.</p>
     @endif

@@ -59,7 +59,8 @@ class PlantsGenusDetailTemplateTest {
 
         // The upward link works off the genus's own typed FK, so it renders
         // even when the parent record was not loaded.
-        assertThat(output.toString()).contains("/plants/families/lamiaceae");
+        assertThat(output.toString()).contains("/plants/families/lamiaceae")
+                .contains("href=\"/eol/lookup?name=Thymus&amp;rank=genus\"");
     }
 
     @Test

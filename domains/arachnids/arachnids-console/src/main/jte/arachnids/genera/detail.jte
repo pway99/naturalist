@@ -28,6 +28,7 @@
 @template.layout.page(title = genus.genus().value(), content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>${commonName}</h1>
+    @template.components.eolFacts(name = genus.genus().value(), rank = "genus")
     <p>
         <a href="/arachnids/families/${genus.familyName().value()}">${genus.family().value()}</a>
         &middot; <em>${genus.genus().value()}</em>

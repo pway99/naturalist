@@ -41,6 +41,7 @@
     @template.insects.ancestorIntros(intros = ancestorIntros)
 
     <h1>${commonName}</h1>
+    @template.components.eolFacts(name = genus.genus().value(), rank = "genus")
 
     @if(!page.viewer().isAnswered())
         <p class="viewer-unanswered">Your collection could not be checked just now.</p>

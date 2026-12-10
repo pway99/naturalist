@@ -87,7 +87,8 @@ class InsectsDetailTemplateTest {
 
         assertThat(species.commonNames()).isEmpty();
         assertThat(output.toString()).contains("<h1>" + species.binomial(genus) + "</h1>")
-                .doesNotContain("<h1>" + NamedValues.value(species.name()) + "</h1>");
+                .doesNotContain("<h1>" + NamedValues.value(species.name()) + "</h1>")
+                .contains("href=\"/eol/lookup?name=" + species.binomial(genus).replace(' ', '+') + "&amp;rank=species\"");
     }
 
     @Test

@@ -66,7 +66,8 @@ class InsectsGeneraTemplateTest {
                         "descriptionUniversity", "u"),
                 output);
 
-        assertThat(output.toString()).isNotBlank();
+        assertThat(output.toString()).isNotBlank()
+                .contains("href=\"/eol/lookup?name=" + NamedValues.value(anyGenus.genus()) + "&amp;rank=genus\"");
     }
 
     @Test

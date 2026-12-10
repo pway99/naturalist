@@ -28,7 +28,9 @@
             @for(var citation : clade.references())<span class="clade-reference">${citation.value()}</span> @endfor
         </p>
     @elseif(clade.eolPage() != null)
-        <p class="clade-eol-link"><a href="${clade.eolPage().value()}" rel="external">This clade on EOL</a></p>
+        !{var eolPageId = com.naturalist.authority.eol.Eol.pageIdOf(clade.eolPage());}
+        <p class="clade-eol-link"><a href="${clade.eolPage().value()}" rel="external">This clade on EOL</a>@if(eolPageId.isPresent())
+            · <a href="/eol/pages/${eolPageId.get().value()}">its facts from EOL TraitBank</a>@endif</p>
     @endif
 
     @template.components.description(

@@ -88,6 +88,19 @@ class PlantsCladeTrailTemplateTest {
         assertThat(html).doesNotContain("class=\"clade-trail-node\" href=\"/plants/clades/magnoliids\"");
     }
 
+    /** A clade page links its EOL node both out to eol.org and to the node's facts in our own EOL browser. */
+    @Test
+    void cladeDetail_linksItsEolPageAndItsFactsHere() {
+        CladeStep clade = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("test-clade"), "Test clade",
+                EolPageId.of("4077"), null, Optional.empty(), CladeRegion.PLANT, null, List.of());
+        StringOutput output = new StringOutput();
+        ConsoleSliceTemplates.create().render("plants/clades/detail.jte", Map.of("clade", clade), output);
+
+        String html = output.toString();
+        assertThat(html).contains("href=\"https://eol.org/pages/4077\"");
+        assertThat(html).contains("href=\"/eol/pages/4077\"");
+    }
+
     @Test
     void anEolNodeLinksOutToEol_orIsPlainTextWithNoPage() {
         CladeStep linked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", EolPageId.of("4077"), null,
