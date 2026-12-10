@@ -188,6 +188,69 @@ class CladesControllerTest {
     }
 
     @Test
+    void tree_anEmptyDatabasesBareRoot_isNotLinked() {
+        CladeTreeNodeFixture fixture = new CladeTreeNodeFixture(
+                TreeOfLifeQuery.CladeTreeNode.of(CladeName.of("life"), "Life", Optional.empty(), List.of()));
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        String view = new CladesController(UNUSED_CATALOG, UNUSED_LINKER, fixture.query()).tree(model);
+
+        assertThat(view).isEqualTo("clades/tree");
+        assertThat(model.get("rootLinked")).isEqualTo(false);
+    }
+
+    @Test
+    void tree_aRootWithAPage_isLinked() {
+        TreeOfLifeQuery.CladeTreeNode eukaryota = TreeOfLifeQuery.CladeTreeNode.of(CladeName.of("eukaryota"),
+                "Eukaryota", Optional.empty(), List.of());
+        CladeView view = new CladeView(CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("eukaryota"), "Eukaryota",
+                        null, null, Optional.empty(), CladeRegion.ROOT, null, List.of()), List.of(), List.of(),
+                Map.of(CladeName.of("eukaryota"), List.of()));
+        CladeTreeNodeFixture fixture = new CladeTreeNodeFixture(eukaryota, view);
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        new CladesController(UNUSED_CATALOG, UNUSED_LINKER, fixture.query()).tree(model);
+
+        assertThat(model.get("rootLinked")).isEqualTo(true);
+    }
+
+    /** A tree of life whose tree is {@code root}, and whose only clade page is {@code page}, if any. */
+    private record CladeTreeNodeFixture(TreeOfLifeQuery.CladeTreeNode root, Optional<CladeView> page) {
+
+        CladeTreeNodeFixture(TreeOfLifeQuery.CladeTreeNode root) {
+            this(root, Optional.empty());
+        }
+
+        CladeTreeNodeFixture(TreeOfLifeQuery.CladeTreeNode root, CladeView page) {
+            this(root, Optional.of(page));
+        }
+
+        TreeOfLifeQuery query() {
+            return new TreeOfLifeQuery() {
+                @Override
+                public Optional<CladeView> getByName(CladeName name) {
+                    return page.filter(view -> view.subject().name().equals(name));
+                }
+
+                @Override
+                public Optional<CladeView> outline(CladeName name) {
+                    return getByName(name);
+                }
+
+                @Override
+                public List<CladeStep> ancestry(CladeName name) {
+                    throw new AssertionError("ancestry is not read by the tree page");
+                }
+
+                @Override
+                public CladeTreeNode tree() {
+                    return root;
+                }
+            };
+        }
+    }
+
+    @Test
     void insecta_redirectsToTheInsectOrders() {
         String view = controller().detail(CladeName.of("insecta"), new MockHttpServletResponse(), new ExtendedModelMap());
 

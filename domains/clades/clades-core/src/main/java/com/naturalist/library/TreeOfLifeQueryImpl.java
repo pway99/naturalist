@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.authority.Citation;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyChanged;
@@ -11,7 +12,6 @@ import com.naturalist.clades.CladeQuery;
 import com.naturalist.clades.CladeReference;
 import com.naturalist.clades.CladesChanged;
 import com.naturalist.data.Pages;
-import com.naturalist.ddd.NamedValues;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.infrastructure.DomainService;
@@ -54,7 +54,7 @@ import java.util.stream.Stream;
  * clade whose anchor node EOL lacks, which then stands alone.
  * <p>
  * References are not in the snapshot: a clade's page ({@link #getByName}) reads those of every step it shows in one
- * batched read, so they are never stale. A trail ({@link #ancestry}) and an {@link #outline} are structure only, carry
+ * batched read, and the library citations they name in one more, so they are never stale and each shows its title. A trail ({@link #ancestry}) and an {@link #outline} are structure only, carry
  * none and read nothing.
  */
 @DomainService
@@ -70,6 +70,7 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
 
     private final CladeQuery cladeQuery;
     private final EolHierarchyQuery eolHierarchyQuery;
+    private final CitationQuery citationQuery;
 
     private final AtomicReference<CladeForest> snapshot = new AtomicReference<>(CladeForest.empty());
     /** Set by every event; a build clears it before it reads, so an event during a build asks for one more. */
@@ -77,9 +78,11 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
     /** Held by the one thread building; any other thread only marks the snapshot dirty. */
     private final AtomicBoolean building = new AtomicBoolean();
 
-    TreeOfLifeQueryImpl(CladeQuery cladeQuery, EolHierarchyQuery eolHierarchyQuery, DomainEvents events) {
+    TreeOfLifeQueryImpl(CladeQuery cladeQuery, EolHierarchyQuery eolHierarchyQuery, CitationQuery citationQuery,
+                        DomainEvents events) {
         this.cladeQuery = Objects.requireNonNull(cladeQuery, "cladeQuery");
         this.eolHierarchyQuery = Objects.requireNonNull(eolHierarchyQuery, "eolHierarchyQuery");
+        this.citationQuery = Objects.requireNonNull(citationQuery, "citationQuery");
         Objects.requireNonNull(events, "events");
         // refresh first: no publisher runs during construction, and subscribing first would let `this` escape to the
         // delivery thread mid-constructor
@@ -106,7 +109,7 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
      * {@code referencesOf} answers for the names of every step it shows (one call); empty for an unknown name.
      */
     private static Optional<CladeView> view(CladeName name, CladeForest forest,
-                                            Function<Set<CladeName>, Map<CladeName, List<CitationName>>> referencesOf) {
+                                            Function<Set<CladeName>, Map<CladeName, List<Citation>>> referencesOf) {
         Optional<CladeInfo> found = forest.clade(name);
         if (found.isEmpty()) {
             return Optional.empty();
@@ -121,7 +124,7 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
                 trail.stream().map(CladeStep::name).filter(Objects::nonNull),
                 narrowerClades.values().stream().flatMap(List::stream).map(CladeInfo::name))
                 .collect(Collectors.toSet());
-        Map<CladeName, List<CitationName>> references = referencesOf.apply(shown);
+        Map<CladeName, List<Citation>> references = referencesOf.apply(shown);
         Map<CladeName, List<CladeStep>> narrower = new LinkedHashMap<>();
         narrowerClades.forEach((stepName, clades) -> narrower.put(stepName, described(forest, clades, references)));
         return Optional.of(new CladeView(
@@ -162,31 +165,47 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
     }
 
     private static List<CladeStep> described(CladeForest forest, List<CladeInfo> clades,
-                                             Map<CladeName, List<CitationName>> references) {
+                                             Map<CladeName, List<Citation>> references) {
         return clades.stream()
                 .map(clade -> dressed(forest.stepOf(clade), clade.description(), references))
                 .toList();
     }
 
     private static CladeStep dressed(CladeStep step, @Nullable Description description,
-                                     Map<CladeName, List<CitationName>> references) {
-        List<CitationName> cited = step.name() == null ? List.of() : references.getOrDefault(step.name(), List.of());
+                                     Map<CladeName, List<Citation>> references) {
+        List<Citation> cited = step.name() == null ? List.of() : references.getOrDefault(step.name(), List.of());
         return CladeForest.dressed(step, description, cited);
     }
 
     /**
-     * The citation names of each of {@code clades}, in one read, sorted. A stored reference that fails its own
-     * invariants is counted and left out.
+     * The library citations each of {@code clades} rests on, sorted by title: its references in one read, and the
+     * citations they name in one more, however many clades. A stored reference that fails its own invariants, a
+     * citation that fails its own, and a reference naming a citation library does not hold (the save command refuses
+     * one, so it is our data's defect) are each counted at WARN and left out.
      */
-    private Map<CladeName, List<CitationName>> references(MethodObserver methodObserver, Set<CladeName> clades) {
-        return cladeQuery.references().forCladeNames(clades).stream()
+    private Map<CladeName, List<Citation>> references(MethodObserver methodObserver, Set<CladeName> clades) {
+        List<CladeReference> references = cladeQuery.references().forCladeNames(clades).stream()
                 .filter(methodObserver.<CladeReference>validState(Level.WARN,
                         (s, reference) -> s.namedEntity(reference, "reference")))
+                .toList();
+        if (references.isEmpty()) {
+            return Map.of();
+        }
+        Set<CitationName> named = references.stream().map(CladeReference::citation).collect(Collectors.toSet());
+        Map<CitationName, Citation> citations = citationQuery.findByNameSet(named).stream()
+                .filter(methodObserver.<Citation>validState(Level.WARN, (s, citation) -> s.namedEntity(citation,
+                        "citation")))
+                .collect(Collectors.toMap(Citation::name, Function.identity(), (first, second) -> first));
+        Predicate<CladeReference> known = methodObserver.validState(Level.WARN,
+                (s, reference) -> s.isTrue(citations.containsKey(reference.citation()), "citationKnown"));
+        return references.stream()
+                .filter(known)
                 .collect(Collectors.groupingBy(CladeReference::clade, Collectors.collectingAndThen(
-                        Collectors.mapping(CladeReference::citation, Collectors.toCollection(ArrayList::new)),
-                        citations -> {
-                            citations.sort(Comparator.comparing(NamedValues::value));
-                            return List.copyOf(citations);
+                        Collectors.mapping(reference -> citations.get(reference.citation()),
+                                Collectors.toCollection(ArrayList::new)),
+                        cited -> {
+                            cited.sort(Comparator.comparing(Citation::title));
+                            return List.copyOf(cited);
                         })));
     }
 

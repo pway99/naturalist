@@ -56,7 +56,8 @@ clades-core/
   CladeQueryImpl + CladeFactory, CladeInfoQueryImpl,
   CladeReferenceQueryImpl                                — reads; the factory adds references in one read
   CladeCommandImpl → CladeSaveTransaction                — writes (reads library's CitationQuery)
-  library/TreeOfLifeQueryImpl + CladeForest              — library's tree port, over EOL's lineages
+  library/TreeOfLifeQueryImpl + CladeForest              — library's tree port, over EOL's lineages (reads
+                                                           library's CitationQuery for reference titles)
 clades-test-context/
   CladesTestContext                                      — facade for other domains' tests
 clades-repository-test/
@@ -86,16 +87,21 @@ clades would close a cycle. library-core has no clade dependency.
   events are delivered one by one, so sequential events each rebuild on the bus thread. A failed build is noticed and
   the snapshot before it stays.
 - Readers never block: each read takes the current snapshot once.
-- An empty database gives a bare root with no children. The root renders as a link to `/clades/life`, which 404s on an
-  empty database (pending Pat, PL-29 item 5).
-- References are not in the snapshot. `getByName` reads those of every step it shows in one batched read, once per
-  clade detail page, so they are never stale. `outline` answers the same view with every step's references empty and
+- An empty database gives a bare root with no children. `/clades` links the root only when it has a page
+  (`outline` answers it), so the bare root is plain text (Pat, PL-29, 2026-12-10).
+- References are not in the snapshot. `getByName` reads those of every step it shows in one batched read, and the
+  library citations they name in one more (none when no step shows a reference), once per clade detail page, so they
+  are never stale. A step carries each as its `Citation`, and the clade pages show its title linked to its source, as
+  `/citations` does (Pat, PL-29, 2026-12-10). A reference naming a citation library lacks is counted at WARN
+  (`citationKnown`) and left out. `outline` answers the same view with every step's references empty and
   reads nothing: trails and ancestor intros use it, so they select nothing.
 - A trail is EOL's lineage of the anchor (a bookmark's node, a between-rungs clade's `upper`), root first, with
   bookmarks overlaid (`BOOKMARK`, carrying EOL's name as `eolName`), between-rungs clades inserted where the lineage
   enters their lower set (`BETWEEN_RUNGS`, flagged "not in EOL's tree"), and every other node a plain `EOL_NODE`.
   The region is Arachnida (165), else Archaeplastida (42430800), else Metazoa (1), else root.
 - A clade whose anchor has no lineage is counted at WARN (`anchorOnEol`) and stands alone in the root region.
+- `CladeStep.eolPage()` answers null for a step on no node, and for a malformed node id, which it counts at WARN
+  (`CladeStep.eolPage.node`): the page shows the step unlinked.
 - Other domains' tests reach it through `clades-test-context` (test scope), never clades-core.
 
 ## Persistence

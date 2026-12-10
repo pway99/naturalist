@@ -47,8 +47,10 @@ public class CladesController {
         MethodObserver methodObserver = observer.forMethod("tree");
         TreeOfLifeQuery.CladeTreeNode root = treeOfLifeQuery.tree();
         // the tree is our own vocabulary: an invalid node is a defect, counted, and the tree still renders
-        methodObserver.state(i -> i.readModel(root, "root")).observe(Level.WARN);
+        boolean rootValid = !methodObserver.state(i -> i.readModel(root, "root")).observe(Level.WARN).isNotValid();
         model.addAttribute("root", root);
+        // the root links to its page only when it has one: an empty database's bare root (EOL's Life) has none
+        model.addAttribute("rootLinked", rootValid && treeOfLifeQuery.outline(root.name()).isPresent());
         Optional<CladeView> eukaryota = treeOfLifeQuery.outline(CladeName.of("eukaryota"));
         // a missing root view is a defect too, and the tree still renders without it
         if (!methodObserver.state(i -> i

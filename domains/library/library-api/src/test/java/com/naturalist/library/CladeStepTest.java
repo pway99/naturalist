@@ -1,6 +1,10 @@
 package com.naturalist.library;
 
+import com.naturalist.authority.AuthorityReference;
+import com.naturalist.authority.AuthoritySource;
+import com.naturalist.authority.Citation;
 import com.naturalist.authority.CitationName;
+import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.WebAddress;
@@ -9,7 +13,10 @@ import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +25,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CladeStepTest {
 
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     private static final Observer observer = Observer.forClass(CladeStepTest.class);
+
+    private static Citation citation(String name, String title) {
+        return new OnlineSource(CitationName.of(name),
+                new AuthorityReference(new AuthoritySource("doi", "Digital Object Identifier"),
+                        WebAddress.of("https://doi.org/10.1111/boj.12385")),
+                title, "The Angiosperm Phylogeny Group", 2016, null);
+    }
 
     @Test
     void validBookmarkWithRank() {
@@ -36,7 +53,7 @@ class CladeStepTest {
         MethodObserver methodObserver = observer.forMethod("validBookmarkWithDescriptionNodeAndReferences");
         CladeStep step = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("holometabola"), "Holometabola",
                 EolPageId.of("38541712"), null, Optional.empty(), CladeRegion.ANIMAL,
-                new Description("a", "b", "c", "d"), List.of(CitationName.of("peters-2017")));
+                new Description("a", "b", "c", "d"), List.of(citation("peters-2017", "Evolutionary history of the Hymenoptera")));
 
         InvariantObservation result = methodObserver.observable(step, "step");
 
@@ -95,12 +112,12 @@ class CladeStepTest {
         MethodObserver methodObserver = observer.forMethod("invalidNodeDescriptionAndReference_reportViolations");
         CladeStep step = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("insecta"), "Insecta",
                 EolPageId.of("not-a-page"), null, Optional.empty(), CladeRegion.ANIMAL,
-                new Description(null, "b", "c", "d"), List.of(CitationName.of("Not A Slug")));
+                new Description(null, "b", "c", "d"), List.of(citation("Not A Slug", "A title")));
 
         InvariantObservation result = methodObserver.observable(step, "step");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactlyInAnyOrder(".step.node", ".step.description.preschool", ".step.references");
+                .containsExactlyInAnyOrder(".step.node", ".step.description.preschool", ".step.references.name");
     }
 
     @Test
@@ -149,7 +166,7 @@ class CladeStepTest {
         CladeStep same = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("rosids"), "Rosids",
                 EolPageId.of("47107717"), "Rosids", Optional.empty(), CladeRegion.PLANT, null, List.of());
         CladeStep absent = CladeStep.of(CladeStep.Kind.BETWEEN_RUNGS, CladeName.of("fabids"), "Fabids",
-                null, null, Optional.empty(), CladeRegion.PLANT, null, List.of(CitationName.of("apg-iv-2016")));
+                null, null, Optional.empty(), CladeRegion.PLANT, null, List.of(citation("apg-iv-2016", "APG IV")));
 
         assertThat(same.eolNameDiffers()).isFalse();
         assertThat(absent.eolNameDiffers()).isFalse();
@@ -160,12 +177,33 @@ class CladeStepTest {
         CladeStep bookmark = CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("holometabola"), "Holometabola",
                 EolPageId.of("3016961"), "Endopterygota", Optional.empty(), CladeRegion.ANIMAL, null, List.of());
         CladeStep between = CladeStep.of(CladeStep.Kind.BETWEEN_RUNGS, CladeName.of("fabids"), "Fabids",
-                null, null, Optional.empty(), CladeRegion.PLANT, null, List.of(CitationName.of("apg-iv-2016")));
+                null, null, Optional.empty(), CladeRegion.PLANT, null, List.of(citation("apg-iv-2016", "APG IV")));
         CladeStep malformed = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Hexapoda",
                 EolPageId.of("not-a-page"), "Hexapoda", Optional.empty(), CladeRegion.ANIMAL, null, List.of());
 
         assertThat(bookmark.eolPage()).isEqualTo(WebAddress.of("https://eol.org/pages/3016961"));
         assertThat(between.eolPage()).isNull();
         assertThat(malformed.eolPage()).isNull();
+    }
+
+    @Test
+    void eolPage_ofAMalformedNode_isNullAndCountedAtWarn() {
+        CladeStep malformed = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Hexapoda",
+                EolPageId.of("not-a-page"), "Hexapoda", Optional.empty(), CladeRegion.ANIMAL, null, List.of());
+
+        assertThat(malformed.eolPage()).isNull();
+
+        assertThat(counts.violations("CladeStep.eolPage.node")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+    }
+
+    @Test
+    void eolPage_withoutANode_isNullAndCountsNothing() {
+        CladeStep between = CladeStep.of(CladeStep.Kind.BETWEEN_RUNGS, CladeName.of("fabids"), "Fabids",
+                null, null, Optional.empty(), CladeRegion.PLANT, null, List.of());
+
+        assertThat(between.eolPage()).isNull();
+
+        assertThat(counts.violationsUnder("CladeStep.eolPage")).isEmpty();
     }
 }

@@ -88,6 +88,12 @@
             <artifactId>framework-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- CladesTreeTemplateTest: renders the clade templates against the shared layout -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>spring-console-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

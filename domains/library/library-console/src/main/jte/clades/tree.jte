@@ -3,6 +3,7 @@
 
 @param CladeTreeNode root
 @param CladeView rootView = null
+@param boolean rootLinked = true
 
 @template.layout.page(title = "Tree of Life", content = @`
     @if(rootView != null)
@@ -19,6 +20,6 @@
     <p>Every clade in the catalog, from Eukaryota down.
        <a href="/concepts/clade">What is a clade?</a></p>
     <ul class="clade-tree">
-        @template.clades.node(node = root)
+        @template.clades.node(node = root, linked = rootLinked)
     </ul>
 `)
