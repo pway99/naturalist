@@ -67,6 +67,7 @@ class InsectsCladeDetailTemplateTest {
         String html = output.toString();
         assertThat(html).contains("EOL: Endopterygota");
         assertThat(html).contains("href=\"https://eol.org/pages/3016961\"");
+        assertThat(html).contains("href=\"/eol/pages/3016961\"");
         assertThat(html).doesNotContain("Not in EOL's tree");
     }
 

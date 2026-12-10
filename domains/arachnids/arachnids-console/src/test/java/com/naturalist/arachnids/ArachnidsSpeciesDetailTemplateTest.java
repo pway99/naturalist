@@ -48,7 +48,9 @@ class ArachnidsSpeciesDetailTemplateTest {
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("href=\"/arachnids/orders/araneae\"")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("href=\"/arachnids/families/thomisidae\"")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("href=\"/arachnids/genera/misumessus\"")))
-                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("<strong>oblongus</strong>")));
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("<strong>oblongus</strong>")))
+                .andExpect(MockMvcResultMatchers.content().string(
+                        Matchers.containsString("href=\"/eol/lookup?name=Misumessus+oblongus&amp;rank=species\"")));
     }
 
     @Test
@@ -66,7 +68,9 @@ class ArachnidsSpeciesDetailTemplateTest {
         mockMvc.perform(MockMvcRequestBuilders.get("/arachnids/genera/misumessus"))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("Ambush")))
-                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("href=\"/arachnids/misumessus-oblongus\"")));
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("href=\"/arachnids/misumessus-oblongus\"")))
+                .andExpect(MockMvcResultMatchers.content().string(
+                        Matchers.containsString("href=\"/eol/lookup?name=Misumessus&amp;rank=genus\"")));
     }
 
     @Test

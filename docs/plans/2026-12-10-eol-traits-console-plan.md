@@ -43,11 +43,14 @@ Left out:
   - taxon by page id;
   - lineage;
   - one page of children;
-  - `pageTraits().forPage`, which takes 7 selects;
-  - `terms().byUris` for every value, unit, sex and life-stage term on the page;
+  - `pageTraits().forPage`, which takes 7 selects. Its one terms read also covers every value, unit, sex,
+    life-stage and statistical-method term the shown facts use, handed on as `EolPageTraits.terms()`;
   - `taxa().byPageIds` for the "inherited from" pages and the page values.
 
-  No call runs per fact (`NoSelectInIteration`).
+  The facts page reads one predicate's page of records, then `traits().attributions(TraitCollection)` on the
+  records in hand (resources and metadata, no re-read by name) and one `terms().byUris`.
+  No call runs per fact (`NoSelectInIteration`), and no select repeats within a request (the N+1 gate counts
+  across the controller's calls).
 - Paths: `/eol`, `/eol/pages/{pageId}`, `/eol/pages/{pageId}/traits/{term}` (`term` is the predicate's `EolTermName` slug), `/eol/lookup?name=&rank=`, `/eol/resources`, `/eol/resources/{resource}` (`EolResourceName` slug).
 
 ## Review Focus

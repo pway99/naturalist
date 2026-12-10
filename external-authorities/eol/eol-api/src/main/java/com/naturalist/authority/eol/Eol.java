@@ -6,10 +6,14 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The EOL provider contract shared by all EOL clients (mock + real):
@@ -23,11 +27,29 @@ public final class Eol {
 
     private static final Observer observer = Observer.forClass(Eol.class);
 
+    private static final Pattern PAGE_LINK = Pattern.compile("https://eol\\.org/pages/(\\d+)/?");
+
     public static WebAddress deepLink(EolPageId id) {
         observer.arguments("deepLink", i -> i
                 .namedValue(id, "id"))
                 .throwWhenInvalid();
         return WebAddress.of("https://eol.org/pages/" + NamedValues.value(id));
+    }
+
+    /**
+     * The page id an eol.org page link names, as {@link #deepLink} writes it: {@code https://eol.org/pages/} and
+     * digits. Any other link (another host, another path, an id that is not a number) names none, and is empty; so
+     * is a missing or malformed address, which is counted at WARN.
+     */
+    public static Optional<EolPageId> pageIdOf(@Nullable WebAddress address) {
+        if (observer.arguments("pageIdOf", i -> i
+                .namedValue(address, "address"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Optional.empty();
+        }
+        Matcher page = PAGE_LINK.matcher(NamedValues.value(address));
+        return page.matches() ? Optional.of(EolPageId.of(page.group(1))) : Optional.empty();
     }
 
     /** EOL's page for one trait record, by the record's {@code eol_pk} as EOL spells it. */

@@ -62,6 +62,9 @@
     @endif
 
     <h1>${commonName}</h1>
+    @if(!binomial.isBlank())
+        @template.components.eolFacts(name = binomial, rank = "species")
+    @endif
 
     @if(collected)
         <p class="collected-badge">✓ In your collection</p>

@@ -32,6 +32,7 @@
     @else
         <h1><em>${binomial}</em></h1>
     @endif
+    @template.components.eolFacts(name = binomial, rank = "species")
     @template.arachnids.huntingStrategy(strategy = huntingStrategy)
 
     @template.arachnids.ancestorIntros(intros = ancestorIntros)

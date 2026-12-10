@@ -30,7 +30,8 @@ class PlantsDetailTemplateTest {
             template.render("plants/detail.jte", Map.of("plant", plant), output);
             assertThat(output.toString())
                     .as("rendered output for %s", NamedValues.value(plant.name()))
-                    .isNotBlank();
+                    .isNotBlank()
+                    .contains("href=\"/eol/lookup?name=");
         }
     }
 }
