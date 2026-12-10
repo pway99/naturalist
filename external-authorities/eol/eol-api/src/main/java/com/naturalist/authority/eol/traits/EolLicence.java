@@ -1,6 +1,8 @@
 package com.naturalist.authority.eol.traits;
 
 import com.naturalist.ddd.NamedValue;
+import com.naturalist.ddd.WebAddress;
+import org.jspecify.annotations.Nullable;
 
 import java.util.regex.Pattern;
 
@@ -31,6 +33,31 @@ public record EolLicence(String value) implements NamedValue<String> {
     }
 
     /** Where a resource's licence came from. */
+    /** How a page names this licence; an id this vocabulary does not know is shown as itself. */
+    public String label() {
+        return switch (value == null ? "" : value) {
+            case "cc0-1.0" -> "CC0 1.0";
+            case "cc-by-4.0" -> "CC BY 4.0";
+            case "cc-by-sa-4.0" -> "CC BY-SA 4.0";
+            case "cc-by-nc-4.0" -> "CC BY-NC 4.0";
+            case "public-domain" -> "Public domain";
+            case "unknown" -> "licence not stated by EOL";
+            default -> String.valueOf(value);
+        };
+    }
+
+    /** The licence deed a page links to; null for {@code unknown} and for an id this vocabulary does not know. */
+    public @Nullable WebAddress deed() {
+        return switch (value == null ? "" : value) {
+            case "cc0-1.0" -> WebAddress.of("https://creativecommons.org/publicdomain/zero/1.0/");
+            case "cc-by-4.0" -> WebAddress.of("https://creativecommons.org/licenses/by/4.0/");
+            case "cc-by-sa-4.0" -> WebAddress.of("https://creativecommons.org/licenses/by-sa/4.0/");
+            case "cc-by-nc-4.0" -> WebAddress.of("https://creativecommons.org/licenses/by-nc/4.0/");
+            case "public-domain" -> WebAddress.of("https://creativecommons.org/publicdomain/mark/1.0/");
+            default -> null;
+        };
+    }
+
     public enum Origin {
         /** The resource's own Zenodo record. */
         ZENODO,

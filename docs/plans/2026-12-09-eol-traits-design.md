@@ -310,12 +310,12 @@ Nested per ADR-020, in `com.naturalist.authority.eol.traits`.
 | `TraitQuery.forPage(EolPageId, EolTermUri predicate, PageRequest)` | `Page<EolTrait>` | one kind of fact on one page, own then inherited, paged |
 | `TraitQuery.attributions(Set<EolTraitName>)` | `AttributionCollection` | batched |
 | `TermQuery.byUris(Set<EolTermUri>)` | `TermCollection` | batched |
-| `ResourceQuery.byName(EolResourceName)` | `Optional<EolResource>` | |
+| `ResourceQuery.getByName(EolResourceName)` | `Optional<EolResource>` | inherited from `EntityQuery` |
 | `ResourceQuery.all(PageRequest)` | `Page<EolResource>` | for the sources page |
 | `ReleaseQuery.current()` | `Optional<EolTraitRelease>` | |
-| `ReleaseStatusQuery.status()` | `EolTraitReleaseStatus` | the watch, below |
+| `ReleaseStatusQuery.status()` | `EolTraitReleaseStatus` | the watch, below (not built yet: order-of-work item 9) |
 
-For identification (its design will name exactly what it needs): `TraitQuery.forPages(Set<EolPageId>,
+For identification (its design will name exactly what it needs; not built yet): `TraitQuery.forPages(Set<EolPageId>,
 Set<EolTermUri> predicates)` returning a collection, batched, so it can ask for habitat and distribution
 of a few candidate taxa in one call.
 

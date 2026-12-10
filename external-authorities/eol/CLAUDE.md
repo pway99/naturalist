@@ -5,8 +5,17 @@ Hierarchy (DH): the backbone taxonomy, held in our own Postgres schema and read 
 `EolHierarchyQuery`. The **client** (`eol-client`, `eol-client-mock`) is the `ExternalAuthority` seam
 for EOL's live pages. Design: `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
 
+The **traits** (`com.naturalist.authority.eol.traits`) are EOL TraitBank's facts about taxa, in their own
+schema `eol_traits`, read through `EolTraitQuery`. `pageTraits().forPage` gives one page's facts grouped by
+predicate (own and inherited, the first `EolPageTraits.FIRST_PER_GROUP` of each, each with its
+`EolAttribution`) in a fixed seven selects; `traits().forPage` pages one predicate, own then inherited;
+`EolAttribution.citation()` is the same attribution as a library `OnlineSource` on EOL's record page.
+Design: `docs/plans/2026-12-09-eol-traits-design.md`; plans `2026-12-09-eol-traits-plan.md` and
+`2026-12-10-eol-traits-queries-plan.md`.
+
 ```
-eol-api               — EolPageId, the hierarchy model, EolHierarchyQuery, EolHierarchyRepository
+eol-api               — EolPageId, the hierarchy and traits models, EolHierarchyQuery, EolTraitQuery,
+                        and their repositories
 eol-core              — the query implementations (@DomainService)
 eol-repository-test   — mocks, TestEntitySources, the seed slice, contract interfaces
 eol-repository-rdbms  — DBOs, mappers, rdbms repositories, schema/eol.sql

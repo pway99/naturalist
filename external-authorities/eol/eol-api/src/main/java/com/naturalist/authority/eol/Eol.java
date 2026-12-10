@@ -30,6 +30,14 @@ public final class Eol {
         return WebAddress.of("https://eol.org/pages/" + NamedValues.value(id));
     }
 
+    /** EOL's page for one trait record, by the record's {@code eol_pk} as EOL spells it. */
+    public static WebAddress recordLink(String traitPk) {
+        observer.arguments("recordLink", i -> i
+                .notBlank(traitPk, "traitPk"))
+                .throwWhenInvalid();
+        return WebAddress.of("https://eol.org/records/" + traitPk);
+    }
+
     public static OnlineSource citation(
             CitationName name,
             EolPageId pageId,
