@@ -303,6 +303,17 @@ observer.state("retry", i -> i.notNull(r, "configured"))
         .throwWhenInvalid(() -> new UnconfiguredResilienceException("retry", name));
 ```
 
+A refusal whose exception is a subtype of `InvariantViolationException` (so the caller can tell it apart
+and still read every rule it broke) is built from the observation's scope and violations with
+`throwWhenInvalid(BiFunction)`, usually the subtype's constructor (Pat, 2026-12-10):
+
+```java
+// InsectSightingCommandImpl.record
+methodObserver.state(s -> s
+        .isPresent(found, "subjectExists"))
+        .throwWhenInvalid(UnknownSubjectException::new);
+```
+
 Pat, 2026-11-29.
 
 **Test.** *Does this branch end in a refusal the caller will see? If yes, is it a `state(...)`
@@ -816,10 +827,13 @@ exception used as control flow, and a method carrying `@SuppressUnobservedThrow(
   has not been swept. Sites: the rdbms adapters' `rowUpdated` / `parentExists` / `parentFound` /
   `citationExists` checks before `EntityNotFoundException` (every domain's `*Transaction` and
   `*EntityRepositoryRdbms`), `AccountCommandImpl.register` / `redeemableToken` / `activeAccount`,
-  `InsectPhotoCommandImpl.add`, `InsectSightingCommandImpl.record` / `updateNotes`,
   `PasswordResetCommand.permit`, `RegistrationTransaction.register`, `ResilienceNameValidator`,
-  `ChallengeConfiguration.challengeVerifier`, `PhotoScaler.fitJpeg` / `decode` and
-  `ImageDownscaler.fit`. The reviewer reports J2 only inside changed methods.
+  `ChallengeConfiguration.challengeVerifier`, `PhotoScaler.fitJpeg` / `decode`,
+  `ImageDownscaler.fit` and `FilesystemImageStore.store`. The reviewer reports J2 only inside
+  changed methods. `FilesystemImageStore.store` needs a decision first: it counts `decodable` /
+  `tileEncoded` at `WARN` inside the bulkhead worker and throws `ImageRefusedException` later,
+  outside it, so moving the count to the throw would leave a refusal after a timeout uncounted
+  (Pat, 2026-12-10).
 - **Primitive parameters and record components (M16).** Added 2026-11-27; existing code has not
   been swept. The reviewer reports M16 only inside changed methods and on record components a
   change adds or edits.

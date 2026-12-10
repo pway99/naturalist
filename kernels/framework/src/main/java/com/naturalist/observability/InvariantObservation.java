@@ -4,6 +4,7 @@ import com.naturalist.exception.InvariantViolationException;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -124,6 +125,28 @@ public class InvariantObservation {
         if (isNotValid()) {
             RuntimeException thrown = refusal == null ? null : refusal.get();
             throw thrown != null ? thrown : new InvariantViolationException(scope, violations());
+        }
+    }
+
+    /**
+     * Emit metrics as {@link #throwWhenInvalid()} does, violations at {@link Level#ERROR}, and throw the exception
+     * {@code refusal} builds from this observation's scope and violations instead of {@link InvariantViolationException}
+     * if any invariant is violated: for a refusal whose exception is a subtype of {@link InvariantViolationException},
+     * so the caller can tell the refusal apart and still read every rule it broke (J2). The function runs only on a
+     * violation; a null function, or one that answers null, throws {@link InvariantViolationException} instead, so a
+     * refusal is never lost:
+     *
+     * <pre>{@code
+     * methodObserver.state(s -> s.isPresent(found, "subjectExists"))
+     *         .throwWhenInvalid(UnknownSubjectException::new);
+     * }</pre>
+     */
+    public void throwWhenInvalid(BiFunction<String, Set<Constraint<?>>, ? extends RuntimeException> refusal) {
+        emitMetrics(Level.ERROR, Level.INFO);
+        Set<Constraint<?>> violated = violations();
+        if (!violated.isEmpty()) {
+            RuntimeException thrown = refusal == null ? null : refusal.apply(scope, violated);
+            throw thrown != null ? thrown : new InvariantViolationException(scope, violated);
         }
     }
 
