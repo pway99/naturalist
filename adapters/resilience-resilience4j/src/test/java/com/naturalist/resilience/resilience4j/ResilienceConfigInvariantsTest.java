@@ -1,10 +1,12 @@
 package com.naturalist.resilience.resilience4j;
 
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.resilience.ResilienceConfig;
 import com.naturalist.resilience.ResilienceConfig.BulkheadConfig;
 import com.naturalist.resilience.ResilienceConfig.CircuitBreakerConfig;
 import com.naturalist.resilience.ResilienceConfig.RateLimiterConfig;
 import com.naturalist.resilience.ResilienceConfig.RetryConfig;
+import com.naturalist.resilience.ResilienceConfig.TimeoutClass;
 import com.naturalist.resilience.ResilienceConfig.TimeoutConfig;
 import org.junit.jupiter.api.Test;
 
@@ -98,7 +100,7 @@ class ResilienceConfigInvariantsTest {
     @Test
     void adapter_acceptsUploadTimeoutAboveRequestPathCeiling() {
         Resilience4jResilience adapter = new Resilience4jResilience(List.of(
-                new TimeoutConfig("upload", Duration.ofSeconds(20), true)));
+                new TimeoutConfig("upload", Duration.ofSeconds(20), TimeoutClass.UPLOAD)));
 
         assertThat(adapter.timeout("upload")).isNotNull();
     }
@@ -106,9 +108,41 @@ class ResilienceConfigInvariantsTest {
     @Test
     void adapter_rejectsUploadTimeoutAboveThirtySeconds() {
         assertThatThrownBy(() -> new Resilience4jResilience(List.of(
-                new TimeoutConfig("upload", Duration.ofMinutes(2), true))))
+                new TimeoutConfig("upload", Duration.ofMinutes(2), TimeoutClass.UPLOAD))))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("duration");
+    }
+
+    @Test
+    void adapter_acceptsBackgroundTimeoutAboveUploadCeiling() {
+        Resilience4jResilience adapter = new Resilience4jResilience(List.of(
+                new TimeoutConfig("scheduled", Duration.ofSeconds(45), TimeoutClass.BACKGROUND)));
+
+        assertThat(adapter.timeout("scheduled")).isNotNull();
+    }
+
+    @Test
+    void adapter_acceptsBackgroundTimeoutAtTheSixtySecondCeiling() {
+        Resilience4jResilience adapter = new Resilience4jResilience(List.of(
+                new TimeoutConfig("scheduled", ResilienceConfig.MAX_BACKGROUND_TIMEOUT, TimeoutClass.BACKGROUND)));
+
+        assertThat(adapter.timeout("scheduled")).isNotNull();
+    }
+
+    @Test
+    void adapter_rejectsBackgroundTimeoutAboveSixtySeconds() {
+        assertThatThrownBy(() -> new Resilience4jResilience(List.of(
+                new TimeoutConfig("scheduled", Duration.ofSeconds(61), TimeoutClass.BACKGROUND))))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("duration");
+    }
+
+    @Test
+    void adapter_rejectsTimeoutConfigWithNullClass() {
+        assertThatThrownBy(() -> new Resilience4jResilience(List.of(
+                new TimeoutConfig("slow", Duration.ofSeconds(1), null))))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("timeoutClass");
     }
 
     @Test

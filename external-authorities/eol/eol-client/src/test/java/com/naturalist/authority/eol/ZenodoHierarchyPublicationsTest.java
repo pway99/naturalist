@@ -3,6 +3,7 @@ package com.naturalist.authority.eol;
 import com.naturalist.authority.eol.hierarchy.PublishedRelease;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.resilience.Resilience;
+import com.naturalist.resilience.ResilienceConfig;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -76,7 +77,7 @@ class ZenodoHierarchyPublicationsTest {
     }
 
     @Test
-    void latest_slowAnswer_throwsWithinTheTwoSecondRequestPathCeiling() {
+    void latest_slowAnswer_throwsOnceTheRequestTimeoutPasses() {
         server.createContext("/api/records/18341714/versions/latest", exchange -> {
             try {
                 Thread.sleep(3_000);
@@ -86,18 +87,21 @@ class ZenodoHierarchyPublicationsTest {
             respond(exchange, 200, "{}");
         });
 
-        ZenodoHierarchyPublications publications = new ZenodoHierarchyPublications(baseUrl, Resilience.noOp());
+        ZenodoHierarchyPublications publications = new ZenodoHierarchyPublications(
+                baseUrl, Resilience.noOp(), Duration.ofSeconds(1), Duration.ofMillis(500));
         long started = System.nanoTime();
 
         assertThatThrownBy(() -> publications.latest("18341714"))
                 .hasRootCauseInstanceOf(HttpTimeoutException.class);
-        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThanOrEqualTo(Duration.ofMillis(2_500));
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThanOrEqualTo(Duration.ofMillis(2_000));
     }
 
     @Test
-    void timeouts_stayWithinTheRequestPathCeiling() {
-        assertThat(ZenodoHierarchyPublications.CONNECT_TIMEOUT).isLessThanOrEqualTo(Duration.ofSeconds(2));
-        assertThat(ZenodoHierarchyPublications.REQUEST_TIMEOUT).isLessThanOrEqualTo(Duration.ofSeconds(2));
+    void timeouts_areTheBriefsAndStayWithinTheBackgroundCeiling() {
+        assertThat(ZenodoHierarchyPublications.CONNECT_TIMEOUT).isEqualTo(Duration.ofSeconds(5));
+        assertThat(ZenodoHierarchyPublications.REQUEST_TIMEOUT).isEqualTo(Duration.ofSeconds(10));
+        assertThat(ZenodoHierarchyPublications.CONNECT_TIMEOUT.plus(ZenodoHierarchyPublications.REQUEST_TIMEOUT))
+                .isLessThanOrEqualTo(ResilienceConfig.MAX_BACKGROUND_TIMEOUT);
     }
 
     @Test

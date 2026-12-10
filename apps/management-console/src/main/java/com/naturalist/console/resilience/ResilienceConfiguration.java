@@ -7,6 +7,7 @@ import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.ResilienceConfig;
 import com.naturalist.resilience.ResilienceConfig.CircuitBreakerConfig;
 import com.naturalist.resilience.ResilienceConfig.RateLimiterConfig;
+import com.naturalist.resilience.ResilienceConfig.TimeoutClass;
 import com.naturalist.resilience.ResilienceConfig.TimeoutConfig;
 import com.naturalist.resilience.resilience4j.Resilience4jResilience;
 import org.springframework.boot.ApplicationRunner;
@@ -29,10 +30,10 @@ import java.util.List;
  *       a worker) plus a circuit breaker so a consistently failing provider
  *       stops being called for thirty seconds before the next probe.</li>
  *   <li><b>{@code eol.hierarchy.publications}</b> — bounds the daily DH release check's Zenodo request
- *       ({@code ZenodoHierarchyPublications.STRATEGY}): a plain 2&nbsp;s timeout, the request-path ceiling, over the
- *       adapter's own 1&nbsp;s connect and 1.5&nbsp;s request timeouts. A timeout answers {@code UNKNOWN} and the
- *       next daily run is the retry, so no retry and no breaker. A background timeout class is a possible
- *       follow-up (coordinator, 2026-12-09).</li>
+ *       ({@code ZenodoHierarchyPublications.STRATEGY}): a 20&nbsp;s timeout of class {@code BACKGROUND}, since the
+ *       check runs on a schedule and no visitor waits on it (Pat's ruling on PL-30), over the adapter's own
+ *       5&nbsp;s connect and 10&nbsp;s request timeouts. A timeout answers {@code UNKNOWN} and the next daily run is
+ *       the retry, so no retry and no breaker.</li>
  *   <li><b>{@code image.store}</b> — bounds every {@code FilesystemImageStore}
  *       operation (declared by {@code FilesystemImageStore.STRATEGY}): a 2&nbsp;s
  *       timeout, the full request-path ceiling, since serving a stored photo is
@@ -45,10 +46,10 @@ import java.util.List;
  *       (declared by {@code FilesystemImageStore.WRITE_STRATEGY}), which decodes the upload,
  *       re-encodes the photo and its tile, and writes both: heap and CPU heavy, so a
  *       {@code BulkheadConfig} of two concurrent stores (2&nbsp;s wait) under a 10&nbsp;s
- *       timeout declared {@code upload = true}. A third concurrent store is refused with the
+ *       timeout of class {@code UPLOAD}. A third concurrent store is refused with the
  *       kernel {@code BulkheadFullException}, and a failed or timed-out store removes both files.</li>
  *   <li><b>{@code vision.identification}</b> — bounds the Anthropic vision API
- *       call in {@code AnthropicVisionService}. Declared {@code upload = true}
+ *       call in {@code AnthropicVisionService}. Of class {@code UPLOAD}
  *       and given the full {@link ResilienceConfig#MAX_UPLOAD_TIMEOUT}: the
  *       request ships base64 image bytes, which is precisely the narrow class
  *       that ceiling exists for. Also carries a {@code RateLimiterConfig}
@@ -152,7 +153,7 @@ public class ResilienceConfiguration {
 
     @Bean
     TimeoutConfig visionIdentificationTimeout() {
-        return new TimeoutConfig("vision.identification", ResilienceConfig.MAX_UPLOAD_TIMEOUT, true);
+        return new TimeoutConfig("vision.identification", ResilienceConfig.MAX_UPLOAD_TIMEOUT, TimeoutClass.UPLOAD);
     }
 
     @Bean
@@ -275,8 +276,9 @@ public class ResilienceConfiguration {
 
     @Bean
     TimeoutConfig eolHierarchyPublicationsTimeout() {
-        // The daily release check's whole Zenodo request, at the request-path ceiling; a timeout answers UNKNOWN.
-        return new TimeoutConfig(ZenodoHierarchyPublications.STRATEGY, Duration.ofSeconds(2));
+        // The daily release check's whole Zenodo request: background work, over the adapter's 5 s connect and
+        // 10 s request timeouts with room for Zenodo's redirect; a timeout answers UNKNOWN.
+        return new TimeoutConfig(ZenodoHierarchyPublications.STRATEGY, Duration.ofSeconds(20), TimeoutClass.BACKGROUND);
     }
 
     @Bean
@@ -287,7 +289,7 @@ public class ResilienceConfiguration {
     @Bean
     TimeoutConfig imageStoreWriteTimeout() {
         // Decode, resize and encode a phone photo twice, then write both; an upload, so past the ordinary ceiling.
-        return new TimeoutConfig(FilesystemImageStore.WRITE_STRATEGY, Duration.ofSeconds(10), true);
+        return new TimeoutConfig(FilesystemImageStore.WRITE_STRATEGY, Duration.ofSeconds(10), TimeoutClass.UPLOAD);
     }
 
     @Bean

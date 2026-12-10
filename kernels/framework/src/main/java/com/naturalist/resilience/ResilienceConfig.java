@@ -41,6 +41,14 @@ public sealed interface ResilienceConfig extends Observable {
     Duration MAX_UPLOAD_TIMEOUT = Duration.ofSeconds(30);
 
     /**
+     * Hard ceiling for background work no visitor waits on: a scheduled job, an
+     * importer, a batch run. Such a call blocks only its own worker, so it may
+     * wait for a slow upstream far longer than a request could; a minute still
+     * catches the typo that would hold a worker for an hour. Never a request path.
+     */
+    Duration MAX_BACKGROUND_TIMEOUT = Duration.ofSeconds(60);
+
+    /**
      * Hard ceiling for circuit-breaker recovery wait. An hour is already
      * long enough to bridge most upstream incidents; anything longer is
      * almost always a typo. Distinct from request timeout — this measures
@@ -70,25 +78,54 @@ public sealed interface ResilienceConfig extends Observable {
     }
 
     /**
-     * Synchronous request-path timeout. Defaults to the 2-second
-     * {@link #MAX_TIMEOUT} ceiling. Calls that legitimately need longer (image
-     * upload, S3 PUT) declare {@code upload = true} and accept the wider
-     * {@link #MAX_UPLOAD_TIMEOUT} ceiling — that flag is the place reviewers
-     * push back: anything else needing 30 seconds belongs on an event handler.
+     * Who waits on a timed-out call, which sets the ceiling a {@link TimeoutConfig} may declare.
+     * {@link #REQUEST} is the default; the wider classes are the place reviewers push back.
      */
-    record TimeoutConfig(String name, Duration duration, boolean upload)
+    enum TimeoutClass {
+        /** A visitor's request waits on it: {@link #MAX_TIMEOUT}. */
+        REQUEST,
+        /**
+         * A visitor waits on a call that ships a binary payload (image upload, S3 PUT):
+         * {@link #MAX_UPLOAD_TIMEOUT}.
+         */
+        UPLOAD,
+        /**
+         * No visitor waits: scheduled or batch work on its own worker (a release watch, an
+         * importer). {@link #MAX_BACKGROUND_TIMEOUT}. Never a request path.
+         */
+        BACKGROUND;
+
+        /** The longest timeout this class may declare. */
+        public Duration ceiling() {
+            return switch (this) {
+                case REQUEST -> MAX_TIMEOUT;
+                case UPLOAD -> MAX_UPLOAD_TIMEOUT;
+                case BACKGROUND -> MAX_BACKGROUND_TIMEOUT;
+            };
+        }
+    }
+
+    /**
+     * Timeout for one named call. Defaults to the {@link TimeoutClass#REQUEST} class and its
+     * 2-second {@link #MAX_TIMEOUT} ceiling. A call that ships a binary payload declares
+     * {@link TimeoutClass#UPLOAD} ({@link #MAX_UPLOAD_TIMEOUT}); work no visitor waits on declares
+     * {@link TimeoutClass#BACKGROUND} ({@link #MAX_BACKGROUND_TIMEOUT}). Anything else needing
+     * longer than 2 seconds belongs on an event handler or a background worker.
+     */
+    record TimeoutConfig(String name, Duration duration, TimeoutClass timeoutClass)
             implements ResilienceConfig {
 
         public TimeoutConfig(String name, Duration duration) {
-            this(name, duration, false);
+            this(name, duration, TimeoutClass.REQUEST);
         }
 
         @Override
         public Consumer<? extends Constraints> invariants() {
-            Duration ceiling = upload ? MAX_UPLOAD_TIMEOUT : MAX_TIMEOUT;
             return (Constraints c) -> c
                     .notBlank(name, "name")
-                    .inRange(duration, Duration.ofMillis(1), ceiling, "duration");
+                    .notNull(timeoutClass, "timeoutClass")
+                    .inRange(duration, Duration.ofMillis(1),
+                            timeoutClass == null ? MAX_TIMEOUT : timeoutClass.ceiling(), "duration");
         }
     }
 

@@ -23,11 +23,11 @@ import java.util.Objects;
  * record of the concept. The request carries nothing of ours, only the public record id.
  *
  * <p>The client uses the default proxy selector, so {@code https.proxyHost} sends it through the egress proxy
- * (ADR-029, {@code zenodo.org:443}). Connect timeout {@code 1 s} and request timeout {@code 1.5 s}, inside the
- * {@value #STRATEGY} timeout of {@code 2 s}, the kernel's request-path ceiling, and no retry: the watch runs once a
- * day, and the next run is the retry. This deviates from the design brief's 5 s connect and 10 s request timeouts
- * (coordinator ruling, 2026-12-09); a timeout answers {@code UNKNOWN}. Any failure throws; the caller
- * ({@code ReleaseWatch}) degrades.
+ * (ADR-029, {@code zenodo.org:443}). The check runs on a schedule and no visitor waits on it, so the
+ * {@value #STRATEGY} timeout is of the kernel's {@code BACKGROUND} class (ceiling 60 s, Pat's ruling on PL-30,
+ * 2026-12-10): a connect timeout of {@code 5 s} and a request timeout of {@code 10 s}, as the design brief asked,
+ * inside it. No retry: the watch runs once a day, and the next run is the retry; a timeout answers {@code UNKNOWN}.
+ * Any failure throws; the caller ({@code ReleaseWatch}) degrades.
  */
 @Resilient(name = ZenodoHierarchyPublications.STRATEGY)
 public final class ZenodoHierarchyPublications implements EolHierarchyPublications {
@@ -38,20 +38,27 @@ public final class ZenodoHierarchyPublications implements EolHierarchyPublicatio
     /** Where the DH is published. */
     public static final URI ZENODO = URI.create("https://zenodo.org");
 
-    static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(1);
-    static final Duration REQUEST_TIMEOUT = Duration.ofMillis(1_500);
+    static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
 
     private static final Observer observer = Observer.forClass(ZenodoHierarchyPublications.class);
 
     private final HttpClient http;
     private final URI baseUrl;
     private final Resilience resilience;
+    private final Duration requestTimeout;
 
     public ZenodoHierarchyPublications(URI baseUrl, Resilience resilience) {
+        this(baseUrl, resilience, CONNECT_TIMEOUT, REQUEST_TIMEOUT);
+    }
+
+    /** With shorter timeouts, so a test need not wait ten seconds for a slow server. */
+    ZenodoHierarchyPublications(URI baseUrl, Resilience resilience, Duration connectTimeout, Duration requestTimeout) {
         this.baseUrl = Objects.requireNonNull(baseUrl, "baseUrl");
         this.resilience = Objects.requireNonNull(resilience, "resilience");
+        this.requestTimeout = Objects.requireNonNull(requestTimeout, "requestTimeout");
         this.http = HttpClient.newBuilder()
-                .connectTimeout(CONNECT_TIMEOUT)
+                .connectTimeout(Objects.requireNonNull(connectTimeout, "connectTimeout"))
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .build();
     }
@@ -62,7 +69,7 @@ public final class ZenodoHierarchyPublications implements EolHierarchyPublicatio
         methodObserver.arguments(i -> i.isTrue(PublishedRelease.isRecordId(zenodoRecord), "zenodoRecord"))
                 .throwWhenInvalid();
         HttpRequest request = HttpRequest.newBuilder(baseUrl.resolve("/api/records/" + zenodoRecord + "/versions/latest"))
-                .timeout(REQUEST_TIMEOUT)
+                .timeout(requestTimeout)
                 .header("Accept", "application/json")
                 .GET()
                 .build();
