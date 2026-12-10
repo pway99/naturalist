@@ -19,5 +19,7 @@
         <module>eol-repository-test</module>
         <module>eol-core</module>
         <module>eol-repository-rdbms</module>
+        <module>eol-test-context</module>
+        <module>eol-console</module>
     </modules>
 </project>

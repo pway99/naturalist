@@ -121,6 +121,7 @@
                             <summary>Library <span class="nav-menu-caret">▾</span></summary>
                             <ul class="nav-menu-panel">
                                 <li><a href="/clades">Tree of Life</a></li>
+                                <li><a href="/eol">Encyclopedia of Life</a></li>
                                 <li><a href="/concepts">Concepts</a></li>
                                 <li><a href="/glossary">Glossary</a></li>
                                 <li><a href="/citations">Citations</a></li>

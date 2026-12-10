@@ -104,6 +104,15 @@ class PackagedJarIT {
         assertThat(species.body()).contains("Green Crab Spider").contains("Arachnida");
     }
 
+    /** The EOL browser renders from the jar against the standing database's EOL schemas. */
+    @Test
+    void anEolTaxonPage_renders() throws Exception {
+        HttpResponse<String> page = get("/eol/pages/1045608");
+
+        assertThat(page.statusCode()).as(log()).isEqualTo(200);
+        assertThat(page.body()).contains("Apis mellifera").contains("https://eol.org/records/");
+    }
+
     /** A console module missing from the POM's gather-templates would otherwise fail only when a page renders. */
     @Test
     void everyTemplateInTheSourceTree_isInTheJar() throws Exception {

@@ -19,7 +19,8 @@ import java.util.stream.Stream;
  * templates, for use in console tests — template-render tests and
  * {@code @WebMvcTest} slices alike. Mirrors the app's runtime {@code JteConfiguration}:
  * it discovers {@code apps/<app>/src/main/jte} (the shared layout) and
- * {@code domains/<domain>/<domain>-console/src/main/jte} (each domain's templates)
+ * {@code domains/<domain>/<domain>-console/src/main/jte} (each domain's templates) and
+ * {@code external-authorities/<authority>/<authority>-console/src/main/jte}
  * from the project source tree, so a domain template that extends the app layout
  * resolves both. App-shell roots come first, so a layout template is never
  * shadowed by a domain of the same name. Templates compile on the fly — no
@@ -37,10 +38,12 @@ public final class ConsoleSliceTemplates {
         Path projectRoot = findProjectRoot();
         List<DirectoryCodeResolver> resolvers = new ArrayList<>();
         addJteRootsUnder(projectRoot.resolve("apps"), resolvers);
-        Path domainsDir = projectRoot.resolve("domains");
-        if (Files.isDirectory(domainsDir)) {
-            for (Path domain : childDirectories(domainsDir)) {
-                addJteRootsUnder(domain, resolvers);
+        for (String group : List.of("domains", "external-authorities")) {
+            Path groupDir = projectRoot.resolve(group);
+            if (Files.isDirectory(groupDir)) {
+                for (Path context : childDirectories(groupDir)) {
+                    addJteRootsUnder(context, resolvers);
+                }
             }
         }
         return TemplateEngine.create(new CompositeCodeResolver(List.copyOf(resolvers)), ContentType.Html);

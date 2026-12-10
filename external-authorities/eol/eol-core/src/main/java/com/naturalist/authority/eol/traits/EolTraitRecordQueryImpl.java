@@ -86,20 +86,17 @@ class EolTraitRecordQueryImpl
         return new Page<>(content, request.pageNumber(), pageSize, pagesAheadKnown, moreBeyondLookahead);
     }
 
-    /** Three selects at most: the records, their resources and their metadata. */
+    /** Two selects at most: the records' resources and their metadata. An invalid record is counted and skipped. */
     @Override
-    public AttributionCollection attributions(Set<EolTraitName> traits) {
-        MethodObserver methodObserver = observer().forMethod("attributions");
-        methodObserver.arguments(i -> i
-                .identifierSet(traits, "traits"))
+    public AttributionCollection attributions(TraitCollection traits) {
+        observer().arguments("attributions", i -> i
+                .notNull(traits, "traits"))
                 .throwWhenInvalid();
         if (traits.isEmpty()) {
             return AttributionCollection.empty();
         }
-        List<EolTrait> records = repository().getByEntityNameSet(traits).stream()
-                .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "trait")))
+        return AttributionCollection.of(attributions.of(traits.stream()
                 .sorted(EolInheritedRecords.BY_NAME)
-                .toList();
-        return AttributionCollection.of(attributions.of(records).values());
+                .toList()).values());
     }
 }

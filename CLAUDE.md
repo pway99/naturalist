@@ -90,7 +90,8 @@ domains/
 external-authorities/
   eol/                — EOL: eol-api (EolPageId, the Dynamic Hierarchy model and EolHierarchyQuery),
                         eol-core, eol-repository-test, eol-repository-rdbms, eol-client,
-                        eol-client-mock; see external-authorities/eol/CLAUDE.md
+                        eol-client-mock, eol-test-context, eol-console (the /eol pages);
+                        see external-authorities/eol/CLAUDE.md
 adapters/
   resilience-resilience4j/ — bridges kernel Resilience facade to Resilience4j
 apps/
@@ -119,6 +120,7 @@ clades-core                 →  clades-api, library-api, eol-api
 eol-core                    →  eol-api
 eol-repository-test         →  eol-api
 eol-repository-rdbms        →  eol-api
+eol-console                 →  eol-api, spring-web
 eol-importer                →  eol-api, eol-repository-rdbms (for the schema file), persistence
 biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers

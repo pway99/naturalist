@@ -50,8 +50,8 @@ public interface EolTraitQuery {
         /** One predicate on one page: the page's own records, then those it inherits, each by trait name. */
         Page<EolTrait> forPage(EolPageId page, EolTermUri predicate, PageRequest request);
 
-        /** The attributions of the named records; names with no record are skipped. */
-        AttributionCollection attributions(Set<EolTraitName> traits);
+        /** The attributions of these records, read in two selects (resources and metadata) however many there are. */
+        AttributionCollection attributions(TraitCollection traits);
     }
 
     interface TermQuery extends EntityQuery<EolTermName, EolTerm, TermCollection> {

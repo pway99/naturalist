@@ -29,12 +29,14 @@ import java.util.stream.Stream;
  * entry in this module's {@code pom.xml}, and a line in that POM's
  * {@code gather-templates} execution.
  *
- * <p>Two predictable parents are scanned:
+ * <p>Three predictable parents are scanned:
  * <ul>
  *   <li>{@code apps/*}/src/main/jte — the application shell and any other
  *       deployment artifact colocated under apps/.</li>
  *   <li>{@code domains/<domain>/<domain>-console}/src/main/jte — every
  *       domain console module follows this path.</li>
+ *   <li>{@code external-authorities/<authority>/<authority>-console}/src/main/jte — an
+ *       external authority's browser, such as EOL's.</li>
  * </ul>
  */
 @Configuration
@@ -66,8 +68,8 @@ class JteConfiguration {
     }
 
     /**
-     * Walk the predictable console-host parents — {@code apps/*} and
-     * {@code domains/<domain>/*} — and collect every existing
+     * Walk the predictable console-host parents — {@code apps/*}, {@code domains/<domain>/*} and
+     * {@code external-authorities/<authority>/*} — and collect every existing
      * {@code <module>/src/main/jte} directory. Order is stable: app shell
      * roots first (so the layout templates resolve before any domain
      * shadows them), then domain consoles in directory iteration order.
@@ -75,10 +77,12 @@ class JteConfiguration {
     private List<Path> discoverTemplateRoots(Path projectRoot) {
         ArrayList<Path> roots = new ArrayList<Path>();
         addJteRootsUnder(projectRoot.resolve("apps"), roots);
-        Path domainsDir = projectRoot.resolve("domains");
-        if (Files.isDirectory(domainsDir)) {
-            for (Path domain : list(domainsDir)) {
-                addJteRootsUnder(domain, roots);
+        for (String group : List.of("domains", "external-authorities")) {
+            Path groupDir = projectRoot.resolve(group);
+            if (Files.isDirectory(groupDir)) {
+                for (Path context : list(groupDir)) {
+                    addJteRootsUnder(context, roots);
+                }
             }
         }
         return roots;

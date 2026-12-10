@@ -21,6 +21,9 @@ eol-repository-test   — mocks, TestEntitySources, the seed slice, contract int
 eol-repository-rdbms  — DBOs, mappers, rdbms repositories, schema/eol.sql
 eol-client            — EolClient, the real EOL client (not yet behind the seam, PL-13)
 eol-client-mock       — EolClientMock, the ExternalAuthority stand-in
+eol-test-context      — EolTestContext: the hierarchy and traits queries over the seed slice, for tests
+eol-console           — the /eol pages (an adapter): taxon pages with their attributed facts, one
+                        predicate paged, name lookup, the sources; plan 2026-12-10-eol-traits-console-plan.md
 apps/eol-importer     — loads a release into Postgres; see apps/CLAUDE.md
 ```
 

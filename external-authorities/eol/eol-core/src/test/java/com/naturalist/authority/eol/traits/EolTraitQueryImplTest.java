@@ -3,6 +3,7 @@ package com.naturalist.authority.eol.traits;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.AttributionCollection;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Pages;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Terms;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Traits;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -60,6 +62,20 @@ class EolTraitQueryImplTest {
             assertThat(entry.attribution().trait()).isEqualTo(entry.trait().name());
             assertThat(entry.inheritedFrom() == null).isEqualTo(entry.trait().page().equals(Pages.ApisMellifera));
         }));
+    }
+
+    /** A page labels each value without another read: the view carries the terms its records use, and only those. */
+    @Test
+    void pageTraits_apisMellifera_carriesTheTermsItsValuesUse() {
+        EolPageTraits view = query.pageTraits().forPage(Pages.ApisMellifera).orElseThrow();
+        Set<EolTermUri> used = view.groups().stream()
+                .flatMap(group -> group.first().stream())
+                .flatMap(entry -> entry.trait().termsUsed().stream())
+                .collect(Collectors.toSet());
+
+        assertThat(view.terms()).isNotEmpty();
+        assertThat(used).containsAll(view.terms().keySet());
+        assertThat(view.terms()).allSatisfy((uri, term) -> assertThat(term.uri()).isEqualTo(uri));
     }
 
     @Test
@@ -175,7 +191,8 @@ class EolTraitQueryImplTest {
 
     @Test
     void attributions_apisDistribution_hasReferencesAndCitation() {
-        AttributionCollection found = query.traits().attributions(Set.of(Traits.ApisDistribution.name));
+        AttributionCollection found = query.traits().attributions(
+                query.traits().findByNameSet(Set.of(Traits.ApisDistribution.name)));
 
         EolAttribution attribution = found.forTrait(Traits.ApisDistribution.name).orElseThrow();
         assertThat(attribution.references()).hasSize(2);
@@ -185,11 +202,11 @@ class EolTraitQueryImplTest {
     }
 
     @Test
-    void attributions_unknownName_isSkipped() {
-        AttributionCollection found = query.traits().attributions(Set.of(Traits.NotFound.name,
-                Traits.ApisFirstAppearance.name));
+    void attributions_eachRecordHasOne() {
+        AttributionCollection found = query.traits().attributions(query.traits().findByNameSet(
+                Set.of(Traits.ApisDistribution.name, Traits.ApisFirstAppearance.name)));
 
-        assertThat(found.size()).isEqualTo(1);
+        assertThat(found.size()).isEqualTo(2);
         assertThat(found.forTrait(Traits.NotFound.name)).isEmpty();
     }
 
@@ -244,6 +261,6 @@ class EolTraitQueryImplTest {
 
     @Test
     void attributions_empty_isEmpty() {
-        assertThat(query.traits().attributions(Set.of()).isEmpty()).isTrue();
+        assertThat(query.traits().attributions(TraitCollection.empty()).isEmpty()).isTrue();
     }
 }
