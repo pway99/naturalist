@@ -21,6 +21,10 @@ public class TestEolTraitIdentifiers {
         public static final EolPageId Metazoa = EolPageId.of("1");
         public static final EolPageId Araneae = EolPageId.of("166");
         public static final EolPageId Endopterygota = EolPageId.of("3016961");
+        /** Danaus plexippus: one own record and four inherited ones, two of them feeding structure. */
+        public static final EolPageId DanausPlexippus = EolPageId.of("2682739");
+        /** Stagmomantis californica: three own geographic distribution records. */
+        public static final EolPageId Stagmomantis = EolPageId.of("396549");
         public static final EolPageId NotFound = EolPageId.of("999999999");
     }
 
@@ -87,6 +91,26 @@ public class TestEolTraitIdentifiers {
         public static class FirstAppearance {
             public static final EolTermUri uri = EolTermUri.of("http://eol.org/schema/terms/FossilFirst");
             public static final EolTermName name = EolTermName.of("t-5f01428c8a05ca7be29f");
+        }
+
+        public static class BodyLength {
+            public static final EolTermUri uri = EolTermUri.of("http://purl.obolibrary.org/obo/CMO_0000013");
+        }
+
+        public static class GeographicDistribution {
+            public static final EolTermUri uri = EolTermUri.of("http://eol.org/schema/terms/Present");
+        }
+
+        public static class DevelopmentalMode {
+            public static final EolTermUri uri = EolTermUri.of("http://eol.org/schema/terms/DevelopmentalMode");
+        }
+
+        public static class Cellularity {
+            public static final EolTermUri uri = EolTermUri.of("http://purl.obolibrary.org/obo/PATO_0001992");
+        }
+
+        public static class FeedingStructure {
+            public static final EolTermUri uri = EolTermUri.of("https://eol.org/schema/terms/FeedingStructure");
         }
 
         /** Biting-chewing mouthparts: a value term with a parent. */

@@ -3,9 +3,14 @@ package com.naturalist.authority.eol.traits;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Observer;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Behavioral contract for {@link EolTraitRepository.InheritedTraitRepository}.
@@ -57,5 +62,30 @@ interface EolInheritedTraitRepositoryTest extends EntityRepositoryTest<EolInheri
                 .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
                 .throwWhenInvalid();
         return original;
+    }
+
+    @Test
+    default void getByPage_danaus_returnsFourLinksByTraitName() {
+        List<EolInheritedTrait> links = repository().getByPage(TestEolTraitIdentifiers.Pages.DanausPlexippus);
+
+        assertThat(links).extracting(EolInheritedTrait::trait).containsExactly(
+                EolTraitName.of("r1118-pk204111246"),
+                EolTraitName.of("r1194-pk287629543"),
+                EolTraitName.of("r1216-pk289515126"),
+                EolTraitName.of("r1216-pk289515805"));
+        assertThat(links).extracting(EolInheritedTrait::page).containsOnly(TestEolTraitIdentifiers.Pages.DanausPlexippus);
+    }
+
+    @Test
+    default void getByPage_metazoa_isEmpty() {
+        // Metazoa's record is inherited by other pages; nothing is inherited by Metazoa itself.
+        assertThat(repository().getByPage(TestEolTraitIdentifiers.Pages.Metazoa)).isEmpty();
+    }
+
+    @Test
+    default void getByPage_rejectsNull() {
+        assertThatThrownBy(() -> repository().getByPage(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("page");
     }
 }

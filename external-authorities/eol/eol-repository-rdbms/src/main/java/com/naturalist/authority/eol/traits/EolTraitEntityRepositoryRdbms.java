@@ -1,5 +1,6 @@
 package com.naturalist.authority.eol.traits;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolPaging;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
@@ -10,6 +11,7 @@ import com.naturalist.exception.ForeignKeyConstraintException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
@@ -67,6 +69,54 @@ class EolTraitEntityRepositoryRdbms
         List<EolTrait> fetched = mapper.selectPage(request.pageSize() + 1, request.offset()).stream()
                 .map(EolTraitDbo::toEntity).toList();
         return EolPaging.pageOf(fetched, request, mapper::countInWindow);
+    }
+
+    @Override
+    public Map<EolTermUri, Integer> getPredicateCounts(EolPageId page) {
+        MethodObserver methodObserver = observer().forMethod("getPredicateCounts");
+        methodObserver.arguments(i -> i
+                .namedValue(page, "page"))
+                .throwWhenInvalid();
+        Map<EolTermUri, Integer> counts = new LinkedHashMap<>();
+        for (EolPredicateCount row : mapper.selectPredicateCounts(pageIdOf(page))) {
+            // a row read is observed, then handed on as stored
+            EolTermUri predicate = EolTermUri.of(row.uri);
+            methodObserver.state(i -> i
+                    .namedValue(predicate, "predicate")
+                    .atLeast(row.records, 1, "records"))
+                    .observe(Level.WARN);
+            counts.put(predicate, row.records);
+        }
+        return counts;
+    }
+
+    @Override
+    public List<EolTrait> getFirstPerPredicate(EolPageId page, Integer perPredicate) {
+        observer().arguments("getFirstPerPredicate", i -> i
+                .namedValue(page, "page")
+                .atLeast(perPredicate, 1, "perPredicate"))
+                .throwWhenInvalid();
+        return mapper.selectFirstPerPredicate(pageIdOf(page), perPredicate).stream()
+                .map(EolTraitDbo::toEntity).toList();
+    }
+
+    @Override
+    public Page<EolTrait> getByPageAndPredicate(EolPageId page, EolTermUri predicate, PageRequest request) {
+        observer().arguments("getByPageAndPredicate", i -> i
+                .namedValue(page, "page")
+                .namedValue(predicate, "predicate")
+                .valueObject(request, "request"))
+                .throwWhenInvalid();
+        Long pageId = pageIdOf(page);
+        String uri = NamedValues.value(predicate);
+        List<EolTrait> fetched = mapper.selectByPageAndPredicate(pageId, uri, request.pageSize() + 1, request.offset())
+                .stream().map(EolTraitDbo::toEntity).toList();
+        return EolPaging.pageOf(fetched, request,
+                (skip, window) -> mapper.countByPageAndPredicateInWindow(pageId, uri, skip, window));
+    }
+
+    private static Long pageIdOf(EolPageId page) {
+        return Long.valueOf(NamedValues.value(page));
     }
 
     @Override
