@@ -198,7 +198,7 @@ resource-licence script. Part 1 stores licences; part 2 fills and shows them.
   `cypher-shell "RETURN 1"`). The Cypher reads **from `Trait` nodes only** (the store has broken page →
   trait chains; see the design's "Snapshot"): whole traits (page, resource, predicate) whose page id is
   one of 1045608, 2682739, 396549, 166, 1151806, from resources whose Zenodo licence is CC0 or CC-BY
-  (`temp/eol-traits/zenodo_eol.json`, resource id → licence; copy the list of allowed ids into the
+  (`~/dev/eol-data/zenodo_eol.json`, resource id → licence; copy the list of allowed ids into the
   Cypher as a literal), about 50 in all: at least one each of a term value, a measurement with normalised
   units, a literal, a page value (a GloBI interaction if one qualifies), sex, life stage, a person link,
   metadata references, and one inherited link per seed page where one exists; plus one trait on a page
@@ -350,14 +350,14 @@ batch node by node; writes through the official `neo4j:5.26-community` image's `
 quoting round-trips.
 
 - [ ] **Step 1: Write** `export-smoke.sh`: exports from the loaded local graph into
-  `temp/eol-traits/export-smoke/` limited to the seed pages (`--pages 1045608,2682739`), then checks with
+  `~/dev/eol-data/export-smoke/` limited to the seed pages (`--pages 1045608,2682739`), then checks with
   `python3 -I` that every file parses as CSV with its header, that `roundTrip_keepsQuotesNewlinesAndCommas`
   holds (a literal containing `"`, `,` and a newline exists in the slice and reads back equal to the Cypher
   value), and that `source.txt` names the dump and md5.
 - [ ] **Step 2: Run** it — FAIL (no script).
 - [ ] **Step 3: Implement** the script and Cypher.
 - [ ] **Step 4: Run** the smoke — PASS. Then the **full export** in the background
-  (`temp/eol-traits/export-2026-06-26/`); compare `rows.traits.csv` with 23,510,329 and the whole count
+  (`~/dev/eol-data/export-2026-06-26/`); compare `rows.traits.csv` with 23,510,329 and the whole count
   the importer will find with 19,640,072.
 - [ ] **Step 5: Stage** the script, Cypher and README.
 
@@ -402,7 +402,7 @@ counted `placeholder-resource`. Licences: `--licences` optional; without it ever
 
 - [ ] **Step 1:** Run the Task 7 migration against the Docker stack's database (`127.0.0.1:5433`), as the
   runbook entry says.
-- [ ] **Step 2:** `eol-importer traits load` from `temp/eol-traits/export-2026-06-26/` against it, in the
+- [ ] **Step 2:** `eol-importer traits load` from `~/dev/eol-data/export-2026-06-26/` against it, in the
   background; then read the report: 19,640,072 imported, rejections matching the design's table, unreadable
   ≤ ~16k. Stop and ask Pat if a count is far off.
 - [ ] **Step 3:** Measure: load time, `pg_total_relation_size` per table, `EXPLAIN (ANALYZE, BUFFERS)` of

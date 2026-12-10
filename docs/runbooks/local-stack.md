@@ -247,7 +247,9 @@ once, from the checkout:
 mvn -pl apps/eol-importer -am package -DskipTests
 ```
 
-Then load the set into `eol_traits_next`, against the stack's database. `--archive` is the dump as
+The EOL data (dumps, the Neo4j store, the CSV exports, `eol-resources.json` and the licences file) lives
+outside the repo, in `~/dev/eol-data`; none of it is committed. Then load the set into `eol_traits_next`,
+against the stack's database. `--archive` is the dump as
 downloaded from Zenodo and `--md5` its md5 on the Zenodo record: the importer digests the archive and
 checks the md5 the export wrote into `source.txt`, and refuses on either mismatch. `--resources` is
 EOL's `resources.json`, saved from eol.org; `--licences` (optional) is the licences file, tab-separated
@@ -258,10 +260,10 @@ with the columns `resource_id`, `licence`, `origin` (`ZENODO` or `CURATED`) and 
 java -Dnaturalist.db.url=jdbc:postgresql://localhost:5433/naturalist -Dnaturalist.db.username=naturalist \
   -Dnaturalist.secrets.directory=secrets \
   -jar apps/eol-importer/target/eol-importer-1.0.0-SNAPSHOT-jar-with-dependencies.jar \
-  traits load --archive temp/eol-traits/download-neo4j-2026-06/graph.db-20260626-170239-neo4j-v5.2.30.dump \
-  --md5 464bf234fe5170d42d5a726c71d91a95 --dir temp/eol-traits/export-2026-06-26 \
+  traits load --archive ~/dev/eol-data/download-neo4j-2026-06/graph.db-20260626-170239-neo4j-v5.2.30.dump \
+  --md5 464bf234fe5170d42d5a726c71d91a95 --dir ~/dev/eol-data/export-2026-06-26 \
   --snapshot 2026-06-26 --zenodo-record 22927080 --release-licence cc-by-4.0 \
-  --resources temp/eol-traits/eol-resources.json
+  --resources ~/dev/eol-data/eol-resources.json
 ```
 
 It changes nothing live, writes `temp/eol-import/traits-2026-06-26-report.md` (rejections by reason and
