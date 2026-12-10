@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.authority.Citation;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyChanged;
@@ -70,6 +71,9 @@ class TreeOfLifeQueryImplTest {
     @Wired
     EolHierarchyQuery eolHierarchyQuery;
 
+    @Wired
+    CitationQuery citationQuery;
+
     // ----- trails -----
 
     @Test
@@ -119,6 +123,7 @@ class TreeOfLifeQueryImplTest {
         assertThat(fabids.eolName()).isNull();
         assertThat(fabids.rank()).isEmpty();
         assertThat(query.getByName(CladeName.of("fabids")).orElseThrow().subject().references())
+                .extracting(Citation::name)
                 .containsExactly(CitationName.of("apg-iv-2016"));
     }
 
@@ -219,7 +224,7 @@ class TreeOfLifeQueryImplTest {
         assertThat(names(rosids.children())).containsExactly("fabids", "malvids");
         assertThat(rosids.children()).allSatisfy(child -> {
             assertThat(child.kind()).isEqualTo(CladeStep.Kind.BETWEEN_RUNGS);
-            assertThat(child.references()).containsExactly(CitationName.of("apg-iv-2016"));
+            assertThat(child.references()).extracting(Citation::name).containsExactly(CitationName.of("apg-iv-2016"));
         });
     }
 
@@ -331,7 +336,7 @@ class TreeOfLifeQueryImplTest {
         CladeQuery noClades = overriding(CladeQuery.class, cladeQuery, "infos", args ->
                 overriding(CladeQuery.InfoQuery.class, cladeQuery.infos(), "findPage", page ->
                         emptyPage((PageRequest) page[0])));
-        TreeOfLifeQuery empty = new TreeOfLifeQueryImpl(noClades, eolHierarchyQuery, DomainEvents.immediate());
+        TreeOfLifeQuery empty = new TreeOfLifeQueryImpl(noClades, eolHierarchyQuery, citationQuery, DomainEvents.immediate());
 
         assertThat(empty.tree().children()).isEmpty();
         assertThat(empty.getByName(CladeName.of("anthophila"))).isEmpty();
@@ -360,7 +365,7 @@ class TreeOfLifeQueryImplTest {
                 entered.countDown();
                 await(release);
             }
-        }), events);
+        }), citationQuery, events);
         saveLostClade();
         blockNext.set(true);
 
@@ -386,7 +391,7 @@ class TreeOfLifeQueryImplTest {
             if (failNext.compareAndSet(true, false)) {
                 throw new IllegalStateException("lineages failed");
             }
-        }), events);
+        }), citationQuery, events);
         saveLostClade();
         failNext.set(true);
 
@@ -413,7 +418,7 @@ class TreeOfLifeQueryImplTest {
                 entered.countDown();
                 await(release);
             }
-        }), events);
+        }), citationQuery, events);
         builds.set(0);
         blockNext.set(true);
 
@@ -439,13 +444,66 @@ class TreeOfLifeQueryImplTest {
                     reads.incrementAndGet();
                     return cladeQuery.references().forCladeNames(castNames(names[0]));
                 }));
-        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(counting, eolHierarchyQuery, DomainEvents.immediate());
+        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(counting, eolHierarchyQuery, citationQuery, DomainEvents.immediate());
 
         CladeView rosids = tree.getByName(CladeName.of("rosids")).orElseThrow();
 
         assertThat(rosids.children()).allSatisfy(child ->
-                assertThat(child.references()).containsExactly(CitationName.of("apg-iv-2016")));
+                assertThat(child.references()).extracting(Citation::name)
+                        .containsExactly(CitationName.of("apg-iv-2016")));
         assertThat(reads.get()).isEqualTo(1);
+    }
+
+    @Test
+    void getByName_referencesCarryTheirCitationsTitle_readInOneCitationRead() {
+        AtomicInteger reads = new AtomicInteger();
+        CitationQuery counting = overriding(CitationQuery.class, citationQuery, "findByNameSet", names -> {
+            reads.incrementAndGet();
+            return citationQuery.findByNameSet(castCitations(names[0]));
+        });
+        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(cladeQuery, eolHierarchyQuery, counting,
+                DomainEvents.immediate());
+
+        CladeView rosids = tree.getByName(CladeName.of("rosids")).orElseThrow();
+
+        assertThat(rosids.children()).allSatisfy(child -> {
+            assertThat(child.references()).hasSize(1);
+            Citation apgIv = child.references().getFirst();
+            assertThat(apgIv.title()).isEqualTo("An update of the Angiosperm Phylogeny Group classification for the "
+                    + "orders and families of flowering plants: APG IV");
+            assertThat(NamedValues.value(apgIv.authorityReference().url())).isEqualTo("https://doi.org/10.1111/boj.12385");
+        });
+        assertThat(reads.get()).isEqualTo(1);
+    }
+
+    @Test
+    void getByName_aReferenceToACitationLibraryLacks_isLeftOut() {
+        CitationQuery noCitations = overriding(CitationQuery.class, citationQuery, "findByNameSet", names ->
+                CitationCollection.empty());
+        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(cladeQuery, eolHierarchyQuery, noCitations,
+                DomainEvents.immediate());
+
+        CladeView rosids = tree.getByName(CladeName.of("rosids")).orElseThrow();
+
+        assertThat(names(rosids.children())).containsExactly("fabids", "malvids");
+        assertThat(rosids.children()).allSatisfy(child -> assertThat(child.references()).isEmpty());
+    }
+
+    @Test
+    void getByName_noReferencesShown_readsNoCitations() {
+        AtomicInteger reads = new AtomicInteger();
+        CitationQuery counting = overriding(CitationQuery.class, citationQuery, "findByNameSet", names -> {
+            reads.incrementAndGet();
+            return citationQuery.findByNameSet(castCitations(names[0]));
+        });
+        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(cladeQuery, eolHierarchyQuery, counting,
+                DomainEvents.immediate());
+
+        CladeView eukaryota = tree.getByName(CladeName.of("eukaryota")).orElseThrow();
+
+        assertThat(eukaryota.narrower().values().stream().flatMap(List::stream))
+                .allSatisfy(step -> assertThat(step.references()).isEmpty());
+        assertThat(reads.get()).isZero();
     }
 
     @Test
@@ -455,7 +513,7 @@ class TreeOfLifeQueryImplTest {
             reads.incrementAndGet();
             return cladeQuery.references();
         });
-        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(counting, eolHierarchyQuery, DomainEvents.immediate());
+        TreeOfLifeQuery tree = new TreeOfLifeQueryImpl(counting, eolHierarchyQuery, citationQuery, DomainEvents.immediate());
 
         CladeView rosids = tree.outline(CladeName.of("rosids")).orElseThrow();
 
@@ -512,6 +570,11 @@ class TreeOfLifeQueryImplTest {
 
     private static Page<CladeInfo> emptyPage(PageRequest request) {
         return new Page<>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Set<CitationName> castCitations(Object names) {
+        return (Set<CitationName>) names;
     }
 
     @SuppressWarnings("unchecked")

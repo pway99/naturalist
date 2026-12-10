@@ -1,6 +1,6 @@
 package com.naturalist.library;
 
-import com.naturalist.authority.CitationName;
+import com.naturalist.authority.Citation;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolRank;
@@ -195,11 +195,11 @@ final class CladeForest {
     }
 
     /** {@code step} as shown: with {@code description} and the citations its clade rests on. */
-    static CladeStep dressed(CladeStep step, @Nullable Description description, List<CitationName> cited) {
+    static CladeStep dressed(CladeStep step, @Nullable Description description, List<Citation> cited) {
         observer.arguments("dressed", i -> i
                 .notNull(step, "step")
                 .valueObjectOrNull(description, "description")
-                .entityNameCollection(cited, "cited"))
+                .observableCollection(cited, "cited"))
                 .throwWhenInvalid();
         return CladeStep.of(step.kind(), step.name(), step.displayName(), step.node(), step.eolName(), step.rank(),
                 step.region(), description, cited);

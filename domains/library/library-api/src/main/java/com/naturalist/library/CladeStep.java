@@ -1,6 +1,6 @@
 package com.naturalist.library;
 
-import com.naturalist.authority.CitationName;
+import com.naturalist.authority.Citation;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.clades.CladeName;
@@ -8,6 +8,8 @@ import com.naturalist.ddd.ValueObject;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
 import org.jspecify.annotations.Nullable;
 
@@ -29,7 +31,7 @@ import java.util.function.Consumer;
  * @param rank        the Linnaean rank the step holds, when it holds one
  * @param region      the part of the tree the step sits in, which routes its page
  * @param description the clade's description on a clade's own page and its children; null on its ancestors
- * @param references  the citations the step rests on
+ * @param references  the library citations the step rests on, each shown by its title and linked to its source
  */
 public record CladeStep(
         Kind kind,
@@ -40,8 +42,10 @@ public record CladeStep(
         Optional<LinealRank> rank,
         CladeRegion region,
         @Nullable Description description,
-        List<CitationName> references
+        List<Citation> references
 ) implements ValueObject {
+
+    private static final Observer observer = Observer.forClass(CladeStep.class);
 
     public enum Kind {
         EOL_NODE,
@@ -51,13 +55,19 @@ public record CladeStep(
 
     public static CladeStep of(Kind kind, @Nullable CladeName name, String displayName, @Nullable EolPageId node,
                                @Nullable String eolName, Optional<LinealRank> rank, CladeRegion region,
-                               @Nullable Description description, List<CitationName> references) {
+                               @Nullable Description description, List<Citation> references) {
         return new CladeStep(kind, name, displayName, node, eolName, rank, region, description, references);
     }
 
-    /** The EOL page of the node the step stands on, or null when it stands on none (or on a malformed id). */
+    /**
+     * The EOL page of the node the step stands on, or null when it stands on none. A malformed id is counted at WARN
+     * and answered as null too: a page shows the step unlinked rather than failing.
+     */
     public @Nullable WebAddress eolPage() {
-        return node == null || node.isNotValid() ? null : Eol.deepLink(node);
+        if (observer.state("eolPage", i -> i.namedValueOrNull(node, "node")).observe(Level.WARN).isNotValid()) {
+            return null;
+        }
+        return node == null ? null : Eol.deepLink(node);
     }
 
     /** True when EOL names the step's node differently from the step's own display name. */
@@ -77,6 +87,6 @@ public record CladeStep(
                 .notNull(rank, "rank")
                 .notNull(region, "region")
                 .valueObjectOrNull(description, "description")
-                .entityNameCollection(references, "references");
+                .observableCollection(references, "references");
     }
 }

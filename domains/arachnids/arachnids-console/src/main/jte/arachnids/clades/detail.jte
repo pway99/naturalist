@@ -25,7 +25,7 @@
     @if(clade.kind() == CladeStep.Kind.BETWEEN_RUNGS)
         <p class="clade-between-rungs"><strong>Not in EOL's tree.</strong> Scientists recognise this group between
             two of EOL's rungs; it rests on
-            @for(var citation : clade.references())<span class="clade-reference">${citation.value()}</span> @endfor
+            @for(var citation : clade.references())<span class="clade-reference"><a href="${citation.authorityReference().url().value()}" target="naturalist-citation">${citation.title()}</a></span> @endfor
         </p>
     @elseif(clade.eolPage() != null)
         !{var eolPageId = com.naturalist.authority.eol.Eol.pageIdOf(clade.eolPage());}
