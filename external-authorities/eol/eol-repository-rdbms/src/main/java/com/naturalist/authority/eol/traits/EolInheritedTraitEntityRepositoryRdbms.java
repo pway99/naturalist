@@ -1,9 +1,11 @@
 package com.naturalist.authority.eol.traits;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolPaging;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.ForeignKeyConstraintException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
@@ -96,5 +98,14 @@ class EolInheritedTraitEntityRepositoryRdbms
         if (doGetByName(entity.name()).isPresent()) doUpdate(entity);
         else doInsert(entity);
         return entity;
+    }
+
+    @Override
+    public List<EolInheritedTrait> getByPage(EolPageId page) {
+        observer().arguments("getByPage", i -> i
+                .namedValue(page, "page"))
+                .throwWhenInvalid();
+        return mapper.selectByPage(Long.valueOf(NamedValues.value(page))).stream()
+                .map(EolInheritedTraitDbo::toEntity).toList();
     }
 }

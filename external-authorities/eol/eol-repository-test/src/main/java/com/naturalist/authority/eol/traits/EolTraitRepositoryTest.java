@@ -2,12 +2,20 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.EntityRepositoryTest;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Observer;
+import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Behavioral contract for {@link EolTraitRepository.TraitRepository}.
@@ -110,5 +118,94 @@ interface EolTraitRepositoryTest extends EntityRepositoryTest<EolTraitName, EolT
                 original.contributors(),
                 original.determinedBy(),
                 List.of(TestEolTraitIdentifiers.Metadata.ApisDistributionReference.name));
+    }
+
+    @Test
+    default void getPredicateCounts_apisMellifera_countsOwnRecordsPerPredicate() {
+        Map<EolTermUri, Integer> counts = repository().getPredicateCounts(TestEolTraitIdentifiers.Pages.ApisMellifera);
+
+        assertThat(counts).hasSize(11)
+                .containsEntry(TestEolTraitIdentifiers.Terms.BodyLength.uri, 2)
+                .containsEntry(TestEolTraitIdentifiers.Terms.Habitat.uri, 1);
+        assertThat(counts.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(12);
+    }
+
+    @Test
+    default void getPredicateCounts_pageWithNone_isEmpty() {
+        assertThat(repository().getPredicateCounts(TestEolTraitIdentifiers.Pages.NotFound)).isEmpty();
+    }
+
+    @Test
+    default void getPredicateCounts_rejectsNull() {
+        assertThatThrownBy(() -> repository().getPredicateCounts(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("page");
+    }
+
+    @Test
+    default void getFirstPerPredicate_one_returnsOnePerPredicate() {
+        List<EolTrait> first = repository().getFirstPerPredicate(TestEolTraitIdentifiers.Pages.ApisMellifera, 1);
+
+        assertThat(first).hasSize(11);
+        assertThat(first).extracting(EolTrait::predicate).doesNotHaveDuplicates();
+        assertThat(first).filteredOn(trait -> trait.predicate().equals(TestEolTraitIdentifiers.Terms.BodyLength.uri))
+                .extracting(EolTrait::name)
+                .containsExactly(EolTraitName.of("r145-pk291513099"));
+    }
+
+    @Test
+    default void getFirstPerPredicate_two_returnsBothOfAPair() {
+        List<EolTrait> first = repository().getFirstPerPredicate(TestEolTraitIdentifiers.Pages.ApisMellifera, 2);
+
+        assertThat(first).hasSize(12);
+        assertThat(first).filteredOn(trait -> trait.predicate().equals(TestEolTraitIdentifiers.Terms.BodyLength.uri))
+                .extracting(EolTrait::name)
+                .containsExactly(EolTraitName.of("r145-pk291513099"), EolTraitName.of("r145-pk291513191"));
+    }
+
+    @Test
+    default void getFirstPerPredicate_zero_isRefused() {
+        assertThatThrownBy(() -> repository().getFirstPerPredicate(TestEolTraitIdentifiers.Pages.ApisMellifera, 0))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("perPredicate");
+    }
+
+    @Test
+    default void getFirstPerPredicate_rejectsNull() {
+        assertThatThrownBy(() -> repository().getFirstPerPredicate(null, 1))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("page");
+    }
+
+    @Test
+    default void getByPageAndPredicate_stagmomantisDistribution_pagesByName() {
+        Page<EolTrait> first = repository().getByPageAndPredicate(TestEolTraitIdentifiers.Pages.Stagmomantis,
+                TestEolTraitIdentifiers.Terms.GeographicDistribution.uri, PageRequest.of(0, 2));
+        Page<EolTrait> second = repository().getByPageAndPredicate(TestEolTraitIdentifiers.Pages.Stagmomantis,
+                TestEolTraitIdentifiers.Terms.GeographicDistribution.uri, PageRequest.of(1, 2));
+
+        assertThat(first.content()).extracting(EolTrait::name)
+                .containsExactly(EolTraitName.of("r101-pk131293564"), EolTraitName.of("r253-pk125367207"));
+        assertThat(first.hasNext()).isTrue();
+        assertThat(second.content()).extracting(EolTrait::name)
+                .containsExactly(EolTraitName.of("r344-pk220729191"));
+        assertThat(second.hasNext()).isFalse();
+    }
+
+    @Test
+    default void getByPageAndPredicate_unknownPredicate_isEmptyPage() {
+        Page<EolTrait> page = repository().getByPageAndPredicate(TestEolTraitIdentifiers.Pages.ApisMellifera,
+                TestEolTraitIdentifiers.Terms.NotFound.uri, PageRequest.of(0, 2));
+
+        assertThat(page.content()).isEmpty();
+        assertThat(page.hasNext()).isFalse();
+    }
+
+    @Test
+    default void getByPageAndPredicate_rejectsNull() {
+        assertThatThrownBy(() -> repository().getByPageAndPredicate(TestEolTraitIdentifiers.Pages.ApisMellifera,
+                null, PageRequest.of(0, 2)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("predicate");
     }
 }

@@ -40,8 +40,8 @@ interface EolTraitMapper {
             + " FROM eol_traits.trait_metadata tm JOIN eol_traits.metadata md ON md.id = tm.metadata_id"
             + " WHERE tm.trait_id = t.id) AS metadata ";
 
-    String FROM = " FROM eol_traits.trait t"
-            + " JOIN eol_traits.term pt ON pt.id = t.predicate_id"
+    /** The joins that turn a {@code trait} row {@code t} into the record's language. */
+    String JOINS = " JOIN eol_traits.term pt ON pt.id = t.predicate_id"
             + " LEFT JOIN eol_traits.term vt ON vt.id = t.value_term_id"
             + " LEFT JOIN eol_traits.term ut ON ut.id = t.units_id"
             + " LEFT JOIN eol_traits.term nut ON nut.id = t.normal_units_id"
@@ -54,6 +54,12 @@ interface EolTraitMapper {
             + " LEFT JOIN eol_traits.citation c ON c.id = t.citation_id"
             + " LEFT JOIN eol_traits.method me ON me.id = t.method_id"
             + " LEFT JOIN eol_traits.remark r ON r.id = t.remark_id ";
+
+    String FROM = " FROM eol_traits.trait t" + JOINS;
+
+    /** One predicate, by URI, on one page: the predicate is resolved once, so the page index serves the read. */
+    String BY_PAGE_AND_PREDICATE = " WHERE t.page_id = #{pageId}"
+            + " AND t.predicate_id = (SELECT id FROM eol_traits.term WHERE uri = #{predicate}) ";
 
     // ── reads ────────────────────────────────────────────────────────────────
     @Select("SELECT" + COLUMNS + FROM + "WHERE t.trait_pk = #{slug}")
@@ -73,6 +79,27 @@ interface EolTraitMapper {
             ) w
             """)
     int countInWindow(@Param("skip") int skip, @Param("window") int window);
+
+    @Select("SELECT pt.uri, count(*) AS records FROM eol_traits.trait t"
+            + " JOIN eol_traits.term pt ON pt.id = t.predicate_id"
+            + " WHERE t.page_id = #{pageId} GROUP BY pt.uri ORDER BY pt.uri")
+    List<EolPredicateCount> selectPredicateCounts(@Param("pageId") Long pageId);
+
+    /** The page's records numbered within each predicate by {@code trait_pk}, keeping the first few. */
+    @Select("SELECT" + COLUMNS + " FROM (SELECT *, row_number() OVER (PARTITION BY predicate_id ORDER BY trait_pk)"
+            + " AS rn FROM eol_traits.trait WHERE page_id = #{pageId}) t" + JOINS
+            + "WHERE t.rn <= #{perPredicate} ORDER BY pt.uri, t.trait_pk")
+    List<EolTraitDbo> selectFirstPerPredicate(@Param("pageId") Long pageId, @Param("perPredicate") int perPredicate);
+
+    @Select("SELECT" + COLUMNS + FROM + BY_PAGE_AND_PREDICATE
+            + "ORDER BY t.trait_pk LIMIT #{limit} OFFSET #{offset}")
+    List<EolTraitDbo> selectByPageAndPredicate(@Param("pageId") Long pageId, @Param("predicate") String predicate,
+                                               @Param("limit") int limit, @Param("offset") int offset);
+
+    @Select("SELECT count(*) FROM (SELECT 1 FROM eol_traits.trait t" + BY_PAGE_AND_PREDICATE
+            + "ORDER BY t.trait_pk OFFSET #{skip} LIMIT #{window}) w")
+    int countByPageAndPredicateInWindow(@Param("pageId") Long pageId, @Param("predicate") String predicate,
+                                        @Param("skip") int skip, @Param("window") int window);
 
     @Select("SELECT id FROM eol_traits.trait WHERE trait_pk = #{slug}")
     Long selectIdBySlug(String slug);
