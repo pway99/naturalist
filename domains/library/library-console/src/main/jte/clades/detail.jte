@@ -14,24 +14,15 @@
 @template.layout.page(title = view.subject().displayName(), content = @`
     <div class="context-bar">
         <nav class="breadcrumb-trail" aria-label="Phylogenetic lineage">
-            @for(var step : view.ancestry())
+            @for(var step : view.cladeAncestry())
                 <span class="breadcrumb-segment">
-                    @if(step.kind() == CladeStep.Kind.EOL_NODE)
-                        <%-- a node of EOL's tree no clade bookmarks: no page of ours, so it links out to EOL --%>
-                        @if(step.eolPage() != null)
-                            <a href="${step.eolPage().value()}" rel="external">${step.displayName()}</a>
-                        @else
-                            ${step.displayName()}
-                        @endif
-                    @else
-                        @if(step.rank().isPresent())
-                            !{var r = step.rank().get().name();}
-                            <span class="breadcrumb-rank"><a href="${rankLinks.get(NamedValues.value(step.name()))}">${r.charAt(0) + r.substring(1).toLowerCase()}</a></span>
-                        @endif
-                        <a href="${CladeUrls.of(NamedValues.value(step.name()))}">${step.displayName()}</a>
-                        @if(step.kind() == CladeStep.Kind.BETWEEN_RUNGS)
-                            <span class="clade-trail-flag" title="Not in EOL's tree">ⓘ</span>
-                        @endif
+                    @if(step.rank().isPresent())
+                        !{var r = step.rank().get().name();}
+                        <span class="breadcrumb-rank"><a href="${rankLinks.get(NamedValues.value(step.name()))}">${r.charAt(0) + r.substring(1).toLowerCase()}</a></span>
+                    @endif
+                    <a href="${CladeUrls.of(NamedValues.value(step.name()))}">${step.displayName()}</a>
+                    @if(step.kind() == CladeStep.Kind.BETWEEN_RUNGS)
+                        <span class="clade-trail-flag" title="Not in EOL's tree">ⓘ</span>
                     @endif
                 </span>
                 <span class="breadcrumb-sep" aria-hidden="true">›</span>

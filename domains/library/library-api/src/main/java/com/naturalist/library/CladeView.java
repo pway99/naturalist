@@ -3,6 +3,8 @@ package com.naturalist.library;
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 import java.util.HashSet;
 import java.util.List;
@@ -29,6 +31,8 @@ public record CladeView(
         Map<CladeName, List<CladeStep>> narrower
 ) implements ReadModel {
 
+    private static final Observer observer = Observer.forClass(CladeView.class);
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
@@ -42,6 +46,24 @@ public record CladeView(
                         .valueObjectCollection(narrowerSteps(), "narrowerSteps")
                         .isTrue(subjectNarrowerIsChildren(), "subjectNarrowerIsChildren")
                         .isTrue(narrowerKeysOnTrail(), "narrowerKeysOnTrail"));
+    }
+
+    /**
+     * The clades of its {@link #ancestry}, the root first: the bookmarks and between-rungs clades, without the plain EOL
+     * nodes between them. The tree-of-life row shows these, so it stays a row of clades beside the rank row.
+     */
+    public List<CladeStep> cladeAncestry() {
+        // a view with no ancestry shows no clades above its subject: counted, the row renders on
+        if (observer.state("cladeAncestry", s -> s
+                .notNull(ancestry, "ancestry"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
+        return ancestry.stream()
+                .filter(Objects::nonNull)
+                .filter(step -> step.kind() != CladeStep.Kind.EOL_NODE)
+                .toList();
     }
 
     /** The subject's entry in {@link #narrower} is its {@link #children}; vacuous when either side is absent. */

@@ -421,7 +421,7 @@ public class ArachnidsController {
 
     /** The row to {@code view}'s clade, all read off the view. The caller has checked {@code view}. */
     private static ArachnidCladeTrail trailOf(CladeView view, @Nullable CladeName current) {
-        ArrayList<CladeStep> steps = new ArrayList<CladeStep>(view.ancestry());
+        ArrayList<CladeStep> steps = new ArrayList<CladeStep>(view.cladeAncestry());
         steps.add(view.subject());
         return new ArachnidCladeTrail(steps, view.narrower(), current);
     }

@@ -351,7 +351,7 @@ public class InsectsController {
      * its hover menu offers, all read off the view. The caller has checked {@code view}.
      */
     private static CladeTrail trailOf(CladeView view, String gapLabel) {
-        List<CladeStep> steps = new ArrayList<>(view.ancestry());
+        List<CladeStep> steps = new ArrayList<>(view.cladeAncestry());
         steps.add(view.subject());
         return new CladeTrail(steps, view.narrower(), gapLabel);
     }

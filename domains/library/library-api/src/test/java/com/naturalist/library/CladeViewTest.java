@@ -36,6 +36,27 @@ class CladeViewTest {
         assertThat(result.violations()).isEmpty();
     }
 
+    @Test
+    void cladeAncestry_keepsTheCladesInOrder_withoutThePlainEolNodes() {
+        CladeStep eukaryota = step("eukaryota", "Eukaryota", Optional.empty());
+        CladeStep opisthokonta = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Opisthokonta", null, null,
+                Optional.empty(), CladeRegion.ANIMAL, null, List.of());
+        CladeStep animalia = step("animalia", "Animalia", Optional.of(LinealRank.KINGDOM));
+        CladeStep troidini = CladeStep.of(CladeStep.Kind.BETWEEN_RUNGS, CladeName.of("troidini"), "Troidini", null,
+                null, Optional.empty(), CladeRegion.ANIMAL, null, List.of());
+        CladeView view = new CladeView(step("lepidoptera", "Lepidoptera", Optional.of(LinealRank.ORDER)),
+                List.of(eukaryota, opisthokonta, animalia, troidini), List.of(), Map.of());
+
+        assertThat(view.cladeAncestry()).containsExactly(eukaryota, animalia, troidini);
+    }
+
+    @Test
+    void cladeAncestry_ofNoAncestry_isEmpty() {
+        CladeView view = new CladeView(step("life", "Life", Optional.empty()), null, List.of(), Map.of());
+
+        assertThat(view.cladeAncestry()).isEmpty();
+    }
+
     private static CladeStep step(String name, String displayName, Optional<LinealRank> rank) {
         return CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of(name), displayName, null, null, rank,
                 CladeRegion.ANIMAL, null, List.of());
