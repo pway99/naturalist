@@ -4,6 +4,7 @@ import com.naturalist.notification.EmailSender;
 import com.naturalist.notification.LoggingEmailSender;
 import com.naturalist.notification.spring.SmtpEmailSender;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -42,18 +43,19 @@ class EmailConfiguration {
         boolean logOnly = properties.logOnly();
         // Both decisions are observed: a log-only deployment shows up as a standing `smtp`
         // violation on the dashboard; a deployment with neither trips `transportConfigured`.
-        observer.state("emailSender", i -> i
-                .isTrue(smtp || logOnly, "transportConfigured")
-                .isTrue(smtp, "smtp")).observe(Level.WARN);
+        MethodObserver methodObserver = observer.forMethod("emailSender");
+        methodObserver.state(i -> i
+                .isTrue(smtp, "smtp"))
+                .observe(Level.WARN);
+        // Fail closed, like AdminProperties: an unconfigured deployment must not fall back to
+        // writing verification / reset tokens into its log.
+        methodObserver.state(i -> i
+                .isTrue(smtp || logOnly, "transportConfigured"))
+                .throwWhenInvalid(() -> new IllegalStateException(
+                        "no mail transport configured: set spring.mail.* for SMTP, or"
+                                + " naturalist.email.log-only=true to opt into the log-only sender (dev / CI only)"));
         if (smtp) {
             return new SmtpEmailSender(transport, properties.from());
-        }
-        if (!logOnly) {
-            // Fail closed, like AdminProperties: an unconfigured deployment must not fall back to
-            // writing verification / reset tokens into its log.
-            throw new IllegalStateException(
-                    "no mail transport configured: set spring.mail.* for SMTP, or"
-                            + " naturalist.email.log-only=true to opt into the log-only sender (dev / CI only)");
         }
         return new LoggingEmailSender();
     }

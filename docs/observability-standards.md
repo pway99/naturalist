@@ -828,17 +828,20 @@ before it, and a `catch` that neither rethrows, notices, observes nor answers. I
 throws (not the catches) of test infrastructure and startup assembly, an in-class private
 exception used as control flow, and a method carrying `@SuppressUnobservedThrow("why")`.
 
-- **Refusals counted at `WARN` before a hand-written throw (J2).** Ruled 2026-12-08. The insects
-  commands and the rdbms adapters' `EntityNotFoundException` checks were swept on 2026-12-10; the
-  rest of existing code has not been. Sites left: `AccountCommandImpl.register` / `redeemableToken` /
-  `activeAccount`, `UsageCommandImpl.reserve`, `PasswordResetCommand.permit`,
-  `RegistrationTransaction.register`, `ResilienceNameValidator`,
-  `ChallengeConfiguration.challengeVerifier`, `EmailConfiguration.emailSender`,
-  `PhotoScaler.fitJpeg` / `decode`, `ImageDownscaler.fit` and `FilesystemImageStore.store`. The reviewer reports J2 only inside
-  changed methods. `FilesystemImageStore.store` needs a decision first: it counts `decodable` /
-  `tileEncoded` at `WARN` inside the bulkhead worker and throws `ImageRefusedException` later,
-  outside it, so moving the count to the throw would leave a refusal after a timeout uncounted
-  (Pat, 2026-12-10).
+- **Refusals counted at `WARN` before a hand-written throw (J2).** Ruled 2026-12-08. Swept on 2026-12-10: the
+  insects commands, the rdbms adapters' `EntityNotFoundException` checks, `AccountCommandImpl`'s `if`-block
+  refusals, `UsageCommandImpl.reserve`, `PasswordResetCommand.permit`, `RegistrationTransaction.register`,
+  `ResilienceNameValidator`, `ChallengeConfiguration`, `EmailConfiguration` and `ImageDownscaler.fit`. The two
+  configurations keep their standing `turnstile` / `smtp` status counts at `WARN`; only the fail-closed check
+  throws. Left: `AccountCommandImpl.knownAccount`, which counts `accountKnown` / `account` at `WARN` while its
+  callers (`activeAccount`, `grantVision`, `revokeVision`, `suspend`, `reinstate`) throw by hand through
+  `orElseThrow`, a form the 2026-12-10 census (an `if` around the throw) did not look for; and the image store's
+  refusal chain, `PhotoScaler.decode` (throws a checked `IOException`),
+  `PhotoScaler.fitJpeg` (counts `decodable` in its `catch`) and `FilesystemImageStore.store`, which catches
+  `fitJpeg`'s refusal and counts `decodable` again at `WARN` inside the bulkhead worker, then throws
+  `ImageRefusedException` later, outside it. Moving the count to the throw would leave a refusal after a timeout
+  uncounted, so the chain needs a decision first (Pat, 2026-12-10). The reviewer reports J2 only inside changed
+  methods.
 - **Primitive parameters and record components (M16).** Added 2026-11-27; existing code has not
   been swept. The reviewer reports M16 only inside changed methods and on record components a
   change adds or edits.

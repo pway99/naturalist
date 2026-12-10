@@ -99,7 +99,7 @@ class ImageDownscalerTest {
         assertThatThrownBy(() -> ImageDownscaler.fit(webp, "image/webp"))
                 .isExactlyInstanceOf(UnreadableImageException.class);
         assertThat(counts.violations("ImageDownscaler.fit.readerAvailable"))
-                .filteredOn(r -> "state".equals(r.kind()) && Level.WARN.tagValue().equals(r.level()))
+                .filteredOn(r -> "state".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
                 .hasSize(1);
     }
 
@@ -110,7 +110,7 @@ class ImageDownscalerTest {
         assertThatThrownBy(() -> ImageDownscaler.fit(unknown, "image/jpeg"))
                 .isExactlyInstanceOf(UnreadableImageException.class);
         assertThat(counts.violations("ImageDownscaler.fit.readerAvailable"))
-                .filteredOn(r -> "state".equals(r.kind()) && Level.WARN.tagValue().equals(r.level()))
+                .filteredOn(r -> "state".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
                 .hasSize(1);
         assertThat(counts.checks("ImageDownscaler.fit.imageDecode"))
                 .as("no decode was tried, so none failed").isEmpty();
@@ -187,7 +187,7 @@ class ImageDownscalerTest {
 
         assertThat(allocated).as("bytes allocated while fitting the bomb").isLessThan(64L * 1024 * 1024);
         assertThat(counts.violations("ImageDownscaler.fit.pixels"))
-                .filteredOn(r -> "state".equals(r.kind()) && Level.WARN.tagValue().equals(r.level()))
+                .filteredOn(r -> "state".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
                 .hasSize(1);
     }
 

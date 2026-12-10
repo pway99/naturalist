@@ -35,9 +35,9 @@ import java.util.Set;
  * public method obtains its {@link MethodObserver} <em>once</em> ({@code observer.forMethod})
  * and routes argument validation, every business decision and the helpers through it — the
  * method name is spelled in exactly one place, so a rename cannot leave a metric scoped to a
- * method that no longer exists. Each decision is a predicate-named constraint observed at
- * {@link Level#WARN} <em>before</em> the exception the port already throws — the thrown message
- * never changes, so nothing new leaks to a caller, while the metric tags say exactly which rule
+ * method that no longer exists. Each decision is a predicate-named constraint that refuses through
+ * {@code throwWhenInvalid(() -> refusal)}, counted at {@link Level#ERROR}, with the exception the
+ * port already throws — the thrown message never changes, so nothing new leaks to a caller, while the metric tags say exactly which rule
  * failed: {@code AccountCommandImpl.register.emailUnregistered} is an enumeration probe,
  * {@code …verifyEmail.tokenKnown} is token guessing, {@code …isConsumed} is a replay,
  * {@code …isExpired} is a slow user, {@code …accountKnown} is a data-integrity hole,
@@ -83,12 +83,9 @@ class AccountCommandImpl implements AccountCommand {
                 .throwWhenInvalid();
 
         Optional<Account> existing = accounts.getByEmail(email);
-        InvariantObservation decision = methodObserver
-                .state(i -> i.isTrue(existing.isEmpty(), "emailUnregistered"))
-                .observe(Level.WARN);
-        if (!decision.violations().isEmpty()) {
-            throw new DuplicateEmailException("email already registered");
-        }
+        methodObserver.state(i -> i
+                .isTrue(existing.isEmpty(), "emailUnregistered"))
+                .throwWhenInvalid(() -> new DuplicateEmailException("email already registered"));
 
         AccountName name = AccountName.create();
         Account created = new Account(
@@ -305,23 +302,15 @@ class AccountCommandImpl implements AccountCommand {
         EmailVerificationToken token = found.orElse(null);
         // A stored token that fails its own invariants answers exactly like an unknown one, and
         // is refused before its rules run on it (M3).
-        InvariantObservation known = methodObserver
-                .state(i -> i
-                        .isTrue(found.isPresent(), "tokenKnown")
-                        .namedEntityOrNull(token, "token"))
-                .observe(Level.WARN);
-        if (!known.violations().isEmpty()) {
-            throw new InvalidTokenException("invalid token");
-        }
-        InvariantObservation redeemable = methodObserver
-                .state(i -> i
-                        .isTrue(token.hasPurpose(purpose), "hasPurpose")
-                        .isFalse(token.isConsumed(), "isConsumed")
-                        .isFalse(token.isExpired(now), "isExpired"))
-                .observe(Level.WARN);
-        if (!redeemable.violations().isEmpty()) {
-            throw new InvalidTokenException("invalid token");
-        }
+        methodObserver.state(i -> i
+                .isTrue(found.isPresent(), "tokenKnown")
+                .namedEntityOrNull(token, "token"))
+                .throwWhenInvalid(() -> new InvalidTokenException("invalid token"));
+        methodObserver.state(i -> i
+                .isTrue(token.hasPurpose(purpose), "hasPurpose")
+                .isFalse(token.isConsumed(), "isConsumed")
+                .isFalse(token.isExpired(now), "isExpired"))
+                .throwWhenInvalid(() -> new InvalidTokenException("invalid token"));
         return token;
     }
 
@@ -334,12 +323,9 @@ class AccountCommandImpl implements AccountCommand {
     private Account activeAccount(MethodObserver methodObserver, AccountName name) {
         Account account = knownAccount(methodObserver, name)
                 .orElseThrow(() -> new InvalidTokenException("invalid token"));
-        InvariantObservation decision = methodObserver
-                .state(i -> i.isTrue(account.isActive(), "accountActive"))
-                .observe(Level.WARN);
-        if (!decision.violations().isEmpty()) {
-            throw new InvalidTokenException("invalid token");
-        }
+        methodObserver.state(i -> i
+                .isTrue(account.isActive(), "accountActive"))
+                .throwWhenInvalid(() -> new InvalidTokenException("invalid token"));
         return account;
     }
 

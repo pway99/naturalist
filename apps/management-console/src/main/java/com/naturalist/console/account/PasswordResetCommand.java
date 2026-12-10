@@ -5,7 +5,6 @@ import com.naturalist.ddd.EmailAddress;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
@@ -123,13 +122,9 @@ class PasswordResetCommand {
         methodObserver.state(i -> i
                 .isTrue(clientPermitted, "withinClientRate")
                 .isTrue(permitted, "withinRate"))
-                .observe(Level.WARN);
-        if (!clientPermitted) {
-            throw new RateLimitExceededException("password reset rate limit exceeded for this client", clientStrategy);
-        }
-        if (!permitted) {
-            throw new RateLimitExceededException("password reset rate limit exceeded", globalStrategy);
-        }
+                .throwWhenInvalid(() -> clientPermitted
+                        ? new RateLimitExceededException("password reset rate limit exceeded", globalStrategy)
+                        : new RateLimitExceededException("password reset rate limit exceeded for this client", clientStrategy));
     }
 
     private static boolean acquirePermit(RateLimiter limiter) {
