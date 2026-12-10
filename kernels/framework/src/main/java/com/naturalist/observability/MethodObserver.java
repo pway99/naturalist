@@ -181,6 +181,6 @@ public class MethodObserver {
      * }</pre>
      */
     public void noticeError(String name, Throwable failure, Handling handling) {
-        Observer.countError(referenceClass.getSimpleName(), methodName, name, failure, handling);
+        Observer.countError(referenceClass.getSimpleName(), methodName, name, failure, handling, null);
     }
 }

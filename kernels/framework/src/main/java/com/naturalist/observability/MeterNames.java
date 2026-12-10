@@ -23,6 +23,8 @@ public final class MeterNames {
     public static final String EXCEPTION = "exception";
     /** What a catch did next ({@link Handling}). */
     public static final String HANDLING = "handling";
+    /** The event type a {@code DomainEvents} handler failed on; present only on that caught failure. */
+    public static final String EVENT = "event";
     public static final String LEVEL = "level";
     /** {@link #HELD} or {@link #VIOLATED}. */
     public static final String OUTCOME = "outcome";

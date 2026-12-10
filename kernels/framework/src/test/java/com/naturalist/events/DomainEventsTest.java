@@ -3,6 +3,9 @@ package com.naturalist.events;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Constraints;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -69,6 +72,31 @@ class DomainEventsTest {
         events.publish(event);
 
         assertThat(received).containsExactly(event);
+    }
+
+    @Test
+    void publish_handlerThrows_isCountedWithTheEventsType() {
+        // framework's own tests cannot reach framework-test's ObserverCounts, so this one binds a registry itself
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            DomainEvents events = DomainEvents.immediate();
+            events.subscribe(B.class, b -> {
+                throw new IllegalStateException("boom");
+            });
+
+            events.publish(new B(1));
+
+            Counter counted = meters.find("naturalist.invariant.check")
+                    .tag("name", "Subscriptions.deliver.handlerInvoke")
+                    .tag("event", "B")
+                    .tag("handling", "swallowed")
+                    .counter();
+            assertThat(counted).isNotNull();
+            assertThat(counted.count()).isEqualTo(1.0);
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
     }
 
     @Test

@@ -208,8 +208,9 @@ investigate. The tables start empty; the EOL importer fills them.
 After `eol-importer promote` or `rollback`, the running app still holds the tree it built before. Press
 Refresh tree of life on `/admin/catalog`, or restart the app.
 
-If the app started while the database was unreachable, the tree is empty until Refresh tree of life is pressed (or the
-app restarts).
+If the app started while the database was unreachable, the tree is empty for about a minute: the app retries the build
+once. If the database is still unreachable then, the tree stays empty until Refresh tree of life is pressed (or the app
+restarts).
 
 ## Adding the EOL traits (one-off)
 

@@ -16,7 +16,8 @@ public enum Source {
     /** Violated observations: every argument, state and caught-failure observation (ADR-017). */
     OBSERVATIONS(MeterNames.CHECK, MeterType.COUNTER, Map.of(MeterNames.OUTCOME, MeterNames.VIOLATED),
         List.of(MeterNames.CLASS, MeterNames.METHOD, MeterNames.NAME, MeterNames.CONSTRAINT,
-                MeterNames.KIND, MeterNames.LEVEL, MeterNames.EXCEPTION, MeterNames.HANDLING),
+                MeterNames.KIND, MeterNames.LEVEL, MeterNames.EXCEPTION, MeterNames.HANDLING,
+                MeterNames.EVENT),
         MeterNames.CLASS),
     /** Served requests, by page template and status: Spring's {@code http.server.requests} timer. */
     REQUESTS("http.server.requests", MeterType.TIMER, Map.of(),
