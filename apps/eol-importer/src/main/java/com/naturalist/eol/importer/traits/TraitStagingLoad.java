@@ -14,6 +14,7 @@ import org.postgresql.copy.CopyManager;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -56,6 +58,8 @@ public final class TraitStagingLoad {
     private static final Pattern METADATA_PK = Pattern.compile("^[A-Za-z]+-[0-9]+$");
     private static final int MAX_METADATA_PK = 40;
     private static final Pattern MARKUP = Pattern.compile("<[^>]+>");
+    /** A fraction as EOL writes a normalised measurement: a signed decimal over an unsigned one. */
+    private static final Pattern FRACTION = Pattern.compile("\\s*([-+]?\\d+(?:\\.\\d+)?)\\s*/\\s*(\\d+(?:\\.\\d+)?)\\s*");
     private static final Set<String> TERM_KINDS = Set.of("MEASUREMENT", "ASSOCIATION", "VALUE", "METADATA");
     private static final Map<String, String> ROLES = Map.of("compiler", "C", "contributor", "N", "determined_by", "D");
     private static final String TERM_SLUG = "'t-' || substr(encode(sha256(convert_to(%s, 'UTF8')), 'hex'), 1, 20)";
@@ -480,10 +484,19 @@ public final class TraitStagingLoad {
         return Long.parseLong(value);
     }
 
-    /** {@code value} as Postgres reads a number, or null when it is not one. */
+    /**
+     * {@code value} as Postgres reads a number, or null when it is not one. A fraction {@code a/b} (EOL writes some
+     * normalised measurements so, e.g. {@code 67/15625000000}) is read as its decimal value, to 34 significant digits.
+     */
     private static @Nullable String number(String value) {
         try {
-            return new BigDecimal(value.strip()).toPlainString();
+            Matcher fraction = FRACTION.matcher(value);
+            if (!fraction.matches()) {
+                return new BigDecimal(value.strip()).toPlainString();
+            }
+            BigDecimal denominator = new BigDecimal(fraction.group(2));
+            return denominator.signum() == 0 ? null : new BigDecimal(fraction.group(1))
+                    .divide(denominator, MathContext.DECIMAL128).stripTrailingZeros().toPlainString();
         } catch (NumberFormatException e) {
             // A rejection, not a failure: the caller counts it as unparseable-normal-measurement.
             return null;
