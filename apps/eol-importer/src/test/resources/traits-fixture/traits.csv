@@ -49,3 +49,4 @@ see <b>Table 2</b>,	column 3; """"quoted"""" twice","<i>Apis</i>	mellifera, ""ho
 ,,,70.59999999999999,,452,95037,,http://semanticscience.org/resource/SIO_001114,,,,R9-PK4,https://paleobiodb.org/classic/checkTaxonInfo?is_real_user=1&taxon_no=255345,,http://eol.org/schema/terms/paleo_megaannum,http://eol.org/schema/terms/paleo_megaannum,"The Paleobiology Database, https://paleobiodb.org",<i>Anthophila</i> ,70.6
 ,,,,,452,1045608,,,,,http://eol.org/schema/terms/FossilFirst,R9-PK5,,,,,,,
 ,,,3,,452,1045608,,,,,http://eol.org/schema/terms/FossilFirst,R9-PK6,,,,,,,three
+,,,4288,,452,1045608,,,,,http://eol.org/schema/terms/FossilFirst,R9-PK9,,,http://eol.org/schema/terms/paleo_megaannum,http://eol.org/schema/terms/paleo_megaannum,,,67/15625000000

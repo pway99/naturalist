@@ -12,7 +12,8 @@ md5 source.txt names. Every CSV has its columns in a shuffled order, so the impo
 
 Beside the sample's records it adds one row for each rejection reason and each counted change, and record R9-PK7, whose texts carry
 quotes, commas, newlines, tabs and HTML (Review Focus 2). Neither leaves a trace in the tables the sample's
-seeder wrote, apart from R9-PK7 itself, which the IT leaves out of the comparison.
+seeder wrote, apart from R9-PK7 itself and R9-PK9 (a normalised measurement written as a fraction), which the IT leaves out of
+the comparison.
 """
 import argparse
 import csv
@@ -39,6 +40,7 @@ ARCHIVE = "traits-fixture-archive.txt"
 ARCHIVE_TEXT = "Stands in for the TraitBank dump in the traits importer IT; only its md5 matters.\n"
 
 PREDICATE = "http://eol.org/schema/terms/FossilFirst"
+UNITS = "http://eol.org/schema/terms/paleo_megaannum"
 EXTANT = "http://eol.org/schema/terms/extant"
 TRICKY = 'He wrote "never", then, on a new line:\nsee <b>Table 2</b>,\tcolumn 3; ""quoted"" twice'
 
@@ -144,6 +146,10 @@ def main():
         {"eol_pk": "R9-PK6", "page_id": "1045608", "resource_id": "452", "predicate": PREDICATE,
          "measurement": "3", "normal_measurement": "three"},                 # unparseable-normal-measurement
     ]
+    # A normalised measurement written as a fraction is read as its decimal value, and the record kept.
+    rows["traits.csv"].append({"eol_pk": "R9-PK9", "page_id": "1045608", "resource_id": "452", "predicate": PREDICATE,
+                               "measurement": "4288", "units": UNITS, "normal_measurement": "67/15625000000",
+                               "normal_units": UNITS})
     rows["unreadable.csv"].append({"node_id": 424242, "eol_pk": "R9-PK8",
                                    "error": "NOT PART OF CHAIN! Relationship[1234]"})  # unreadable
     rows["metadata.csv"].append({"eol_pk": "MetaTrait-999", "predicate": PREDICATE, "literal": "nobody's"})

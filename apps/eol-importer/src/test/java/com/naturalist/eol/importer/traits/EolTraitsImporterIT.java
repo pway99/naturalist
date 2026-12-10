@@ -38,8 +38,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * which the seeder wrote from the same sample through the rdbms repositories, and never writes it.
  *
  * <p>The fixture ({@code traits-fixture/}, built by {@code build_trait_fixture.py}) is the sample as the export writes
- * it, columns shuffled, plus one row per rejection reason and record R9-PK7, whose texts carry quotes, commas,
- * newlines, tabs and markup.
+ * it, columns shuffled, plus one row per rejection reason, record R9-PK7, whose texts carry quotes, commas,
+ * newlines, tabs and markup, and record R9-PK9, whose normalised measurement is written as a fraction.
  */
 class EolTraitsImporterIT {
 
@@ -48,12 +48,15 @@ class EolTraitsImporterIT {
             "source.txt", "resources.json", "licences.tsv");
     private static final String SEEDED = "eol_traits";
     private static final String TRICKY_PK = "r9-pk7";
+    private static final String FRACTION_PK = "r9-pk9";
     private static final String TRICKY = "He wrote \"never\", then, on a new line:\nsee <b>Table 2</b>,\tcolumn 3;"
             + " \"\"quoted\"\" twice";
     private static final String PALEOBIOLOGY = "The Paleobiology Database, https://paleobiodb.org";
     private static final String UNKNOWN_TERM = "http://example.org/terms/unknown-value";
     private static final String FOSSIL_FIRST = "http://eol.org/schema/terms/FossilFirst";
     private static final int SEEDED_TRAITS = 37;
+    /** The sample's records, R9-PK7 and R9-PK9. */
+    private static final int LOADED_TRAITS = SEEDED_TRAITS + 2;
 
     private final DataSource dataSource = RdbmsDataSource.shared();
 
@@ -217,7 +220,7 @@ class EolTraitsImporterIT {
                 + " LEFT JOIN " + s + ".citation c ON c.id = t.citation_id"
                 + " LEFT JOIN " + s + ".method me ON me.id = t.method_id"
                 + " LEFT JOIN " + s + ".remark r ON r.id = t.remark_id"
-                + " WHERE t.trait_pk <> '" + TRICKY_PK + "'",
+                + " WHERE t.trait_pk NOT IN ('" + TRICKY_PK + "', '" + FRACTION_PK + "')",
                 "trait_person", "SELECT t.trait_pk, x.role, m.uri FROM " + s + ".trait_person x JOIN " + s
                 + ".trait t ON t.id = x.trait_id JOIN " + s + ".term m ON m.id = x.term_id",
                 "metadata", "SELECT m.metadata_pk, p.uri, m.value_kind, v.uri, l.text, m.measurement, u.uri,"
@@ -249,8 +252,8 @@ class EolTraitsImporterIT {
                 assertThat(difference(loaded.get(table), seeded.get(table))).as("loaded, not seeded: " + table).isZero();
                 assertThat(difference(seeded.get(table), loaded.get(table))).as("seeded, not loaded: " + table).isZero();
             }
-            assertThat(count("SELECT count(*) FROM " + schemas.next() + ".trait")).isEqualTo(SEEDED_TRAITS + 1);
-            assertThat(count("SELECT trait_count FROM " + schemas.next() + ".release")).isEqualTo(SEEDED_TRAITS + 1);
+            assertThat(count("SELECT count(*) FROM " + schemas.next() + ".trait")).isEqualTo(LOADED_TRAITS);
+            assertThat(count("SELECT trait_count FROM " + schemas.next() + ".release")).isEqualTo(LOADED_TRAITS);
             assertThat(single("SELECT archive_md5 FROM " + schemas.next() + ".release")).isEqualTo(md5(archive()));
             assertThat(schemaExists(schemas.live())).isFalse();
             assertThat(count("SELECT count(*) FROM pg_tables WHERE schemaname = '" + schemas.next()
@@ -285,6 +288,19 @@ class EolTraitsImporterIT {
         });
     }
 
+    /** EOL writes some normalised measurements as a fraction: the record is kept, with the fraction's decimal value. */
+    @Test
+    void fractionNormalMeasurement_isReadAsItsDecimalValue() throws Exception {
+        inScratchSchemas(schemas -> {
+            assertThat(load(schemas, fixture("csv"))).isZero();
+
+            String where = " FROM " + schemas.next() + ".trait WHERE trait_pk = '" + FRACTION_PK + "'";
+            assertThat(single("SELECT value_kind" + where)).isEqualTo("M");
+            assertThat(single("SELECT measurement::text" + where)).isEqualTo("4288");
+            assertThat(single("SELECT normal_measurement::text" + where)).isEqualTo("0.000000004288");
+        });
+    }
+
     @Test
     void eachRejection_isCountedByReason() throws Exception {
         inScratchSchemas(schemas -> {
@@ -301,7 +317,7 @@ class EolTraitsImporterIT {
             assertThat(report).contains("X9-BAD").contains("R9-PK8").contains("metatrait-999").contains("r9-pk404");
             assertThat(reportCount(report, TraitRejections.Addition.ADDED_TERM.constraint())).isZero();
             assertThat(reportCount(report, TraitRejections.Addition.PLACEHOLDER_RESOURCE.constraint())).isZero();
-            assertThat(reportCount(report, "traits.csv")).isEqualTo(SEEDED_TRAITS + 8);
+            assertThat(reportCount(report, "traits.csv")).isEqualTo(LOADED_TRAITS + 7);
         });
     }
 
@@ -419,12 +435,12 @@ class EolTraitsImporterIT {
             assertThat(load(schemas, second)).isZero();
             assertThat(report()).containsPattern("(?m)^\\| records added \\| 1 \\| `r9-pk12` \\|");
             assertThat(command("promote", schemas)).isZero();
-            assertThat(count("SELECT count(*) FROM " + schemas.live() + ".trait")).isEqualTo(SEEDED_TRAITS + 2);
+            assertThat(count("SELECT count(*) FROM " + schemas.live() + ".trait")).isEqualTo(LOADED_TRAITS + 1);
 
             assertThat(command("rollback", schemas)).isZero();
 
-            assertThat(count("SELECT count(*) FROM " + schemas.live() + ".trait")).isEqualTo(SEEDED_TRAITS + 1);
-            assertThat(count("SELECT count(*) FROM " + schemas.next() + ".trait")).isEqualTo(SEEDED_TRAITS + 2);
+            assertThat(count("SELECT count(*) FROM " + schemas.live() + ".trait")).isEqualTo(LOADED_TRAITS);
+            assertThat(count("SELECT count(*) FROM " + schemas.next() + ".trait")).isEqualTo(LOADED_TRAITS + 1);
             assertThat(schemaExists(schemas.previous())).isFalse();
 
             assertThat(command("promote", schemas)).isZero();
