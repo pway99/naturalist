@@ -829,13 +829,12 @@ throws (not the catches) of test infrastructure and startup assembly, an in-clas
 exception used as control flow, and a method carrying `@SuppressUnobservedThrow("why")`.
 
 - **Refusals counted at `WARN` before a hand-written throw (J2).** Ruled 2026-12-08. Swept on 2026-12-10: the
-  insects commands, the rdbms adapters' `EntityNotFoundException` checks, `AccountCommandImpl`'s `if`-block
-  refusals, `UsageCommandImpl.reserve`, `PasswordResetCommand.permit`, `RegistrationTransaction.register`,
+  insects commands, the rdbms adapters' `EntityNotFoundException` checks, `AccountCommandImpl` (its
+  `knownAccount` lookup now refuses a missing or broken account through the caller's refusal), `UsageCommandImpl.reserve`, `PasswordResetCommand.permit`, `RegistrationTransaction.register`,
   `ResilienceNameValidator`, `ChallengeConfiguration`, `EmailConfiguration` and `ImageDownscaler.fit`. The two
   configurations keep their standing `turnstile` / `smtp` status counts at `WARN`; only the fail-closed check
-  throws. Left: `AccountCommandImpl.knownAccount`, which counts `accountKnown` / `account` at `WARN` while its
-  callers (`activeAccount`, `grantVision`, `revokeVision`, `suspend`, `reinstate`) throw by hand through
-  `orElseThrow`, a form the 2026-12-10 census (an `if` around the throw) did not look for; and the image store's
+  throws. Left: a census of the `orElseThrow` form (a lookup counted at `WARN`, a hand-written throw in its
+  caller), which the 2026-12-10 census (an `if` around the throw) did not look for; and the image store's
   refusal chain, `PhotoScaler.decode` (throws a checked `IOException`),
   `PhotoScaler.fitJpeg` (counts `decodable` in its `catch`) and `FilesystemImageStore.store`, which catches
   `fitJpeg`'s refusal and counts `decodable` again at `WARN` inside the bulkhead worker, then throws

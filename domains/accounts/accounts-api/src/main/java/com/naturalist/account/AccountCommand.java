@@ -51,7 +51,7 @@ public interface AccountCommand {
      * The abuse ban switch: sets {@link AccountStatus#SUSPENDED}. A suspended account cannot
      * log in ({@code accountNonLocked = false} at the console boundary) and cannot redeem a
      * verification or reset token. Throws {@link AccountNotFoundException} for an unknown
-     * account. Existing sessions are not ended here — that is the console's concern.
+     * account, or one whose stored record fails its invariants. Existing sessions are not ended here — that is the console's concern.
      */
     void suspend(AccountName account);
 

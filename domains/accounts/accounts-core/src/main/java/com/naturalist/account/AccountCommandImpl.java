@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.function.Supplier;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -139,8 +140,7 @@ class AccountCommandImpl implements AccountCommand {
     public void grantVision(AccountName account) {
         MethodObserver methodObserver = observer.forMethod("grantVision");
         methodObserver.arguments(i -> i.entityName(account, "account")).throwWhenInvalid();
-        Account existing = knownAccount(methodObserver, account)
-                .orElseThrow(() -> new AccountNotFoundException(account));
+        Account existing = knownAccount(methodObserver, account, () -> new AccountNotFoundException(account));
         Account granted = existing.withAccess(AccessLevel.VISION);
         methodObserver.namedEntity(granted, "granted").throwWhenInvalid();
         accounts.update(granted);
@@ -150,8 +150,7 @@ class AccountCommandImpl implements AccountCommand {
     public void revokeVision(AccountName account) {
         MethodObserver methodObserver = observer.forMethod("revokeVision");
         methodObserver.arguments(i -> i.entityName(account, "account")).throwWhenInvalid();
-        Account existing = knownAccount(methodObserver, account)
-                .orElseThrow(() -> new AccountNotFoundException(account));
+        Account existing = knownAccount(methodObserver, account, () -> new AccountNotFoundException(account));
         Account revoked = existing.withAccess(AccessLevel.BROWSE_ONLY);
         methodObserver.namedEntity(revoked, "revoked").throwWhenInvalid();
         accounts.update(revoked);
@@ -161,8 +160,7 @@ class AccountCommandImpl implements AccountCommand {
     public void suspend(AccountName account) {
         MethodObserver methodObserver = observer.forMethod("suspend");
         methodObserver.arguments(i -> i.entityName(account, "account")).throwWhenInvalid();
-        Account existing = knownAccount(methodObserver, account)
-                .orElseThrow(() -> new AccountNotFoundException(account));
+        Account existing = knownAccount(methodObserver, account, () -> new AccountNotFoundException(account));
         Account suspended = existing.withStatus(AccountStatus.SUSPENDED);
         methodObserver.namedEntity(suspended, "suspended").throwWhenInvalid();
         accounts.update(suspended);
@@ -172,8 +170,7 @@ class AccountCommandImpl implements AccountCommand {
     public void reinstate(AccountName account) {
         MethodObserver methodObserver = observer.forMethod("reinstate");
         methodObserver.arguments(i -> i.entityName(account, "account")).throwWhenInvalid();
-        Account existing = knownAccount(methodObserver, account)
-                .orElseThrow(() -> new AccountNotFoundException(account));
+        Account existing = knownAccount(methodObserver, account, () -> new AccountNotFoundException(account));
         Account reinstated = existing.withStatus(AccountStatus.ACTIVE);
         methodObserver.namedEntity(reinstated, "reinstated").throwWhenInvalid();
         accounts.update(reinstated);
@@ -317,12 +314,11 @@ class AccountCommandImpl implements AccountCommand {
     /**
      * The token's owner, which must exist and be {@code ACTIVE} to redeem it — a suspended
      * account may not verify its way into VISION or reset its way back in. Observed as
-     * {@code accountKnown}, {@code account} and {@code accountActive}; a missing or inactive
-     * account is the same unchanged {@link InvalidTokenException} to the caller.
+     * {@code accountKnown}, {@code account} and {@code accountActive}; a missing, broken or
+     * inactive account is the same unchanged {@link InvalidTokenException} to the caller.
      */
     private Account activeAccount(MethodObserver methodObserver, AccountName name) {
-        Account account = knownAccount(methodObserver, name)
-                .orElseThrow(() -> new InvalidTokenException("invalid token"));
+        Account account = knownAccount(methodObserver, name, () -> new InvalidTokenException("invalid token"));
         methodObserver.state(i -> i
                 .isTrue(account.isActive(), "accountActive"))
                 .throwWhenInvalid(() -> new InvalidTokenException("invalid token"));
@@ -330,17 +326,18 @@ class AccountCommandImpl implements AccountCommand {
     }
 
     /**
-     * Looks an account up by name, observing a miss as {@code accountKnown} and the account read
-     * as {@code account} (J4: the consumer observes what the repository hands on); the caller
-     * picks the exception.
+     * Looks an account up by name and refuses, at ERROR through the caller's {@code refusal}, one
+     * that is missing ({@code accountKnown}) or fails its own invariants ({@code account}, J4: the
+     * consumer observes what the repository hands on). A stored account that is broken is never
+     * changed or redeemed against: this fails closed (Pat, 2026-12-10).
      */
-    private Optional<Account> knownAccount(MethodObserver methodObserver, AccountName name) {
-        Optional<Account> account = accounts.getByName(name);
-        methodObserver
-                .state(i -> i
-                        .isTrue(account.isPresent(), "accountKnown")
-                        .namedEntityOrNull(account.orElse(null), "account"))
-                .observe(Level.WARN);
+    private Account knownAccount(MethodObserver methodObserver, AccountName name, Supplier<? extends RuntimeException> refusal) {
+        Optional<Account> found = accounts.getByName(name);
+        Account account = found.orElse(null);
+        methodObserver.state(i -> i
+                .isTrue(found.isPresent(), "accountKnown")
+                .namedEntityOrNull(account, "account"))
+                .throwWhenInvalid(refusal);
         return account;
     }
 }
