@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.ui.ExtendedModelMap;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.IOException;
@@ -26,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * {@link InsectsController#identify} answers a photo the vision adapter cannot decode
- * ({@link UnreadableImageException}) with the same {@code ?error=image} a photo the store refuses gets, never a
+ * ({@link UnreadableImageException}) with the same identify form and {@code 422} a photo the store refuses gets, never a
  * 500, and counts nothing of its own: the adapter counted the failed decode where it threw (B1). The budget
  * reservation stays spent and the stored upload is deleted.
  *
@@ -60,11 +62,13 @@ class InsectsControllerUnreadablePhotoTest {
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
                 context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), imageStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
 
-        assertThat(controller.identify(image, null, null, null, null, null, request))
-                .isEqualTo("redirect:/insects/identify?error=image");
+        assertThat(controller.identify(image, null, null, null, null, null, request, response, new ExtendedModelMap()))
+                .isEqualTo("insects/identify");
+        assertThat(response.getStatus()).as("a refused image is the client's error").isEqualTo(422);
 
         // the edge counts nothing of its own: the adapter counted the decode where it threw
         assertThat(nte.counts().violationsUnder("InsectsController")).as("no count at the edge").isEmpty();

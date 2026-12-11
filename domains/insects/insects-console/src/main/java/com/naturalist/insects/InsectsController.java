@@ -550,7 +550,7 @@ public class InsectsController {
                     @RequestParam(name = "notes", required = false) String notes,
                     @RequestParam(name = "areaLat", required = false) String areaLat,
                     @RequestParam(name = "areaLon", required = false) String areaLon,
-                    HttpServletRequest request) {
+                    HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("identify");
         Optional<NaturalistName> me = currentNaturalist(request);
         if (methodObserver.state(i -> i
@@ -595,14 +595,14 @@ public class InsectsController {
                 .observe(Level.INFO)
                 .isNotValid()) {
             // The upload is not a JPEG/PNG/WebP (or is oversize) -- nothing is stored.
-            return "redirect:/insects/identify?error=image";
+            return identifyImageRefused(request, response, model);
         }
 
         try {
             imageStore.requireStorable(upload);
         } catch (InvariantViolationException unstorable) {
             // A valid JPEG/PNG/WebP the store cannot use (undecodable, or a declared pixel bomb) -- nothing is stored.
-            return "redirect:/insects/identify?error=image";
+            return identifyImageRefused(request, response, model);
         }
 
         try {
@@ -631,11 +631,11 @@ public class InsectsController {
             };
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there), before any budget was reserved -- nothing is stored
-            return "redirect:/insects/identify?error=image";
+            return identifyImageRefused(request, response, model);
         } catch (UnreadableImageException unreadable) {
             // vision could not read the photo (counted there, as readerAvailable, pixels or imageDecode); the reservation
             // stays spent and the command deleted the stored upload -- the same answer as a photo the store refuses
-            return "redirect:/insects/identify?error=image";
+            return identifyImageRefused(request, response, model);
         }
     }
 
@@ -1178,14 +1178,14 @@ public class InsectsController {
                 .observe(Level.INFO)
                 .isNotValid()) {
             // The upload is not a JPEG/PNG/WebP (or is oversize) -- nothing is stored.
-            return "redirect:/insects/" + name + "?error=image";
+            return addImageRefused(name, response, model);
         }
 
         try {
             imageStore.requireStorable(upload);
         } catch (InvariantViolationException unstorable) {
             // A valid JPEG/PNG/WebP the store cannot use (undecodable, or a declared pixel bomb) -- nothing is stored.
-            return "redirect:/insects/" + name + "?error=image";
+            return addImageRefused(name, response, model);
         }
         try {
             insectCommand.photos().add(name, upload, me.orElse(null), notes, location, area);
@@ -1194,7 +1194,7 @@ public class InsectsController {
             return notFound(response, model, name, "/insects/species");
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there) -- nothing is stored
-            return "redirect:/insects/" + name + "?error=image";
+            return addImageRefused(name, response, model);
         } catch (BulkheadFullException busy) {
             // the store's write cap is full -- a refusal like identify's notBusy: nothing is stored, the naturalist tries again
             methodObserver.refused("notBusy")
@@ -1202,6 +1202,28 @@ public class InsectsController {
             return "redirect:/insects/" + name + "?error=busy";
         }
         return "redirect:/insects/" + name;
+    }
+
+    /**
+     * Answers an image the identify edge refused (not a JPEG/PNG/WebP, oversize, a header or body that does not decode,
+     * or a photo vision cannot read) with the identify form and {@code 422}, not a redirect, so the request metric's
+     * {@code uri} and {@code status} show which edge a bad image came through (J2, Pat 2026-12-10).
+     */
+    private String identifyImageRefused(HttpServletRequest request, HttpServletResponse response, Model model) {
+        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        return identifyForm(null, "image", request, model);
+    }
+
+    /**
+     * Answers an image the add-photo edge refused with a small page and {@code 422}, not a redirect, for the same reason
+     * as {@link #identifyImageRefused}. It tells the naturalist the photo was not added and links back to the insect.
+     * It is not the species page: a body the store refuses is found inside the command, after it read the species, and
+     * re-rendering the page would read it again (Pat, 2026-12-10).
+     */
+    private static String addImageRefused(InsectSpeciesName name, HttpServletResponse response, Model model) {
+        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        model.addAttribute("name", NamedValues.value(name));
+        return "insects/photo-refused";
     }
 
     /**

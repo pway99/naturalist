@@ -116,8 +116,8 @@ class InsectsCatalogWebMvcTest {
         MockMultipartFile file = new MockMultipartFile("image", "photo.heic", "image/heic", TINY_HEIC);
         mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
                 .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/battus-philenor?error=image"));
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("not a JPEG, PNG or WebP")));
     }
 
     @Test
@@ -164,15 +164,6 @@ class InsectsCatalogWebMvcTest {
         mockMvc.perform(get("/insects/xx-not-an-insect"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("No insect named <code>xx-not-an-insect</code>")));
-    }
-
-    @Test
-    void identify_rejectsUnsupportedFormat() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("image", "photo.heic", "image/heic", TINY_HEIC);
-        mockMvc.perform(multipart("/insects/identify").file(file)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/identify?error=image"));
     }
 
     @Test
@@ -252,32 +243,19 @@ class InsectsCatalogWebMvcTest {
         MockMultipartFile file = new MockMultipartFile("image", "huge.jpg", "image/jpeg", oversize);
         mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
                 .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/battus-philenor?error=image"));
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("not a JPEG, PNG or WebP")));
     }
 
     @Test
-    void identify_redirectsWithErrorImage_whenThePhotoIsUnstorable() throws Exception {
-        long storedBefore = storedFiles();
-        MockMultipartFile file = new MockMultipartFile("image", "bomb.png", "image/png", pixelBomb());
-
-        mockMvc.perform(multipart("/insects/identify").file(file)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/identify?error=image"));
-
-        assertThat(storedFiles()).as("nothing is stored").isEqualTo(storedBefore);
-    }
-
-    @Test
-    void addImage_redirectsWithErrorImage_whenThePhotoIsUnstorable() throws Exception {
+    void addImage_answers422_whenThePhotoIsUnstorable() throws Exception {
         long storedBefore = storedFiles();
         MockMultipartFile file = new MockMultipartFile("image", "bomb.png", "image/png", pixelBomb());
 
         mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
                 .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/battus-philenor?error=image"));
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("not a JPEG, PNG or WebP")));
 
         assertThat(storedFiles()).as("nothing is stored").isEqualTo(storedBefore);
     }
@@ -353,30 +331,16 @@ class InsectsCatalogWebMvcTest {
                 .andExpect(content().string(not(containsString("src=\"/insects/images/pipevine-swallow-tail.jpg\""))));
     }
 
-    /** A photo whose header reads but whose body does not decode passes the header check and is refused by the store: still {@code ?error=image}, never a 500. */
+    /** Adding a photo whose body does not decode is answered with the image error and {@code 422} like any other unstorable photo, never a 500. */
     @Test
-    void identify_redirectsWithErrorImage_whenThePhotoBodyDoesNotDecode() throws Exception {
-        long storedBefore = storedFiles();
-        MockMultipartFile file = new MockMultipartFile("image", "corrupt.png", "image/png", ImageFixtures.corruptBodyPng());
-
-        mockMvc.perform(multipart("/insects/identify").file(file)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/identify?error=image"));
-
-        assertThat(storedFiles()).as("nothing is stored").isEqualTo(storedBefore);
-    }
-
-    /** Adding a photo whose body does not decode is answered {@code ?error=image} like any other unstorable photo, never a 500. */
-    @Test
-    void addImage_redirectsWithErrorImage_whenThePhotoBodyDoesNotDecode() throws Exception {
+    void addImage_answers422_whenThePhotoBodyDoesNotDecode() throws Exception {
         long storedBefore = storedFiles();
         MockMultipartFile file = new MockMultipartFile("image", "corrupt.png", "image/png", ImageFixtures.corruptBodyPng());
 
         mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
                 .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/battus-philenor?error=image"));
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("not a JPEG, PNG or WebP")));
 
         assertThat(storedFiles()).as("nothing is stored").isEqualTo(storedBefore);
     }

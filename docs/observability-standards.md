@@ -319,6 +319,20 @@ loop over child rows (one `compoundFound` per compound a product lists, in
 `ProductTransaction.insertChildren`) may refuse on the first row that breaks it; it need not collect
 every failing row before the throw (Pat, 2026-12-10: "it can fail on the first thats fine").
 
+A refusal expected under load stays at `ERROR` too: a budget or rate refusal (`withinBudget`,
+`withinRate`, `withinClientRate`) and a user's photo that does not decode (`decodable`). `ERROR` is what
+alerts are built on, and a rise in these is worth an alert of its own (more users, or someone probing).
+The catch-all alert leaves them out by the `name` tag, narrowed by `class` and `method` where a name is
+shared, and each is alerted on with its own threshold (Pat, 2026-12-10). Never lower such a refusal to
+`WARN` to keep it out of the error alert.
+
+A user's photo is decoded once, in the image store, never at the edge: a decoded raster is tens of MB
+of heap, and holding one from the edge to the store under load costs more than knowing earlier. So the
+store, not the edge, finds a photo that does not decode; it counts `decodable` once, at `ERROR`, and
+throws `ImageRefusedException` (Pat, 2026-12-10: "Error"). An edge answers every refusal of a client's
+image with `422 Unprocessable Content` rather than a redirect, so the `http.server.requests` `uri` and
+`status` tags show which edge a bad image came through (Pat, 2026-12-10).
+
 Pat, 2026-11-29.
 
 **Test.** *Does this branch end in a refusal the caller will see? If yes, is it a `state(...)`
@@ -838,8 +852,11 @@ exception used as control flow, and a method carrying `@SuppressUnobservedThrow(
   refusal chain, `PhotoScaler.decode` (throws a checked `IOException`),
   `PhotoScaler.fitJpeg` (counts `decodable` in its `catch`) and `FilesystemImageStore.store`, which catches
   `fitJpeg`'s refusal and counts `decodable` again at `WARN` inside the bulkhead worker, then throws
-  `ImageRefusedException` later, outside it. Moving the count to the throw would leave a refusal after a timeout
-  uncounted, so the chain needs a decision first (Pat, 2026-12-10). The reviewer reports J2 only inside changed
+  `ImageRefusedException` later, outside it. Ruled and built 2026-12-10 (J2): `fitJpeg` builds the refusal on
+  its caller's observer and returns it uncounted (`PhotoScaler.Fitted`, never a throw), `store` counts it once at
+  `ERROR` where it throws, past the failure handler and the timeout adapter; both insects edges answer image
+  refusals with `422`. A refusal the worker reaches after the timeout has fired is not counted: the caller was
+  answered with the timeout, which is. The reviewer reports J2 only inside changed
   methods.
 - **Primitive parameters and record components (M16).** Added 2026-11-27; existing code has not
   been swept. The reviewer reports M16 only inside changed methods and on record components a

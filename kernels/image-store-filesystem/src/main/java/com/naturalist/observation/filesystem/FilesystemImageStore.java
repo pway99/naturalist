@@ -15,6 +15,7 @@ import com.naturalist.observation.ImageVariant;
 import com.naturalist.observation.StoredImage;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -109,28 +110,29 @@ public final class FilesystemImageStore implements ImageStore {
         // the worker may still be encoding: it checks this before each write and cleans up after itself, and
         // whichever of caller and worker finishes last removes the files.
         AtomicBoolean abandoned = new AtomicBoolean();
-        // A photo that does not decode comes back as its refusal, so it is refused below, past the failure handler,
-        // with nothing written
+        // A photo that does not decode comes back as its refusal, uncounted, and is refused below, past the failure
+        // handler and the timeout adapter, so it is counted once, at ERROR, and never as a fault (J2). A refusal the
+        // worker reaches after the timeout has fired is not counted: the caller was answered with the timeout, which is.
         InvariantObservation refusal;
         try {
             refusal = resilience.bulkhead(WRITE_STRATEGY).execute(() -> resilience.timeout(WRITE_STRATEGY).execute(() -> {
-                byte[] photo;
-                byte[] tile;
-                try {
-                    photo = photo(stripped.bytes(), declared, keepsBytes, orientation);
-                    tile = tile(stripped.bytes(), declared, orientation);
-                } catch (IllegalArgumentException undecodable) {
-                    // the header read but the image did not decode: a refusal of the user's photo, a decision (WARN);
-                    // an encode fault (ReencodeFailedException) is a fault, counted by fitJpeg (jpegEncode), and
-                    // propagates
-                    return methodObserver.refused("decodable")
-                            .observe(Level.WARN);
+                // a body that does not decode comes back as the refusal of the user's photo, uncounted, and is counted
+                // below where it is thrown; an encode fault (ReencodeFailedException) is a fault, counted by fitJpeg
+                // (jpegEncode), and propagates
+                PhotoScaler.Fitted fittedPhoto = photo(methodObserver, stripped.bytes(), declared, keepsBytes, orientation);
+                if (fittedPhoto.undecodable()) {
+                    return fittedPhoto.refusal();
                 }
-                // a guard on fitJpeg's contract: it answers bytes or throws
+                PhotoScaler.Fitted fittedTile = tile(methodObserver, stripped.bytes(), declared, orientation);
+                if (fittedTile.undecodable()) {
+                    return fittedTile.refusal();
+                }
+                byte[] photo = fittedPhoto.bytes();
+                byte[] tile = fittedTile.bytes();
+                // a guard on fitJpeg's contract: it answers bytes or a refusal
                 InvariantObservation decodes = methodObserver.state(i -> i
-                        .isTrue(tile != null, "tileEncoded"))
-                        .observe(Level.WARN);
-                if (!decodes.violations().isEmpty()) {
+                        .isTrue(tile != null, "tileEncoded"));
+                if (decodes.isNotValid()) {
                     return decodes;
                 }
                 Path tiles = tileFile.getParent();
@@ -167,8 +169,8 @@ public final class FilesystemImageStore implements ImageStore {
             throw e;
         }
         if (refusal != null) {
-            // the port's one refusal a caller may answer as a bad photo (ImageRefusedException), counted above
-            throw new ImageRefusedException(refusal.scope(), refusal.violations());
+            // the port's one refusal a caller may answer as a bad photo, counted here, once, at ERROR (J2)
+            refusal.throwWhenInvalid(ImageRefusedException::new);
         }
         return FileName.of(name);
     }
@@ -407,14 +409,14 @@ public final class FilesystemImageStore implements ImageStore {
         return declared.longestEdge() <= PhotoScaler.PHOTO_EDGE;
     }
 
-    /** The photo kept for {@code bytes}: the bytes themselves when {@code keepsBytes}, else an upright JPEG fitted to {@link PhotoScaler#PHOTO_EDGE}. */
-    private static byte[] photo(byte[] bytes, PhotoScaler.Dimensions declared, boolean keepsBytes, int orientation) {
-        return keepsBytes ? bytes : PhotoScaler.fitJpeg(bytes, declared, PhotoScaler.PHOTO_EDGE, orientation);
+    /** The photo kept for {@code bytes}: the bytes themselves when {@code keepsBytes}, else an upright JPEG fitted to {@link PhotoScaler#PHOTO_EDGE}, or the caller's uncounted refusal of a body that does not decode. */
+    private static PhotoScaler.Fitted photo(MethodObserver methodObserver, byte[] bytes, PhotoScaler.Dimensions declared, boolean keepsBytes, int orientation) {
+        return keepsBytes ? PhotoScaler.Fitted.of(bytes) : PhotoScaler.fitJpeg(methodObserver, bytes, declared, PhotoScaler.PHOTO_EDGE, orientation);
     }
 
-    /** The tile kept for {@code bytes}: always an upright JPEG fitted to {@link PhotoScaler#TILE_EDGE}. */
-    private static byte[] tile(byte[] bytes, PhotoScaler.Dimensions declared, int orientation) {
-        return PhotoScaler.fitJpeg(bytes, declared, PhotoScaler.TILE_EDGE, orientation);
+    /** The tile kept for {@code bytes}: always an upright JPEG fitted to {@link PhotoScaler#TILE_EDGE}, or the caller's uncounted refusal of a body that does not decode. */
+    private static PhotoScaler.Fitted tile(MethodObserver methodObserver, byte[] bytes, PhotoScaler.Dimensions declared, int orientation) {
+        return PhotoScaler.fitJpeg(methodObserver, bytes, declared, PhotoScaler.TILE_EDGE, orientation);
     }
 
     /** What conforming one photo did: rewrote it within the edge, wrote its missing tile, both or neither; and whether it was left as it was because it does not decode. */
@@ -478,23 +480,29 @@ public final class FilesystemImageStore implements ImageStore {
         int orientation = ImageUpload.of(bytes).orientation().orElse(1);
         try {
             return resilience.bulkhead(WRITE_STRATEGY).execute(() -> resilience.timeout(WRITE_STRATEGY).execute(() -> {
-                byte[] photo;
-                byte[] tile;
+                PhotoScaler.Fitted fittedPhoto;
+                PhotoScaler.@Nullable Fitted fittedTile = null;
                 try {
-                    photo = photo(bytes, declared, keepsBytes, orientation);
-                    tile = tileMissing ? tile(bytes, declared, orientation) : null;
-                } catch (IllegalArgumentException undecodable) {
-                    // the header decoded but the image did not: left as it is, like a file whose header does not decode;
-                    // a decoded image that cannot be re-encoded is a fault (ReencodeFailedException) and stops the run
-                    methodObserver.refused("decodable")
-                            .observe(Level.WARN);
-                    return new Conformed(false, false, true);
+                    fittedPhoto = photo(methodObserver, bytes, declared, keepsBytes, orientation);
+                    if (!fittedPhoto.undecodable() && tileMissing) {
+                        fittedTile = tile(methodObserver, bytes, declared, orientation);
+                    }
                 } catch (ReencodeFailedException fault) {
                     // counted by fitJpeg too (jpegEncode); wrapped so the failure that stops the run names the photo an
                     // operator has to find
                     methodObserver.noticeError("jpegEncode", fault, Handling.WRAPPED);
                     throw new ReencodeFailedException("photo could not be re-encoded: " + photoFile, fault);
                 }
+                PhotoScaler.Fitted undecodable = fittedPhoto.undecodable() ? fittedPhoto : fittedTile;
+                if (undecodable != null && undecodable.undecodable()) {
+                    // the header decoded but the image did not: left as it is, like a file whose header does not decode;
+                    // a decoded image that cannot be re-encoded is a fault (ReencodeFailedException) and stops the run
+                    undecodable.refusal()
+                            .observe(Level.WARN);
+                    return new Conformed(false, false, true);
+                }
+                byte[] photo = fittedPhoto.bytes();
+                byte @Nullable [] tile = fittedTile == null ? null : fittedTile.bytes();
                 Path tiles = tileFile.getParent();
                 try {
                     Files.createDirectories(tiles);

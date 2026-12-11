@@ -195,9 +195,11 @@ decode or declares more than 100,000,000 pixels; it reads the header only and wr
 controller (identify and add-photo) and the identify command call it before any charge. A body that does not
 decode passes it and is refused by `store` itself with the port's `ImageRefusedException` (an
 `InvariantViolationException` subtype, violation `FilesystemImageStore.store.decodable`, nothing written).
-That is a refusal of the user's photo, counted at WARN (`decodable`) by `PhotoScaler.fitJpeg`, which throws an
-`IllegalArgumentException` for a body that does not decode, and again by `store`, which refuses it past its failure
-handler so the refusal is never counted as a fault. A decoded image that `fitJpeg`
+That is a refusal of the user's photo, counted once, at ERROR, where `store` throws it (J2). `PhotoScaler.fitJpeg`
+builds the `decodable` refusal on its caller's observer and returns it uncounted (a `Fitted` holding the JPEG or the
+refusal, never a throw); the store's worker hands it back, and `store` throws it past its failure handler and the timeout adapter, so it is
+never counted as a fault. A refusal the worker reaches after the timeout has fired is not counted: the caller was
+answered with the timeout, which is. `conform` counts the same refusal at WARN and leaves the file alone. A decoded image that `fitJpeg`
 cannot draw upright or re-encode is a fault: a `ReencodeFailedException` (package-private, an
 `IllegalStateException`), noticed at ERROR (`fitJpeg.jpegEncode`), which `store` propagates (a 500) and which stops a
 `conform` run, as a failed read or write does, wrapped once more to name the file (`conform.jpegEncode`). The outer
@@ -206,8 +208,9 @@ catches notice every failure that reaches them, counted or not upstream (`bulkhe
 Callers map only that subtype to a bad photo: any other `InvariantViolationException` from the pipeline
 is a fault and surfaces as one (`InsectsControllerPipelineInvariantTest`). Store refusals are mapped before any charge: the identify
 command stores the upload before it reserves the budget (and deletes it again on a budget refusal or a later
-failure), so a refused photo or a full write bulkhead costs no identification; the controller answers a store
-refusal with `?error=image`, a full write bulkhead with `?limit=BUSY` on identify and `?error=busy` on
+failure), so a refused photo or a full write bulkhead costs no identification; the controller answers every
+refusal of the image (format, size, header, body, a photo vision cannot read) with `422`: identify with its
+form, add-photo with a small "photo not added" page linking back to the insect, never a redirect, so the request metric shows which edge it came through (J2); a full write bulkhead with `?limit=BUSY` on identify and `?error=busy` on
 add-photo. `store` runs its decode, re-encodes and both writes under the `image.store.write` bulkhead
 (2 concurrent, 2 s wait) and timeout (10 s, `upload = true`). Its writes are atomic: each file goes to a
 `.partial-` temp file in `tiles/` (the photo's too, deliberately: `conform` lists only the space directory, so

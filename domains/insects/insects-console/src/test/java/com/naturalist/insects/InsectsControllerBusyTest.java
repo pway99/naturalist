@@ -157,10 +157,11 @@ class InsectsControllerBusyTest {
     @Test
     void identify_redirectsWithLimitBusy_whenTheBulkheadRejects() throws IOException {
         MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
 
-        assertThat(controller().identify(image, null, null, null, null, null, request))
+        assertThat(controller().identify(image, null, null, null, null, null, request, response, new ExtendedModelMap()))
                 .isEqualTo("redirect:/insects/identify?limit=BUSY");
     }
 
@@ -243,10 +244,11 @@ class InsectsControllerBusyTest {
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
                 context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
 
-        assertThat(controller.identify(image, null, null, null, null, null, request))
+        assertThat(controller.identify(image, null, null, null, null, null, request, response, new ExtendedModelMap()))
                 .isEqualTo("redirect:/insects/identify?limit=BUSY");
         assertThat(reservations.get()).as("the budget is never charged").isZero();
     }
