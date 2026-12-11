@@ -1,6 +1,5 @@
 package com.naturalist.arachnids;
 
-import com.naturalist.authority.eol.Eol;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.library.CladeStep;
 import com.naturalist.observability.Level;
@@ -13,9 +12,10 @@ import org.jspecify.annotations.Nullable;
  * within it have their page here ({@code /arachnids/clades/{slug}}), plant clades belong to the plants console
  * ({@code /plants/clades/{slug}}), and every other clade (the animal clades above Arachnida, Insecta and its
  * branches, the shared Eukaryota root) to the insects console ({@code /insects/clades/{slug}}). A plain node of
- * EOL's tree, which no clade bookmarks, has no clade page: it links out to its EOL page, or nowhere when EOL gives
- * it no page id. The mirror of the insects console's {@code CladeNav.pageUrl} and the plants console's
- * {@code PlantCladeTree.pageUrl}; the consoles share no code, so the tiny routing rule lives once in each.
+ * EOL's tree, which no clade bookmarks, has no clade page: it links to its taxon page in our own EOL browser
+ * ({@code /eol/pages/{id}}), or nowhere when EOL gives it no page id. The mirror of the insects console's
+ * {@code CladeNav.pageUrl} and the plants console's {@code PlantCladeTree.pageUrl}; the consoles share no
+ * code, so the tiny routing rule lives once in each.
  */
 public final class ArachnidCladeTree {
 
@@ -35,7 +35,7 @@ public final class ArachnidCladeTree {
             return null;
         }
         if (step.kind() == CladeStep.Kind.EOL_NODE) {
-            return step.node() == null ? null : NamedValues.value(Eol.deepLink(step.node()));
+            return step.node() == null ? null : "/eol/pages/" + NamedValues.value(step.node());
         }
         // a checked kebab-case slug, which is why plain concatenation is safe
         String slug = NamedValues.value(step.name());

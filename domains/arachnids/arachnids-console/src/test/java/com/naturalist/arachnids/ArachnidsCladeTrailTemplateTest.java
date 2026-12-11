@@ -86,7 +86,7 @@ class ArachnidsCladeTrailTemplateTest {
     }
 
     @Test
-    void anEolNodeLinksOutToEol_orIsPlainTextWithNoPage() {
+    void anEolNodeLinksToItsTaxonPageHere_orIsPlainTextWithNoPage() {
         CladeStep linked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", EolPageId.of("2634"), null,
                 Optional.empty(), CladeRegion.ANIMAL, null, List.of());
         CladeStep unlinked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Unpaged node", null, null,
@@ -96,7 +96,8 @@ class ArachnidsCladeTrailTemplateTest {
                 new ArachnidCladeTrail(List.of(linked, unlinked), Map.of(), null)), output);
 
         String html = output.toString();
-        assertThat(html).contains("href=\"https://eol.org/pages/2634\"");
+        assertThat(html).contains("href=\"/eol/pages/2634\"");
+        assertThat(html).doesNotContain("eol.org");
         assertThat(html).contains("<span class=\"clade-trail-node\">Unpaged node</span>");
     }
 

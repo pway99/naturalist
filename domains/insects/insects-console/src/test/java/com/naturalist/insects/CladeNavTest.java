@@ -45,11 +45,11 @@ class CladeNavTest {
     }
 
     @Test
-    void pageUrl_anEolNodeLinksOutToItsEolPage() {
+    void pageUrl_anEolNodeLinksToItsTaxonPageHere() {
         CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Blattoidea", EolPageId.of("3016961"), null,
                 Optional.empty(), CladeRegion.ANIMAL, null, List.of());
 
-        assertThat(CladeNav.pageUrl(eolNode)).isEqualTo("https://eol.org/pages/3016961");
+        assertThat(CladeNav.pageUrl(eolNode)).isEqualTo("/eol/pages/3016961");
     }
 
     @Test

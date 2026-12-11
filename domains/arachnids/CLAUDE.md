@@ -20,7 +20,7 @@ where the biology does.
   `identifiers` for it. arachnids-console reads the tree only through `TreeOfLifeQuery`: an `ArachnidCladeTrail`
   (steps, the view's `narrower` hover menus, the current clade), and `ArachnidCladeTree.pageUrl` routing a
   `CladeStep` by region: Arachnida and below to `/arachnids/clades/{slug}`, plant clades to `/plants/clades/`,
-  other animal clades and the shared Eukaryota root to `/insects/clades/`, a plain EOL node out to EOL. Clade
+  other animal clades and the shared Eukaryota root to `/insects/clades/`, a plain EOL node to `/eol/pages/{id}`. Clade
   links for Arachnida and below go to `/arachnids/clades/{slug}` from every console.
 - `sightingNotes` sits on family and species: the original field notes were family-level
   and dated to the month, too coarse to become observations.

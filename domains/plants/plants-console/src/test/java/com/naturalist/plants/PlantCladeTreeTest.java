@@ -44,11 +44,11 @@ class PlantCladeTreeTest {
     }
 
     @Test
-    void pageUrl_anEolNodeLinksOutToItsEolPage() {
+    void pageUrl_anEolNodeLinksToItsTaxonPageHere() {
         CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", EolPageId.of("4077"), null,
                 Optional.empty(), CladeRegion.PLANT, null, List.of());
 
-        assertThat(PlantCladeTree.pageUrl(eolNode)).isEqualTo("https://eol.org/pages/4077");
+        assertThat(PlantCladeTree.pageUrl(eolNode)).isEqualTo("/eol/pages/4077");
     }
 
     @Test

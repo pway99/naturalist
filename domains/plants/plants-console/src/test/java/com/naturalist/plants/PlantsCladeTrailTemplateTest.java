@@ -102,7 +102,7 @@ class PlantsCladeTrailTemplateTest {
     }
 
     @Test
-    void anEolNodeLinksOutToEol_orIsPlainTextWithNoPage() {
+    void anEolNodeLinksToItsTaxonPageHere_orIsPlainTextWithNoPage() {
         CladeStep linked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Mesangiospermae", EolPageId.of("4077"), null,
                 Optional.empty(), CladeRegion.PLANT, null, List.of());
         CladeStep unlinked = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Unpaged node", null, null,
@@ -112,7 +112,8 @@ class PlantsCladeTrailTemplateTest {
                 new PlantCladeTrail(List.of(linked, unlinked), Map.of(), null)), output);
 
         String html = output.toString();
-        assertThat(html).contains("href=\"https://eol.org/pages/4077\"");
+        assertThat(html).contains("href=\"/eol/pages/4077\"");
+        assertThat(html).doesNotContain("eol.org");
         assertThat(html).contains("<span class=\"clade-trail-node\">Unpaged node</span>");
     }
 

@@ -55,11 +55,11 @@ class ArachnidCladeTreeTest {
     }
 
     @Test
-    void pageUrl_anEolNodeLinksOutToItsEolPage() {
+    void pageUrl_anEolNodeLinksToItsTaxonPageHere() {
         CladeStep eolNode = CladeStep.of(CladeStep.Kind.EOL_NODE, null, "Chelicerata", EolPageId.of("2634"), null,
                 Optional.empty(), CladeRegion.ANIMAL, null, List.of());
 
-        assertThat(ArachnidCladeTree.pageUrl(eolNode)).isEqualTo("https://eol.org/pages/2634");
+        assertThat(ArachnidCladeTree.pageUrl(eolNode)).isEqualTo("/eol/pages/2634");
     }
 
     @Test

@@ -163,7 +163,7 @@ node's hover menu with no further read, and the clade whose own page this is (th
 unlinked node). `PlantCladeTree.pageUrl(CladeStep)` routes a step by its `region`: plant
 clades and the shared Eukaryota root to `/plants/clades/`, arachnid clades to
 `/arachnids/clades/`, other animal clades to `/insects/clades/`; a plain `EOL_NODE` step
-links out to `Eol.deepLink(node)`, or nowhere when it has no node. The clade page
+links to its taxon page in our own EOL browser, `/eol/pages/{id}`, or nowhere when it has no node. The clade page
 (`/plants/clades/{slug}`) redirects an animal or arachnid clade by its subject's region and
 lists the orders whose `placedIn` equals the slug. The catalog landings' row runs to the
 deepest clade shared by every order's placement, read off `TreeOfLifeQuery.tree()` in one
