@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.ui.ExtendedModelMap;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.IOException;
@@ -84,16 +86,17 @@ class InsectsControllerOverBudgetTest {
     @Test
     void identify_redirectsWithLimitParam_whenBudgetExceeded() throws IOException {
         MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
 
-        String view = controller().identify(image, null, null, null, null, null, request);
+        String view = controller().identify(image, null, null, null, null, null, request, response, new ExtendedModelMap());
 
         assertThat(view).isEqualTo("redirect:/insects/identify?limit=MONTHLY");
     }
 
     /**
-     * A photo the store refuses after the header check (its body does not decode) is answered {@code ?error=image}, and
+     * A photo the store refuses after the header check (its body does not decode) is answered with the identify form and {@code 422}, and
      * the identification is never charged: the store runs before the budget.
      */
     @Test
@@ -106,11 +109,13 @@ class InsectsControllerOverBudgetTest {
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
                 context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), imageStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "corrupt.png", "image/png", ImageFixtures.corruptBodyPng());
 
-        assertThat(controller.identify(image, null, null, null, null, null, request))
-                .isEqualTo("redirect:/insects/identify?error=image");
+        assertThat(controller.identify(image, null, null, null, null, null, request, response, new ExtendedModelMap()))
+                .isEqualTo("insects/identify");
+        assertThat(response.getStatus()).as("a refused image is the client's error").isEqualTo(422);
         assertThat(reservations.get()).as("the budget is never charged").isZero();
     }
 

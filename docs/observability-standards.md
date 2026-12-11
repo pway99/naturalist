@@ -852,10 +852,11 @@ exception used as control flow, and a method carrying `@SuppressUnobservedThrow(
   refusal chain, `PhotoScaler.decode` (throws a checked `IOException`),
   `PhotoScaler.fitJpeg` (counts `decodable` in its `catch`) and `FilesystemImageStore.store`, which catches
   `fitJpeg`'s refusal and counts `decodable` again at `WARN` inside the bulkhead worker, then throws
-  `ImageRefusedException` later, outside it. Ruled 2026-12-10 (J2): one `decodable` count at `ERROR`, in the
-  store, with the throw; `fitJpeg` and `decode` stop counting it; both insects edges answer image refusals with
-  `422`. Not yet built: the count must still land when the worker's refusal comes back after a timeout, and
-  must not be counted again as a `bulkheadExecute` fault. The reviewer reports J2 only inside changed
+  `ImageRefusedException` later, outside it. Ruled and built 2026-12-10 (J2): `fitJpeg` builds the refusal on
+  its caller's observer and returns it uncounted (`PhotoScaler.Fitted`, never a throw), `store` counts it once at
+  `ERROR` where it throws, past the failure handler and the timeout adapter; both insects edges answer image
+  refusals with `422`. A refusal the worker reaches after the timeout has fired is not counted: the caller was
+  answered with the timeout, which is. The reviewer reports J2 only inside changed
   methods.
 - **Primitive parameters and record components (M16).** Added 2026-11-27; existing code has not
   been swept. The reviewer reports M16 only inside changed methods and on record components a

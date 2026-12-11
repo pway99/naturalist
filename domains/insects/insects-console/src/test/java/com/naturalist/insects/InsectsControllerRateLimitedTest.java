@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.ui.ExtendedModelMap;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.IOException;
@@ -173,10 +175,11 @@ class InsectsControllerRateLimitedTest {
     @Test
     void identify_redirectsWithLimitRate_whenRateLimiterRejects() throws IOException {
         MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
 
-        String view = controller().identify(image, null, null, null, null, null, request);
+        String view = controller().identify(image, null, null, null, null, null, request, response, new ExtendedModelMap());
 
         assertThat(view).isEqualTo("redirect:/insects/identify?limit=RATE");
     }

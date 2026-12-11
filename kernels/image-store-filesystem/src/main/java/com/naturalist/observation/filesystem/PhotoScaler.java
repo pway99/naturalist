@@ -1,9 +1,10 @@
 package com.naturalist.observation.filesystem;
 
 import com.naturalist.observability.Handling;
-import com.naturalist.observability.Level;
+import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -101,6 +102,28 @@ final class PhotoScaler {
 
 
     /**
+     * What {@link #fitJpeg} made of the bytes: the upright JPEG (or bytes a caller keeps as they are), or, when they do not decode, the caller's
+     * {@code decodable} refusal, not yet counted. A body that does not decode is the caller's decision (J2: the store
+     * refuses the upload at {@code ERROR}, conform leaves the file alone at {@code WARN}), so it is handed on, never
+     * thrown and never counted here.
+     */
+    record Fitted(byte @Nullable [] bytes, @Nullable InvariantObservation refusal) {
+
+        static Fitted of(byte[] bytes) {
+            return new Fitted(bytes, null);
+        }
+
+        static Fitted refused(InvariantObservation refusal) {
+            return new Fitted(null, refusal);
+        }
+
+        /** True when the bytes did not decode: {@link #refusal} carries the caller's decision, uncounted. */
+        boolean undecodable() {
+            return refusal != null;
+        }
+    }
+
+    /**
      * {@code bytes} as an upright JPEG whose longest edge is {@code min(edge, its own)}. The Exif
      * {@code orientation} (1 to 8, anything else read as 1) is applied here because the output
      * carries no metadata to apply it later. The output carries no Exif, XMP, IPTC or comment,
@@ -108,17 +131,21 @@ final class PhotoScaler {
      * read from these bytes; the caller has already refused a header that does not decode or
      * declares more than {@link #MAX_PIXELS} pixels, so this method never re-reads or re-checks it.
      *
-     * @throws IllegalArgumentException when the image fails to decode: a refusal of the input, not a fault, counted
-     *         here at {@code WARN} as {@code decodable}
+     * @param callerObserver the caller's observer: a body that does not decode is the caller's decision, so its
+     *        {@code decodable} refusal is built there and named for the caller ({@code FilesystemImageStore.store.decodable})
+     * @return the JPEG, or the caller's uncounted {@code decodable} refusal when the image does not decode (a refusal of
+     *         the input, not a fault)
      * @throws ReencodeFailedException when the decoded image cannot be drawn upright or encoded (or no JPEG writer is
      *         available): a fault, noticed here at {@code ERROR} as {@code jpegEncode}, so a caller passes it on uncounted
      */
-    static byte[] fitJpeg(byte[] bytes, Dimensions declared, int edge, int orientation) {
+    static Fitted fitJpeg(MethodObserver callerObserver, byte[] bytes, Dimensions declared, Integer edge, Integer orientation) {
         MethodObserver methodObserver = observer.forMethod("fitJpeg");
         methodObserver.arguments(i -> i
+                .notNull(callerObserver, "callerObserver")
                 .notEmpty(bytes, "bytes")
                 .notNull(declared, "declared")
-                .atLeast(edge, 1, "edge"))
+                .atLeast(edge, 1, "edge")
+                .notNull(orientation, "orientation"))
                 .throwWhenInvalid();
         int tag = orientation >= 1 && orientation <= 8 ? orientation : 1;
         boolean quarterTurn = tag >= 5;
@@ -128,25 +155,27 @@ final class PhotoScaler {
         try {
             source = decode(bytes, declared, edge);
         } catch (IOException | RuntimeException undecodable) {
-            // a refusal of the input, not a fault: a decision, so WARN, never ERROR
-            methodObserver.refused("decodable").observe(Level.WARN);
-            throw new IllegalArgumentException("image could not be decoded", undecodable);
+            // a refusal of the input, not a fault: the caller's decision, handed on uncounted (J2)
+            return Fitted.refused(callerObserver.refused("decodable"));
+        }
+        if (source == null) {
+            // no ImageReader accepts the bytes: the same refusal
+            return Fitted.refused(callerObserver.refused("decodable"));
         }
         try {
-            return encodeJpeg(upright(source, tag, orientedWidth, orientedHeight, edge));
+            return Fitted.of(encodeJpeg(upright(source, tag, orientedWidth, orientedHeight, edge)));
         } catch (IOException | RuntimeException e) {
             methodObserver.noticeError("jpegEncode", e, Handling.WRAPPED);
             throw new ReencodeFailedException("decoded image could not be re-encoded", e);
         }
     }
 
-    private static BufferedImage decode(byte[] bytes, Dimensions declared, int edge) throws IOException {
+    /** The decoded, subsampled image, or null when no {@link ImageReader} accepts the bytes. */
+    private static @Nullable BufferedImage decode(byte[] bytes, Dimensions declared, int edge) throws IOException {
         try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
-            if (observer.state("decode", i -> i.isTrue(readers.hasNext(), "readerAvailable"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
-                throw new IOException("no ImageReader accepts the bytes");
+            if (!readers.hasNext()) {
+                return null;
             }
             ImageReader reader = readers.next();
             try {

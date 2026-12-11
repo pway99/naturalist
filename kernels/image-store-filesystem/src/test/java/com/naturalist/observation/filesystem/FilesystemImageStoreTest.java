@@ -684,7 +684,8 @@ class FilesystemImageStoreTest {
 
     /**
      * A user's photo whose body does not decode is a refusal, not a fault: it is counted once, as {@code decodable} at
-     * {@code WARN}, and nothing along the way counts it at {@code ERROR}.
+     * {@code ERROR} where {@code store} throws {@code ImageRefusedException} (J2), and nothing else counts it, neither
+     * {@code fitJpeg} nor the failure handler ({@code bulkheadExecute}).
      */
     @Test
     void store_countsAnUndecodableBodyOnceAsARefusal() {
@@ -693,11 +694,10 @@ class FilesystemImageStoreTest {
 
         assertThat(counts.violations("FilesystemImageStore.store.decodable"))
                 .filteredOn(r -> "store".equals(r.method()))
-                .filteredOn(r -> Level.WARN.tagValue().equals(r.level()))
+                .filteredOn(r -> Level.ERROR.tagValue().equals(r.level()))
                 .as("refusal count")
                 .hasSize(1);
-        assertThat(counts.all()).as("faults counted")
-                .filteredOn(r -> Level.ERROR.tagValue().equals(r.level())).isEmpty();
+        assertThat(counts.violations()).as("everything counted").hasSize(1);
     }
 
     /**

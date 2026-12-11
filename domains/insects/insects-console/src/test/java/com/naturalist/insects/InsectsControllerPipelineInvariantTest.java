@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.ui.ExtendedModelMap;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.IOException;
@@ -24,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Only an invalid <em>upload</em> maps to {@code ?error=image}. An
+ * Only an invalid <em>upload</em> maps to the image error ({@code 422}). An
  * {@link InvariantViolationException} raised deeper in the identification pipeline (here: by
  * the vision stage, with a perfectly valid photo) is a server fault and must surface as an
  * error, not be mislabelled as a bad photo.
@@ -54,10 +56,11 @@ class InsectsControllerPipelineInvariantTest {
                 context.insectQuery(), context.insectViewQuery(), context.insectCommand(),
                 clades.treeOfLifeQuery(), library.glossaryTermQuery(), imageStore);
         MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         request.setAttribute("naturalist.currentNaturalistName", "pat-way");
         MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
 
-        assertThatThrownBy(() -> controller.identify(image, null, null, null, null, null, request))
+        assertThatThrownBy(() -> controller.identify(image, null, null, null, null, null, request, response, new ExtendedModelMap()))
                 .isInstanceOf(InvariantViolationException.class);
 
         try (Stream<Path> walk = Files.walk(imageRoot)) {
