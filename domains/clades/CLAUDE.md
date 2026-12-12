@@ -96,7 +96,9 @@ clades would close a cycle. library-core has no clade dependency.
   are never stale. A step carries each as its `Citation`, and the clade pages show its title linked to its source, as
   `/citations` does (Pat, PL-29, 2026-12-10). A reference naming a citation library lacks is counted at WARN
   (`citationKnown`) and left out. `outline` answers the same view with every step's references empty and
-  reads nothing: trails and ancestor intros use it, so they select nothing.
+  reads nothing: trails and ancestor intros use it, so they select nothing. `outlineOf(EolLineage)` answers the same
+  structure-only view for any EOL node, the lineage's last node its subject: eol-console's taxon pages use it, so
+  they carry the clade pages' trail.
 - A trail is EOL's lineage of the anchor (a bookmark's node, a between-rungs clade's `upper`), root first, with
   bookmarks overlaid (`BOOKMARK`, carrying EOL's name as `eolName`), between-rungs clades inserted where the lineage
   enters their lower set (`BETWEEN_RUNGS`, flagged "not in EOL's tree"), and every other node a plain `EOL_NODE`.

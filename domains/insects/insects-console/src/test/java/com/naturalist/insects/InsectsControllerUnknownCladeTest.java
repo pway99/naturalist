@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.library.CladeRegion;
@@ -53,6 +54,11 @@ class InsectsControllerUnknownCladeTest {
         @Override
         public List<CladeStep> ancestry(CladeName name) {
             return List.of();
+        }
+
+        @Override
+        public CladeView outlineOf(EolLineage lineage) {
+            throw new AssertionError("outlineOf is read only by EOL's taxon pages");
         }
 
         @Override
@@ -117,6 +123,11 @@ class InsectsControllerUnknownCladeTest {
             @Override
             public List<CladeStep> ancestry(CladeName name) {
                 return List.of();
+            }
+
+            @Override
+            public CladeView outlineOf(EolLineage lineage) {
+                throw new AssertionError("outlineOf is read only by EOL's taxon pages");
             }
 
             @Override

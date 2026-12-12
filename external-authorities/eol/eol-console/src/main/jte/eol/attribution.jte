@@ -15,7 +15,7 @@
         <span class="not-reported">${attribution.licence().label()}</span>
     @endif
     @if(attribution.source() != null)
-        · <a href="${attribution.source().value()}" rel="external">source ↗</a>
+        · <a href="${attribution.source().value()}" target="_blank" rel="external noopener">source ↗</a>
     @endif
-    · <a href="${attribution.record().value()}" rel="external">record ↗</a>
+    · <a href="${attribution.record().value()}" target="_blank" rel="external noopener">record ↗</a>
 </p>

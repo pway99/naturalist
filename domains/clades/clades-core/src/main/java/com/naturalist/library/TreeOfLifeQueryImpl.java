@@ -59,7 +59,7 @@ import java.util.stream.Stream;
  * clade whose anchor node EOL lacks, which then stands alone.
  * <p>
  * References are not in the snapshot: a clade's page ({@link #getByName}) reads those of every step it shows in one
- * batched read, and the library citations they name in one more, so they are never stale and each shows its title. A trail ({@link #ancestry}) and an {@link #outline} are structure only, carry
+ * batched read, and the library citations they name in one more, so they are never stale and each shows its title. A trail ({@link #ancestry}), an {@link #outline} and an {@link #outlineOf} are structure only, carry
  * none and read nothing.
  */
 @DomainService
@@ -179,6 +179,24 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
                 trail.subList(0, trail.size() - 1).stream().map(step -> dressed(step, null, references)).toList(),
                 narrower.getOrDefault(name, List.of()),
                 Collections.unmodifiableMap(narrower)));
+    }
+
+    @Override
+    public CladeView outlineOf(EolLineage lineage) {
+        observer.arguments("outlineOf", i -> i.readModel(lineage, "lineage")).throwWhenInvalid();
+        CladeForest forest = snapshot.get();
+        List<CladeStep> trail = forest.trailThrough(lineage);
+        Map<CladeName, List<CladeStep>> narrower = new LinkedHashMap<>();
+        trail.stream()
+                .map(CladeStep::name)
+                .filter(Objects::nonNull)
+                .forEach(stepName -> narrower.put(stepName, described(forest, forest.children(stepName), Map.of())));
+        CladeStep subject = trail.getLast();
+        return new CladeView(
+                subject,
+                trail.subList(0, trail.size() - 1),
+                subject.name() == null ? List.of() : narrower.getOrDefault(subject.name(), List.of()),
+                Collections.unmodifiableMap(narrower));
     }
 
     @Override

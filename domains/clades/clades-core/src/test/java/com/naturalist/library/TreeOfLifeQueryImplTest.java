@@ -286,6 +286,50 @@ class TreeOfLifeQueryImplTest {
                 .hasMessageContaining("name");
     }
 
+    // ----- an EOL node's own view -----
+
+    @Test
+    void outlineOf_aPlainNode_isTheTrailThroughItsLineage_withItLast() {
+        CladeStep hymenoptera = query.ancestry(CladeName.of("anthophila")).stream()
+                .filter(step -> step.displayName().equals("Hymenoptera"))
+                .findFirst()
+                .orElseThrow();
+        EolLineage lineage = eolHierarchyQuery.taxa().lineages(Set.of(hymenoptera.node())).get(hymenoptera.node());
+
+        CladeView view = query.outlineOf(lineage);
+
+        assertThat(view.subject()).isEqualTo(hymenoptera);
+        assertThat(shown(view.cladeAncestry())).containsExactly(
+                "BOOKMARK Eukaryota", "BOOKMARK Animalia", "BOOKMARK Arthropoda", "BOOKMARK Insecta",
+                "BOOKMARK Holometabola");
+        assertThat(view.children()).isEmpty();
+        assertThat(view.narrower().keySet()).extracting(NamedValues::value).containsExactlyInAnyOrder(
+                "eukaryota", "animalia", "arthropoda", "insecta", "holometabola");
+        MethodObserver methodObserver = observer.forMethod("outlineOf_aPlainNode_isTheTrailThroughItsLineage_withItLast");
+        assertThat(methodObserver.observable(view, "view").violations()).isEmpty();
+    }
+
+    @Test
+    void outlineOf_aBookmarkedNode_hasTheCladesOwnTrailAndNarrowerClades() {
+        CladeView clade = query.outline(CladeName.of("lepidoptera")).orElseThrow();
+        EolLineage lineage = eolHierarchyQuery.taxa().lineages(Set.of(clade.subject().node()))
+                .get(clade.subject().node());
+
+        CladeView view = query.outlineOf(lineage);
+
+        assertThat(view.subject().name()).isEqualTo(clade.subject().name());
+        assertThat(view.ancestry()).isEqualTo(clade.ancestry());
+        assertThat(view.children()).isEqualTo(clade.children());
+        assertThat(view.narrower()).isEqualTo(clade.narrower());
+    }
+
+    @Test
+    void outlineOf_rejectsNull() {
+        assertThatThrownBy(() -> query.outlineOf(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("lineage");
+    }
+
     // ----- a clade EOL's tree lacks -----
 
     @Test

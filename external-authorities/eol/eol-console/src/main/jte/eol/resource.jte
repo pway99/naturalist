@@ -10,7 +10,7 @@
             <dt>published by</dt>
             <dd>
                 @if(resource.partnerHome() != null)
-                    <a href="${resource.partnerHome().value()}" rel="external">${resource.partner()}</a>
+                    <a href="${resource.partnerHome().value()}" target="_blank" rel="external noopener">${resource.partner()}</a>
                 @else
                     ${resource.partner()}
                 @endif
@@ -31,12 +31,12 @@
         </dd>
         @if(resource.zenodoRecord() != null)
             <dt>Zenodo record</dt>
-            <dd><a href="https://zenodo.org/records/${resource.zenodoRecord()}" rel="external">${resource.zenodoRecord()}</a></dd>
+            <dd><a href="https://zenodo.org/records/${resource.zenodoRecord()}" target="_blank" rel="external noopener">${resource.zenodoRecord()}</a></dd>
         @endif
     </dl>
     @if(resource.description() != null)
         <p>${resource.description()}</p>
     @endif
-    <p><a href="https://eol.org/resources/${resource.resourceId()}" rel="external">This source on eol.org ↗</a></p>
+    <p><a href="https://eol.org/resources/${resource.resourceId()}" target="_blank" rel="external noopener">This source on eol.org ↗</a></p>
     <p><a href="/eol/resources">All sources</a></p>
 `)

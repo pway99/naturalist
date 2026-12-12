@@ -56,7 +56,7 @@
         </p>
     @elseif(view.subject().eolPage() != null)
         !{var eolPageId = com.naturalist.authority.eol.Eol.pageIdOf(view.subject().eolPage());}
-        <p class="clade-eol-link"><a href="${view.subject().eolPage().value()}" rel="external">This clade on EOL</a>@if(eolPageId.isPresent())
+        <p class="clade-eol-link"><a href="${view.subject().eolPage().value()}" target="_blank" rel="external noopener">This clade on EOL</a>@if(eolPageId.isPresent())
             · <a href="/eol/pages/${eolPageId.get().value()}">its facts from EOL TraitBank</a>@endif</p>
     @endif
 

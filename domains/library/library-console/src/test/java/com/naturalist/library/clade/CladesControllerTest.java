@@ -1,5 +1,6 @@
 package com.naturalist.library.clade;
 
+import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
@@ -57,6 +58,11 @@ class CladesControllerTest {
         public List<CladeStep> ancestry(CladeName name) {
             lookups.incrementAndGet();
             return List.of();
+        }
+
+        @Override
+        public CladeView outlineOf(EolLineage lineage) {
+            throw new AssertionError("outlineOf is read only by EOL's taxon pages");
         }
 
         @Override
@@ -180,6 +186,11 @@ class CladesControllerTest {
             }
 
             @Override
+            public CladeView outlineOf(EolLineage lineage) {
+                throw new AssertionError("outlineOf is read only by EOL's taxon pages");
+            }
+
+            @Override
             public CladeTreeNode tree() {
                 throw new AssertionError("tree is not read by a clade page");
             }
@@ -240,6 +251,11 @@ class CladesControllerTest {
                 @Override
                 public List<CladeStep> ancestry(CladeName name) {
                     throw new AssertionError("ancestry is not read by the tree page");
+                }
+
+                @Override
+                public CladeView outlineOf(EolLineage lineage) {
+                    throw new AssertionError("outlineOf is read only by EOL's taxon pages");
                 }
 
                 @Override

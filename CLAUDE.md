@@ -120,7 +120,8 @@ clades-core                 →  clades-api, library-api, eol-api
 eol-core                    →  eol-api
 eol-repository-test         →  eol-api
 eol-repository-rdbms        →  eol-api
-eol-console                 →  eol-api, spring-web
+eol-console                 →  eol-api, library-api (TreeOfLifeQuery: a taxon page's clade and rank rows),
+                               spring-web
 eol-importer                →  eol-api, eol-repository-rdbms (for the schema file), persistence
 biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers

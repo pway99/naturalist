@@ -49,6 +49,25 @@ class EolControllerWebMvcTest {
     }
 
     @Test
+    void taxon_apisMellifera_keepsTheCataloguesCladeAndRankRows_linkingBackToOurCladePages() throws Exception {
+        mockMvc.perform(get("/eol/pages/" + NamedValues.value(Pages.ApisMellifera)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"context-bar\"")))
+                .andExpect(content().string(containsString("Tree of life")))
+                .andExpect(content().string(containsString("href=\"/insects/clades/insecta\"")))
+                .andExpect(content().string(containsString("href=\"/insects/clades/anthophila\"")))
+                .andExpect(content().string(containsString("<span class=\"breadcrumb-rank\">Kingdom</span>")))
+                .andExpect(content().string(containsString("<span class=\"breadcrumb-rank\">Order</span>")));
+    }
+
+    @Test
+    void taxon_eolLinksOpenInANewTab() throws Exception {
+        mockMvc.perform(get("/eol/pages/" + NamedValues.value(Pages.ApisMellifera)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("target=\"_blank\" rel=\"external noopener\">This page on eol.org")));
+    }
+
+    @Test
     void taxon_life_hasNoFacts_saysSo() throws Exception {
         mockMvc.perform(get("/eol/pages/" + NamedValues.value(PageIds.Life)))
                 .andExpect(status().isOk())

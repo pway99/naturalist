@@ -23,6 +23,8 @@ import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.data.Pages;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.library.CladeView;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -58,13 +60,16 @@ public class EolController {
 
     private final EolHierarchyQuery hierarchy;
     private final EolTraitQuery traits;
+    private final TreeOfLifeQuery treeOfLife;
     private final EolTaxonPages pages;
 
-    EolController(EolHierarchyQuery hierarchy, EolTraitQuery traits) {
+    EolController(EolHierarchyQuery hierarchy, EolTraitQuery traits, TreeOfLifeQuery treeOfLife) {
         Objects.requireNonNull(hierarchy, "hierarchy");
         Objects.requireNonNull(traits, "traits");
+        Objects.requireNonNull(treeOfLife, "treeOfLife");
         this.hierarchy = hierarchy;
         this.traits = traits;
+        this.treeOfLife = treeOfLife;
         this.pages = new EolTaxonPages(hierarchy, traits);
     }
 
@@ -121,7 +126,8 @@ public class EolController {
         List<EolPageTraits.Entry> entries = facts == null ? List.of() : facts.groups().stream()
                 .flatMap(group -> group.first().stream())
                 .toList();
-        EolTaxonPage view = new EolTaxonPage(taxon, lineage, children, facts,
+        EolTaxonPage view = new EolTaxonPage(taxon, lineage, lineage == null ? null : contextBar(lineage),
+                children, facts,
                 EolNames.of(facts == null ? Map.of() : facts.terms(), pages.pages(methodObserver, entries)));
         if (methodObserver.state(i -> i
                 .readModel(view, "view"))
@@ -131,6 +137,21 @@ public class EolController {
         }
         model.addAttribute("view", view);
         return "eol/taxon";
+    }
+
+    /**
+     * The clade and rank rows over {@code lineage}, as the tree of life lays our clades on it; null, counted at WARN,
+     * when the view it answers fails its own invariants: the page renders without the rows.
+     */
+    private @Nullable EolContextBar contextBar(EolLineage lineage) {
+        CladeView tree = treeOfLife.outlineOf(lineage);
+        if (observer.state("contextBar", i -> i
+                .readModel(tree, "tree"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        return EolContextBar.of(tree);
     }
 
     /** Every fact of one kind on a page, own first; {@code term} is the predicate's slug. */

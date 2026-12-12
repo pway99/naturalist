@@ -30,6 +30,11 @@
             <artifactId>eol-api</artifactId>
         </dependency>
         <dependency>
+            <!-- the tree-of-life port: a taxon page's clade and rank rows -->
+            <groupId>com.naturalist</groupId>
+            <artifactId>library-api</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-web</artifactId>
         </dependency>
@@ -44,6 +49,11 @@
         </dependency>
 
         <!-- TEST: the EOL ports over the seed slice, in memory -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>clades-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>eol-test-context</artifactId>

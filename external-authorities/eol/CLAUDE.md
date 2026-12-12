@@ -25,7 +25,10 @@ eol-client            — EolClient, the real EOL client (not yet behind the sea
 eol-client-mock       — EolClientMock, the ExternalAuthority stand-in
 eol-test-context      — EolTestContext: the hierarchy and traits queries over the seed slice, for tests
 eol-console           — the /eol pages (an adapter): taxon pages with their attributed facts, one
-                        predicate paged, name lookup, the sources; plan 2026-12-10-eol-traits-console-plan.md
+                        predicate paged, name lookup, the sources; plan 2026-12-10-eol-traits-console-plan.md.
+                        A taxon page carries the catalogue's two-row context bar (EolContextBar), read off
+                        library's TreeOfLifeQuery.outlineOf(lineage): our clades link back to their clade pages,
+                        plain nodes to /eol/pages. Links out to eol.org and partners open in a new tab
 apps/eol-importer     — loads a release into Postgres; see apps/CLAUDE.md
 ```
 

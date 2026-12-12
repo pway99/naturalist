@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
@@ -26,6 +27,15 @@ public interface TreeOfLifeQuery {
      * anything: for clade trails and ancestor intros. {@link #getByName} is for a page that shows a clade's references.
      */
     Optional<CladeView> outline(CladeName name);
+
+    /**
+     * The node at the end of {@code lineage} as the tree of life shows it, structure only like {@link #outline}, and
+     * with no description on its subject: every node of the lineage with the clades laid over it (a node a clade
+     * bookmarks is that clade's step, and the between-rungs clades fall where they gather), the node itself the
+     * subject. Its children and narrower clades are those of the named steps; a node no clade bookmarks has none. For
+     * EOL's own taxon pages, which carry the same trail as a clade's page.
+     */
+    CladeView outlineOf(EolLineage lineage);
 
     /**
      * The trail to the clade named {@code name}: the root first, the clade itself last; empty when no clade has the

@@ -174,6 +174,16 @@ final class CladeForest {
         return trails.getOrDefault(name, List.of());
     }
 
+    /**
+     * The trail of {@code lineage}, laid out as a placed clade's own: its nodes root first, each a clade's step where
+     * a clade bookmarks it, the between-rungs clades where they gather, and its last node last (no between-rungs clade
+     * follows it, since none gathers a node below the lineage).
+     */
+    List<CladeStep> trailThrough(EolLineage lineage) {
+        observer.arguments("trailThrough", i -> i.readModel(lineage, "lineage")).throwWhenInvalid();
+        return List.copyOf(lineageTrail(lineage));
+    }
+
     /** The clade's child clades, by display name; none for a clade off the tree. */
     List<CladeInfo> children(CladeName name) {
         observer.arguments("children", i -> i.entityName(name, "name")).throwWhenInvalid();
