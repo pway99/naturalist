@@ -4,10 +4,15 @@ import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -67,6 +72,95 @@ public interface TreeOfLifeQuery {
                     .notBlank(displayName, "displayName")
                     .notNull(rank, "rank")
                     .observableCollection(children, "children");
+        }
+
+        /** The nodes from this one down to the clade named {@code target}, both included; empty when it is not below. */
+        private List<CladeTreeNode> pathTo(CladeName target) {
+            if (name.equals(target)) {
+                return List.of(this);
+            }
+            for (CladeTreeNode child : children) {
+                List<CladeTreeNode> below = child.pathTo(target);
+                if (!below.isEmpty()) {
+                    List<CladeTreeNode> path = new ArrayList<>();
+                    path.add(this);
+                    path.addAll(below);
+                    return path;
+                }
+            }
+            return List.of();
+        }
+
+        /** Adds the highest nodes below this one that hold {@code rank}, without descending past them. */
+        private void collectOfRank(LinealRank rank, List<CladeTreeNode> found) {
+            for (CladeTreeNode child : children) {
+                if (child.rank().filter(rank::equals).isPresent()) {
+                    found.add(child);
+                } else {
+                    child.collectOfRank(rank, found);
+                }
+            }
+        }
+
+        /** Adds a route, {@code above} then this node, for this node when it is a catalogue, else for each catalogue below it. */
+        private void collectRoutes(Set<CladeName> catalogues, List<CladeTreeNode> above, List<List<CladeTreeNode>> routes) {
+            List<CladeTreeNode> route = new ArrayList<>(above);
+            route.add(this);
+            if (catalogues.contains(name)) {
+                routes.add(List.copyOf(route));
+                return;
+            }
+            for (CladeTreeNode child : children) {
+                child.collectRoutes(catalogues, route, routes);
+            }
+        }
+
+        private static final Observer observer = com.naturalist.observability.Observer.forClass(CladeTreeNode.class);
+
+        /**
+         * The ways across from the clade named {@code name} to its rank's other catalogues: one route per catalogue that lies
+         * in a peer, a clade of the same Linnaean rank under the same nearest ranked ancestor (Plantae for Kingdom Animalia,
+         * Arachnida for Class Insecta). Each route runs from the peer down to the catalogue clade, the peer alone when it is
+         * the catalogue. Read from this node as the tree's root; empty when the clade is not in it, holds no rank, or no peer
+         * holds a catalogue.
+         */
+        public List<List<CladeTreeNode>> peerRoutes(CladeName name, Set<CladeName> catalogues) {
+            MethodObserver methodObserver = observer.forMethod("peerRoutes");
+            // a caller that passes no clade or no catalogues is ours to fix: counted, and it shows no routes
+            if (methodObserver.arguments(a -> a
+                    .entityName(name, "name")
+                    .entityNameCollection(catalogues, "catalogues"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return List.of();
+            }
+            // a malformed tree cannot be walked: counted, our tree to fix, and it shows no routes
+            if (methodObserver.state(s -> s
+                    .readModel(this, "tree"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return List.of();
+            }
+            List<CladeTreeNode> path = pathTo(name);
+            if (path.isEmpty() || path.getLast().rank().isEmpty()) {
+                return List.of();
+            }
+            LinealRank rank = path.getLast().rank().get();
+            CladeTreeNode scope = this;
+            for (CladeTreeNode ancestor : path.subList(0, path.size() - 1)) {
+                if (ancestor.rank().isPresent()) {
+                    scope = ancestor;
+                }
+            }
+            List<CladeTreeNode> peers = new ArrayList<>();
+            scope.collectOfRank(rank, peers);
+            List<List<CladeTreeNode>> routes = new ArrayList<>();
+            for (CladeTreeNode peer : peers) {
+                if (!peer.name().equals(name)) {
+                    peer.collectRoutes(catalogues, new ArrayList<>(), routes);
+                }
+            }
+            return routes;
         }
     }
 }

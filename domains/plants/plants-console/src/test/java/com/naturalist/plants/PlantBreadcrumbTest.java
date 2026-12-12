@@ -19,7 +19,7 @@ class PlantBreadcrumbTest {
     void breadcrumb_forSpecies_isPlantaeThroughAncestorsToCurrent() {
         Plant plant = context.plantQuery().getByName(
                 PlantSpeciesName.of("aristolochia-californica")).orElseThrow();
-        List<BreadcrumbSegment> crumbs = PlantsController.breadcrumbFor(plant);
+        List<BreadcrumbSegment> crumbs = PlantsController.breadcrumbFor(plant, PlantsController.plainKingdom());
 
         assertThat(crumbs).extracting(BreadcrumbSegment::label).containsExactly(
                 "Plantae", "Piperales", "Aristolochiaceae", "Aristolochia", "Aristolochia californica");
@@ -32,7 +32,7 @@ class PlantBreadcrumbTest {
     @Test
     void breadcrumb_forOrder_isPlantaeThenCurrentOrder() {
         Plant plant = context.plantQuery().getByName(PlantOrderName.of("lamiales")).orElseThrow();
-        List<BreadcrumbSegment> crumbs = PlantsController.breadcrumbFor(plant);
+        List<BreadcrumbSegment> crumbs = PlantsController.breadcrumbFor(plant, PlantsController.plainKingdom());
 
         assertThat(crumbs).extracting(BreadcrumbSegment::label).containsExactly("Plantae", "Lamiales");
         assertThat(crumbs.get(1).currentPage()).isTrue();

@@ -56,6 +56,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -198,7 +199,7 @@ public class PlantsController {
         model.addAttribute("constituents", constituents);
         model.addAttribute("features", plant.features());
         model.addAttribute("images", plant.images().stream().toList());
-        model.addAttribute("breadcrumb", breadcrumbFor(plant));
+        model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, species.description());
         return "plants/detail";
@@ -214,10 +215,50 @@ public class PlantsController {
 
     private static final String CATALOG_ROOT = "/plants/orders";
 
-    private static List<BreadcrumbSegment> plantaeRoot() {
+    /** The kingdom segment alone, linking back to the catalogue. Package-private for test. */
+    static BreadcrumbSegment plainKingdom() {
+        return BreadcrumbSegment.link("Plantae", CATALOG_ROOT, "Kingdom");
+    }
+
+    /**
+     * The kingdom segment with its menu across to the catalogues of the other kingdoms (Animalia › Insecta,
+     * Animalia › Arachnida), read off the tree of life.
+     */
+    private BreadcrumbSegment kingdom() {
+        TreeOfLifeQuery.CladeTreeNode tree = treeOfLifeQuery.tree();
+        // a malformed tree offers no way across to the other catalogues: counted, our tree to fix; the row renders on
+        if (observer.state("kingdom", s -> s
+                .readModel(tree, "tree"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return plainKingdom();
+        }
+        return plainKingdom().withPeers(peersOf(tree, PLANTAE));
+    }
+
+    private List<BreadcrumbSegment> plantaeRoot() {
         ArrayList<BreadcrumbSegment> segments = new ArrayList<BreadcrumbSegment>();
-        segments.add(BreadcrumbSegment.link("Plantae", CATALOG_ROOT, "Kingdom"));
+        segments.add(kingdom());
         return segments;
+    }
+
+    /** The clades each organism console catalogues, and the catalogue a rank row's menu crosses to for each. */
+    private static final Map<CladeName, String> CATALOGUES = Map.of(
+            CladeName.of("insecta"), "/insects/orders",
+            CladeName.of("arachnida"), "/arachnids/orders",
+            CladeName.of("plantae"), CATALOG_ROOT);
+
+    /**
+     * The menu for the rank segment of {@code name}: one link per catalogue in a group of its rank (Kingdom Plantae
+     * offers Animalia › Insecta and Animalia › Arachnida).
+     */
+    private static List<BreadcrumbSegment> peersOf(TreeOfLifeQuery.CladeTreeNode tree, CladeName name) {
+        return tree.peerRoutes(name, CATALOGUES.keySet()).stream()
+                .map(route -> BreadcrumbSegment.link(route.size() == 1
+                                ? route.getFirst().displayName()
+                                : route.getFirst().displayName() + " › " + route.getLast().displayName(),
+                        CATALOGUES.get(route.getLast().name()), null))
+                .toList();
     }
 
     /** The plant kingdom: the catalog landing's clade row when no order is placed in the tree. */
@@ -348,15 +389,17 @@ public class PlantsController {
 
     /**
      * The taxonomic breadcrumb for a resolved {@link Plant}, read straight off its rank
-     * chain — Plantae root, a link per ancestor, the subject rank as the current segment.
+     * chain — the {@code kingdom} segment, a link per ancestor, the subject rank as the current segment.
      * Replaces the former per-rank re-query helpers now that the read model carries the
      * ancestry. A missing ancestor (null view) shortens the trail rather than failing. Package-private for test.
      */
-    static List<BreadcrumbSegment> breadcrumbFor(Plant plant) {
+    static List<BreadcrumbSegment> breadcrumbFor(Plant plant, BreadcrumbSegment kingdom) {
         observer.arguments("breadcrumbFor", c -> c
-                .readModel(plant, "plant"))
+                .readModel(plant, "plant")
+                .notNull(kingdom, "kingdom"))
                 .throwWhenInvalid();
-        List<BreadcrumbSegment> segments = plantaeRoot();
+        List<BreadcrumbSegment> segments = new ArrayList<BreadcrumbSegment>();
+        segments.add(kingdom);
         boolean speciesSubject = plant.species() != null;
         boolean genusSubject = !speciesSubject && plant.genus() != null;
         boolean familySubject = !speciesSubject && !genusSubject && plant.family() != null;
@@ -447,7 +490,7 @@ public class PlantsController {
         model.addAttribute("children", plant.children());
         model.addAttribute("features", plant.features());
         model.addAttribute("images", plant.images().stream().toList());
-        model.addAttribute("breadcrumb", breadcrumbFor(plant));
+        model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, order.description());
         return "plants/orders/detail";
@@ -572,7 +615,7 @@ public class PlantsController {
         model.addAttribute("children", plant.children());
         model.addAttribute("features", plant.features());
         model.addAttribute("images", plant.images().stream().toList());
-        model.addAttribute("breadcrumb", breadcrumbFor(plant));
+        model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, family.description());
         return "plants/families/detail";
@@ -631,7 +674,7 @@ public class PlantsController {
         model.addAttribute("children", plant.children());
         model.addAttribute("features", plant.features());
         model.addAttribute("images", plant.images().stream().toList());
-        model.addAttribute("breadcrumb", breadcrumbFor(plant));
+        model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, genus.description());
         return "plants/genera/detail";

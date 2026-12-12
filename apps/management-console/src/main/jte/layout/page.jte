@@ -11,9 +11,9 @@
     <link rel="stylesheet" href="/css/pico.min.css">
     <%-- Bump ?v= when naturalist.css ships visible changes so browsers
          don't keep serving the previous cached version. --%>
-    <link rel="stylesheet" href="/css/naturalist.css?v=39">
-    <%-- Shows or hides each context-bar row as the naturalist chose. Not deferred: it marks
-         the hidden rows before the body paints, so they never flash in. --%>
+    <link rel="stylesheet" href="/css/naturalist.css?v=42">
+    <%-- Shows, hides or collapses each context-bar row as the naturalist chose. Not deferred: it marks
+         the hidden and collapsed rows before the body paints, so they never flash in. --%>
     <script src="/js/context-rows.js"></script>
     <script src="/js/htmx.min.js" defer></script>
     <%-- Rotates stacked images on .card-image[data-rotate] tiles across all

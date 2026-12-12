@@ -63,7 +63,8 @@ class InsectsControllerUnknownCladeTest {
 
         @Override
         public CladeTreeNode tree() {
-            throw new AssertionError("tree is not read by a rank or clade page");
+            // the rank row reads the tree for its menus across to the other catalogues; a tree that knows no clade offers none
+            return CladeTreeNode.of(CladeName.of("life"), "Life", Optional.empty(), List.of());
         }
     };
 

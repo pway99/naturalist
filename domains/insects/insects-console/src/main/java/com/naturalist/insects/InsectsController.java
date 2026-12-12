@@ -248,13 +248,12 @@ public class InsectsController {
         methodObserver.state(s -> s
                 .notEmpty(ancestry, "insectaKnown"))
                 .observe(Level.WARN);
-        return ancestry.stream()
+        return rankSegments(ancestry.stream()
                 // a malformed step is left out of the prefix: counted, our tree to fix
                 .filter(methodObserver.validState(Level.WARN, (s, step) -> s
                         .valueObject(step, "step")))
                 .filter(step -> step.rank().isPresent())
-                .map(this::cladeSegment)
-                .toList();
+                .toList());
     }
 
     /**
@@ -265,10 +264,9 @@ public class InsectsController {
      * rank the clade unambiguously sits below.
      */
     private List<BreadcrumbSegment> cladeTaxonomicPrefix(CladeView view) {
-        return view.ancestry().stream()
+        return rankSegments(view.ancestry().stream()
                 .filter(step -> step.rank().isPresent())
-                .map(this::cladeSegment)
-                .toList();
+                .toList());
     }
 
     private BreadcrumbSegment cladeSegment(CladeStep step) {
@@ -1568,5 +1566,38 @@ public class InsectsController {
     }
 
     private static final Observer observer = Observer.forClass(InsectsController.class);
+    /** The clades each organism console catalogues, and the catalogue a rank row's menu crosses to for each. */
+    private static final Map<CladeName, String> CATALOGUES = Map.of(INSECTA, "/insects/orders", CladeName.of("arachnida"), "/arachnids/orders", CladeName.of("plantae"), "/plants/orders");
+
+    /**
+     * The ranked steps as rank-row segments, each with a menu across to the catalogues of the other groups at its rank
+     * (Kingdom Animalia → Plantae, Class Insecta → Arachnida), so the naturalist can browse from one catalogue to
+     * another.
+     */
+    private List<BreadcrumbSegment> rankSegments(List<CladeStep> ranked) {
+        TreeOfLifeQuery.CladeTreeNode tree = treeOfLifeQuery.tree();
+        // a malformed tree offers no way across to the other catalogues: counted, our tree to fix; the row renders on
+        if (observer.state("rankSegments", s -> s
+                .readModel(tree, "tree"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return ranked.stream().map(this::cladeSegment).toList();
+        }
+        return ranked.stream()
+                .map(step -> step.name() == null
+                        ? cladeSegment(step)
+                        : cladeSegment(step).withPeers(peersOf(tree, step.name())))
+                .toList();
+    }
+
+    /** The menu for the rank segment of {@code name}: one link per catalogue in a group of its rank, "Animalia › Insecta" when the catalogue lies below that group. */
+    private static List<BreadcrumbSegment> peersOf(TreeOfLifeQuery.CladeTreeNode tree, CladeName name) {
+        return tree.peerRoutes(name, CATALOGUES.keySet()).stream()
+                .map(route -> BreadcrumbSegment.link(route.size() == 1
+                                ? route.getFirst().displayName()
+                                : route.getFirst().displayName() + " › " + route.getLast().displayName(),
+                        CATALOGUES.get(route.getLast().name()), null))
+                .toList();
+    }
 
 }

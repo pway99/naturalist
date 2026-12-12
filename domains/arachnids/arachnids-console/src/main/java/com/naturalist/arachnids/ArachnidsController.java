@@ -47,6 +47,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -129,7 +130,7 @@ public class ArachnidsController {
 
     /** The context bar of a catalog-wide list: the Arachnids root and the Tree of Life row down to Arachnida. */
     private void addCatalogContext(Model model) {
-        model.addAttribute("breadcrumb", List.of(root()));
+        model.addAttribute("breadcrumb", rankPrefix());
         model.addAttribute("cladeTrail", trailTo(ARACHNIDA, null));
         model.addAttribute("ancestorIntros", classIntros());
     }
@@ -363,11 +364,14 @@ public class ArachnidsController {
         return BreadcrumbSegment.link("Arachnids", ORDERS, null);
     }
 
-    /** The rank ladder: the Arachnids root, a link per known ancestor, then the subject as the current segment. */
-    private static List<BreadcrumbSegment> breadcrumb(@Nullable ArachnidOrder order, @Nullable ArachnidFamily family,
-                                                      @Nullable ArachnidGenus genus, BreadcrumbSegment current) {
+    /**
+     * The rank ladder: the ranked prefix from the kingdom ({@link #rankPrefix}), a link per known ancestor, then the
+     * subject as the current segment.
+     */
+    private List<BreadcrumbSegment> breadcrumb(@Nullable ArachnidOrder order, @Nullable ArachnidFamily family,
+                                               @Nullable ArachnidGenus genus, BreadcrumbSegment current) {
         ArrayList<BreadcrumbSegment> segments = new ArrayList<BreadcrumbSegment>();
-        segments.add(root());
+        segments.addAll(rankPrefix());
         if (order != null) {
             segments.add(BreadcrumbSegment.link(NamedValues.value(order.order()),
                     ORDERS + "/" + NamedValues.value(order.name()), "Order"));
@@ -531,7 +535,7 @@ public class ArachnidsController {
         model.addAttribute("clade", clade);
         model.addAttribute("orders", orders);
         model.addAttribute("childClades", view.children());
-        model.addAttribute("breadcrumb", List.of(root()));
+        model.addAttribute("breadcrumb", rankPrefix());
         model.addAttribute("cladeTrail", trailOf(view, slug));
         if (described) {
             addDescription(model, description);
@@ -653,5 +657,68 @@ public class ArachnidsController {
                 .isNotValid()
                 ? 0
                 : page;
+    }
+
+    /**
+     * The rank row's prefix every page shares: the steps of the trail to Arachnida that hold a Linnaean rank, each labelled
+     * with it (Kingdom Animalia → Phylum Arthropoda → Class Arachnida), so the naturalist can browse up from the kingdom.
+     * Arachnida links to the orders catalogue, the other steps to their clade or EOL pages. A tree that does not know
+     * Arachnida leaves the row at the plain catalogue link.
+     */
+    private List<BreadcrumbSegment> rankPrefix() {
+        MethodObserver methodObserver = observer.forMethod("rankPrefix");
+        List<CladeStep> ancestry = treeOfLifeQuery.ancestry(ARACHNIDA);
+        // a tree that does not know Arachnida leaves the rank row at the catalogue link: counted, our tree to fix
+        if (methodObserver.state(s -> s
+                .notEmpty(ancestry, "arachnidaKnown"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of(root());
+        }
+        List<CladeStep> ranked = ancestry.stream()
+                // a malformed step is left out of the prefix: counted, our tree to fix
+                .filter(methodObserver.validState(Level.WARN, (s, step) -> s
+                        .valueObject(step, "step")))
+                .filter(step -> step.rank().isPresent())
+                .toList();
+        TreeOfLifeQuery.CladeTreeNode tree = treeOfLifeQuery.tree();
+        // a malformed tree offers no way across to the other catalogues: counted, our tree to fix; the row renders on
+        boolean treeValid = !methodObserver.state(s -> s
+                .readModel(tree, "tree"))
+                .observe(Level.WARN)
+                .isNotValid();
+        return ranked.stream()
+                .map(step -> treeValid && step.name() != null
+                        ? rankSegment(step).withPeers(peersOf(tree, step.name()))
+                        : rankSegment(step))
+                .toList();
+    }
+
+    /** A ranked step as a rank-row link, labelled with its rank; Arachnida links to the orders catalogue. */
+    private static BreadcrumbSegment rankSegment(CladeStep step) {
+        return BreadcrumbSegment.link(step.displayName(),
+                ARACHNIDA.equals(step.name()) ? ORDERS : ArachnidCladeTree.pageUrl(step),
+                step.rank()
+                        .map(rank -> rank.name().charAt(0) + rank.name().substring(1).toLowerCase(Locale.ROOT))
+                        .orElse(null));
+    }
+
+    /** The clades each organism console catalogues, and the catalogue a rank row's menu crosses to for each. */
+    private static final Map<CladeName, String> CATALOGUES = Map.of(
+            CladeName.of("insecta"), "/insects/orders",
+            ARACHNIDA, ORDERS,
+            CladeName.of("plantae"), "/plants/orders");
+
+    /**
+     * The menu for the rank segment of {@code name}: one link per catalogue in a group of its rank (Class Arachnida
+     * offers Insecta, Kingdom Animalia offers Plantae), "Animalia › Insecta" when the catalogue lies below that group.
+     */
+    private static List<BreadcrumbSegment> peersOf(TreeOfLifeQuery.CladeTreeNode tree, CladeName name) {
+        return tree.peerRoutes(name, CATALOGUES.keySet()).stream()
+                .map(route -> BreadcrumbSegment.link(route.size() == 1
+                                ? route.getFirst().displayName()
+                                : route.getFirst().displayName() + " › " + route.getLast().displayName(),
+                        CATALOGUES.get(route.getLast().name()), null))
+                .toList();
     }
 }

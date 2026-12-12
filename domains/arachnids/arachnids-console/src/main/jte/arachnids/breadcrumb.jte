@@ -14,13 +14,25 @@
             @if(s.rank() != null)
                 <span class="breadcrumb-rank">${s.rank()}</span>
             @endif
-            @if(s.currentPage())
-                <span class="breadcrumb-current"><strong>${s.label()}</strong></span>
-            @elseif(s.url() != null)
-                <a href="${s.url()}">${s.label()}</a>
-            @else
-                <span class="breadcrumb-name">${s.label()}</span>
-            @endif
+            <span class="clade-node">
+                @if(s.currentPage())
+                    <span class="breadcrumb-current"><strong>${s.label()}</strong></span>
+                @elseif(s.url() != null)
+                    <a href="${s.url()}">${s.label()}</a>
+                @else
+                    <span class="breadcrumb-name">${s.label()}</span>
+                @endif
+                @if(!s.peers().isEmpty())
+                    <%-- other catalogues at this rank: Kingdom Animalia offers Plantae, Class Insecta Arachnida --%>
+                    <span class="clade-node-caret" aria-hidden="true">▾</span>
+                    <span class="clade-menu" role="menu" aria-label="Other ${s.rank() == null ? "groups" : s.rank().toLowerCase()} catalogues">
+                        <span class="clade-menu-title">Other ${s.rank() == null ? "groups" : s.rank().toLowerCase() + " catalogues"}</span>
+                        @for(var peer : s.peers())
+                            <a role="menuitem" href="${peer.url()}">${peer.label()}</a>
+                        @endfor
+                    </span>
+                @endif
+            </span>
         </span>
     @endfor
     @template.components.infoPopover(

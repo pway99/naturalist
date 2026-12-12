@@ -2021,7 +2021,10 @@ html[data-hidden-context-rows~="ranks"] .context-bar > [data-context-row="ranks"
     font-size: 0.7rem;
 }
 
-.context-row-switches-title {
+/* Scoped under [role=group] like the switches: pico stretches every child of a group, which
+   pushed the title away from the buttons it names. */
+.context-bar .context-row-switches[role="group"] > .context-row-switches-title {
+    flex: 0 0 auto;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     font-weight: 600;
@@ -2054,6 +2057,46 @@ html[data-hidden-context-rows~="ranks"] .context-bar > [data-context-row="ranks"
 .context-bar .context-row-switches[role="group"] > .context-row-switch:hover,
 .context-bar .context-row-switches[role="group"] > .context-row-switch:focus-visible {
     border-color: var(--pico-primary);
+    color: var(--pico-primary);
+}
+
+/* A row collapsed to its label (context-rows.js turns each row's label into the button that
+   collapses and opens it): everything but the label is hidden, until the naturalist opens it. */
+html[data-collapsed-context-rows~="lineage"] .context-bar > [data-context-row="lineage"] > :not(.clade-trail-label),
+html[data-collapsed-context-rows~="clades"] .context-bar > [data-context-row="clades"] > :not(.clade-trail-label),
+html[data-collapsed-context-rows~="ranks"] .context-bar > [data-context-row="ranks"] > :not(.clade-trail-label) {
+    display: none;
+}
+
+.context-bar .clade-trail-label > .context-row-collapse {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.context-bar .clade-trail-label > .context-row-collapse::before {
+    content: "▾";
+    display: inline-block;
+    width: 1.1em;
+    font-size: 1.15em;
+    letter-spacing: 0;
+    vertical-align: -0.05em;
+}
+
+.context-bar .clade-trail-label > .context-row-collapse[aria-expanded="false"]::before {
+    content: "▸";
+}
+
+.context-bar .clade-trail-label > .context-row-collapse:hover,
+.context-bar .clade-trail-label > .context-row-collapse:focus-visible {
     color: var(--pico-primary);
 }
 
@@ -2099,6 +2142,17 @@ html[data-hidden-context-rows~="ranks"] .context-bar > [data-context-row="ranks"
     text-decoration: none;
     border-radius: 0.25rem;
     border-bottom: none;
+}
+
+/* A rank-row menu's heading: "Other kingdom catalogues", naming what the links cross to. */
+.clade-menu-title {
+    display: block;
+    padding: 0.15rem 0.6rem 0.3rem;
+    font-size: 0.62rem;
+    font-style: normal;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(58, 42, 24, 0.55);
 }
 
 .clade-menu a:hover {
