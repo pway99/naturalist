@@ -3,7 +3,8 @@
 
 @param List<BreadcrumbSegment> segments
 
-<nav class="breadcrumb-trail" aria-label="Taxonomic placement">
+<nav class="breadcrumb-trail" aria-label="Taxonomic placement" data-context-row="ranks">
+    <span class="clade-trail-label">Linnaean ranks</span>
     @for(int i = 0; i < segments.size(); i++)
         @if(i > 0)
             <span class="breadcrumb-sep" aria-hidden="true">›</span>

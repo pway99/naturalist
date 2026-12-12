@@ -39,7 +39,7 @@ class ArachnidsCladeTrailTemplateTest {
         CladeView view = clades.treeOfLifeQuery().getByName(CladeName.of("arachnida")).orElseThrow();
         List<CladeStep> steps = new ArrayList<>(view.ancestry());
         steps.add(view.subject());
-        return new ArachnidCladeTrail(steps, view.narrower(), current);
+        return new ArachnidCladeTrail(steps, view.lineage(), view.narrower(), current);
     }
 
     @Test
@@ -49,7 +49,10 @@ class ArachnidsCladeTrailTemplateTest {
                 "arachnids/cladeTrail.jte", Map.of("cladeTrail", arachnidaTrail(null)), output);
 
         String html = output.toString();
-        assertThat(html).contains("Tree of life");
+        assertThat(html).contains("Field-guide clades");
+        // The evolutionary lineage row sits above it, each node marked with its rank or as a clade.
+        assertThat(html).contains("data-context-row=\"lineage\"");
+        assertThat(html).contains("class=\"clade-rank clade-rank-none\"");
         assertThat(html).contains("href=\"/insects/clades/eukaryota\"");
         assertThat(html).contains("href=\"/insects/clades/arthropoda\"");
         assertThat(html).contains("href=\"/arachnids/clades/arachnida\"");
@@ -93,7 +96,7 @@ class ArachnidsCladeTrailTemplateTest {
                 Optional.empty(), CladeRegion.ANIMAL, null, List.of());
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render("arachnids/cladeTrail.jte", Map.of("cladeTrail",
-                new ArachnidCladeTrail(List.of(linked, unlinked), Map.of(), null)), output);
+                new ArachnidCladeTrail(List.of(linked, unlinked), List.of(), Map.of(), null)), output);
 
         String html = output.toString();
         assertThat(html).contains("href=\"/eol/pages/2634\"");
@@ -107,6 +110,6 @@ class ArachnidsCladeTrailTemplateTest {
         ConsoleSliceTemplates.create().render(
                 "arachnids/cladeTrail.jte", Map.of("cladeTrail", ArachnidCladeTrail.none()), output);
 
-        assertThat(output.toString()).doesNotContain("Tree of life");
+        assertThat(output.toString()).doesNotContain("Field-guide clades");
     }
 }

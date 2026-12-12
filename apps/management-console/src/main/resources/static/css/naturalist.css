@@ -1854,7 +1854,7 @@ main > section.metrics .metrics-chips a {
 .clade-trail {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: flex-end;
     justify-content: flex-start;
     gap: 0.3rem 0.5rem;
     font-size: 0.9rem;
@@ -1914,6 +1914,153 @@ main > section.metrics .metrics-chips a {
 .clade-node {
     position: relative;
     display: inline-block;
+}
+
+/* The eyebrow above each tree-of-life node, matching the rank row's: the Linnaean rank the
+   clade holds, or "clade" (lighter, lower-case, italic) for an unranked clade. */
+.clade-rank {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-style: normal;
+    font-weight: 600;
+    color: rgba(58, 42, 24, 0.55);
+    line-height: 1.1;
+    margin-bottom: 0.05rem;
+}
+
+.clade-rank-none {
+    text-transform: none;
+    letter-spacing: 0.04em;
+    font-style: italic;
+    font-weight: 400;
+    color: rgba(58, 42, 24, 0.42);
+    cursor: help;
+}
+
+/* The evolutionary lineage row folds its middle until the reader opens it: a visually hidden
+   checkbox (still focusable) and two labels for it, "› N more" and "fewer". CSS only. Every rule is
+   scoped to .lineage-trail so it outranks pico's `[type=checkbox] ~ label { display: inline-block }`. */
+.lineage-step {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 0.3rem 0.5rem;
+}
+
+.lineage-toggle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.lineage-trail .lineage-folded,
+.lineage-trail .lineage-less {
+    display: none;
+}
+
+.lineage-trail .lineage-toggle:checked ~ .lineage-folded {
+    display: inline-flex;
+}
+
+.lineage-trail .lineage-more {
+    display: inline;
+}
+
+.lineage-trail .lineage-toggle:checked ~ .lineage-more {
+    display: none;
+}
+
+.lineage-trail .lineage-toggle:checked ~ .lineage-less {
+    display: inline;
+}
+
+.lineage-trail .lineage-more,
+.lineage-trail .lineage-less {
+    margin: 0;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-style: italic;
+    color: rgba(58, 42, 24, 0.6);
+    border-bottom: 1px dashed rgba(58, 42, 24, 0.4);
+}
+
+.lineage-more:hover,
+.lineage-less:hover {
+    color: var(--pico-primary);
+    border-bottom-color: var(--pico-primary);
+}
+
+.lineage-toggle:focus-visible ~ .lineage-more,
+.lineage-toggle:focus-visible ~ .lineage-less {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 2px;
+}
+
+/* Per-row show/hide switches, built by context-rows.js from the rows a page carries: the
+   naturalist hides the rows they are not studying. The script marks the hidden rows on <html>
+   before the body paints; these rules hide them. */
+html[data-hidden-context-rows~="lineage"] .context-bar > [data-context-row="lineage"],
+html[data-hidden-context-rows~="clades"] .context-bar > [data-context-row="clades"],
+html[data-hidden-context-rows~="ranks"] .context-bar > [data-context-row="ranks"] {
+    display: none;
+}
+
+.context-bar .context-row-switches[role="group"] {
+    width: auto;
+    box-shadow: none;
+    border-radius: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.3rem;
+    padding: 0.35rem 0.75rem 0;
+    font-size: 0.7rem;
+}
+
+.context-row-switches-title {
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: rgba(58, 42, 24, 0.55);
+    margin-right: 0.2rem;
+}
+
+/* Scoped under [role=group] to outrank pico's group styling, which stretches and fuses its
+   buttons into one bar. */
+.context-bar .context-row-switches[role="group"] > .context-row-switch {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.7rem;
+    line-height: 1.4;
+    font-style: normal;
+    border-radius: 999px;
+    border: 1px solid rgba(139, 107, 61, 0.45);
+    background: transparent;
+    color: rgba(58, 42, 24, 0.55);
+    box-shadow: none;
+}
+
+.context-bar .context-row-switches[role="group"] > .context-row-switch[aria-pressed="true"] {
+    background: rgba(139, 107, 61, 0.18);
+    color: var(--sepia-ink);
+}
+
+.context-bar .context-row-switches[role="group"] > .context-row-switch:hover,
+.context-bar .context-row-switches[role="group"] > .context-row-switch:focus-visible {
+    border-color: var(--pico-primary);
+    color: var(--pico-primary);
+}
+
+/* The rows of the context bar after the first are set off by a hairline, so each reads as its
+   own idea. */
+.context-bar > nav + nav {
+    border-top: 1px solid rgba(139, 107, 61, 0.2);
 }
 
 .clade-node-caret {

@@ -328,7 +328,7 @@ public class PlantsController {
     private static PlantCladeTrail trailOf(CladeView view, @Nullable CladeName current) {
         ArrayList<CladeStep> steps = new ArrayList<CladeStep>(view.cladeAncestry());
         steps.add(view.subject());
-        return new PlantCladeTrail(steps, view.narrower(), current);
+        return new PlantCladeTrail(steps, view.lineage(), view.narrower(), current);
     }
 
     private static BreadcrumbSegment orderLink(PlantOrder order) {

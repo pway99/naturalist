@@ -41,7 +41,7 @@ class InsectsCladeDetailTemplateTest {
                 CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("eukaryota"), "Eukaryota", null, null, Optional.empty(),
                         CladeRegion.ROOT, null, List.of()),
                 CladeStep.of(CladeStep.Kind.BOOKMARK, CladeName.of("holometabola"), "Holometabola", null, null, Optional.empty(),
-                        CladeRegion.ANIMAL, null, List.of())), Map.of(), null);
+                        CladeRegion.ANIMAL, null, List.of())), List.of(), Map.of(), null);
 
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render("insects/clades/detail.jte", Map.of(

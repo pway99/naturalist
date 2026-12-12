@@ -237,8 +237,9 @@ public class InsectsController {
             INSECTA, "/insects/orders");
 
     /**
-     * The breadcrumb's tree-of-life prefix every rank page shares: the trail to Insecta below the shared root,
-     * each step labelled with the Linnaean rank it holds (Kingdom Animalia → Phylum Arthropoda → Class Insecta).
+     * The rank row's prefix every rank page shares: the steps of the trail to Insecta that hold a Linnaean rank, each
+     * labelled with it (Kingdom Animalia → Phylum Arthropoda → Class Insecta). The unranked clades between them
+     * (Bilateria, Ecdysozoa …) are the tree-of-life row's alone, so the rank row stays a Linnaean ladder.
      */
     private List<BreadcrumbSegment> cladePrefix() {
         MethodObserver methodObserver = observer.forMethod("cladePrefix");
@@ -251,7 +252,7 @@ public class InsectsController {
                 // a malformed step is left out of the prefix: counted, our tree to fix
                 .filter(methodObserver.validState(Level.WARN, (s, step) -> s
                         .valueObject(step, "step")))
-                .filter(step -> step.region() != CladeRegion.ROOT)
+                .filter(step -> step.rank().isPresent())
                 .map(this::cladeSegment)
                 .toList();
     }
@@ -347,13 +348,14 @@ public class InsectsController {
     }
 
     /**
-     * The trail to {@code view}'s clade (root first, the clade last), each named step with the narrower clades
-     * its hover menu offers, all read off the view. The caller has checked {@code view}.
+     * The two tree rows for {@code view}'s clade, read off the view: the field-guide clades (our clades on the trail, the
+     * root first and the clade last, each with the narrower clades its hover menu offers) and the evolutionary lineage
+     * ({@link CladeView#lineage}). The caller has checked {@code view}.
      */
     private static CladeTrail trailOf(CladeView view, String gapLabel) {
         List<CladeStep> steps = new ArrayList<>(view.cladeAncestry());
         steps.add(view.subject());
-        return new CladeTrail(steps, view.narrower(), gapLabel);
+        return new CladeTrail(steps, view.lineage(), view.narrower(), gapLabel);
     }
 
     // ── Clade pages (the tree of life, kept in-console) ──────────────────

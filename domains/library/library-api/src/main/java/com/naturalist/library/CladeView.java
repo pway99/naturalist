@@ -6,6 +6,7 @@ import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -95,6 +96,33 @@ public record CladeView(
         return narrower.values().stream()
                 .filter(Objects::nonNull)
                 .flatMap(List::stream)
+                .toList();
+    }
+
+    /**
+     * The evolutionary lineage down to the subject: EOL's tree from the first of the clades on the trail (the tree's root,
+     * Eukaryota) to the subject itself, the bookmarks and plain EOL nodes alike, ranked and unranked. A between-rungs
+     * clade is not on EOL's tree, so it is left out (the {@link #cladeAncestry} row carries it). A trail with no clade on
+     * it runs from its first node.
+     */
+    public List<CladeStep> lineage() {
+        // a view with no ancestry or subject shows no lineage: counted, the row renders on
+        if (observer.state("lineage", s -> s
+                .notNull(ancestry, "ancestry")
+                .notNull(subject, "subject"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
+        List<CladeStep> path = new ArrayList<>(ancestry);
+        path.add(subject);
+        int first = 0;
+        while (first < path.size() && path.get(first) != null && path.get(first).kind() == CladeStep.Kind.EOL_NODE) {
+            first++;
+        }
+        return path.subList(first == path.size() ? 0 : first, path.size()).stream()
+                .filter(Objects::nonNull)
+                .filter(step -> step.kind() != CladeStep.Kind.BETWEEN_RUNGS)
                 .toList();
     }
 }

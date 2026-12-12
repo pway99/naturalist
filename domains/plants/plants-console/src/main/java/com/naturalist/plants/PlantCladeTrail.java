@@ -7,19 +7,21 @@ import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * The phylogenetic breadcrumb row for one plant page: the clade steps (root → subject), the narrower clades each
- * named step's hover menu offers (the clade view's {@code narrower}), and the clade whose own page this is, if any,
- * shown as the bold, unlinked node.
+ * The two tree rows for one plant page. {@code steps} are the field-guide clades (root → subject), with the narrower
+ * clades each named step's hover menu offers (the clade view's {@code narrower}) and the clade whose own page this is,
+ * if any, shown as the bold, unlinked node. {@code lineage} is the evolutionary lineage: EOL's tree from the first of
+ * our clades down to the subject, ranked and unranked nodes alike, its middle folded when long.
  */
-public record PlantCladeTrail(List<CladeStep> steps, Map<CladeName, List<CladeStep>> narrower,
+public record PlantCladeTrail(List<CladeStep> steps, List<CladeStep> lineage, Map<CladeName, List<CladeStep>> narrower,
                               @Nullable CladeName current) {
 
     private static final Observer observer = Observer.forClass(PlantCladeTrail.class);
 
-    private static final PlantCladeTrail NONE = new PlantCladeTrail(List.of(), Map.of(), null);
+    private static final PlantCladeTrail NONE = new PlantCladeTrail(List.of(), List.of(), Map.of(), null);
 
     /** No trail: the page renders without its Tree of Life row. */
     public static PlantCladeTrail none() {
@@ -55,5 +57,44 @@ public record PlantCladeTrail(List<CladeStep> steps, Map<CladeName, List<CladeSt
             return List.of();
         }
         return narrower.getOrDefault(step.name(), List.of());
+    }
+
+    private static final int LINEAGE_HEAD = 2;
+    private static final int LINEAGE_TAIL = 3;
+
+    /**
+     * The eyebrow above {@code step} in the lineage row: the Linnaean rank it holds ({@code PHYLUM} → {@code "Phylum"}),
+     * or null for an unranked clade, which the row marks as a plain clade, and, counted, for a malformed step.
+     */
+    public @Nullable String rankOf(CladeStep step) {
+        // a malformed step shows no rank: counted, and the row renders on
+        if (observer.arguments("rankOf", i -> i
+                .valueObject(step, "step"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        return step.rank()
+                .map(rank -> rank.name().charAt(0) + rank.name().substring(1).toLowerCase(Locale.ROOT))
+                .orElse(null);
+    }
+
+    /**
+     * How many lineage steps the row folds away until the reader opens it: those between the first {@value #LINEAGE_HEAD}
+     * and the last {@value #LINEAGE_TAIL}, once at least two would fold (one is shown rather than folded), else none.
+     */
+    public int foldedCount() {
+        if (lineage == null) {
+            return 0;
+        }
+        return lineage.size() - LINEAGE_HEAD - LINEAGE_TAIL >= 2 ? lineage.size() - LINEAGE_HEAD - LINEAGE_TAIL : 0;
+    }
+
+    /**
+     * True when the lineage step at {@code index} is one the row folds away until the reader opens it.
+     */
+    public boolean folded(int index) {
+        int folded = foldedCount();
+        return folded > 0 && index >= LINEAGE_HEAD && index < LINEAGE_HEAD + folded;
     }
 }

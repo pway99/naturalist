@@ -24,6 +24,7 @@ class PlantCladeTrailTest {
             "Magnoliids", null, null, Optional.empty(), CladeRegion.PLANT, null, List.of());
 
     private final PlantCladeTrail trail = new PlantCladeTrail(List.of(ANGIOSPERMS),
+            List.of(),
             Map.of(CladeName.of("angiosperms"), List.of(MAGNOLIIDS)), null);
 
     @Test
@@ -56,7 +57,7 @@ class PlantCladeTrailTest {
 
     @Test
     void isCurrent_isTheStepNamingTheCurrentClade() {
-        PlantCladeTrail onMagnoliids = new PlantCladeTrail(List.of(ANGIOSPERMS, MAGNOLIIDS), Map.of(),
+        PlantCladeTrail onMagnoliids = new PlantCladeTrail(List.of(ANGIOSPERMS, MAGNOLIIDS), List.of(), Map.of(),
                 CladeName.of("magnoliids"));
 
         assertThat(onMagnoliids.isCurrent(MAGNOLIIDS)).isTrue();

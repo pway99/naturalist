@@ -57,11 +57,12 @@ class PlantsOrderListTemplateTest {
                 "plants/orders/list.jte",
                 Map.of("ordersPage", ordersPage,
                         "cladeTrail", new PlantCladeTrail(List.of(step("plantae", "Plantae"), step("angiosperms", "Angiosperms")),
+                                List.of(),
                                 Map.of(), null)),
                 output);
 
         assertThat(output.toString())
-                .contains("Tree of life")
+                .contains("Field-guide clades")
                 .contains("href=\"/plants/clades/plantae\"")
                 .contains("href=\"/plants/clades/angiosperms\"");
     }

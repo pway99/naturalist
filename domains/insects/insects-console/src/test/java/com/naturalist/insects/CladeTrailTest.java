@@ -7,9 +7,11 @@ import com.naturalist.library.CladeStep;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,6 +26,7 @@ class CladeTrailTest {
             "Holometabola", null, null, Optional.empty(), CladeRegion.ANIMAL, null, List.of());
 
     private final CladeTrail trail = new CladeTrail(List.of(INSECTA),
+            List.of(),
             Map.of(CladeName.of("insecta"), List.of(HOLOMETABOLA)), null);
 
     @Test
@@ -47,5 +50,22 @@ class CladeTrailTest {
 
         assertThat(trail.narrowerOf(malformed)).isEmpty();
         assertThat(nte.counts().violationsUnder("CladeTrail.narrowerOf.step")).isNotEmpty();
+    }
+
+    @Test
+    void folded_aLongLineage_foldsAllButTheFirstTwoAndLastThree() {
+        CladeTrail longTrail = new CladeTrail(List.of(), Collections.nCopies(10, INSECTA), Map.of(), null);
+
+        assertThat(longTrail.foldedCount()).isEqualTo(5);
+        assertThat(IntStream.range(0, 10).filter(longTrail::folded).boxed().toList())
+                .containsExactly(2, 3, 4, 5, 6);
+    }
+
+    @Test
+    void folded_aLineageOnlyOneStepTooLong_foldsNothing() {
+        CladeTrail shortTrail = new CladeTrail(List.of(), Collections.nCopies(6, INSECTA), Map.of(), null);
+
+        assertThat(shortTrail.foldedCount()).isZero();
+        assertThat(IntStream.range(0, 6).noneMatch(shortTrail::folded)).isTrue();
     }
 }

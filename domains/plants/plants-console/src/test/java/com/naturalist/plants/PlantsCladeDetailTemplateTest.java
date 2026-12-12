@@ -45,7 +45,7 @@ class PlantsCladeDetailTemplateTest {
                         "clade", superasterids.subject(),
                         "orders", List.of(caryophyllales),
                         "childClades", superasterids.children(),
-                        "cladeTrail", new PlantCladeTrail(steps, superasterids.narrower(), CladeName.of("superasterids"))),
+                        "cladeTrail", new PlantCladeTrail(steps, List.of(), superasterids.narrower(), CladeName.of("superasterids"))),
                 output);
 
         String html = output.toString();

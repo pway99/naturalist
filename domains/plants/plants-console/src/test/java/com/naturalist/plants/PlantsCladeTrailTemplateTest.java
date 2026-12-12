@@ -41,7 +41,7 @@ class PlantsCladeTrailTemplateTest {
         CladeView view = clades.treeOfLifeQuery().getByName(CladeName.of("magnoliids")).orElseThrow();
         List<CladeStep> steps = new ArrayList<>(view.ancestry());
         steps.add(view.subject());
-        return new PlantCladeTrail(steps, view.narrower(), null);
+        return new PlantCladeTrail(steps, view.lineage(), view.narrower(), null);
     }
 
     @Test
@@ -61,7 +61,10 @@ class PlantsCladeTrailTemplateTest {
                 "plants/cladeTrail.jte", Map.of("cladeTrail", magnoliidTrail()), output);
 
         String html = output.toString();
-        assertThat(html).contains("Tree of life");
+        assertThat(html).contains("Field-guide clades");
+        // The evolutionary lineage row sits above it, each node marked with its rank or as a clade.
+        assertThat(html).contains("data-context-row=\"lineage\"");
+        assertThat(html).contains("class=\"clade-rank clade-rank-none\"");
         // Every node lands on an in-console clade page — even Eukaryota, the shared root.
         assertThat(html).contains("href=\"/plants/clades/eukaryota\"");
         assertThat(html).contains("href=\"/plants/clades/plantae\"");
@@ -80,7 +83,7 @@ class PlantsCladeTrailTemplateTest {
         PlantCladeTrail trail = magnoliidTrail();
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render("plants/cladeTrail.jte", Map.of("cladeTrail",
-                new PlantCladeTrail(trail.steps(), trail.narrower(), CladeName.of("magnoliids"))), output);
+                new PlantCladeTrail(trail.steps(), List.of(), trail.narrower(), CladeName.of("magnoliids"))), output);
 
         String html = output.toString();
         assertThat(html).contains("clade-trail-current");
@@ -109,7 +112,7 @@ class PlantsCladeTrailTemplateTest {
                 Optional.empty(), CladeRegion.PLANT, null, List.of());
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render("plants/cladeTrail.jte", Map.of("cladeTrail",
-                new PlantCladeTrail(List.of(linked, unlinked), Map.of(), null)), output);
+                new PlantCladeTrail(List.of(linked, unlinked), List.of(), Map.of(), null)), output);
 
         String html = output.toString();
         assertThat(html).contains("href=\"/eol/pages/4077\"");
@@ -135,6 +138,6 @@ class PlantsCladeTrailTemplateTest {
         ConsoleSliceTemplates.create().render(
                 "plants/cladeTrail.jte", Map.of("cladeTrail", PlantCladeTrail.none()), output);
 
-        assertThat(output.toString()).doesNotContain("Tree of life");
+        assertThat(output.toString()).doesNotContain("Field-guide clades");
     }
 }

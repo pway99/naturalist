@@ -128,6 +128,28 @@ class TreeOfLifeQueryImplTest {
     }
 
     @Test
+    void lineage_runsFromTheRootCladeDownToTheSubject_rankedAndUnrankedAlike() {
+        CladeView anthophila = query.outline(CladeName.of("anthophila")).orElseThrow();
+
+        assertThat(shown(anthophila.lineage())).containsExactly(
+                "BOOKMARK Eukaryota", "EOL_NODE Opisthokonta", "BOOKMARK Animalia", "EOL_NODE Bilateria",
+                "EOL_NODE Protostomia", "EOL_NODE Ecdysozoa", "BOOKMARK Arthropoda", "EOL_NODE Pancrustacea",
+                "EOL_NODE Hexapoda", "BOOKMARK Insecta", "EOL_NODE Pterygota", "EOL_NODE Neoptera",
+                "BOOKMARK Holometabola", "EOL_NODE Hymenoptera", "EOL_NODE Apocrita", "EOL_NODE Aculeata",
+                "BOOKMARK Apoidea", "BOOKMARK Anthophila");
+    }
+
+    @Test
+    void lineage_leavesOutBetweenRungsClades_whichAreNotOnEolsTree() {
+        CladeView sophophora = query.outline(CladeName.of("sophophora")).orElseThrow();
+        List<CladeStep> lineage = sophophora.lineage();
+
+        assertThat(shown(lineage.subList(lineage.size() - 2, lineage.size())))
+                .containsExactly("EOL_NODE Drosophilidae", "EOL_NODE Drosophila");
+        assertThat(lineage).noneMatch(step -> step.kind() == CladeStep.Kind.BETWEEN_RUNGS);
+    }
+
+    @Test
     void ancestry_isStructureOnly_carryingNoReferences() {
         assertThat(query.ancestry(CladeName.of("fabids")))
                 .allSatisfy(step -> assertThat(step.references()).isEmpty());

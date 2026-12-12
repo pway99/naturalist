@@ -423,7 +423,7 @@ public class ArachnidsController {
     private static ArachnidCladeTrail trailOf(CladeView view, @Nullable CladeName current) {
         ArrayList<CladeStep> steps = new ArrayList<CladeStep>(view.cladeAncestry());
         steps.add(view.subject());
-        return new ArachnidCladeTrail(steps, view.narrower(), current);
+        return new ArachnidCladeTrail(steps, view.lineage(), view.narrower(), current);
     }
 
     private AncestorIntro intro(String label, String storageKey, Description description) {

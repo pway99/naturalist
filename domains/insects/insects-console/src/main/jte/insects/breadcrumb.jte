@@ -3,7 +3,8 @@
 
 @param List<BreadcrumbSegment> segments
 
-<nav class="breadcrumb-trail" aria-label="Taxonomic placement">
+<nav class="breadcrumb-trail" aria-label="Taxonomic placement" data-context-row="ranks">
+    <span class="clade-trail-label">Linnaean ranks</span>
     @for(int i = 0; i < segments.size(); i++)
         @if(i > 0)
             <span class="breadcrumb-sep" aria-hidden="true">›</span>
@@ -27,8 +28,8 @@
         label = "What is this row of ranks?",
         text = "This is the <strong>Linnaean rank ladder</strong> — the nested ranks every organism is"
             + " filed under, from Kingdom down through Phylum, Class, Order, Family and Genus to Species."
-            + " The small label above each name is its rank. The lower row traces the same lineage as the"
-            + " tree of life.",
+            + " The small label above each name is its rank. The rows above it trace the same descent as"
+            + " evolution drew it: every branch, and the clades this guide teaches.",
         moreHref = "/concepts/taxonomic-rank",
         moreLabel = "More on the rank ladder →")
 </nav>

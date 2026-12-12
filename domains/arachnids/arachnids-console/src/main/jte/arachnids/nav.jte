@@ -5,7 +5,8 @@
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
 @param ArachnidCladeTrail cladeTrail = ArachnidCladeTrail.none()
 
-<%-- Two-row context bar, as insects and plants: the Tree of Life row on top, the rank ladder below. --%>
+<%-- Three-row context bar, as insects and plants: the evolutionary lineage and the field-guide clades on top,
+     the rank ladder below; context-rows.js lets the naturalist show or hide each. --%>
 <div class="context-bar">
     @if(!cladeTrail.isEmpty())
         @template.arachnids.cladeTrail(cladeTrail = cladeTrail)

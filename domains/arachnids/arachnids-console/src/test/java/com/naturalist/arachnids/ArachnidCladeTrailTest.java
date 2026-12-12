@@ -24,6 +24,7 @@ class ArachnidCladeTrailTest {
             "Arachnida", null, null, Optional.empty(), CladeRegion.ARACHNID, null, List.of());
 
     private final ArachnidCladeTrail trail = new ArachnidCladeTrail(List.of(ARTHROPODA),
+            List.of(),
             Map.of(CladeName.of("arthropoda"), List.of(ARACHNIDA)), null);
 
     @Test
@@ -56,7 +57,7 @@ class ArachnidCladeTrailTest {
 
     @Test
     void isCurrent_isTheStepNamingTheCurrentClade() {
-        ArachnidCladeTrail onArachnida = new ArachnidCladeTrail(List.of(ARTHROPODA, ARACHNIDA), Map.of(),
+        ArachnidCladeTrail onArachnida = new ArachnidCladeTrail(List.of(ARTHROPODA, ARACHNIDA), List.of(), Map.of(),
                 CladeName.of("arachnida"));
 
         assertThat(onArachnida.isCurrent(ARACHNIDA)).isTrue();
