@@ -7,6 +7,7 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observability.metrics.CacheReading;
 import com.naturalist.observability.metrics.Gauge;
 import com.naturalist.observability.metrics.MetricSample;
 import com.naturalist.observability.metrics.MetricSeries;
@@ -14,6 +15,7 @@ import com.naturalist.observability.metrics.MetricsAnswer;
 import com.naturalist.observability.metrics.MetricsQuery;
 import com.naturalist.observability.metrics.MetricsSource;
 import com.naturalist.observability.metrics.TimedValue;
+import com.naturalist.observability.metrics.Window;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
 
@@ -109,6 +111,11 @@ public class PrometheusMetricsSource implements MetricsSource {
     @Override
     public MetricsAnswer<Gauge> health() {
         return HealthReadings.read(this::instant);
+    }
+
+    @Override
+    public MetricsAnswer<CacheReading> caches(Window window) {
+        return CacheReadings.read(this::instant, window);
     }
 
     MetricsAnswer<MetricSample> instant(String promQl) {

@@ -40,4 +40,11 @@ public interface MetricsSource {
 
     /** JVM heap, database connections and each watched file system's space, now. */
     MetricsAnswer<Gauge> health();
+
+    /**
+     * Each cache's entries, and a snapshot cache's age and builds that failed over the window,
+     * sorted by name. Unanswered when the store is unreachable, never throws; an empty list when no
+     * cache reports.
+     */
+    MetricsAnswer<CacheReading> caches(Window window);
 }
