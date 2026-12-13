@@ -2,6 +2,7 @@ package com.naturalist.cache;
 
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.MeterNames;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -98,13 +99,24 @@ class InMemoryKeyedCachesTest {
 
     @Test
     void get_nullKey_throws() {
-        assertThatThrownBy(() -> cache.get(null, this::load)).isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> cache.get("a", null)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> cache.get(null, this::load)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> cache.get("a", null)).isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void get_loaderAnswersNull_refusedAndCounted_storesNothing() {
+        assertThatThrownBy(() -> cache.get("a", key -> null)).isInstanceOf(InvariantViolationException.class);
+
+        assertThat(cache.size()).isZero();
+        double violations = meters.find(MeterNames.CHECK).tag(MeterNames.OUTCOME, MeterNames.VIOLATED)
+                .tag(MeterNames.NAME, "InMemoryKeyedCaches.get.loaded").counters().stream()
+                .mapToDouble(c -> c.count()).sum();
+        assertThat(violations).isEqualTo(1.0);
     }
 
     @Test
     void create_nullArgument_throws() {
         assertThatThrownBy(() -> new InMemoryKeyedCaches().create(null, InMemoryKeyedCachesTest.class,
-                key -> "k", String.class)).isInstanceOf(RuntimeException.class);
+                key -> "k", String.class)).isInstanceOf(InvariantViolationException.class);
     }
 }

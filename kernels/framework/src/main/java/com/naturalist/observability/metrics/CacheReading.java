@@ -28,6 +28,9 @@ public record CacheReading(String cache, String type, Double entries, @Nullable 
                 .atLeast(entries, 0.0, "entries")
                 .isTrue(entries, v -> Double.isFinite(v), "entriesIsFinite")
                 .atLeastOrNull(ageSeconds, 0.0, "ageSeconds")
-                .atLeastOrNull(failedBuilds, 0.0, "failedBuilds");
+                .atLeastOrNull(failedBuilds, 0.0, "failedBuilds")
+                .isTrue(!MeterNames.KEYED.equals(type) || (ageSeconds == null && failedBuilds == null),
+                        "keyedHasNoBuilds")
+                .isTrue(!MeterNames.SNAPSHOT.equals(type) || failedBuilds != null, "snapshotCountsFailedBuilds");
     }
 }

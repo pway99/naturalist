@@ -27,16 +27,13 @@ final class CacheReadings {
     static final String AGE_METRIC = "naturalist_cache_age";
     static final String BUILDS_METRIC = "naturalist_cache_builds_total";
 
-    static final String ENTRIES = ENTRIES_METRIC;
-    static final String AGE = AGE_METRIC;
-
     private static final Observer observer = Observer.forClass(CacheReadings.class);
 
     private CacheReadings() {
     }
 
     /** The failed builds of each cache over the window. */
-    static String failedBuilds(Window window) {
+    private static String failedBuilds(Window window) {
         return "sum by (cache) (increase(%s{outcome=\"failed\"}[%ds]))"
                 .formatted(BUILDS_METRIC, window.length().toSeconds());
     }
@@ -50,22 +47,29 @@ final class CacheReadings {
         }
         // Arrays.asList keeps a null answer, so the WARN check below counts it instead of an NPE here.
         List<MetricsAnswer<MetricSample>> answers = Arrays.asList(
-                instant.apply(ENTRIES), instant.apply(AGE), instant.apply(failedBuilds(window)));
+                instant.apply(ENTRIES_METRIC), instant.apply(AGE_METRIC), instant.apply(failedBuilds(window)));
         boolean allAnswered = !methodObserver.state(s -> s.valueObjectCollection(answers, "answers"))
                 .observe(Level.WARN).isNotValid()
                 && answers.stream().allMatch(MetricsAnswer::isAnswered);
         if (!allAnswered) {
             return MetricsAnswer.unanswered();
         }
-        Map<String, Double> ages = byCache(answers.get(1));
-        Map<String, Double> failed = byCache(answers.get(2));
-        List<CacheReading> readings = answers.get(0).rows().stream()
+        Map<String, Double> ages = byCache(validRows(methodObserver, answers.get(1)));
+        Map<String, Double> failed = byCache(validRows(methodObserver, answers.get(2)));
+        // the readings are handed on as built: the page that shows them observes each one
+        List<CacheReading> readings = validRows(methodObserver, answers.get(0)).stream()
                 .filter(sample -> !"(none)".equals(sample.label(MeterNames.CACHE)))
                 .map(sample -> reading(sample, ages, failed))
-                .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "reading")))
                 .sorted(Comparator.comparing(CacheReading::cache))
                 .toList();
         return MetricsAnswer.of(readings);
+    }
+
+    /** The answer's sample rows that are valid, each invalid one counted at WARN and left out. */
+    private static List<MetricSample> validRows(MethodObserver methodObserver, MetricsAnswer<MetricSample> answer) {
+        return answer.rows().stream()
+                .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "sample")))
+                .toList();
     }
 
     private static CacheReading reading(MetricSample entries, Map<String, Double> ages, Map<String, Double> failed) {
@@ -77,9 +81,9 @@ final class CacheReadings {
                 snapshot ? failed.getOrDefault(cache, 0.0) : null);
     }
 
-    private static Map<String, Double> byCache(MetricsAnswer<MetricSample> answer) {
+    private static Map<String, Double> byCache(List<MetricSample> samples) {
         Map<String, Double> byCache = new HashMap<>();
-        for (MetricSample sample : answer.rows()) {
+        for (MetricSample sample : samples) {
             byCache.putIfAbsent(sample.label(MeterNames.CACHE), sample.value());
         }
         return byCache;

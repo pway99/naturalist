@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Renders {@code /metrics}: an explorer over the running app's error metrics.
@@ -62,8 +63,7 @@ public class MetricsController {
     @GetMapping("/metrics")
     String metrics(@RequestParam Map<String, String> params, Model model) {
         ExplorerView view = explorer.explore(params, CurrentNaturalistView.isAdmin());
-        model.addAttribute("page", page(view, metrics.health(), metrics.caches(view == null || view.query() == null
-                ? Window.H24 : view.query().window())));
+        model.addAttribute("page", page(view, metrics.health(), metrics::caches));
         return "metrics/page";
     }
 
@@ -73,9 +73,11 @@ public class MetricsController {
      * is observed at WARN and replaced by the default question with every section unanswered: the
      * metrics page degrades rather than fails. A section that is not a valid answer renders as not
      * answered, the way a store outage does. A gauge or cache reading that is not valid is left out.
+     * The caches are asked for over the shown question's window, so they are asked only once that
+     * question has been checked.
      */
     private MetricsPage page(ExplorerView view, MetricsAnswer<Gauge> given,
-                             MetricsAnswer<CacheReading> givenCaches) {
+                             Function<Window, MetricsAnswer<CacheReading>> caches) {
         MethodObserver methodObserver = observer.forMethod("page");
         boolean drawable = !methodObserver.state(s -> s
                 .notNull(view, "view")
@@ -89,7 +91,7 @@ public class MetricsController {
         MetricsAnswer<MetricSeries> timelineAnswer = section(methodObserver, shown.timeline(), "timeline");
         MetricsAnswer<MetricSample> seriesAnswer = section(methodObserver, shown.series(), "series");
         MetricsAnswer<Gauge> gauges = section(methodObserver, given, "health");
-        MetricsAnswer<CacheReading> cacheAnswer = section(methodObserver, givenCaches, "caches");
+        MetricsAnswer<CacheReading> cacheAnswer = section(methodObserver, caches.apply(query.window()), "caches");
 
         RankedBars ranked = RankedBars.of(ranking.rows(), query.by(), CHART_WIDTH);
         List<LinkedBar> bars = ranked.bars().stream()

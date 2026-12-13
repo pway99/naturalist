@@ -36,6 +36,8 @@ public final class SnapshotCache<T> {
     public static final Duration RETRY_DELAY = Duration.ofMinutes(1);
 
     private final CacheName name;
+    /** The class that owns the cache: a failed build is noticed in its scope ({@code Owner.rebuild.build}). */
+    private final Class<?> owner;
     private final Supplier<T> build;
     private final ToIntFunction<T> entries;
 
@@ -51,9 +53,10 @@ public final class SnapshotCache<T> {
     /** {@link System#nanoTime()} of the last successful build; meaningful once {@link #built}. */
     private volatile long builtAtNanos;
 
-    private SnapshotCache(CacheName name, T empty, Supplier<T> build, ToIntFunction<T> entries,
+    private SnapshotCache(CacheName name, Class<?> owner, T empty, Supplier<T> build, ToIntFunction<T> entries,
                           DomainEvents events, List<Class<? extends ValueObject>> refreshOn, Duration retryDelay) {
         this.name = name;
+        this.owner = owner;
         this.build = build;
         this.entries = entries;
         this.snapshot = new AtomicReference<>(empty);
@@ -90,17 +93,20 @@ public final class SnapshotCache<T> {
                                       ToIntFunction<T> entries, DomainEvents events,
                                       List<Class<? extends ValueObject>> refreshOn, Duration retryDelay) {
         observer.arguments("start", i -> i
-                .isTrue(name != null, "name")
-                .isTrue(owner != null, "owner")
-                .isTrue(empty != null, "empty")
-                .isTrue(build != null, "build")
-                .isTrue(entries != null, "entries")
-                .isTrue(events != null, "events")
-                .isTrue(refreshOn != null, "refreshOn")
-                .isTrue(retryDelay != null, "retryDelay")).throwWhenInvalid();
-        SnapshotCache<T> cache = new SnapshotCache<>(name, empty, build, entries, events, refreshOn, retryDelay);
+                .notNull(name, "name")
+                .notNull(owner, "owner")
+                .notNull(empty, "empty")
+                .notNull(build, "build")
+                .notNull(entries, "entries")
+                .notNull(events, "events")
+                .notNull(refreshOn, "refreshOn")
+                .notNull(retryDelay, "retryDelay")).throwWhenInvalid();
+        // before the first build, so a first build that fails is an increase over zero, not a new series
+        CacheMeters.builds(name);
+        SnapshotCache<T> cache = new SnapshotCache<>(name, owner, empty, build, entries, events, refreshOn,
+                retryDelay);
         CacheMeters.gauge(MeterNames.CACHE_ENTRIES, name, MeterNames.SNAPSHOT, owner, cache,
-                c -> c.entries.applyAsInt(c.get()));
+                SnapshotCache::entriesCount);
         CacheMeters.gauge(MeterNames.CACHE_AGE, name, MeterNames.SNAPSHOT, owner, cache, SnapshotCache::ageSeconds);
         return cache;
     }
@@ -110,8 +116,24 @@ public final class SnapshotCache<T> {
         return snapshot.get();
     }
 
+    /** The {@code entries} gauge's value, read at every scrape; a caller's {@code entries} that throws reads NaN. */
+    private double entriesCount() {
+        try {
+            return entries.applyAsInt(get());
+        } catch (RuntimeException e) {
+            observer.noticeError("entriesCount", "entries", e, Handling.SWALLOWED);
+            return Double.NaN;
+        }
+    }
+
+    /** The {@code age} gauge's value, read at every scrape; NaN until a build succeeds, or if reading it throws. */
     private double ageSeconds() {
-        return built.get() ? (System.nanoTime() - builtAtNanos) / 1_000_000_000.0 : Double.NaN;
+        try {
+            return built.get() ? (System.nanoTime() - builtAtNanos) / 1_000_000_000.0 : Double.NaN;
+        } catch (RuntimeException e) {
+            observer.noticeError("ageSeconds", "age", e, Handling.SWALLOWED);
+            return Double.NaN;
+        }
     }
 
     /**
@@ -158,18 +180,27 @@ public final class SnapshotCache<T> {
         }
     }
 
-    /** Builds a new snapshot and swaps it in; a build that fails is noticed and the current snapshot stays. */
+    /**
+     * Builds a new snapshot and swaps it in; a build that fails or answers null is noticed in the owner's scope and
+     * the current snapshot stays.
+     */
     private void rebuild() {
-        MethodObserver methodObserver = observer.forMethod("rebuild");
+        MethodObserver methodObserver = Observer.forClass(owner).forMethod("rebuild");
+        T next;
         try {
-            snapshot.set(build.get());
-            builtAtNanos = System.nanoTime();
-            built.set(true);
-            CacheMeters.build(name, true);
-            cancelRetry();
+            T candidate = build.get();
+            methodObserver.state(s -> s.notNull(candidate, "built")).throwWhenInvalid();
+            next = candidate;
         } catch (RuntimeException e) {
             CacheMeters.build(name, false);
             methodObserver.noticeError("build", e, Handling.SWALLOWED);
+            return;
         }
+        snapshot.set(next);
+        builtAtNanos = System.nanoTime();
+        built.set(true);
+        // counted after the swap, outside the try: a meter that fails cannot count a good build as failed
+        CacheMeters.build(name, true);
+        cancelRetry();
     }
 }

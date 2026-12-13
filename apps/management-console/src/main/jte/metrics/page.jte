@@ -124,7 +124,7 @@
                         </thead>
                         <tbody>
                         @for(var cache : page.caches())
-                            <tr class="${cache.failedBuilds() != null && cache.failedBuilds() > 0 ? "metrics-cache-failing" : null}">
+                            <tr class="${(cache.failedBuilds() != null && cache.failedBuilds() > 0) || ("snapshot".equals(cache.type()) && cache.ageSeconds() == null) ? "metrics-cache-failing" : null}">
                                 <td>${cache.cache()}</td>
                                 <td>${cache.type()}</td>
                                 <td>${Math.round(cache.entries())}</td>

@@ -2,6 +2,7 @@ package com.naturalist.cache;
 
 import java.lang.ref.WeakReference;
 import java.util.concurrent.atomic.AtomicInteger;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.MeterNames;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CacheMetersTest {
 
@@ -68,19 +70,41 @@ class CacheMetersTest {
     }
 
     @Test
-    void gauge_sameNameOtherOwner_countedAtWarn() {
+    void gauge_sameNameOtherOwner_refused_firstGaugeUntouched() {
         CacheName name = CacheName.of("owner-clash-cache");
         AtomicInteger a = new AtomicInteger(1);
         AtomicInteger b = new AtomicInteger(2);
         CacheMeters.gauge(MeterNames.CACHE_ENTRIES, name, MeterNames.KEYED, CacheMetersTest.class, a, AtomicInteger::doubleValue);
-        CacheMeters.gauge(MeterNames.CACHE_ENTRIES, name, MeterNames.KEYED, CacheMeters.class, b, AtomicInteger::doubleValue);
 
+        assertThatThrownBy(() -> CacheMeters.gauge(MeterNames.CACHE_ENTRIES, name, MeterNames.KEYED, CacheMeters.class,
+                b, AtomicInteger::doubleValue)).isInstanceOf(InvariantViolationException.class);
+
+        assertThat(meters.find(MeterNames.CACHE_ENTRIES).tag(MeterNames.CACHE, "owner-clash-cache").gauges()).hasSize(1);
+        assertThat(meters.find(MeterNames.CACHE_ENTRIES).tag(MeterNames.CACHE, "owner-clash-cache").gauge().value())
+                .isEqualTo(1.0);
         double violations = meters.find(MeterNames.CHECK).tag(MeterNames.OUTCOME, MeterNames.VIOLATED)
                 .counters().stream()
                 .filter(c -> c.getId().getTag(MeterNames.NAME).endsWith("nameUnique"))
                 .filter(c -> c.getId().getTag(MeterNames.NAME).startsWith("CacheMeters.gauge"))
                 .mapToDouble(c -> c.count()).sum();
         assertThat(violations).isEqualTo(1.0);
+    }
+
+    @Test
+    void builds_registersBothOutcomesAtZero() {
+        CacheName name = CacheName.of("zero-cache");
+        CacheMeters.builds(name);
+
+        assertThat(meters.find(MeterNames.CACHE_BUILDS).tag(MeterNames.CACHE, "zero-cache")
+                .tag(MeterNames.OUTCOME, MeterNames.FAILED).counter().count()).isZero();
+        assertThat(meters.find(MeterNames.CACHE_BUILDS).tag(MeterNames.CACHE, "zero-cache")
+                .tag(MeterNames.OUTCOME, MeterNames.SUCCEEDED).counter().count()).isZero();
+    }
+
+    @Test
+    void build_nullOutcome_refused() {
+        assertThatThrownBy(() -> CacheMeters.build(CacheName.of("build-cache"), null))
+                .isInstanceOf(InvariantViolationException.class);
     }
 
     @Test

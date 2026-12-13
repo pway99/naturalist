@@ -145,6 +145,55 @@ class SnapshotCacheTest {
     }
 
     @Test
+    void nullBuild_keepsOldValue_andCountsFailure() {
+        SnapshotCache<Integer> cache = start(() -> builds.incrementAndGet() == 2 ? null : builds.get());
+
+        events.publish(new Changed(1));
+
+        assertThat(cache.get()).isEqualTo(1);
+        assertThat(failed()).isEqualTo(1.0);
+    }
+
+    @Test
+    void failedBuild_noticedInTheOwnersScope() {
+        start(() -> {
+            throw new IllegalStateException("down");
+        });
+
+        double caught = meters.find(MeterNames.CHECK).tag(MeterNames.KIND, "caught")
+                .tag(MeterNames.CLASS, "SnapshotCacheTest").tag(MeterNames.METHOD, "rebuild")
+                .tag(MeterNames.NAME, "SnapshotCacheTest.rebuild.build").counters().stream()
+                .mapToDouble(c -> c.count()).sum();
+        assertThat(caught).isEqualTo(1.0);
+    }
+
+    @Test
+    void firstBuildFails_failureIsAnIncreaseOverZero() {
+        start(() -> {
+            throw new IllegalStateException("down");
+        });
+
+        assertThat(failed()).isEqualTo(1.0);
+        assertThat(meters.find(MeterNames.CACHE_BUILDS).tag(MeterNames.CACHE, "test-snapshot")
+                .tag(MeterNames.OUTCOME, MeterNames.SUCCEEDED).counter().count()).isZero();
+    }
+
+    @Test
+    void entriesThatThrows_readsNaN_andIsNoticed() {
+        SnapshotCache.start(CacheName.of("test-snapshot"), SnapshotCacheTest.class, EMPTY, () -> 7,
+                value -> {
+                    throw new IllegalStateException("cannot count");
+                }, events, List.of(Changed.class), LONG_DELAY);
+
+        assertThat(meters.find(MeterNames.CACHE_ENTRIES).tag(MeterNames.CACHE, "test-snapshot").gauge().value())
+                .isNaN();
+        double caught = meters.find(MeterNames.CHECK).tag(MeterNames.KIND, "caught")
+                .tag(MeterNames.NAME, "SnapshotCache.entriesCount.entries").counters().stream()
+                .mapToDouble(c -> c.count()).sum();
+        assertThat(caught).isEqualTo(1.0);
+    }
+
+    @Test
     void alwaysFailingAfterGood_keepsValue_noRetryScheduled() {
         SnapshotCache<Integer> cache = start(() -> {
             int n = builds.incrementAndGet();

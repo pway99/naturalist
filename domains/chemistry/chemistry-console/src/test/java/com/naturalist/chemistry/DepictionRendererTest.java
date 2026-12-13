@@ -16,8 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DepictionRendererTest {
 
-    private static final String CHECK = "naturalist.invariant.check";
-
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private DepictionRenderer renderer;
 
@@ -46,8 +44,8 @@ class DepictionRendererTest {
     }
 
     private double smilesRenderFailures() {
-        return meters.find(CHECK).tag("kind", "caught").tag("method", "renderSvg").counters().stream()
-                .filter(c -> c.getId().getTag("name").endsWith(".smilesRender"))
+        return meters.find(MeterNames.CHECK).tag(MeterNames.KIND, "caught").tag(MeterNames.METHOD, "renderSvg").counters().stream()
+                .filter(c -> c.getId().getTag(MeterNames.NAME).endsWith(".smilesRender"))
                 .mapToDouble(Counter::count)
                 .sum();
     }

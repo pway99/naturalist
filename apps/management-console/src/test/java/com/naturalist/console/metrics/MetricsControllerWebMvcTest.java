@@ -177,6 +177,13 @@ class MetricsControllerWebMvcTest {
     }
 
     @Test
+    void metrics_snapshotNeverBuilt_marked() throws Exception {
+        metrics.caches(List.of(new CacheReading("tree-of-life", "snapshot", 0.0, null, 0.0)));
+
+        assertThat(render("/metrics")).contains("class=\"metrics-cache-failing\"");
+    }
+
+    @Test
     void metrics_noCaches_saysNoneReported() throws Exception {
         assertThat(render("/metrics")).contains("No caches reported");
     }

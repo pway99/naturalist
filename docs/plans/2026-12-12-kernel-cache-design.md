@@ -139,10 +139,11 @@ later ones, and `Metric.registerGauge` holds a strong reference. Test graphs con
 per JVM, so a later cache under an existing name must replace the earlier gauge (remove, then register) rather than be
 ignored, and the earlier instance must not be kept alive by its gauge. Mechanism is the builder's call.
 
-**A name reused by another consumer** *(my call, not Pat's)*: replacing is always allowed, so test graphs and Spring's
-cached test contexts work; but when the earlier registration came from a different consumer class than the new one, the
-reuse is counted at WARN (a state observation, e.g. `nameUnique`), so two production caches sharing a name show up on the
-invariant meter instead of one silently hiding the other.
+**A name reused by another consumer** *(Pat's ruling, 2026-12-13)*: the same owner class registering a name again
+replaces its earlier gauge, so test graphs and Spring's cached test contexts work. A name an earlier registration claimed
+from a different owner class is refused at startup: the `nameUnique` state check throws (`throwWhenInvalid()`) before
+anything is removed or registered, and the first owner's gauge stays. Over a shared store such as a future Redis adapter,
+two classes sharing a name share one key space, which ends in deserialization errors or silently wrong values.
 
 ### Caches on the `/metrics` page
 
