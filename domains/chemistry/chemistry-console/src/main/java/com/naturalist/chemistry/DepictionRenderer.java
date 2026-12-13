@@ -8,18 +8,40 @@ import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 import org.openscience.cdk.depict.DepictionGenerator;
 import org.openscience.cdk.exception.CDKException;
+import org.openscience.cdk.graph.ConnectivityChecker;
+import org.openscience.cdk.interfaces.IAtom;
 import org.openscience.cdk.interfaces.IAtomContainer;
+import org.openscience.cdk.interfaces.IAtomContainerSet;
+import org.openscience.cdk.io.MDLV2000Writer;
+import org.openscience.cdk.modeling.builder3d.ModelBuilder3D;
+import org.openscience.cdk.modeling.builder3d.TemplateHandler3D;
 import org.openscience.cdk.silent.SilentChemObjectBuilder;
 import org.openscience.cdk.smiles.SmilesParser;
+import org.openscience.cdk.tools.CDKHydrogenAdder;
+import org.openscience.cdk.tools.manipulator.AtomContainerManipulator;
 import org.springframework.stereotype.Service;
 
+import javax.vecmath.Point3d;
+import java.io.IOException;
+import java.io.StringWriter;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 class DepictionRenderer {
 
     private static final Observer observer = Observer.forClass(DepictionRenderer.class);
+
+    /** The gap, in ångströms, left between the fragments of a salt or hydrate laid side by side. */
+    private static final double FRAGMENT_GAP = 3.0;
+
+    /** A typical bond length, in ångströms, from a light atom such as O or N to hydrogen. */
+    private static final double BOND_TO_HYDROGEN = 0.97;
+
+    /** Unit vectors from a tetrahedron's centre to its four corners. */
+    private static final double[][] TETRAHEDRON = {
+            {0.577, 0.577, 0.577}, {0.577, -0.577, -0.577}, {-0.577, 0.577, -0.577}, {-0.577, -0.577, 0.577}};
 
     private final SmilesParser smilesParser = new SmilesParser(SilentChemObjectBuilder.getInstance());
     private final DepictionGenerator depictionGenerator = new DepictionGenerator()
@@ -28,6 +50,9 @@ class DepictionRenderer {
             .withZoom(2.5)
             .withFillToFit();
     private final Map<DepictionId, String> svgCache = new ConcurrentHashMap<>();
+    private final Map<DepictionId, Optional<String>> molfileCache = new ConcurrentHashMap<>();
+    private final Object modelBuilderLock = new Object();
+    private final Map<String, ModelBuilder3D> modelBuilders = new ConcurrentHashMap<>();
 
     /**
      * The depiction's SVG, or null when its SMILES cannot be rendered. A failure is noticed here and
@@ -48,5 +73,135 @@ class DepictionRenderer {
                 return null;
             }
         });
+    }
+
+    /**
+     * The depiction as an MDL molfile with 3D coordinates and explicit hydrogens, for the page's 3D
+     * viewer, or null when CDK cannot build a 3D model from its SMILES. The fragments of a salt or
+     * hydrate are laid side by side rather than on top of one another. Unlike the SVG, a failure is
+     * cached: building the model is deterministic, so it is noticed once and the page shows the 2D
+     * depiction alone from then on.
+     */
+    @Nullable
+    String renderMolfile(CompoundDepiction depiction) {
+        MethodObserver methodObserver = observer.forMethod("renderMolfile");
+        methodObserver.arguments(i -> i
+                .observable(depiction, "depiction"))
+                .throwWhenInvalid();
+        return molfileCache.computeIfAbsent(depiction.id(), key -> {
+            try {
+                return Optional.of(molfile(depiction.smiles()));
+            } catch (CDKException | CloneNotSupportedException | IOException | RuntimeException e) {
+                methodObserver.noticeError("molfileBuild3d", e, Handling.SWALLOWED);
+                return Optional.empty();
+            }
+        }).orElse(null);
+    }
+
+    private String molfile(String smiles) throws CDKException, CloneNotSupportedException, IOException {
+        IAtomContainer molecule = smilesParser.parseSmiles(smiles);
+        AtomContainerManipulator.percieveAtomTypesAndConfigureAtoms(molecule);
+        CDKHydrogenAdder.getInstance(molecule.getBuilder()).addImplicitHydrogens(molecule);
+        AtomContainerManipulator.convertImplicitToExplicitHydrogens(molecule);
+        IAtomContainerSet fragments = ConnectivityChecker.partitionIntoMolecules(molecule);
+        IAtomContainer model = molecule.getBuilder().newAtomContainer();
+        double nextMinX = 0.0;
+        for (IAtomContainer fragment : fragments.atomContainers()) {
+            IAtomContainer placed;
+            if (heavyAtomCount(fragment) <= 1) {
+                // a lone ion, water or ammonium: CDK's builder cannot place it, and its shape is fixed
+                placeAroundCentre(fragment);
+                placed = fragment;
+            } else {
+                placed = withCoordinates(fragment);
+            }
+            nextMinX = placeFrom(placed, nextMinX) + FRAGMENT_GAP;
+            model.add(placed);
+        }
+        StringWriter out = new StringWriter();
+        try (MDLV2000Writer writer = new MDLV2000Writer(out)) {
+            writer.write(model);
+        }
+        return out.toString();
+    }
+
+    private static int heavyAtomCount(IAtomContainer fragment) {
+        int count = 0;
+        for (IAtom atom : fragment.atoms()) {
+            if (!isHydrogen(atom)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static boolean isHydrogen(IAtom atom) {
+        return Integer.valueOf(1).equals(atom.getAtomicNumber());
+    }
+
+    /**
+     * Places a fragment of at most one heavy atom: the heavy atom at the origin and each hydrogen at
+     * a corner of a tetrahedron around it, BOND_TO_HYDROGEN away. Water comes out at 109.5° rather than
+     * 104.5°, close enough for a model to look at.
+     */
+    private static void placeAroundCentre(IAtomContainer fragment) {
+        int corner = 0;
+        for (IAtom atom : fragment.atoms()) {
+            if (isHydrogen(atom) && corner < TETRAHEDRON.length) {
+                double[] direction = TETRAHEDRON[corner++];
+                atom.setPoint3d(new Point3d(direction[0] * BOND_TO_HYDROGEN, direction[1] * BOND_TO_HYDROGEN,
+                        direction[2] * BOND_TO_HYDROGEN));
+            } else {
+                atom.setPoint3d(new Point3d(0.0, 0.0, 0.0));
+            }
+        }
+    }
+
+    /** Moves the fragment along x so its leftmost atom sits at minX; answers its rightmost x after the move. */
+    private static double placeFrom(IAtomContainer fragment, double minX) {
+        double lowest = Double.POSITIVE_INFINITY;
+        double highest = Double.NEGATIVE_INFINITY;
+        for (IAtom atom : fragment.atoms()) {
+            lowest = Math.min(lowest, atom.getPoint3d().x);
+            highest = Math.max(highest, atom.getPoint3d().x);
+        }
+        double shift = minX - lowest;
+        for (IAtom atom : fragment.atoms()) {
+            atom.getPoint3d().x += shift;
+        }
+        return highest + shift;
+    }
+
+    /**
+     * Builds the fragment's 3D coordinates with the MM2 force field, or with MMFF94 when MM2 has no
+     * atom type for one of its atoms. Each covers ions the other lacks: MM2 has no carbonate oxygen,
+     * MMFF94 no nitrate or sulfate oxygen. MM2 builds a copy, so a failed attempt leaves nothing
+     * behind for MMFF94; answers the fragment that carries the coordinates.
+     */
+    private IAtomContainer withCoordinates(IAtomContainer fragment)
+            throws CDKException, CloneNotSupportedException, IOException {
+        IAtomContainer copy = fragment.clone();
+        // ModelBuilder3D keeps state between calls; one model is built at a time
+        synchronized (modelBuilderLock) {
+            try {
+                modelBuilder("mm2").generate3DCoordinates(copy, false);
+                return copy;
+            } catch (CDKException e) {
+                observer.noticeError("withCoordinates", "mm2Build3d", e, Handling.SWALLOWED);
+            }
+            modelBuilder("mmff94").generate3DCoordinates(fragment, false);
+            return fragment;
+        }
+    }
+
+    /** Loads the ring templates and the force field on first use; the caller holds modelBuilderLock. */
+    private ModelBuilder3D modelBuilder(String forceField) throws CDKException {
+        ModelBuilder3D builder = modelBuilders.get(forceField);
+        if (builder == null) {
+            builder = ModelBuilder3D.getInstance(TemplateHandler3D.getInstance(), forceField,
+                    SilentChemObjectBuilder.getInstance());
+            modelBuilders.put(forceField, builder);
+        }
+        return builder;
     }
 }

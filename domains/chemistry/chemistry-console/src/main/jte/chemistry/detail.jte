@@ -4,6 +4,7 @@
 @param Compound compound
 @param boolean hasDepiction = false
 @param String depictionNote = null
+@param boolean hasStructure = false
 @param BackReferencesViewModel backReferences = new BackReferencesViewModel(java.util.List.of())
 @param java.util.Set<String> linkableElements = java.util.Set.of()
 
@@ -14,10 +15,36 @@
     <p>${compound.name().value()} &middot; <em>${compound.formula()}</em></p>
 
     @if(hasDepiction)
-        <figure class="compound-depiction">
-            <img src="/chemistry/${compound.name().value()}/depiction.svg"
-                 alt="2D structural depiction of ${compound.commonName()}"/>
+        <%-- With a 3D model, molecule-viewer.js reveals the 2D / 3D tabs and loads 3Dmol.js on the first
+             visit to the 3D tab. Without JavaScript or WebGL the tabs stay hidden and the 2D drawing shows alone. --%>
+        <figure class="compound-depiction" data-viewer-src="${hasStructure ? "/js/vendor/3dmol/3Dmol-min.js" : null}">
+            @if(hasStructure)
+                <div class="structure-tabs" role="tablist" aria-label="Structure view" hidden>
+                    <button type="button" role="tab" id="structure-tab-2d" aria-controls="structure-panel-2d"
+                            aria-selected="true">2D</button>
+                    <button type="button" role="tab" id="structure-tab-3d" aria-controls="structure-panel-3d"
+                            aria-selected="false" tabindex="-1">3D</button>
+                </div>
+            @endif
+            <div id="structure-panel-2d" class="structure-panel" role="${hasStructure ? "tabpanel" : null}"
+                 aria-labelledby="${hasStructure ? "structure-tab-2d" : null}">
+                <img src="/chemistry/${compound.name().value()}/depiction.svg"
+                     alt="2D structural depiction of ${compound.commonName()}"/>
+            </div>
+            @if(hasStructure)
+                <div id="structure-panel-3d" class="structure-panel" role="tabpanel"
+                     aria-labelledby="structure-tab-3d" hidden>
+                    <div class="compound-structure-viewer"
+                         data-structure-url="/chemistry/${compound.name().value()}/structure.sdf"
+                         role="img"
+                         aria-label="3D model of ${compound.commonName()}"></div>
+                    <p class="structure-hint">Drag to rotate, scroll to zoom</p>
+                </div>
+            @endif
         </figure>
+        @if(hasStructure)
+            <script src="/js/molecule-viewer.js" defer></script>
+        @endif
         @if(depictionNote != null)
             <section>
                 <h2>Depiction note</h2>

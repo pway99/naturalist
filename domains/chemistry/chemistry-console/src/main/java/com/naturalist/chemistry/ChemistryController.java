@@ -45,6 +45,9 @@ public class ChemistryController {
 
     private static final Observer observer = Observer.forClass(ChemistryController.class);
 
+    /** An MDL molfile is the one-record form of an SD file, which 3Dmol.js reads as "sdf". */
+    private static final String STRUCTURE_MEDIA_TYPE = "chemical/x-mdl-sdfile";
+
     private final CompoundQuery compoundQuery;
     private final ProductQuery productQuery;
     private final ElementQuery elementQuery;
@@ -144,6 +147,8 @@ public class ChemistryController {
         model.addAttribute("compound", compound);
         model.addAttribute("hasDepiction", depiction.isPresent());
         model.addAttribute("depictionNote", depiction.map(CompoundDepiction::note).orElse(null));
+        // a depiction CDK cannot build in 3D is noticed by the renderer; the page then shows the 2D drawing alone
+        model.addAttribute("hasStructure", depiction.map(depictionRenderer::renderMolfile).isPresent());
         model.addAttribute("backReferences", backReferences);
         model.addAttribute("linkableElements", linkableElements);
         return "chemistry/detail";
@@ -152,24 +157,8 @@ public class ChemistryController {
     @GetMapping(value = "/{name}/depiction.svg", produces = "image/svg+xml")
     ResponseEntity<String> depiction(@PathVariable CompoundName name) {
         MethodObserver methodObserver = observer.forMethod("depiction");
-        if (methodObserver.arguments(c -> c
-                .entityName(name, "name"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return ResponseEntity.notFound().build();
-        }
-        Optional<CompoundDepiction> depiction = compoundQuery.depictions().getByCompoundName(name);
-        if (methodObserver.state(c -> c
-                .isPresent(depiction, "depictionFound"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return ResponseEntity.notFound().build();
-        }
-        if (methodObserver.state(c -> c
-                .observable(depiction.get(), "depiction"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            // the catalog holds it, but the record is invalid: counted to fix, answered as no depiction
+        Optional<CompoundDepiction> depiction = storedDepiction(methodObserver, name);
+        if (depiction.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
         // a SMILES the renderer cannot draw is noticed there and answered as no depiction
@@ -180,6 +169,52 @@ public class ChemistryController {
         return ResponseEntity.ok()
                 .contentType(MediaType.valueOf("image/svg+xml"))
                 .body(svg);
+    }
+
+    /** The depiction as a 3D molfile, read by the compound page's 3D viewer. */
+    @GetMapping(value = "/{name}/structure.sdf", produces = STRUCTURE_MEDIA_TYPE)
+    ResponseEntity<String> structure(@PathVariable CompoundName name) {
+        MethodObserver methodObserver = observer.forMethod("structure");
+        Optional<CompoundDepiction> depiction = storedDepiction(methodObserver, name);
+        if (depiction.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        // a SMILES CDK cannot build in 3D is noticed there and answered as no structure
+        String molfile = depictionRenderer.renderMolfile(depiction.get());
+        if (molfile == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.valueOf(STRUCTURE_MEDIA_TYPE))
+                .body(molfile);
+    }
+
+    /**
+     * The compound's stored depiction, or empty when the name is not a slug, the catalog holds no
+     * depiction for it, or the stored record is invalid; each is counted on the caller's observer.
+     */
+    private Optional<CompoundDepiction> storedDepiction(MethodObserver methodObserver, CompoundName name) {
+        if (methodObserver.arguments(c -> c
+                .entityName(name, "name"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return Optional.empty();
+        }
+        Optional<CompoundDepiction> depiction = compoundQuery.depictions().getByCompoundName(name);
+        if (methodObserver.state(c -> c
+                .isPresent(depiction, "depictionFound"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return Optional.empty();
+        }
+        if (methodObserver.state(c -> c
+                .observable(depiction.get(), "depiction"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // the catalog holds it, but the record is invalid: counted to fix, answered as no depiction
+            return Optional.empty();
+        }
+        return depiction;
     }
 
     @GetMapping("/elements")

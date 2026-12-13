@@ -488,6 +488,16 @@ report the bad value under the record. This applies only to a malformed value in
 store's constraints stay as strict as they are. Example: `EolTraitTestEntitySource.predicateTerm`
 (Pat, 2026-12-09).
 
+**A cached deterministic failure is counted once, where it happens.** A builder that catches a
+failure which would recur identically on every retry (the same input always fails the same way)
+may cache the empty answer. It notices the failure once, in its catch (J3), and its callers
+read the empty answer without observing it again. A caller's "not available" answer, such as a
+404, is then not a second count: it measures only how often the result was asked for, not a
+new failure. This applies only when the input is fixed and the failure deterministic; a
+failure that could pass on retry is not cached and is counted every time. Example:
+`DepictionRenderer.renderMolfile` (`molfileBuild3d`), read by `ChemistryController.structure`
+and `compoundPage` (Pat, 2026-12-13).
+
 **A command observes what it builds before handing it on.** An aggregate, entity or value a
 command instantiates is observed with its kind's constraint (`aggregate(...)`, `valueObject(...)`,
 `observable(...)`, M14) and `throwWhenInvalid()` before it is passed to a transaction, so an

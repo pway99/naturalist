@@ -48,8 +48,10 @@ class ChemistryNamedValueEdgeWebMvcTest {
                 .andExpect(content().string(containsString("href=\"/chemistry/products\"")));
         mockMvc.perform(get("/chemistry/" + NOT_A_SLUG + "/depiction.svg"))
                 .andExpect(status().isNotFound());
+        mockMvc.perform(get("/chemistry/" + NOT_A_SLUG + "/structure.sdf"))
+                .andExpect(status().isNotFound());
 
-        for (String endpoint : List.of("detail", "elementDetail", "productDetail", "depiction")) {
+        for (String endpoint : List.of("detail", "elementDetail", "productDetail", "depiction", "structure")) {
             assertThat(database.counts().violationsUnder("ChemistryController." + endpoint + ".name")).as(endpoint).hasSize(1);
             assertThat(database.counts().violations("ChemistryController." + endpoint + ".name")).as(endpoint).singleElement()
                     .extracting(ObserverCount::level).isEqualTo("info");

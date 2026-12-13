@@ -1325,6 +1325,61 @@ figure.compound-depiction img {
     padding: 0.5rem;
 }
 
+/* Chemistry — 2D / 3D tabs on the structure figure (molecule-viewer.js; 3D drawn by 3Dmol.js).
+   Pico styles every button as a full-width primary, so each property is declared here. */
+.structure-tabs {
+    display: inline-flex;
+    gap: 0;
+    margin: 0 auto 0.6rem auto;
+    border: 1px solid var(--sepia-rule);
+    border-radius: 0.3rem;
+    overflow: hidden;
+}
+
+.structure-tabs[hidden] {
+    display: none;
+}
+
+.structure-tabs button[role="tab"] {
+    width: auto;
+    margin: 0;
+    padding: 0.3rem 1.1rem;
+    font-size: 0.85rem;
+    border: none;
+    border-radius: 0;
+    background: var(--parchment);
+    color: var(--sepia-ink);
+    box-shadow: none;
+}
+
+.structure-tabs button[role="tab"] + button[role="tab"] {
+    border-left: 1px solid var(--sepia-rule);
+}
+
+/* the console's green, spelled out: Pico's light theme redefines --pico-primary above :root */
+.structure-tabs button[role="tab"][aria-selected="true"] {
+    background: #5B7553;
+    color: #ffffff;
+}
+
+.compound-structure-viewer {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 4 / 3;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid var(--sepia-rule);
+    border-radius: 0.25rem;
+    overflow: hidden;
+}
+
+.structure-hint {
+    margin: 0.4rem 0 0 0;
+    font-size: 0.82rem;
+    color: var(--pico-muted-color);
+}
+
 /* Card image — single fixed-size photo plate on entity-grid cards.
    Multi-image cards mark the figure with `data-rotate`; a small script
    cross-fades through the stacked images on a timed interval. */
