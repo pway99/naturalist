@@ -8,6 +8,7 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
+import com.naturalist.exception.UniqueConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
@@ -30,6 +31,9 @@ import java.util.Set;
 class CitationAssociationEntityRepositoryRdbms
         extends AbstractEntityRepository<CitationAssociationId, CitationAssociation>
         implements CitationAssociationRepository {
+
+    /** The schema's one-association-per-citation-and-subject constraint ({@code schema/library.sql}). */
+    private static final String CITATION_SUBJECT = "citation_association_citation_subject";
 
     private final CitationAssociationMapper mapper;
     private final EntityRefResolver resolver;
@@ -80,6 +84,10 @@ class CitationAssociationEntityRepositoryRdbms
         try {
             inserted = mapper.insert(dbo);
         } catch (RuntimeException e) {
+            if (RdbmsExceptions.isUniqueViolation(e, CITATION_SUBJECT)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new UniqueConstraintException(entity, "citationName+subject", entity.subject());
+            }
             if (RdbmsExceptions.isUniqueViolation(e)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
                 throw new PrimaryKeyConstraintException(entity);
@@ -104,9 +112,20 @@ class CitationAssociationEntityRepositoryRdbms
 
     @Override
     protected CitationAssociation doSave(CitationAssociation entity) {
-        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
-        else doInsert(entity);
-        return entity;
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) {
+            doUpdate(entity);
+            return entity;
+        }
+        // a citation already on this subject keeps its one association, under its own id
+        CitationAssociationDbo existing = mapper.selectByCitationAndSubject(CitationAssociationDbo.from(entity, resolver));
+        if (existing == null) {
+            doInsert(entity);
+            return entity;
+        }
+        CitationAssociation reconciled = new CitationAssociation(
+                existing.toEntity(resolver).id(), entity.citationName(), entity.subject(), entity.note());
+        doUpdate(reconciled);
+        return reconciled;
     }
 
     @Override

@@ -76,6 +76,12 @@ interface CitationAssociationMapper {
             """)
     List<CitationAssociationDbo> selectBySubjects(@Param("keys") Collection<CitationSubjectKey> keys);
 
+    @Select(SELECT_JOIN + """
+             WHERE c.name = #{citationName}
+               AND ca.subject_domain = #{subjectDomain} AND ca.subject_name = #{subjectName}
+            """)
+    CitationAssociationDbo selectByCitationAndSubject(CitationAssociationDbo dbo);
+
     @Insert("""
             INSERT INTO citation_association (id, citation_id, subject_domain, subject_rank, subject_name, note)
             SELECT #{id}::uuid, id, #{subjectDomain}, #{subjectRank}, #{subjectName}, #{note}

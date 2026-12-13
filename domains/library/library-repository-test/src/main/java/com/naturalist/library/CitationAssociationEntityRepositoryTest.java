@@ -7,6 +7,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.exception.UniqueConstraintException;
 import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectsDomain;
@@ -94,6 +95,36 @@ interface CitationAssociationEntityRepositoryTest
                 CitationName.of("eol-battus-philenor-130502"));
 
         assertThat(result).hasSize(1);
+    }
+
+    // =========================================================================
+    // one association per citation and subject
+    // =========================================================================
+
+    @Test
+    default void save_aCitationAlreadyOnItsSubject_keepsTheOneAssociation() {
+        CitationAssociation existing = repository().getByName(
+                TestLibraryIdentifiers.Citations.Associations.EolLepidopteraOnLepidoptera).orElseThrow();
+        CitationAssociation again = new CitationAssociation(
+                CitationAssociationId.create(), existing.citationName(), existing.subject(), "attributed again");
+
+        CitationAssociation saved = repository().save(again);
+
+        assertThat(saved.id()).isEqualTo(existing.id());
+        assertThat(repository().getBySubject(existing.subject()))
+                .filteredOn(a -> a.citationName().equals(existing.citationName()))
+                .hasSize(1);
+    }
+
+    @Test
+    default void insert_aCitationAlreadyOnItsSubject_isRefused() {
+        CitationAssociation existing = repository().getByName(
+                TestLibraryIdentifiers.Citations.Associations.EolLepidopteraOnLepidoptera).orElseThrow();
+        CitationAssociation again = new CitationAssociation(
+                CitationAssociationId.create(), existing.citationName(), existing.subject(), null);
+
+        assertThatThrownBy(() -> repository().insert(again))
+                .isInstanceOf(UniqueConstraintException.class);
     }
 
     // =========================================================================

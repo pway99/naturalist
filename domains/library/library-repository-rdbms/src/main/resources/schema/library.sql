@@ -40,5 +40,7 @@ CREATE TABLE citation_association (
     subject_domain VARCHAR(64)  NOT NULL,
     subject_rank   VARCHAR(32)  NOT NULL,
     subject_name   VARCHAR(128) NOT NULL,
-    note           TEXT
+    note           TEXT,
+    -- one association per citation and subject, as CitationAssociationTestEntitySource's citationName+subject
+    CONSTRAINT citation_association_citation_subject UNIQUE (citation_id, subject_domain, subject_name)
 );
