@@ -1,9 +1,10 @@
 /* 2D / 3D tabs on a compound's structure figure (figure[data-viewer-src]). The 2D drawing is the
    server's SVG. The 3D model is an MDL molfile with 3D coordinates built server-side by CDK, drawn with
    3Dmol.js (vendor/3dmol, BSD-3-Clause, WebGL). The page opens on the 3D model, which is the more
-   interesting view; the 2D drawing is a tab away. The page as served shows the 2D drawing, so without
-   JavaScript or WebGL the tabs stay hidden and the 2D drawing shows alone; if the 3D model then fails to
-   load, the figure falls back to 2D and drops its 3D tab. */
+   interesting view, turning it slowly until the reader touches it; the 2D drawing is a tab away. The
+   page as served shows the 2D drawing, so without JavaScript or WebGL the tabs stay hidden and the 2D
+   drawing shows alone; if the 3D model then fails to load, the figure falls back to 2D and drops its 3D
+   tab. */
 (function () {
     function webGlAvailable() {
         try {
@@ -25,6 +26,22 @@
         });
     }
 
+    /* Turns the model slowly about its vertical axis until the reader first drags, scrolls or touches it,
+       then leaves it where they put it. A reader who has asked for reduced motion gets a still model. */
+    function spinUntilTouched(viewer, element) {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        viewer.spin('y', 0.5);
+        function stop() {
+            viewer.spin(false);
+            ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(function (type) {
+                element.removeEventListener(type, stop);
+            });
+        }
+        ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(function (type) {
+            element.addEventListener(type, stop, { passive: true });
+        });
+    }
+
     function drawModel(element) {
         return fetch(element.getAttribute('data-structure-url'))
             .then(function (response) {
@@ -40,6 +57,7 @@
                 viewer.setStyle({}, { stick: { radius: 0.14 }, sphere: { scale: 0.25 } });
                 viewer.zoomTo();
                 viewer.render();
+                spinUntilTouched(viewer, element);
             });
     }
 
