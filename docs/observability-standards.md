@@ -308,6 +308,12 @@ observer.state("retry", i -> i.notNull(r, "configured"))
         .throwWhenInvalid(() -> new UnconfiguredResilienceException("retry", name));
 ```
 
+A cache name claimed by a second class is a wiring defect too, and refuses at startup through
+`throwWhenInvalid()` (`CacheMeters.gauge`, `nameUnique`); the same class building its cache again under
+its own name is allowed. Pat, 2026-12-13: two classes sharing a name would share one Redis key space once
+`KeyedCache` has a Redis adapter, so one reads the other's values (a deserialization error, or silently
+the wrong value).
+
 A refusal whose exception is a subtype of `InvariantViolationException` (so the caller can tell it apart
 and still read every rule it broke) is built from the observation's scope and violations with
 `throwWhenInvalid(BiFunction)`, usually the subtype's constructor (Pat, 2026-12-10):
