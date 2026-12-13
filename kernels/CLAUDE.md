@@ -350,7 +350,8 @@ to check: the failure has already happened, and the catch only needs to count it
 `m.noticeError("<name>", e, Handling.X)` (or `observer.noticeError("<method>", "<name>", e, Handling.X)` when the method
 observes nothing else). It is one increment of `naturalist.invariant.check` tagged `kind=caught`, `outcome=violated`,
 `level=error`, with the exception's simple class name as `exception` (in place of `constraint`) and what the catch does
-next as `handling`, so existing alerts and dashboards on `outcome="violated"` see it unchanged, and a dashboard can split
+next as `handling` (plus `sqlstate`, the SQLState of the first `SQLException` in its cause chain, when it holds
+one: `23503` a foreign key, `23505` a unique key, `nonstandard` for a value that is not five letters or digits), so existing alerts and dashboards on `outcome="violated"` see it unchanged, and a dashboard can split
 the failures the system absorbed (`handling="swallowed"`) from the ones that still reached a caller (`rethrown`,
 `wrapped`). Pass the `Handling` that matches the catch's next statement: `SWALLOWED` when it returns a fallback, skips
 the step or does nothing; `RETHROWN` when it throws `e` itself (after any cleanup); `WRAPPED` when it throws a new

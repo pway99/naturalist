@@ -3,11 +3,15 @@ package com.naturalist.observability;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
+import java.sql.SQLException;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 /**
  * The single entry point into the observability framework. An {@code Observer} performs
@@ -289,8 +293,9 @@ public class Observer {
 
     /**
      * The one emission behind the {@code noticeError} methods. An anonymous exception or event class has no simple
-     * name, so it is tagged with its binary name. {@code event} is tagged only when given, so every other caught
-     * failure keeps its tags as they were. Never throws.
+     * name, so it is tagged with its binary name. {@code event} is tagged only when given, and {@code sqlstate} only
+     * when the failure's cause chain holds an {@link SQLException} with one, so every other caught failure keeps its
+     * tags as they were. Never throws.
      */
     static void countError(String className, String methodName, String name, Throwable failure, Handling handling,
                            @Nullable Class<?> event) {
@@ -299,6 +304,10 @@ public class Observer {
             Metric metric = Metric.counter(MeterNames.CHECK);
             if (event != null) {
                 metric.tag(MeterNames.EVENT, StringUtils.defaultIfBlank(event.getSimpleName(), event.getName()));
+            }
+            String sqlState = sqlStateOf(failure);
+            if (sqlState != null) {
+                metric.tag(MeterNames.SQL_STATE, sqlState);
             }
             metric
                     .tag(MeterNames.CLASS, className)
@@ -313,5 +322,25 @@ public class Observer {
         } catch (Exception ignored) {
             // The observability framework must never throw from metric emission.
         }
+    }
+
+    /** A standard SQLState: five letters or digits (SQL:2011, part 2, 24.1). */
+    private static final Pattern SQL_STATE = Pattern.compile("[0-9A-Z]{5}");
+
+    /**
+     * The SQLState of the first {@link SQLException} in {@code failure}'s cause chain that carries one, so a failure a
+     * persistence layer translated (Spring's {@code DataIntegrityViolationException} over the driver's exception)
+     * still says which rule the database refused: {@code 23503}, a foreign key. A value that is not a standard
+     * SQLState answers {@link MeterNames#NONSTANDARD}, so a driver cannot grow the tag's values. Null when the chain
+     * holds none; a chain that loops back on itself is walked once.
+     */
+    static @Nullable String sqlStateOf(@Nullable Throwable failure) {
+        Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Throwable cause = failure; cause != null && seen.add(cause); cause = cause.getCause()) {
+            if (cause instanceof SQLException sql && sql.getSQLState() != null) {
+                return SQL_STATE.matcher(sql.getSQLState()).matches() ? sql.getSQLState() : MeterNames.NONSTANDARD;
+            }
+        }
+        return null;
     }
 }

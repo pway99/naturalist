@@ -21,6 +21,14 @@ public final class MeterNames {
     public static final String KIND = "kind";
     /** A caught failure's exception class; absent on a constraint. */
     public static final String EXCEPTION = "exception";
+    /**
+     * The SQLState of the first {@link java.sql.SQLException} in a caught failure's cause chain
+     * ({@code 23503}: a foreign key; {@code 23505}: a unique key), or {@link #NONSTANDARD} when it is
+     * not five letters or digits; present only when the chain holds one.
+     */
+    public static final String SQL_STATE = "sqlstate";
+    /** The {@link #SQL_STATE} of a driver's value that is not a standard five-character SQLState. */
+    public static final String NONSTANDARD = "nonstandard";
     /** What a catch did next ({@link Handling}). */
     public static final String HANDLING = "handling";
     /** The event type a {@code DomainEvents} handler failed on; present only on that caught failure. */

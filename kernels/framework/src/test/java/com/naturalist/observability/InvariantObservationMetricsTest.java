@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.io.UncheckedIOException;
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -240,6 +241,55 @@ class InvariantObservationMetricsTest {
                 .counter();
         assertThat(state).isNotNull();
         assertThat(state.count()).isEqualTo(1);
+    }
+
+    /**
+     * A caught failure with an {@link SQLException} anywhere in its cause chain also carries that
+     * exception's SQLState as {@code sqlstate}, so a translated database failure says which rule it broke
+     * (23503: a foreign key). A failure with none keeps its tags as they were.
+     */
+    @Test
+    void noticeError_tagsTheSqlStateFoundInTheCauseChain() {
+        Observer observer = Observer.forClass(InvariantObservationMetricsTest.class);
+        RuntimeException translated = new IllegalStateException("insert failed",
+                new RuntimeException("mapper", new SQLException("violates foreign key", "23503")));
+        observer.noticeError("noticeError_tagsTheSqlStateFoundInTheCauseChain", "sqlInsert", translated, Handling.RETHROWN);
+        observer.noticeError("noticeError_tagsTheSqlStateFoundInTheCauseChain", "fileWrite", new IllegalStateException("boom"), Handling.WRAPPED);
+
+        Counter sql = meters.find(CHECK).tag("name", "InvariantObservationMetricsTest.noticeError_tagsTheSqlStateFoundInTheCauseChain.sqlInsert")
+                .tag("exception", "IllegalStateException")
+                .tag("sqlstate", "23503")
+                .tag("kind", "caught")
+                .counter();
+        assertThat(sql).isNotNull();
+        assertThat(sql.count()).isEqualTo(1);
+        Counter plain = meters.find(CHECK).tag("name", "InvariantObservationMetricsTest.noticeError_tagsTheSqlStateFoundInTheCauseChain.fileWrite")
+                .counter();
+        assertThat(plain).isNotNull();
+        assertThat(plain.getId().getTag("sqlstate")).isNull();
+    }
+
+    /**
+     * An SQLState that is not five letters or digits is tagged {@code nonstandard}, so a driver's odd
+     * value cannot grow the tag's values; a cause chain that loops back on itself still ends.
+     */
+    @Test
+    void noticeError_boundsTheSqlState() {
+        Observer observer = Observer.forClass(InvariantObservationMetricsTest.class);
+        observer.noticeError("noticeError_boundsTheSqlState", "sqlOdd", new SQLException("odd", "not a state"), Handling.RETHROWN);
+        RuntimeException first = new RuntimeException("first");
+        RuntimeException second = new RuntimeException("second", first);
+        first.initCause(second);
+        observer.noticeError("noticeError_boundsTheSqlState", "causeWalk", first, Handling.RETHROWN);
+
+        Counter odd = meters.find(CHECK).tag("name", "InvariantObservationMetricsTest.noticeError_boundsTheSqlState.sqlOdd")
+                .tag("sqlstate", "nonstandard")
+                .counter();
+        assertThat(odd).isNotNull();
+        Counter causeWalk = meters.find(CHECK).tag("name", "InvariantObservationMetricsTest.noticeError_boundsTheSqlState.causeWalk")
+                .counter();
+        assertThat(causeWalk).isNotNull();
+        assertThat(causeWalk.getId().getTag("sqlstate")).isNull();
     }
 
     /**
