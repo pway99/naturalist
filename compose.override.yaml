@@ -9,6 +9,10 @@ services:
       # Mail is delivered to Mailpit, at http://localhost:8025, and goes no further.
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: "1025"
+      # Vision identification, as in production. The app reads the key from secrets/model-credential.
+      NATURALIST_VISION_PROVIDER: anthropic
+    secrets:
+      - model-credential
     ports:
       - "127.0.0.1:8080:8080"
     # Docker publishes no port for a container on an internal network alone, so locally the app and
@@ -46,3 +50,7 @@ services:
       - "127.0.0.1:8025:8025"
     # internal for the app's mail, default for Alertmanager's and the published UI.
     networks: [internal, default]
+
+secrets:
+  model-credential:
+    file: ./secrets/model-credential

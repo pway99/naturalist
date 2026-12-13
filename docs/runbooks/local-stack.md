@@ -9,6 +9,15 @@ only Docker, not Java or Maven. It doesn't touch the standing test database on p
 deploy/create-secrets.sh
 ```
 
+Vision identification is on, so the stack also needs the model credential, which the script can't
+generate. Put it alone in `secrets/model-credential`, readable by the container:
+
+```bash
+printf '%s' '<the model credential>' > secrets/model-credential && chmod 644 secrets/model-credential
+```
+
+Compose won't start the stack until that file exists.
+
 ```bash
 docker compose up --build -d
 ```
@@ -32,7 +41,7 @@ Sign in to the admin pages as `admin`, with the password in `secrets/admin-crede
 |---|---|
 | `Dockerfile` | Builds the `app` and `db-init` images from source |
 | `compose.yaml` | The deployment itself: `db`, `db-init`, `app` and `egress-proxy`, with no published ports |
-| `compose.override.yaml` | Local only, loaded automatically: published ports, a mail catcher, and the challenge in log-only mode |
+| `compose.override.yaml` | Local only, loaded automatically: published ports, a mail catcher, the challenge in log-only mode, and vision identification |
 | `compose.production.yaml` | Production only: real mail, the real challenge, and `cloudflared` |
 | `deploy/create-secrets.sh` | Generates the local secrets in `secrets/`, which git ignores |
 | `deploy/prometheus/` | What Prometheus scrapes, the alert rules, and their tests |
@@ -379,8 +388,6 @@ docker compose down -v
 - Alerts stop at Mailpit, and the heartbeat goes nowhere. Production sends the heartbeat to an outside
   check, which reports the host dying.
 - There is no Grafana in either: it needs at least 512 MB, and the Prometheus UI covers the queries.
-- Vision identification is off. To try it, set `NATURALIST_VISION_PROVIDER` and add the
-  `model-credential` secret as `compose.production.yaml` does.
 
 ## Never publish the app's port in production
 
