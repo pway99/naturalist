@@ -1291,9 +1291,27 @@ main > section:not(.life-stages) .id-evidence summary:focus-visible {
 
 /* Chemistry — 2D structural depictions rendered by CDK */
 .compound-depiction-link {
+    position: relative;
     display: block;
     width: 100%;
     margin: 0.75rem 0;
+}
+
+/* The catalog's one 3D viewer, laid over the hovered card's drawing. It takes no pointer events, so the
+   card stays hovered and a click on it still follows the link. */
+.compound-hover-viewer {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    background: #ffffff;
+    border: 1px solid var(--sepia-rule);
+    border-radius: 0.25rem;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.compound-hover-viewer.is-shown {
+    visibility: visible;
 }
 
 .compound-depiction-thumb {

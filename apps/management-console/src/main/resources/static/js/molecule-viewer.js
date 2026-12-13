@@ -4,8 +4,14 @@
    interesting view, turning it slowly until the reader touches it; the 2D drawing is a tab away. The
    page as served shows the 2D drawing, so without JavaScript or WebGL the tabs stay hidden and the 2D
    drawing shows alone; if the 3D model then fails to load, the figure falls back to 2D and drops its 3D
-   tab. */
+   tab. On the catalog, a card's drawing turns into its 3D model while it is hovered or tapped. */
 (function () {
+    // read now: document.currentScript is set only while this script runs
+    var thisScript = document.currentScript;
+
+    function reducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
     function webGlAvailable() {
         try {
             var canvas = document.createElement('canvas');
@@ -29,7 +35,7 @@
     /* Turns the model slowly about its vertical axis until the reader first drags, scrolls or touches it,
        then leaves it where they put it. A reader who has asked for reduced motion gets a still model. */
     function spinUntilTouched(viewer, element) {
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (reducedMotion()) return;
         viewer.spin('y', 0.5);
         function stop() {
             viewer.spin(false);
@@ -105,7 +111,86 @@
         select(tab3d);
     }
 
+
+    /* The catalog's cards (a[data-structure-url] around a drawing): hovering one, or tapping it on a phone,
+       lays its 3D model over the drawing; leaving it puts the drawing back. One viewer serves every card,
+       moved from card to card, since a browser allows only a few WebGL viewers on a page. The first tap on a
+       phone shows the model and a second follows the link. A card whose model cannot be drawn keeps its
+       drawing. */
+    function setUpCards(cards, librarySrc) {
+        if (!cards.length || !webGlAvailable()) return;
+        var holder = document.createElement('div');
+        holder.className = 'compound-hover-viewer';
+        holder.setAttribute('aria-hidden', 'true');
+        var viewer = null;
+        var molfiles = {};
+        var current = null;
+
+        function hide(card) {
+            if (current !== card) return;
+            current = null;
+            holder.classList.remove('is-shown');
+            if (viewer) viewer.spin(false);
+        }
+
+        function show(card) {
+            if (current === card || card.hasAttribute('data-no-structure')) return;
+            current = card;
+            card.appendChild(holder);
+            var url = card.getAttribute('data-structure-url');
+            var molfile = molfiles[url] || fetch(url).then(function (response) {
+                if (!response.ok) throw new Error('structure answered ' + response.status);
+                return response.text();
+            });
+            molfiles[url] = molfile;
+            Promise.all([loadScript(librarySrc), molfile])
+                .then(function (loaded) {
+                    if (current !== card) return;
+                    holder.classList.add('is-shown');
+                    if (!viewer) {
+                        viewer = $3Dmol.createViewer(holder, { backgroundColor: 'white' });
+                        if (!viewer) throw new Error('3Dmol could not create a viewer');
+                    }
+                    viewer.resize();
+                    viewer.removeAllModels();
+                    viewer.addModel(loaded[1], 'sdf');
+                    viewer.setStyle({}, { stick: { radius: 0.14 }, sphere: { scale: 0.25 } });
+                    viewer.zoomTo();
+                    viewer.render();
+                    if (!reducedMotion()) viewer.spin('y', 0.5);
+                })
+                .catch(function (error) {
+                    console.warn('3D structure not shown:', error);
+                    delete molfiles[url];
+                    card.setAttribute('data-no-structure', '');
+                    hide(card);
+                });
+        }
+
+        cards.forEach(function (card) {
+            card.addEventListener('pointerenter', function (event) {
+                if (event.pointerType === 'mouse') show(card);
+            });
+            card.addEventListener('pointerleave', function (event) {
+                if (event.pointerType === 'mouse') hide(card);
+            });
+            card.addEventListener('click', function (event) {
+                // a tap shows the model first and a tap on the model follows the link; Enter always follows it
+                if (event.detail === 0) return;
+                if (current !== card && !card.hasAttribute('data-no-structure')) {
+                    event.preventDefault();
+                    if (current) hide(current);
+                    show(card);
+                }
+            });
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('figure[data-viewer-src]').forEach(setUp);
+        var librarySrc = thisScript && thisScript.getAttribute('data-viewer-src');
+        if (librarySrc) {
+            setUpCards(Array.prototype.slice.call(document.querySelectorAll('a[data-structure-url]')), librarySrc);
+        }
     });
 })();

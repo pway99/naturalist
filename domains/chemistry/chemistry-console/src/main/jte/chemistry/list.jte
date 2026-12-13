@@ -26,7 +26,8 @@
                     @endif
                 </header>
                 @if(depictableSlugs.contains(c.name().value()))
-                    <a href="/chemistry/${c.name().value()}" class="compound-depiction-link">
+                    <a href="/chemistry/${c.name().value()}" class="compound-depiction-link"
+                       data-structure-url="/chemistry/${c.name().value()}/structure.sdf">
                         <img src="/chemistry/${c.name().value()}/depiction.svg"
                              alt="2D structural depiction of ${c.commonName()}"
                              class="compound-depiction-thumb"/>
@@ -52,4 +53,8 @@
     </div>
 
     @template.components.pager(page = compoundsPage, baseUrl = "/chemistry")
+    <%-- Hovering a card's drawing (tapping it on a phone) turns it into its 3D model: one viewer, moved
+         from card to card, with 3Dmol.js loaded on the first hover. Without JavaScript or WebGL the
+         drawings stay as they are. --%>
+    <script src="/js/molecule-viewer.js?v=4" data-viewer-src="/js/vendor/3dmol/3Dmol-min.js" defer></script>
 `)
