@@ -787,6 +787,19 @@ its constructor through `observer.arguments("constructor", ...).throwWhenInvalid
 user, so there is nothing for a consumer to decide (Pat, 2026-12-13). A name type that is ever read
 from storage or JSON is not exempt.
 
+**A cached value is an identified read model, and its reader observes it.** A cache returns a value by
+its key, so what it holds has an identity: it is never a `ValueObject`. A value stored in a `KeyedCache`
+or `SnapshotCache` is a `ReadModel` projected from the stored record it was built from, and implements
+`Named<KEY>` with `key()` answering that record's identity. It is read back from storage as far as its
+reader is concerned: a shared-store adapter reads it through Jackson, and even in memory the reader did
+not build what it gets. Consumers are responsible for observing what they are given (J4), and a cached
+value that cannot be observed takes that responsibility away. So the record declares `invariants()`
+(P6), and the method that reads it from the cache observes it before using it: its invariants
+(`readModel(...)`) and that its `key()` is the key asked for. It decides what an absent, invalid or
+mismatched entry means for it, such as dropping the entry so it is built again. The edge-only
+view-record exemption never covers a cached value. Example: `DepictionRenderer.DepictionStructure`,
+read by `renderMolfile` (Pat, 2026-12-13).
+
 **The metrics path degrades; it never throws.** The metrics page is the window into errors, so it
 must keep answering when what it is given is wrong. Everything on that path (the kernel's
 `com.naturalist.observability.metrics`, `adapters/metrics-prometheus`, and the console's

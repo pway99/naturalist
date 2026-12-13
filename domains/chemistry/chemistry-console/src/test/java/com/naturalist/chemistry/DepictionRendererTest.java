@@ -50,6 +50,18 @@ class DepictionRendererTest {
                 .sum();
     }
 
+    private double cachedStructures() {
+        return meters.find(MeterNames.CACHE_ENTRIES).tag(MeterNames.CACHE, "compound-structure-molfile")
+                .tag(MeterNames.CACHE_TYPE, MeterNames.KEYED).gauge().value();
+    }
+
+    private double structureBuildFailures() {
+        return meters.find(MeterNames.CHECK).tag(MeterNames.KIND, "caught").tag(MeterNames.METHOD, "renderMolfile").counters().stream()
+                .filter(c -> c.getId().getTag(MeterNames.NAME).endsWith(".molfileBuild3d"))
+                .mapToDouble(Counter::count)
+                .sum();
+    }
+
     @Test
     void renderSvg_validSmiles_isCached() {
         CompoundDepiction urea = depiction("NC(N)=O");
@@ -73,5 +85,28 @@ class DepictionRendererTest {
         assertThat(renderer.renderSvg(broken)).isNull();
         assertThat(cachedSvgs()).isZero();
         assertThat(smilesRenderFailures()).isEqualTo(2.0);
+    }
+
+    @Test
+    void renderMolfile_validSmiles_isCached() {
+        CompoundDepiction urea = depiction("NC(N)=O");
+
+        String first = renderer.renderMolfile(urea);
+        String second = renderer.renderMolfile(urea);
+
+        assertThat(first).contains("V2000").contains("M  END");
+        assertThat(second).isEqualTo(first);
+        assertThat(cachedStructures()).isEqualTo(1.0);
+    }
+
+    @Test
+    void renderMolfile_failedBuild_isNoticedOnce_andCached() {
+        CompoundDepiction broken = depiction("not-a-smiles(((");
+
+        assertThat(renderer.renderMolfile(broken)).isNull();
+        assertThat(renderer.renderMolfile(broken)).isNull();
+
+        assertThat(cachedStructures()).isEqualTo(1.0);
+        assertThat(structureBuildFailures()).isEqualTo(1.0);
     }
 }

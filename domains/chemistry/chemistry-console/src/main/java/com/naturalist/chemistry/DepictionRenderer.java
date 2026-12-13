@@ -5,7 +5,11 @@ import com.naturalist.cache.KeyedCache;
 import com.naturalist.cache.KeyedCaches;
 import com.naturalist.chemistry.compound.CompoundDepiction;
 import com.naturalist.chemistry.compound.DepictionId;
+import com.naturalist.ddd.Named;
+import com.naturalist.ddd.ReadModel;
+import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
@@ -31,6 +35,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 @Service
 class DepictionRenderer {
@@ -54,7 +59,7 @@ class DepictionRenderer {
             .withZoom(2.5)
             .withFillToFit();
     private final KeyedCache<DepictionId, String> svgs;
-    private final Map<DepictionId, Optional<String>> molfileCache = new ConcurrentHashMap<>();
+    private final KeyedCache<DepictionId, DepictionStructure> structures;
     private final Object modelBuilderLock = new Object();
     private final Map<String, ModelBuilder3D> modelBuilders = new ConcurrentHashMap<>();
 
@@ -62,6 +67,30 @@ class DepictionRenderer {
         Objects.requireNonNull(caches, "caches");
         this.svgs = caches.create(CacheName.of("compound-depiction-svg"), DepictionRenderer.class,
                 DepictionId::toString, String.class);
+        this.structures = caches.create(CacheName.of("compound-structure-molfile"), DepictionRenderer.class,
+                DepictionId::toString, DepictionStructure.class);
+    }
+
+    /**
+     * The outcome of building a depiction's 3D model, identified by the depiction it was built from: its molfile,
+     * or null when CDK could not build one. A read model, projected from a stored {@link CompoundDepiction} and
+     * cached under its key. A failed build is cached as well, because it is deterministic: the same SMILES fails
+     * the same way on every retry, so it is noticed once rather than on every page view.
+     */
+    record DepictionStructure(DepictionId depictionId, @Nullable String molfile)
+            implements ReadModel, Named<DepictionId> {
+
+        @Override
+        public DepictionId key() {
+            return depictionId;
+        }
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .entityId(depictionId, "depictionId")
+                    .whenNotNull(molfile, c -> c.notBlank(molfile, "molfile"));
+        }
     }
 
     /**
@@ -98,14 +127,24 @@ class DepictionRenderer {
         methodObserver.arguments(i -> i
                 .observable(depiction, "depiction"))
                 .throwWhenInvalid();
-        return molfileCache.computeIfAbsent(depiction.id(), key -> {
+        @Nullable DepictionStructure structure = structures.get(depiction.id(), key -> {
             try {
-                return Optional.of(molfile(depiction.smiles()));
+                return Optional.of(new DepictionStructure(key, molfile(depiction.smiles())));
             } catch (CDKException | CloneNotSupportedException | IOException | RuntimeException e) {
                 methodObserver.noticeError("molfileBuild3d", e, Handling.SWALLOWED);
-                return Optional.empty();
+                return Optional.of(new DepictionStructure(key, null));
             }
         }).orElse(null);
+        if (methodObserver.state(s -> s
+                .readModel(structure, "structure")
+                .isTrue(structure != null && depiction.id().equals(structure.key()), "structureForDepiction"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // an absent, rule-breaking or mismatched cached entry is dropped, so the next request builds it again
+            structures.remove(depiction.id());
+            return null;
+        }
+        return structure.molfile();
     }
 
     private String molfile(String smiles) throws CDKException, CloneNotSupportedException, IOException {
