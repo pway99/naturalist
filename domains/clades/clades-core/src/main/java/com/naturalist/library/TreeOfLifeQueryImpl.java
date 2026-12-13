@@ -96,13 +96,14 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
     public Optional<CladeView> getByName(CladeName name) {
         MethodObserver methodObserver = observer.forMethod("getByName");
         methodObserver.arguments(i -> i.entityName(name, "name")).throwWhenInvalid();
-        return view(name, tree.get(), shown -> references(methodObserver, shown));
+        return view(name, snapshot(methodObserver), shown -> references(methodObserver, shown));
     }
 
     @Override
     public Optional<CladeView> outline(CladeName name) {
-        observer.arguments("outline", i -> i.entityName(name, "name")).throwWhenInvalid();
-        return view(name, tree.get(), shown -> Map.of());
+        MethodObserver methodObserver = observer.forMethod("outline");
+        methodObserver.arguments(i -> i.entityName(name, "name")).throwWhenInvalid();
+        return view(name, snapshot(methodObserver), shown -> Map.of());
     }
 
     /**
@@ -137,8 +138,9 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
 
     @Override
     public CladeView outlineOf(EolLineage lineage) {
-        observer.arguments("outlineOf", i -> i.readModel(lineage, "lineage")).throwWhenInvalid();
-        CladeForest forest = tree.get();
+        MethodObserver methodObserver = observer.forMethod("outlineOf");
+        methodObserver.arguments(i -> i.readModel(lineage, "lineage")).throwWhenInvalid();
+        CladeForest forest = snapshot(methodObserver);
         List<CladeStep> trail = forest.trailThrough(lineage);
         Map<CladeName, List<CladeStep>> narrower = new LinkedHashMap<>();
         trail.stream()
@@ -155,8 +157,9 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
 
     @Override
     public List<CladeStep> ancestry(CladeName name) {
-        observer.arguments("ancestry", i -> i.entityName(name, "name")).throwWhenInvalid();
-        return tree.get().trail(name);
+        MethodObserver methodObserver = observer.forMethod("ancestry");
+        methodObserver.arguments(i -> i.entityName(name, "name")).throwWhenInvalid();
+        return snapshot(methodObserver).trail(name);
     }
 
     /**
@@ -167,12 +170,13 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
      */
     @Override
     public CladeTreeNode tree() {
-        CladeForest forest = tree.get();
+        MethodObserver methodObserver = observer.forMethod("tree");
+        CladeForest forest = snapshot(methodObserver);
         List<CladeInfo> roots = forest.roots();
         if (roots.isEmpty()) {
             return CladeTreeNode.of(LIFE, "Life", Optional.empty(), List.of());
         }
-        observer.state("tree", i -> i.isTrue(roots.size() == 1, "singleRoot")).observe(Level.WARN);
+        methodObserver.state(i -> i.isTrue(roots.size() == 1, "singleRoot")).observe(Level.WARN);
         return treeNode(forest, roots.getFirst());
     }
 
@@ -226,6 +230,17 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
                             cited.sort(Comparator.comparing(Citation::title));
                             return List.copyOf(cited);
                         })));
+    }
+
+    /**
+     * The current snapshot, observed: it is read back from the cache, not built by the caller. One that breaks its
+     * rules is counted at WARN in the caller's scope and still answered, since it is the only tree there is until the
+     * next build; {@link CladeForest#of} refuses broken structure, so this is a guard.
+     */
+    private CladeForest snapshot(MethodObserver methodObserver) {
+        CladeForest forest = tree.get();
+        methodObserver.state(s -> s.readModel(forest, "forest")).observe(Level.WARN);
+        return forest;
     }
 
     /** The snapshot cache's build: the forest, its WARN observations tagged with this method. */
