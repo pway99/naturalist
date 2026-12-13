@@ -300,5 +300,29 @@
     "lifeCycle": "ANNUAL",
     "nativeBioregions": [],
     "commonNames": []
+  },
+  {
+    "name": "azadirachta-indica",
+    "genusName": "azadirachta",
+    "epithet": "indica",
+    "description": {
+      "preschool": "The neem tree grows in hot places far away, like India. Its leaves and seeds taste so bitter that most bugs will not eat them. People squeeze oil out of its seeds to keep bugs off their gardens.",
+      "elementary": "Neem is an evergreen tree from India and southern Asia that grows in hot, dry places. Its seeds hold a bitter chemical called azadirachtin. Insects that taste it stop eating, and young insects that swallow it cannot grow up properly. People press the seeds to make neem oil, which gardeners spray on plants to fight aphids, thrips and mites. Neem does not grow in this garden — it is here because the garden's neem oil comes from it.",
+      "secondary": "Azadirachta indica (Meliaceae) is a fast-growing, drought-tolerant evergreen tree native to the Indian subcontinent and widely planted through the dry tropics. Its seed kernels accumulate azadirachtin, a limonoid that deters feeding and disrupts insect moulting by interfering with ecdysteroid hormones. Cold-pressed neem oil carries azadirachtin and related limonoids; it degrades quickly in sunlight, so it is applied in the evening and repeated every few days. The tree is not frost hardy and is not grown in the garden; it is catalogued as the botanical source of the neem-oil product.",
+      "university": "Azadirachta indica A. Juss. — Meliaceae. Native to South Asia; naturalised across arid tropical Africa, Asia and Australia; frost-intolerant. Azadirachtin (C35H44O16), a C-seco limonoid concentrated in seed kernels (typically 2–4 mg g⁻¹), acts as a primary antifeedant via gustatory deterrent receptors and as a secondary insect growth regulator by suppressing ecdysteroid and juvenile hormone titres, causing moult failure. Low mammalian toxicity and rapid photodegradation (half-life of hours on foliage) shape its use as a short-residual botanical insecticide. Catalogued here only as the source of a garden input; no living specimen is present."
+    },
+    "growthHabit": "TREE",
+    "lifeCycle": "PERENNIAL",
+    "nativeBioregions": [],
+    "commonNames": [
+      {
+        "label": "Neem",
+        "locale": "en"
+      },
+      {
+        "label": "Indian lilac",
+        "locale": "en"
+      }
+    ]
   }
 ]

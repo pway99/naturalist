@@ -418,5 +418,23 @@
         "locale": "en"
       }
     ]
+  },
+  {
+    "name": "azadirachta",
+    "familyName": "meliaceae",
+    "family": "Meliaceae",
+    "genus": "Azadirachta",
+    "description": {
+      "preschool": "Azadirachta is a small group of trees. The neem tree is the famous one. Its seeds are so bitter that bugs leave it alone.",
+      "elementary": "Azadirachta is a genus of just two kinds of tropical trees in the mahogany family. The best known is neem, from India. These trees make bitter chemicals in their seeds and leaves that keep insects from eating them.",
+      "secondary": "Azadirachta — a genus of two species in Meliaceae: A. indica (neem) of South Asia and A. excelsa of Southeast Asia. Both are evergreen trees with pinnate leaves that accumulate insecticidal limonoids, azadirachtin chief among them. Only A. indica is catalogued here, as the source of the garden's neem-oil product.",
+      "university": "Azadirachta A. Juss. (Meliaceae, Melioideae) — two species, A. indica and A. excelsa (Jack) Jacobs. Distinguished within Melioideae by its drupaceous fruit and limonoid chemistry dominated by C-seco azadirachtins. Catalogued at genus rank as the parent of A. indica; no living specimen is present in the garden."
+    },
+    "commonNames": [
+      {
+        "label": "Neem",
+        "locale": "en"
+      }
+    ]
   }
 ]

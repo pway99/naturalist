@@ -305,5 +305,22 @@
         "locale": "en"
       }
     ]
+  },
+  {
+    "name": "meliaceae",
+    "orderName": "sapindales",
+    "family": "Meliaceae",
+    "description": {
+      "preschool": "The mahogany family is a family of trees. Many of them have leaves split into lots of small leaflets, like a feather. The neem tree is in this family, and insects do not like to eat it.",
+      "elementary": "Meliaceae is the mahogany family, mostly tropical trees with feather-like compound leaves. Mahogany wood comes from this family. Many of its members make bitter chemicals called limonoids that stop insects from eating them. The neem tree's limonoid, azadirachtin, is so good at this that people press neem seeds into an oil to protect their own gardens.",
+      "secondary": "Meliaceae — a pantropical family in Sapindales, about 50 genera and 600 species, mostly trees with pinnate leaves and flowers whose stamens are fused into a staminal tube. The family is the principal source of limonoids (tetranortriterpenoids), bitter degraded triterpenes that act as insect antifeedants and growth regulators. Azadirachta indica (neem) is the best-known member; Swietenia (mahogany) and Cedrela supply timber. The family is not grown in the garden; it is catalogued as the source of the azadirachtin in neem-oil treatments.",
+      "university": "Meliaceae Juss. (Sapindales) — c. 50 genera, c. 575 species, pantropical; sister to Rutaceae + Simaroubaceae within the order's limonoid-producing clade. Synapomorphies include a staminal tube and, chemically, the oxidative degradation of tirucallane/euphane triterpenes to limonoids. Azadirachtin, a highly oxidised C-seco limonoid from Azadirachta indica seed, is the most potent insect antifeedant and ecdysteroid-disrupting compound in the family and the active principle of commercial neem formulations."
+    },
+    "commonNames": [
+      {
+        "label": "Mahogany Family",
+        "locale": "en"
+      }
+    ]
   }
 ]

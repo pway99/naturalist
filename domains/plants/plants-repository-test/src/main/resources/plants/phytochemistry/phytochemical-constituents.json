@@ -138,5 +138,36 @@
     ],
     "induction": "CONSTITUTIVE",
     "notes": "Concentration peaks in summer foliage. Stored in peltate glandular trichomes on the abaxial leaf surface — visible as small reflective dots under low magnification. Crushing or warming the leaf releases the volatile."
+  },
+  {
+    "name": "azadirachta-indica-azadirachtin",
+    "plantRank": "SPECIES",
+    "plantName": "azadirachta-indica",
+    "compoundName": "azadirachtin",
+    "description": {
+      "preschool": "Neem seeds are full of a very bitter taste. When a bug bites one, it stops eating and goes away. That is why people use neem oil to keep bugs off their plants.",
+      "elementary": "Neem trees store azadirachtin mostly in their seeds. Insects that taste it lose their appetite, and young insects that eat it cannot shed their skin to grow. The tree uses it to protect its seeds; gardeners borrow it by pressing the seeds into neem oil.",
+      "secondary": "Azadirachtin is the principal defensive limonoid of Azadirachta indica, accumulated constitutively and concentrated in seed kernels, with lower levels in leaves and bark. It deters feeding at very low concentrations and, when ingested, blocks the hormones that control moulting, so larvae die between instars. These two effects make it the active ingredient of neem oil, the garden's thrips and mite treatment.",
+      "university": "Azadirachtin A (C35H44O16), a highly oxidised C-seco tetranortriterpenoid (limonoid), is the dominant insecticidal metabolite of Azadirachta indica, concentrated in seed kernels at roughly 2–4 mg g⁻¹. Its primary antifeedant action is mediated by stimulation of deterrent chemoreceptors; its secondary action suppresses ecdysteroid and juvenile hormone titres through effects on the corpus cardiacum, producing moult disruption and sterility. Photolabile on foliage, which limits residual activity to one to two days."
+    },
+    "category": "TERPENOID",
+    "roles": [
+      {
+        "kind": "INSECT_DETERRENT"
+      },
+      {
+        "kind": "HERBIVORE_DETERRENT"
+      },
+      {
+        "kind": "INSECTICIDE_SOURCE"
+      }
+    ],
+    "tissues": [
+      "SEED",
+      "LEAF",
+      "BARK"
+    ],
+    "induction": "CONSTITUTIVE",
+    "notes": "Source of the garden's neem-oil product (chemistry: neem-oil). The tree itself is not grown in the garden."
   }
 ]
