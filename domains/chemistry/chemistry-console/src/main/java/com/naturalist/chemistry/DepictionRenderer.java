@@ -1,5 +1,8 @@
 package com.naturalist.chemistry;
 
+import com.naturalist.cache.CacheName;
+import com.naturalist.cache.KeyedCache;
+import com.naturalist.cache.KeyedCaches;
 import com.naturalist.chemistry.compound.CompoundDepiction;
 import com.naturalist.chemistry.compound.DepictionId;
 import com.naturalist.observability.Handling;
@@ -13,8 +16,8 @@ import org.openscience.cdk.silent.SilentChemObjectBuilder;
 import org.openscience.cdk.smiles.SmilesParser;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Objects;
+import java.util.Optional;
 
 @Service
 class DepictionRenderer {
@@ -27,7 +30,13 @@ class DepictionRenderer {
             .withAtomColors()
             .withZoom(2.5)
             .withFillToFit();
-    private final Map<DepictionId, String> svgCache = new ConcurrentHashMap<>();
+    private final KeyedCache<DepictionId, String> svgs;
+
+    DepictionRenderer(KeyedCaches caches) {
+        Objects.requireNonNull(caches, "caches");
+        this.svgs = caches.create(CacheName.of("compound-depiction-svg"), DepictionRenderer.class,
+                DepictionId::toString, String.class);
+    }
 
     /**
      * The depiction's SVG, or null when its SMILES cannot be rendered. A failure is noticed here and
@@ -39,14 +48,14 @@ class DepictionRenderer {
         methodObserver.arguments(i -> i
                 .observable(depiction, "depiction"))
                 .throwWhenInvalid();
-        return svgCache.computeIfAbsent(depiction.id(), key -> {
+        return svgs.get(depiction.id(), key -> {
             try {
                 IAtomContainer molecule = smilesParser.parseSmiles(depiction.smiles());
-                return depictionGenerator.depict(molecule).toSvgStr();
+                return Optional.of(depictionGenerator.depict(molecule).toSvgStr());
             } catch (CDKException | RuntimeException e) {
                 methodObserver.noticeError("smilesRender", e, Handling.SWALLOWED);
-                return null;
+                return Optional.empty();
             }
-        });
+        }).orElse(null);
     }
 }
