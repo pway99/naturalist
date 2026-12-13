@@ -1,0 +1,175 @@
+package com.naturalist.cache;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.events.DomainEvents;
+import com.naturalist.observability.Handling;
+import com.naturalist.observability.MeterNames;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
+
+/**
+ * A snapshot of one value, built at start and built again when any of the {@code refreshOn} events is published.
+ * A build runs off to the side and is swapped in with one reference write, so a read never waits: {@link #get()}
+ * answers the current snapshot. Events that arrive while a build runs are absorbed by it and cost one more build at
+ * most. Where the bus delivers events one by one, sequential events each rebuild on the bus thread. A build that
+ * fails is noticed and the snapshot before it keeps answering; a first build that fails (the database unreachable at
+ * startup) leaves the {@code empty} value and schedules one retry {@link #RETRY_DELAY} later, which any successful
+ * build before it makes unneeded.
+ * <p>
+ * Events published during the first build are not delivered: the cache subscribes after that build, and no publisher
+ * runs during construction. It meters itself under its {@link CacheName}: builds by outcome, the entries the snapshot
+ * holds, and the age of the last successful build.
+ */
+public final class SnapshotCache<T> {
+
+    private static final Observer observer = Observer.forClass(SnapshotCache.class);
+
+    /** How long after a failed first build its one retry runs. */
+    public static final Duration RETRY_DELAY = Duration.ofMinutes(1);
+
+    private final CacheName name;
+    private final Supplier<T> build;
+    private final ToIntFunction<T> entries;
+
+    private final AtomicReference<T> snapshot;
+    /** Set by every event; a build clears it before it reads, so an event during a build asks for one more. */
+    private final AtomicBoolean dirty = new AtomicBoolean();
+    /** Held by the one thread building; any other thread only marks the snapshot dirty. */
+    private final AtomicBoolean building = new AtomicBoolean();
+    /** Set by the first build that succeeds. */
+    private final AtomicBoolean built = new AtomicBoolean();
+    /** The one retry of a failed first build while it is pending; null once it ran, or a build succeeded. */
+    private final AtomicReference<CompletableFuture<Void>> retry = new AtomicReference<>();
+    /** {@link System#nanoTime()} of the last successful build; meaningful once {@link #built}. */
+    private volatile long builtAtNanos;
+
+    private SnapshotCache(CacheName name, T empty, Supplier<T> build, ToIntFunction<T> entries,
+                          DomainEvents events, List<Class<? extends ValueObject>> refreshOn, Duration retryDelay) {
+        this.name = name;
+        this.build = build;
+        this.entries = entries;
+        this.snapshot = new AtomicReference<>(empty);
+        // refresh first: no publisher runs during construction, and subscribing first would let `this` escape to the
+        // delivery thread mid-constructor
+        refresh();
+        for (Class<? extends ValueObject> type : refreshOn) {
+            events.subscribe(type, changed -> refresh());
+        }
+        if (!built.get()) {
+            // once, not a loop: the retry schedules nothing, and a build that succeeds first cancels it
+            retry.set(CompletableFuture.runAsync(this::retryFirstBuild,
+                    CompletableFuture.delayedExecutor(retryDelay.toMillis(), TimeUnit.MILLISECONDS)));
+            if (built.get()) {
+                cancelRetry();
+            }
+        }
+    }
+
+    /**
+     * Builds the snapshot now, subscribes to each of {@code refreshOn}, and registers the cache's meters.
+     *
+     * @param owner the class that owns the cache, for the meter-name clash check
+     * @param empty what {@link #get()} answers until a build succeeds
+     * @param entries how many entries a snapshot holds, for the {@code entries} gauge
+     */
+    public static <T> SnapshotCache<T> start(CacheName name, Class<?> owner, T empty, Supplier<T> build,
+                                             ToIntFunction<T> entries, DomainEvents events,
+                                             List<Class<? extends ValueObject>> refreshOn) {
+        return start(name, owner, empty, build, entries, events, refreshOn, RETRY_DELAY);
+    }
+
+    static <T> SnapshotCache<T> start(CacheName name, Class<?> owner, T empty, Supplier<T> build,
+                                      ToIntFunction<T> entries, DomainEvents events,
+                                      List<Class<? extends ValueObject>> refreshOn, Duration retryDelay) {
+        observer.arguments("start", i -> i
+                .isTrue(name != null, "name")
+                .isTrue(owner != null, "owner")
+                .isTrue(empty != null, "empty")
+                .isTrue(build != null, "build")
+                .isTrue(entries != null, "entries")
+                .isTrue(events != null, "events")
+                .isTrue(refreshOn != null, "refreshOn")
+                .isTrue(retryDelay != null, "retryDelay")).throwWhenInvalid();
+        SnapshotCache<T> cache = new SnapshotCache<>(name, empty, build, entries, events, refreshOn, retryDelay);
+        CacheMeters.gauge(MeterNames.CACHE_ENTRIES, name, MeterNames.SNAPSHOT, owner, cache,
+                c -> c.entries.applyAsInt(c.get()));
+        CacheMeters.gauge(MeterNames.CACHE_AGE, name, MeterNames.SNAPSHOT, owner, cache, SnapshotCache::ageSeconds);
+        return cache;
+    }
+
+    /** The current snapshot; never waits for a build. */
+    public T get() {
+        return snapshot.get();
+    }
+
+    private double ageSeconds() {
+        return built.get() ? (System.nanoTime() - builtAtNanos) / 1_000_000_000.0 : Double.NaN;
+    }
+
+    /**
+     * The one retry of a failed first build: builds unless a build has succeeded since. It runs at most once, whether
+     * the timer fires it or a test does; a later call finds nothing pending.
+     */
+    public void retryFirstBuild() {
+        CompletableFuture<Void> pending = retry.getAndSet(null);
+        if (pending == null) {
+            return;
+        }
+        pending.cancel(false);
+        if (!built.get()) {
+            refresh();
+        }
+    }
+
+    /** True while the retry of a failed first build waits to run. */
+    public boolean retryPending() {
+        return retry.get() != null;
+    }
+
+    private void cancelRetry() {
+        CompletableFuture<Void> pending = retry.getAndSet(null);
+        if (pending != null) {
+            pending.cancel(false);
+        }
+    }
+
+    /**
+     * Marks the snapshot dirty and, unless another thread is building, builds until it is clean. The outer loop
+     * catches an event that marked it dirty after the last build cleared the flag but before this thread let go.
+     */
+    private void refresh() {
+        dirty.set(true);
+        while (dirty.get() && building.compareAndSet(false, true)) {
+            try {
+                while (dirty.getAndSet(false)) {
+                    rebuild();
+                }
+            } finally {
+                building.set(false);
+            }
+        }
+    }
+
+    /** Builds a new snapshot and swaps it in; a build that fails is noticed and the current snapshot stays. */
+    private void rebuild() {
+        MethodObserver methodObserver = observer.forMethod("rebuild");
+        try {
+            snapshot.set(build.get());
+            builtAtNanos = System.nanoTime();
+            built.set(true);
+            CacheMeters.build(name, true);
+            cancelRetry();
+        } catch (RuntimeException e) {
+            CacheMeters.build(name, false);
+            methodObserver.noticeError("build", e, Handling.SWALLOWED);
+        }
+    }
+}
