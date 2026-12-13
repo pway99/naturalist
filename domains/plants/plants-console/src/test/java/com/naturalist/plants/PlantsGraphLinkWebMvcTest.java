@@ -14,8 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * A plant species page links to the home page's relationship graph centred on that plant. A genus page does not:
- * the graph draws a genus as a rectangle it cannot centre on.
+ * A plant species page and a plant program page link to the home page's relationship graph centred on that entry.
+ * A genus page does not: the graph draws a genus as a rectangle it cannot centre on.
  */
 @WebMvcTest
 class PlantsGraphLinkWebMvcTest {
@@ -31,6 +31,13 @@ class PlantsGraphLinkWebMvcTest {
         mockMvc.perform(get("/plants/anethum-graveolens"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<a href=\"/?focus=plants/anethum-graveolens\">See how it connects")));
+    }
+
+    @Test
+    void programPage_linksToTheGraphCentredOnTheProgram() throws Exception {
+        mockMvc.perform(get("/plants/programs/pipevine-larval-monitoring"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<a href=\"/?focus=plants/pipevine-larval-monitoring\">See how it connects")));
     }
 
     @Test

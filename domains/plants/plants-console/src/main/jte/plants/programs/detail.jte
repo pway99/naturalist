@@ -13,6 +13,7 @@
             <span class="badge guild-apex_predator">constraint-bearing</span>
         @endif
     </p>
+    @template.components.graphLink(domain = "plants", slug = program.name().value())
 
     @if(program.hasConstraint())
         <section>
