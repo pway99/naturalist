@@ -11,6 +11,7 @@ import java.util.function.ToIntFunction;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -188,12 +189,15 @@ public final class SnapshotCache<T> {
         MethodObserver methodObserver = Observer.forClass(owner).forMethod("rebuild");
         T next;
         try {
-            T candidate = build.get();
-            methodObserver.state(s -> s.notNull(candidate, "built")).throwWhenInvalid();
-            next = candidate;
+            next = build.get();
         } catch (RuntimeException e) {
             CacheMeters.build(name, false);
             methodObserver.noticeError("build", e, Handling.SWALLOWED);
+            return;
+        }
+        // a build that answers null is counted once, at WARN, and the current snapshot stays
+        if (methodObserver.state(s -> s.notNull(next, "candidate")).observe(Level.WARN).isNotValid()) {
+            CacheMeters.build(name, false);
             return;
         }
         snapshot.set(next);

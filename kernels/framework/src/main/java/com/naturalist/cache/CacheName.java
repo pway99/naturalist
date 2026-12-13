@@ -1,6 +1,5 @@
 package com.naturalist.cache;
 
-import java.util.regex.Pattern;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.naturalist.observability.Observer;
 
@@ -9,11 +8,9 @@ import com.naturalist.observability.Observer;
  * a malformed name is refused (observed, through {@code throwWhenInvalid}) where it is written.
  */
 public record CacheName(@JsonValue String value) {
-    private static final Pattern KEBAB_CASE = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
-
     public CacheName {
         observer.arguments("constructor", i -> i
-                .isTrue(value != null && KEBAB_CASE.matcher(value).matches(), "kebabCase"))
+                .kebabFormat(value, "value"))
                 .throwWhenInvalid();
     }
 
