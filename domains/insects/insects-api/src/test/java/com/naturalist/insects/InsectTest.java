@@ -598,7 +598,7 @@ class InsectTest {
     }
 
     private static StageChemistryRole expression() {
-        return new StageChemistryRole(StageChemistryRole.Role.EXPRESSION, null);
+        return new StageChemistryRole(StageChemistryRole.Role.EXPRESSION, null, List.of());
     }
 
     // Phenology and habitat are irrelevant to this rule, so they stay null (and are reported, not asserted).

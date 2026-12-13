@@ -124,7 +124,7 @@ eol-console                 →  eol-api, library-api (TreeOfLifeQuery: a taxon 
                                spring-web
 eol-importer                →  eol-api, eol-repository-rdbms (for the schema file), persistence
 biogeography                →  framework, field-notes
-catalog                     →  framework, identifiers
+catalog                     →  framework, identifiers, field-notes
 observation                 →  framework, identifiers, taxonomy
 identification              →  framework
 vision                      →  framework

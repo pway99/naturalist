@@ -30,4 +30,11 @@ class PlantProgramQueryImpl
                 .throwWhenInvalid();
         return PlantProgramCollection.of(repository().getByPlantName(plantName));
     }
+
+    @Override
+    public PlantProgramCollection forPlantNames(Set<PlantRankName> plantNames) {
+        observer().arguments("forPlantNames", i -> i.identifierSet(plantNames, "plantNames"))
+                .throwWhenInvalid();
+        return PlantProgramCollection.of(repository().getByPlantNames(plantNames));
+    }
 }

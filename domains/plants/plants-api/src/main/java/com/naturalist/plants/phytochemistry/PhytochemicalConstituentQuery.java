@@ -1,8 +1,10 @@
 package com.naturalist.plants.phytochemistry;
 
+import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.plants.PlantRankName;
-import com.naturalist.chemistry.compound.CompoundName;
+
+import java.util.Set;
 
 /**
  * Read surface for the phytochemistry sub-context. N=1 collapse (ADR-020): the sub-context
@@ -14,4 +16,10 @@ public interface PhytochemicalConstituentQuery extends EntityQuery<Phytochemical
     PhytochemicalConstituentCollection forPlantName(PlantRankName plantRankName);
 
     PhytochemicalConstituentCollection forCompoundName(CompoundName compoundName);
+
+    /** The constituents of every named plant (species, genus and family may be mixed) in one read. */
+    PhytochemicalConstituentCollection forPlantNames(Set<PlantRankName> plantNames);
+
+    /** The constituents of every named compound in one read. */
+    PhytochemicalConstituentCollection forCompoundNames(Set<CompoundName> compoundNames);
 }

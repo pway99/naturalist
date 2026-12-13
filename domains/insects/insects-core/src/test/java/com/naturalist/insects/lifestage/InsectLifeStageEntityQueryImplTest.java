@@ -7,6 +7,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectGenusName;
+import com.naturalist.insects.InsectRankName;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.LifeStageName;
 import com.naturalist.insects.TestInsectsIdentifiers;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -97,5 +99,34 @@ class InsectLifeStageEntityQueryImplTest
         assertThatThrownBy(() -> query.forParentName(null))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContainingAll("parentName");
+    }
+
+    @Test
+    void forParentNames_returnsStagesOfEveryNamedParent() {
+        InsectSpeciesName species = TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name;
+        InsectFamilyName family = TestInsectsIdentifiers.InsectFamily.Tachinidae.name;
+
+        LifeStageCollection collection = query.forParentNames(Set.<InsectRankName>of(species, family));
+
+        assertThat(collection.stream().map(LifeStage::name)).contains(
+                TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.LifeStages.Egg,
+                TestInsectsIdentifiers.InsectFamily.Tachinidae.LifeStages.Egg);
+    }
+
+    @Test
+    void forPlantsAndForCompounds_emptySetGivesEmptyCollection() {
+        assertThat(query.forParentNames(Set.of()).isEmpty()).isTrue();
+        assertThat(query.forPlants(Set.of()).isEmpty()).isTrue();
+        assertThat(query.forCompounds(Set.of()).isEmpty()).isTrue();
+    }
+
+    @Test
+    void forSets_rejectNull() {
+        assertThatThrownBy(() -> query.forParentNames(null))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("parentNames");
+        assertThatThrownBy(() -> query.forPlants(null))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("plants");
+        assertThatThrownBy(() -> query.forCompounds(null))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("compounds");
     }
 }

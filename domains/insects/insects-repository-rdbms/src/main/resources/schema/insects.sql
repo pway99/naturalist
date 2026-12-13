@@ -7,6 +7,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 DROP TABLE IF EXISTS insect_life_stage_nectar_source;
 DROP TABLE IF EXISTS insect_life_stage_parasitoid_host;
+DROP TABLE IF EXISTS insect_life_stage_chemistry_compound;
 DROP TABLE IF EXISTS insect_life_stage_host_plant;
 DROP TABLE IF EXISTS insect_life_stage_habitat_layer;
 DROP TABLE IF EXISTS insect_life_stage_habitat_zone;
@@ -270,6 +271,12 @@ CREATE TABLE insect_life_stage_habitat_layer (
     life_stage_id BIGINT      NOT NULL REFERENCES insect_life_stage(id),
     layer         VARCHAR(24) NOT NULL,
     PRIMARY KEY (life_stage_id, layer)
+);
+CREATE TABLE insect_life_stage_chemistry_compound (
+    life_stage_id BIGINT      NOT NULL REFERENCES insect_life_stage(id),
+    ordinal       INTEGER     NOT NULL,
+    compound_name VARCHAR(96) NOT NULL,                 -- cross-domain chemistry slug, no FK
+    PRIMARY KEY (life_stage_id, ordinal)
 );
 CREATE TABLE insect_life_stage_host_plant (
     life_stage_id BIGINT      NOT NULL REFERENCES insect_life_stage(id),

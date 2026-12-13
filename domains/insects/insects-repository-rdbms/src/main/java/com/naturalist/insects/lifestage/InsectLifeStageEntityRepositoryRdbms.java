@@ -1,5 +1,6 @@
 package com.naturalist.insects.lifestage;
 
+import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -102,6 +103,33 @@ class InsectLifeStageEntityRepositoryRdbms
         return assemble(mapper.selectByParentName(parentName.rank().name(), parentName.value()));
     }
 
+    @Override
+    public List<LifeStage> getByParentNames(Set<InsectRankName> parentNames) {
+        observer().arguments("getByParentNames", i -> i.identifierSet(parentNames, "parentNames"))
+                .throwWhenInvalid();
+        if (parentNames.isEmpty()) return List.of();
+        List<InsectLifeStageMapper.ParentKey> keys = parentNames.stream()
+                .map(parent -> new InsectLifeStageMapper.ParentKey(parent.rank().name(), parent.value()))
+                .toList();
+        return assemble(mapper.selectByParentKeys(keys));
+    }
+
+    @Override
+    public List<LifeStage> getByPlants(Set<PlantSpeciesName> plants) {
+        observer().arguments("getByPlants", i -> i.identifierSet(plants, "plants"))
+                .throwWhenInvalid();
+        if (plants.isEmpty()) return List.of();
+        return assemble(mapper.selectByPlants(plants.stream().map(PlantSpeciesName::value).toList()));
+    }
+
+    @Override
+    public List<LifeStage> getByCompounds(Set<CompoundName> compounds) {
+        observer().arguments("getByCompounds", i -> i.identifierSet(compounds, "compounds"))
+                .throwWhenInvalid();
+        if (compounds.isEmpty()) return List.of();
+        return assemble(mapper.selectByCompounds(compounds.stream().map(CompoundName::value).toList()));
+    }
+
     private List<LifeStage> assemble(List<InsectLifeStageDbo> parents) {
         if (CollectionUtils.isEmpty(parents)) return List.of();
         Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
@@ -124,6 +152,9 @@ class InsectLifeStageEntityRepositoryRdbms
         Map<String, List<PlantSpeciesName>> nectarSources = mapper.selectNectarSources(names).stream()
                 .collect(Collectors.groupingBy(n -> n.lifeStageName,
                         Collectors.mapping(InsectLifeStageNectarSourceDbo::toName, Collectors.toList())));
+        Map<String, List<CompoundName>> compounds = mapper.selectChemistryCompounds(names).stream()
+                .collect(Collectors.groupingBy(c -> c.lifeStageName,
+                        Collectors.mapping(InsectLifeStageChemistryCompoundDbo::toName, Collectors.toList())));
 
         return parents.stream()
                 .map(p -> p.toEntity(
@@ -132,7 +163,8 @@ class InsectLifeStageEntityRepositoryRdbms
                         layers.getOrDefault(p.name, Set.of()),
                         hostPlants.getOrDefault(p.name, List.of()),
                         parasitoidHosts.getOrDefault(p.name, List.of()),
-                        nectarSources.getOrDefault(p.name, List.of())))
+                        nectarSources.getOrDefault(p.name, List.of()),
+                        compounds.getOrDefault(p.name, List.of())))
                 .toList();
     }
 }

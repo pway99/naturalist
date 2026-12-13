@@ -7,6 +7,7 @@ import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.plants.PlantRankName;
 
 import java.util.List;
+import java.util.Set;
 
 @MockDomainService
 class PlantPhytochemicalConstituentRepositoryMock
@@ -32,6 +33,24 @@ class PlantPhytochemicalConstituentRepositoryMock
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(c -> compoundName.equals(c.compoundName()))
+                .toList();
+    }
+
+    @Override
+    public List<PhytochemicalConstituent> getByPlantNames(Set<PlantRankName> plantNames) {
+        observer().arguments("getByPlantNames", i -> i.identifierSet(plantNames, "plantNames"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(c -> plantNames.contains(c.plantName()))
+                .toList();
+    }
+
+    @Override
+    public List<PhytochemicalConstituent> getByCompoundNames(Set<CompoundName> compoundNames) {
+        observer().arguments("getByCompoundNames", i -> i.identifierSet(compoundNames, "compoundNames"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(c -> compoundNames.contains(c.compoundName()))
                 .toList();
     }
 }

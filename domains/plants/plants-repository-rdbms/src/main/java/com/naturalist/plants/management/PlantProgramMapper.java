@@ -55,6 +55,22 @@ interface PlantProgramMapper {
             """)
     List<PlantProgramDbo> selectByPlantName(@Param("rank") String rank, @Param("name") String name);
 
+    /** Programs targeting any of several taxa, each a (rank, name) pair — backs getByPlantNames. */
+    @Select("""
+            <script>
+            SELECT id, name, plant_rank, plant_name, program_constraint, notes,
+                   description_preschool, description_elementary, description_secondary, description_university
+            FROM plant_program WHERE (plant_rank, plant_name) IN
+            <foreach item='p' collection='plants' open='(' separator=',' close=')'>(#{p.rank}, #{p.name})</foreach>
+            ORDER BY name
+            </script>
+            """)
+    List<PlantProgramDbo> selectByPlantNames(@Param("plants") Collection<PlantKey> plants);
+
+    /** A plant's polymorphic key: the {@code LinealRank} rung and the slug at that rung. */
+    record PlantKey(String rank, String name) {
+    }
+
     @Insert("""
             INSERT INTO plant_program (name, plant_rank, plant_name, program_constraint, notes,
                 description_preschool, description_elementary, description_secondary, description_university)

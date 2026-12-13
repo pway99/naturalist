@@ -1,0 +1,113 @@
+package com.naturalist.console;
+
+import com.naturalist.console.graph.GraphFocus;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** The home page: the opening copy, the embedded relationship graph and its server-rendered link list. */
+@SpringBootTest
+class HomeGraphWebMvcTest {
+
+    private static final String FALLBACK_NOTE = "That link names nothing the graph can start from";
+
+    private static final String DATA_OPEN = "<script type=\"application/json\" id=\"graph-data\">";
+
+    @Autowired
+    WebApplicationContext context;
+
+    MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
+    }
+
+    @Test
+    void home_showsNewCopy() throws Exception {
+        String page = home("/");
+        assertThat(page)
+                .contains("<em>A virtual lab for naturalists of every age.</em>")
+                .contains("each keep growing")
+                .doesNotContain("iNaturalist")
+                .doesNotContain("The engineering is the point");
+    }
+
+    @Test
+    void home_defaultFocus_embedsSwallowtailGraph() throws Exception {
+        String data = dataBlock(home("/"));
+        assertThat(data)
+                .contains("\"focus\":\"insects/battus-philenor\"")
+                .contains("\"id\":\"plants/aristolochia-californica\"")
+                .contains("\"label\":\"larva eats\"");
+    }
+
+    @Test
+    void home_rendersLinkListWithoutJs() throws Exception {
+        String page = home("/");
+        // the link list is outside the data block, so it reads with no script at all
+        String outsideData = page.replace(dataBlock(page), "");
+        assertThat(outsideData)
+                .contains("href=\"/?focus=plants/aristolochia-californica\"")
+                .contains("larva eats");
+    }
+
+    @Test
+    void home_focusOnAPlant_centresThePlant() throws Exception {
+        String data = dataBlock(home("/?focus=plants/aristolochia-californica"));
+        assertThat(data).contains("\"focus\":\"plants/aristolochia-californica\"");
+    }
+
+    @Test
+    void home_badFocus_fallsBackTo200() throws Exception {
+        for (String bad : new String[]{"nope", "plants/", "/x", "fungi/amanita", "insects/not-a-real-insect",
+                "insects/syrphidae", ""}) {
+            String data = dataBlock(home("/?focus=" + bad));
+            assertThat(data).as(bad).contains("\"focus\":\"insects/battus-philenor\"");
+        }
+        assertThat(home("/?focus=nope")).contains(FALLBACK_NOTE);
+        assertThat(home("/")).doesNotContain(FALLBACK_NOTE);
+    }
+
+    @Test
+    void home_overlongFocus_fallsBackWithTheNote() throws Exception {
+        String page = home("/?focus=insects/" + "a".repeat(GraphFocus.MAX_LENGTH));
+        assertThat(dataBlock(page)).contains("\"focus\":\"insects/battus-philenor\"");
+        assertThat(page).contains(FALLBACK_NOTE);
+    }
+
+    @Test
+    void home_graphJson_escapesAngleBrackets() throws Exception {
+        String data = dataBlock(home("/"));
+        assertThat(data).doesNotContain("<").doesNotContain(">");
+        assertThat(HomeController.scriptSafe("{\"d\":\"</script><b>&\"}"))
+                .isEqualTo("{\"d\":\"\\u003c/script\\u003e\\u003cb\\u003e\\u0026\"}")
+                .doesNotContain("</script>");
+    }
+
+    private String home(String uri) throws Exception {
+        return mockMvc.perform(get(uri))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    /** The text between the graph data block's tags. */
+    private static String dataBlock(String page) {
+        int open = page.indexOf(DATA_OPEN);
+        assertThat(open).as("graph data block").isNotNegative();
+        int start = open + DATA_OPEN.length();
+        int end = page.indexOf("</script>", start);
+        return page.substring(start, end);
+    }
+}

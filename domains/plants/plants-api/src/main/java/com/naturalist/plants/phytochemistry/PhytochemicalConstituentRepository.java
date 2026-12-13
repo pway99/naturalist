@@ -1,10 +1,11 @@
 package com.naturalist.plants.phytochemistry;
 
+import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.data.EntityRepository;
 import com.naturalist.plants.PlantRankName;
-import com.naturalist.chemistry.compound.CompoundName;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Persistence port for the phytochemistry sub-context. N=1 collapse (ADR-020): a top-level
@@ -16,4 +17,8 @@ interface PhytochemicalConstituentRepository extends EntityRepository<Phytochemi
     List<PhytochemicalConstituent> getByPlantName(PlantRankName plantRankName);
 
     List<PhytochemicalConstituent> getByCompoundName(CompoundName compoundName);
+
+    List<PhytochemicalConstituent> getByPlantNames(Set<PlantRankName> plantNames);
+
+    List<PhytochemicalConstituent> getByCompoundNames(Set<CompoundName> compoundNames);
 }

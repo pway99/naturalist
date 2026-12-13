@@ -6,12 +6,14 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Observer;
+import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.TestPlantsIdentifiers;
-
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -112,5 +114,36 @@ interface PlantProgramRepositoryTest
         List<PlantProgram> results = repository().getByPlantName(TestPlantsIdentifiers.Plants.NotFound.name);
 
         assertThat(results).isEmpty();
+    }
+
+    @Test
+    default void getByPlantNames_returnsProgramsAcrossMixedRanks() {
+        List<PlantProgram> results = repository().getByPlantNames(Set.of(
+                TestPlantsIdentifiers.Plants.CaliforniaPipevine.name,
+                TestPlantsIdentifiers.PlantGenera.Citrus.name));
+
+        assertThat(results)
+                .extracting(PlantProgram::plantName)
+                .contains(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name,
+                        TestPlantsIdentifiers.PlantGenera.Citrus.name)
+                .doesNotContain(TestPlantsIdentifiers.Plants.Borage.name);
+    }
+
+    @Test
+    default void getByPlantNames_returnsEmptyForEmptySet() {
+        assertThat(repository().getByPlantNames(Set.of())).isEmpty();
+    }
+
+    @Test
+    default void getByPlantNames_rejectsNullSetAndNullElement() {
+        assertThatThrownBy(() -> repository().getByPlantNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("plantNames");
+        Set<PlantRankName> withNull = new HashSet<>();
+        withNull.add(TestPlantsIdentifiers.PlantGenera.Citrus.name);
+        withNull.add(null);
+        assertThatThrownBy(() -> repository().getByPlantNames(withNull))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("plantNames");
     }
 }

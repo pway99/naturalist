@@ -1,9 +1,13 @@
 package com.naturalist.insects.lifestage;
 
+import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.insects.InsectRankName;
 import com.naturalist.insects.LifeStageName;
 import com.naturalist.insects.lifestage.InsectLifeStageEntityCollections.LifeStageCollection;
+import com.naturalist.plants.PlantSpeciesName;
+
+import java.util.Set;
 
 /**
  * Namespace query for the insect life stage sub-context — the single discoverable
@@ -28,5 +32,14 @@ public interface InsectLifeStageQuery {
             extends EntityQuery<LifeStageName, LifeStage, LifeStageCollection> {
 
         LifeStageCollection forParentName(InsectRankName parentName);
+
+        /** The stages of every named parent (a species with its genus and family) in one read. */
+        LifeStageCollection forParentNames(Set<InsectRankName> parentNames);
+
+        /** The stages naming any of the plants in their hostPlants or nectarSources. */
+        LifeStageCollection forPlants(Set<PlantSpeciesName> plants);
+
+        /** The stages whose chemistryRole names any of the compounds. */
+        LifeStageCollection forCompounds(Set<CompoundName> compounds);
     }
 }

@@ -39,4 +39,18 @@ class PlantPhytochemicalConstituentQueryImpl
                 .throwWhenInvalid();
         return PhytochemicalConstituentCollection.of(repository().getByCompoundName(compoundName));
     }
+
+    @Override
+    public PhytochemicalConstituentCollection forPlantNames(Set<PlantRankName> plantNames) {
+        observer().arguments("forPlantNames", i -> i.identifierSet(plantNames, "plantNames"))
+                .throwWhenInvalid();
+        return PhytochemicalConstituentCollection.of(repository().getByPlantNames(plantNames));
+    }
+
+    @Override
+    public PhytochemicalConstituentCollection forCompoundNames(Set<CompoundName> compoundNames) {
+        observer().arguments("forCompoundNames", i -> i.identifierSet(compoundNames, "compoundNames"))
+                .throwWhenInvalid();
+        return PhytochemicalConstituentCollection.of(repository().getByCompoundNames(compoundNames));
+    }
 }

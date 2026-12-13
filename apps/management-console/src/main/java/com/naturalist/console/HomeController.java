@@ -1,27 +1,88 @@
 package com.naturalist.console;
 
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.console.challenge.ChallengeGate;
+import com.naturalist.console.graph.GraphFocus;
+import com.naturalist.console.graph.GraphView;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Objects;
+import java.util.Optional;
 
 @Controller
 class HomeController {
 
-    private final ChallengeGate challenge;
+    private static final Observer observer = Observer.forClass(HomeController.class);
 
-    HomeController(ChallengeGate challenge) {
+    private final ChallengeGate challenge;
+    private final RelationshipGraph graph;
+    private final EntityRefLinker linker;
+    private final JsonMapper json;
+
+    HomeController(ChallengeGate challenge, RelationshipGraph graph, EntityRefLinker linker, JsonMapper json) {
         this.challenge = Objects.requireNonNull(challenge, "challenge");
+        this.graph = Objects.requireNonNull(graph, "graph");
+        this.linker = Objects.requireNonNull(linker, "linker");
+        this.json = Objects.requireNonNull(json, "json");
     }
 
+    /**
+     * The home page centres its relationship graph on {@code focus} ({@code <domain>/<slug>}). A focus
+     * that names nothing focusable falls back to the swallowtail, with a note saying so: the home page
+     * never answers a bad link with an error.
+     */
     @GetMapping("/")
-    String home() {
+    String home(@RequestParam(value = "focus", required = false) String focus, Model model) {
+        MethodObserver methodObserver = observer.forMethod("home");
+        // a malformed or stale focus from outside is expected traffic (INFO), answered with the default graph;
+        // a provider that resolved it to a broken ref is ours to fix (WARN), answered the same way
+        boolean focusWellFormed = focus != null && !methodObserver.arguments(i -> i
+                .maxLength(focus, GraphFocus.MAX_LENGTH, "focus")
+                .isTrue(focus, GraphFocus::wellFormed, "focusShape"))
+                .observe(Level.INFO)
+                .isNotValid();
+        Optional<EntityRef> resolved = focusWellFormed ? GraphFocus.resolve(graph, focus) : Optional.empty();
+        boolean focusResolved = focusWellFormed && !methodObserver.state(s -> s.isPresent(resolved, "focusResolvable"))
+                .observe(Level.INFO)
+                .isNotValid();
+        boolean focusUsable = focusResolved && !methodObserver.state(s -> s.valueObject(resolved.get(), "resolvedFocus"))
+                .observe(Level.WARN)
+                .isNotValid();
+        boolean focusMissing = focus != null && !focusUsable;
+        Optional<EntityRef> centre = focusUsable ? resolved : GraphFocus.resolve(graph, GraphFocus.DEFAULT);
+        // our own catalog lost its starting entry, or resolved it to a broken ref: the page still renders,
+        // without a graph
+        boolean centreUsable = !methodObserver.state(s -> s
+                .isPresent(centre, "defaultFocusResolvable")
+                .whenNotNull(centre.orElse(null), c -> c.valueObject(centre.get(), "centre")))
+                .observe(Level.WARN)
+                .isNotValid();
+        GraphView view = centreUsable ? GraphView.of(graph.around(centre.get()), linker) : null;
+        model.addAttribute("graphView", view);
+        model.addAttribute("graphJson", view == null ? "" : scriptSafe(json.writeValueAsString(view)));
+        model.addAttribute("focusMissing", focusMissing);
         return "home";
+    }
+
+    /**
+     * JSON that can sit inside a {@code <script>} element: {@code <}, {@code >} and {@code &} become
+     * JSON unicode escapes, so no text in the data (a description holding {@code </script>}) can end
+     * the element early. The escapes read back as the same characters.
+     */
+    static String scriptSafe(String json) {
+        observer.arguments("scriptSafe", i -> i.notNull(json, "json")).throwWhenInvalid();
+        return json.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026");
     }
 
     @GetMapping("/login")

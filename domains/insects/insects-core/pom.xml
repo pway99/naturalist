@@ -20,6 +20,15 @@
             <groupId>com.naturalist</groupId>
             <artifactId>usage-api</artifactId>
         </dependency>
+        <!-- Only the PlantsDomain and ChemistryDomain DomainId records, for InsectsRelations (ruling R2). -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>plants-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>chemistry-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>authority</artifactId>

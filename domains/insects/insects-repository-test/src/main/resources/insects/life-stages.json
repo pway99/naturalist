@@ -2376,7 +2376,8 @@
     },
     "chemistryRole": {
       "role": "MATERNAL_TRANSFER",
-      "notes": "Brick-red egg coloration advertises maternal deposition of aristolochic acids into the chorion. Defended before hatching."
+      "notes": "Brick-red egg coloration advertises maternal deposition of aristolochic acids into the chorion. Defended before hatching.",
+      "compounds": ["aristolochic-acid-i", "aristolochic-acid-ii"]
     },
     "description": {
       "preschool": "The butterfly lays shiny red eggs in little bunches on the Pipevine plant. The red color warns animals not to eat them.",
@@ -2423,7 +2424,8 @@
     },
     "chemistryRole": {
       "role": "ACQUISITION",
-      "notes": "Primary sequestration site. Larvae accumulate aristolochic acids I and II from Aristolochia californica leaf tissue into their own hemolymph and body tissues; this acquired toxin load is retained through pupation and adulthood."
+      "notes": "Primary sequestration site. Larvae accumulate aristolochic acids I and II from Aristolochia californica leaf tissue into their own hemolymph and body tissues; this acquired toxin load is retained through pupation and adulthood.",
+      "compounds": ["aristolochic-acid-i", "aristolochic-acid-ii"]
     },
     "description": {
       "preschool": "The caterpillars are dark with soft red spikes. They only eat the Pipevine plant. Never spray anything on the Pipevine!",
@@ -2481,7 +2483,8 @@
     },
     "chemistryRole": {
       "role": "RETENTION",
-      "notes": "Aristolochic acids acquired at larval stage are retained through the molecular reorganization of metamorphosis — biochemically non-trivial, as many sequestered compounds do not survive pupation in other lepidopterans."
+      "notes": "Aristolochic acids acquired at larval stage are retained through the molecular reorganization of metamorphosis — biochemically non-trivial, as many sequestered compounds do not survive pupation in other lepidopterans.",
+      "compounds": ["aristolochic-acid-i", "aristolochic-acid-ii"]
     },
     "description": {
       "preschool": "The caterpillar hangs upside-down and turns into a chrysalis. Some wait just a little, some wait all winter, before becoming butterflies.",
@@ -2537,7 +2540,8 @@
     },
     "chemistryRole": {
       "role": "EXPRESSION",
-      "notes": "Adults retain and express aristolochic acids in wing scales and hemolymph. Iridescent blue hindwing coloration is the aposematic signal presented to predators; reinforced by the Battus mimicry complex across the species range (though no California mimics exist)."
+      "notes": "Adults retain and express aristolochic acids in wing scales and hemolymph. Iridescent blue hindwing coloration is the aposematic signal presented to predators; reinforced by the Battus mimicry complex across the species range (though no California mimics exist).",
+      "compounds": ["aristolochic-acid-i", "aristolochic-acid-ii"]
     },
     "description": {
       "preschool": "The butterfly is big and dark and shiny blue-green. It drinks from flowers and visits the Pipevine plant to lay eggs.",

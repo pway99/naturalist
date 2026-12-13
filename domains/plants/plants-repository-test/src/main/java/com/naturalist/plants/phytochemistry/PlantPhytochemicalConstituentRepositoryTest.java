@@ -8,12 +8,14 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Observer;
+import com.naturalist.plants.PlantFamilyName;
+import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.TestPlantsIdentifiers;
 import com.naturalist.plants.phytochemistry.role.PhytochemicalRole;
-
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -180,5 +182,79 @@ interface PlantPhytochemicalConstituentRepositoryTest
         List<PhytochemicalConstituent> results = repository().getByCompoundName(CompoundName.of("unobtainium-oxide"));
 
         assertThat(results).isEmpty();
+    }
+
+    @Test
+    default void getByPlantNames_returnsConstituentsAcrossMixedRanks() {
+        List<PhytochemicalConstituent> results = repository().getByPlantNames(Set.of(
+                TestPlantsIdentifiers.Plants.CaliforniaPipevine.name,
+                TestPlantsIdentifiers.PlantGenera.Thymus.name));
+
+        assertThat(results)
+                .extracting(PhytochemicalConstituent::name)
+                .extracting(PhytochemicalConstituentName::value)
+                .contains(
+                        "aristolochia-californica-aristolochic-acid-i",
+                        "aristolochia-californica-aristolochic-acid-ii",
+                        "thymus-thymol")
+                .doesNotContain("viola-odorata-violacin");
+    }
+
+    @Test
+    default void getByPlantNames_doesNotMatchPairsAcrossRanks() {
+        // Same slug at a different rank is a different plant: the (rank, name) pair is the key.
+        List<PhytochemicalConstituent> results = repository().getByPlantNames(Set.of(
+                PlantFamilyName.of("thymus")));
+
+        assertThat(results).isEmpty();
+    }
+
+    @Test
+    default void getByPlantNames_returnsEmptyForEmptySet() {
+        assertThat(repository().getByPlantNames(Set.of())).isEmpty();
+    }
+
+    @Test
+    default void getByPlantNames_rejectsNullSetAndNullElement() {
+        assertThatThrownBy(() -> repository().getByPlantNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("plantNames");
+        Set<PlantRankName> withNull = new HashSet<>();
+        withNull.add(TestPlantsIdentifiers.PlantGenera.Thymus.name);
+        withNull.add(null);
+        assertThatThrownBy(() -> repository().getByPlantNames(withNull))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("plantNames");
+    }
+
+    @Test
+    default void getByCompoundNames_returnsConstituentsOfEveryNamedCompound() {
+        List<PhytochemicalConstituent> results = repository().getByCompoundNames(Set.of(
+                TestChemistryIdentifiers.Compounds.Thymol.name,
+                CompoundName.of("aristolochic-acid-i")));
+
+        assertThat(results)
+                .extracting(PhytochemicalConstituent::name)
+                .extracting(PhytochemicalConstituentName::value)
+                .contains("thymus-thymol", "aristolochia-californica-aristolochic-acid-i")
+                .doesNotContain("aristolochia-californica-aristolochic-acid-ii");
+    }
+
+    @Test
+    default void getByCompoundNames_returnsEmptyForEmptySet() {
+        assertThat(repository().getByCompoundNames(Set.of())).isEmpty();
+    }
+
+    @Test
+    default void getByCompoundNames_rejectsNullSetAndNullElement() {
+        assertThatThrownBy(() -> repository().getByCompoundNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("compoundNames");
+        Set<CompoundName> withNull = new HashSet<>();
+        withNull.add(TestChemistryIdentifiers.Compounds.Thymol.name);
+        withNull.add(null);
+        assertThatThrownBy(() -> repository().getByCompoundNames(withNull))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("compoundNames");
     }
 }

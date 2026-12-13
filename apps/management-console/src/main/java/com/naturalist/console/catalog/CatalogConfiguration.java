@@ -4,6 +4,8 @@ import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityReferences;
+import com.naturalist.catalog.EntityRelations;
+import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.catalog.inmem.CatalogAssembly;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.spring.DomainServiceScan;
@@ -43,5 +45,10 @@ public class CatalogConfiguration {
                     List<EntityReferences<?>> providers,
                     Resilience resilience) {
         return CatalogAssembly.from(domains, contributions, providers, resilience);
+    }
+
+    @Bean
+    RelationshipGraph relationshipGraph(List<EntityRelations> providers, Resilience resilience) {
+        return new RelationshipGraph(providers, resilience);
     }
 }

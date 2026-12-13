@@ -334,6 +334,34 @@ docker compose up -d
 investigate. The clade pages and trails read EOL's tree, so they show each clade on its own until the
 EOL importer has filled `eol_hierarchy` (above).
 
+## Adding the life-stage compounds (one-off)
+
+A database initialized before the relationship graph has no `insect_life_stage_chemistry_compound`
+table, and the first start of a version that draws the graph refuses: `db-init` reports its columns as
+missing. Run the migration once, before that start, from the checkout of the new version, with the
+same `-f` files you start the stack with. It is one transaction: it creates the table and inserts the
+compounds the pipevine swallowtail's four stages store (aristolochic acids I and II, each stage found
+by its name), and touches no other table. It refuses, changing nothing, when the table already exists,
+so a second run fails with `Refusing to add the life-stage compounds`.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-13-add-life-stage-chemistry-compounds.sql
+```
+
+A successful run prints `NOTICE: added 8 life-stage compounds` and ends with `DO`. Then start the new
+version:
+
+```bash
+docker compose up -d
+```
+
+`docker compose logs db-init` must say the database matches the schema. If it reports drift, stop and
+investigate.
+
 ## Metrics and alerts
 
 Prometheus reads `/actuator/prometheus` from the app's management port, 8081, over the private

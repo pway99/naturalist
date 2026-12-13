@@ -63,6 +63,42 @@ interface InsectLifeStageMapper {
     @Select("SELECT " + COLUMNS + " FROM insect_life_stage WHERE parent_rank = #{rank} AND parent_name = #{name} ORDER BY name")
     List<InsectLifeStageDbo> selectByParentName(@Param("rank") String rank, @Param("name") String name);
 
+    @Select("<script>SELECT " + COLUMNS + """
+            FROM insect_life_stage
+            WHERE (parent_rank, parent_name) IN
+            <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.rank}, #{k.name})</foreach>
+            ORDER BY name
+            </script>
+            """)
+    List<InsectLifeStageDbo> selectByParentKeys(@Param("keys") Collection<ParentKey> keys);
+
+    /** A stored (rank, slug) parent pair: the batched row-value {@code IN} parameter of {@link #selectByParentKeys}. */
+    record ParentKey(String rank, String name) {
+    }
+
+    @Select("<script>SELECT " + COLUMNS + """
+            FROM insect_life_stage ls
+            WHERE EXISTS (SELECT 1 FROM insect_life_stage_host_plant h
+                          WHERE h.life_stage_id = ls.id AND h.plant_name IN
+                          <foreach item='p' collection='plants' open='(' separator=',' close=')'>#{p}</foreach>)
+               OR EXISTS (SELECT 1 FROM insect_life_stage_nectar_source n
+                          WHERE n.life_stage_id = ls.id AND n.plant_name IN
+                          <foreach item='p' collection='plants' open='(' separator=',' close=')'>#{p}</foreach>)
+            ORDER BY name
+            </script>
+            """)
+    List<InsectLifeStageDbo> selectByPlants(@Param("plants") Collection<String> plants);
+
+    @Select("<script>SELECT " + COLUMNS + """
+            FROM insect_life_stage ls
+            WHERE EXISTS (SELECT 1 FROM insect_life_stage_chemistry_compound c
+                          WHERE c.life_stage_id = ls.id AND c.compound_name IN
+                          <foreach item='c' collection='compounds' open='(' separator=',' close=')'>#{c}</foreach>)
+            ORDER BY name
+            </script>
+            """)
+    List<InsectLifeStageDbo> selectByCompounds(@Param("compounds") Collection<String> compounds);
+
     // ── child reads (batched; project life_stage name for grouping) ─────────────
     @Select("""
             <script>
@@ -101,6 +137,16 @@ interface InsectLifeStageMapper {
             </script>
             """)
     List<InsectLifeStageHostPlantDbo> selectHostPlants(@Param("names") Collection<String> names);
+
+    @Select("""
+            <script>
+            SELECT ls.name AS life_stage_name, c.ordinal, c.compound_name
+            FROM insect_life_stage_chemistry_compound c JOIN insect_life_stage ls ON ls.id = c.life_stage_id
+            WHERE ls.name IN <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
+            ORDER BY ls.name, c.ordinal
+            </script>
+            """)
+    List<InsectLifeStageChemistryCompoundDbo> selectChemistryCompounds(@Param("names") Collection<String> names);
 
     @Select("""
             <script>
@@ -187,6 +233,12 @@ interface InsectLifeStageMapper {
     void insertHabitatLayer(InsectLifeStageHabitatLayerDbo dbo);
 
     @Insert("""
+            INSERT INTO insect_life_stage_chemistry_compound (life_stage_id, ordinal, compound_name)
+            SELECT id, #{ordinal}, #{compoundName} FROM insect_life_stage WHERE name = #{lifeStageName}
+            """)
+    void insertChemistryCompound(InsectLifeStageChemistryCompoundDbo dbo);
+
+    @Insert("""
             INSERT INTO insect_life_stage_host_plant (life_stage_id, ordinal, plant_name)
             SELECT id, #{ordinal}, #{plantName} FROM insect_life_stage WHERE name = #{lifeStageName}
             """)
@@ -212,6 +264,9 @@ interface InsectLifeStageMapper {
 
     @Delete("DELETE FROM insect_life_stage_habitat_layer WHERE life_stage_id = (SELECT id FROM insect_life_stage WHERE name = #{name})")
     void deleteHabitatLayers(String name);
+
+    @Delete("DELETE FROM insect_life_stage_chemistry_compound WHERE life_stage_id = (SELECT id FROM insect_life_stage WHERE name = #{name})")
+    void deleteChemistryCompounds(String name);
 
     @Delete("DELETE FROM insect_life_stage_host_plant WHERE life_stage_id = (SELECT id FROM insect_life_stage WHERE name = #{name})")
     void deleteHostPlants(String name);

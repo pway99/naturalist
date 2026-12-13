@@ -112,6 +112,28 @@ class PhytochemicalConstituentEntityRepositoryRdbms
         return assemble(mapper.selectByNameSet(names), Set.copyOf(names));
     }
 
+    @Override
+    public List<PhytochemicalConstituent> getByPlantNames(Set<PlantRankName> plantNames) {
+        observer().arguments("getByPlantNames", i -> i.identifierSet(plantNames, "plantNames")).throwWhenInvalid();
+        if (plantNames.isEmpty()) return List.of();
+        List<PhytochemicalConstituentMapper.PlantKey> keys = plantNames.stream()
+                .map(p -> new PhytochemicalConstituentMapper.PlantKey(p.rank().name(), p.value()))
+                .toList();
+        List<String> names = mapper.selectNamesByPlants(keys);
+        if (names.isEmpty()) return List.of();
+        return assemble(mapper.selectByNameSet(names), Set.copyOf(names));
+    }
+
+    @Override
+    public List<PhytochemicalConstituent> getByCompoundNames(Set<CompoundName> compoundNames) {
+        observer().arguments("getByCompoundNames", i -> i.identifierSet(compoundNames, "compoundNames")).throwWhenInvalid();
+        if (compoundNames.isEmpty()) return List.of();
+        List<String> names = mapper.selectNamesByCompounds(
+                compoundNames.stream().map(CompoundName::value).toList());
+        if (names.isEmpty()) return List.of();
+        return assemble(mapper.selectByNameSet(names), Set.copyOf(names));
+    }
+
     /** Assemble entities from parent rows + one batched load per child table. */
     private List<PhytochemicalConstituent> assemble(List<PhytochemicalConstituentDbo> parents, Set<String> names) {
         if (parents.isEmpty()) return List.of();

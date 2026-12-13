@@ -1,0 +1,274 @@
+package com.naturalist.catalog;
+
+import com.naturalist.ddd.EntityName;
+import com.naturalist.resilience.Resilience;
+import com.naturalist.test.observability.ObserverCounts;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class RelationshipGraphTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
+    private record Domain(String value) implements DomainId {
+    }
+
+    private static final class Slug extends EntityName {
+        private Slug(String v) {
+            super(v);
+        }
+
+        protected int maxLength() {
+            return 96;
+        }
+    }
+
+    private static final DomainId INSECTS = new Domain("insects");
+    private static final DomainId PLANTS = new Domain("plants");
+    private static final DomainId CHEMISTRY = new Domain("chemistry");
+
+    private static EntityRef ref(DomainId d, String slug) {
+        return new EntityRef(d, new Slug(slug));
+    }
+
+    private static Relation link(EntityRef from, String label, EntityRef to) {
+        return new Relation(from, label, to, null, null);
+    }
+
+    private static NodeSummary summary(EntityRef ref, String kind) {
+        return new NodeSummary(ref, kind, ref.displayLabel(), null, null, true);
+    }
+
+    private static final class Fake implements EntityRelations {
+        private final DomainId domain;
+        private final List<Relation> owned;
+        private final List<NodeSummary> summaries;
+        private final boolean throwing;
+
+        Fake(DomainId domain, List<Relation> owned, List<NodeSummary> summaries, boolean throwing) {
+            this.domain = domain;
+            this.owned = owned;
+            this.summaries = summaries;
+            this.throwing = throwing;
+        }
+
+        public DomainId domain() {
+            return domain;
+        }
+
+        public Optional<EntityRef> resolve(String slug) {
+            return slug.equals("known") ? Optional.of(ref(domain, "known")) : Optional.empty();
+        }
+
+        public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
+            if (throwing) throw new IllegalStateException("provider down");
+            return owned.stream().filter(r -> refs.contains(r.from()) || refs.contains(r.to()));
+        }
+
+        public Stream<NodeSummary> describe(Set<EntityRef> refs) {
+            if (throwing) throw new IllegalStateException("provider down");
+            return summaries.stream().filter(s -> refs.contains(s.ref()));
+        }
+    }
+
+    /** Breaks the contract: answers resolve with a null Optional. */
+    private record NullResolve(DomainId domain) implements EntityRelations {
+        public Optional<EntityRef> resolve(String slug) {
+            return null;
+        }
+
+        public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
+            return Stream.empty();
+        }
+
+        public Stream<NodeSummary> describe(Set<EntityRef> refs) {
+            return Stream.empty();
+        }
+    }
+
+    /** Describes every summary it holds, asked or not. */
+    private record Overdescribing(DomainId domain, List<NodeSummary> summaries) implements EntityRelations {
+        public Optional<EntityRef> resolve(String slug) {
+            return Optional.empty();
+        }
+
+        public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
+            return Stream.empty();
+        }
+
+        public Stream<NodeSummary> describe(Set<EntityRef> refs) {
+            return summaries.stream();
+        }
+    }
+
+    private static RelationshipGraph graph(EntityRelations... providers) {
+        return new RelationshipGraph(List.of(providers), Resilience.noOp());
+    }
+
+    private final EntityRef a = ref(INSECTS, "battus-philenor");
+    private final EntityRef p = ref(PLANTS, "pipevine");
+    private final EntityRef c = ref(CHEMISTRY, "aristolochic-acid");
+
+    @Test
+    void around_returnsFocusThenNeighbours_withLinksAmongNeighbours() {
+        Relation larvaEats = link(a, "larva eats", p);
+        Relation makes = link(p, "makes", c);
+        Relation armour = link(a, "stores as armour", c);
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(larvaEats, armour), List.of(summary(a, "insect")), false),
+                new Fake(PLANTS, List.of(makes), List.of(summary(p, "plant")), false),
+                new Fake(CHEMISTRY, List.of(), List.of(summary(c, "compound")), false));
+
+        Neighbourhood around = graph.around(a);
+
+        assertThat(around.focus()).isEqualTo(a);
+        assertThat(around.nodes()).extracting(GraphNode::ref).containsExactly(a, p, c);
+        assertThat(around.relations()).containsExactlyInAnyOrder(larvaEats, makes, armour);
+        assertThat(around.nodes()).allMatch(GraphNode::known);
+    }
+
+    @Test
+    void around_dropsInheritedLinks_unlessFromFocus() {
+        EntityRef genus = ref(INSECTS, "battus");
+        Relation fromFocus = new Relation(a, "larva eats", p, null, genus);
+        Relation fromNeighbour = new Relation(p, "makes", c, null, ref(PLANTS, "aristolochia"));
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(fromFocus), List.of(), false),
+                new Fake(PLANTS, List.of(fromNeighbour), List.of(), false));
+
+        Neighbourhood around = graph.around(a);
+
+        assertThat(around.relations()).containsExactly(fromFocus);
+        assertThat(around.nodes()).extracting(GraphNode::ref).containsExactly(a, p);
+    }
+
+    @Test
+    void around_keepsUndescribedNodes_asUnknown() {
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(link(a, "adult drinks nectar", p)), List.of(summary(a, "insect")), false));
+
+        Neighbourhood around = graph.around(a);
+
+        GraphNode nectarPlant = around.nodes().get(1);
+        assertThat(nectarPlant).isEqualTo(new GraphNode(p, null));
+        assertThat(nectarPlant.known()).isFalse();
+        assertThat(around.nodes().get(0).known()).isTrue();
+    }
+
+    @Test
+    void around_aThrowingProviderIsLeftOut_andTheRestAnswer() {
+        Relation larvaEats = link(a, "larva eats", p);
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(larvaEats), List.of(summary(a, "insect")), false),
+                new Fake(PLANTS, List.of(link(p, "makes", c)), List.of(summary(p, "plant")), true));
+
+        Neighbourhood around = graph.around(a);
+
+        assertThat(around.relations()).containsExactly(larvaEats);
+        assertThat(around.nodes()).extracting(GraphNode::ref).containsExactly(a, p);
+        assertThat(around.nodes().get(1).known()).isFalse();
+        assertThat(counts.checks("RelationshipGraph.invokeQuietly.relationsTouching"))
+                .filteredOn(r -> "swallowed".equals(r.handling()) && "IllegalStateException".equals(r.exception()))
+                .isNotEmpty();
+    }
+
+    @Test
+    void around_dedupesTheSameLinkFromBothRounds() {
+        Relation larvaEats = link(a, "larva eats", p);
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(larvaEats), List.of(), false));
+
+        Neighbourhood around = graph.around(a);
+
+        assertThat(around.relations()).containsExactly(larvaEats);
+    }
+
+    @Test
+    void around_aBrokenRelationOrSummaryIsCountedAndLeftOut() {
+        Relation larvaEats = link(a, "larva eats", p);
+        Relation unlabelled = link(a, null, c);
+        NodeSummary unlabelledSummary = new NodeSummary(p, "plant", null, null, null, true);
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(larvaEats, unlabelled), List.of(summary(a, "insect")), false),
+                new Fake(PLANTS, List.of(), List.of(unlabelledSummary), false));
+
+        Neighbourhood around = graph.around(a);
+
+        assertThat(around.relations()).containsExactly(larvaEats);
+        assertThat(around.nodes()).extracting(GraphNode::ref).containsExactly(a, p);
+        assertThat(around.nodes().get(1).known()).isFalse();
+        assertThat(counts.violationsUnder("RelationshipGraph.relationsFrom")).isNotEmpty();
+        assertThat(counts.violationsUnder("RelationshipGraph.describeAll")).isNotEmpty();
+    }
+
+    @Test
+    void resolve_aProviderAnsweringANullOptional_isCountedAndEmpty() {
+        RelationshipGraph graph = graph(new NullResolve(INSECTS));
+
+        assertThat(graph.resolve("insects", "known")).isEmpty();
+        assertThat(counts.checks("RelationshipGraph.invokeQuietly.resolve"))
+                .filteredOn(r -> "swallowed".equals(r.handling()) && "NullPointerException".equals(r.exception()))
+                .isNotEmpty();
+    }
+
+    @Test
+    void around_aSummaryOfARefNotAsked_isCountedAndLeftOut() {
+        EntityRef stranger = ref(PLANTS, "not-in-this-graph");
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(link(a, "larva eats", p)), List.of(summary(a, "insect")), false),
+                new Overdescribing(PLANTS, List.of(summary(p, "plant"), summary(stranger, "plant"))));
+
+        Neighbourhood around = graph.around(a);
+
+        assertThat(around.nodes()).extracting(GraphNode::ref).containsExactly(a, p);
+        assertThat(around.nodes().get(1).known()).isTrue();
+        assertThat(counts.violations("RelationshipGraph.describeAll.summaryAsked")).hasSize(1);
+    }
+
+    @Test
+    void resolve_nullOrBlankArguments_areCountedAndEmpty() {
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(), List.of(), false));
+
+        assertThat(graph.resolve(null, "known")).isEmpty();
+        assertThat(graph.resolve("insects", null)).isEmpty();
+
+        assertThat(counts.violations("RelationshipGraph.resolve.domainSlug")).isNotEmpty();
+        assertThat(counts.violations("RelationshipGraph.resolve.slug")).isNotEmpty();
+    }
+
+    @Test
+    void neighbourhood_invariantsRequireTheFocusFirstAndLinkEndsAmongTheNodes() {
+        Neighbourhood broken = new Neighbourhood(a, List.of(new GraphNode(p, null), new GraphNode(a, null)),
+                List.of(link(a, "stores as armour", c)));
+
+        assertThat(broken.focusFirst()).isFalse();
+        assertThat(broken.relationEndsAreNodes()).isFalse();
+        assertThat(graph(new Fake(INSECTS, List.of(link(a, "larva eats", p)), List.of(), false)).around(a))
+                .matches(Neighbourhood::focusFirst)
+                .matches(Neighbourhood::relationEndsAreNodes);
+    }
+
+    @Test
+    void graphNode_summaryOfAnotherRef_breaksSummaryDescribesRef() {
+        assertThat(new GraphNode(a, summary(p, "plant")).summaryDescribesRef()).isFalse();
+        assertThat(new GraphNode(a, summary(a, "insect")).summaryDescribesRef()).isTrue();
+        assertThat(new GraphNode(a, null).summaryDescribesRef()).isTrue();
+    }
+
+    @Test
+    void resolve_unknownDomainOrBlankSlug_isEmpty() {
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(), List.of(), false));
+
+        assertThat(graph.resolve("nope", "known")).isEmpty();
+        assertThat(graph.resolve("insects", " ")).isEmpty();
+        assertThat(graph.resolve("insects", "missing")).isEmpty();
+        assertThat(graph.resolve("insects", "known")).contains(ref(INSECTS, "known"));
+    }
+}

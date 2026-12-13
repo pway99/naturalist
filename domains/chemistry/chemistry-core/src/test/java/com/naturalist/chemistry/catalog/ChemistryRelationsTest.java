@@ -1,0 +1,70 @@
+package com.naturalist.chemistry.catalog;
+
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.NodeSummary;
+import com.naturalist.chemistry.ChemistryDomain;
+import com.naturalist.chemistry.compound.Compound;
+import com.naturalist.chemistry.compound.CompoundName;
+import com.naturalist.chemistry.compound.CompoundQuery;
+import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.test.context.Wired;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * {@link ChemistryRelations} over the JSON test catalog, wired from {@code ChemistryCatalogTestContextInternal}.
+ */
+class ChemistryRelationsTest {
+
+    @RegisterExtension
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    @Wired
+    ChemistryRelations relations;
+    @Wired
+    CompoundQuery compoundQuery;
+
+    private static final EntityRef THYMOL = new EntityRef(new ChemistryDomain(), CompoundName.of("thymol"));
+
+    @Test
+    void compound_reachedFromChemistry_resolvesAndDescribes() {
+        Compound thymol = compoundQuery.compounds().getByName(CompoundName.of("thymol")).orElseThrow();
+
+        assertThat(relations.resolve("thymol")).contains(THYMOL);
+        List<NodeSummary> summaries = relations.describe(Set.of(THYMOL)).toList();
+
+        assertThat(summaries).singleElement().satisfies(s -> {
+            assertThat(s.ref()).isEqualTo(THYMOL);
+            assertThat(s.kind()).isEqualTo("compound");
+            assertThat(s.label()).isEqualTo(thymol.commonName());
+            assertThat(s.scientificName()).isEqualTo(thymol.compoundInfo().formula());
+            assertThat(s.description()).isNull();
+            assertThat(s.focusable()).isTrue();
+        });
+    }
+
+    @Test
+    void ownsNoLinks() {
+        assertThat(relations.relationsTouching(Set.of(THYMOL))).isEmpty();
+        assertThat(relations.domain()).isEqualTo(new ChemistryDomain());
+    }
+
+    @Test
+    void resolve_unknownOrMalformed_isEmpty() {
+        assertThat(relations.resolve("unobtainium-oxide")).isEmpty();
+        assertThat(relations.resolve("Not A Slug")).isEmpty();
+    }
+
+    @Test
+    void describe_aBrokenRefBesideAGoodOne_stillDescribesTheGoodOne() {
+        EntityRef broken = new EntityRef(null, CompoundName.of("thymol"));
+
+        assertThat(relations.describe(Set.of(THYMOL, broken)).toList())
+                .extracting(NodeSummary::ref).containsExactly(THYMOL);
+    }
+}

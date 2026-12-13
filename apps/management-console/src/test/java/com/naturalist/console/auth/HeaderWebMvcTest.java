@@ -68,7 +68,7 @@ class HeaderWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString("class=\"site-login\" href=\"/login\"")))
                 .andExpect(content().string(Matchers.containsString("href=\"/register\"")))
-                .andExpect(content().string(Matchers.containsString("The engineering is the point")))
+                .andExpect(content().string(Matchers.containsString("the engineering is the point")))
                 .andExpect(content().string(Matchers.not(Matchers.containsString("action=\"/logout\""))));
     }
 
@@ -76,7 +76,7 @@ class HeaderWebMvcTest {
     void home_signedIn_keepsTheStatementButOffersNoLogin() throws Exception {
         mockMvc.perform(get("/").with(user("test-admin").roles("ADMIN")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(Matchers.containsString("The engineering is the point")))
+                .andExpect(content().string(Matchers.containsString("the engineering is the point")))
                 .andExpect(content().string(Matchers.not(Matchers.containsString("href=\"/login\""))))
                 .andExpect(content().string(Matchers.not(Matchers.containsString("href=\"/register\""))));
     }

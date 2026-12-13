@@ -59,7 +59,7 @@ class SecurityConfiguration {
                                 // /error: behind a login, a page that throws redirects to /login instead of
                                 // reporting the failure, and a broken login page redirects to itself.
                                 .requestMatchers("/", "/css/**", "/js/**", "/images/**", "/error",
-                                        "/login", "/register", "/verify", "/reset/**").permitAll()
+                                        "/login", "/register", "/verify", "/reset/**", "/graph").permitAll()
                                 // The paid vision feature: identification requires the VISION entitlement.
                                 // (Anonymous callers are bounced to login; a signed-in BROWSE_ONLY
                                 // naturalist gets 403 — they lack the authority.)

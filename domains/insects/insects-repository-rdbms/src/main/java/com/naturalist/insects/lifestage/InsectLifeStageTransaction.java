@@ -1,5 +1,6 @@
 package com.naturalist.insects.lifestage;
 
+import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
@@ -77,6 +78,7 @@ class InsectLifeStageTransaction {
         mapper.deleteWindows(name);
         mapper.deleteHabitatZones(name);
         mapper.deleteHabitatLayers(name);
+        mapper.deleteChemistryCompounds(name);
         mapper.deleteHostPlants(name);
         mapper.deleteParasitoidHosts(name);
         mapper.deleteNectarSources(name);
@@ -104,6 +106,13 @@ class InsectLifeStageTransaction {
         if (layers != null) {
             for (VerticalLayer layer : layers) {
                 mapper.insertHabitatLayer(InsectLifeStageHabitatLayerDbo.from(name, layer));
+            }
+        }
+        StageChemistryRole chemistry = s.chemistryRole();
+        if (chemistry != null) {
+            List<CompoundName> compounds = chemistry.compounds();
+            for (int i = 0; i < compounds.size(); i++) {
+                mapper.insertChemistryCompound(InsectLifeStageChemistryCompoundDbo.from(name, i, compounds.get(i)));
             }
         }
         if (s instanceof LarvaStage l) {

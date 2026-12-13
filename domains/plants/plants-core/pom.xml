@@ -20,6 +20,11 @@
             <groupId>com.naturalist</groupId>
             <artifactId>catalog</artifactId>
         </dependency>
+        <!-- Only the ChemistryDomain DomainId record, for PlantsRelations (ruling R2). -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>chemistry-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>framework</artifactId>

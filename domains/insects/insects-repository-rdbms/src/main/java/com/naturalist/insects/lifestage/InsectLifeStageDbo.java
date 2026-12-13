@@ -1,5 +1,7 @@
 package com.naturalist.insects.lifestage;
 
+import com.naturalist.chemistry.compound.CompoundName;
+import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.habitat.HabitatProfile;
@@ -9,7 +11,6 @@ import com.naturalist.habitat.VerticalLayer;
 import com.naturalist.insects.InsectRankName;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.LifeStageName;
-import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -149,7 +150,8 @@ final class InsectLifeStageDbo implements Dbo {
                        Set<VerticalLayer> layers,
                        List<PlantSpeciesName> hostPlants,
                        List<InsectSpeciesName> parasitoidHosts,
-                       List<PlantSpeciesName> nectarSources) {
+                       List<PlantSpeciesName> nectarSources,
+                       List<CompoundName> compounds) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
         methodObserver.arguments(s -> s
                         .notNull(windows, "windows")
@@ -158,6 +160,7 @@ final class InsectLifeStageDbo implements Dbo {
                         .notNull(hostPlants, "hostPlants")
                         .notNull(parasitoidHosts, "parasitoidHosts")
                         .notNull(nectarSources, "nectarSources")
+                        .notNull(compounds, "compounds")
         ).throwWhenInvalid();
 
         methodObserver.state(s -> s
@@ -175,7 +178,7 @@ final class InsectLifeStageDbo implements Dbo {
                 layers.isEmpty() ? null : layers);
         StageHabitat habitat = new StageHabitat(profile, habitatSubstrate, habitatMicroclimate, habitatSpatialNotes);
         StageChemistryRole chem = chemistryRole == null ? null
-                : new StageChemistryRole(Enums.named(StageChemistryRole.Role.class, chemistryRole), chemistryNotes);
+                : new StageChemistryRole(Enums.named(StageChemistryRole.Role.class, chemistryRole), chemistryNotes, compounds);
         Description description = new Description(
                 descriptionPreschool, descriptionElementary, descriptionSecondary, descriptionUniversity);
 

@@ -64,6 +64,14 @@ is about outside data that is fine as it is, and nobody has to act, it is `INFO`
 (`EolTaxonQueryImpl.pageFor` answers a homonym such as Morus with no page, `refused("nameUnambiguous")`)
 says what the data cannot settle, not a defect. Pat, 2026-12-12.
 
+A value an edge has already checked is no longer outside data once it moves inward. The edge counts a
+malformed request at `INFO` (B1); a component behind it that refuses the same value, already
+shape-checked, has been handed a bad value by our own code, and counts that refusal at `WARN`. The
+relationship-graph providers (`InsectsRelations.resolve`, `PlantsRelations.resolve`,
+`ChemistryRelations.resolve`) check the slug the edges (`GraphController.graph`, `HomeController.home`)
+already shape-checked through `GraphFocus`, so their `kebabFormat` and `entityName` refusals are `WARN`.
+Pat, 2026-12-13.
+
 ## Principles
 
 - **P1. Resilient by default.** No 500s, and the maintainer never needs a log. Every rule below
