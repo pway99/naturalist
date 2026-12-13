@@ -1530,6 +1530,41 @@ main > section.metrics .metrics-choices a[aria-current="page"] {
     color: var(--page-cream) !important;
 }
 
+.metrics-groupby {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.5rem;
+    margin: 0;
+    padding: 0;
+}
+
+.metrics-groupby label {
+    display: inline;
+    margin: 0;
+    color: var(--sepia-ink-soft);
+    font-style: italic;
+}
+
+main > section.metrics .metrics-groupby select {
+    width: auto;
+    margin: 0;
+    padding: 0.15rem 2rem 0.15rem 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+main > section.metrics .metrics-groupby button {
+    width: auto;
+    margin: 0;
+    padding: 0.15rem 0.65rem;
+    font-size: 0.95rem;
+}
+
+.metrics-groupby-apply[hidden] {
+    display: none;
+}
+
 .metrics-gap {
     display: inline-block;
     width: 1.5rem;
@@ -1690,16 +1725,116 @@ main > section.metrics .metrics-chips a {
     background: var(--pico-table-row-stripped-background-color);
 }
 
-/* A dotted value breaks only after a dot (the template puts a <wbr> there), so a metric name
-   wraps like a line of code and the table fits the page. */
-.metrics-series td {
-    white-space: normal;
+/* The series tree. Pico styles ul, li and details/summary; every property that matters is
+   declared here. A label breaks only after its separator (the template puts a <wbr> there). */
+.metrics-tree,
+.metrics-tree ul {
+    display: block;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
-.metrics-series td:first-child,
-.metrics-series th:first-child {
+.metrics-tree ul {
+    margin: 0.1rem 0 0.1rem 0.4rem;
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--pico-muted-border-color);
+}
+
+.metrics-tree li {
+    display: block;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.9rem;
+}
+
+.metrics-tree details {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.metrics-tree details > summary,
+.metrics-tree details[open] > summary,
+/* beats the site-wide `main > section:not(.life-stages) details[open] summary` margin */
+main > section.metrics .metrics-tree details[open] > summary {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.15rem 0;
+    list-style: none;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.metrics-tree details > summary:not([role]),
+.metrics-tree details[open] > summary:not([role]):not(:focus) {
+    color: inherit;
+}
+
+.metrics-tree summary::-webkit-details-marker {
+    display: none;
+}
+
+.metrics-tree summary::marker {
+    content: "";
+}
+
+.metrics-tree summary::after {
+    display: none;
+}
+
+.metrics-tree summary::before {
+    content: "\25B8";
+    flex: none;
+    width: 1rem;
+    color: var(--sepia-ink-soft);
+}
+
+.metrics-tree details[open] > summary::before {
+    content: "\25BE";
+}
+
+.metrics-tree-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.metrics-tree-count {
+    flex: none;
+    margin-left: auto;
     text-align: right;
     font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.metrics-tree li.metrics-tree-series {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.1rem 0 0.1rem 1rem;
+}
+
+.metrics-tree li.metrics-tree-series .metrics-tree-tags {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--sepia-ink-soft);
+    overflow-wrap: anywhere;
+}
+
+.metrics-tree-tags > span + span::before {
+    content: "\00b7  ";
+}
+
+.metrics-tree li.metrics-tree-leaf {
+    padding-left: 1rem;
+    align-items: baseline;
+}
+
+.metrics-tree li.metrics-tree-leaf .metrics-tree-label {
+    flex: 0 1 auto;
 }
 
 .metrics-gauges {

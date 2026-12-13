@@ -3,6 +3,7 @@
 @param MetricsPage page
 
 @template.layout.page(title = "Metrics", content = @`
+    <script src="/js/metrics-choices.js" defer></script>
     <section class="metrics">
         <h1>Metrics</h1>
         <p>Where errors are occurring, from the running Prometheus. Pick what to count and a tag
@@ -18,11 +19,24 @@
             @endfor
         </nav>
 
-        <nav class="metrics-choices" aria-label="Group by">
-            <span>Group by</span>
-            @for(var link : page.groupBys())
+        <nav class="metrics-choices" aria-label="Severity">
+            <span>Severity</span>
+            @for(var link : page.severities())
                 <a href="${link.href()}" aria-current="${link.current() ? "page" : null}">${link.label()}</a>
             @endfor
+            <span class="metrics-gap"></span>
+            <form class="metrics-groupby" action="/metrics" method="get">
+                @for(var param : page.carried())
+                    <input type="hidden" name="${param.name()}" value="${param.value()}">
+                @endfor
+                <label for="metrics-by">Group by</label>
+                <select id="metrics-by" name="by">
+                    @for(var tag : page.byOptions())
+                        <option value="${tag}" selected="${tag.equals(page.query().by())}">${tag}</option>
+                    @endfor
+                </select>
+                <button type="submit" class="metrics-groupby-apply">Apply</button>
+            </form>
         </nav>
 
         @if(!page.chips().isEmpty())
@@ -55,31 +69,14 @@
             <h2>Series</h2>
             @if(!page.seriesAnswered())
                 <p class="metrics-unanswered">Prometheus did not answer.</p>
-            @elseif(page.rows().isEmpty())
+            @elseif(page.tree().roots().isEmpty())
                 <p><em>Nothing in the last ${page.query().window().key()}.</em></p>
             @else
-                <div class="metrics-table">
-                    <table class="metrics-grid metrics-series">
-                        <thead>
-                        <tr>
-                            <th>count</th>
-                            @for(var tag : page.columns())
-                                <th class="tag-${tag}">${tag}</th>
-                            @endfor
-                        </tr>
-                        </thead>
-                        <tbody>
-                        @for(var row : page.rows())
-                            <tr>
-                                <td>${row.get(0)}</td>
-                                @for(int i = 1; i < row.size(); i++)
-                                    <td class="tag-${page.columns().get(i - 1)}">@if(!row.get(i).isEmpty())@for(String part : row.get(i).split("(?<=\\.)"))${part}<wbr>@endfor@endif</td>
-                                @endfor
-                            </tr>
-                        @endfor
-                        </tbody>
-                    </table>
-                </div>
+                <ul class="metrics-tree">
+                    @for(var root : page.tree().roots())
+                        @template.metrics.tree-node(node = root, open = true)
+                    @endfor
+                </ul>
             @endif
         </section>
 

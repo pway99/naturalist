@@ -62,6 +62,31 @@ class MetricsExplorerTest {
     }
 
     @Test
+    void severityValueIsAcceptedWithoutAskingPrometheus() {
+        ExplorerView view = explorer.explore(params("level", "warn"), true);
+
+        assertThat(view.query().filters()).containsExactly(Map.entry("level", "warn"));
+        assertThat(view.messages()).isEmpty();
+    }
+
+    @Test
+    void requestOutcomeIsAcceptedWithoutAskingPrometheus() {
+        ExplorerView view = explorer.explore(params("source", "requests", "outcome", "SERVER_ERROR"), true);
+
+        assertThat(view.query().filters()).containsExactly(Map.entry("outcome", "SERVER_ERROR"));
+    }
+
+    @Test
+    void severityOutsideTheVocabularyIsStillVerified() {
+        metrics.tagValues("level", List.of("error"));
+
+        ExplorerView view = explorer.explore(params("level", "fatal"), true);
+
+        assertThat(view.query().filters()).isEmpty();
+        assertThat(view.messages()).containsExactly("No level \"fatal\" in Prometheus");
+    }
+
+    @Test
     void signInContinueMarkerIsNotAFilter() {
         ExplorerView view = explorer.explore(params("continue", ""), true);
 

@@ -100,6 +100,11 @@ public class MetricsExplorer {
             messages.add("\"%s\" is not a tag of %s".formatted(tag, query.source().key()));
             return query;
         }
+        boolean vocabulary = SeverityFilter.isChoice(query.source(), tag, value);
+        if (vocabulary) {
+            // A severity from the page's own vocabulary is not asked of the store.
+            return query.with(tag, value);
+        }
         MetricsAnswer<String> known = metrics.tagValues(query, tag);
         // An invalid answer is treated as unanswered: the filter is used unverified, as when
         // the store is down, since the store's adapter escapes the value either way.

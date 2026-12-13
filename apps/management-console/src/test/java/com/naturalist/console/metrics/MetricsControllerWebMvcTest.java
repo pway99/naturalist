@@ -97,20 +97,128 @@ class MetricsControllerWebMvcTest {
     }
 
     @Test
-    void observationsSeriesLeavesOutClassAndMethodTheNameRepeats() throws Exception {
+    void severityRowOffersAllErrorWarnInfo() throws Exception {
         String html = render("/metrics");
-
-        assertThat(html).contains("<th class=\"tag-name\">").doesNotContain("<th class=\"tag-class\">")
-                .doesNotContain("<th class=\"tag-method\">");
-        assertThat(render("/metrics?source=requests")).contains("<th class=\"tag-method\">");
+        assertThat(html).contains("aria-label=\"Severity\"")
+                .contains(">All</a>").contains(">ERROR</a>").contains(">WARN</a>").contains(">INFO</a>")
+                .contains("level=warn");
     }
 
     @Test
-    void seriesCellForATagTheSampleLacksIsBlank() throws Exception {
+    void requestsSeverityRowOffersStatusClasses() throws Exception {
+        assertThat(render("/metrics?source=requests"))
+                .contains(">200</a>").contains(">400</a>").contains(">500</a>").contains("outcome=SERVER_ERROR");
+    }
+
+    @Test
+    void severityFilterIsALinkNotAChip() throws Exception {
+        String html = render("/metrics?level=error");
+        assertThat(html).doesNotContain("class=\"metrics-chips\"");
+        assertThat(html).containsPattern("<a href=\"[^\"]*level=error[^\"]*\" aria-current=\"page\">ERROR</a>");
+        // The group-by form carries the filter as a hidden input.
+        assertThat(html).contains("<input type=\"hidden\" name=\"level\" value=\"error\">");
+    }
+
+    @Test
+    void groupByIsASelectOfTheSourceTags() throws Exception {
+        String html = render("/metrics");
+        assertThat(html).contains("<select id=\"metrics-by\" name=\"by\">")
+                .containsPattern("<option value=\"class\" selected[^>]*>class</option>")
+                .contains("<option value=\"kind\">kind</option>")
+                .doesNotContain("aria-label=\"Group by\"");
+    }
+
+    @Test
+    void groupByFormCarriesSourceWindowAndFilters() throws Exception {
+        String html = render("/metrics?level=error&window=1h");
+        String form = html.substring(html.indexOf("<form class=\"metrics-groupby\""));
+        form = form.substring(0, form.indexOf("</form>"));
+        assertThat(form).contains("name=\"source\" value=\"observations\"")
+                .contains("name=\"window\" value=\"1h\"")
+                .contains("name=\"level\" value=\"error\"")
+                .doesNotContain("type=\"hidden\" name=\"by\"");
+    }
+
+    @Test
+    void requestsGroupByOffersRequestTags() throws Exception {
+        assertThat(render("/metrics?source=requests")).containsPattern("<option value=\"uri\" selected[^>]*>uri</option>")
+                .contains("<option value=\"status\">status</option>");
+    }
+
+    @Test
+    void seriesRendersAsTreeOfTheDottedName() throws Exception {
+        String html = render("/metrics");
+        assertThat(html).contains("class=\"metrics-tree\"").contains("BadSqlGrammarException")
+                .doesNotContain("<table class=\"metrics-grid metrics-series\">");
+    }
+
+    @Test
+    void treeOpensTheRootAndClosesItsChildren() throws Exception {
+        metrics.up().series(List.of(
+                sample(Map.of("name", "Alpha.one.first", "kind", "caught"), 2),
+                sample(Map.of("name", "Alpha.one.second", "kind", "caught"), 1),
+                sample(Map.of("name", "Alpha.two", "kind", "caught"), 1)));
+
         String html = render("/metrics");
 
-        // The fixture's sample carries no constraint and no level.
-        assertThat(html).contains("<td class=\"tag-constraint\"></td>").contains("<td class=\"tag-level\"></td>");
+        assertThat(html).containsPattern("<details open(=\"[^\"]*\")?>");
+        assertThat(html).contains("<details>");
+        assertThat(html.indexOf("<details open")).isLessThan(html.indexOf("<details>"));
+    }
+
+    @Test
+    void aSingleSeriesNodeRendersItsLeafInline() throws Exception {
+        metrics.up().series(List.of(
+                sample(Map.of("name", "Solo.only", "kind", "caught"), 4),
+                sample(Map.of("name", "Solo.pair.a", "kind", "caught"), 1),
+                sample(Map.of("name", "Solo.pair.b", "kind", "swallowed"), 1)));
+
+        String html = render("/metrics");
+
+        int leaf = html.indexOf("metrics-tree-leaf");
+        assertThat(leaf).isPositive();
+        assertThat(html.substring(leaf, html.indexOf("</li>", leaf)))
+                .contains("kind: caught").doesNotContain("<details");
+    }
+
+    @Test
+    void redirectionOutcomeShowsAsAChipNotASeverity() throws Exception {
+        metrics.tagValues("outcome", List.of("REDIRECTION"));
+
+        String html = render("/metrics?source=requests&outcome=REDIRECTION");
+
+        assertThat(html).contains("class=\"metrics-chips\"").contains("outcome: REDIRECTION");
+    }
+
+    @Test
+    void severityRowSitsAboveGroupBy() throws Exception {
+        String html = render("/metrics");
+        assertThat(html.indexOf("aria-label=\"Severity\"")).isPositive()
+                .isLessThan(html.indexOf("<form class=\"metrics-groupby\""));
+    }
+
+    @Test
+    void seriesColumnsDropClassAndMethodForObservationsButNotRequests() throws Exception {
+        assertThat(treeOf(render("/metrics"))).contains("kind: caught").doesNotContain("class: ");
+
+        metrics.up().series(List.of(sample(Map.of(
+                "uri", "/insects/orders", "method", "GET", "outcome", "SERVER_ERROR"), 2)));
+        assertThat(treeOf(render("/metrics?source=requests"))).contains("method: GET");
+    }
+
+    @Test
+    void treeRowsLeaveOutTheTagsBeingFilteredOn() throws Exception {
+        metrics.tagValues("kind", List.of("caught"));
+
+        String tree = treeOf(render("/metrics?kind=caught"));
+
+        assertThat(tree).doesNotContain("kind: caught").contains("exception: BadSqlGrammarException");
+    }
+
+    private static String treeOf(String html) {
+        int start = html.indexOf("class=\"metrics-tree\"");
+        assertThat(start).isPositive();
+        return html.substring(start, html.indexOf("</section>", start));
     }
 
     @Test
@@ -206,6 +314,13 @@ class MetricsControllerWebMvcTest {
     @Test
     void navLinksMetricsForSignedIn() throws Exception {
         assertThat(render("/")).contains("href=\"/metrics\"");
+    }
+
+    @Test
+    void navPutsMetricsUnderSystem() throws Exception {
+        String home = render("/");
+        String about = home.substring(home.indexOf("<summary>System"));
+        assertThat(about.substring(0, about.indexOf("</details>"))).contains("href=\"/metrics\"");
     }
 
     @Test

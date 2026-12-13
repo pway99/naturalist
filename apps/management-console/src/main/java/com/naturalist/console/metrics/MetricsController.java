@@ -109,10 +109,20 @@ public class MetricsController {
         List<Link> windows = Arrays.stream(Window.values())
                 .map(w -> new Link(w.key(), href(query.window(w)), w == query.window()))
                 .toList();
-        List<Link> groupBys = query.source().tags().stream()
-                .map(t -> new Link(t, href(query.by(t)), t.equals(query.by())))
-                .toList();
+        List<String> byOptions = List.copyOf(query.source().tags());
+        List<Param> carried = new ArrayList<>();
+        carried.add(new Param("source", query.source().key()));
+        carried.add(new Param("window", query.window().key()));
+        query.filters().forEach((tag, value) -> carried.add(new Param(tag, value)));
+        String severityTag = SeverityFilter.tag(query.source());
+        List<Link> severities = new ArrayList<>();
+        severities.add(new Link("All", href(query.without(severityTag)), !query.filters().containsKey(severityTag)));
+        for (SeverityFilter.Choice choice : SeverityFilter.choices(query.source())) {
+            severities.add(new Link(choice.label(), href(query.with(severityTag, choice.value())),
+                    choice.value().equals(query.filters().get(severityTag))));
+        }
         List<Chip> chips = query.filters().entrySet().stream()
+                .filter(f -> !SeverityFilter.isChoice(query.source(), f.getKey(), f.getValue()))
                 .map(f -> new Chip(f.getKey(), f.getValue(), href(query.without(f.getKey()))))
                 .toList();
         Optional<Link> carry = Optional.ofNullable(query.filters().get(SHARED_TAG))
@@ -121,19 +131,12 @@ public class MetricsController {
                         href(MetricsQuery.of(query.source().other(), query.window()).with(SHARED_TAG, value)),
                         false));
 
-        List<String> columns = seriesColumns(query.source());
-        List<List<String>> rows = new ArrayList<>();
         List<MetricSample> series = seriesAnswer.rows().stream()
                 .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "sample")))
                 .toList();
-        for (MetricSample sample : series) {
-            List<String> row = new ArrayList<>();
-            row.add(String.valueOf(Math.round(sample.value())));
-            // A tag the sample does not carry is a blank cell, as in a spreadsheet; the charts,
-            // which need a label to draw, keep the kernel's "(none)".
-            row.addAll(columns.stream().map(tag -> sample.labels().getOrDefault(tag, "")).toList());
-            rows.add(row);
-        }
+        boolean named = query.source().tags().contains(MeterNames.NAME);
+        SeriesTree tree = SeriesTree.of(series, named ? MeterNames.NAME : "uri", named ? "." : "/",
+                seriesColumns(query));
         List<GaugeBar> gaugeBars = gauges.rows().stream()
                 .map(GaugeBar::of)
                 .flatMap(Optional::stream)
@@ -142,23 +145,26 @@ public class MetricsController {
                 .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "cache")))
                 .toList();
 
-        return new MetricsPage(query, shown.messages(), sources, windows, groupBys, chips, carry,
+        return new MetricsPage(query, shown.messages(), sources, windows, byOptions, carried, severities, chips, carry,
                 ranking.isAnswered(), ranked, bars,
                 timelineAnswer.isAnswered(), timeline, times,
-                seriesAnswer.isAnswered(), columns, rows,
+                seriesAnswer.isAnswered(), tree,
                 gauges.isAnswered(), gaugeBars,
                 cacheAnswer.isAnswered(), cacheReadings);
     }
 
     /**
-     * The series table's tag columns, in the source's order. A check's {@code name} already
+     * The tags a series shows beside its count, in the source's order. A check's {@code name} already
      * starts with its class and method ({@code ConsoleErrorController.error.status404}), so a
      * source that has a name leaves those two columns out; grouping and filtering by them stay.
+     * A tag the question filters on has the same value on every row, so it is left out too.
      */
-    private static List<String> seriesColumns(Source source) {
+    private static List<String> seriesColumns(MetricsQuery query) {
+        Source source = query.source();
         boolean named = source.tags().contains(MeterNames.NAME);
         return source.tags().stream()
                 .filter(tag -> !named || !(tag.equals(MeterNames.CLASS) || tag.equals(MeterNames.METHOD)))
+                .filter(tag -> !query.filters().containsKey(tag))
                 .toList();
     }
 
@@ -207,6 +213,10 @@ public class MetricsController {
     public record Link(String label, String href, boolean current) {
     }
 
+    /** A name and value the group-by form sends back unchanged. */
+    public record Param(String name, String value) {
+    }
+
     /** An active filter and the link that removes it. */
     public record Chip(String tag, String value, String removeHref) {
     }
@@ -220,7 +230,9 @@ public class MetricsController {
                               List<String> messages,
                               List<Link> sources,
                               List<Link> windows,
-                              List<Link> groupBys,
+                              List<String> byOptions,
+                              List<Param> carried,
+                              List<Link> severities,
                               List<Chip> chips,
                               Optional<Link> carry,
                               boolean rankingAnswered,
@@ -230,8 +242,7 @@ public class MetricsController {
                               StackedTimeline timeline,
                               List<String> times,
                               boolean seriesAnswered,
-                              List<String> columns,
-                              List<List<String>> rows,
+                              SeriesTree tree,
                               boolean healthAnswered,
                               List<GaugeBar> gauges,
                               boolean cachesAnswered,
