@@ -150,6 +150,24 @@ class ObservationAreaWebMvcTest {
     }
 
     @Test
+    void identify_aboveSpecies_redirectsToThatRanksPage() throws Exception {
+        assertIdentifyRedirect(InsectGenusName.of("empoasca"), "/insects/genera/empoasca");
+        assertIdentifyRedirect(InsectFamilyName.of("dermestidae"), "/insects/families/dermestidae");
+        assertIdentifyRedirect(InsectOrderName.of("coleoptera"), "/insects/orders/coleoptera");
+    }
+
+    private void assertIdentifyRedirect(InsectRankName answer, String expected) throws Exception {
+        ObservationAreaWebMvcTest.RecordingIdentification identification = new RecordingIdentification();
+        identification.answer = answer;
+
+        standalone(commandOver(identification)).perform(multipart("/insects/identify")
+                .file(photo(PLAIN_JPEG))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(expected));
+    }
+
+    @Test
     void identify_noCellPosted_handsTheCommandNull() throws Exception {
         ObservationAreaWebMvcTest.RecordingIdentification identification = new RecordingIdentification();
 
@@ -215,13 +233,14 @@ class ObservationAreaWebMvcTest {
     private static final class RecordingIdentification implements InsectCommand.IdentificationCommand {
         int calls;
         final List<GridCell> areas = new ArrayList<>();
+        InsectRankName answer = SPECIES;
 
         @Override
         public InsectRankName identify(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist,
                                        @Nullable String notes, @Nullable GridCell area) {
             calls++;
             areas.add(area);
-            return SPECIES;
+            return answer;
         }
     }
 

@@ -66,6 +66,10 @@ public class InsectImageTestEntitySource
                 ForeignKeyConstraint.of(
                         "parentName (species)",
                         image -> image.parentName() instanceof InsectSpeciesName s ? s : null,
-                        InsectSpeciesTestEntitySource.class));
+                        InsectSpeciesTestEntitySource.class),
+                ForeignKeyConstraint.of(
+                        "observationId",
+                        OrganismImage::observationId,
+                        InsectObservationTestEntitySource.class));
     }
 }

@@ -618,7 +618,7 @@ public class InsectsController {
                     .isNotValid()) {
                 return "redirect:/insects/species";
             }
-            return "redirect:/insects/" + rankName.value();
+            return "redirect:" + identifiedPage(rankName);
         } catch (com.naturalist.identification.IdentificationRefused refused) {
             // The rate gate, the bulkheads and the budget all live behind insectCommand.identification()
             // (InsectIdentificationCommandImpl), ahead of any vision call; a full store-write bulkhead is BUSY.
@@ -637,6 +637,21 @@ public class InsectsController {
             // stays spent and the command deleted the stored upload -- the same answer as a photo the store refuses
             return identifyImageRefused(request, response, model);
         }
+    }
+
+    /**
+     * The page of the rank an identification was stored under: an identification lands at the most specific rank the
+     * photo supports, often a family or an order, and each rank has its own page. A subspecies has no page of its own,
+     * so it lands on the species list, where the stored identification is listed.
+     */
+    private static String identifiedPage(InsectRankName rankName) {
+        return switch (rankName) {
+            case InsectSpeciesName n -> "/insects/" + NamedValues.value(n);
+            case InsectGenusName n -> "/insects/genera/" + NamedValues.value(n);
+            case InsectFamilyName n -> "/insects/families/" + NamedValues.value(n);
+            case InsectOrderName n -> "/insects/orders/" + NamedValues.value(n);
+            case InsectSubspeciesName n -> "/insects/species";
+        };
     }
 
     @GetMapping("/species")

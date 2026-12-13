@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladeName;
 import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.fieldnotes.CommonName;
@@ -49,6 +50,13 @@ class InsectCatalogIdentificationTransactionTest {
 
         // Species created
         assertThat(query.species().getByName(SPECIES_NAME)).isPresent();
+
+        // A new order has no catalogue parent, so it is placed at the Insecta floor, and each new rank
+        // below it takes its parent's placement
+        assertThat(query.orders().getByName(ORDER_NAME).get().placedIn()).isEqualTo(INSECTA);
+        assertThat(query.families().getByName(FAMILY_NAME).get().placedIn()).isEqualTo(INSECTA);
+        assertThat(query.genera().getByName(GENUS_NAME).get().placedIn()).isEqualTo(INSECTA);
+        assertThat(query.species().getByName(SPECIES_NAME).get().placedIn()).isEqualTo(INSECTA);
 
         // Image persisted
         InsectEntityCollections.ImageCollection images = query.images().forParentName(SPECIES_NAME);
@@ -159,6 +167,8 @@ class InsectCatalogIdentificationTransactionTest {
         Optional<InsectFamilyInfo> persistedFamily = query.families().getByName(familyName);
         assertThat(persistedFamily).isPresent();
         assertThat(persistedFamily.get().description()).isEqualTo(description());
+        // a new family takes its catalogued order's placement
+        assertThat(persistedFamily.get().placedIn()).isEqualTo(HOLOMETABOLA);
         assertThat(query.images().forParentName(familyName).stream().toList()).hasSize(1);
         assertThat(query.observations().getByName(obsId)).isPresent();
     }
@@ -199,6 +209,30 @@ class InsectCatalogIdentificationTransactionTest {
         // The identified genus keeps its real description — parent resolution
         // never reaches the identified rank, so no PLACEHOLDER can shadow it.
         assertThat(persistedGenus.get().description()).isEqualTo(description());
+        // the new family takes the order's placement, and the new genus the family's
+        assertThat(query.families().getByName(familyName).get().placedIn()).isEqualTo(HOLOMETABOLA);
+        assertThat(persistedGenus.get().placedIn()).isEqualTo(HOLOMETABOLA);
+    }
+
+    @Test
+    void executeKeepsThePlacementTheIdentifiedRankArrivesWith() {
+        InsectFamilyName familyName = InsectFamilyName.of("placedidae");
+        InsectObservationId obsId = InsectObservationId.create();
+        InsectFamilyInfo family = new InsectFamilyInfo(
+                familyName, InsectOrderName.of("neuroptera"),
+                TaxonomicFamily.of("Placedidae"), description(), Set.of(), INSECTA);
+        TaxonomicClassification taxonomy = new TaxonomicClassification(
+                TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Placedidae"), null, null);
+        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image = new OrganismImage<InsectImageId, InsectObservationId, InsectRankName>(
+                InsectImageId.create(), familyName, Instant.now(), FileName.of("IMG_0030.jpg"), obsId);
+        OrganismObservation<InsectObservationId, InsectRankName> observation = new OrganismObservation<InsectObservationId, InsectRankName>(
+                obsId, NaturalistName.of("pat"), familyName, Instant.now(), null, null, null, null);
+
+        transaction.execute(new CatalogIdentification(
+                new IdentifiedRankEntity.Family(family), taxonomy, image, observation, List.of(), List.of(), Map.of()));
+
+        // the order (neuroptera) is placed in holometabola, but the family arrived placed, and that stands
+        assertThat(query.families().getByName(familyName).get().placedIn()).isEqualTo(INSECTA);
     }
 
     @Test
@@ -253,6 +287,8 @@ class InsectCatalogIdentificationTransactionTest {
     private static final InsectFamilyName FAMILY_NAME = InsectFamilyName.of("fictitiidae");
     private static final InsectOrderName ORDER_NAME = InsectOrderName.of("testoptera");
     private static final InsectObservationId OBSERVATION_ID = InsectObservationId.create();
+    private static final CladeName INSECTA = CladeName.of("insecta");
+    private static final CladeName HOLOMETABOLA = CladeName.of("holometabola");
 
     private static CatalogIdentification catalogIdentification() {
         return new CatalogIdentification(

@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladeName;
 import com.naturalist.data.Transaction;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
@@ -8,11 +9,13 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.TaxonomicClassification;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -51,6 +54,9 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
             "Identified via vision — description pending.",
             "Identified via vision — description pending.");
 
+    /** Where a rank new to the catalogue is placed when nothing above it is: every insect is in Insecta. */
+    private static final CladeName INSECTA = CladeName.of("insecta");
+
     private final InsectEntityCommands commands;
     private final InsectQuery insectQuery;
 
@@ -70,17 +76,17 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         // 1. Resolve the parent ranks ABOVE the identified rank, top-down
         //    (order → family → genus), so the upward FK the identified entity
         //    carries already resolves when step 2 inserts it.
-        resolveParentRanks(identifiedEntity, taxonomy, parentDescriptions);
+        @Nullable CladeName parentPlacement = resolveParentRanks(identifiedEntity, taxonomy, parentDescriptions);
 
         // 2. Insert identified rank entity if new. Step 1 never touches the
         //    identified rank itself, so this insert — the only one carrying
         //    the identification's real description — can never be shadowed by
         //    a PLACEHOLDER parent-resolve row.
-        insertIdentifiedEntity(identifiedEntity);
+        insertIdentifiedEntity(identifiedEntity, parentPlacement);
 
-        // 3. Insert image and observation
-        commands.images().insert(identification.image());
+        // 3. Insert observation, then the image that references it
         commands.observations().insert(identification.observation());
+        commands.images().insert(identification.image());
 
         // 4. Save features and assignments -- save(), not insert(). A feature
         //    string that already exists in the catalog (very likely on a
@@ -139,102 +145,151 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
      * shadowing the real description. The switch is exhaustive over
      * {@link IdentifiedRankEntity}, so a new rank permit must decide its parents
      * here rather than silently inheriting the wrong set.
+     *
+     * <p>Returns the placement of the identified rank's catalogue parent, which a new identified rank
+     * takes: null when it has no parent (an order) or the parent has no placement.
      */
-    private void resolveParentRanks(IdentifiedRankEntity identifiedEntity,
-                                    TaxonomicClassification taxonomy,
-                                    Map<InsectRankName, Description> parentDescriptions) {
-        switch (identifiedEntity) {
-            case IdentifiedRankEntity.Order ignored -> {
-                // nothing above order
-            }
+    private @Nullable CladeName resolveParentRanks(IdentifiedRankEntity identifiedEntity,
+                                                   TaxonomicClassification taxonomy,
+                                                   Map<InsectRankName, Description> parentDescriptions) {
+        return switch (identifiedEntity) {
+            // nothing above order
+            case IdentifiedRankEntity.Order ignored -> null;
             case IdentifiedRankEntity.Family ignored ->
-                resolveOrder(taxonomy, parentDescriptions);
+                resolveOrder(taxonomy, parentDescriptions).placedIn();
             case IdentifiedRankEntity.Genus ignored ->
-                resolveFamily(taxonomy, resolveOrder(taxonomy, parentDescriptions), parentDescriptions);
+                resolveFamily(taxonomy, resolveOrder(taxonomy, parentDescriptions), parentDescriptions).placedIn();
             case IdentifiedRankEntity.Species ignored -> {
-                InsectOrderName orderName = resolveOrder(taxonomy, parentDescriptions);
-                InsectFamilyName familyName = resolveFamily(taxonomy, orderName, parentDescriptions);
+                InsectOrderInfo order = resolveOrder(taxonomy, parentDescriptions);
+                InsectFamilyInfo family = resolveFamily(taxonomy, order, parentDescriptions);
                 // A species identification always carries its genus (the species'
                 // own genusName is derived from it upstream). Absent it there is no
                 // genus to resolve, and the species insert below reports the
                 // unresolved FK by name rather than failing here. A missing genus is counted.
-                if (!observer().state("resolveParentRanks", s -> s.namedValue(taxonomy.genus(), "genus"))
+                if (observer().state("resolveParentRanks", s -> s.namedValue(taxonomy.genus(), "genus"))
                         .observe(Level.WARN)
                         .isNotValid()) {
-                    resolveGenus(taxonomy, familyName, parentDescriptions);
+                    yield family.placedIn();
                 }
+                yield resolveGenus(taxonomy, family, parentDescriptions).placedIn();
             }
-        }
+        };
     }
 
-    private void insertIdentifiedEntity(IdentifiedRankEntity entity) {
+    /**
+     * The clade a rank new to the catalogue is placed in, from its catalogue parent's placement. The
+     * identification does not yet place a rank from its own EOL lineage (EOL identification design, step 3),
+     * so every new rank comes here: it takes its parent's placement (as Bagrada took Hemiptera through
+     * Pentatomidae), and with no placed parent the Insecta floor. Both are placements the tree of life should
+     * have answered, so each is counted.
+     */
+    private CladeName placementFromParent(@Nullable CladeName parentPlacement) {
+        MethodObserver methodObserver = observer().forMethod("placementFromParent");
+        methodObserver.refused("lineagePlaced").observe(Level.WARN);
+        if (parentPlacement == null) {
+            methodObserver.refused("parentPlaced").observe(Level.WARN);
+            return INSECTA;
+        }
+        return parentPlacement;
+    }
+
+    /**
+     * Inserts the identified rank if it is new. A new rank that arrives without a placement takes one from
+     * {@code parentPlacement} ({@link #placementFromParent}); one that arrives placed keeps its own. A rank
+     * already catalogued is left as it is, placement included.
+     */
+    private void insertIdentifiedEntity(IdentifiedRankEntity entity, @Nullable CladeName parentPlacement) {
+        MethodObserver methodObserver = observer().forMethod("insertIdentifiedEntity");
         switch (entity) {
             case IdentifiedRankEntity.Species(InsectSpeciesInfo species) -> {
                 if (insectQuery.species().getByName(species.name()).isEmpty()) {
-                    commands.species().insert(species);
+                    InsectSpeciesInfo placed = species.placedIn() != null
+                            ? species : species.withPlacedIn(placementFromParent(parentPlacement));
+                    methodObserver.state(s -> s.namedEntity(placed, "species")).throwWhenInvalid();
+                    commands.species().insert(placed);
                 }
             }
             case IdentifiedRankEntity.Genus(InsectGenusInfo genus) -> {
                 if (insectQuery.genera().getByName(genus.name()).isEmpty()) {
-                    commands.genera().insert(genus);
+                    InsectGenusInfo placed = genus.placedIn() != null
+                            ? genus : genus.withPlacedIn(placementFromParent(parentPlacement));
+                    methodObserver.state(s -> s.namedEntity(placed, "genus")).throwWhenInvalid();
+                    commands.genera().insert(placed);
                 }
             }
             case IdentifiedRankEntity.Family(InsectFamilyInfo family) -> {
                 if (insectQuery.families().getByName(family.name()).isEmpty()) {
-                    commands.families().insert(family);
+                    InsectFamilyInfo placed = family.placedIn() != null
+                            ? family : family.withPlacedIn(placementFromParent(parentPlacement));
+                    methodObserver.state(s -> s.namedEntity(placed, "family")).throwWhenInvalid();
+                    commands.families().insert(placed);
                 }
             }
             case IdentifiedRankEntity.Order(InsectOrderInfo order) -> {
                 if (insectQuery.orders().getByName(order.name()).isEmpty()) {
-                    commands.orders().insert(order);
+                    InsectOrderInfo placed = order.placedIn() != null
+                            ? order : order.withPlacedIn(placementFromParent(parentPlacement));
+                    methodObserver.state(s -> s.namedEntity(placed, "order")).throwWhenInvalid();
+                    commands.orders().insert(placed);
                 }
             }
         }
     }
 
-    private InsectOrderName resolveOrder(TaxonomicClassification taxonomy,
+    /** The order, catalogued (new orders are placed by {@link #placementFromParent}, at the floor). */
+    private InsectOrderInfo resolveOrder(TaxonomicClassification taxonomy,
                                          Map<InsectRankName, Description> parentDescriptions) {
         MethodObserver methodObserver = observer().forMethod("resolveOrder");
         methodObserver.state(s -> s.namedValue(taxonomy.order(), "order")).throwWhenInvalid();
         String orderSlug = NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT);
         InsectOrderName orderName = InsectOrderName.of(orderSlug);
-        if (insectQuery.orders().getByName(orderName).isEmpty()) {
-            Description description = parentDescriptions.getOrDefault(orderName, PLACEHOLDER);
-            InsectOrderInfo order = new InsectOrderInfo(orderName, taxonomy.order(), description, Set.of(), null);
-            methodObserver.state(s -> s.namedEntity(order, "orderInfo")).throwWhenInvalid();
-            commands.orders().insert(order);
+        Optional<InsectOrderInfo> existing = insectQuery.orders().getByName(orderName);
+        if (existing.isPresent()) {
+            return existing.get();
         }
-        return orderName;
+        Description description = parentDescriptions.getOrDefault(orderName, PLACEHOLDER);
+        InsectOrderInfo order = new InsectOrderInfo(
+                orderName, taxonomy.order(), description, Set.of(), placementFromParent(null));
+        methodObserver.state(s -> s.namedEntity(order, "orderInfo")).throwWhenInvalid();
+        commands.orders().insert(order);
+        return order;
     }
 
-    private InsectFamilyName resolveFamily(TaxonomicClassification taxonomy,
-                                           InsectOrderName orderName,
+    /** The family, catalogued; a new one takes {@code order}'s placement. */
+    private InsectFamilyInfo resolveFamily(TaxonomicClassification taxonomy,
+                                           InsectOrderInfo order,
                                            Map<InsectRankName, Description> parentDescriptions) {
         MethodObserver methodObserver = observer().forMethod("resolveFamily");
         methodObserver.state(s -> s.namedValue(taxonomy.family(), "family")).throwWhenInvalid();
         String familySlug = NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT);
         InsectFamilyName familyName = InsectFamilyName.of(familySlug);
-        if (insectQuery.families().getByName(familyName).isEmpty()) {
-            Description description = parentDescriptions.getOrDefault(familyName, PLACEHOLDER);
-            InsectFamilyInfo family = new InsectFamilyInfo(
-                    familyName, orderName, taxonomy.family(), description, Set.of(), null);
-            methodObserver.state(s -> s.namedEntity(family, "familyInfo")).throwWhenInvalid();
-            commands.families().insert(family);
+        Optional<InsectFamilyInfo> existing = insectQuery.families().getByName(familyName);
+        if (existing.isPresent()) {
+            return existing.get();
         }
-        return familyName;
+        Description description = parentDescriptions.getOrDefault(familyName, PLACEHOLDER);
+        InsectFamilyInfo family = new InsectFamilyInfo(familyName, order.name(), taxonomy.family(), description,
+                Set.of(), placementFromParent(order.placedIn()));
+        methodObserver.state(s -> s.namedEntity(family, "familyInfo")).throwWhenInvalid();
+        commands.families().insert(family);
+        return family;
     }
 
-    private void resolveGenus(TaxonomicClassification taxonomy,
-                              InsectFamilyName familyName,
-                              Map<InsectRankName, Description> parentDescriptions) {
+    /** The genus, catalogued; a new one takes {@code family}'s placement. */
+    private InsectGenusInfo resolveGenus(TaxonomicClassification taxonomy,
+                                         InsectFamilyInfo family,
+                                         Map<InsectRankName, Description> parentDescriptions) {
         String genusSlug = NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT);
         InsectGenusName genusName = InsectGenusName.of(genusSlug);
-        if (insectQuery.genera().getByName(genusName).isEmpty()) {
-            Description description = parentDescriptions.getOrDefault(genusName, PLACEHOLDER);
-            InsectGenusInfo genus = new InsectGenusInfo(
-                    genusName, familyName, taxonomy.genus(), description, Set.of(), null);
-            observer().state("resolveGenus", s -> s.namedEntity(genus, "genusInfo")).throwWhenInvalid();
-            commands.genera().insert(genus);
+        Optional<InsectGenusInfo> existing = insectQuery.genera().getByName(genusName);
+        if (existing.isPresent()) {
+            return existing.get();
         }
+        Description description = parentDescriptions.getOrDefault(genusName, PLACEHOLDER);
+        InsectGenusInfo genus = new InsectGenusInfo(genusName, family.name(), taxonomy.genus(), description,
+                Set.of(), placementFromParent(family.placedIn()));
+        observer().state("resolveGenus", s -> s.namedEntity(genus, "genusInfo")).throwWhenInvalid();
+        commands.genera().insert(genus);
+        return genus;
     }
 }

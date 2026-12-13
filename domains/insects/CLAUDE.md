@@ -75,7 +75,10 @@ vacuously when null (Observer validates nullity separately via `namedEntity`/
 **InsectCatalogIdentificationTransaction** — `Transaction<CatalogIdentification>`
 in `insects-core`. Persists a `CatalogIdentification` atomically: resolves parent
 ranks (order → family → genus) idempotently, inserts species if new, then inserts
-image and field observation.
+the field observation, then the image that references it. A rank new to the catalogue takes its catalogue
+parent's `placedIn` (a new order, the `insecta` floor), counted at WARN as `lineagePlaced` (and
+`parentPlaced` at the floor), until identification places ranks from their EOL lineage (EOL
+identification design, step 3).
 
 **InsectIdentificationCommandImpl** — in `insects-core`. Orchestrates vision
 identification → aggregate construction → transactional persistence. Takes
