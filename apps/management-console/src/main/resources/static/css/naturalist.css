@@ -3187,7 +3187,9 @@ ul.graph-links a {
     font-style: italic;
 }
 
-@media (max-width: 800px) {
+/* Below this width the panel beside the graph would leave the canvas too narrow for the ring's
+   labels, so the panel moves under the graph. */
+@media (max-width: 64rem) {
     .graph-stage {
         grid-template-columns: minmax(0, 1fr);
     }

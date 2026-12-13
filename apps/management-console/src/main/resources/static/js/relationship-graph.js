@@ -21,6 +21,9 @@
     var OTHER = {color: '#8b7d6b', name: 'Entry'};
     // Like sits with like around the ring, in this order.
     var RING_ORDER = ['plant', 'compound', 'garden-program', 'insect'];
+    var LABEL_HALF_WIDTH = 60;  // half of the node label's text-max-width (110), plus a little air
+    var LABEL_HEIGHT = 44;      // a node, its margin and two wrapped lines of label
+    var FIT_PADDING = 12;
 
     var dataEl = document.getElementById('graph-data');
     var container = document.getElementById('graph');
@@ -238,7 +241,10 @@
     // The focus in the centre, its neighbours evenly on one ring, grouped by kind.
     function place(animate) {
         var focus = graph.focus;
-        var w = cy.width(), h = cy.height(), ring = Math.min(w, h) * 0.36;
+        var w = cy.width(), h = cy.height();
+        // Leave room for a label beside each ring node (half its widest wrap) and one under it,
+        // so a narrow canvas pulls the ring in instead of pushing labels out of the frame.
+        var ring = Math.max(40, Math.min(w / 2 - LABEL_HALF_WIDTH, h / 2 - LABEL_HEIGHT, Math.min(w, h) * 0.36));
         var others = graph.nodes.filter(function (n) { return n.id !== focus; }).sort(function (a, b) {
             return rank(a.kind) - rank(b.kind) || Number(b.known) - Number(a.known) || a.label.localeCompare(b.label);
         });
@@ -252,8 +258,27 @@
         cy.pan({x: 0, y: 0});
         cy.layout({
             name: 'preset', positions: function (n) { return at[n.id()]; },
-            animate: animate, animationDuration: 500, fit: false
+            animate: animate, animationDuration: 500, fit: false,
+            stop: keepInside
         }).run();
+    }
+
+    // Whatever still overflows (a very small canvas, an unusually long name) is zoomed out to fit;
+    // a graph that already fits is never zoomed in.
+    // Decided afresh each time the layout settles, so a zoom-out made while the canvas was still
+    // finding its size is undone once the graph fits.
+    function keepInside() {
+        var w = cy.width(), h = cy.height();
+        if (w === 0 || h === 0) {
+            return;
+        }
+        var box = cy.elements().boundingBox({includeLabels: true});
+        if (box.x1 >= 0 && box.y1 >= 0 && box.x2 <= w && box.y2 <= h) {
+            cy.zoom(1);
+            cy.pan({x: 0, y: 0});
+        } else {
+            cy.fit(cy.elements(), FIT_PADDING);
+        }
     }
 
     function rank(kind) {

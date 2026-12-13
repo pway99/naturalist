@@ -71,7 +71,7 @@
         </div>
         <script type="application/json" id="graph-data">$unsafe{graphJson}</script>
         <script src="/js/vendor/cytoscape/cytoscape.min.js" defer></script>
-        <script src="/js/relationship-graph.js" defer></script>
+        <script src="/js/relationship-graph.js?v=3" defer></script>
     @endif
 
     @if(_homeAnonymous)
