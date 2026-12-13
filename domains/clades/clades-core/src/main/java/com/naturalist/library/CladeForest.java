@@ -131,6 +131,11 @@ final class CladeForest {
         return new CladeForest(clades, lineages);
     }
 
+    /** How many clades the forest holds. */
+    int size() {
+        return clades.size();
+    }
+
     /** The forest of no clades: what the tree answers before its first build succeeds. */
     static CladeForest empty() {
         return new CladeForest(List.of(), Map.of());

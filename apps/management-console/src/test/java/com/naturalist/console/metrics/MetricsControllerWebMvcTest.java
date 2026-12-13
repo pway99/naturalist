@@ -1,5 +1,6 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.observability.metrics.CacheReading;
 import com.naturalist.observability.metrics.MetricSample;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,7 +77,7 @@ class MetricsControllerWebMvcTest {
 
     @AfterEach
     void tearDown() {
-        metrics.up();
+        metrics.up().caches(List.of());
     }
 
     @Test
@@ -144,7 +145,7 @@ class MetricsControllerWebMvcTest {
 
         String html = render("/metrics");
 
-        assertThat(html.split("Prometheus did not answer", -1)).hasSize(5);
+        assertThat(html.split("Prometheus did not answer", -1)).hasSize(6);
     }
 
     @Test
@@ -152,6 +153,48 @@ class MetricsControllerWebMvcTest {
         String html = render("/metrics?source=observations&class=ConsoleErrorController&by=kind");
 
         assertThat(html).contains("Nothing in the last 24h");
+    }
+
+    @Test
+    void metrics_showsCachesTable() throws Exception {
+        metrics.caches(List.of(
+                new CacheReading("tree-of-life", "snapshot", 32.0, 120.0, 0.0),
+                new CacheReading("compound-depiction-svg", "keyed", 5.0, null, null)));
+
+        String html = render("/metrics");
+
+        String caches = html.substring(html.indexOf("<h2>Caches</h2>"));
+        assertThat(caches).contains("<table").contains("tree-of-life").contains("compound-depiction-svg")
+                .contains(">32<").contains(">5<").contains(">120<");
+        assertThat(caches).doesNotContain("metrics-cache-failing");
+    }
+
+    @Test
+    void metrics_cacheWithFailedBuilds_marked() throws Exception {
+        metrics.caches(List.of(new CacheReading("tree-of-life", "snapshot", 32.0, 120.0, 2.0)));
+
+        assertThat(render("/metrics")).contains("class=\"metrics-cache-failing\"");
+    }
+
+    @Test
+    void metrics_snapshotNeverBuilt_marked() throws Exception {
+        metrics.caches(List.of(new CacheReading("tree-of-life", "snapshot", 0.0, null, 0.0)));
+
+        assertThat(render("/metrics")).contains("class=\"metrics-cache-failing\"");
+    }
+
+    @Test
+    void metrics_noCaches_saysNoneReported() throws Exception {
+        assertThat(render("/metrics")).contains("No caches reported");
+    }
+
+    @Test
+    void metrics_cachesUnanswered_saysNotAnswered() throws Exception {
+        metrics.down();
+
+        String html = render("/metrics");
+
+        assertThat(html.substring(html.indexOf("<h2>Caches</h2>"))).contains("Prometheus did not answer");
     }
 
     @Test

@@ -1,11 +1,13 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.observability.metrics.CacheReading;
 import com.naturalist.observability.metrics.Gauge;
 import com.naturalist.observability.metrics.MetricSample;
 import com.naturalist.observability.metrics.MetricSeries;
 import com.naturalist.observability.metrics.MetricsAnswer;
 import com.naturalist.observability.metrics.MetricsQuery;
 import com.naturalist.observability.metrics.MetricsSource;
+import com.naturalist.observability.metrics.Window;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -15,7 +17,7 @@ import java.util.Map;
 
 /**
  * A {@link MetricsSource} that answers from what a test gave it: rankings and timelines by the
- * group-by tag, one list of series, tag values by tag, and the health gauges. Anything not
+ * group-by tag, one list of series, tag values by tag, the health gauges and the cache readings. Anything not
  * registered answers empty. Tag values leave out the query's hidden prefixes, as a store does. {@link #down()} makes every question unanswered.
  */
 public class FakeMetricsSource implements MetricsSource {
@@ -30,6 +32,7 @@ public class FakeMetricsSource implements MetricsSource {
     private final List<TimelineCall> timelineCalls = new ArrayList<>();
     private List<MetricSample> series = List.of();
     private List<Gauge> gauges = List.of();
+    private List<CacheReading> cacheReadings = List.of();
     private boolean down;
 
     public FakeMetricsSource ranking(String by, List<MetricSample> samples) {
@@ -54,6 +57,11 @@ public class FakeMetricsSource implements MetricsSource {
 
     public FakeMetricsSource health(List<Gauge> readings) {
         gauges = readings;
+        return this;
+    }
+
+    public FakeMetricsSource caches(List<CacheReading> readings) {
+        cacheReadings = readings;
         return this;
     }
 
@@ -103,6 +111,11 @@ public class FakeMetricsSource implements MetricsSource {
     @Override
     public MetricsAnswer<Gauge> health() {
         return answer(gauges);
+    }
+
+    @Override
+    public MetricsAnswer<CacheReading> caches(Window window) {
+        return answer(cacheReadings);
     }
 
     private <T> MetricsAnswer<T> answer(List<T> rows) {

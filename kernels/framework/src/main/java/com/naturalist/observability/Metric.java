@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -98,6 +99,29 @@ public final class Metric {
      */
     public void registerGauge(Supplier<Number> value) {
         Gauge.builder(name, value).tags(tagsAsArray()).strongReference(true).register(Metrics.globalRegistry);
+    }
+
+    /**
+     * Terminal operation — registers this counter on Micrometer's global {@link Metrics#globalRegistry} without
+     * incrementing it, so it reports zero until its first increment and a rate over it sees that first one.
+     */
+    public void registerCounter() {
+        Metrics.counter(name, tagsAsArray());
+    }
+
+    /**
+     * Terminal operation — registers this gauge on Micrometer's global {@link Metrics#globalRegistry}, read from
+     * {@code value} applied to {@code state} at each scrape, which must not throw. A gauge already registered under
+     * the same name and tags is removed first, so the newest state is the one reported. The state is held weakly:
+     * the gauge does not keep it alive, and reports {@code NaN} once it is collected.
+     */
+    public <S> void replaceGauge(S state, ToDoubleFunction<S> value) {
+        String[] tagArray = tagsAsArray();
+        Gauge existing = Metrics.globalRegistry.find(name).tags(tagArray).gauge();
+        if (existing != null) {
+            Metrics.globalRegistry.remove(existing);
+        }
+        Gauge.builder(name, state, value).tags(tagArray).strongReference(false).register(Metrics.globalRegistry);
     }
 
     /**

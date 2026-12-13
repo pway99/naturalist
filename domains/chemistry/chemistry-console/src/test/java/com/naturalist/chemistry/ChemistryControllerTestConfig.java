@@ -1,5 +1,6 @@
 package com.naturalist.chemistry;
 
+import com.naturalist.cache.InMemoryKeyedCaches;
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
@@ -55,7 +56,7 @@ class ChemistryControllerTestConfig {
     @Bean
     ChemistryController chemistryController() {
         ChemistryTestContext context = ChemistryTestContext.create(DATABASE);
-        return new ChemistryController(new DepictionRenderer(), new EmptyCatalog(), ref -> null,
+        return new ChemistryController(new DepictionRenderer(new InMemoryKeyedCaches()), new EmptyCatalog(), ref -> null,
                 context.compoundQuery(), context.productQuery(), context.elementQuery());
     }
 }

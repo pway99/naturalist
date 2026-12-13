@@ -1654,6 +1654,11 @@ main > section.metrics .metrics-chips a {
     font-weight: 600;
 }
 
+.metrics-grid tbody tr.metrics-cache-failing td {
+    color: var(--pico-del-color);
+    font-weight: 600;
+}
+
 .metrics-grid tbody tr:nth-child(even) td {
     background: var(--pico-table-row-stripped-background-color);
 }

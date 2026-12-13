@@ -40,6 +40,21 @@ public final class MeterNames {
     public static final String HELD = "held";
     public static final String VIOLATED = "violated";
 
+    /** Entries a named cache holds right now ({@code com.naturalist.cache}). */
+    public static final String CACHE_ENTRIES = "naturalist.cache.entries";
+    /** Seconds since a named cache last rebuilt successfully. */
+    public static final String CACHE_AGE = "naturalist.cache.age";
+    /** Cache builds, tagged {@link #OUTCOME} {@link #SUCCEEDED} or {@link #FAILED}. */
+    public static final String CACHE_BUILDS = "naturalist.cache.builds";
+    /** The cache's {@code CacheName}. */
+    public static final String CACHE = "cache";
+    /** {@link #SNAPSHOT} or {@link #KEYED}. */
+    public static final String CACHE_TYPE = "type";
+    public static final String SNAPSHOT = "snapshot";
+    public static final String KEYED = "keyed";
+    public static final String SUCCEEDED = "succeeded";
+    public static final String FAILED = "failed";
+
     private MeterNames() {
     }
 }
