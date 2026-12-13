@@ -1374,6 +1374,15 @@ figure.compound-depiction img {
     overflow: hidden;
 }
 
+/* The loading note, centred in the viewer until 3Dmol replaces it with its canvas. */
+.compound-structure-viewer.is-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    color: var(--pico-muted-color);
+}
+
 .structure-hint {
     margin: 0.4rem 0 0 0;
     font-size: 0.82rem;

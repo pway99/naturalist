@@ -15,8 +15,8 @@
     <p>${compound.name().value()} &middot; <em>${compound.formula()}</em></p>
 
     @if(hasDepiction)
-        <%-- With a 3D model, molecule-viewer.js reveals the 2D / 3D tabs and loads 3Dmol.js on the first
-             visit to the 3D tab. Without JavaScript or WebGL the tabs stay hidden and the 2D drawing shows alone. --%>
+        <%-- With a 3D model, molecule-viewer.js reveals the 2D / 3D tabs, loads 3Dmol.js and opens on the 3D
+             model. Without JavaScript or WebGL the tabs stay hidden and the 2D drawing shows alone. --%>
         <figure class="compound-depiction" data-viewer-src="${hasStructure ? "/js/vendor/3dmol/3Dmol-min.js" : null}">
             @if(hasStructure)
                 <div class="structure-tabs" role="tablist" aria-label="Structure view" hidden>
@@ -43,7 +43,7 @@
             @endif
         </figure>
         @if(hasStructure)
-            <script src="/js/molecule-viewer.js" defer></script>
+            <script src="/js/molecule-viewer.js?v=2" defer></script>
         @endif
         @if(depictionNote != null)
             <section>

@@ -1,9 +1,9 @@
 /* 2D / 3D tabs on a compound's structure figure (figure[data-viewer-src]). The 2D drawing is the
    server's SVG. The 3D model is an MDL molfile with 3D coordinates built server-side by CDK, drawn with
-   3Dmol.js (vendor/3dmol, BSD-3-Clause, WebGL). The library loads only on the first visit to the 3D tab,
-   so a page whose reader never opens it never downloads it. Without JavaScript or WebGL the tabs stay
-   hidden and the 2D drawing shows alone; if the 3D model then fails to load, the figure falls back to
-   2D and drops its 3D tab. */
+   3Dmol.js (vendor/3dmol, BSD-3-Clause, WebGL). The page opens on the 3D model, which is the more
+   interesting view; the 2D drawing is a tab away. The page as served shows the 2D drawing, so without
+   JavaScript or WebGL the tabs stay hidden and the 2D drawing shows alone; if the 3D model then fails to
+   load, the figure falls back to 2D and drops its 3D tab. */
 (function () {
     function webGlAvailable() {
         try {
@@ -32,6 +32,8 @@
                 return response.text();
             })
             .then(function (molfile) {
+                element.textContent = '';
+                element.classList.remove('is-loading');
                 var viewer = $3Dmol.createViewer(element, { backgroundColor: 'white' });
                 if (!viewer) throw new Error('3Dmol could not create a viewer');
                 viewer.addModel(molfile, 'sdf');
@@ -80,6 +82,9 @@
             });
         });
         tablist.hidden = false;
+        viewerElement.classList.add('is-loading');
+        viewerElement.textContent = 'Loading the 3D model…';
+        select(tab3d);
     }
 
     document.addEventListener('DOMContentLoaded', function () {
