@@ -58,7 +58,7 @@ class DepictionRenderer {
             .withAtomColors()
             .withZoom(2.5)
             .withFillToFit();
-    private final KeyedCache<DepictionId, String> svgs;
+    private final KeyedCache<DepictionId, DepictionSvg> svgs;
     private final KeyedCache<DepictionId, DepictionStructure> structures;
     private final Object modelBuilderLock = new Object();
     private final Map<String, ModelBuilder3D> modelBuilders = new ConcurrentHashMap<>();
@@ -66,9 +66,28 @@ class DepictionRenderer {
     DepictionRenderer(KeyedCaches caches) {
         Objects.requireNonNull(caches, "caches");
         this.svgs = caches.create(CacheName.of("compound-depiction-svg"), DepictionRenderer.class,
-                DepictionId::toString, String.class);
+                DepictionId::toString, DepictionSvg.class);
         this.structures = caches.create(CacheName.of("compound-structure-molfile"), DepictionRenderer.class,
                 DepictionId::toString, DepictionStructure.class);
+    }
+
+    /**
+     * A depiction drawn as SVG, identified by the depiction it was drawn from. A read model, projected from a stored
+     * {@link CompoundDepiction} and cached under its key. Only a drawing that rendered is cached.
+     */
+    record DepictionSvg(DepictionId depictionId, String svg) implements ReadModel, Named<DepictionId> {
+
+        @Override
+        public DepictionId key() {
+            return depictionId;
+        }
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .entityId(depictionId, "depictionId")
+                    .notBlank(svg, "svg");
+        }
     }
 
     /**
@@ -103,15 +122,30 @@ class DepictionRenderer {
         methodObserver.arguments(i -> i
                 .observable(depiction, "depiction"))
                 .throwWhenInvalid();
-        return svgs.get(depiction.id(), key -> {
+        Optional<DepictionSvg> drawn = svgs.get(depiction.id(), key -> {
             try {
                 IAtomContainer molecule = smilesParser.parseSmiles(depiction.smiles());
-                return Optional.of(depictionGenerator.depict(molecule).toSvgStr());
+                return Optional.of(new DepictionSvg(key, depictionGenerator.depict(molecule).toSvgStr()));
             } catch (CDKException | RuntimeException e) {
                 methodObserver.noticeError("smilesRender", e, Handling.SWALLOWED);
                 return Optional.empty();
             }
-        }).orElse(null);
+        });
+        if (drawn.isEmpty()) {
+            // the failed render was noticed in the loader and is not cached, so a later request tries again
+            return null;
+        }
+        DepictionSvg svg = drawn.get();
+        if (methodObserver.state(s -> s
+                .readModel(svg, "svg")
+                .isTrue(depiction.id().equals(svg.key()), "svgForDepiction"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // a rule-breaking or mismatched cached entry is dropped, so the next request draws it again
+            svgs.remove(depiction.id());
+            return null;
+        }
+        return svg.svg();
     }
 
     /**
