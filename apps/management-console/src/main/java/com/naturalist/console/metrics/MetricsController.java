@@ -5,6 +5,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observability.metrics.CacheReading;
 import com.naturalist.observability.metrics.Gauge;
 import com.naturalist.observability.metrics.MetricSample;
 import com.naturalist.observability.metrics.MetricSeries;
@@ -60,7 +61,9 @@ public class MetricsController {
 
     @GetMapping("/metrics")
     String metrics(@RequestParam Map<String, String> params, Model model) {
-        model.addAttribute("page", page(explorer.explore(params, CurrentNaturalistView.isAdmin()), metrics.health()));
+        ExplorerView view = explorer.explore(params, CurrentNaturalistView.isAdmin());
+        model.addAttribute("page", page(view, metrics.health(), metrics.caches(view == null || view.query() == null
+                ? Window.H24 : view.query().window())));
         return "metrics/page";
     }
 
@@ -69,9 +72,10 @@ public class MetricsController {
      * start are what every section is drawn from, so a view without a valid question or a start
      * is observed at WARN and replaced by the default question with every section unanswered: the
      * metrics page degrades rather than fails. A section that is not a valid answer renders as not
-     * answered, the way a store outage does. A gauge that is not valid is left out.
+     * answered, the way a store outage does. A gauge or cache reading that is not valid is left out.
      */
-    private MetricsPage page(ExplorerView view, MetricsAnswer<Gauge> given) {
+    private MetricsPage page(ExplorerView view, MetricsAnswer<Gauge> given,
+                             MetricsAnswer<CacheReading> givenCaches) {
         MethodObserver methodObserver = observer.forMethod("page");
         boolean drawable = !methodObserver.state(s -> s
                 .notNull(view, "view")
@@ -85,6 +89,7 @@ public class MetricsController {
         MetricsAnswer<MetricSeries> timelineAnswer = section(methodObserver, shown.timeline(), "timeline");
         MetricsAnswer<MetricSample> seriesAnswer = section(methodObserver, shown.series(), "series");
         MetricsAnswer<Gauge> gauges = section(methodObserver, given, "health");
+        MetricsAnswer<CacheReading> cacheAnswer = section(methodObserver, givenCaches, "caches");
 
         RankedBars ranked = RankedBars.of(ranking.rows(), query.by(), CHART_WIDTH);
         List<LinkedBar> bars = ranked.bars().stream()
@@ -131,12 +136,16 @@ public class MetricsController {
                 .map(GaugeBar::of)
                 .flatMap(Optional::stream)
                 .toList();
+        List<CacheReading> cacheReadings = cacheAnswer.rows().stream()
+                .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "cache")))
+                .toList();
 
         return new MetricsPage(query, shown.messages(), sources, windows, groupBys, chips, carry,
                 ranking.isAnswered(), ranked, bars,
                 timelineAnswer.isAnswered(), timeline, times,
                 seriesAnswer.isAnswered(), columns, rows,
-                gauges.isAnswered(), gaugeBars);
+                gauges.isAnswered(), gaugeBars,
+                cacheAnswer.isAnswered(), cacheReadings);
     }
 
     /**
@@ -222,6 +231,8 @@ public class MetricsController {
                               List<String> columns,
                               List<List<String>> rows,
                               boolean healthAnswered,
-                              List<GaugeBar> gauges) {
+                              List<GaugeBar> gauges,
+                              boolean cachesAnswered,
+                              List<CacheReading> caches) {
     }
 }

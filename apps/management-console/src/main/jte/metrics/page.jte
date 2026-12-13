@@ -103,5 +103,39 @@
                 </ul>
             @endif
         </section>
+
+        <section class="metrics-section">
+            <h2>Caches</h2>
+            @if(!page.cachesAnswered())
+                <p class="metrics-unanswered">Prometheus did not answer.</p>
+            @elseif(page.caches().isEmpty())
+                <p><em>No caches reported.</em></p>
+            @else
+                <div class="metrics-table">
+                    <table class="metrics-grid metrics-caches">
+                        <thead>
+                        <tr>
+                            <th>Cache</th>
+                            <th>Type</th>
+                            <th>Entries</th>
+                            <th>Age</th>
+                            <th>Failed builds</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @for(var cache : page.caches())
+                            <tr class="${cache.failedBuilds() != null && cache.failedBuilds() > 0 ? "metrics-cache-failing" : null}">
+                                <td>${cache.cache()}</td>
+                                <td>${cache.type()}</td>
+                                <td>${Math.round(cache.entries())}</td>
+                                <td>${cache.ageSeconds() == null ? "—" : String.valueOf(Math.round(cache.ageSeconds()))}</td>
+                                <td>${cache.failedBuilds() == null ? "—" : String.valueOf(Math.round(cache.failedBuilds()))}</td>
+                            </tr>
+                        @endfor
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
     </section>
 `)
