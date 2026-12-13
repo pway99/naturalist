@@ -37,6 +37,7 @@
     </p>
     !{var genusSlug = plant.genusName().value();}
     @template.components.eolFacts(name = genusSlug.substring(0, 1).toUpperCase() + genusSlug.substring(1) + " " + plant.epithet().value(), rank = "species")
+    @template.components.graphLink(domain = "plants", slug = plant.name().value())
 
     @template.components.description(
     preschool = descriptionPreschool,

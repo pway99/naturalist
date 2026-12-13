@@ -65,6 +65,7 @@
     @if(!binomial.isBlank())
         @template.components.eolFacts(name = binomial, rank = "species")
     @endif
+    @template.components.graphLink(domain = "insects", slug = species.name().value())
 
     @if(collected)
         <p class="collected-badge">✓ In your collection</p>

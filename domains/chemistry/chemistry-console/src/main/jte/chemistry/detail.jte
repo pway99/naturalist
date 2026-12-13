@@ -13,6 +13,7 @@
 
     <h1>${compound.commonName()}</h1>
     <p>${compound.name().value()} &middot; <em>${compound.formula()}</em></p>
+    @template.components.graphLink(domain = "chemistry", slug = compound.name().value())
 
     @if(hasDepiction)
         <%-- With a 3D model, molecule-viewer.js reveals the 2D / 3D tabs, loads 3Dmol.js and opens on the 3D
