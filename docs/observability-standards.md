@@ -770,6 +770,13 @@ pixel geometry and display strings to the template. Every edge-only view record,
 controller's own (`MetricsController.Link`, `MetricsController.MetricsPage`) included, may also
 use primitive components (`int`, `long`, `boolean`), an exemption from M16 (Pat, 2026-12-04). Its methods may take a primitive parameter too, unobserved, where a null is absolutely impossible (a loop index from its own template): a primitive cannot be missing, so an argument check on it counts nothing (M16, Pat, 2026-12-12).
 
+**Exemption: names written as code literals.** A name type whose every value is a literal in the
+code and is read at startup wiring (`CacheName`, like `SecretName`) may refuse a malformed value in
+its constructor through `observer.arguments("constructor", ...).throwWhenInvalid()`, and declares no
+`invariants()`. A bad name is a wiring defect the developer fixes, never data from storage, JSON or a
+user, so there is nothing for a consumer to decide (Pat, 2026-12-13). A name type that is ever read
+from storage or JSON is not exempt.
+
 **The metrics path degrades; it never throws.** The metrics page is the window into errors, so it
 must keep answering when what it is given is wrong. Everything on that path (the kernel's
 `com.naturalist.observability.metrics`, `adapters/metrics-prometheus`, and the console's
