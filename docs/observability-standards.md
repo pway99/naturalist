@@ -59,6 +59,11 @@ The `level` tag says who has to act. `Level`'s Javadoc carries the same rules.
 | `WARN` | Something is wrong and the code carries on: invalid data left out, broken logic, a value our own code produced that fails its invariants, a refusal answered without throwing. The maintainer triages. | The call site, with `observe(Level.WARN)`. |
 | `INFO` | Signal, not a problem: what callers ask for that we lack (B1), a restricted path in use (J5). No action needed. | The call site, with `observe(Level.INFO)`. |
 
+A refusal answered without throwing is `WARN` only when something on our side is wrong. When the refusal
+is about outside data that is fine as it is, and nobody has to act, it is `INFO`: an ambiguous name
+(`EolTaxonQueryImpl.pageFor` answers a homonym such as Morus with no page, `refused("nameUnambiguous")`)
+says what the data cannot settle, not a defect. Pat, 2026-12-12.
+
 ## Principles
 
 - **P1. Resilient by default.** No 500s, and the maintainer never needs a log. Every rule below

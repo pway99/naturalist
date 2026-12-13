@@ -151,6 +151,28 @@ class EolTaxonQueryImpl
         return Pages.validRows(methodObserver, request, repository().getChildren(found.get().name(), request), "child");
     }
 
+    /** As {@link #matching}: three selects at most. A homonym is counted, and answered empty. */
+    @Override
+    public Optional<EolPageId> pageFor(EolSearchName name) {
+        MethodObserver methodObserver = observer().forMethod("pageFor");
+        methodObserver.arguments(i -> i
+                .namedValue(name, "name"))
+                .throwWhenInvalid();
+        List<EolNameMatch> withPages = matching(name, null).stream()
+                .filter(match -> match.accepted().pageId() != null)
+                .toList();
+        List<EolNameMatch> byOwnName = withPages.stream()
+                .filter(match -> match.via() == EolNameMatch.Via.ACCEPTED_NAME)
+                .toList();
+        List<EolNameMatch> candidates = byOwnName.isEmpty() ? withPages : byOwnName;
+        if (candidates.size() > 1) {
+            // the name alone cannot say which page is meant: counted, and answered as no page
+            methodObserver.refused("nameUnambiguous").observe(Level.INFO);
+            return Optional.empty();
+        }
+        return candidates.stream().findFirst().map(match -> match.accepted().pageId());
+    }
+
     /**
      * Three selects at most: the taxa whose name matches, the synonyms whose name matches, and the accepted
      * taxa of those synonyms that the first select did not already return.

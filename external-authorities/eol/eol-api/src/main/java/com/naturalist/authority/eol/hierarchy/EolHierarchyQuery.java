@@ -66,6 +66,14 @@ public interface EolHierarchyQuery {
          * A non-null {@code rank} must equal the matched taxon's or synonym's rank.
          */
         NameMatchCollection matching(EolSearchName name, @Nullable EolRank rank);
+
+        /**
+         * The EOL page a name stands for: that of the one accepted taxon with a page the name reaches, by its own
+         * name if any taxon with a page carries it, else through a synonym. Empty when the name reaches no taxon
+         * with a page, and when it reaches more than one (a homonym, such as Morus the mulberry and Morus the
+         * gannet), since the name alone cannot say which page is meant.
+         */
+        Optional<EolPageId> pageFor(EolSearchName name);
     }
 
     interface SynonymQuery extends EntityQuery<EolSynonymName, EolSynonym, SynonymCollection> {

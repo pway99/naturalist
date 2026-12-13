@@ -81,6 +81,11 @@
             <groupId>com.naturalist</groupId>
             <artifactId>eol-client</artifactId>
         </dependency>
+        <!-- EolHierarchyConfiguration wires its EolHierarchyPublicationsMock under the fixture release feed -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>eol-client-mock</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>mail-spring</artifactId>

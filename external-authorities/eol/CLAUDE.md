@@ -2,8 +2,9 @@
 
 Two things live here. The **hierarchy** (`com.naturalist.authority.eol.hierarchy`) is EOL's Dynamic
 Hierarchy (DH): the backbone taxonomy, held in our own Postgres schema and read through
-`EolHierarchyQuery`. The **client** (`eol-client`, `eol-client-mock`) is the `ExternalAuthority` seam
-for EOL's live pages. Design: `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
+`EolHierarchyQuery`. The app's `ExternalAuthority` is `EolHierarchyAuthority` (eol-core), answered from that
+import: `lookup` cites the page `TaxonQuery.pageFor` finds for a name, and `fetchContent` gives the taxon's
+name, rank and lineage. There is no live EOL client. Design: `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
 
 The **traits** (`com.naturalist.authority.eol.traits`) are EOL TraitBank's facts about taxa, in their own
 schema `eol_traits`, read through `EolTraitQuery`. `pageTraits().forPage` gives one page's facts grouped by
@@ -18,11 +19,11 @@ sample is. Design: `docs/plans/2026-12-09-eol-traits-design.md`; plans `2026-12-
 ```
 eol-api               — EolPageId, the hierarchy and traits models, EolHierarchyQuery, EolTraitQuery,
                         and their repositories
-eol-core              — the query implementations (@DomainService)
+eol-core              — the query implementations and EolHierarchyAuthority (@DomainService)
 eol-repository-test   — mocks, TestEntitySources, the seed slice, contract interfaces
 eol-repository-rdbms  — DBOs, mappers, rdbms repositories, schema/eol.sql
-eol-client            — EolClient, the real EOL client (not yet behind the seam, PL-13)
-eol-client-mock       — EolClientMock, the ExternalAuthority stand-in
+eol-client            — the Zenodo release watch (ZenodoHierarchyPublications, ZenodoRecordReader)
+eol-client-mock       — EolClientMock, a fixture ExternalAuthority for tests
 eol-test-context      — EolTestContext: the hierarchy and traits queries over the seed slice, for tests
 eol-console           — the /eol pages (an adapter): taxon pages with their attributed facts, one
                         predicate paged, name lookup, the sources; plan 2026-12-10-eol-traits-console-plan.md.
@@ -97,6 +98,7 @@ IT works in scratch `eol_it_<random>` schemas it always drops. Nothing here touc
 
 ## Never
 
-- **Never switch `ExternalAuthority.lookup` to the DH before the real client lands (PL-13).** The DH
-  answers hierarchy questions (lineage, children, name matches); the live client answers page and
-  authority questions. They stay separate until the real client is in.
+- **Never put a live EOL client behind `ExternalAuthority`, or a placeholder in `fetchContent`.** Pat ruled
+  on 2026-12-12 that the full Dynamic Hierarchy import replaces the planned HTTP client (`EolClient` was
+  deleted): the authority reads the import through `EolHierarchyQuery`. `fetchContent` is the only source
+  parent-rank description generation is given, so it carries facts from the import and nothing else.

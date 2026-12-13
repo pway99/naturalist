@@ -228,6 +228,33 @@ class EolHierarchyQueryImplTest {
     }
 
     @Test
+    void pageFor_aNameOfOneTaxon_isItsPage() {
+        assertThat(query.taxa().pageFor(EolSearchName.of("Apis mellifera"))).contains(PageIds.ApisMellifera);
+    }
+
+    @Test
+    void pageFor_aSynonym_isItsAcceptedTaxonsPage() {
+        assertThat(query.taxa().pageFor(EolSearchName.of("Animalia"))).contains(PageIds.Metazoa);
+    }
+
+    @Test
+    void pageFor_aHomonym_isEmpty() {
+        assertThat(query.taxa().pageFor(EolSearchName.of("Morus"))).isEmpty();
+    }
+
+    @Test
+    void pageFor_anUnknownName_isEmpty() {
+        assertThat(query.taxa().pageFor(EolSearchName.of("Unobtainiidae"))).isEmpty();
+    }
+
+    @Test
+    void pageFor_null_isRefused() {
+        assertThatThrownBy(() -> query.taxa().pageFor(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("name");
+    }
+
+    @Test
     void forTaxon_metazoa_pagesSynonyms() {
         Page<EolSynonym> page = query.synonyms().forTaxon(Taxa.Metazoa.name, PageRequest.first(10));
 
