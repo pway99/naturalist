@@ -5,9 +5,9 @@
     function wire(box) {
         if (box.dataset.wired) { return; }
         box.dataset.wired = "1";
-        var hidden = box.querySelector(".log-organism-value");
-        var search = box.querySelector(".log-organism-search");
-        var list = box.querySelector(".log-choices");
+        var hidden = box.querySelector(".journal-organism-value");
+        var search = box.querySelector(".journal-organism-search");
+        var list = box.querySelector(".journal-choices");
         var timer = null;
         search.addEventListener("input", function () {
             hidden.value = "";
@@ -15,7 +15,7 @@
             var q = search.value.trim();
             if (q.length < 2) { list.hidden = true; list.textContent = ""; return; }
             timer = setTimeout(function () {
-                fetch("/log/participants?q=" + encodeURIComponent(q), { headers: { "Accept": "application/json" } })
+                fetch("/journal/participants?q=" + encodeURIComponent(q), { headers: { "Accept": "application/json" } })
                     .then(function (r) { return r.ok ? r.json() : []; })
                     .then(function (choices) {
                         list.textContent = "";
@@ -23,7 +23,7 @@
                             var li = el("li");
                             var b = el("button", c.label);
                             b.type = "button";
-                            b.className = "log-choice";
+                            b.className = "journal-choice";
                             b.addEventListener("click", function () {
                                 hidden.value = c.value;
                                 search.value = c.name.replace(/-/g, " ");
@@ -43,8 +43,8 @@
     function participants() {
         var out = [];
         document.querySelectorAll("[data-row=participant]").forEach(function (row) {
-            var v = row.querySelector(".log-organism-value");
-            var s = row.querySelector(".log-organism-search");
+            var v = row.querySelector(".journal-organism-value");
+            var s = row.querySelector(".journal-organism-search");
             if (v && v.value) { out.push({ value: v.value, label: s.value }); }
         });
         return out;
@@ -73,7 +73,7 @@
         var c = document.getElementById(containerId);
         if (!t || !c) { return; }
         c.appendChild(t.content.cloneNode(true));
-        c.querySelectorAll(".log-organism").forEach(wire);
+        c.querySelectorAll(".journal-organism").forEach(wire);
         refreshSelects();
     }
 
@@ -83,7 +83,7 @@
         var rm = e.target.closest("[data-remove-row]");
         if (rm) { rm.closest("[data-row]").remove(); refreshSelects(); }
     });
-    document.querySelectorAll(".log-organism").forEach(wire);
+    document.querySelectorAll(".journal-organism").forEach(wire);
     refreshSelects();
 })();
 </script>

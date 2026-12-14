@@ -1,12 +1,12 @@
 # Ecology
 
-A naturalist's private log: sightings, timed stakeouts and stories. Vocabulary and rules are in
+A naturalist's private journal: sightings, timed stakeouts and stories. Vocabulary and rules are in
 [`CLAUDE.md`](CLAUDE.md), and the design is in
 [`docs/plans/2026-12-13-ecology-domain-design.md`](../../docs/plans/2026-12-13-ecology-domain-design.md).
 
 ## Model
 
-These are the types in `ecology-api` (package `com.naturalist.ecology.log`), each tagged with the framework marker
+These are the types in `ecology-api` (package `com.naturalist.ecology.journal`), each tagged with the framework marker
 it implements.
 
 - **One aggregate, `Stakeout`.** It holds a `StakeoutInfo` (its root) and the `StakeoutFind`s that belong to it, and
@@ -267,25 +267,25 @@ classDiagram
     style EntityRef fill:#dcfce7,stroke:#16a34a
 ```
 
-### The log list
+### The journal list
 
-The `/log` page: one newest-first list across every kind of entry.
+The `/journal` page: one newest-first list across every kind of entry.
 
 ```mermaid
 classDiagram
     direction LR
-    class LogTimeline {
+    class JournalTimeline {
         <<ReadModel>>
-        List~LogEntry~ entries
-        LogCursor older?
+        List~JournalEntry~ entries
+        JournalCursor older?
     }
-    class LogEntry {
+    class JournalEntry {
         <<ReadModel>>
         OfSighting | OfStakeout | OfStory
         Instant at()
-        LogCursor position()
+        JournalCursor position()
     }
-    class LogCursor {
+    class JournalCursor {
         <<ValueObject>>
         Instant at
         UUID tieBreak
@@ -299,14 +299,14 @@ classDiagram
     class Story {
         <<Entity>>
     }
-    LogTimeline *-- "0..*" LogEntry
-    LogTimeline *-- "0..1" LogCursor : older
-    LogEntry ..> Sighting
-    LogEntry ..> Stakeout
-    LogEntry ..> Story
-    style LogTimeline fill:#fef3c7,stroke:#d97706
-    style LogEntry fill:#fef3c7,stroke:#d97706
-    style LogCursor fill:#dcfce7,stroke:#16a34a
+    JournalTimeline *-- "0..*" JournalEntry
+    JournalTimeline *-- "0..1" JournalCursor : older
+    JournalEntry ..> Sighting
+    JournalEntry ..> Stakeout
+    JournalEntry ..> Story
+    style JournalTimeline fill:#fef3c7,stroke:#d97706
+    style JournalEntry fill:#fef3c7,stroke:#d97706
+    style JournalCursor fill:#dcfce7,stroke:#16a34a
     style Sighting fill:#dbeafe,stroke:#2563eb
     style Stakeout fill:#ede9fe,stroke:#7c3aed
     style Story fill:#dbeafe,stroke:#2563eb
@@ -319,7 +319,7 @@ Looked up when an entry is read, never stored on it.
 ```mermaid
 classDiagram
     direction LR
-    class LogConditions {
+    class JournalConditions {
         <<ReadModel>>
         Map sightings : SightingId to Conditions
         Map stakeouts : StakeoutId to Conditions
@@ -342,11 +342,11 @@ classDiagram
     class SoilProfileInfo {
         <<NamedEntity · soil>>
     }
-    LogConditions *-- "0..*" Conditions
+    JournalConditions *-- "0..*" Conditions
     Conditions ..> SoilProfileInfo : soilProfile
     Conditions *-- "0..1" SoilReading
     SoilReading ..> Sensor : sensor
-    style LogConditions fill:#fef3c7,stroke:#d97706
+    style JournalConditions fill:#fef3c7,stroke:#d97706
     style Conditions fill:#fef3c7,stroke:#d97706
     style SoilReading fill:#dcfce7,stroke:#16a34a
     style Sensor fill:#f3f4f6,stroke:#9ca3af
@@ -355,7 +355,7 @@ classDiagram
 
 ### Patterns and the participant picker
 
-Computed over one naturalist's own log.
+Computed over one naturalist's own journal.
 
 ```mermaid
 classDiagram
@@ -370,7 +370,7 @@ classDiagram
         List~RateGroup~ stakeoutRatesBySoil
         List~SightingId~ sightings
         List~StakeoutId~ stakeouts
-        List~LogEntry~ entries
+        List~JournalEntry~ entries
     }
     class PatternSubject {
         <<ValueObject>>
@@ -395,7 +395,7 @@ classDiagram
         EntityRef ref
         String rank
     }
-    class LogEntry {
+    class JournalEntry {
         <<ReadModel>>
     }
     class EntityRef {
@@ -407,7 +407,7 @@ classDiagram
     Pattern *-- PatternSubject
     Pattern *-- "0..*" Group
     Pattern *-- "0..*" RateGroup
-    Pattern *-- "0..*" LogEntry : entries
+    Pattern *-- "0..*" JournalEntry : entries
     PatternSubject --> InteractionKind
     ParticipantCandidate *-- EntityRef
     style Pattern fill:#fef3c7,stroke:#d97706
@@ -415,7 +415,7 @@ classDiagram
     style Group fill:#dcfce7,stroke:#16a34a
     style RateGroup fill:#dcfce7,stroke:#16a34a
     style ParticipantCandidate fill:#dcfce7,stroke:#16a34a
-    style LogEntry fill:#fef3c7,stroke:#d97706
+    style JournalEntry fill:#fef3c7,stroke:#d97706
     style EntityRef fill:#dcfce7,stroke:#16a34a
     style InteractionKind fill:#dcfce7,stroke:#16a34a
 ```

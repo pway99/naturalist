@@ -3197,30 +3197,30 @@ ul.graph-links a {
     }
 }
 
-/* My log (ecology-console). Every list, item and link states display and margin itself, so Pico's list
+/* My journal (ecology-console). Every list, item and link states display and margin itself, so Pico's list
    and form defaults do not leak in. */
-.log-list { display: block; list-style: none; margin: 0 0 1rem; padding: 0; }
-.log-list > li { display: block; margin: 0 0 0.75rem; padding: 0; }
-.log-row { display: block; margin: 0; }
-.log-row a { display: inline; margin: 0; }
-.log-row-fields { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.5rem; }
-.log-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
-.log-inline { display: inline; margin: 0; }
-.log-choices { display: block; list-style: none; margin: 0 0 0.5rem; padding: 0; }
-.log-choice { display: block; margin: 0 0 0.25rem; }
-.log-organism { display: block; margin: 0 0 0.5rem; }
-.log-organism-search { display: block; margin: 0 0 0.25rem; }
-.log-organism-value { display: block; margin: 0; }
-.log-photos { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0; }
-.log-text { display: block; margin: 0 0 1rem; white-space: pre-wrap; }
-.log-facts { display: block; margin: 0 0 1rem; padding: 0; }
-.log-small { display: block; margin: 0 0 0.25rem; font-size: 0.875rem; }
-.log-kind { display: inline; margin: 0; }
-.log-footer { display: block; margin: 2rem 0 0; }
-.log-form { display: block; margin: 0 0 1rem; }
-.log-check { display: block; margin: 0 0 0.25rem; }
-.log-thin { display: block; margin: 0; font-weight: normal; }
-.log-detail { display: block; margin: 0 0 1rem; }
-.log-conditions { display: block; margin: 0 0 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--pico-muted-border-color); border-radius: 0.25rem; }
-.log-conditions ul { display: block; list-style: none; margin: 0; padding: 0; }
-.log-conditions li { display: block; margin: 0 0 0.25rem; }
+.journal-list { display: block; list-style: none; margin: 0 0 1rem; padding: 0; }
+.journal-list > li { display: block; margin: 0 0 0.75rem; padding: 0; }
+.journal-row { display: block; margin: 0; }
+.journal-row a { display: inline; margin: 0; }
+.journal-row-fields { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.5rem; }
+.journal-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.journal-inline { display: inline; margin: 0; }
+.journal-choices { display: block; list-style: none; margin: 0 0 0.5rem; padding: 0; }
+.journal-choice { display: block; margin: 0 0 0.25rem; }
+.journal-organism { display: block; margin: 0 0 0.5rem; }
+.journal-organism-search { display: block; margin: 0 0 0.25rem; }
+.journal-organism-value { display: block; margin: 0; }
+.journal-photos { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0; }
+.journal-text { display: block; margin: 0 0 1rem; white-space: pre-wrap; }
+.journal-facts { display: block; margin: 0 0 1rem; padding: 0; }
+.journal-small { display: block; margin: 0 0 0.25rem; font-size: 0.875rem; }
+.journal-kind { display: inline; margin: 0; }
+.journal-footer { display: block; margin: 2rem 0 0; }
+.journal-form { display: block; margin: 0 0 1rem; }
+.journal-check { display: block; margin: 0 0 0.25rem; }
+.journal-thin { display: block; margin: 0; font-weight: normal; }
+.journal-detail { display: block; margin: 0 0 1rem; }
+.journal-conditions { display: block; margin: 0 0 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--pico-muted-border-color); border-radius: 0.25rem; }
+.journal-conditions ul { display: block; list-style: none; margin: 0; padding: 0; }
+.journal-conditions li { display: block; margin: 0 0 0.25rem; }

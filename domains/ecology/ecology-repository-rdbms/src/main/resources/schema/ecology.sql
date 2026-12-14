@@ -1,4 +1,4 @@
--- Ecology log schema: a naturalist's private sightings, stakeouts and stories. Every entity is keyed by a
+-- Ecology journal schema: a naturalist's private sightings, stakeouts and stories. Every entity is keyed by a
 -- surrogate UUID. A sighting's child row is keyed by its parent's UUID and an ordinal, so a list reads back in the
 -- order it was written, and goes with its parent (ON DELETE CASCADE). Two children are entities of their own, with
 -- their own UUID, and refuse to let their parent go (no cascade): a sighting photo (its bytes live in the image store

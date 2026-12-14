@@ -1,6 +1,6 @@
 package com.naturalist.console.ecology;
 
-import com.naturalist.ecology.log.ParticipantRefCodec;
+import com.naturalist.ecology.journal.ParticipantRefCodec;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.library.EntityRefResolver;
 import com.naturalist.plants.PlantsDomain;
@@ -25,7 +25,7 @@ import java.util.Set;
 class EcologyConfiguration {
 
     @Bean
-    @ConditionalOnMissingClass("com.naturalist.ecology.log.EcologyParticipantRefCodecMock")
+    @ConditionalOnMissingClass("com.naturalist.ecology.journal.EcologyParticipantRefCodecMock")
     ParticipantRefCodec participantRefCodec(EntityRefResolver resolver) {
         return new EcologyParticipantRefCodec(resolver,
                 Set.of(new InsectsDomain().value(), new PlantsDomain().value()));

@@ -1,6 +1,6 @@
-@import com.naturalist.ecology.console.LogViews
+@import com.naturalist.ecology.console.JournalViews
 
-@param LogViews.StakeoutForm form
+@param JournalViews.StakeoutForm form
 @param String csrfParam = ""
 @param String csrfToken = ""
 
@@ -8,14 +8,14 @@
     <h1>${form.heading()}</h1>
     @if(!form.errors().isEmpty())
         <div class="error" role="alert">
-            <ul class="log-list">
+            <ul class="journal-list">
                 @for(String message : form.errors())
                     <li>${message}</li>
                 @endfor
             </ul>
         </div>
     @endif
-    <form method="post" action="${form.action()}" class="log-form">
+    <form method="post" action="${form.action()}" class="journal-form">
         @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
         <label>When the stakeout began
             <input type="datetime-local" name="startedOn" value="${form.startedOn()}" required>
@@ -34,12 +34,12 @@
         <fieldset>
             <legend>What came to it (leave empty if nothing did)</legend>
             <div id="found">
-                @for(LogViews.FoundRow row : form.found())
-                    <div class="log-row-fields" data-row="found">
+                @for(JournalViews.FoundRow row : form.found())
+                    <div class="journal-row-fields" data-row="found">
                         @template.ecology.organism(name = "foundRef", value = row.ref(), label = row.label())
                         @template.ecology.kindSelect(name = "foundKind", selected = row.kind(), kinds = form.kinds())
                         <input type="number" name="foundCount" min="1" value="${row.count()}" placeholder="How many" aria-label="How many">
-                        <button type="button" class="secondary log-small" data-remove-row>Remove</button>
+                        <button type="button" class="secondary journal-small" data-remove-row>Remove</button>
                     </div>
                 @endfor
             </div>
@@ -51,18 +51,18 @@
             <textarea name="notes" rows="4" maxlength="2000">${form.notes()}</textarea>
         </label>
 
-        <div class="log-actions">
+        <div class="journal-actions">
             <button type="submit">Save</button>
             <a href="${form.cancelHref()}">Cancel</a>
         </div>
     </form>
 
     <template id="found-row">
-        <div class="log-row-fields" data-row="found">
+        <div class="journal-row-fields" data-row="found">
             @template.ecology.organism(name = "foundRef")
             @template.ecology.kindSelect(name = "foundKind", kinds = form.kinds())
             <input type="number" name="foundCount" min="1" value="1" placeholder="How many" aria-label="How many">
-            <button type="button" class="secondary log-small" data-remove-row>Remove</button>
+            <button type="button" class="secondary journal-small" data-remove-row>Remove</button>
         </div>
     </template>
     @template.ecology.pickerScript()

@@ -41,7 +41,7 @@ Sign in to the admin pages as `admin`, with the password in `secrets/admin-crede
 |---|---|
 | `Dockerfile` | Builds the `app` and `db-init` images from source |
 | `compose.yaml` | The deployment itself: `db`, `db-init`, `app` and `egress-proxy`, with no published ports |
-| `compose.override.yaml` | Local only, loaded automatically: published ports, a mail catcher, the challenge in log-only mode, and vision identification |
+| `compose.override.yaml` | Local only, loaded automatically: published ports, a mail catcher, the challenge in journal-only mode, and vision identification |
 | `compose.production.yaml` | Production only: real mail, the real challenge, and `cloudflared` |
 | `deploy/create-secrets.sh` | Generates the local secrets in `secrets/`, which git ignores |
 | `deploy/prometheus/` | What Prometheus scrapes, the alert rules, and their tests |
@@ -375,7 +375,7 @@ sum by (name) (naturalist_invariant_check_total{outcome="violated"})
 ```
 
 Locally, alerts arrive in Mailpit. `ChallengeOff` always fires after about 5 minutes, because the
-local stack runs the challenge in log-only mode, so that email shows the whole path works. To see a
+local stack runs the challenge in journal-only mode, so that email shows the whole path works. To see a
 rate-limit alert, send about 15 failed logins within a minute.
 
 Free space is on `disk_free_bytes` and `disk_total_bytes`, one series per watched `path`

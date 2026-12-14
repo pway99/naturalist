@@ -1,6 +1,6 @@
-@import com.naturalist.ecology.console.LogViews
+@import com.naturalist.ecology.console.JournalViews
 
-@param LogViews.SightingForm form
+@param JournalViews.SightingForm form
 @param String csrfParam = ""
 @param String csrfToken = ""
 
@@ -8,14 +8,14 @@
     <h1>${form.heading()}</h1>
     @if(!form.errors().isEmpty())
         <div class="error" role="alert">
-            <ul class="log-list">
+            <ul class="journal-list">
                 @for(String message : form.errors())
                     <li>${message}</li>
                 @endfor
             </ul>
         </div>
     @endif
-    <form method="post" action="${form.action()}" class="log-form">
+    <form method="post" action="${form.action()}" class="journal-form">
         @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
         <label>When
             <input type="datetime-local" name="observedOn" value="${form.observedOn()}" required>
@@ -24,7 +24,7 @@
         <fieldset>
             <legend>Who took part</legend>
             <div id="participants">
-                @for(LogViews.ParticipantRow row : form.participants())
+                @for(JournalViews.ParticipantRow row : form.participants())
                     @template.ecology.participantRow(ref = row.ref(), label = row.label(), count = row.count(), stage = row.stage())
                 @endfor
                 @if(form.participants().isEmpty())
@@ -37,7 +37,7 @@
         <fieldset>
             <legend>What happened between them (optional)</legend>
             <div id="interactions">
-                @for(LogViews.InteractionRow row : form.interactions())
+                @for(JournalViews.InteractionRow row : form.interactions())
                     @template.ecology.interactionRow(row = row, participants = form.participants(), kinds = form.kinds())
                 @endfor
             </div>
@@ -49,7 +49,7 @@
             <textarea name="notes" rows="4" maxlength="2000">${form.notes()}</textarea>
         </label>
 
-        <div class="log-actions">
+        <div class="journal-actions">
             <button type="submit">Save</button>
             <a href="${form.cancelHref()}">Cancel</a>
         </div>
@@ -59,7 +59,7 @@
         @template.ecology.participantRow()
     </template>
     <template id="interaction-row">
-        @template.ecology.interactionRow(row = new LogViews.InteractionRow("", "", ""), participants = java.util.List.of(), kinds = form.kinds())
+        @template.ecology.interactionRow(row = new JournalViews.InteractionRow("", "", ""), participants = java.util.List.of(), kinds = form.kinds())
     </template>
     @template.ecology.pickerScript()
 `)

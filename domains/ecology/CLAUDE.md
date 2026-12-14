@@ -1,8 +1,8 @@
 # Ecology Domain
 
-A naturalist's private log of what they saw. Design:
+A naturalist's private journal of what they saw. Design:
 [`docs/plans/2026-12-13-ecology-domain-design.md`](../../docs/plans/2026-12-13-ecology-domain-design.md).
-Sub-context `log` (package `com.naturalist.ecology.log`) is the only one so far.
+Sub-context `journal` (package `com.naturalist.ecology.journal`) is the only one so far.
 
 ## Vocabulary
 
@@ -21,7 +21,7 @@ that is data.
 **InteractionKind** — closed enum; `label()` for display, `ontologyTerm()` the matching TraitBank predicate
 where one clearly means the same (none yet).
 **Condition** — never stored on an entry; looked up when read (sensor readings, precipitation, soil profile),
-so data recorded later still counts. **Pattern** — computed on demand over one naturalist's own log; sightings
+so data recorded later still counts. **Pattern** — computed on demand over one naturalist's own journal; sightings
 say "where you saw it", never "prefers"; only stakeout rates may be called a preference.
 
 ## Rules
@@ -36,21 +36,21 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   is countable by name. A `Stakeout` holds its finds to `findsBelongToStakeout`, `targetNotFound` (the target is not
   among them) and `findsDistinct` (one find per subject and kind).
 - **A stakeout is one aggregate.** `StakeoutCommand.record` and `correct` each run one `Transaction<Stakeout>` over the
-  info and find repositories (`LogRepository.StakeoutInfoRepository`, `StakeoutFindRepository`): record inserts the
+  info and find repositories (`JournalRepository.StakeoutInfoRepository`, `StakeoutFindRepository`): record inserts the
   info and its finds, and a correction updates the info and replaces the finds. `delete` runs a
   `Transaction<StakeoutRemoval>` (core, package-private), which holds only what a delete needs, so a stored stakeout
   that breaks a rule of the whole can still be deleted: it removes the finds, then the info (whose story links go
   with it). The info repository refuses to delete an info while a find
-  still belongs to it. `LogQuery.stakeouts()` answers whole `Stakeout`s, which `EcologyStakeoutFactory` (core,
+  still belongs to it. `JournalQuery.stakeouts()` answers whole `Stakeout`s, which `EcologyStakeoutFactory` (core,
   package-private) assembles from one read of infos and one batched read of their finds (`getByStakeouts`), never
   one read per stakeout. Finds read back in id order, the order they were recorded in.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
   finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only
   stakeouts that targeted X give rates ("visitors per 10 minutes"). `Between` counts only stakeouts of the object.
-- **The log is one list.** `/log` pages newest first across sightings, stakeouts and stories with a keyset cursor
-  (`LogCursor`: instant, then id); each kind answers `olderThan(owner, cursor, limit)`. The merge lives in core:
-  `LogQuery.timeline().page(owner, cursor, size)` (`EcologyTimelineQueryImpl`) answers a `LogTimeline` of
-  `LogEntry`s (`OfSighting` / `OfStakeout` / `OfStory`) in `LogEntry.NEWEST_FIRST` order and the `older` cursor, from
+- **The journal is one list.** `/journal` pages newest first across sightings, stakeouts and stories with a keyset cursor
+  (`JournalCursor`: instant, then id); each kind answers `olderThan(owner, cursor, limit)`. The merge lives in core:
+  `JournalQuery.timeline().page(owner, cursor, size)` (`EcologyTimelineQueryImpl`) answers a `JournalTimeline` of
+  `JournalEntry`s (`OfSighting` / `OfStakeout` / `OfStory`) in `JournalEntry.NEWEST_FIRST` order and the `older` cursor, from
   one read per kind. The console only words and renders it.
 - **Behaviour lives in core, the console only renders.** A pattern carries the entries behind its counts
   (`Pattern.entries()`, newest first, from the pattern's own reads). The participant picker's search, the codec's

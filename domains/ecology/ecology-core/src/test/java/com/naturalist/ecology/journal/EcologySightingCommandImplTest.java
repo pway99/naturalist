@@ -1,0 +1,257 @@
+package com.naturalist.ecology.journal;
+
+import com.naturalist.catalog.Catalog;
+import com.naturalist.data.FileName;
+import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.data.PageRequest;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.TestEcologyIdentifiers;
+import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.filesystem.FilesystemImageStore;
+import com.naturalist.resilience.Resilience;
+import com.naturalist.test.TestDirectories;
+import com.naturalist.test.context.Fake;
+import com.naturalist.test.context.Wired;
+import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.subzone.SubZoneName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class EcologySightingCommandImplTest {
+
+    private static final NaturalistName PATRICK = TestEcologyIdentifiers.Naturalists.Patrick.name;
+    private static final NaturalistName DELIA = TestEcologyIdentifiers.Naturalists.Delia.name;
+    private static final Instant WHEN = Instant.parse("2026-06-01T10:00:00Z");
+
+    @RegisterExtension
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    @Fake
+    Catalog catalog = EcologyTestCatalog.create();
+    EcologyRecordingImageStore store = new EcologyRecordingImageStore(
+            new FilesystemImageStore(newImageRoot(), Resilience.noOp()));
+    @Fake
+    ImageStore imageStore = store;
+    @Wired
+    JournalCommand.SightingCommand command;
+    @Wired
+    JournalQuery query;
+
+    @Test
+    void record_storesTheSightingForTheNaturalist() {
+        SightingId id = command.record(PATRICK,
+                List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, 2, null),
+                        new Participant(EcologyFixtureRefs.BORAGE, null, null)),
+                List.of(new Interaction(EcologyFixtureRefs.HONEY_BEE, InteractionKind.NECTAR_FROM,
+                        EcologyFixtureRefs.BORAGE)),
+                WHEN, ZoneName.of("backyard"), SubZoneName.of("backyard-north"), "  ");
+
+        Sighting stored = query.sightings().getByName(id).orElseThrow();
+        assertThat(stored.observedBy()).isEqualTo(PATRICK);
+        assertThat(stored.participants()).hasSize(2);
+        assertThat(stored.interactions()).hasSize(1);
+        assertThat(stored.zone()).isEqualTo(ZoneName.of("backyard"));
+        assertThat(stored.subZone()).isEqualTo(SubZoneName.of("backyard-north"));
+        assertThat(stored.notes()).isNull();
+    }
+
+    @Test
+    void record_uncataloguedParticipant_isRefusedCountedAndStoresNothing() {
+        long before = query.sightings().forNaturalist(PATRICK, PageRequest.console(0))
+                .content().size();
+
+        assertThatThrownBy(() -> command.record(PATRICK,
+                List.of(new Participant(EcologyFixtureRefs.WHITE_CLOVER, null, null)),
+                List.of(), WHEN, null, null, null))
+                .isInstanceOf(UnknownParticipantException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.record.participantsCatalogued"))
+                .hasSize(1);
+        assertThat(query.sightings().forNaturalist(PATRICK, PageRequest.console(0))
+                .content().size()).isEqualTo((int) before);
+    }
+
+    @Test
+    void record_unknownZone_isRefusedCountedAndStoresNothing() {
+        assertThatThrownBy(() -> command.record(PATRICK,
+                List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)),
+                List.of(), WHEN, ZoneName.of("unobtainium-zone"), null, null))
+                .isInstanceOf(UnknownZoneException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.record.zoneExists")).hasSize(1);
+    }
+
+    @Test
+    void record_subZoneOutsideItsZone_isRefusedAndCounted() {
+        assertThatThrownBy(() -> command.record(PATRICK,
+                List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)),
+                List.of(), WHEN, ZoneName.of("box-1"), SubZoneName.of("backyard-north"), null))
+                .isInstanceOf(UnknownZoneException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.record.subZoneInZone")).hasSize(1);
+    }
+
+    @Test
+    void correct_changesTheStoredSighting() {
+        Sighting original = query.sightings()
+                .getByName(TestEcologyIdentifiers.Sightings.BeeOnBorage.id).orElseThrow();
+
+        command.correct(PATRICK, original.withNotes("Four bees, not three."));
+
+        assertThat(query.sightings().getByName(original.id()).orElseThrow().notes())
+                .isEqualTo("Four bees, not three.");
+    }
+
+    @Test
+    void correct_byAnotherNaturalist_isRefusedCountedAndChangesNothing() {
+        Sighting original = query.sightings()
+                .getByName(TestEcologyIdentifiers.Sightings.BeeOnBorage.id).orElseThrow();
+
+        assertThatThrownBy(() -> command.correct(DELIA, original.withNotes("Not yours.")))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correct.ownedByViewer")).hasSize(1);
+        assertThat(query.sightings().getByName(original.id()).orElseThrow()).isEqualTo(original);
+    }
+
+    @Test
+    void correct_missingId_isRefusedAndCounted() {
+        Sighting ghost = query.sightings()
+                .getByName(TestEcologyIdentifiers.Sightings.BeeOnBorage.id).orElseThrow();
+        Sighting missing = new Sighting(TestEcologyIdentifiers.NotFound.sighting, PATRICK, ghost.participants(),
+                ghost.interactions(), ghost.observedOn(), null, null, null, null, null);
+
+        assertThatThrownBy(() -> command.correct(PATRICK, missing))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correct.entryFound")).hasSize(1);
+    }
+
+    @Test
+    void correct_changingTheOwner_isRefusedAsNotFound() {
+        Sighting original = query.sightings()
+                .getByName(TestEcologyIdentifiers.Sightings.BeeOnBorage.id).orElseThrow();
+        Sighting handedOver = new Sighting(original.id(), DELIA, original.participants(), original.interactions(),
+                original.observedOn(), original.zone(), original.subZone(), original.area(), original.notes(),
+                original.identification());
+
+        assertThatThrownBy(() -> command.correct(PATRICK, handedOver))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correct.ownerUnchanged")).hasSize(1);
+        assertThat(query.sightings().getByName(original.id()).orElseThrow().observedBy()).isEqualTo(PATRICK);
+    }
+
+    @Test
+    void delete_byAnotherNaturalist_isRefusedCountedAndDeletesNothing() {
+        assertThatThrownBy(() -> command.delete(DELIA, TestEcologyIdentifiers.Sightings.PipevineLarvae.id))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.delete.ownedByViewer")).hasSize(1);
+        assertThat(query.sightings().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.id)).isPresent();
+        assertThat(store.deleted).isEmpty();
+    }
+
+    @Test
+    void delete_missingId_isRefusedAndCounted() {
+        assertThatThrownBy(() -> command.delete(PATRICK, TestEcologyIdentifiers.NotFound.sighting))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.delete.entryFound")).hasSize(1);
+    }
+
+    @Test
+    void delete_withTwoPhotos_deletesBothRowsAndBothStoredFiles() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        List<SightingPhoto> photos = query.photos().forSightings(Set.of(id)).stream().toList();
+        assertThat(photos).hasSize(2);
+
+        command.delete(PATRICK, id);
+
+        assertThat(query.sightings().getByName(id)).isEmpty();
+        assertThat(query.photos().forSightings(Set.of(id)).size()).isZero();
+        assertThat(store.deleted).containsExactlyInAnyOrder(
+                photos.stream().map(SightingPhoto::resourceName).toArray(FileName[]::new));
+    }
+
+    @Test
+    void delete_linkedByAStory_leavesTheStoryWithThatLinkRemoved() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        assertThat(query.stories().getByName(TestEcologyIdentifiers.Stories.PipevineWeek.id).orElseThrow()
+                .sightings()).contains(id);
+
+        command.delete(PATRICK, id);
+
+        Story week = query.stories().getByName(TestEcologyIdentifiers.Stories.PipevineWeek.id).orElseThrow();
+        assertThat(week.sightings()).containsExactly(TestEcologyIdentifiers.Sightings.EggLaying.id);
+    }
+
+    private static Path newImageRoot() {
+        try {
+            return TestDirectories.create("ecology-sighting-command");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @Test
+    void correctById_appliesTheChangeToTheStoredSighting_readingItOnce() {
+        SightingId id = TestEcologyIdentifiers.Sightings.BeeOnBorage.id;
+
+        command.correct(PATRICK, id, stored -> stored.withNotes("Four bees, not three."));
+
+        assertThat(query.sightings().getByName(id).orElseThrow().notes()).isEqualTo("Four bees, not three.");
+    }
+
+    @Test
+    void correctById_byAnotherNaturalistOrForAMissingId_isRefusedAndCounted() {
+        SightingId id = TestEcologyIdentifiers.Sightings.BeeOnBorage.id;
+
+        assertThatThrownBy(() -> command.correct(DELIA, id, stored -> stored.withNotes("Not yours.")))
+                .isInstanceOf(EntryNotFoundException.class);
+        assertThatThrownBy(() -> command.correct(PATRICK, TestEcologyIdentifiers.NotFound.sighting,
+                stored -> stored.withNotes("Nothing here.")))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correct.ownedByViewer")).hasSize(1);
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correct.entryFound")).hasSize(1);
+    }
+
+    @Test
+    void correctById_toAnUncataloguedParticipant_isRefusedAndChangesNothing() {
+        SightingId id = TestEcologyIdentifiers.Sightings.BeeOnBorage.id;
+        Sighting original = query.sightings().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.correct(PATRICK, id, stored -> stored
+                .withInteractions(List.of())
+                .withParticipants(List.of(new Participant(EcologyFixtureRefs.WHITE_CLOVER, null, null)))))
+                .isInstanceOf(UnknownParticipantException.class);
+
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(original);
+    }
+
+    @Test
+    void correctById_aChangeThatMovesTheId_isRefusedCountedAndWritesNothing() {
+        SightingId id = TestEcologyIdentifiers.Sightings.BeeOnBorage.id;
+        Sighting original = query.sightings().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.correct(PATRICK, id, stored -> new Sighting(SightingId.create(),
+                stored.observedBy(), stored.participants(), stored.interactions(), stored.observedOn(),
+                stored.zone(), stored.subZone(), stored.area(), "Moved.", stored.identification())))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correct.idUnchanged")).hasSize(1);
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(original);
+    }
+}

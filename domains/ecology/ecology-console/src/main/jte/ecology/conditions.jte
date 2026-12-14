@@ -1,11 +1,11 @@
-@import com.naturalist.ecology.console.LogViews
+@import com.naturalist.ecology.console.JournalViews
 
-@param LogViews.ConditionsBox box
+@param JournalViews.ConditionsBox box
 
-<section class="log-conditions" aria-label="Conditions">
+<section class="journal-conditions" aria-label="Conditions">
     <h2>Conditions</h2>
     @if(box.recorded())
-        <dl class="log-facts">
+        <dl class="journal-facts">
             @if(box.soilProfile() != null)
                 <dt>Soil</dt>
                 <dd>${box.soilProfile()}</dd>

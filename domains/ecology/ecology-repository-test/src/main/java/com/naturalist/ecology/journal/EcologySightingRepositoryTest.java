@@ -1,0 +1,425 @@
+package com.naturalist.ecology.journal;
+
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.data.EntityRepositoryTest;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
+import com.naturalist.data.TestEntitySource;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.SightingPhotoId;
+import com.naturalist.ecology.TestEcologyIdentifiers;
+import com.naturalist.exception.ForeignKeyConstraintException;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observation.GridCell;
+import com.naturalist.observation.Identification;
+import com.naturalist.zone.ZoneName;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.IntStream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Behavioral contract for {@link JournalRepository.SightingRepository}: the inherited {@link EntityRepositoryTest}
+ * cases (ADR-002), plus the owner-scoped reads and the delete.
+ */
+interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId, Sighting> {
+
+    @Override
+    JournalRepository.SightingRepository repository();
+
+    @Override
+    default TestEntitySource<SightingId, Sighting> source() {
+        return db.getNamed(EcologySightingTestEntitySource.class);
+    }
+
+    @Override
+    default SightingId notFoundName() {
+        return TestEcologyIdentifiers.NotFound.sighting;
+    }
+
+    @Override
+    default List<SightingId> knownEntityNames() {
+        return List.of(
+                TestEcologyIdentifiers.Sightings.PipevineLarvae.id,
+                TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+    }
+
+    @Override
+    default Sighting newEntity() {
+        return new Sighting(
+                SightingId.create(),
+                TestEcologyIdentifiers.Naturalists.Patrick.name,
+                List.of(new Participant(EcologyFixtureRefs.BORAGE, null, null)),
+                List.of(),
+                Instant.parse("2026-04-20T12:00:00Z"),
+                null,
+                null,
+                null,
+                null,
+                null);
+    }
+
+    @Override
+    default Sighting ghostEntity() {
+        return newEntity().withNotes("a sighting nobody stored");
+    }
+
+    @Override
+    default Sighting modifiedEntity(Sighting original) {
+        return new Sighting(
+                original.id(),
+                original.observedBy(),
+                List.of(
+                        new Participant(EcologyFixtureRefs.HONEY_BEE, 7, "adult"),
+                        new Participant(EcologyFixtureRefs.WHITE_CLOVER, null, null)),
+                List.of(new Interaction(EcologyFixtureRefs.HONEY_BEE,
+                        InteractionKind.POLLEN_FROM, EcologyFixtureRefs.WHITE_CLOVER)),
+                Instant.parse("2026-04-21T09:30:00Z"),
+                ZoneName.of("box-1"),
+                null,
+                GridCell.of(1092, -2945),
+                "changed",
+                new Identification(0.9, "changed", List.of()));
+    }
+
+    /**
+     * Removes the photo rows of a sighting from wherever this adapter keeps them, so the sighting can go. The
+     * default deletes them from the in-memory photo source; an adapter with its own storage overrides it to
+     * delete through its photo repository.
+     */
+    default void deletePhotos(Set<SightingPhotoId> photos) {
+        db.getNamed(EcologySightingPhotoTestEntitySource.class).delete(photos);
+    }
+
+    // =========================================================================
+    // getByNaturalistOlderThan
+    // =========================================================================
+
+    @Test
+    default void getByNaturalistOlderThan_nullNaturalist() {
+        assertThatThrownBy(() -> repository().getByNaturalistOlderThan(null, null, 5))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("observedBy");
+    }
+
+    @Test
+    default void getByNaturalistOlderThan_limitBelowOne() {
+        assertThatThrownBy(() -> repository().getByNaturalistOlderThan(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null, 0))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("limit");
+    }
+
+    @Test
+    default void getByNaturalistOlderThan_limitOverTheCap() {
+        assertThatThrownBy(() -> repository().getByNaturalistOlderThan(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null, 101))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("limit");
+    }
+
+    @Test
+    default void getByNaturalistOlderThan_nullLimit() {
+        assertThatThrownBy(() -> repository().getByNaturalistOlderThan(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("limit");
+    }
+
+    @Test
+    default void getByNaturalistOlderThan_naturalistWithNone_returnsEmpty() {
+        assertThat(repository().getByNaturalistOlderThan(
+                TestEcologyIdentifiers.Naturalists.NotFound.name, null, 5)).isEmpty();
+    }
+
+    @Test
+    default void getByNaturalistOlderThan_noCursor_returnsNewestFirstUpToTheLimit() {
+        List<Sighting> all = repository().getByNaturalistOlderThan(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null, 100);
+        List<Sighting> two = repository().getByNaturalistOlderThan(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null, 2);
+
+        assertThat(all).hasSizeGreaterThanOrEqualTo(2)
+                .isSortedAccordingTo(Comparator.comparing(Sighting::observedOn).reversed());
+        assertThat(two).containsExactlyElementsOf(all.subList(0, 2));
+    }
+
+    @Test
+    default void getByNaturalistOlderThan_cursor_returnsOnlyWhatComesAfterIt() {
+        List<Sighting> all = repository().getByNaturalistOlderThan(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null, 100);
+        Sighting first = all.get(0);
+
+        List<Sighting> rest = repository().getByNaturalistOlderThan(TestEcologyIdentifiers.Naturalists.Patrick.name,
+                new JournalCursor(first.observedOn(), NamedValues.value(first.id())), 100);
+
+        assertThat(rest).containsExactlyElementsOf(all.subList(1, all.size()));
+    }
+
+    /** Entries of one instant keep a stable order (by id), so a cursor between two of them skips neither. */
+    @Test
+    default void getByNaturalistOlderThan_entriesAtOneInstant_areOrderedById_andACursorBetweenThemSkipsNeither() {
+        Sighting one = newEntity();
+        Sighting two = newEntity();
+        repository().insert(one);
+        repository().insert(two);
+        List<Sighting> all = repository().getByNaturalistOlderThan(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null, 100);
+        int tied = IntStream.range(0, all.size())
+                .filter(index -> all.get(index).observedOn().equals(one.observedOn()))
+                .findFirst().orElseThrow();
+
+        assertThat(all.get(tied + 1).observedOn()).isEqualTo(one.observedOn());
+        assertThat(NamedValues.value(all.get(tied).id()).toString()).isLessThan(NamedValues.value(all.get(tied + 1).id()).toString());
+        assertThat(repository().getByNaturalistOlderThan(TestEcologyIdentifiers.Naturalists.Patrick.name,
+                new JournalCursor(all.get(tied).observedOn(), NamedValues.value(all.get(tied).id())), 100))
+                .containsExactlyElementsOf(all.subList(tied + 1, all.size()));
+        assertThat(repository().getByNaturalistOlderThan(TestEcologyIdentifiers.Naturalists.Patrick.name,
+                new JournalCursor(all.get(tied + 1).observedOn(), NamedValues.value(all.get(tied + 1).id())), 100))
+                .containsExactlyElementsOf(all.subList(tied + 2, all.size()));
+    }
+
+    // =========================================================================
+    // getByNaturalist
+    // =========================================================================
+
+    @Test
+    default void getByNaturalist_nullNaturalist() {
+        assertThatThrownBy(() -> repository().getByNaturalist(null, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("observedBy");
+    }
+
+    @Test
+    default void getByNaturalist_nullRequest() {
+        assertThatThrownBy(() -> repository().getByNaturalist(TestEcologyIdentifiers.Naturalists.Patrick.name, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("request");
+    }
+
+    @Test
+    default void getByNaturalist_naturalistWithNoSightings_returnsEmptyPage() {
+        Page<Sighting> page = repository().getByNaturalist(
+                TestEcologyIdentifiers.Naturalists.NotFound.name, PageRequest.first(5));
+
+        assertThat(page.isEmpty()).isTrue();
+        assertThat(page.hasNext()).isFalse();
+    }
+
+    @Test
+    default void getByNaturalist_returnsOnlyThatNaturalistsSightings() {
+        Page<Sighting> page = repository().getByNaturalist(
+                TestEcologyIdentifiers.Naturalists.Delia.name, PageRequest.first(10));
+
+        assertThat(page.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.SchoolVisitBee.id);
+    }
+
+    /** Newest first, one sighting a page: the second page is the second newest. */
+    @Test
+    default void getByNaturalist_pagesNewestFirst() {
+        Page<Sighting> first = repository().getByNaturalist(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(0, 1));
+        Page<Sighting> second = repository().getByNaturalist(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(1, 1));
+        Page<Sighting> third = repository().getByNaturalist(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(2, 1));
+        Page<Sighting> beyond = repository().getByNaturalist(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(3, 1));
+
+        assertThat(first.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.EggLaying.id);
+        assertThat(first.hasNext()).isTrue();
+        assertThat(second.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+        assertThat(second.hasNext()).isTrue();
+        assertThat(third.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.PipevineLarvae.id);
+        assertThat(third.hasNext()).isFalse();
+        assertThat(beyond.isEmpty()).isTrue();
+    }
+
+    @Test
+    default void getByNaturalist_lookaheadCountsThePagesThatRemain() {
+        Page<Sighting> first = repository().getByNaturalist(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(0, 1, 5));
+
+        assertThat(first.pagesAheadKnown()).isEqualTo(2);
+        assertThat(first.moreBeyondLookahead()).isFalse();
+    }
+
+    // =========================================================================
+    // getByNaturalistAndParticipants
+    // =========================================================================
+
+    @Test
+    default void getByNaturalistAndParticipants_nullNaturalist() {
+        assertThatThrownBy(() -> repository().getByNaturalistAndParticipants(null, Set.of()))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("observedBy");
+    }
+
+    @Test
+    default void getByNaturalistAndParticipants_nullSubjects() {
+        assertThatThrownBy(() -> repository().getByNaturalistAndParticipants(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("subjects");
+    }
+
+    @Test
+    default void getByNaturalistAndParticipants_noSubjects_returnsEmpty() {
+        assertThat(repository().getByNaturalistAndParticipants(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of())).isEmpty();
+    }
+
+    @Test
+    default void getByNaturalistAndParticipants_subjectNobodyMet_returnsEmpty() {
+        assertThat(repository().getByNaturalistAndParticipants(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of(EcologyFixtureRefs.WHITE_CLOVER))).isEmpty();
+    }
+
+    /** Borage is in Patrick's bee sighting and in Delia's; Patrick's read returns his own only. */
+    @Test
+    default void getByNaturalistAndParticipants_returnsOnlyTheOwnersEntries() {
+        List<Sighting> result = repository().getByNaturalistAndParticipants(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of(EcologyFixtureRefs.BORAGE));
+
+        assertThat(result).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+    }
+
+    /** The plant is the second participant of both pipevine sightings, and any of several subjects matches. */
+    @Test
+    default void getByNaturalistAndParticipants_anyOfTheSubjectsMatches() {
+        Set<EntityRef> subjects = Set.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, EcologyFixtureRefs.HONEY_BEE);
+
+        List<Sighting> result = repository().getByNaturalistAndParticipants(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, subjects);
+
+        assertThat(result).extracting(Sighting::id).containsExactlyInAnyOrder(
+                TestEcologyIdentifiers.Sightings.PipevineLarvae.id,
+                TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
+                TestEcologyIdentifiers.Sightings.EggLaying.id);
+    }
+
+    // =========================================================================
+    // getByNaturalistAndIds
+    // =========================================================================
+
+    @Test
+    default void getByNaturalistAndIds_nullNaturalist() {
+        assertThatThrownBy(() -> repository().getByNaturalistAndIds(null, Set.of()))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("observedBy");
+    }
+
+    @Test
+    default void getByNaturalistAndIds_nullIds() {
+        assertThatThrownBy(() -> repository().getByNaturalistAndIds(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("ids");
+    }
+
+    @Test
+    default void getByNaturalistAndIds_noIds_returnsEmpty() {
+        assertThat(repository().getByNaturalistAndIds(TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of()))
+                .isEmpty();
+    }
+
+    /** Patrick asks for his two sightings, Delia's, and one that does not exist: he gets his own two, in one read. */
+    @Test
+    default void getByNaturalistAndIds_returnsOnlyTheOwnersEntriesAmongTheIds() {
+        List<Sighting> result = repository().getByNaturalistAndIds(TestEcologyIdentifiers.Naturalists.Patrick.name,
+                Set.of(TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
+                        TestEcologyIdentifiers.Sightings.PipevineLarvae.id,
+                        TestEcologyIdentifiers.Sightings.SchoolVisitBee.id,
+                        TestEcologyIdentifiers.NotFound.sighting));
+
+        assertThat(result).extracting(Sighting::id).containsExactlyInAnyOrder(
+                TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
+                TestEcologyIdentifiers.Sightings.PipevineLarvae.id);
+    }
+
+    // =========================================================================
+    // delete
+    // =========================================================================
+
+    @Test
+    default void delete_nullId() {
+        assertThatThrownBy(() -> repository().delete(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("id");
+    }
+
+    @Test
+    default void delete_unknownId_isANoOp() {
+        long before = source().entityStream().count();
+
+        assertThatCode(() -> repository().delete(notFoundName())).doesNotThrowAnyException();
+
+        assertThat(source().entityStream().count()).isEqualTo(before);
+    }
+
+    @Test
+    default void delete_sightingWithoutPhotos_removesIt() {
+        repository().delete(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+
+        assertThat(repository().getByName(TestEcologyIdentifiers.Sightings.BeeOnBorage.id)).isEmpty();
+        assertThat(repository().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.id)).isPresent();
+    }
+
+    @Test
+    default void delete_sightingWithAPhotoRow_throwsForeignKeyConstraintException() {
+        assertThatThrownBy(() -> repository().delete(TestEcologyIdentifiers.Sightings.PipevineLarvae.id))
+                .isInstanceOf(ForeignKeyConstraintException.class);
+
+        assertThat(repository().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.id)).isPresent();
+    }
+
+    @Test
+    default void delete_sightingOnceItsPhotosAreDeleted_removesIt() {
+        deletePhotos(Set.of(
+                TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id,
+                TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.Second.id));
+
+        repository().delete(TestEcologyIdentifiers.Sightings.PipevineLarvae.id);
+
+        assertThat(repository().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.id)).isEmpty();
+    }
+
+    /**
+     * Every story, read from wherever this adapter keeps them. The default reads the in-memory story source; an
+     * adapter with its own storage overrides it to read through its story repository.
+     */
+    default List<Story> allStories() {
+        return db.getNamed(EcologyStoryTestEntitySource.class).entityStream().toList();
+    }
+
+    /** A story's links are hard references: deleting a sighting takes it out of every story that links it. */
+    @Test
+    default void delete_sightingLinkedByAStory_removesTheLinkAndLeavesTheStoryIntact() {
+        SightingId linked = TestEcologyIdentifiers.Sightings.BeeOnBorage.id;
+        Story before = allStories().stream()
+                .filter(story -> story.id().equals(TestEcologyIdentifiers.Stories.BorageAfternoon.id))
+                .findFirst().orElseThrow();
+        assertThat(before.sightings()).contains(linked);
+
+        repository().delete(linked);
+
+        assertThat(allStories()).noneMatch(story -> story.sightings().contains(linked));
+        Story after = allStories().stream()
+                .filter(story -> story.id().equals(before.id()))
+                .findFirst().orElseThrow();
+        assertThat(after).isEqualTo(before.withoutSighting(linked));
+    }
+}

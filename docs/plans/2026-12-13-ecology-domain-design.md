@@ -222,13 +222,23 @@ Fixes, cheapest first:
 4. "Same again", which copies the previous entry's participants.
 5. Photo-first entry through vision identification (stage 2).
 
+### The log becomes the journal (Pat, 2026-12-14)
+
+What a naturalist keeps is a journal: the field journal of Grinnell's method, and the nature journal a child keeps at
+school. "Log" read as a machine's record. "Field notes" stays the kernel's (`kernels/field-notes`: `Description`,
+`CommonName`), so the domain does not take it. The sub-context is `journal` (package `com.naturalist.ecology.journal`),
+its ports and read models are `JournalQuery`, `JournalCommand`, `JournalEntry`, `JournalTimeline`, `JournalCursor` and
+`JournalConditions`, and the pages live under `/journal` ("My journal"; "Record a sighting"). No table changes: the
+tables are named for what they hold (`sighting`, `stakeout`, `story`). Older sections below say "log"; read it as
+"journal".
+
 ### Watch becomes Stakeout, an aggregate (Pat, 2026-12-14)
 
 Pat ruled on this while reading the model diagram.
 
 - **The name.** "Watch" reads as a wristwatch. A *stakeout* is a naturalist settling in to see what comes to one
   target, the way a child crouched by the milkweed would put it. "Survey" is kept free for a systematic count across
-  an area. The rename applies everywhere: the types, ids, tables, URLs (`/log/stakeouts`) and the words on the page.
+  an area. The rename applies everywhere: the types, ids, tables, URLs (`/journal/stakeouts`) and the words on the page.
 - **The aggregate.** `Stakeout` is an `Aggregate`, `Stakeout(StakeoutInfo info, List<StakeoutFind> finds)`, built
   the way `Zone` holds its `ZoneInfo`:
   - `StakeoutInfo` is the `@AggregateRoot` `Entity<StakeoutId>`. It carries what the stakeout itself is: observer,
@@ -252,7 +262,7 @@ Pat ruled on this while reading the model diagram.
 
 ### Stage 2 (own design pass)
 
-Move `InsectObservation`, `PlantObservation`, `ArachnidObservation` and their images into `ecology/log`,
+Move `InsectObservation`, `PlantObservation`, `ArachnidObservation` and their images into `ecology/journal`,
 point the vision identification flow at it, and have the collection and rank pages read from it. Organism
 domains return to being the catalogue. Until then, a naturalist's log page also lists their existing
 observations read-only, so it is one log to look at from stage 1.
@@ -261,7 +271,7 @@ observations read-only, so it is one log to look at from stage 1.
 
 1. **Project 1, the log** (this design in full): sightings, watches, conditions, stories, patterns. All
    private.
-2. **Stage 2:** today's observations move into `ecology/log`.
+2. **Stage 2:** today's observations move into `ecology/journal`.
 3. **Project 2, relationships:** sources, review, the personal graph.
 4. **Project 3, discovery:** by condition, TraitBank suggestions, statistics.
 5. **Geo layer:** separate brainstorm.

@@ -3,9 +3,9 @@
 @param String count = ""
 @param String stage = ""
 
-<div class="log-row-fields" data-row="participant">
+<div class="journal-row-fields" data-row="participant">
     @template.ecology.organism(name = "participantRef", value = ref, label = label)
     <input type="number" name="participantCount" min="1" value="${count}" placeholder="How many" aria-label="How many">
     <input type="text" name="participantStage" maxlength="40" value="${stage}" placeholder="Life stage" aria-label="Life stage">
-    <button type="button" class="secondary log-small" data-remove-row>Remove</button>
+    <button type="button" class="secondary journal-small" data-remove-row>Remove</button>
 </div>

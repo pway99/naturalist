@@ -1,0 +1,208 @@
+package com.naturalist.ecology.journal;
+
+import com.naturalist.data.FileName;
+import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.SightingPhotoId;
+import com.naturalist.ecology.TestEcologyIdentifiers;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.ImageUpload;
+import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.filesystem.FilesystemImageStore;
+import com.naturalist.observation.test.ImageFixtures;
+import com.naturalist.resilience.Resilience;
+import com.naturalist.test.TestDirectories;
+import com.naturalist.test.context.Fake;
+import com.naturalist.test.context.Wired;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class EcologyPhotoCommandImplTest {
+
+    private static final byte[] JPEG = ImageFixtures.decodableJpeg();
+    private static final byte[] HEIC = {
+            0, 0, 0, 24, 'f', 't', 'y', 'p', 'h', 'e', 'i', 'c', 0, 0, 0, 0, 'm', 'i', 'f', '1'};
+    private static final NaturalistName PATRICK = TestEcologyIdentifiers.Naturalists.Patrick.name;
+    private static final NaturalistName DELIA = TestEcologyIdentifiers.Naturalists.Delia.name;
+    private static final SightingId BEE_ON_BORAGE = TestEcologyIdentifiers.Sightings.BeeOnBorage.id;
+
+    @RegisterExtension
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    Path imageRoot = newImageRoot();
+
+    EcologyRecordingImageStore store = new EcologyRecordingImageStore(
+            new FilesystemImageStore(imageRoot, Resilience.noOp()));
+    @Fake
+    ImageStore imageStore = store;
+    @Wired
+    JournalCommand.PhotoCommand command;
+    @Wired
+    JournalQuery query;
+    @Wired
+    JournalRepository.SightingRepository sightings;
+    @Wired
+    JournalRepository.SightingPhotoRepository photoRepository;
+
+    @Test
+    void add_storesTheFileAndTheRow() {
+        SightingPhotoId id = command.add(PATRICK, BEE_ON_BORAGE, ImageUpload.of(JPEG));
+
+        SightingPhoto photo = query.photos().getByName(id).orElseThrow();
+        assertThat(photo.sightingId()).isEqualTo(BEE_ON_BORAGE);
+        assertThat(store.read(JournalSettings.IMAGE_SPACE, photo.resourceName())).isPresent();
+    }
+
+    @Test
+    void add_toAnotherNaturalistsSighting_isRefusedCountedAndStoresNothing() throws IOException {
+        assertThatThrownBy(() -> command.add(DELIA, BEE_ON_BORAGE, ImageUpload.of(JPEG)))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.add.ownedByViewer")).hasSize(1);
+        assertThat(filesUnder(imageRoot)).isEmpty();
+    }
+
+    @Test
+    void add_toAMissingSighting_isRefusedAndCounted() throws IOException {
+        assertThatThrownBy(() -> command.add(PATRICK, TestEcologyIdentifiers.NotFound.sighting,
+                ImageUpload.of(JPEG)))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.add.entryFound")).hasSize(1);
+        assertThat(filesUnder(imageRoot)).isEmpty();
+    }
+
+    @Test
+    void add_invalidUpload_storesNothing() throws IOException {
+        assertThatThrownBy(() -> command.add(PATRICK, BEE_ON_BORAGE, ImageUpload.of(HEIC)))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(query.photos().forSightings(Set.of(BEE_ON_BORAGE)).size()).isZero();
+        assertThat(filesUnder(imageRoot)).isEmpty();
+    }
+
+    @Test
+    void add_whenTheRepositoryInsertThrows_deletesTheStoredFileAndLeavesNoRow() throws IOException {
+        JournalCommand.PhotoCommand failing = new EcologyPhotoCommandImpl(sightings,
+                new ThrowingOnInsert(photoRepository), store);
+
+        assertThatThrownBy(() -> failing.add(PATRICK, BEE_ON_BORAGE, ImageUpload.of(JPEG)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("boom");
+
+        assertThat(store.stored).hasSize(1);
+        assertThat(store.deleted).isEqualTo(store.stored);
+        assertThat(filesUnder(imageRoot)).isEmpty();
+        assertThat(query.photos().forSightings(Set.of(BEE_ON_BORAGE)).size()).isZero();
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.add.photoInsert")).hasSize(1);
+    }
+
+    @Test
+    void remove_deletesTheRowAndTheStoredFile() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        FileName file = query.photos().getByName(id).orElseThrow().resourceName();
+
+        command.remove(PATRICK, id);
+
+        assertThat(query.photos().getByName(id)).isEmpty();
+        assertThat(store.deleted).containsExactly(file);
+    }
+
+    @Test
+    void remove_byAnotherNaturalist_isRefusedCountedAndRemovesNothing() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+
+        assertThatThrownBy(() -> command.remove(DELIA, id)).isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.remove.ownedByViewer")).hasSize(1);
+        assertThat(query.photos().getByName(id)).isPresent();
+        assertThat(store.deleted).isEmpty();
+    }
+
+    @Test
+    void remove_missingId_isRefusedAndCounted() {
+        assertThatThrownBy(() -> command.remove(PATRICK, TestEcologyIdentifiers.NotFound.photo))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.remove.entryFound")).hasSize(1);
+    }
+
+    /** The photo repository, with an insert that fails. */
+    private record ThrowingOnInsert(JournalRepository.SightingPhotoRepository inner)
+            implements JournalRepository.SightingPhotoRepository {
+
+        @Override
+        public List<SightingPhoto> getBySightings(Set<SightingId> sightings) {
+            return inner.getBySightings(sightings);
+        }
+
+        @Override
+        public void delete(SightingPhotoId id) {
+            inner.delete(id);
+        }
+
+        @Override
+        public void deleteBySighting(SightingId sighting) {
+            inner.deleteBySighting(sighting);
+        }
+
+        @Override
+        public Optional<SightingPhoto> getByName(SightingPhotoId name) {
+            return inner.getByName(name);
+        }
+
+        @Override
+        public List<SightingPhoto> getByEntityNameSet(Set<SightingPhotoId> nameSet) {
+            return inner.getByEntityNameSet(nameSet);
+        }
+
+        @Override
+        public Page<SightingPhoto> getPage(PageRequest pageRequest) {
+            return inner.getPage(pageRequest);
+        }
+
+        @Override
+        public void insert(SightingPhoto entity) {
+            throw new IllegalStateException("boom");
+        }
+
+        @Override
+        public void update(SightingPhoto entity) {
+            inner.update(entity);
+        }
+
+        @Override
+        public SightingPhoto save(SightingPhoto entity) {
+            return inner.save(entity);
+        }
+    }
+
+    private static Path newImageRoot() {
+        try {
+            return TestDirectories.create("ecology-photo-command");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static List<Path> filesUnder(Path root) throws IOException {
+        try (Stream<Path> walk = Files.walk(root)) {
+            return walk.filter(Files::isRegularFile).toList();
+        }
+    }
+}

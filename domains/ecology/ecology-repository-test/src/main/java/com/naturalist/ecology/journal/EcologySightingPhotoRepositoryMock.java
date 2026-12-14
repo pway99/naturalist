@@ -1,0 +1,54 @@
+package com.naturalist.ecology.journal;
+
+import com.naturalist.data.AbstractTestEntityRepository;
+import com.naturalist.data.MockDomainService;
+import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.SightingPhotoId;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * In-memory {@link JournalRepository.SightingPhotoRepository} backed by {@link EcologySightingPhotoTestEntitySource}.
+ */
+@MockDomainService
+class EcologySightingPhotoRepositoryMock
+        extends AbstractTestEntityRepository<SightingPhotoId, SightingPhoto, EcologySightingPhotoTestEntitySource>
+        implements JournalRepository.SightingPhotoRepository {
+
+    EcologySightingPhotoRepositoryMock(NaturalistDatabase naturalistDatabase) {
+        super(naturalistDatabase);
+    }
+
+    @Override
+    public List<SightingPhoto> getBySightings(Set<SightingId> sightings) {
+        observer().arguments("getBySightings", i -> i
+                .identifierSet(sightings, "sightings"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(photo -> sightings.contains(photo.sightingId()))
+                .toList();
+    }
+
+    @Override
+    public void delete(SightingPhotoId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        testEntitySource().delete(Set.of(id));
+    }
+
+    @Override
+    public void deleteBySighting(SightingId sighting) {
+        observer().arguments("deleteBySighting", i -> i
+                .entityId(sighting, "sighting"))
+                .throwWhenInvalid();
+        Set<SightingPhotoId> ids = testEntitySource().entityStream()
+                .filter(photo -> sighting.equals(photo.sightingId()))
+                .map(SightingPhoto::id)
+                .collect(Collectors.toSet());
+        testEntitySource().delete(ids);
+    }
+}

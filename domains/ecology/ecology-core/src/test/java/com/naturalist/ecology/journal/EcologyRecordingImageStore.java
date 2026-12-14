@@ -1,0 +1,46 @@
+package com.naturalist.ecology.journal;
+
+import com.naturalist.data.FileName;
+import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.ImageUpload;
+import com.naturalist.observation.ImageVariant;
+import com.naturalist.observation.StoredImage;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/** An {@link ImageStore} that delegates to a real one and records what was stored and what was deleted. */
+final class EcologyRecordingImageStore implements ImageStore {
+
+    private final ImageStore delegate;
+    final List<FileName> stored = new ArrayList<>();
+    final List<FileName> deleted = new ArrayList<>();
+
+    EcologyRecordingImageStore(ImageStore delegate) {
+        this.delegate = delegate;
+    }
+
+    @Override
+    public FileName store(String space, ImageUpload upload) {
+        FileName name = delegate.store(space, upload);
+        stored.add(name);
+        return name;
+    }
+
+    @Override
+    public Optional<StoredImage> read(String space, FileName name, ImageVariant variant) {
+        return delegate.read(space, name, variant);
+    }
+
+    @Override
+    public void requireStorable(ImageUpload upload) {
+        delegate.requireStorable(upload);
+    }
+
+    @Override
+    public void delete(String space, FileName name) {
+        deleted.add(name);
+        delegate.delete(space, name);
+    }
+}

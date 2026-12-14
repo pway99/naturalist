@@ -1,5 +1,5 @@
-@template.layout.page(title = "Not in your log", content = @`
-    <h1>Not in your log</h1>
-    <p>There is no such entry in your log.</p>
-    <p><a href="/log">Back to your log</a></p>
+@template.layout.page(title = "Not in your journal", content = @`
+    <h1>Not in your journal</h1>
+    <p>There is no such entry in your journal.</p>
+    <p><a href="/journal">Back to your journal</a></p>
 `)

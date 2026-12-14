@@ -1,6 +1,6 @@
-@import com.naturalist.ecology.console.LogViews
+@import com.naturalist.ecology.console.JournalViews
 
-@param LogViews.StoryForm form
+@param JournalViews.StoryForm form
 @param String csrfParam = ""
 @param String csrfToken = ""
 
@@ -8,14 +8,14 @@
     <h1>${form.heading()}</h1>
     @if(!form.errors().isEmpty())
         <div class="error" role="alert">
-            <ul class="log-list">
+            <ul class="journal-list">
                 @for(String message : form.errors())
                     <li>${message}</li>
                 @endfor
             </ul>
         </div>
     @endif
-    <form method="post" action="${form.action()}" class="log-form">
+    <form method="post" action="${form.action()}" class="journal-form">
         @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
         <label>Title
             <input type="text" name="title" maxlength="120" value="${form.title()}" required>
@@ -28,8 +28,8 @@
             @if(form.sightings().isEmpty())
                 <p>You have no sightings yet.</p>
             @endif
-            @for(LogViews.LinkChoice choice : form.sightings())
-                <label class="log-check"><input type="checkbox" name="sighting" value="${choice.id()}" checked="${choice.linked()}"> ${choice.label()}</label>
+            @for(JournalViews.LinkChoice choice : form.sightings())
+                <label class="journal-check"><input type="checkbox" name="sighting" value="${choice.id()}" checked="${choice.linked()}"> ${choice.label()}</label>
             @endfor
         </fieldset>
         <fieldset>
@@ -37,11 +37,11 @@
             @if(form.stakeouts().isEmpty())
                 <p>You have no stakeouts yet.</p>
             @endif
-            @for(LogViews.LinkChoice choice : form.stakeouts())
-                <label class="log-check"><input type="checkbox" name="stakeout" value="${choice.id()}" checked="${choice.linked()}"> ${choice.label()}</label>
+            @for(JournalViews.LinkChoice choice : form.stakeouts())
+                <label class="journal-check"><input type="checkbox" name="stakeout" value="${choice.id()}" checked="${choice.linked()}"> ${choice.label()}</label>
             @endfor
         </fieldset>
-        <div class="log-actions">
+        <div class="journal-actions">
             <button type="submit">Save</button>
             <a href="${form.cancelHref()}">Cancel</a>
         </div>

@@ -1,7 +1,7 @@
 package com.naturalist.console.ecology;
 
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.ecology.log.ParticipantRefCodec;
+import com.naturalist.ecology.journal.ParticipantRefCodec;
 import com.naturalist.library.EntityRefResolver;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
