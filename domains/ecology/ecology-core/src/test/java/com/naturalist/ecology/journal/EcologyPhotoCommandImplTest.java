@@ -81,6 +81,30 @@ class EcologyPhotoCommandImplTest {
     }
 
     @Test
+    void addAll_skipsAnUploadTheStoreRefuses_andStoresTheRest() {
+        List<SightingPhotoId> ids = command.addAll(PATRICK, BEE_ON_BORAGE,
+                List.of(ImageUpload.of(JPEG), ImageUpload.of(ImageFixtures.corruptBodyPng()), ImageUpload.of(JPEG)));
+
+        assertThat(ids).hasSize(2);
+        assertThat(store.stored).hasSize(2);
+        assertThat(store.deleted).isEmpty();
+    }
+
+    @Test
+    void addAll_toASightingWithOneParticipant_tagsEveryPhotoWithIt() {
+        Sighting lone = new Sighting(SightingId.create(), PATRICK,
+                List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)), List.of(),
+                Instant.parse("2026-06-01T10:00:00Z"), null, null, null, null, null);
+        sightings.insert(lone);
+
+        List<SightingPhotoId> ids = command.addAll(PATRICK, lone.id(), List.of(ImageUpload.of(JPEG), ImageUpload.of(JPEG)));
+
+        assertThat(ids).hasSize(2);
+        assertThat(query.photos().getByName(ids.get(0)).orElseThrow().shows()).containsExactly(EcologyFixtureRefs.HONEY_BEE);
+        assertThat(query.photos().getByName(ids.get(1)).orElseThrow().shows()).containsExactly(EcologyFixtureRefs.HONEY_BEE);
+    }
+
+    @Test
     void addAll_toAnotherNaturalistsSighting_storesNothing() {
         assertThatThrownBy(() -> command.addAll(DELIA, BEE_ON_BORAGE, List.of(ImageUpload.of(JPEG))))
                 .isInstanceOf(EntryNotFoundException.class);
