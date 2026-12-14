@@ -1,0 +1,85 @@
+package com.naturalist.ecology.log;
+
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.data.AbstractEntityQuery;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.log.LogEntityCollections.SightingCollection;
+import com.naturalist.infrastructure.DomainService;
+import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.MethodObserver;
+
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Thin adapter for {@link LogQuery.SightingQuery}: observe, dispatch, delegate (ADR-010).
+ */
+@DomainService
+class EcologySightingQueryImpl
+        extends AbstractEntityQuery<SightingId, Sighting, SightingCollection, LogRepository.SightingRepository>
+        implements LogQuery.SightingQuery {
+
+    EcologySightingQueryImpl(LogRepository.SightingRepository repository) {
+        super(repository);
+    }
+
+    @Override
+    public SightingCollection findByNameSet(Set<SightingId> names) {
+        observer().arguments("findByNameSet", i -> i.identifierSet(names, "names"))
+                .throwWhenInvalid();
+        return SightingCollection.of(repository().getByEntityNameSet(names));
+    }
+
+    @Override
+    public Optional<Sighting> forNaturalistAndId(NaturalistName observedBy, SightingId id) {
+        MethodObserver methodObserver = observer().forMethod("forNaturalistAndId");
+        methodObserver.arguments(i -> i
+                .identifier(observedBy, "observedBy")
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        return EcologyEntries.visibleTo(methodObserver, repository().getByName(id), Sighting::observedBy, observedBy);
+    }
+
+    @Override
+    public List<Sighting> forNaturalistAndIds(NaturalistName observedBy, Set<SightingId> ids) {
+        observer().arguments("forNaturalistAndIds", i -> i
+                .identifier(observedBy, "observedBy")
+                .identifierSet(ids, "ids"))
+                .throwWhenInvalid();
+        return repository().getByNaturalistAndIds(observedBy, ids);
+    }
+
+    @Override
+    public List<Sighting> olderThan(NaturalistName observedBy, @Nullable LogCursor cursor, Integer limit) {
+        observer().arguments("olderThan", i -> i
+                .identifier(observedBy, "observedBy")
+                .valueObjectOrNull(cursor, "cursor")
+                .atLeast(limit, 1, "limit")
+                .atMost(limit, 100, "limit"))
+                .throwWhenInvalid();
+        return repository().getByNaturalistOlderThan(observedBy, cursor, limit);
+    }
+
+    @Override
+    public Page<Sighting> forNaturalist(NaturalistName observedBy, PageRequest request) {
+        observer().arguments("forNaturalist", i -> i
+                .identifier(observedBy, "observedBy")
+                .valueObject(request, "request"))
+                .throwWhenInvalid();
+        return repository().getByNaturalist(observedBy, request);
+    }
+
+    @Override
+    public SightingCollection forNaturalistAndParticipants(NaturalistName observedBy, Set<EntityRef> subjects) {
+        observer().arguments("forNaturalistAndParticipants", i -> i
+                .identifier(observedBy, "observedBy")
+                .valueObjectCollection(subjects, "subjects"))
+                .throwWhenInvalid();
+        return SightingCollection.of(repository().getByNaturalistAndParticipants(observedBy, subjects));
+    }
+}

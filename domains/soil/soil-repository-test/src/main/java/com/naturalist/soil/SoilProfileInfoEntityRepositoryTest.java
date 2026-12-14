@@ -3,10 +3,16 @@ package com.naturalist.soil;
 import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.zone.ZoneName;
 import com.naturalist.zone.subzone.SubZoneName;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Behavioral contract for {@link SoilProfileInfoRepository}. Inherits the
@@ -66,5 +72,33 @@ interface SoilProfileInfoEntityRepositoryTest extends EntityRepositoryTest<SoilP
                 original.name(),
                 ZoneName.of(RandomValue.string()),
                 SubZoneName.of(RandomValue.string()));
+    }
+
+    @Test
+    default void getByZoneNames_nullArgument() {
+        assertThatThrownBy(() -> repository().getByZoneNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("zoneNames");
+    }
+
+    @Test
+    default void getByZoneNames_unknownZone_returnsEmpty() {
+        assertThat(repository().getByZoneNames(Set.of(ZoneName.of("unobtainium-bed")))).isEmpty();
+    }
+
+    @Test
+    default void getByZoneNames_oneZone_returnsOnlyItsProfile() {
+        assertThat(repository().getByZoneNames(Set.of(ZoneName.of("backyard"))))
+                .extracting(SoilProfileInfo::name)
+                .containsExactly(TestSoilIdentifiers.SoilProfiles.Backyard.name);
+    }
+
+    @Test
+    default void getByZoneNames_twoZones_returnsEachZonesProfile() {
+        assertThat(repository().getByZoneNames(Set.of(ZoneName.of("backyard"), ZoneName.of("box-1"))))
+                .extracting(SoilProfileInfo::name)
+                .containsExactlyInAnyOrder(
+                        TestSoilIdentifiers.SoilProfiles.Backyard.name,
+                        TestSoilIdentifiers.SoilProfiles.Box1.name);
     }
 }

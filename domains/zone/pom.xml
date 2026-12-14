@@ -18,6 +18,8 @@
         <module>zone-api</module>
         <module>zone-core</module>
         <module>zone-repository-test</module>
+        <module>zone-repository-rdbms</module>
+        <module>zone-test-context</module>
     </modules>
 
 </project>

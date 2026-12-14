@@ -1,0 +1,10 @@
+[
+  {
+    "name": "backyard",
+    "type": "IN_GROUND_BED"
+  },
+  {
+    "name": "box-1",
+    "type": "RAISED_BED"
+  }
+]

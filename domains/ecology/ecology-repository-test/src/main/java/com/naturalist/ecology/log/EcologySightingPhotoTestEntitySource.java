@@ -1,0 +1,29 @@
+package com.naturalist.ecology.log;
+
+import com.naturalist.data.ForeignKeyConstraint;
+import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.data.TestEntitySource;
+import com.naturalist.ecology.SightingPhotoId;
+
+import java.util.List;
+
+/**
+ * Test data source for {@link SightingPhoto}: four photos, two on each of two pipevine swallowtail sightings,
+ * named for the seed photographs in the insects image store. Backing catalog:
+ * {@code ecology/log/sighting-photos.json}.
+ */
+public class EcologySightingPhotoTestEntitySource extends TestEntitySource<SightingPhotoId, SightingPhoto> {
+
+    public EcologySightingPhotoTestEntitySource(NaturalistDatabase database) {
+        super(database);
+        loadFile("ecology/log/sighting-photos.json");
+    }
+
+    @Override
+    protected List<ForeignKeyConstraint<SightingPhoto, ?>> foreignKeyConstraints() {
+        return List.of(ForeignKeyConstraint.of(
+                "sightingId",
+                SightingPhoto::sightingId,
+                EcologySightingTestEntitySource.class));
+    }
+}

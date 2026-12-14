@@ -16,5 +16,7 @@
         <module>sensors-api</module>
         <module>sensors-core</module>
         <module>sensors-repository-test</module>
+        <module>sensors-repository-rdbms</module>
+        <module>sensors-test-context</module>
     </modules>
 </project>

@@ -33,6 +33,16 @@ interface SoilProfileInfoMapper {
             """)
     List<SoilProfileInfoDbo> selectByNameSet(@Param("names") Collection<String> names);
 
+    @Select("""
+            <script>
+            SELECT id, name, zone_name, sub_zone_name
+            FROM soil_profile_info WHERE zone_name IN
+            <foreach item='z' collection='zoneNames' open='(' separator=',' close=')'>#{z}</foreach>
+            ORDER BY name
+            </script>
+            """)
+    List<SoilProfileInfoDbo> selectByZoneNames(@Param("zoneNames") Collection<String> zoneNames);
+
     @Select("SELECT " + COLUMNS + " FROM soil_profile_info ORDER BY name LIMIT #{limit} OFFSET #{offset}")
     List<SoilProfileInfoDbo> selectPage(@Param("limit") int limit, @Param("offset") int offset);
 

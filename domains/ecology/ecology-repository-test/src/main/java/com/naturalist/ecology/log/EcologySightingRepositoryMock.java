@@ -1,0 +1,107 @@
+package com.naturalist.ecology.log;
+
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.data.AbstractTestEntityRepository;
+import com.naturalist.data.MockDomainService;
+import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.naturalist.NaturalistName;
+
+import org.jspecify.annotations.Nullable;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * In-memory {@link LogRepository.SightingRepository} backed by {@link EcologySightingTestEntitySource}.
+ */
+@MockDomainService
+class EcologySightingRepositoryMock
+        extends AbstractTestEntityRepository<SightingId, Sighting, EcologySightingTestEntitySource>
+        implements LogRepository.SightingRepository {
+
+    private final NaturalistDatabase database;
+
+    EcologySightingRepositoryMock(NaturalistDatabase naturalistDatabase) {
+        super(naturalistDatabase);
+        this.database = naturalistDatabase;
+    }
+
+    @Override
+    public List<Sighting> getByNaturalistOlderThan(NaturalistName observedBy, @Nullable LogCursor cursor, Integer limit) {
+        observer().arguments("getByNaturalistOlderThan", i -> i
+                .identifier(observedBy, "observedBy")
+                .valueObjectOrNull(cursor, "cursor")
+                .atLeast(limit, 1, "limit")
+                .atMost(limit, 100, "limit"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(entry -> observedBy.equals(entry.observedBy()))
+                .filter(entry -> cursor == null || cursor.admits(entry.observedOn(), NamedValues.value(entry.id())))
+                .sorted(Comparator.comparing(Sighting::observedOn, Comparator.reverseOrder())
+                        .thenComparing(entry -> entry.id().toString()))
+                .limit(limit)
+                .toList();
+    }
+
+    @Override
+    public Page<Sighting> getByNaturalist(NaturalistName observedBy, PageRequest request) {
+        observer().arguments("getByNaturalist", i -> i
+                .identifier(observedBy, "observedBy")
+                .valueObject(request, "request"))
+                .throwWhenInvalid();
+        List<Sighting> newestFirst = testEntitySource().entityStream()
+                .filter(sighting -> observedBy.equals(sighting.observedBy()))
+                .sorted(Comparator.comparing(Sighting::observedOn, Comparator.reverseOrder())
+                        .thenComparing(sighting -> sighting.id().toString()))
+                .toList();
+        return EcologyPaging.page(newestFirst, request);
+    }
+
+    @Override
+    public List<Sighting> getByNaturalistAndParticipants(NaturalistName observedBy, Set<EntityRef> subjects) {
+        observer().arguments("getByNaturalistAndParticipants", i -> i
+                .identifier(observedBy, "observedBy")
+                .valueObjectCollection(subjects, "subjects"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(sighting -> observedBy.equals(sighting.observedBy()))
+                .filter(sighting -> sighting.participants().stream()
+                        .anyMatch(participant -> subjects.contains(participant.subject())))
+                .toList();
+    }
+
+    @Override
+    public List<Sighting> getByNaturalistAndIds(NaturalistName observedBy, Set<SightingId> ids) {
+        observer().arguments("getByNaturalistAndIds", i -> i
+                .identifier(observedBy, "observedBy")
+                .identifierSet(ids, "ids"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(entry -> observedBy.equals(entry.observedBy()))
+                .filter(entry -> ids.contains(entry.id()))
+                .toList();
+    }
+
+    @Override
+    public void delete(SightingId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        // load the photo source first, so its rows still referencing this sighting are seen, as the database's own key would
+        database.getNamed(EcologySightingPhotoTestEntitySource.class);
+        EcologyStoryTestEntitySource stories = database.getNamed(EcologyStoryTestEntitySource.class);
+        // the stories that link it, read in one pass, so the delete can take the link out of each as the rdbms key does
+        List<Story> linking = stories.entityStream()
+                .filter(story -> story.sightings().contains(id))
+                .toList();
+        int removed = testEntitySource().delete(Set.of(id));
+        if (removed > 0) {
+            linking.forEach(story -> stories.update(story.withoutSighting(id)));
+        }
+    }
+}

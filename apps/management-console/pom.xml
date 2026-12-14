@@ -183,6 +183,33 @@
             <groupId>com.naturalist</groupId>
             <artifactId>chemistry-repository-rdbms</artifactId>
         </dependency>
+        <!-- The naturalist's private log: sightings, watches and stories. Its conditions read the zone's
+             sub-zones, the sensors' readings and the soil profiles, so those domains' cores and rdbms adapters
+             ride along; zones and sensors have no console of their own. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>ecology-console</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>ecology-repository-rdbms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>sensors-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>sensors-repository-rdbms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>zone-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>zone-repository-rdbms</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>garden-console</artifactId>
@@ -303,6 +330,12 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>ecology-repository-test</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>eol-repository-test</artifactId>
             <version>1.0.0-SNAPSHOT</version>
             <scope>test</scope>
@@ -339,6 +372,12 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>sensors-repository-test</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>soil-repository-test</artifactId>
             <version>1.0.0-SNAPSHOT</version>
             <scope>test</scope>
@@ -346,6 +385,12 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>usage-repository-test</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>zone-repository-test</artifactId>
             <version>1.0.0-SNAPSHOT</version>
             <scope>test</scope>
         </dependency>
@@ -422,18 +467,21 @@
                         <exclude>com.naturalist:arachnids-repository-rdbms</exclude>
                         <exclude>com.naturalist:chemistry-repository-rdbms</exclude>
                         <exclude>com.naturalist:clades-repository-rdbms</exclude>
+                        <exclude>com.naturalist:ecology-repository-rdbms</exclude>
                         <exclude>com.naturalist:eol-repository-rdbms</exclude>
                         <exclude>com.naturalist:garden-repository-rdbms</exclude>
                         <exclude>com.naturalist:insects-repository-rdbms</exclude>
                         <exclude>com.naturalist:library-repository-rdbms</exclude>
                         <exclude>com.naturalist:naturalists-repository-rdbms</exclude>
                         <exclude>com.naturalist:plants-repository-rdbms</exclude>
+                        <exclude>com.naturalist:sensors-repository-rdbms</exclude>
                         <exclude>com.naturalist:soil-repository-rdbms</exclude>
                         <exclude>com.naturalist:usage-repository-rdbms</exclude>
+                        <exclude>com.naturalist:zone-repository-rdbms</exclude>
                     </classpathDependencyExcludes>
                 </configuration>
             </plugin>
-            <!-- Templates live in nine modules and compile together, because the domain consoles
+            <!-- Templates live in eleven modules and compile together, because the domain consoles
                  share the app's layout. A jar cannot compile them at runtime (no plain classpath, no
                  sources), so the build gathers them, compiles them and puts the classes in the jar.
                  A template that does not compile now fails the build. -->
@@ -451,6 +499,7 @@
                                 <resource><directory>${project.basedir}/../../apps/management-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/arachnids/arachnids-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/chemistry/chemistry-console/src/main/jte</directory></resource>
+                                <resource><directory>${project.basedir}/../../domains/ecology/ecology-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/garden/garden-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/insects/insects-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/library/library-console/src/main/jte</directory></resource>

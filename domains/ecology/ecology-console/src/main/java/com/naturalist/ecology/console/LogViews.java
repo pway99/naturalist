@@ -1,0 +1,145 @@
+package com.naturalist.ecology.console;
+
+import java.util.List;
+
+/**
+ * What the log's templates draw: plain strings and lists, already worded, so no template reads a domain record.
+ * Every record is public because the compiled templates live in another package.
+ */
+public interface LogViews {
+
+    /** One line of the dated list on {@code /log}. */
+    record Row(String kind, String when, String title, String detail, String href) {
+    }
+
+    /**
+     * One page of {@code /log}: the merged, newest-first rows, and the paging around them. {@code olderHref} is
+     * the link to the next older page, empty on the last one; {@code hasNewer} says this is not the newest page.
+     */
+    record LogPage(List<Row> rows, boolean hasNewer, String olderHref) {
+
+        public boolean hasOlder() {
+            return !olderHref.isEmpty();
+        }
+    }
+
+    /** The conditions box of an entry: either lines, or the single "No conditions recorded". */
+    /**
+     * {@code soilTemperatureLabel} is the visible wording ("soil temperature at 10 in"), {@code soilTemperature}
+     * the reading under it ("29.3 °C").
+     */
+    record ConditionsBox(String soilProfile, String soilTemperatureLabel, String soilTemperature,
+                         String soilTemperatureNote) {
+
+        public boolean recorded() {
+            return soilProfile != null || soilTemperature != null;
+        }
+    }
+
+    /** A participant as an entry page shows it. */
+    record ParticipantLine(String label, String count, String stage, String patternHref) {
+    }
+
+    /** A sentence between two participants of a sighting ("honey bee collecting nectar from borage"). */
+    record InteractionLine(String subject, String kind, String object) {
+    }
+
+    /** A photo of a sighting. */
+    record PhotoTile(String photoHref, String tileHref, String removeAction) {
+    }
+
+    /** A link from an entry to a story or to an entry a story draws on. */
+    record Link(String label, String href) {
+    }
+
+    /** A sighting's page. */
+    record SightingPage(String id, String when, List<ParticipantLine> participants,
+                        List<InteractionLine> interactions, String place, String notes, ConditionsBox conditions,
+                        List<PhotoTile> photos, List<Link> stories, String error) {
+    }
+
+    /** A watch's page. */
+    record WatchPage(String id, String when, String duration, ParticipantLine target, List<ParticipantLine> found,
+                     String place, String notes, ConditionsBox conditions, List<Link> stories) {
+    }
+
+    /** A story's page. */
+    record StoryPage(String id, String title, String writtenOn, String body, List<Link> sightings,
+                     List<Link> watches) {
+    }
+
+    /** One participant row of a form, as posted: the encoded reference, its label, count and stage. */
+    record ParticipantRow(String ref, String label, String count, String stage) {
+    }
+
+    /** One interaction row of a form, as posted. */
+    record InteractionRow(String subject, String kind, String object) {
+    }
+
+    /** One found row of a watch form, as posted. */
+    record FoundRow(String ref, String label, String kind, String count) {
+    }
+
+    /** A choice of interaction kind. */
+    record KindChoice(String value, String label) {
+    }
+
+    /** One zone the garden has. */
+    record Choice(String value, String label) {
+    }
+
+    /** One sub-zone the garden has, with the label of the zone it is in (empty when the garden does not list it). */
+    record SubZoneChoice(String value, String label, String zone) {
+    }
+
+    /**
+     * What the zone and sub-zone selects offer, with the values chosen. {@code available} is false when the garden
+     * has no zones, and the form says so instead of offering the selects.
+     */
+    record PlaceChoices(boolean available, String zone, String subZone, List<Choice> zones,
+                        List<SubZoneChoice> subZones) {
+    }
+
+    /** The sighting form, blank or as posted. */
+    record SightingForm(String action, String heading, String cancelHref, String observedOn,
+                        List<ParticipantRow> participants, List<InteractionRow> interactions, PlaceChoices places,
+                        String notes, List<KindChoice> kinds, List<String> errors) {
+    }
+
+    /** The watch form, blank or as posted. */
+    record WatchForm(String action, String heading, String cancelHref, String startedOn, String minutes,
+                     ParticipantRow target, List<FoundRow> found, PlaceChoices places, String notes,
+                     List<KindChoice> kinds, List<String> errors) {
+    }
+
+    /** One entry a story may link, with whether it does. */
+    record LinkChoice(String id, String label, boolean linked) {
+    }
+
+    /** The story form, blank or as posted. */
+    record StoryForm(String action, String heading, String cancelHref, String title, String body,
+                     List<LinkChoice> sightings, List<LinkChoice> watches, List<String> errors) {
+    }
+
+    /** A group of sightings sharing one condition. */
+    record GroupLine(String label, int count, List<Link> entries) {
+    }
+
+    /** A rate of finds while watching. */
+    record RateLine(String label, String rate, String watched, List<Link> entries) {
+    }
+
+    /**
+     * The pattern page. {@code entries} counts the entries behind it and {@code behind} links them, titled, newest
+     * first. {@code visitors} says the rates are visitors to the watched organism (one participant), not finds of
+     * one kind.
+     */
+    record PatternPage(String subject, boolean enough, int entries, String firstSeen, String lastSeen,
+                       List<GroupLine> bySoil, List<GroupLine> bySoilTemperature, List<RateLine> watchRates,
+                       List<Link> behind, boolean visitors) {
+    }
+
+    /** One entry of the participant picker's JSON. */
+    record ParticipantChoice(String domain, String rank, String name, String label, String value) {
+    }
+}

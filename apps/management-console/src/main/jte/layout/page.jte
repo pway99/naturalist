@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/css/pico.min.css">
     <%-- Bump ?v= when naturalist.css ships visible changes so browsers
          don't keep serving the previous cached version. --%>
-    <link rel="stylesheet" href="/css/naturalist.css?v=50">
+    <link rel="stylesheet" href="/css/naturalist.css?v=51">
     <%-- Shows, hides or collapses each context-bar row as the naturalist chose. Not deferred: it marks
          the hidden and collapsed rows before the body paints, so they never flash in. --%>
     <script src="/js/context-rows.js"></script>
@@ -132,6 +132,7 @@
                         </details>
                     </li>
                     @if(_attrs != null && Boolean.TRUE.equals(_attrs.getAttribute("naturalistAuthenticated", org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST)))
+                        <li><a href="/log">My log</a></li>
                         <li>
                             <details class="nav-menu">
                                 <summary>System <span class="nav-menu-caret">▾</span></summary>

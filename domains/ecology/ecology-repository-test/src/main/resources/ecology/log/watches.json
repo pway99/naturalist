@@ -1,0 +1,84 @@
+[
+  {
+    "id": "026ec000-0001-7000-8000-ec0200000001",
+    "observedBy": "patrick-way",
+    "target": {
+      "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
+      "count": null,
+      "stage": null
+    },
+    "startedOn": "2026-04-06T20:20:00Z",
+    "duration": "PT10M",
+    "found": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "kind": "NECTAR_FROM",
+        "count": 4
+      }
+    ],
+    "zone": "backyard",
+    "subZone": null,
+    "area": null,
+    "notes": "Synthetic test entry: ten minutes at the borage."
+  },
+  {
+    "id": "026ec000-0002-7000-8000-ec0200000002",
+    "observedBy": "patrick-way",
+    "target": {
+      "subject": {"domain": "plants", "rank": "SPECIES", "name": "aristolochia-californica"},
+      "count": null,
+      "stage": null
+    },
+    "startedOn": "2026-04-07T19:00:00Z",
+    "duration": "PT15M",
+    "found": [],
+    "zone": "backyard",
+    "subZone": "backyard-north",
+    "area": null,
+    "notes": "Synthetic test entry: watched the pipevine and saw nothing."
+  },
+  {
+    "id": "026ec000-0003-7000-8000-ec0200000003",
+    "observedBy": "patrick-way",
+    "target": {
+      "subject": {"domain": "plants", "rank": "SPECIES", "name": "aristolochia-californica"},
+      "count": null,
+      "stage": null
+    },
+    "startedOn": "2026-04-09T20:45:00Z",
+    "duration": "PT20M",
+    "found": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"},
+        "kind": "LAYS_EGGS_IN",
+        "count": 2
+      }
+    ],
+    "zone": "backyard",
+    "subZone": "backyard-north",
+    "area": null,
+    "notes": "Synthetic test entry: a swallowtail laid eggs while I watched."
+  },
+  {
+    "id": "026ec000-0004-7000-8000-ec0200000004",
+    "observedBy": "delia-durrell",
+    "target": {
+      "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
+      "count": null,
+      "stage": null
+    },
+    "startedOn": "2026-05-02T17:45:00Z",
+    "duration": "PT10M",
+    "found": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "kind": "VISITS",
+        "count": 2
+      }
+    ],
+    "zone": null,
+    "subZone": null,
+    "area": null,
+    "notes": "Synthetic test entry: ten minutes at the borage with the school group."
+  }
+]

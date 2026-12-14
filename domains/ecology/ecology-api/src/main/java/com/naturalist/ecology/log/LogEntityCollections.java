@@ -1,0 +1,79 @@
+package com.naturalist.ecology.log;
+
+import com.naturalist.ddd.BehavioralCollection;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * Namespace for the log sub-context's {@link BehavioralCollection} return types (ADR-011).
+ *
+ * <ul>
+ *   <li>{@link SightingCollection} — multi-result return type for {@link Sighting}.</li>
+ *   <li>{@link WatchCollection} — multi-result return type for {@link Watch}.</li>
+ *   <li>{@link StoryCollection} — multi-result return type for {@link Story}.</li>
+ *   <li>{@link SightingPhotoCollection} — multi-result return type for {@link SightingPhoto}.</li>
+ * </ul>
+ */
+public interface LogEntityCollections {
+
+    final class SightingCollection extends BehavioralCollection<Sighting> {
+
+        SightingCollection(Collection<Sighting> sightings) {
+            super(sightings);
+        }
+
+        public static SightingCollection of(Collection<Sighting> sightings) {
+            return new SightingCollection(sightings);
+        }
+
+        public static SightingCollection empty() {
+            return new SightingCollection(List.of());
+        }
+    }
+
+    final class WatchCollection extends BehavioralCollection<Watch> {
+
+        WatchCollection(Collection<Watch> watches) {
+            super(watches);
+        }
+
+        public static WatchCollection of(Collection<Watch> watches) {
+            return new WatchCollection(watches);
+        }
+
+        public static WatchCollection empty() {
+            return new WatchCollection(List.of());
+        }
+    }
+
+    final class StoryCollection extends BehavioralCollection<Story> {
+
+        StoryCollection(Collection<Story> stories) {
+            super(stories);
+        }
+
+        public static StoryCollection of(Collection<Story> stories) {
+            return new StoryCollection(stories);
+        }
+
+        public static StoryCollection empty() {
+            return new StoryCollection(List.of());
+        }
+    }
+
+    final class SightingPhotoCollection extends BehavioralCollection<SightingPhoto> {
+
+        SightingPhotoCollection(Collection<SightingPhoto> photos) {
+            super(photos);
+        }
+
+        public static SightingPhotoCollection of(Collection<SightingPhoto> photos) {
+            return new SightingPhotoCollection(photos);
+        }
+
+        public static SightingPhotoCollection empty() {
+            return new SightingPhotoCollection(List.of());
+        }
+    }
+}

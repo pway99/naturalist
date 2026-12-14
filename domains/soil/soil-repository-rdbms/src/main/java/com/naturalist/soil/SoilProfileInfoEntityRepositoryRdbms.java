@@ -10,6 +10,7 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
+import com.naturalist.zone.ZoneName;
 
 import java.util.List;
 import java.util.Objects;
@@ -43,6 +44,15 @@ class SoilProfileInfoEntityRepositoryRdbms
         if (nameSet.isEmpty()) return List.of();
         List<String> slugs = nameSet.stream().map(SoilProfileName::value).toList();
         return mapper.selectByNameSet(slugs).stream().map(SoilProfileInfoDbo::toEntity).toList();
+    }
+
+    @Override
+    public List<SoilProfileInfo> getByZoneNames(Set<ZoneName> zoneNames) {
+        observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
+                .throwWhenInvalid();
+        if (zoneNames.isEmpty()) return List.of();
+        List<String> slugs = zoneNames.stream().map(ZoneName::value).toList();
+        return mapper.selectByZoneNames(slugs).stream().map(SoilProfileInfoDbo::toEntity).toList();
     }
 
     @Override

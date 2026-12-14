@@ -4,9 +4,16 @@ import com.naturalist.data.EntityQuery;
 import com.naturalist.data.EntityQueryContractTest;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.test.context.Wired;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.zone.ZoneName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SoilProfileInfoQueryImplTest
         implements EntityQueryContractTest<SoilProfileName, SoilProfileInfo, SoilProfileInfoCollection> {
@@ -32,5 +39,20 @@ class SoilProfileInfoQueryImplTest
         return List.of(
                 TestSoilIdentifiers.SoilProfiles.Box1.name,
                 TestSoilIdentifiers.SoilProfiles.Backyard.name);
+    }
+
+    @Test
+    void forZones_nullArgument() {
+        assertThatThrownBy(() -> query.forZones(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("zones");
+    }
+
+    @Test
+    void forZones_returnsTheProfilesOfTheGivenZones() {
+        SoilProfileInfoCollection result = query.forZones(Set.of(ZoneName.of("backyard")));
+
+        assertThat(result.stream()).extracting(SoilProfileInfo::name)
+                .containsExactly(TestSoilIdentifiers.SoilProfiles.Backyard.name);
     }
 }

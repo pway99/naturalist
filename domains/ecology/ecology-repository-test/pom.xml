@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+
+    <parent>
+        <groupId>com.naturalist</groupId>
+        <artifactId>ecology</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>ecology-repository-test</artifactId>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>ecology-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>framework-test</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identifiers-test</artifactId>
+        </dependency>
+        <!-- Participant subjects span domains. Each is needed for exactly one type: the concrete DomainId
+             (InsectsDomain / PlantsDomain) that rebuilding a typed EntityRef must name, so a participant read
+             from the fixtures equals the one a command builds. The same open deviation from DAG rule 3 as
+             library-repository-test (ADR-004 amendment); it grows by one entry per participating domain. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>insects-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>plants-api</artifactId>
+        </dependency>
+    </dependencies>
+</project>

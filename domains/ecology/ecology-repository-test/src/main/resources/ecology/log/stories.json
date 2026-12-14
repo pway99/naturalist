@@ -1,0 +1,29 @@
+[
+  {
+    "id": "026ec000-0001-7000-8000-ec0300000001",
+    "writtenBy": "patrick-way",
+    "title": "The borage afternoon",
+    "body": "Synthetic test entry. The honey bees were on the borage by mid-afternoon, and ten minutes of watching counted four of them.",
+    "sightings": ["026ec000-0002-7000-8000-ec0100000002"],
+    "watches": ["026ec000-0001-7000-8000-ec0200000001", "026ec000-0002-7000-8000-ec0200000002"],
+    "writtenOn": "2026-04-10T02:00:00Z"
+  },
+  {
+    "id": "026ec000-0002-7000-8000-ec0300000002",
+    "writtenBy": "patrick-way",
+    "title": "The pipevine week",
+    "body": "Synthetic test entry. Larvae were eating the pipevine on the fourth, and by the ninth a swallowtail was laying more eggs on it.",
+    "sightings": ["026ec000-0001-7000-8000-ec0100000001", "026ec000-0003-7000-8000-ec0100000003"],
+    "watches": ["026ec000-0003-7000-8000-ec0200000003"],
+    "writtenOn": "2026-04-09T23:30:00Z"
+  },
+  {
+    "id": "026ec000-0003-7000-8000-ec0300000003",
+    "writtenBy": "delia-durrell",
+    "title": "The school visit",
+    "body": "Synthetic test entry. The school group watched a honey bee work the borage.",
+    "sightings": ["026ec000-0004-7000-8000-ec0100000004"],
+    "watches": ["026ec000-0004-7000-8000-ec0200000004"],
+    "writtenOn": "2026-05-02T20:00:00Z"
+  }
+]

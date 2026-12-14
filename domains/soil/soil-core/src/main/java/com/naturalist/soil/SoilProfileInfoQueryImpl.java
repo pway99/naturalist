@@ -2,6 +2,7 @@ package com.naturalist.soil;
 
 import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.zone.ZoneName;
 
 import java.util.Set;
 
@@ -26,5 +27,12 @@ class SoilProfileInfoQueryImpl
         observer().arguments("findByNameSet", i -> i.entityNameCollection(names, "names"))
                 .throwWhenInvalid();
         return SoilProfileInfoCollection.of(repository().getByEntityNameSet(names));
+    }
+
+    @Override
+    public SoilProfileInfoCollection forZones(Set<ZoneName> zones) {
+        observer().arguments("forZones", i -> i.entityNameCollection(zones, "zones"))
+                .throwWhenInvalid();
+        return SoilProfileInfoCollection.of(repository().getByZoneNames(zones));
     }
 }

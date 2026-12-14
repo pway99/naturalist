@@ -24,6 +24,7 @@
         <module>zone</module>
         <module>soil</module>
         <module>sensors</module>
+        <module>ecology</module>
         <module>plants</module>
         <module>apiary</module>
         <module>fungi</module>

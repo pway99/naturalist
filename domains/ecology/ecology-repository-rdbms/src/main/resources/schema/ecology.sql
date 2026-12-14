@@ -1,0 +1,134 @@
+-- Ecology log schema: a naturalist's private sightings, timed watches and stories. Every entity is keyed by a
+-- surrogate UUID. A child row is keyed by its parent's UUID and an ordinal, so a list reads back in the order it
+-- was written, and goes with its parent (ON DELETE CASCADE) except a sighting photo, which refuses to let its
+-- sighting go (no cascade: the photo's bytes live in the image store and are removed first). A story's links to
+-- sightings and watches cascade from both sides. The naturalist, the zone and sub-zone, and every participant
+-- reference (flat domain / rank / name columns, rebuilt through the participant codec) belong to other domains:
+-- soft references, no FK.
+
+DROP TABLE IF EXISTS story_watch;
+DROP TABLE IF EXISTS story_sighting;
+DROP TABLE IF EXISTS story;
+DROP TABLE IF EXISTS sighting_photo;
+DROP TABLE IF EXISTS watch_found;
+DROP TABLE IF EXISTS watch;
+DROP TABLE IF EXISTS sighting_candidate;
+DROP TABLE IF EXISTS sighting_interaction;
+DROP TABLE IF EXISTS sighting_participant;
+DROP TABLE IF EXISTS sighting;
+
+CREATE TABLE sighting (
+    id                        UUID PRIMARY KEY,
+    observed_by               VARCHAR(128)     NOT NULL,        -- naturalist slug, no FK
+    observed_on               TIMESTAMPTZ      NOT NULL,
+    zone_name                 VARCHAR(64),                      -- soft ref to zone_info.name, no FK
+    sub_zone_name             VARCHAR(64),                      -- soft ref to sub_zone.name, no FK
+    area_lat                  INTEGER,                          -- GridCell latIndex, null together with area_lon
+    area_lon                  INTEGER,
+    notes                     TEXT,
+    identification_confidence DOUBLE PRECISION,                 -- null group: absent when no Identification
+    identification_evidence   TEXT,
+    CONSTRAINT sighting_area_pair CHECK ((area_lat IS NULL) = (area_lon IS NULL)),
+    CONSTRAINT sighting_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_name IS NOT NULL)
+);
+CREATE INDEX sighting_observed_by_idx ON sighting (observed_by, observed_on DESC);
+
+CREATE TABLE sighting_participant (
+    sighting_id    UUID         NOT NULL REFERENCES sighting (id) ON DELETE CASCADE,
+    ordinal        INTEGER      NOT NULL,
+    subject_domain VARCHAR(64)  NOT NULL,
+    subject_rank   VARCHAR(32)  NOT NULL,
+    subject_name   VARCHAR(128) NOT NULL,
+    count          INTEGER,
+    stage          VARCHAR(40),
+    PRIMARY KEY (sighting_id, ordinal)
+);
+CREATE INDEX sighting_participant_subject_idx ON sighting_participant (subject_domain, subject_rank, subject_name);
+
+CREATE TABLE sighting_interaction (
+    sighting_id    UUID         NOT NULL REFERENCES sighting (id) ON DELETE CASCADE,
+    ordinal        INTEGER      NOT NULL,
+    subject_domain VARCHAR(64)  NOT NULL,
+    subject_rank   VARCHAR(32)  NOT NULL,
+    subject_name   VARCHAR(128) NOT NULL,
+    kind           VARCHAR(32)  NOT NULL,
+    object_domain  VARCHAR(64)  NOT NULL,
+    object_rank    VARCHAR(32)  NOT NULL,
+    object_name    VARCHAR(128) NOT NULL,
+    PRIMARY KEY (sighting_id, ordinal)
+);
+
+CREATE TABLE sighting_candidate (
+    sighting_id     UUID             NOT NULL REFERENCES sighting (id) ON DELETE CASCADE,
+    ordinal         INTEGER          NOT NULL,
+    scientific_name TEXT             NOT NULL,
+    common_name     TEXT,
+    confidence      DOUBLE PRECISION,                           -- nullable: an unscored runner-up
+    PRIMARY KEY (sighting_id, ordinal)
+);
+
+CREATE TABLE sighting_photo (
+    id            UUID PRIMARY KEY,
+    sighting_id   UUID         NOT NULL REFERENCES sighting (id),   -- no cascade: the photo goes first
+    date_added    TIMESTAMPTZ  NOT NULL,
+    resource_name VARCHAR(255) NOT NULL
+);
+CREATE INDEX sighting_photo_sighting_idx ON sighting_photo (sighting_id);
+
+CREATE TABLE watch (
+    id               UUID PRIMARY KEY,
+    observed_by      VARCHAR(128) NOT NULL,                     -- naturalist slug, no FK
+    target_domain    VARCHAR(64)  NOT NULL,
+    target_rank      VARCHAR(32)  NOT NULL,
+    target_name      VARCHAR(128) NOT NULL,
+    target_count     INTEGER,
+    target_stage     VARCHAR(40),
+    started_on       TIMESTAMPTZ  NOT NULL,
+    duration_seconds BIGINT       NOT NULL,
+    zone_name        VARCHAR(64),
+    sub_zone_name    VARCHAR(64),
+    area_lat         INTEGER,
+    area_lon         INTEGER,
+    notes            TEXT,
+    CONSTRAINT watch_area_pair CHECK ((area_lat IS NULL) = (area_lon IS NULL)),
+    CONSTRAINT watch_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_name IS NOT NULL)
+);
+CREATE INDEX watch_observed_by_idx ON watch (observed_by, started_on DESC);
+CREATE INDEX watch_target_idx ON watch (target_domain, target_rank, target_name);
+
+CREATE TABLE watch_found (
+    watch_id       UUID         NOT NULL REFERENCES watch (id) ON DELETE CASCADE,
+    ordinal        INTEGER      NOT NULL,
+    subject_domain VARCHAR(64)  NOT NULL,
+    subject_rank   VARCHAR(32)  NOT NULL,
+    subject_name   VARCHAR(128) NOT NULL,
+    kind           VARCHAR(32)  NOT NULL,
+    count          INTEGER      NOT NULL,
+    PRIMARY KEY (watch_id, ordinal)
+);
+CREATE INDEX watch_found_subject_idx ON watch_found (subject_domain, subject_rank, subject_name);
+
+CREATE TABLE story (
+    id         UUID PRIMARY KEY,
+    written_by VARCHAR(128) NOT NULL,                           -- naturalist slug, no FK
+    title      VARCHAR(120) NOT NULL,
+    body       TEXT         NOT NULL,
+    written_on TIMESTAMPTZ  NOT NULL
+);
+CREATE INDEX story_written_by_idx ON story (written_by, written_on DESC);
+
+CREATE TABLE story_sighting (
+    story_id    UUID    NOT NULL REFERENCES story (id) ON DELETE CASCADE,
+    sighting_id UUID    NOT NULL REFERENCES sighting (id) ON DELETE CASCADE,
+    ordinal     INTEGER NOT NULL,
+    PRIMARY KEY (story_id, ordinal)
+);
+CREATE INDEX story_sighting_sighting_idx ON story_sighting (sighting_id);
+
+CREATE TABLE story_watch (
+    story_id UUID    NOT NULL REFERENCES story (id) ON DELETE CASCADE,
+    watch_id UUID    NOT NULL REFERENCES watch (id) ON DELETE CASCADE,
+    ordinal  INTEGER NOT NULL,
+    PRIMARY KEY (story_id, ordinal)
+);
+CREATE INDEX story_watch_watch_idx ON story_watch (watch_id);

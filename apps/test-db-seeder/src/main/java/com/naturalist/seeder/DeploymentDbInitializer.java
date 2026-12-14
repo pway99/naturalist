@@ -26,7 +26,7 @@ import org.apache.commons.lang3.StringUtils;
 
 /**
  * Creates a deployment's database: every domain's schema, then the public catalog. Unlike
- * {@link TestDbSeeder} it never drops anything and loads no accounts, naturalists, garden or soil
+ * {@link TestDbSeeder} it never drops anything and loads no accounts, naturalists, garden, zone, sensors, ecology or soil
  * records, so it is safe to run on every start of a deployment.
  *
  * <p>The database decides what happens. Empty, it is initialized and a marker row records
@@ -63,7 +63,7 @@ public final class DeploymentDbInitializer {
     private static final String EXPECTED_EOL_TRAITS_SCHEMA = "naturalist_expected_eol_traits";
 
     /** In dependency order: {@code catalog} is last because its view reads the domains' views. */
-    private static final List<String> SCHEMAS = List.of("naturalists", "accounts", "chemistry", "library", "clades", "plants", "insects", "arachnids", "garden", "soil", "usage", "catalog");
+    private static final List<String> SCHEMAS = List.of("naturalists", "accounts", "chemistry", "library", "clades", "plants", "insects", "arachnids", "garden", "zone", "sensors", "ecology", "soil", "usage", "catalog");
 
     private DeploymentDbInitializer() {
     }

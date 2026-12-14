@@ -1,0 +1,400 @@
+package com.naturalist.ecology.log;
+
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.TestEcologyIdentifiers;
+import com.naturalist.ecology.WatchId;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.measurements.MoisturePercent;
+import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.sensors.SensorName;
+import com.naturalist.sensors.SensorReading;
+import com.naturalist.sensors.SensorReadingId;
+import com.naturalist.sensors.SensorReadingTestEntitySource;
+import com.naturalist.test.context.Wired;
+import com.naturalist.zone.ZoneName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+
+class EcologyPatternQueryImplTest {
+
+    private static final NaturalistName PATRICK = TestEcologyIdentifiers.Naturalists.Patrick.name;
+    private static final NaturalistName DELIA = TestEcologyIdentifiers.Naturalists.Delia.name;
+    private static final EntityRef BEE = EcologyFixtureRefs.HONEY_BEE;
+    private static final EntityRef BORAGE = EcologyFixtureRefs.BORAGE;
+    /** A plant no fixture entry names, so a test's own entries are the only ones. */
+    private static final EntityRef CLOVER = EcologyFixtureRefs.WHITE_CLOVER;
+    private static final ZoneName BACKYARD = ZoneName.of("backyard");
+    private static final ZoneName BOX_1 = ZoneName.of("box-1");
+    private static final PatternSubject BEE_ON_CLOVER = new PatternSubject.Between(BEE, InteractionKind.NECTAR_FROM, CLOVER);
+
+    @RegisterExtension
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    @Wired
+    PatternQuery patterns;
+    @Wired
+    LogQuery log;
+    @Wired
+    ConditionQuery conditions;
+
+    @Test
+    void forNaturalist_nullNaturalist_throwsInvariantViolationException() {
+        assertThatThrownBy(() -> patterns.forNaturalist(null, BEE_ON_CLOVER))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("naturalist");
+    }
+
+    @Test
+    void forNaturalist_nullSubject_throwsInvariantViolationException() {
+        assertThatThrownBy(() -> patterns.forNaturalist(PATRICK, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("subject");
+    }
+
+    @Test
+    void forNaturalist_aSubjectWithNoEntries_isAnEmptyPatternThatIsNotEnough() {
+        Pattern pattern = patterns.forNaturalist(PATRICK, new PatternSubject.Of(CLOVER));
+
+        assertThat(pattern.firstSeen()).isNull();
+        assertThat(pattern.lastSeen()).isNull();
+        assertThat(pattern.sightings()).isEmpty();
+        assertThat(pattern.watches()).isEmpty();
+        assertThat(pattern.sightingsBySoil()).isEmpty();
+        assertThat(pattern.sightingsBySoilTemperature()).isEmpty();
+        assertThat(pattern.watchRatesBySoil()).isEmpty();
+        assertThat(pattern.enough()).isFalse();
+    }
+
+    @Test
+    void forNaturalist_fixtureBorage_firstAndLastSeenAreGardenLocalDates() {
+        Pattern pattern = patterns.forNaturalist(PATRICK, new PatternSubject.Of(BORAGE));
+
+        // 2026-04-06T20:30Z is 13:30 in Los Angeles: the same date, where UTC 2026-04-07 would be wrong for later hours.
+        assertThat(pattern.firstSeen()).isEqualTo(LocalDate.of(2026, 4, 6));
+        assertThat(pattern.lastSeen()).isEqualTo(LocalDate.of(2026, 4, 6));
+        assertThat(pattern.sightings()).containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+        assertThat(pattern.watches()).containsExactly(TestEcologyIdentifiers.Watches.BorageBees.id);
+        assertThat(pattern.sightingsBySoil()).singleElement().satisfies(group -> {
+            assertThat(group.label()).isEqualTo("backyard");
+            assertThat(group.count()).isEqualTo(1);
+        });
+        assertThat(pattern.watchRatesBySoil()).singleElement().satisfies(group -> {
+            assertThat(group.label()).isEqualTo("backyard");
+            assertThat(group.perTenMinutes()).isEqualByComparingTo("4.0");
+            assertThat(group.watched()).isEqualTo(Duration.ofMinutes(10));
+        });
+    }
+
+    @Test
+    void forNaturalist_aLateEveningSightingIsOnItsLocalDate() {
+        sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-02T03:30:00Z", BACKYARD);
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        // 03:30Z on the 2nd is 20:30 on the 1st in Los Angeles.
+        assertThat(pattern.firstSeen()).isEqualTo(LocalDate.of(2026, 5, 1));
+        assertThat(pattern.lastSeen()).isEqualTo(LocalDate.of(2026, 5, 1));
+    }
+
+    @Test
+    void forNaturalist_firstAndLastSeenSpanSightingsAndWatchFinds() {
+        sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-10T18:00:00Z", BACKYARD);
+        watch(PATRICK, CLOVER, "2026-05-03T18:00:00Z", 10, BACKYARD, found(BEE, InteractionKind.NECTAR_FROM, 1));
+        watch(PATRICK, CLOVER, "2026-05-20T18:00:00Z", 10, BACKYARD, found(BEE, InteractionKind.NECTAR_FROM, 1));
+        watch(PATRICK, CLOVER, "2026-04-01T18:00:00Z", 10, BACKYARD);
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.firstSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
+        assertThat(pattern.lastSeen()).isEqualTo(LocalDate.of(2026, 5, 20));
+    }
+
+    @Test
+    void forNaturalist_aWatchOfTwentyMinutesFindingFourBees_isTwoPerTenMinutes() {
+        watch(PATRICK, CLOVER, "2026-05-03T18:00:00Z", 20, BACKYARD, found(BEE, InteractionKind.NECTAR_FROM, 4));
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.watchRatesBySoil()).singleElement().satisfies(group -> {
+            assertThat(group.label()).isEqualTo("backyard");
+            assertThat(group.perTenMinutes()).isEqualTo(new BigDecimal("2.0"));
+            assertThat(group.watched()).isEqualTo(Duration.ofMinutes(20));
+            assertThat(group.entries()).hasSize(1);
+        });
+    }
+
+    @Test
+    void forNaturalist_anEmptyWatch_givesZeroAndStillCountsAsTimeWatched_butIsNotSeen() {
+        WatchId empty = watch(PATRICK, CLOVER, "2026-05-03T18:00:00Z", 10, BACKYARD);
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.watchRatesBySoil()).singleElement().satisfies(group -> {
+            assertThat(group.perTenMinutes()).isEqualTo(new BigDecimal("0.0"));
+            assertThat(group.watched()).isEqualTo(Duration.ofMinutes(10));
+            assertThat(group.entries()).containsExactly(empty);
+        });
+        assertThat(pattern.watches()).containsExactly(empty);
+        assertThat(pattern.firstSeen()).isNull();
+        assertThat(pattern.lastSeen()).isNull();
+    }
+
+    @Test
+    void forNaturalist_anEmptyWatchLowersTheRate_roundedHalfUpToOneDecimal() {
+        watch(PATRICK, CLOVER, "2026-05-03T18:00:00Z", 20, BACKYARD, found(BEE, InteractionKind.NECTAR_FROM, 4));
+        watch(PATRICK, CLOVER, "2026-05-04T18:00:00Z", 10, BACKYARD);
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        // 4 finds in 30 minutes is 1.333 per ten minutes.
+        assertThat(pattern.watchRatesBySoil()).singleElement().satisfies(group -> {
+            assertThat(group.perTenMinutes()).isEqualTo(new BigDecimal("1.3"));
+            assertThat(group.watched()).isEqualTo(Duration.ofMinutes(30));
+        });
+    }
+
+    @Test
+    void forNaturalist_rateRoundsHalfUp() {
+        // 1 find in 8 minutes is 1.25 per ten minutes, which rounds up to 1.3 (half-even would give 1.2).
+        watch(PATRICK, CLOVER, "2026-05-03T18:00:00Z", 8, BACKYARD, found(BEE, InteractionKind.NECTAR_FROM, 1));
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.watchRatesBySoil().get(0).perTenMinutes()).isEqualTo(new BigDecimal("1.3"));
+    }
+
+    @Test
+    void forNaturalist_between_countsOnlyTheSubjectsFindsOfThatKind_andOnlyWatchesOfTheObject() {
+        watch(PATRICK, CLOVER, "2026-05-03T18:00:00Z", 10, BACKYARD,
+                found(BEE, InteractionKind.NECTAR_FROM, 3), found(BEE, InteractionKind.VISITS, 5),
+                found(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, InteractionKind.NECTAR_FROM, 7));
+        watch(PATRICK, BORAGE, "2026-05-03T18:00:00Z", 10, BACKYARD, found(BEE, InteractionKind.NECTAR_FROM, 9));
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.watches()).hasSize(1);
+        assertThat(pattern.watchRatesBySoil()).singleElement()
+                .satisfies(group -> assertThat(group.perTenMinutes()).isEqualTo(new BigDecimal("3.0")));
+    }
+
+    @Test
+    void forNaturalist_of_countsEveryFindOfTheWatchedTarget() {
+        watch(PATRICK, CLOVER, "2026-05-03T18:00:00Z", 10, BACKYARD,
+                found(BEE, InteractionKind.NECTAR_FROM, 3), found(BEE, InteractionKind.VISITS, 5));
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, new PatternSubject.Of(CLOVER));
+
+        assertThat(pattern.watchRatesBySoil().get(0).perTenMinutes()).isEqualTo(new BigDecimal("8.0"));
+    }
+
+    @Test
+    void forNaturalist_between_aSightingWithTheSameParticipantsButAnotherKindIsNotCounted() {
+        SightingId nectar = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-03T18:00:00Z", BACKYARD);
+        sighting(PATRICK, BEE, CLOVER, InteractionKind.VISITS, "2026-05-04T18:00:00Z", BACKYARD);
+
+        assertThat(patterns.forNaturalist(PATRICK, BEE_ON_CLOVER).sightings()).containsExactly(nectar);
+        assertThat(patterns.forNaturalist(PATRICK, new PatternSubject.Of(CLOVER)).sightings()).hasSize(2);
+    }
+
+    @Test
+    void forNaturalist_sightingsGroupBySoilProfile_mostFirst() {
+        SightingId a = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-03T18:00:00Z", BACKYARD);
+        SightingId b = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-04T18:00:00Z", BACKYARD);
+        SightingId c = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-05T18:00:00Z", BOX_1);
+        sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-06T18:00:00Z", null);
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.sightingsBySoil()).extracting(Pattern.Group::label, Pattern.Group::count)
+                .containsExactly(tuple("backyard", 2),
+                        tuple("box1", 1));
+        assertThat(pattern.sightingsBySoil().get(0).entries()).containsExactlyInAnyOrder(a, b);
+        assertThat(pattern.sightingsBySoil().get(1).entries()).containsExactly(c);
+        assertThat(pattern.sightings()).hasSize(4);
+    }
+
+    @Test
+    void forNaturalist_soilTemperatureBands_haveTheirBoundariesAndTheDepth() {
+        reading("2026-05-01T12:00:00Z", "9.9");
+        reading("2026-05-02T12:00:00Z", "10.0");
+        reading("2026-05-03T12:00:00Z", "20.0");
+        reading("2026-05-04T12:00:00Z", "20.1");
+        reading("2026-05-05T12:00:00Z", "25.0");
+        SightingId under = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-01T12:00:00Z", BACKYARD);
+        SightingId low = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-02T12:00:00Z", BACKYARD);
+        SightingId high = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-03T12:00:00Z", BACKYARD);
+        SightingId over = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-04T12:00:00Z", BACKYARD);
+        SightingId hot = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-05T12:00:00Z", BACKYARD);
+        sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-20T12:00:00Z", BACKYARD);
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.sightingsBySoilTemperature()).hasSize(3);
+        assertThat(pattern.sightingsBySoilTemperature().get(0).label()).isEqualTo("soil temperature at 10 in: 10–20 °C");
+        assertThat(pattern.sightingsBySoilTemperature().get(0).entries()).containsExactlyInAnyOrder(low, high);
+        assertThat(pattern.sightingsBySoilTemperature().get(1).label()).isEqualTo("soil temperature at 10 in: over 20 °C");
+        assertThat(pattern.sightingsBySoilTemperature().get(1).entries()).containsExactlyInAnyOrder(over, hot);
+        assertThat(pattern.sightingsBySoilTemperature().get(2).label()).isEqualTo("soil temperature at 10 in: under 10 °C");
+        assertThat(pattern.sightingsBySoilTemperature().get(2).entries()).containsExactly(under);
+        // The sighting with no reading near it is in the pattern and in the soil groups, but in no temperature group.
+        assertThat(pattern.sightings()).hasSize(6);
+        assertThat(pattern.sightingsBySoil()).singleElement().satisfies(group -> assertThat(group.count()).isEqualTo(6));
+    }
+
+    @Test
+    void forNaturalist_fourEntriesAreNotEnough_fiveAre() {
+        sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-01T18:00:00Z", BACKYARD);
+        sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-02T18:00:00Z", null);
+        watch(PATRICK, CLOVER, "2026-05-03T18:00:00Z", 10, null);
+        watch(PATRICK, CLOVER, "2026-05-04T18:00:00Z", 10, BACKYARD, found(BEE, InteractionKind.NECTAR_FROM, 1));
+
+        Pattern four = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+        assertThat(four.sightings().size() + four.watches().size()).isEqualTo(4);
+        assertThat(four.enough()).isFalse();
+
+        sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-05T18:00:00Z", null);
+
+        Pattern five = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+        assertThat(five.enough()).isTrue();
+        assertThat(Pattern.MINIMUM_ENTRIES).isEqualTo(5);
+    }
+
+    @Test
+    void forNaturalist_anotherNaturalistsEntriesNeverAppear() {
+        sighting(DELIA, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-01T18:00:00Z", BACKYARD);
+        watch(DELIA, CLOVER, "2026-05-02T18:00:00Z", 10, BACKYARD, found(BEE, InteractionKind.NECTAR_FROM, 6));
+        SightingId mine = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-03T18:00:00Z", BACKYARD);
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.sightings()).containsExactly(mine);
+        assertThat(pattern.watches()).isEmpty();
+        assertThat(pattern.watchRatesBySoil()).isEmpty();
+        assertThat(pattern.firstSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
+        Pattern deliasOwn = patterns.forNaturalist(DELIA, BEE_ON_CLOVER);
+        assertThat(deliasOwn.sightings()).hasSize(1);
+        assertThat(deliasOwn.watches()).hasSize(1);
+    }
+
+    @Test
+    void forNaturalist_makesOneReadOfSightings_oneOfWatches_andOneConditionsCall() {
+        sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-01T18:00:00Z", BACKYARD);
+        sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-02T18:00:00Z", BOX_1);
+        watch(PATRICK, CLOVER, "2026-05-03T18:00:00Z", 10, BACKYARD, found(BEE, InteractionKind.NECTAR_FROM, 1));
+        watch(PATRICK, CLOVER, "2026-05-04T18:00:00Z", 10, BOX_1);
+        AtomicInteger sightingReads = new AtomicInteger();
+        AtomicInteger watchReads = new AtomicInteger();
+        AtomicInteger conditionCalls = new AtomicInteger();
+        LogQuery.SightingQuery sightings = counting(LogQuery.SightingQuery.class, log.sightings(),
+                "forNaturalistAndParticipants", sightingReads);
+        LogQuery.WatchQuery watches = counting(LogQuery.WatchQuery.class, log.watches(),
+                "forNaturalistAndParticipants", watchReads);
+        EcologyPatternQueryImpl counted = new EcologyPatternQueryImpl(new LogQuery() {
+            @Override
+            public SightingQuery sightings() {
+                return sightings;
+            }
+
+            @Override
+            public WatchQuery watches() {
+                return watches;
+            }
+
+            @Override
+            public StoryQuery stories() {
+                return log.stories();
+            }
+
+            @Override
+            public SightingPhotoQuery photos() {
+                return log.photos();
+            }
+        }, counting(ConditionQuery.class, conditions, "forEntries", conditionCalls));
+
+        Pattern pattern = counted.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.sightings()).hasSize(2);
+        assertThat(pattern.watches()).hasSize(2);
+        assertThat(sightingReads).hasValue(1);
+        assertThat(watchReads).hasValue(1);
+        assertThat(conditionCalls).hasValue(1);
+    }
+
+    private SightingId sighting(NaturalistName owner, EntityRef subject, EntityRef object, InteractionKind kind,
+                                String at, ZoneName zone) {
+        Sighting sighting = new Sighting(SightingId.create(), owner,
+                List.of(new Participant(subject, null, null), new Participant(object, null, null)),
+                List.of(new Interaction(subject, kind, object)), Instant.parse(at), zone, null, null, null, null);
+        nte.getNamed(EcologySightingTestEntitySource.class).insert(sighting);
+        return sighting.id();
+    }
+
+    @Test
+    void forNaturalist_of_aWatchThatFoundTheParticipantIsInItsPattern_andCountsAsSeen_butGivesNoRate() {
+        WatchId onBorage = watch(PATRICK, BORAGE, "2026-05-03T18:00:00Z", 10, BACKYARD,
+                found(CLOVER, InteractionKind.VISITS, 2));
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, new PatternSubject.Of(CLOVER));
+
+        assertThat(pattern.watches()).containsExactly(onBorage);
+        assertThat(pattern.firstSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
+        assertThat(pattern.lastSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
+        assertThat(pattern.watchRatesBySoil()).isEmpty();
+    }
+
+    @Test
+    void forNaturalist_of_anEmptyWatchOfTheParticipantCountsAsSeen() {
+        watch(PATRICK, CLOVER, "2026-05-03T18:00:00Z", 10, BACKYARD);
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, new PatternSubject.Of(CLOVER));
+
+        assertThat(pattern.firstSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
+        assertThat(pattern.lastSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
+    }
+
+    private WatchId watch(NaturalistName owner, EntityRef target, String at, int minutes, ZoneName zone,
+                          Watch.Found... found) {
+        Watch watch = new Watch(WatchId.create(), owner, new Participant(target, null, null), Instant.parse(at),
+                Duration.ofMinutes(minutes), List.of(found), zone, null, null, null);
+        nte.getNamed(EcologyWatchTestEntitySource.class).insert(watch);
+        return watch.id();
+    }
+
+    private static Watch.Found found(EntityRef subject, InteractionKind kind, int count) {
+        return new Watch.Found(subject, kind, count);
+    }
+
+    private void reading(String at, String celsius) {
+        nte.getNamed(SensorReadingTestEntitySource.class).insert(new SensorReading(SensorReadingId.create(),
+                SensorName.of("backyard-ec"), BACKYARD, null, Instant.parse(at), 300,
+                MoisturePercent.of(new BigDecimal("40.0")), null, new BigDecimal(celsius), null));
+    }
+
+    private static <T> T counting(Class<T> type, T target, String method, AtomicInteger calls) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, called, args) -> {
+            if (called.getName().equals(method)) {
+                calls.incrementAndGet();
+            }
+            try {
+                return called.invoke(target, args);
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
+        }));
+    }
+}

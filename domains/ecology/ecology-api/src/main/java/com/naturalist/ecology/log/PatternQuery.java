@@ -1,0 +1,16 @@
+package com.naturalist.ecology.log;
+
+import com.naturalist.naturalist.NaturalistName;
+
+/**
+ * Read port for {@link Pattern}s: counts over one naturalist's own log. Nothing here reads another
+ * naturalist's entries.
+ */
+public interface PatternQuery {
+
+    /**
+     * The pattern of the subject in the naturalist's own sightings and watches, from one read of each and one
+     * lookup of their conditions. A subject with no entries has an empty pattern.
+     */
+    Pattern forNaturalist(NaturalistName naturalist, PatternSubject subject);
+}

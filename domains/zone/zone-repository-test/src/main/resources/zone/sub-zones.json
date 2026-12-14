@@ -1,0 +1,29 @@
+[
+  {
+    "name": "backyard-north",
+    "parentZoneName": "backyard",
+    "position": "NORTH_END",
+    "areaSqft": 1.0,
+    "surfaceHabitatRisk": "MODERATE",
+    "soilProfileName": null,
+    "pestPressureHistory": []
+  },
+  {
+    "name": "backyard-center",
+    "parentZoneName": "backyard",
+    "position": "CENTER",
+    "areaSqft": 1.0,
+    "surfaceHabitatRisk": "MODERATE",
+    "soilProfileName": null,
+    "pestPressureHistory": []
+  },
+  {
+    "name": "backyard-south",
+    "parentZoneName": "backyard",
+    "position": "SOUTH_END",
+    "areaSqft": 1.0,
+    "surfaceHabitatRisk": "MODERATE",
+    "soilProfileName": null,
+    "pestPressureHistory": []
+  }
+]

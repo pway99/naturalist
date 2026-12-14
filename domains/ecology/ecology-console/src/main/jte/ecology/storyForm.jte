@@ -1,0 +1,49 @@
+@import com.naturalist.ecology.console.LogViews
+
+@param LogViews.StoryForm form
+@param String csrfParam = ""
+@param String csrfToken = ""
+
+@template.layout.page(title = form.heading(), content = @`
+    <h1>${form.heading()}</h1>
+    @if(!form.errors().isEmpty())
+        <div class="error" role="alert">
+            <ul class="log-list">
+                @for(String message : form.errors())
+                    <li>${message}</li>
+                @endfor
+            </ul>
+        </div>
+    @endif
+    <form method="post" action="${form.action()}" class="log-form">
+        @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
+        <label>Title
+            <input type="text" name="title" maxlength="120" value="${form.title()}" required>
+        </label>
+        <label>Story
+            <textarea name="body" rows="10" maxlength="10000" required>${form.body()}</textarea>
+        </label>
+        <fieldset>
+            <legend>Sightings it draws on</legend>
+            @if(form.sightings().isEmpty())
+                <p>You have no sightings yet.</p>
+            @endif
+            @for(LogViews.LinkChoice choice : form.sightings())
+                <label class="log-check"><input type="checkbox" name="sighting" value="${choice.id()}" checked="${choice.linked()}"> ${choice.label()}</label>
+            @endfor
+        </fieldset>
+        <fieldset>
+            <legend>Watches it draws on</legend>
+            @if(form.watches().isEmpty())
+                <p>You have no watches yet.</p>
+            @endif
+            @for(LogViews.LinkChoice choice : form.watches())
+                <label class="log-check"><input type="checkbox" name="watch" value="${choice.id()}" checked="${choice.linked()}"> ${choice.label()}</label>
+            @endfor
+        </fieldset>
+        <div class="log-actions">
+            <button type="submit">Save</button>
+            <a href="${form.cancelHref()}">Cancel</a>
+        </div>
+    </form>
+`)

@@ -1,0 +1,118 @@
+[
+  {
+    "id": "026ec000-0001-7000-8000-ec0100000001",
+    "observedBy": "patrick-way",
+    "participants": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"},
+        "count": 6,
+        "stage": "larva"
+      },
+      {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "aristolochia-californica"},
+        "count": null,
+        "stage": null
+      }
+    ],
+    "interactions": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"},
+        "kind": "EATS",
+        "object": {"domain": "plants", "rank": "SPECIES", "name": "aristolochia-californica"}
+      }
+    ],
+    "observedOn": "2026-04-04T18:15:00Z",
+    "zone": "backyard",
+    "subZone": null,
+    "area": null,
+    "notes": "Synthetic test entry: larvae feeding on the pipevine by the gate.",
+    "identification": null
+  },
+  {
+    "id": "026ec000-0002-7000-8000-ec0100000002",
+    "observedBy": "patrick-way",
+    "participants": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "count": 3,
+        "stage": null
+      },
+      {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
+        "count": null,
+        "stage": null
+      }
+    ],
+    "interactions": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "kind": "NECTAR_FROM",
+        "object": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"}
+      }
+    ],
+    "observedOn": "2026-04-06T20:30:00Z",
+    "zone": "backyard",
+    "subZone": null,
+    "area": null,
+    "notes": "Synthetic test entry: honey bees working the borage.",
+    "identification": null
+  },
+  {
+    "id": "026ec000-0003-7000-8000-ec0100000003",
+    "observedBy": "patrick-way",
+    "participants": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"},
+        "count": 1,
+        "stage": "adult"
+      },
+      {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "aristolochia-californica"},
+        "count": null,
+        "stage": null
+      }
+    ],
+    "interactions": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"},
+        "kind": "LAYS_EGGS_IN",
+        "object": {"domain": "plants", "rank": "SPECIES", "name": "aristolochia-californica"}
+      }
+    ],
+    "observedOn": "2026-04-09T21:00:00Z",
+    "zone": "backyard",
+    "subZone": "backyard-north",
+    "area": null,
+    "notes": "Synthetic test entry: an adult laying eggs under a pipevine leaf.",
+    "identification": null
+  },
+  {
+    "id": "026ec000-0004-7000-8000-ec0100000004",
+    "observedBy": "delia-durrell",
+    "participants": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "count": 1,
+        "stage": null
+      },
+      {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
+        "count": null,
+        "stage": null
+      }
+    ],
+    "interactions": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "kind": "VISITS",
+        "object": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"}
+      }
+    ],
+    "observedOn": "2026-05-02T18:00:00Z",
+    "zone": null,
+    "subZone": null,
+    "area": null,
+    "notes": "Synthetic test entry: shown to the school group.",
+    "identification": null
+  }
+]

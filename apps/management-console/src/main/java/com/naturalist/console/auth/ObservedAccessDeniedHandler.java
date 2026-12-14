@@ -46,7 +46,8 @@ public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
     /** The member writes (sighting, photo, notes), which need {@link NaturalistPrincipal#VERIFIED}. */
     public static final String[] MEMBER_WRITES = {
             "/insects/*/observe", "/insects/*/images", "/insects/*/notes",
-            "/plants/*/observe", "/plants/*/images", "/plants/*/notes"};
+            "/plants/*/observe", "/plants/*/images", "/plants/*/notes",
+            "/log/**"};
 
     /** The admin console, which needs {@code ROLE_ADMIN}. */
     public static final String ADMIN = "/admin/**";

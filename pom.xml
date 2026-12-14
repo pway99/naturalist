@@ -716,6 +716,47 @@
                 <artifactId>sensors-repository-test</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>sensors-test-context</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <!-- ECOLOGY -->
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>ecology-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>ecology-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>ecology-repository-test</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>ecology-repository-rdbms</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>ecology-test-context</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>ecology-console</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>sensors-repository-rdbms</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- GARDEN -->
             <dependency>
                 <groupId>com.naturalist</groupId>
@@ -888,6 +929,16 @@
             <dependency>
                 <groupId>com.naturalist</groupId>
                 <artifactId>zone-repository-test</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>zone-repository-rdbms</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>zone-test-context</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

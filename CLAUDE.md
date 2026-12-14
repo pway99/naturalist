@@ -83,6 +83,8 @@ domains/
   identifiers/        — typed names (EntityName subclasses) and typed ids
                         (EntityId subclasses) only
   <domain>/<domain>-api, <domain>-core, <domain>-repository-test
+  ecology/            — a naturalist's private log: sightings, timed watches and stories (ecology-api,
+                        -core, -repository-test, -repository-rdbms, -test-context, -console)
   clades/             — the clades domain: curated clades bookmarked on EOL's tree, or placed
                         between its rungs; clades-core also implements library's
                         TreeOfLifeQuery port over EOL's tree (Pat's ruling C, 2026-12-08),
@@ -115,6 +117,8 @@ taxonomy                    →  framework
 habitat                     →  framework
 measurements                →  framework
 authority                   →  framework
+ecology-api                 →  framework, identifiers, catalog, observation, measurements
+ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog
 clades-api                  →  framework, identifiers, field-notes, authority, eol-api
 clades-core                 →  clades-api, library-api, eol-api
 eol-core                    →  eol-api
@@ -140,9 +144,9 @@ Rules:
    `biogeography`, `measurements`, `catalog`, `authority`, `eol-api`, `vision` and
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
-   `taxonomy` in arachnids, insects, library, microbes, plants and worms; `observation` in arachnids, insects and
-   plants; `habitat` in insects; `biogeography` in plants; `measurements` in sensors,
-   soil, weather and zone; `catalog` in arachnids, chemistry, insects, library and
+   `taxonomy` in arachnids, insects, library, microbes, plants and worms; `observation` in arachnids, ecology, insects and
+   plants; `habitat` in insects; `biogeography` in plants; `measurements` in ecology, sensors,
+   soil, weather and zone; `catalog` in arachnids, chemistry, ecology, insects, library and
    plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades and library; `vision` and
    `identification` in insects.
 2. core may import another domain's **api** only — never its core, repository-test, or

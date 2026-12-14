@@ -76,7 +76,7 @@ depends on the database:
 
 It loads chemistry, library, the curated clades, plants, insects, arachnids and the usage budgets. The plants and insects load
 includes the seed field observations, because catalog photos hang off them. It loads no accounts,
-naturalists, garden or soil records, so those tables start empty.
+naturalists, garden, zone, sensor, ecology or soil records, so those tables start empty.
 
 It doesn't apply later schema changes, because the project has no migration tool yet. A changed
 schema needs a manual change to an existing database. Until that change is made, `db-init` refuses and
@@ -425,3 +425,76 @@ their address and dodge the rate limits. That's why `compose.yaml` publishes not
 override binds to `127.0.0.1` only.
 
 Never point the tunnel at port 8081 either: it serves metrics to anyone who can reach it.
+
+## Adding the zone catalogue (one-off)
+
+A database initialized before the zone catalogue has no `zone_info` or `sub_zone` table, and the first
+start of a version that composes it refuses: `db-init` reports their columns as missing. Run the
+migration once, before that start, from the checkout of the new version, with the same `-f` files you
+start the stack with. It is one transaction: it creates the two empty tables and touches no other. It
+refuses, changing nothing, when either table already exists, so a second run fails with `Refusing to add
+the zone catalogue`. Add the zones and sub-zones afterwards as data.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-13-add-zones.sql
+```
+
+A successful run prints `NOTICE: added the zone catalogue tables` and ends with `DO`. Then start the new
+version:
+
+```bash
+docker compose up -d
+```
+
+## Adding the sensors (one-off)
+
+A database initialized before the sensors have no `sensor` or `sensor_reading` table, and the first
+start of a version that composes them refuses: `db-init` reports their columns as missing. Run the
+migration once, before that start, from the checkout of the new version, with the same `-f` files you
+start the stack with. It is one transaction: it creates the two empty tables and their indexes and touches no
+other. It refuses, changing nothing, when either table already exists, so a second run fails with `Refusing
+to add the sensors`. Add the sensors and their readings afterwards as data.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-13-add-sensors.sql
+```
+
+A successful run prints `NOTICE: added the sensors tables` and ends with `DO`. Then start the new
+version:
+
+```bash
+docker compose up -d
+```
+
+## Adding the ecology log (one-off)
+
+A database initialized before the ecology log has none of its ten tables (`sighting`, `sighting_participant`,
+`sighting_interaction`, `sighting_candidate`, `sighting_photo`, `watch`, `watch_found`, `story`, `story_sighting`,
+`story_watch`), and the first start of a version that composes it refuses: `db-init` reports their columns as
+missing. Run the migration once, before that start, from the checkout of the new version, with the same `-f` files
+you start the stack with. It is one transaction: it creates the empty tables and their indexes and touches no other.
+It refuses, changing nothing, when any of them already exists, so a second run fails with `Refusing to add the
+ecology log`. The log is each naturalist's own, so it starts empty.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-13-add-ecology.sql
+```
+
+A successful run prints `NOTICE: added the ecology log tables` and ends with `DO`. Then start the new
+version:
+
+```bash
+docker compose up -d
+```

@@ -1,0 +1,28 @@
+[
+  {
+    "name": "backyard-ec",
+    "model": "WH52",
+    "zoneName": "backyard",
+    "subZoneName": null,
+    "depthInches": 10.0,
+    "installedDate": "2026-04-01",
+    "lastRelocatedDate": null,
+    "customCalibrationMode": false,
+    "adValueAtZeroMoisture": null,
+    "adValueAtSaturation": null,
+    "notes": "synthetic test data"
+  },
+  {
+    "name": "box1-shallow",
+    "model": "WH51",
+    "zoneName": "box-1",
+    "subZoneName": null,
+    "depthInches": 5.0,
+    "installedDate": "2026-04-01",
+    "lastRelocatedDate": null,
+    "customCalibrationMode": false,
+    "adValueAtZeroMoisture": null,
+    "adValueAtSaturation": null,
+    "notes": "synthetic test data"
+  }
+]

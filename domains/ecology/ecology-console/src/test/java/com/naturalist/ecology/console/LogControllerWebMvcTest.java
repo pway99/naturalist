@@ -1,0 +1,600 @@
+package com.naturalist.ecology.console;
+
+import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.StoryId;
+import com.naturalist.ecology.TestEcologyIdentifiers;
+import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.log.EcologySightingTestEntitySource;
+import com.naturalist.ecology.log.EcologyStoryTestEntitySource;
+import com.naturalist.ecology.log.EcologyWatchTestEntitySource;
+import com.naturalist.ecology.log.Participant;
+import com.naturalist.ecology.log.Sighting;
+import com.naturalist.ecology.log.Story;
+import com.naturalist.ecology.log.Watch;
+import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.test.ImageFixtures;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.net.URI;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * The log pages as a DB-free, scan-free, security-free {@code @WebMvcTest} slice ({@link LogControllerTestConfig}).
+ * The signed-in naturalist is the {@code naturalist.currentNaturalistName} request attribute. Patrick owns the
+ * fixture entries named here; Delia owns the others, and none of her notes may reach Patrick.
+ */
+@WebMvcTest
+class LogControllerWebMvcTest {
+
+    @RegisterExtension
+    static final NaturalistTestExtension database = LogControllerTestConfig.DATABASE;
+
+    private static final String CURRENT_NATURALIST = "naturalist.currentNaturalistName";
+    private static final String PATRICK = "patrick-way";
+    private static final String DELIA = "delia-durrell";
+    private static final String BEE_ON_BORAGE = NamedValues.value(TestEcologyIdentifiers.Sightings.BeeOnBorage.id)
+            .toString();
+    private static final String DELIAS_SIGHTING = "026ec000-0004-7000-8000-ec0100000004";
+    private static final String DELIAS_WATCH = "026ec000-0004-7000-8000-ec0200000004";
+    private static final String DELIAS_STORY = "026ec000-0003-7000-8000-ec0300000003";
+    private static final String DELIAS_NOTE = "shown to the school group";
+    private static final String BORAGE_BEES_WATCH = NamedValues.value(TestEcologyIdentifiers.Watches.BorageBees.id)
+            .toString();
+    private static final String BORAGE_AFTERNOON = NamedValues.value(TestEcologyIdentifiers.Stories.BorageAfternoon.id)
+            .toString();
+    private static final String V4 = "3f1b8a0e-5c2d-4b7a-9e61-0a1b2c3d4e5f";
+    private static final String BORAGE = "plants|SPECIES|borago-officinalis";
+    private static final String HONEY_BEE = "insects|SPECIES|apis-mellifera";
+    private static final String WHITE_CLOVER = "plants|SPECIES|trifolium-repens";
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @Test
+    void anonymousLog_redirectsToLogin() throws Exception {
+        mockMvc.perform(get("/log"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void log_listsTheNaturalistsOwnEntries_andNoOneElses() throws Exception {
+        mockMvc.perform(get("/log").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("apis mellifera")))
+                .andExpect(content().string(containsString("The borage afternoon")))
+                .andExpect(content().string(containsString("Earlier sightings")))
+                .andExpect(content().string(containsString("/plants/species")))
+                .andExpect(content().string(not(containsString(DELIAS_NOTE))))
+                .andExpect(content().string(not(containsString("The school visit"))));
+    }
+
+    @Test
+    void sighting_showsItsConditionsBox_withTheSoilTemperatureAtTheSensorsDepth() throws Exception {
+        mockMvc.perform(get("/log/sightings/" + BEE_ON_BORAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("soil temperature at 10 in")))
+                .andExpect(content().string(containsString("29.3")))
+                .andExpect(content().string(not(containsString("No conditions recorded"))));
+    }
+
+    @Test
+    void sighting_withNoZone_saysNoConditionsRecorded() throws Exception {
+        mockMvc.perform(post("/log/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-01-02T10:00")
+                .param("participantRef", HONEY_BEE))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(get(newestSightingHref("2 Jan 2026")).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No conditions recorded")));
+    }
+
+    @Test
+    void anotherNaturalistsSighting_isTheSame404AsAMissingOne_andLeaksNothing() throws Exception {
+        String other = mockMvc.perform(get("/log/sightings/" + DELIAS_SIGHTING)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(not(containsString(DELIAS_NOTE))))
+                .andReturn().getResponse().getContentAsString();
+        String missing = mockMvc.perform(get("/log/sightings/"
+                + NamedValues.value(TestEcologyIdentifiers.NotFound.sighting))
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(other).isEqualTo(missing);
+    }
+
+    @Test
+    void anotherNaturalistsEntries_areTheSame404_onEveryPageAndPost() throws Exception {
+        notFoundOnGet("/log/sightings/" + DELIAS_SIGHTING);
+        notFoundOnGet("/log/sightings/" + DELIAS_SIGHTING + "/edit");
+        notFoundOnGet("/log/watches/" + DELIAS_WATCH);
+        notFoundOnGet("/log/watches/" + DELIAS_WATCH + "/edit");
+        notFoundOnGet("/log/stories/" + DELIAS_STORY);
+        notFoundOnGet("/log/stories/" + DELIAS_STORY + "/edit");
+        notFoundOnPost("/log/sightings/" + DELIAS_SIGHTING + "/delete");
+        notFoundOnPost("/log/watches/" + DELIAS_WATCH + "/delete");
+        notFoundOnPost("/log/stories/" + DELIAS_STORY + "/delete");
+        mockMvc.perform(post("/log/sightings/" + DELIAS_SIGHTING + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-01-02T10:00").param("participantRef", HONEY_BEE))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/log/watches/" + DELIAS_WATCH + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("startedOn", "2026-01-02T10:00").param("minutes", "5").param("targetRef", BORAGE))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/log/stories/" + DELIAS_STORY + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("title", "Mine now").param("body", "Not so."))
+                .andExpect(status().isNotFound());
+        // her entries are still hers
+        mockMvc.perform(get("/log/sightings/" + DELIAS_SIGHTING).requestAttr(CURRENT_NATURALIST, DELIA))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/log/stories/" + DELIAS_STORY).requestAttr(CURRENT_NATURALIST, DELIA))
+                .andExpect(content().string(containsString("The school visit")));
+    }
+
+    @Test
+    void photoUpload_toAnotherNaturalistsSighting_is404() throws Exception {
+        MockMultipartFile image = new MockMultipartFile("image", "photo.jpg", "image/jpeg",
+                ImageFixtures.decodableJpeg());
+        mockMvc.perform(multipart("/log/sightings/" + DELIAS_SIGHTING + "/photos").file(image)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void photoUpload_onOwnSighting_storesAndShowsThePhoto_andOnlyTheOwnerCanFetchIt() throws Exception {
+        MockMultipartFile image = new MockMultipartFile("image", "photo.jpg", "image/jpeg",
+                ImageFixtures.decodableJpeg());
+        mockMvc.perform(multipart("/log/sightings/" + BEE_ON_BORAGE + "/photos").file(image)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/log/sightings/" + BEE_ON_BORAGE));
+
+        String page = mockMvc.perform(get("/log/sightings/" + BEE_ON_BORAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andReturn().getResponse().getContentAsString();
+        Matcher link = Pattern.compile("(/log/sightings/" + BEE_ON_BORAGE + "/photos/[0-9a-f-]{36})\"").matcher(page);
+        assertThat(link.find()).as("the sighting page links its photo").isTrue();
+        String photo = link.group(1);
+        mockMvc.perform(get(photo).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", containsString("image/")));
+        mockMvc.perform(get(photo + "/tile").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk());
+        mockMvc.perform(get(photo).requestAttr(CURRENT_NATURALIST, DELIA))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void photoUpload_ofSomethingThatIsNotAnImage_isRefused422_andStoresNothing() throws Exception {
+        MockMultipartFile text = new MockMultipartFile("image", "notes.txt", "text/plain", "not a photo".getBytes());
+        mockMvc.perform(multipart("/log/sightings/" + BEE_ON_BORAGE + "/photos").file(text)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("Photo not added")));
+    }
+
+    @Test
+    void sightingForm_withAnUncataloguedParticipant_rendersAgainWithTheError() throws Exception {
+        mockMvc.perform(post("/log/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-01-02T10:00")
+                .param("participantRef", WHITE_CLOVER))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("not in the catalogue")))
+                .andExpect(content().string(containsString("trifolium repens")))
+                .andExpect(content().string(containsString("2026-01-02T10:00")));
+    }
+
+    @Test
+    void sightingForm_withNoOrganism_saysSo() throws Exception {
+        mockMvc.perform(post("/log/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-01-02T10:00"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("Add at least one organism")));
+    }
+
+    @Test
+    void sightingForm_withAnUnknownZone_rendersAgainInWords_withoutAConstraintName() throws Exception {
+        String body = mockMvc.perform(post("/log/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-01-02T10:00")
+                .param("participantRef", HONEY_BEE)
+                .param("zone", "no-such-zone"))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).contains("not one the garden has").doesNotContain("zoneExists");
+    }
+
+    @Test
+    void recordSighting_then_editAndDelete_workEndToEnd() throws Exception {
+        mockMvc.perform(post("/log/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-04-06T13:30")
+                .param("participantRef", HONEY_BEE).param("participantCount", "3").param("participantStage", "adult")
+                .param("participantRef", BORAGE).param("participantCount", "").param("participantStage", "")
+                .param("interactionSubject", HONEY_BEE).param("interactionKind", "NECTAR_FROM")
+                .param("interactionObject", BORAGE)
+                .param("zone", "backyard").param("notes", "bees everywhere"))
+                .andExpect(status().is3xxRedirection());
+        String list = mockMvc.perform(get("/log").requestAttr(CURRENT_NATURALIST, PATRICK)).andReturn()
+                .getResponse().getContentAsString();
+        assertThat(list).contains("collecting nectar from borago officinalis");
+        String href = newestSightingHref("6 Apr 2026, 1:30 PM");
+
+        mockMvc.perform(get(href).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("apis mellifera")))
+                .andExpect(content().string(containsString("bees everywhere")))
+                .andExpect(content().string(containsString("soil temperature at 10 in")));
+        mockMvc.perform(post(href + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-04-06T13:30").param("participantRef", HONEY_BEE)
+                .param("notes", "just the bees"))
+                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(get(href).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(content().string(containsString("just the bees")))
+                .andExpect(content().string(not(containsString("bees everywhere"))));
+        mockMvc.perform(post(href + "/delete").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(redirectedUrl("/log"));
+        mockMvc.perform(get(href).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void recordWatch_withNothingFound_isKept() throws Exception {
+        mockMvc.perform(post("/log/watches/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("startedOn", "2026-04-06T13:30").param("minutes", "15").param("targetRef", BORAGE))
+                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(get("/log").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(content().string(containsString("Watched borago officinalis for 15 minutes")))
+                .andExpect(content().string(containsString("Nothing came.")));
+    }
+
+    @Test
+    void recordWatch_outsideTheDurationRange_isRefusedInWords() throws Exception {
+        mockMvc.perform(post("/log/watches/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("startedOn", "2026-04-06T13:30").param("minutes", "500").param("targetRef", BORAGE))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("1 minute to 4 hours")));
+    }
+
+    @Test
+    void recordWatch_aLengthTooLongForADuration_isRefusedInWords_notAServerError() throws Exception {
+        mockMvc.perform(post("/log/watches/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("startedOn", "2026-04-06T13:30").param("minutes", "999999999999999999")
+                .param("targetRef", BORAGE))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("1 minute to 4 hours")));
+    }
+
+    @Test
+    void watch_showsItsConditionsBox() throws Exception {
+        mockMvc.perform(get("/log/watches/" + BORAGE_BEES_WATCH).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Conditions")))
+                .andExpect(content().string(containsString("soil temperature at 10 in")));
+    }
+
+    @Test
+    void story_isShown_andLinksOnlyTheOwnersEntries() throws Exception {
+        mockMvc.perform(get("/log/stories/" + BORAGE_AFTERNOON).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("The borage afternoon")));
+        mockMvc.perform(post("/log/stories/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("title", "A claim to someone else's day").param("body", "text")
+                .param("sighting", DELIAS_SIGHTING))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("is not in your log")));
+        mockMvc.perform(post("/log/stories/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("title", "A new story").param("body", "It was a good day.")
+                .param("sighting", BEE_ON_BORAGE))
+                .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void story_linkingAnIdThatIsNotAUuidV7_isRefusedInWords_notAServerError() throws Exception {
+        mockMvc.perform(post("/log/stories/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("title", "A story").param("body", "text")
+                .param("sighting", "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("A linked sighting could not be read.")));
+    }
+
+    @Test
+    void patterns_belowTheMinimum_saysTooLittleToGoOnYet() throws Exception {
+        mockMvc.perform(get("/log/patterns").param("subject", HONEY_BEE).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Too little to go on yet")))
+                .andExpect(content().string(containsString("Where you saw it")))
+                .andExpect(content().string(containsString("While watching")))
+                .andExpect(content().string(not(containsString("prefer"))));
+    }
+
+    @Test
+    void patterns_withEnoughEntries_dropsTheCaveat() throws Exception {
+        sightHoneyBeeOn("2026-04-10T13:30");
+        sightHoneyBeeOn("2026-04-11T13:30");
+        sightHoneyBeeOn("2026-04-12T13:30");
+        sightHoneyBeeOn("2026-04-13T13:30");
+        sightHoneyBeeOn("2026-04-14T13:30");
+        mockMvc.perform(get("/log/patterns").param("subject", HONEY_BEE).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Too little to go on yet"))))
+                .andExpect(content().string(containsString("backyard")));
+    }
+
+    @Test
+    void patterns_forAnInteraction_andForNonsense() throws Exception {
+        mockMvc.perform(get("/log/patterns").param("subject", HONEY_BEE).param("kind", "NECTAR_FROM")
+                .param("object", BORAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("collecting nectar from")));
+        mockMvc.perform(get("/log/patterns").param("subject", "nonsense").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/log/patterns").param("subject", HONEY_BEE).param("kind", "NOT_A_KIND")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void participants_searchesTheCatalogue_forASignedInNaturalist() throws Exception {
+        mockMvc.perform(get("/log/participants").param("q", "apis-mellifera")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].domain").value("insects"))
+                .andExpect(jsonPath("$[0].rank").value("SPECIES"))
+                .andExpect(jsonPath("$[0].name").value("apis-mellifera"))
+                .andExpect(jsonPath("$[0].value").value(HONEY_BEE))
+                .andExpect(jsonPath("$[0].label").isString());
+    }
+
+    @Test
+    void participants_withNothingToSearchFor_isEmpty_andAnonymousIs401() throws Exception {
+        mockMvc.perform(get("/log/participants").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+        mockMvc.perform(get("/log/participants").param("q", "apis"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void forms_render() throws Exception {
+        okOnGet("/log/sightings/new");
+        okOnGet("/log/watches/new");
+        okOnGet("/log/stories/new");
+        okOnGet("/log/sightings/" + BEE_ON_BORAGE + "/edit");
+        okOnGet("/log/watches/" + BORAGE_BEES_WATCH + "/edit");
+        okOnGet("/log/stories/" + BORAGE_AFTERNOON + "/edit");
+    }
+
+    // One helper call per statement: the select gate counts a loop of requests from one test position as one call.
+
+    private void notFoundOnGet(String path) throws Exception {
+        mockMvc.perform(get(path).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(not(containsString("school"))));
+    }
+
+    private void notFoundOnPost(String path) throws Exception {
+        mockMvc.perform(post(path).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound());
+    }
+
+    private void okOnGet(String path) throws Exception {
+        mockMvc.perform(get(path).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk());
+    }
+
+    private void sightHoneyBeeOn(String when) throws Exception {
+        mockMvc.perform(post("/log/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", when).param("participantRef", HONEY_BEE).param("zone", "backyard"))
+                .andExpect(status().is3xxRedirection());
+    }
+
+    /** The href of the list row that shows {@code when}: the entry the test just recorded. */
+    private String newestSightingHref(String when) throws Exception {
+        String list = mockMvc.perform(get("/log").requestAttr(CURRENT_NATURALIST, PATRICK)).andReturn()
+                .getResponse().getContentAsString();
+        Matcher row = Pattern.compile("href=\"(/log/sightings/[0-9a-f-]{36})\"[^<]*<?[^>]*>?[^<]*"
+                + Pattern.quote(when)).matcher(list);
+        assertThat(row.find()).as("the list shows a sighting at " + when).isTrue();
+        return row.group(1);
+    }
+
+    @Test
+    void participants_aVeryLongTerm_isCutNotRefused() throws Exception {
+        mockMvc.perform(get("/log/participants").param("q", "x".repeat(5000))
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
+    @Test
+    void storyPage_labelsEveryLinkedEntryByItsOwnTitle() throws Exception {
+        mockMvc.perform(get("/log/stories/" + BORAGE_AFTERNOON).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("no longer in your log"))))
+                .andExpect(content().string(not(containsString("An earlier"))));
+    }
+
+    @Test
+    void anUnreadableOrNonV7Id_isTheSame404_asAMissingOne_onEveryPage() throws Exception {
+        String missing = mockMvc.perform(get("/log/sightings/"
+                + NamedValues.value(TestEcologyIdentifiers.NotFound.sighting))
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        String unreadable = mockMvc.perform(get("/log/sightings/not-a-uuid").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        String versionFour = mockMvc.perform(get("/log/sightings/" + V4).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(unreadable).isEqualTo(missing);
+        assertThat(versionFour).isEqualTo(missing);
+        notFoundOnGet("/log/sightings/" + V4 + "/edit");
+        notFoundOnGet("/log/watches/not-a-uuid");
+        notFoundOnGet("/log/watches/" + V4 + "/edit");
+        notFoundOnGet("/log/stories/" + V4);
+        notFoundOnGet("/log/stories/not-a-uuid/edit");
+        notFoundOnPost("/log/sightings/" + V4 + "/delete");
+        notFoundOnPost("/log/watches/not-a-uuid/delete");
+        notFoundOnPost("/log/stories/" + V4 + "/delete");
+        notFoundOnPost("/log/sightings/" + V4 + "/photos/" + V4 + "/delete");
+        mockMvc.perform(get("/log/sightings/" + BEE_ON_BORAGE + "/photos/" + V4)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/log/sightings/" + V4 + "/photos/not-a-uuid/tile")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void forms_offerTheGardensZonesAsSelects_andKeepTheChosenValuesWhenShownAgain() throws Exception {
+        mockMvc.perform(get("/log/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<select name=\"zone\">")))
+                .andExpect(content().string(containsString("<select name=\"subZone\">")))
+                .andExpect(content().string(containsString("None")))
+                .andExpect(content().string(containsString("backyard")))
+                .andExpect(content().string(not(containsString("name=\"zone\" value"))));
+        mockMvc.perform(get("/log/watches/new").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(content().string(containsString("<select name=\"zone\">")))
+                .andExpect(content().string(containsString("<select name=\"subZone\">")));
+        mockMvc.perform(get("/log/sightings/" + BEE_ON_BORAGE + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(content().string(containsString("<select name=\"zone\">")));
+        mockMvc.perform(get("/log/watches/" + BORAGE_BEES_WATCH + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(content().string(containsString("<select name=\"subZone\">")));
+        // a form refused for something else comes back with the zone and sub-zone the naturalist chose
+        String again = mockMvc.perform(post("/log/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-01-02T10:00")
+                .param("zone", "backyard").param("subZone", "backyard-north"))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(again).containsPattern("value=\"backyard\"\\s+selected")
+                .containsPattern("value=\"backyard-north\"\\s+selected");
+    }
+
+    @Test
+    void pattern_listsTheEntriesBehindIt_byTitle_neverByNumber() throws Exception {
+        String page = mockMvc.perform(get("/log/patterns").param("subject", HONEY_BEE)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Entries behind this")))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(page).contains("/log/sightings/" + BEE_ON_BORAGE).doesNotContain(">#1<")
+                .containsPattern(">[^<>]*apis mellifera[^<>]* · [^<>]*20\\d\\d, [^<>]*<");
+    }
+
+    @Test
+    void log_isOneNewestFirstList_acrossKindsAndPages() throws Exception {
+        Set<String> expected = new HashSet<>();
+        Instant start = Instant.parse("2026-06-01T10:00:00Z");
+        NaturalistName patrick = NaturalistName.of(PATRICK);
+        for (int i = 0; i < 30; i++) {
+            Sighting sighting = new Sighting(SightingId.create(), patrick,
+                    List.of(new Participant(LogControllerTestConfig.BORAGE, null, null)), List.of(),
+                    start.plus(Duration.ofMinutes(2L * i)), null, null, null, null, null);
+            database.getNamed(EcologySightingTestEntitySource.class).insert(sighting);
+            Watch watch = new Watch(WatchId.create(), patrick,
+                    new Participant(LogControllerTestConfig.BORAGE, null, null),
+                    start.plus(Duration.ofMinutes(2L * i + 1)), Duration.ofMinutes(5), List.of(), null, null, null,
+                    null);
+            database.getNamed(EcologyWatchTestEntitySource.class).insert(watch);
+            Story story = new Story(StoryId.create(), patrick, "Story " + i, "Body.", List.of(), List.of(),
+                    start.plus(Duration.ofMinutes(2L * i)).plusSeconds(30));
+            database.getNamed(EcologyStoryTestEntitySource.class).insert(story);
+        }
+        int everything = (int) (database.getNamed(EcologySightingTestEntitySource.class).entityStream()
+                .filter(each -> patrick.equals(each.observedBy())).count()
+                + database.getNamed(EcologyWatchTestEntitySource.class).entityStream()
+                .filter(each -> patrick.equals(each.observedBy())).count()
+                + database.getNamed(EcologyStoryTestEntitySource.class).entityStream()
+                .filter(each -> patrick.equals(each.writtenBy())).count());
+
+        String first = listPage("/log");
+        List<String> firstRows = rowsOf(first);
+        List<String> firstKinds = kindsOf(first);
+        // the newest minute holds a watch, then a story, then a sighting: interleaved, not one kind at a time
+        assertThat(firstKinds.subList(0, 3)).containsExactly("watch", "story", "sighting");
+        assertThat(firstRows).hasSize(LogController.LIST_PAGE_SIZE);
+        String second = listPage(olderLink(first));
+        String third = listPage(olderLink(second));
+        String fourth = listPage(olderLink(third));
+        List<String> all = new ArrayList<>(firstRows);
+        all.addAll(rowsOf(second));
+        all.addAll(rowsOf(third));
+        all.addAll(rowsOf(fourth));
+        // every entry of every kind once, none repeated across a page boundary, newest page to oldest
+        assertThat(all).doesNotHaveDuplicates().hasSize(everything);
+        assertThat(rowsOf(second)).hasSize(LogController.LIST_PAGE_SIZE);
+        assertThat(kindsOf(second)).as("the second page interleaves the kinds too").contains("watch", "story",
+                "sighting");
+        assertThat(fourth).doesNotContain(">Older<").contains(">Newest<");
+        assertThat(first).doesNotContain(">Newest<").contains(">Older<");
+    }
+
+    @Test
+    void log_withAMangledCursor_showsTheNewestPage() throws Exception {
+        mockMvc.perform(get("/log?before=yesterday&beforeId=nope").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("The borage afternoon")));
+    }
+
+    private String listPage(String href) throws Exception {
+        return mockMvc.perform(get(URI.create(href)).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    private static List<String> rowsOf(String html) {
+        Matcher matcher = Pattern.compile("<li class=\"log-row\">.*?href=\"(/log/[a-z]+/[0-9a-f-]{36})\"",
+                Pattern.DOTALL).matcher(html);
+        List<String> rows = new ArrayList<>();
+        while (matcher.find()) {
+            rows.add(matcher.group(1));
+        }
+        return rows;
+    }
+
+    private static List<String> kindsOf(String html) {
+        Matcher matcher = Pattern.compile("log-kind log-kind-([a-z]+)").matcher(html);
+        List<String> kinds = new ArrayList<>();
+        while (matcher.find()) {
+            kinds.add(matcher.group(1));
+        }
+        return kinds;
+    }
+
+    private static String olderLink(String html) {
+        Matcher matcher = Pattern.compile("href=\"(/log\\?before=[^\"]+)\">Older").matcher(html);
+        assertThat(matcher.find()).as("the page links an older page").isTrue();
+        return matcher.group(1).replace("&amp;", "&");
+    }
+}

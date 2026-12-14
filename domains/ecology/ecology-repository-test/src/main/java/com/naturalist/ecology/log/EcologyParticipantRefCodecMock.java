@@ -1,0 +1,82 @@
+package com.naturalist.ecology.log;
+
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.data.MockDomainService;
+import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.Enums;
+import com.naturalist.insects.InsectRankName;
+import com.naturalist.insects.InsectsDomain;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
+import com.naturalist.plants.PlantRankName;
+import com.naturalist.plants.PlantsDomain;
+import com.naturalist.taxonomy.LinealRank;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * In-memory {@link ParticipantRefCodec} over the two domains the ecology fixtures draw participants from: the
+ * api-only counterpart of the composition root's codec, which delegates to the domains' own resolvers. It
+ * rebuilds the same {@link InsectsDomain} / {@link PlantsDomain} references the fixtures' JSON does.
+ */
+@MockDomainService
+class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
+
+    private static final Observer observer = Observer.forClass(EcologyParticipantRefCodecMock.class);
+
+    private static final InsectsDomain INSECTS = new InsectsDomain();
+    private static final PlantsDomain PLANTS = new PlantsDomain();
+
+    @Override
+    public boolean supports(EntityRef ref) {
+        if (observer.arguments("supports", i -> i.valueObject(ref, "ref")).observe(Level.WARN).isNotValid()) {
+            return false;
+        }
+        return ref.name() instanceof InsectRankName || ref.name() instanceof PlantRankName;
+    }
+
+    @Override
+    public String rankOf(EntityRef ref) {
+        observer.arguments("rankOf", i -> i
+                .valueObject(ref, "ref")
+                .isTrue(ref, r -> r.name() instanceof InsectRankName || r.name() instanceof PlantRankName,
+                        "knownRankedName"))
+                .throwWhenInvalid();
+        if (ref.name() instanceof InsectRankName insect) {
+            return insect.rank().name();
+        }
+        return ((PlantRankName) ref.name()).rank().name();
+    }
+
+    @Override
+    public @Nullable EntityRef resolve(String domain, String rank, String name) {
+        MethodObserver methodObserver = observer.forMethod("resolve");
+        if (methodObserver.arguments(i -> i
+                .notBlank(domain, "domain")
+                .isTrue(INSECTS.value().equals(domain) || PLANTS.value().equals(domain), "knownDomain")
+                .notBlank(rank, "rank")
+                .enumValue(rank, LinealRank.class, "rank")
+                .kebabFormat(name, "name"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        LinealRank linealRank = Enums.named(LinealRank.class, rank);
+        if (INSECTS.value().equals(domain)) {
+            if (methodObserver.state(s -> s
+                    .isTrue(linealRank, InsectRankName::isInsectRank, "insectRank"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return null;
+            }
+            return new EntityRef(INSECTS, (EntityName) InsectRankName.of(name, linealRank));
+        }
+        if (methodObserver.state(s -> s
+                .isTrue(linealRank, PlantRankName::isPlantRank, "plantRank"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        return new EntityRef(PLANTS, (EntityName) PlantRankName.of(name, linealRank));
+    }
+}
