@@ -64,6 +64,7 @@ classDiagram
         SightingId sightingId
         Instant dateAdded
         FileName resourceName
+        List~EntityRef~ shows
     }
     class Participant {
         <<ValueObject>>
@@ -110,6 +111,7 @@ classDiagram
     Sighting *-- "0..1" Identification
     Sighting *-- "0..1" GridCell
     SightingPhoto --> "1" Sighting : sightingId
+    SightingPhoto --> "0..*" EntityRef : shows
     Participant *-- EntityRef
     Interaction *-- "2" EntityRef
     Interaction --> InteractionKind
