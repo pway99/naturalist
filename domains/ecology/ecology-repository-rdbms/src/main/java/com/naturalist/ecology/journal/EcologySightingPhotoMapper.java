@@ -10,7 +10,10 @@ import org.apache.ibatis.annotations.Update;
 import java.util.Collection;
 import java.util.List;
 
-/** MyBatis mapper for {@code sighting_photo}; the uuid ids travel as text with a {@code ::uuid} cast. */
+/**
+ * MyBatis mapper for {@code sighting_photo} and its {@code sighting_photo_subject} rows; the uuid ids travel as
+ * text with a {@code ::uuid} cast.
+ */
 @Mapper
 interface EcologySightingPhotoMapper {
 
@@ -69,4 +72,29 @@ interface EcologySightingPhotoMapper {
 
     @Delete("DELETE FROM sighting_photo WHERE sighting_id = #{sightingId}::uuid")
     void deleteBySighting(String sightingId);
+
+    @Select("""
+            <script>
+            SELECT photo_id, ordinal, subject_domain, subject_rank, subject_name
+            FROM sighting_photo_subject WHERE photo_id IN
+            <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
+            ORDER BY photo_id, ordinal
+            </script>
+            """)
+    List<EcologySightingPhotoSubjectDbo> selectSubjects(@Param("ids") Collection<String> ids);
+
+    @Insert("""
+            INSERT INTO sighting_photo_subject (photo_id, ordinal, subject_domain, subject_rank, subject_name)
+            VALUES (#{photoId}::uuid, #{ordinal}, #{subjectDomain}, #{subjectRank}, #{subjectName})
+            """)
+    void insertSubject(EcologySightingPhotoSubjectDbo dbo);
+
+    @Delete("DELETE FROM sighting_photo_subject WHERE photo_id = #{photoId}::uuid")
+    void deleteSubjects(String photoId);
+
+    @Delete("""
+            DELETE FROM sighting_photo_subject
+            WHERE photo_id IN (SELECT id FROM sighting_photo WHERE sighting_id = #{sightingId}::uuid)
+            """)
+    void deleteSubjectsBySighting(String sightingId);
 }

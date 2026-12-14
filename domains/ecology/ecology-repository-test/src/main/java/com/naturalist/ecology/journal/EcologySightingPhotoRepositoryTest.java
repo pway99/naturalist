@@ -97,6 +97,24 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 .isEqualTo(participants);
     }
 
+    /** The tags go with their photo: the same photo written again afterwards reads back only its new tags. */
+    @Test
+    default void deleteBySighting_ofAPhotoWithTags_removesBoth() {
+        List<EntityRef> participants = db.getNamed(EcologySightingTestEntitySource.class)
+                .getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.id).orElseThrow()
+                .participants().stream().map(Participant::subject).toList();
+        SightingPhoto photo = newEntity().withShows(participants);
+        repository().insert(photo);
+
+        repository().deleteBySighting(photo.sightingId());
+
+        assertThat(repository().getByName(photo.id())).isEmpty();
+        SightingPhoto again = photo.withShows(List.of(participants.get(0)));
+        repository().insert(again);
+        assertThat(repository().getByName(photo.id())).get().extracting(SightingPhoto::shows)
+                .isEqualTo(List.of(participants.get(0)));
+    }
+
     // =========================================================================
     // foreign key
     // =========================================================================

@@ -32,8 +32,9 @@ public final class EcologyCatalogueSeeder {
                     session.getMapper(EcologyStakeoutInfoMapper.class), codec);
             EcologyStakeoutFindEntityRepositoryRdbms finds = new EcologyStakeoutFindEntityRepositoryRdbms(
                     session.getMapper(EcologyStakeoutFindMapper.class), codec);
+            EcologySightingPhotoMapper photoMapper = session.getMapper(EcologySightingPhotoMapper.class);
             EcologySightingPhotoEntityRepositoryRdbms photos = new EcologySightingPhotoEntityRepositoryRdbms(
-                    session.getMapper(EcologySightingPhotoMapper.class));
+                    photoMapper, new EcologySightingPhotoTransaction(photoMapper, codec), codec);
             EcologyStoryEntityRepositoryRdbms stories = new EcologyStoryEntityRepositoryRdbms(
                     storyMapper, new EcologyStoryTransaction(storyMapper));
             database.getNamed(EcologySightingTestEntitySource.class).entityStream().forEach(sightings::insert);

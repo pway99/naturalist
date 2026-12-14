@@ -14,6 +14,8 @@ class EcologySightingPhotoEntityRepositoryRdbmsIT implements EcologySightingPhot
 
     @Override
     public JournalRepository.SightingPhotoRepository repository() {
-        return new EcologySightingPhotoEntityRepositoryRdbms(rdbms.mapper(EcologySightingPhotoMapper.class));
+        ParticipantRefCodec codec = new EcologyParticipantRefCodecMock();
+        return new EcologySightingPhotoEntityRepositoryRdbms(rdbms.mapper(EcologySightingPhotoMapper.class),
+                new EcologySightingPhotoTransaction(rdbms.mapper(EcologySightingPhotoMapper.class), codec), codec);
     }
 }

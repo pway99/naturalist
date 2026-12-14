@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
@@ -15,7 +16,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Persistence view of a {@link SightingPhoto}: a surrogate-UUID row holding a within-ecology key to its sighting. */
+/** Persistence view of a {@link SightingPhoto}: a surrogate-UUID row holding a within-ecology key to its sighting. The subjects it shows are rows of their own. */
 @DboSchema(table = "sighting_photo", primaryKey = "id",
         foreignKeys = @Fk(columns = "sighting_id", references = "sighting(id)"),
         entity = SightingPhoto.class)
@@ -39,14 +40,14 @@ final class EcologySightingPhotoDbo implements Dbo {
         return d;
     }
 
-    SightingPhoto toEntity() {
+    SightingPhoto toEntity(List<EntityRef> shows) {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new SightingPhoto(
                 NamedValues.read(SightingPhotoId.class, id),
                 NamedValues.read(SightingId.class, sightingId),
                 dateAdded,
                 FileName.of(resourceName),
-                List.of());
+                shows);
     }
 
     @Override

@@ -2,9 +2,9 @@
 -- surrogate UUID. A sighting's child row is keyed by its parent's UUID and an ordinal, so a list reads back in the
 -- order it was written, and goes with its parent (ON DELETE CASCADE). Two children are entities of their own, with
 -- their own UUID, and refuse to let their parent go (no cascade): a sighting photo (its bytes live in the image store
--- and are removed first) and a stakeout find (the stakeout is deleted as a unit, its finds first, and they read back
--- in id order, UUIDv7 being time-ordered). A story's links to sightings and stakeouts cascade from both sides. The
--- naturalist, the zone and sub-zone, and every participant reference (flat domain / rank / name columns, rebuilt
+-- and are removed first, after the participants it shows, which are rows of their own) and a stakeout find (the
+-- stakeout is deleted as a unit, its finds first, and they read back in id order, UUIDv7 being time-ordered). A story's
+-- links to sightings and stakeouts cascade from both sides. The naturalist, the zone and sub-zone, and every participant reference (flat domain / rank / name columns, rebuilt
 -- through the participant codec) belong to other domains: soft references, no FK.
 
 -- story_watch, watch_found and watch are the tables stakeouts replaced (2026-12-14), dropped so a database seeded
@@ -15,6 +15,7 @@ DROP TABLE IF EXISTS watch;
 DROP TABLE IF EXISTS story_stakeout;
 DROP TABLE IF EXISTS story_sighting;
 DROP TABLE IF EXISTS story;
+DROP TABLE IF EXISTS sighting_photo_subject;
 DROP TABLE IF EXISTS sighting_photo;
 DROP TABLE IF EXISTS stakeout_find;
 DROP TABLE IF EXISTS stakeout;
@@ -80,6 +81,16 @@ CREATE TABLE sighting_photo (
     resource_name VARCHAR(255) NOT NULL
 );
 CREATE INDEX sighting_photo_sighting_idx ON sighting_photo (sighting_id);
+
+CREATE TABLE sighting_photo_subject (
+    photo_id       UUID         NOT NULL REFERENCES sighting_photo (id),   -- no cascade: tags go first
+    ordinal        INTEGER      NOT NULL,                                  -- read back in order
+    subject_domain VARCHAR(64)  NOT NULL,
+    subject_rank   VARCHAR(32)  NOT NULL,
+    subject_name   VARCHAR(128) NOT NULL,
+    PRIMARY KEY (photo_id, ordinal),
+    UNIQUE (photo_id, subject_domain, subject_rank, subject_name)
+);
 
 CREATE TABLE stakeout (
     id               UUID PRIMARY KEY,

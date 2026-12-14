@@ -27,8 +27,10 @@ class EcologySightingEntityRepositoryRdbmsIT implements EcologySightingRepositor
     /** The photos live in Postgres here, so they go through the photo repository, not the in-memory source. */
     @Override
     public void deletePhotos(Set<SightingPhotoId> photos) {
-        EcologySightingPhotoEntityRepositoryRdbms photoRepository =
-                new EcologySightingPhotoEntityRepositoryRdbms(rdbms.mapper(EcologySightingPhotoMapper.class));
+        ParticipantRefCodec codec = new EcologyParticipantRefCodecMock();
+        EcologySightingPhotoEntityRepositoryRdbms photoRepository = new EcologySightingPhotoEntityRepositoryRdbms(
+                rdbms.mapper(EcologySightingPhotoMapper.class),
+                new EcologySightingPhotoTransaction(rdbms.mapper(EcologySightingPhotoMapper.class), codec), codec);
         photos.forEach(photoRepository::delete);
     }
 
