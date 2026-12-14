@@ -3,7 +3,7 @@ package com.naturalist.ecology.log;
 import com.naturalist.ddd.Entity;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * A naturalist's own account in plain text, linked to the sightings and watches it draws on (all their own).
+ * A naturalist's own account in plain text, linked to the sightings and stakeouts it draws on (all their own).
  * The body is one level of text, not a four-level description.
  */
 public record Story(
@@ -25,7 +25,7 @@ public record Story(
         String title,
         String body,
         List<SightingId> sightings,
-        List<WatchId> watches,
+        List<StakeoutId> stakeouts,
         Instant writtenOn
 ) implements Entity<StoryId> {
 
@@ -48,8 +48,8 @@ public record Story(
                 .whenNotNull(body, c -> c.maxLength(body, MAX_BODY_LENGTH, "body"))
                 .notNull(sightings, "sightings")
                 .identifierSet(idSet(sightings), "sightings")
-                .notNull(watches, "watches")
-                .identifierSet(idSet(watches), "watches")
+                .notNull(stakeouts, "stakeouts")
+                .identifierSet(idSet(stakeouts), "stakeouts")
                 .notNull(writtenOn, "writtenOn");
     }
 
@@ -59,19 +59,19 @@ public record Story(
     }
 
     public Story withTitle(String title) {
-        return new Story(id, writtenBy, title, body, sightings, watches, writtenOn);
+        return new Story(id, writtenBy, title, body, sightings, stakeouts, writtenOn);
     }
 
     public Story withBody(String body) {
-        return new Story(id, writtenBy, title, body, sightings, watches, writtenOn);
+        return new Story(id, writtenBy, title, body, sightings, stakeouts, writtenOn);
     }
 
     public Story withSightings(List<SightingId> sightings) {
-        return new Story(id, writtenBy, title, body, sightings, watches, writtenOn);
+        return new Story(id, writtenBy, title, body, sightings, stakeouts, writtenOn);
     }
 
-    public Story withWatches(List<WatchId> watches) {
-        return new Story(id, writtenBy, title, body, sightings, watches, writtenOn);
+    public Story withStakeouts(List<StakeoutId> stakeouts) {
+        return new Story(id, writtenBy, title, body, sightings, stakeouts, writtenOn);
     }
 
     public Story withoutSighting(SightingId sighting) {
@@ -82,10 +82,10 @@ public record Story(
         return withSightings(sightings.stream().filter(each -> !each.equals(sighting)).toList());
     }
 
-    public Story withoutWatch(WatchId watch) {
-        if (observer.state("withoutWatch", i -> i.notNull(watches, "watches")).observe(Level.WARN).isNotValid()) {
+    public Story withoutStakeout(StakeoutId stakeout) {
+        if (observer.state("withoutStakeout", i -> i.notNull(stakeouts, "stakeouts")).observe(Level.WARN).isNotValid()) {
             return this;
         }
-        return withWatches(watches.stream().filter(each -> !each.equals(watch)).toList());
+        return withStakeouts(stakeouts.stream().filter(each -> !each.equals(stakeout)).toList());
     }
 }

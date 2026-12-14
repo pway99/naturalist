@@ -25,22 +25,22 @@ import java.util.function.Predicate;
 
 /**
  * Counts one naturalist's own log for a participant or an interaction (the {@link PatternQuery} port). A call makes
- * one read of the naturalist's sightings, one of their watches and one lookup of the conditions of both; the rest is
+ * one read of the naturalist's sightings, one of their stakeouts and one lookup of the conditions of both; the rest is
  * counting in memory.
  *
  * <p>A sighting matches when the participant took part ({@code Of}) or has exactly the interaction
- * ({@code Between}). For {@code Of}, a watch is in the pattern when the participant is its target or is among its
- * finds; the participant counts as seen on a watch that targeted it (even one that found nothing, which is data)
- * and on a watch that found it. Only watches whose target is the participant give rates: finds per ten minutes
- * are the visitors it drew. For {@code Between}, a watch is considered when its target is the interaction's
+ * ({@code Between}). For {@code Of}, a stakeout is in the pattern when the participant is its target or is among its
+ * finds; the participant counts as seen on a stakeout that targeted it (even one that found nothing, which is data)
+ * and on a stakeout that found it. Only stakeouts whose target is the participant give rates: finds per ten minutes
+ * are the visitors it drew. For {@code Between}, a stakeout is considered when its target is the interaction's
  * object, its finds match when they have the interaction's subject and kind, and it counts as seen only when it
- * found a match. A watch that found nothing still adds watched time and counts toward {@link Pattern#enough()}.
+ * found a match. A stakeout that found nothing still adds watched time and counts toward {@link Pattern#enough()}.
  *
  * <p>Dates are the garden's own: {@value LogSettings#GARDEN_ZONE_ID}. "Seen" ({@code firstSeen}, {@code lastSeen})
- * is every matching sighting and every watch the subject was seen on: for {@code Of}, a watch that targeted it (even
- * one that found nothing) or found it; for {@code Between}, a watch that found a match.
+ * is every matching sighting and every stakeout the subject was seen on: for {@code Of}, a stakeout that targeted it (even
+ * one that found nothing) or found it; for {@code Between}, a stakeout that found a match.
  *
- * <p>The pattern carries the sightings and watches behind its counts, newest first, from the same two reads.
+ * <p>The pattern carries the sightings and stakeouts behind its counts, newest first, from the same two reads.
  */
 @DomainService
 class EcologyPatternQueryImpl implements PatternQuery {
@@ -73,36 +73,36 @@ class EcologyPatternQueryImpl implements PatternQuery {
                 .filter(sighting -> matches(subject, sighting))
                 .sorted(Comparator.comparing(Sighting::observedOn))
                 .toList();
-        List<Watch> watches = log.watches()
-                .forNaturalistAndParticipants(naturalist, Set.of(watchTarget(subject)))
+        List<Stakeout> stakeouts = log.stakeouts()
+                .forNaturalistAndParticipants(naturalist, Set.of(stakeoutTarget(subject)))
                 .stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "watch")))
-                .filter(watch -> inPattern(subject, watch))
-                .sorted(Comparator.comparing(Watch::startedOn))
+                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.aggregate(e, "stakeout")))
+                .filter(stakeout -> inPattern(subject, stakeout))
+                .sorted(Comparator.comparing(Stakeout::startedOn))
                 .toList();
-        LogConditions conditionsOf = conditions.forEntries(sightings, watches);
+        LogConditions conditionsOf = conditions.forEntries(sightings, stakeouts);
         List<Instant> seen = new ArrayList<>();
         sightings.forEach(sighting -> seen.add(sighting.observedOn()));
-        watches.stream()
-                .filter(watch -> seenOn(subject, watch))
-                .forEach(watch -> seen.add(watch.startedOn()));
+        stakeouts.stream()
+                .filter(stakeout -> seenOn(subject, stakeout))
+                .forEach(stakeout -> seen.add(stakeout.startedOn()));
         return new Pattern(subject,
                 seen.stream().min(Comparator.naturalOrder()).map(EcologyPatternQueryImpl::gardenDate).orElse(null),
                 seen.stream().max(Comparator.naturalOrder()).map(EcologyPatternQueryImpl::gardenDate).orElse(null),
                 bySoil(sightings, conditionsOf),
                 bySoilTemperature(methodObserver, sightings, conditionsOf),
-                ratesBySoil(subject, watches.stream().filter(watch -> targeted(subject, watch)).toList(),
+                ratesBySoil(subject, stakeouts.stream().filter(stakeout -> targeted(subject, stakeout)).toList(),
                         conditionsOf),
                 sightings.stream().map(Sighting::id).toList(),
-                watches.stream().map(Watch::id).toList(),
-                newestFirst(sightings, watches));
+                stakeouts.stream().map(Stakeout::id).toList(),
+                newestFirst(sightings, stakeouts));
     }
 
-    /** The sightings and watches behind the counts, in the log's order. */
-    private static List<LogEntry> newestFirst(List<Sighting> sightings, List<Watch> watches) {
+    /** The sightings and stakeouts behind the counts, in the log's order. */
+    private static List<LogEntry> newestFirst(List<Sighting> sightings, List<Stakeout> stakeouts) {
         List<LogEntry> entries = new ArrayList<>();
         sightings.forEach(sighting -> entries.add(new LogEntry.OfSighting(sighting)));
-        watches.forEach(watch -> entries.add(new LogEntry.OfWatch(watch)));
+        stakeouts.forEach(stakeout -> entries.add(new LogEntry.OfStakeout(stakeout)));
         entries.sort(LogEntry.NEWEST_FIRST);
         return List.copyOf(entries);
     }
@@ -114,34 +114,34 @@ class EcologyPatternQueryImpl implements PatternQuery {
         };
     }
 
-    private static EntityRef watchTarget(PatternSubject subject) {
+    private static EntityRef stakeoutTarget(PatternSubject subject) {
         return switch (subject) {
             case PatternSubject.Of of -> of.participant();
             case PatternSubject.Between between -> between.object();
         };
     }
 
-    private static boolean targeted(PatternSubject subject, Watch watch) {
-        return watchTarget(subject).equals(watch.target().subject());
+    private static boolean targeted(PatternSubject subject, Stakeout stakeout) {
+        return stakeoutTarget(subject).equals(stakeout.target().subject());
     }
 
-    private static boolean foundAmong(PatternSubject subject, Watch watch) {
+    private static boolean foundAmong(PatternSubject subject, Stakeout stakeout) {
         return switch (subject) {
-            case PatternSubject.Of of -> watch.found().stream().anyMatch(found -> found.subject().equals(of.participant()));
+            case PatternSubject.Of of -> stakeout.finds().stream().anyMatch(found -> found.subject().equals(of.participant()));
             case PatternSubject.Between between -> false;
         };
     }
 
-    private static boolean inPattern(PatternSubject subject, Watch watch) {
-        return targeted(subject, watch) || foundAmong(subject, watch);
+    private static boolean inPattern(PatternSubject subject, Stakeout stakeout) {
+        return targeted(subject, stakeout) || foundAmong(subject, stakeout);
     }
 
-    /** Whether the watch is a place the subject was seen: it targeted it ({@code Of}), or it found a match. */
-    private static boolean seenOn(PatternSubject subject, Watch watch) {
+    /** Whether the stakeout is a place the subject was seen: it targeted it ({@code Of}), or it found a match. */
+    private static boolean seenOn(PatternSubject subject, Stakeout stakeout) {
         return switch (subject) {
-            case PatternSubject.Of of -> targeted(subject, watch) || watch.found().stream()
+            case PatternSubject.Of of -> targeted(subject, stakeout) || stakeout.finds().stream()
                     .anyMatch(found -> found.subject().equals(of.participant()) && found.count() > 0);
-            case PatternSubject.Between between -> finds(subject, watch) > 0;
+            case PatternSubject.Between between -> finds(subject, stakeout) > 0;
         };
     }
 
@@ -154,10 +154,10 @@ class EcologyPatternQueryImpl implements PatternQuery {
         };
     }
 
-    /** What the watch found that the subject is about: every find for {@code Of}, the matching ones for {@code Between}. */
-    private static int finds(PatternSubject subject, Watch watch) {
+    /** What the stakeout found that the subject is about: every find for {@code Of}, the matching ones for {@code Between}. */
+    private static int finds(PatternSubject subject, Stakeout stakeout) {
         int total = 0;
-        for (Watch.Found found : watch.found()) {
+        for (StakeoutFind found : stakeout.finds()) {
             boolean matching = switch (subject) {
                 case PatternSubject.Of of -> true;
                 case PatternSubject.Between between ->
@@ -220,27 +220,27 @@ class EcologyPatternQueryImpl implements PatternQuery {
                 .toList();
     }
 
-    private static List<Pattern.RateGroup> ratesBySoil(PatternSubject subject, List<Watch> watches,
+    private static List<Pattern.RateGroup> ratesBySoil(PatternSubject subject, List<Stakeout> stakeouts,
                                                        LogConditions conditionsOf) {
-        Map<String, List<Watch>> groups = new LinkedHashMap<>();
-        for (Watch watch : watches) {
-            if (conditionsOf.of(watch.id()).soilProfile() != null) {
-                groups.computeIfAbsent(NamedValues.value(conditionsOf.of(watch.id()).soilProfile()),
-                        label -> new ArrayList<>()).add(watch);
+        Map<String, List<Stakeout>> groups = new LinkedHashMap<>();
+        for (Stakeout stakeout : stakeouts) {
+            if (conditionsOf.of(stakeout.id()).soilProfile() != null) {
+                groups.computeIfAbsent(NamedValues.value(conditionsOf.of(stakeout.id()).soilProfile()),
+                        label -> new ArrayList<>()).add(stakeout);
             }
         }
         List<Pattern.RateGroup> rates = new ArrayList<>();
-        for (Map.Entry<String, List<Watch>> group : groups.entrySet()) {
+        for (Map.Entry<String, List<Stakeout>> group : groups.entrySet()) {
             long finds = 0;
             Duration watched = Duration.ZERO;
-            for (Watch watch : group.getValue()) {
-                finds += finds(subject, watch);
-                watched = watched.plus(watch.duration());
+            for (Stakeout stakeout : group.getValue()) {
+                finds += finds(subject, stakeout);
+                watched = watched.plus(stakeout.duration());
             }
             BigDecimal perTenMinutes = BigDecimal.valueOf(finds).multiply(TEN).multiply(BigDecimal.valueOf(60))
                     .divide(BigDecimal.valueOf(watched.getSeconds()), 1, RoundingMode.HALF_UP);
             rates.add(new Pattern.RateGroup(group.getKey(), perTenMinutes, watched,
-                    group.getValue().stream().map(Watch::id).toList()));
+                    group.getValue().stream().map(Stakeout::id).toList()));
         }
         return rates.stream()
                 .sorted(Comparator.comparing(Pattern.RateGroup::perTenMinutes).reversed()

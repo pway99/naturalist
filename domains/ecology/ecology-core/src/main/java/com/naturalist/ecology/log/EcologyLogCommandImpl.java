@@ -11,14 +11,14 @@ import java.util.Objects;
 class EcologyLogCommandImpl implements LogCommand {
 
     private final SightingCommand sightingCommand;
-    private final WatchCommand watchCommand;
+    private final StakeoutCommand stakeoutCommand;
     private final StoryCommand storyCommand;
     private final PhotoCommand photoCommand;
 
-    EcologyLogCommandImpl(SightingCommand sightingCommand, WatchCommand watchCommand, StoryCommand storyCommand,
+    EcologyLogCommandImpl(SightingCommand sightingCommand, StakeoutCommand stakeoutCommand, StoryCommand storyCommand,
                           PhotoCommand photoCommand) {
         this.sightingCommand = Objects.requireNonNull(sightingCommand, "sightingCommand");
-        this.watchCommand = Objects.requireNonNull(watchCommand, "watchCommand");
+        this.stakeoutCommand = Objects.requireNonNull(stakeoutCommand, "stakeoutCommand");
         this.storyCommand = Objects.requireNonNull(storyCommand, "storyCommand");
         this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
     }
@@ -29,8 +29,8 @@ class EcologyLogCommandImpl implements LogCommand {
     }
 
     @Override
-    public WatchCommand watches() {
-        return watchCommand;
+    public StakeoutCommand stakeouts() {
+        return stakeoutCommand;
     }
 
     @Override

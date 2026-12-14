@@ -1,6 +1,6 @@
 @import com.naturalist.ecology.console.LogViews
 
-@param LogViews.WatchForm form
+@param LogViews.StakeoutForm form
 @param String csrfParam = ""
 @param String csrfToken = ""
 
@@ -17,7 +17,7 @@
     @endif
     <form method="post" action="${form.action()}" class="log-form">
         @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
-        <label>When the watch began
+        <label>When the stakeout began
             <input type="datetime-local" name="startedOn" value="${form.startedOn()}" required>
         </label>
         <label>Minutes watched (1 to 240)

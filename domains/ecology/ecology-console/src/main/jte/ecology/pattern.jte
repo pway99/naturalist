@@ -45,11 +45,11 @@
     @endif
 
     <h2>While watching</h2>
-    @if(pattern.watchRates().isEmpty())
-        <p>No watches with a soil profile.</p>
+    @if(pattern.stakeoutRates().isEmpty())
+        <p>No stakeouts with a soil profile.</p>
     @else
         <ul class="log-list">
-            @for(LogViews.RateLine rate : pattern.watchRates())
+            @for(LogViews.RateLine rate : pattern.stakeoutRates())
                 <li>${rate.label()}: ${rate.rate()} ${pattern.visitors() ? "visitors per 10 minutes" : "per 10 minutes while watching"} (${rate.watched()} watched)
                     @for(LogViews.Link link : rate.entries())
                         <a class="log-small" href="${link.href()}">${link.label()}</a>

@@ -4,7 +4,7 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.measurements.DepthInches;
 import com.naturalist.measurements.MoisturePercent;
@@ -75,10 +75,10 @@ class EcologyConditionQueryImplTest {
     }
 
     @Test
-    void forEntries_nullWatches_throwsInvariantViolationException() {
+    void forEntries_nullStakeouts_throwsInvariantViolationException() {
         assertThatThrownBy(() -> conditions.forEntries(List.of(), null))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("watches");
+                .hasMessageContainingAll("stakeouts");
     }
 
     @Test
@@ -86,7 +86,7 @@ class EcologyConditionQueryImplTest {
         LogConditions result = conditions.forEntries(List.of(), List.of());
 
         assertThat(result.sightings()).isEmpty();
-        assertThat(result.watches()).isEmpty();
+        assertThat(result.stakeouts()).isEmpty();
     }
 
     @Test
@@ -141,10 +141,10 @@ class EcologyConditionQueryImplTest {
     }
 
     @Test
-    void forEntries_aWatchIsPlacedAtItsMidpoint() {
+    void forEntries_aStakeoutIsPlacedAtItsMidpoint() {
         reading("2026-06-01T14:00:00Z", "21.0");
-        Watch long3h = watch(NOON.minusSeconds(3600), Duration.ofHours(4), BACKYARD, null);
-        Watch outOfReach = watch(NOON.minusSeconds(3 * 3600), Duration.ofMinutes(10), BACKYARD, null);
+        Stakeout long3h = stakeout(NOON.minusSeconds(3600), Duration.ofHours(4), BACKYARD, null);
+        Stakeout outOfReach = stakeout(NOON.minusSeconds(3 * 3600), Duration.ofMinutes(10), BACKYARD, null);
 
         LogConditions result = conditions.forEntries(List.of(), List.of(long3h, outOfReach));
 
@@ -154,10 +154,11 @@ class EcologyConditionQueryImplTest {
     }
 
     @Test
-    void forEntries_fixtureWatch_isPlacedAtItsMidpoint() {
-        Watch watch = log.watches().getByName(TestEcologyIdentifiers.Watches.BorageBees.id).orElseThrow();
+    void forEntries_fixtureStakeout_isPlacedAtItsMidpoint() {
+        Stakeout stakeout = log.stakeouts().forNaturalistAndId(PATRICK, TestEcologyIdentifiers.Stakeouts.BorageBees.id)
+                .orElseThrow();
 
-        Conditions result = conditions.forEntries(List.of(), List.of(watch)).of(watch.id());
+        Conditions result = conditions.forEntries(List.of(), List.of(stakeout)).of(stakeout.id());
 
         assertThat(result.soilProfile()).isEqualTo(SoilProfileName.of("backyard"));
         assertThat(result.soilTemperature()).isNotNull();
@@ -232,14 +233,14 @@ class EcologyConditionQueryImplTest {
     @Test
     void forEntries_anEntryWithNoZone_hasNoConditions() {
         Sighting nowhere = sighting(Instant.parse("2026-04-06T20:00:00Z"), null, null);
-        Watch watchNowhere = watch(Instant.parse("2026-04-06T20:00:00Z"), Duration.ofMinutes(10), null, null);
+        Stakeout stakeoutNowhere = stakeout(Instant.parse("2026-04-06T20:00:00Z"), Duration.ofMinutes(10), null, null);
 
-        LogConditions result = conditions.forEntries(List.of(nowhere), List.of(watchNowhere));
+        LogConditions result = conditions.forEntries(List.of(nowhere), List.of(stakeoutNowhere));
 
         assertThat(result.of(nowhere.id()).recorded()).isFalse();
-        assertThat(result.of(watchNowhere.id()).recorded()).isFalse();
+        assertThat(result.of(stakeoutNowhere.id()).recorded()).isFalse();
         assertThat(result.of(SightingId.create())).isEqualTo(Conditions.none());
-        assertThat(result.of(WatchId.create())).isEqualTo(Conditions.none());
+        assertThat(result.of(StakeoutId.create())).isEqualTo(Conditions.none());
     }
 
     @Test
@@ -291,21 +292,21 @@ class EcologyConditionQueryImplTest {
                 },
                 counting(SoilProfileInfoQuery.class, soilQuery, "forZones", soilReads));
         List<Sighting> sightings = new ArrayList<>();
-        List<Watch> watches = new ArrayList<>();
+        List<Stakeout> stakeouts = new ArrayList<>();
         for (int n = 0; n < 10; n++) {
             Instant at = Instant.parse("2026-04-04T00:00:00Z").plus(Duration.ofHours(7L * n));
             sightings.add(sighting(at, n % 2 == 0 ? BACKYARD : BOX_1, n % 4 == 0 ? NORTH : null));
-            watches.add(watch(at, Duration.ofMinutes(20), n % 2 == 0 ? BOX_1 : BACKYARD, null));
+            stakeouts.add(stakeout(at, Duration.ofMinutes(20), n % 2 == 0 ? BOX_1 : BACKYARD, null));
         }
 
-        LogConditions result = counted.forEntries(sightings, watches);
+        LogConditions result = counted.forEntries(sightings, stakeouts);
 
         assertThat(subZoneReads).hasValue(1);
         assertThat(sensorReads).hasValue(1);
         assertThat(readingReads).hasValue(1);
         assertThat(soilReads).hasValue(1);
         assertThat(sightings).allSatisfy(s -> assertThat(result.of(s.id()).recorded()).isTrue());
-        assertThat(watches).allSatisfy(w -> assertThat(result.of(w.id()).recorded()).isTrue());
+        assertThat(stakeouts).allSatisfy(w -> assertThat(result.of(w.id()).recorded()).isTrue());
     }
 
     private Sighting sighting(Instant at, ZoneName zone, SubZoneName subZone) {
@@ -314,9 +315,9 @@ class EcologyConditionQueryImplTest {
                 null, null, null);
     }
 
-    private Watch watch(Instant startedOn, Duration duration, ZoneName zone, SubZoneName subZone) {
-        return new Watch(WatchId.create(), PATRICK, new Participant(EcologyFixtureRefs.BORAGE, null, null),
-                startedOn, duration, List.of(), zone, subZone, null, null);
+    private Stakeout stakeout(Instant startedOn, Duration duration, ZoneName zone, SubZoneName subZone) {
+        return Stakeout.of(StakeoutInfo.of(PATRICK, new Participant(EcologyFixtureRefs.BORAGE, null, null),
+                startedOn, duration, zone, subZone, null, null), List.of());
     }
 
     private void sensor(SensorName name, ZoneName zone, SubZoneName subZone, String depthInches) {

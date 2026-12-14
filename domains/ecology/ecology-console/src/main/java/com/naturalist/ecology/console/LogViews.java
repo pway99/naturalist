@@ -58,14 +58,14 @@ public interface LogViews {
                         List<PhotoTile> photos, List<Link> stories, String error) {
     }
 
-    /** A watch's page. */
-    record WatchPage(String id, String when, String duration, ParticipantLine target, List<ParticipantLine> found,
-                     String place, String notes, ConditionsBox conditions, List<Link> stories) {
+    /** A stakeout's page. */
+    record StakeoutPage(String id, String when, String duration, ParticipantLine target, List<ParticipantLine> found,
+                        String place, String notes, ConditionsBox conditions, List<Link> stories) {
     }
 
     /** A story's page. */
     record StoryPage(String id, String title, String writtenOn, String body, List<Link> sightings,
-                     List<Link> watches) {
+                     List<Link> stakeouts) {
     }
 
     /** One participant row of a form, as posted: the encoded reference, its label, count and stage. */
@@ -76,7 +76,7 @@ public interface LogViews {
     record InteractionRow(String subject, String kind, String object) {
     }
 
-    /** One found row of a watch form, as posted. */
+    /** One found row of a stakeout form, as posted. */
     record FoundRow(String ref, String label, String kind, String count) {
     }
 
@@ -106,10 +106,10 @@ public interface LogViews {
                         String notes, List<KindChoice> kinds, List<String> errors) {
     }
 
-    /** The watch form, blank or as posted. */
-    record WatchForm(String action, String heading, String cancelHref, String startedOn, String minutes,
-                     ParticipantRow target, List<FoundRow> found, PlaceChoices places, String notes,
-                     List<KindChoice> kinds, List<String> errors) {
+    /** The stakeout form, blank or as posted. */
+    record StakeoutForm(String action, String heading, String cancelHref, String startedOn, String minutes,
+                        ParticipantRow target, List<FoundRow> found, PlaceChoices places, String notes,
+                        List<KindChoice> kinds, List<String> errors) {
     }
 
     /** One entry a story may link, with whether it does. */
@@ -118,7 +118,7 @@ public interface LogViews {
 
     /** The story form, blank or as posted. */
     record StoryForm(String action, String heading, String cancelHref, String title, String body,
-                     List<LinkChoice> sightings, List<LinkChoice> watches, List<String> errors) {
+                     List<LinkChoice> sightings, List<LinkChoice> stakeouts, List<String> errors) {
     }
 
     /** A group of sightings sharing one condition. */
@@ -135,7 +135,7 @@ public interface LogViews {
      * one kind.
      */
     record PatternPage(String subject, boolean enough, int entries, String firstSeen, String lastSeen,
-                       List<GroupLine> bySoil, List<GroupLine> bySoilTemperature, List<RateLine> watchRates,
+                       List<GroupLine> bySoil, List<GroupLine> bySoilTemperature, List<RateLine> stakeoutRates,
                        List<Link> behind, boolean visitors) {
     }
 

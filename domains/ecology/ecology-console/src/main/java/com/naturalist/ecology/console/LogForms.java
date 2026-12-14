@@ -2,15 +2,16 @@ package com.naturalist.ecology.console;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ecology.SightingId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.log.Interaction;
 import com.naturalist.ecology.log.InteractionKind;
 import com.naturalist.ecology.log.LogCursor;
 import com.naturalist.ecology.log.LogSettings;
 import com.naturalist.ecology.log.Participant;
 import com.naturalist.ecology.log.Sighting;
+import com.naturalist.ecology.log.StakeoutFind;
+import com.naturalist.ecology.log.StakeoutInfo;
 import com.naturalist.ecology.log.Story;
-import com.naturalist.ecology.log.Watch;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -63,11 +64,24 @@ final class LogForms {
                          @Nullable ZoneName zone, @Nullable SubZoneName subZone, @Nullable String notes) {
     }
 
-    record WatchInput(Instant startedOn, Duration duration, Participant target, List<Watch.Found> found,
-                      @Nullable ZoneName zone, @Nullable SubZoneName subZone, @Nullable String notes) {
+    record StakeoutInput(Instant startedOn, Duration duration, Participant target, List<FindInput> finds,
+                         @Nullable ZoneName zone, @Nullable SubZoneName subZone, @Nullable String notes) {
+
+        /** The finds as entities of the stakeout, each with a new id. */
+        List<StakeoutFind> findsOf(StakeoutId stakeout) {
+            return finds.stream().map(find -> find.of(stakeout)).toList();
+        }
     }
 
-    record StoryInput(String title, String body, List<SightingId> sightings, List<WatchId> watches) {
+    /** One row of the finds a stakeout form names: what came, how it met the target, and how many. */
+    record FindInput(EntityRef subject, InteractionKind kind, Integer count) {
+
+        StakeoutFind of(StakeoutId stakeout) {
+            return StakeoutFind.of(stakeout, subject, kind, count);
+        }
+    }
+
+    record StoryInput(String title, String body, List<SightingId> sightings, List<StakeoutId> stakeouts) {
     }
 
     static Parsed<SightingInput> sighting(MultiValueMap<String, String> form, Function<String, EntityRef> refs) {
@@ -136,22 +150,22 @@ final class LogForms {
                 zone, subZone, notes), List.of());
     }
 
-    static Parsed<WatchInput> watch(MultiValueMap<String, String> form, Function<String, EntityRef> refs) {
-        MethodObserver methodObserver = observer.forMethod("watch");
+    static Parsed<StakeoutInput> stakeout(MultiValueMap<String, String> form, Function<String, EntityRef> refs) {
+        MethodObserver methodObserver = observer.forMethod("stakeout");
         methodObserver.arguments(i -> i
                 .notNull(form, "form")
                 .notNull(refs, "refs")).throwWhenInvalid();
         List<String> errors = new ArrayList<>();
-        Instant startedOn = when(form, "startedOn", "Say when the watch began.", errors);
+        Instant startedOn = when(form, "startedOn", "Say when the stakeout began.", errors);
 
         Duration duration = null;
         String minutes = first(form, "minutes");
         try {
             long parsed = Long.parseLong(minutes.trim());
-            if (parsed < Watch.MIN_DURATION.toMinutes() || parsed > Watch.MAX_DURATION.toMinutes()) {
+            if (parsed < StakeoutInfo.MIN_DURATION.toMinutes() || parsed > StakeoutInfo.MAX_DURATION.toMinutes()) {
                 // a length outside the allowed range, checked before it becomes a Duration, which would overflow
                 methodObserver.refused("minutesInRange").observe(Level.INFO);
-                errors.add("A watch lasts from 1 minute to 4 hours.");
+                errors.add("A stakeout lasts from 1 minute to 4 hours.");
             } else {
                 duration = Duration.ofMinutes(parsed);
             }
@@ -174,7 +188,7 @@ final class LogForms {
             }
         }
 
-        List<Watch.Found> found = new ArrayList<>();
+        List<FindInput> found = new ArrayList<>();
         List<String> foundRefs = all(form, "foundRef");
         List<String> foundKinds = all(form, "foundKind");
         List<String> foundCounts = all(form, "foundCount");
@@ -188,21 +202,21 @@ final class LogForms {
             if (ref == null) {
                 errors.add(labelOf(foundRefs.get(row)) + " is not in the catalogue. Pick an organism from the list.");
             } else if (kind == null) {
-                errors.add("Say what " + labelOf(foundRefs.get(row)) + " did at the " + "watch.");
+                errors.add("Say what " + labelOf(foundRefs.get(row)) + " did at the stakeout.");
             } else if (count == null) {
                 errors.add("How many of " + labelOf(foundRefs.get(row)) + " came must be a whole number, 1 or more.");
             } else {
-                found.add(new Watch.Found(ref, kind, count));
+                found.add(new FindInput(ref, kind, count));
             }
         }
 
         ZoneName zone = zone(form, errors);
         SubZoneName subZone = subZone(form, zone, errors);
-        String notes = notes(form, Watch.MAX_NOTES_LENGTH, errors);
+        String notes = notes(form, StakeoutInfo.MAX_NOTES_LENGTH, errors);
         if (!errors.isEmpty()) {
             return new Parsed<>(null, List.copyOf(errors));
         }
-        return new Parsed<>(new WatchInput(startedOn, duration, target, List.copyOf(found), zone, subZone, notes),
+        return new Parsed<>(new StakeoutInput(startedOn, duration, target, List.copyOf(found), zone, subZone, notes),
                 List.of());
     }
 
@@ -230,19 +244,19 @@ final class LogForms {
                 sightings.add(SightingId.of(parsed));
             }
         }
-        List<WatchId> watches = new ArrayList<>();
-        for (String id : all(form, "watch")) {
+        List<StakeoutId> stakeouts = new ArrayList<>();
+        for (String id : all(form, "stakeout")) {
             UUID parsed = uuid(id);
             if (parsed == null) {
-                errors.add("A linked watch could not be read.");
+                errors.add("A linked stakeout could not be read.");
             } else {
-                watches.add(WatchId.of(parsed));
+                stakeouts.add(StakeoutId.of(parsed));
             }
         }
         if (!errors.isEmpty()) {
             return new Parsed<>(null, List.copyOf(errors));
         }
-        return new Parsed<>(new StoryInput(title, body, List.copyOf(sightings), List.copyOf(watches)), List.of());
+        return new Parsed<>(new StoryInput(title, body, List.copyOf(sightings), List.copyOf(stakeouts)), List.of());
     }
 
     /** The sighting ids posted on a story form that read as ids; a form being shown again keeps those it can. */
@@ -258,14 +272,14 @@ final class LogForms {
         return ids;
     }
 
-    /** The watch ids posted on a story form that read as ids; a form being shown again keeps those it can. */
-    static Set<WatchId> readableWatchIds(MultiValueMap<String, String> form) {
-        observer.arguments("readableWatchIds", i -> i.notNull(form, "form")).throwWhenInvalid();
-        Set<WatchId> ids = new LinkedHashSet<>();
-        for (String text : all(form, "watch")) {
+    /** The stakeout ids posted on a story form that read as ids; a form being shown again keeps those it can. */
+    static Set<StakeoutId> readableStakeoutIds(MultiValueMap<String, String> form) {
+        observer.arguments("readableStakeoutIds", i -> i.notNull(form, "form")).throwWhenInvalid();
+        Set<StakeoutId> ids = new LinkedHashSet<>();
+        for (String text : all(form, "stakeout")) {
             UUID parsed = uuid(text);
             if (parsed != null) {
-                ids.add(WatchId.of(parsed));
+                ids.add(StakeoutId.of(parsed));
             }
         }
         return ids;

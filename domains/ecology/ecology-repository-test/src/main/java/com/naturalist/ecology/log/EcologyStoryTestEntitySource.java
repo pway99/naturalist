@@ -5,9 +5,9 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.ecology.StoryId;
 
 /**
- * Test data source for {@link Story}: two of Patrick's and one of Delia's, each linking sightings and watches
+ * Test data source for {@link Story}: two of Patrick's and one of Delia's, each linking sightings and stakeouts
  * of its own author. The links are hard references, as the rdbms keys make them: a write that links a sighting or
- * watch that does not exist is refused by the story repository, and deleting a linked entry removes it from
+ * stakeout that does not exist is refused by the story repository, and deleting a linked entry removes it from
  * every story that links it (the rdbms cascade). Backing catalog: {@code ecology/log/stories.json}.
  */
 public class EcologyStoryTestEntitySource extends TestEntitySource<StoryId, Story> {

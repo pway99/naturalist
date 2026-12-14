@@ -2,7 +2,7 @@ package com.naturalist.ecology.log;
 
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -38,7 +38,7 @@ import java.util.Set;
  * the soil profiles, however many entries or zones the page has; the rest is arithmetic in memory.
  *
  * <p>Soil profile: the entry's sub-zone's own profile, else its zone's profile that is not scoped to a sub-zone.
- * Soil temperature: the reading nearest the entry's time (a watch's midpoint) within
+ * Soil temperature: the reading nearest the entry's time (a stakeout's midpoint) within
  * {@link Conditions#READING_WINDOW}, inclusive, taken by a sensor in the entry's sub-zone, else by any sensor in
  * its zone; of two equally near, the earlier. A reading without a temperature is never a candidate.
  */
@@ -58,13 +58,13 @@ class EcologyConditionQueryImpl implements ConditionQuery {
     }
 
     @Override
-    public LogConditions forEntries(Collection<Sighting> sightings, Collection<Watch> watches) {
+    public LogConditions forEntries(Collection<Sighting> sightings, Collection<Stakeout> stakeouts) {
         MethodObserver methodObserver = observer.forMethod("forEntries");
         methodObserver.arguments(i -> i
                 .notNull(sightings, "sightings")
                 .noNullElements(sightings, "sightings")
-                .notNull(watches, "watches")
-                .noNullElements(watches, "watches"))
+                .notNull(stakeouts, "stakeouts")
+                .noNullElements(stakeouts, "stakeouts"))
                 .throwWhenInvalid();
         List<Placed> placed = new ArrayList<>();
         for (Sighting sighting : sightings.stream()
@@ -74,16 +74,16 @@ class EcologyConditionQueryImpl implements ConditionQuery {
                 placed.add(new Placed(sighting.id(), null, sighting.zone(), sighting.subZone(), sighting.observedOn()));
             }
         }
-        for (Watch watch : watches.stream()
-                .filter(methodObserver.validArguments(Level.WARN, (s, e) -> s.namedEntity(e, "watch")))
+        for (Stakeout stakeout : stakeouts.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (s, e) -> s.aggregate(e, "stakeout")))
                 .toList()) {
-            if (watch.zone() != null) {
-                placed.add(new Placed(null, watch.id(), watch.zone(), watch.subZone(),
-                        watch.startedOn().plus(watch.duration().dividedBy(2))));
+            if (stakeout.zone() != null) {
+                placed.add(new Placed(null, stakeout.id(), stakeout.zone(), stakeout.subZone(),
+                        stakeout.startedOn().plus(stakeout.duration().dividedBy(2))));
             }
         }
         Map<SightingId, Conditions> sightingConditions = new HashMap<>();
-        Map<WatchId, Conditions> watchConditions = new HashMap<>();
+        Map<StakeoutId, Conditions> stakeoutConditions = new HashMap<>();
         if (!placed.isEmpty()) {
             Lookup lookup = lookup(methodObserver, placed);
             for (Placed entry : placed) {
@@ -94,11 +94,11 @@ class EcologyConditionQueryImpl implements ConditionQuery {
                 if (entry.sighting() != null) {
                     sightingConditions.put(entry.sighting(), conditions);
                 } else {
-                    watchConditions.put(entry.watch(), conditions);
+                    stakeoutConditions.put(entry.stakeout(), conditions);
                 }
             }
         }
-        return new LogConditions(sightingConditions, watchConditions);
+        return new LogConditions(sightingConditions, stakeoutConditions);
     }
 
     private Lookup lookup(MethodObserver methodObserver, List<Placed> placed) {
@@ -139,7 +139,7 @@ class EcologyConditionQueryImpl implements ConditionQuery {
     }
 
     /** One entry with the zone it names and the instant its conditions are read at. */
-    private record Placed(@Nullable SightingId sighting, @Nullable WatchId watch, ZoneName zone,
+    private record Placed(@Nullable SightingId sighting, @Nullable StakeoutId stakeout, ZoneName zone,
                           @Nullable SubZoneName subZone, Instant at) {
     }
 

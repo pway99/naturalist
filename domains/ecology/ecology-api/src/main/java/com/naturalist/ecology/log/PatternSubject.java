@@ -11,7 +11,7 @@ import java.util.function.Consumer;
  */
 public sealed interface PatternSubject extends ValueObject permits PatternSubject.Of, PatternSubject.Between {
 
-    /** Every entry the participant is in: the sightings it took part in and the watches of it. */
+    /** Every entry the participant is in: the sightings it took part in and the stakeouts of it. */
     record Of(EntityRef participant) implements PatternSubject {
 
         @Override
@@ -21,7 +21,7 @@ public sealed interface PatternSubject extends ValueObject permits PatternSubjec
     }
 
     /**
-     * Every entry with the interaction {@code (subject, kind, object)}: the sightings that have it and the watches
+     * Every entry with the interaction {@code (subject, kind, object)}: the sightings that have it and the stakeouts
      * of {@code object} that found {@code subject} in that way.
      */
     record Between(EntityRef subject, InteractionKind kind, EntityRef object) implements PatternSubject {

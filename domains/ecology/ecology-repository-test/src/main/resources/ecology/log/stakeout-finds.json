@@ -1,0 +1,30 @@
+[
+  {
+    "id": "026ec000-0001-7000-8000-ec0500000001",
+    "stakeoutId": "026ec000-0001-7000-8000-ec0200000001",
+    "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+    "kind": "NECTAR_FROM",
+    "count": 4
+  },
+  {
+    "id": "026ec000-0002-7000-8000-ec0500000002",
+    "stakeoutId": "026ec000-0003-7000-8000-ec0200000003",
+    "subject": {"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"},
+    "kind": "LAYS_EGGS_IN",
+    "count": 2
+  },
+  {
+    "id": "026ec000-0003-7000-8000-ec0500000003",
+    "stakeoutId": "026ec000-0004-7000-8000-ec0200000004",
+    "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+    "kind": "VISITS",
+    "count": 2
+  },
+  {
+    "id": "026ec000-0004-7000-8000-ec0500000004",
+    "stakeoutId": "026ec000-0004-7000-8000-ec0200000004",
+    "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+    "kind": "POLLEN_FROM",
+    "count": 1
+  }
+]

@@ -3,7 +3,7 @@ package com.naturalist.ecology.log;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.ForeignKeyConstraintException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
@@ -69,7 +69,7 @@ class EcologyStoryTransaction {
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
                 .throwWhenInvalid(() -> new EntityNotFoundException(entity));
         mapper.deleteSightings(dbo.id);
-        mapper.deleteWatches(dbo.id);
+        mapper.deleteStakeouts(dbo.id);
         insertLinks(entity);
     }
 
@@ -89,7 +89,7 @@ class EcologyStoryTransaction {
     }
 
     /**
-     * A story's links are hard references: one to a sighting or watch that does not exist is refused as a
+     * A story's links are hard references: one to a sighting or stakeout that does not exist is refused as a
      * {@link ForeignKeyConstraintException}. Each kind is checked in one select keyed on the id set, before any
      * statement could fail and abort the surrounding transaction; the database's keys back it.
      */
@@ -104,14 +104,14 @@ class EcologyStoryTransaction {
                         .throwWhenInvalid(() -> new ForeignKeyConstraintException(entity, "sightings", sighting));
             }
         }
-        Set<String> watches = new HashSet<>();
-        entity.watches().forEach(watch -> watches.add(NamedValues.value(watch).toString()));
-        if (!watches.isEmpty()) {
-            Set<String> known = new HashSet<>(mapper.selectExistingWatchIds(watches));
-            for (WatchId watch : entity.watches()) {
+        Set<String> stakeouts = new HashSet<>();
+        entity.stakeouts().forEach(stakeout -> stakeouts.add(NamedValues.value(stakeout).toString()));
+        if (!stakeouts.isEmpty()) {
+            Set<String> known = new HashSet<>(mapper.selectExistingStakeoutIds(stakeouts));
+            for (StakeoutId stakeout : entity.stakeouts()) {
                 observer.state("requireLinksExist",
-                        i -> i.isTrue(known.contains(NamedValues.value(watch).toString()), "watchExists"))
-                        .throwWhenInvalid(() -> new ForeignKeyConstraintException(entity, "watches", watch));
+                        i -> i.isTrue(known.contains(NamedValues.value(stakeout).toString()), "stakeoutExists"))
+                        .throwWhenInvalid(() -> new ForeignKeyConstraintException(entity, "stakeouts", stakeout));
             }
         }
     }
@@ -129,14 +129,14 @@ class EcologyStoryTransaction {
                 throw refusedLink(methodObserver, "sqlInsertSighting", e, entity, "sightings", sighting);
             }
         }
-        List<WatchId> watches = entity.watches();
-        for (int i = 0; i < watches.size(); i++) {
-            EcologyStoryWatchDbo link = EcologyStoryWatchDbo.from(id, i, watches.get(i));
-            WatchId watch = watches.get(i);
+        List<StakeoutId> stakeouts = entity.stakeouts();
+        for (int i = 0; i < stakeouts.size(); i++) {
+            EcologyStoryStakeoutDbo link = EcologyStoryStakeoutDbo.from(id, i, stakeouts.get(i));
+            StakeoutId stakeout = stakeouts.get(i);
             try {
-                mapper.insertWatch(link);
+                mapper.insertStakeout(link);
             } catch (RuntimeException e) {
-                throw refusedLink(methodObserver, "sqlInsertWatch", e, entity, "watches", watch);
+                throw refusedLink(methodObserver, "sqlInsertStakeout", e, entity, "stakeouts", stakeout);
             }
         }
     }

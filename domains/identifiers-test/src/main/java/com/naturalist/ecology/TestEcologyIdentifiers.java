@@ -6,8 +6,8 @@ import java.util.UUID;
 
 /**
  * Hardcoded {@code EntityId} constants for deterministic ecology repository test authoring. The ids match the
- * fixture JSON exactly. A {@code SightingPhoto} belongs to its sighting, so photos nest inside the sighting they
- * are attached to; {@code NotFound} holds one fictitious id per entity type and appears in no catalog.
+ * fixture JSON exactly. A {@code SightingPhoto} belongs to its sighting and a {@code StakeoutFind} to its stakeout, so
+ * each nests inside its parent; {@code NotFound} holds one fictitious id per entity type and appears in no catalog.
  */
 public final class TestEcologyIdentifiers {
 
@@ -42,12 +42,14 @@ public final class TestEcologyIdentifiers {
 
         public static final SightingId sighting =
                 SightingId.of(UUID.fromString("026ec000-ffff-7000-8000-ec010000ffff"));
-        public static final WatchId watch =
-                WatchId.of(UUID.fromString("026ec000-ffff-7000-8000-ec020000ffff"));
+        public static final StakeoutId stakeout =
+                StakeoutId.of(UUID.fromString("026ec000-ffff-7000-8000-ec020000ffff"));
         public static final StoryId story =
                 StoryId.of(UUID.fromString("026ec000-ffff-7000-8000-ec030000ffff"));
         public static final SightingPhotoId photo =
                 SightingPhotoId.of(UUID.fromString("026ec000-ffff-7000-8000-ec040000ffff"));
+        public static final StakeoutFindId find =
+                StakeoutFindId.of(UUID.fromString("026ec000-ffff-7000-8000-ec050000ffff"));
     }
 
     public static final class Sightings {
@@ -112,33 +114,75 @@ public final class TestEcologyIdentifiers {
         }
     }
 
-    public static final class Watches {
+    public static final class Stakeouts {
 
-        private Watches() {
+        private Stakeouts() {
         }
 
         /** Patrick, 2026-04-06: ten minutes at the borage; honey bees came. */
         public static final class BorageBees {
-            public static final WatchId id =
-                    WatchId.of(UUID.fromString("026ec000-0001-7000-8000-ec0200000001"));
+            public static final StakeoutId id =
+                    StakeoutId.of(UUID.fromString("026ec000-0001-7000-8000-ec0200000001"));
+
+            public static final class Finds {
+
+                private Finds() {
+                }
+
+                /** Four honey bees taking nectar from the borage. */
+                public static final class HoneyBees {
+                    public static final StakeoutFindId id =
+                            StakeoutFindId.of(UUID.fromString("026ec000-0001-7000-8000-ec0500000001"));
+                }
+            }
         }
 
         /** Patrick, 2026-04-07: fifteen minutes at the pipevine; nothing came, which is data. */
         public static final class PipevineEmpty {
-            public static final WatchId id =
-                    WatchId.of(UUID.fromString("026ec000-0002-7000-8000-ec0200000002"));
+            public static final StakeoutId id =
+                    StakeoutId.of(UUID.fromString("026ec000-0002-7000-8000-ec0200000002"));
         }
 
         /** Patrick, 2026-04-09: twenty minutes at the pipevine; a swallowtail laid eggs. */
         public static final class PipevineEggs {
-            public static final WatchId id =
-                    WatchId.of(UUID.fromString("026ec000-0003-7000-8000-ec0200000003"));
+            public static final StakeoutId id =
+                    StakeoutId.of(UUID.fromString("026ec000-0003-7000-8000-ec0200000003"));
+
+            public static final class Finds {
+
+                private Finds() {
+                }
+
+                /** Two pipevine swallowtails laying eggs on the pipevine. */
+                public static final class Swallowtail {
+                    public static final StakeoutFindId id =
+                            StakeoutFindId.of(UUID.fromString("026ec000-0002-7000-8000-ec0500000002"));
+                }
+            }
         }
 
         /** Delia, 2026-05-02: ten minutes at the borage with the school group; honey bees came. */
         public static final class SchoolBorage {
-            public static final WatchId id =
-                    WatchId.of(UUID.fromString("026ec000-0004-7000-8000-ec0200000004"));
+            public static final StakeoutId id =
+                    StakeoutId.of(UUID.fromString("026ec000-0004-7000-8000-ec0200000004"));
+
+            public static final class Finds {
+
+                private Finds() {
+                }
+
+                /** Two honey bees visiting the borage. */
+                public static final class HoneyBees {
+                    public static final StakeoutFindId id =
+                            StakeoutFindId.of(UUID.fromString("026ec000-0003-7000-8000-ec0500000003"));
+                }
+
+                /** One honey bee gathering pollen from the borage. */
+                public static final class HoneyBeePollen {
+                    public static final StakeoutFindId id =
+                            StakeoutFindId.of(UUID.fromString("026ec000-0004-7000-8000-ec0500000004"));
+                }
+            }
         }
     }
 
@@ -147,19 +191,19 @@ public final class TestEcologyIdentifiers {
         private Stories() {
         }
 
-        /** Patrick, 2026-04-10, newer: the borage afternoon (a sighting and two watches). */
+        /** Patrick, 2026-04-10, newer: the borage afternoon (a sighting and two stakeouts). */
         public static final class BorageAfternoon {
             public static final StoryId id =
                     StoryId.of(UUID.fromString("026ec000-0001-7000-8000-ec0300000001"));
         }
 
-        /** Patrick, 2026-04-09, older: the pipevine week (two sightings and a watch). */
+        /** Patrick, 2026-04-09, older: the pipevine week (two sightings and a stakeout). */
         public static final class PipevineWeek {
             public static final StoryId id =
                     StoryId.of(UUID.fromString("026ec000-0002-7000-8000-ec0300000002"));
         }
 
-        /** Delia, 2026-05-02: the school visit (a sighting and a watch). */
+        /** Delia, 2026-05-02: the school visit (a sighting and a stakeout). */
         public static final class SchoolVisit {
             public static final StoryId id =
                     StoryId.of(UUID.fromString("026ec000-0003-7000-8000-ec0300000003"));

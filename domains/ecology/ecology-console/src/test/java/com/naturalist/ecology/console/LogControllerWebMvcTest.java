@@ -5,14 +5,13 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
-import com.naturalist.ecology.WatchId;
 import com.naturalist.ecology.log.EcologySightingTestEntitySource;
 import com.naturalist.ecology.log.EcologyStoryTestEntitySource;
-import com.naturalist.ecology.log.EcologyWatchTestEntitySource;
+import com.naturalist.ecology.log.EcologyStakeoutInfoTestEntitySource;
 import com.naturalist.ecology.log.Participant;
 import com.naturalist.ecology.log.Sighting;
 import com.naturalist.ecology.log.Story;
-import com.naturalist.ecology.log.Watch;
+import com.naturalist.ecology.log.StakeoutInfo;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.test.ImageFixtures;
 import org.junit.jupiter.api.Test;
@@ -61,10 +60,10 @@ class LogControllerWebMvcTest {
     private static final String BEE_ON_BORAGE = NamedValues.value(TestEcologyIdentifiers.Sightings.BeeOnBorage.id)
             .toString();
     private static final String DELIAS_SIGHTING = "026ec000-0004-7000-8000-ec0100000004";
-    private static final String DELIAS_WATCH = "026ec000-0004-7000-8000-ec0200000004";
+    private static final String DELIAS_STAKEOUT = "026ec000-0004-7000-8000-ec0200000004";
     private static final String DELIAS_STORY = "026ec000-0003-7000-8000-ec0300000003";
     private static final String DELIAS_NOTE = "shown to the school group";
-    private static final String BORAGE_BEES_WATCH = NamedValues.value(TestEcologyIdentifiers.Watches.BorageBees.id)
+    private static final String BORAGE_BEES_STAKEOUT = NamedValues.value(TestEcologyIdentifiers.Stakeouts.BorageBees.id)
             .toString();
     private static final String BORAGE_AFTERNOON = NamedValues.value(TestEcologyIdentifiers.Stories.BorageAfternoon.id)
             .toString();
@@ -136,17 +135,17 @@ class LogControllerWebMvcTest {
     void anotherNaturalistsEntries_areTheSame404_onEveryPageAndPost() throws Exception {
         notFoundOnGet("/log/sightings/" + DELIAS_SIGHTING);
         notFoundOnGet("/log/sightings/" + DELIAS_SIGHTING + "/edit");
-        notFoundOnGet("/log/watches/" + DELIAS_WATCH);
-        notFoundOnGet("/log/watches/" + DELIAS_WATCH + "/edit");
+        notFoundOnGet("/log/stakeouts/" + DELIAS_STAKEOUT);
+        notFoundOnGet("/log/stakeouts/" + DELIAS_STAKEOUT + "/edit");
         notFoundOnGet("/log/stories/" + DELIAS_STORY);
         notFoundOnGet("/log/stories/" + DELIAS_STORY + "/edit");
         notFoundOnPost("/log/sightings/" + DELIAS_SIGHTING + "/delete");
-        notFoundOnPost("/log/watches/" + DELIAS_WATCH + "/delete");
+        notFoundOnPost("/log/stakeouts/" + DELIAS_STAKEOUT + "/delete");
         notFoundOnPost("/log/stories/" + DELIAS_STORY + "/delete");
         mockMvc.perform(post("/log/sightings/" + DELIAS_SIGHTING + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .param("observedOn", "2026-01-02T10:00").param("participantRef", HONEY_BEE))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(post("/log/watches/" + DELIAS_WATCH + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
+        mockMvc.perform(post("/log/stakeouts/" + DELIAS_STAKEOUT + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .param("startedOn", "2026-01-02T10:00").param("minutes", "5").param("targetRef", BORAGE))
                 .andExpect(status().isNotFound());
         mockMvc.perform(post("/log/stories/" + DELIAS_STORY + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
@@ -265,8 +264,8 @@ class LogControllerWebMvcTest {
     }
 
     @Test
-    void recordWatch_withNothingFound_isKept() throws Exception {
-        mockMvc.perform(post("/log/watches/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+    void recordStakeout_withNothingFound_isKept() throws Exception {
+        mockMvc.perform(post("/log/stakeouts/new").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .param("startedOn", "2026-04-06T13:30").param("minutes", "15").param("targetRef", BORAGE))
                 .andExpect(status().is3xxRedirection());
         mockMvc.perform(get("/log").requestAttr(CURRENT_NATURALIST, PATRICK))
@@ -275,16 +274,16 @@ class LogControllerWebMvcTest {
     }
 
     @Test
-    void recordWatch_outsideTheDurationRange_isRefusedInWords() throws Exception {
-        mockMvc.perform(post("/log/watches/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+    void recordStakeout_outsideTheDurationRange_isRefusedInWords() throws Exception {
+        mockMvc.perform(post("/log/stakeouts/new").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .param("startedOn", "2026-04-06T13:30").param("minutes", "500").param("targetRef", BORAGE))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("1 minute to 4 hours")));
     }
 
     @Test
-    void recordWatch_aLengthTooLongForADuration_isRefusedInWords_notAServerError() throws Exception {
-        mockMvc.perform(post("/log/watches/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+    void recordStakeout_aLengthTooLongForADuration_isRefusedInWords_notAServerError() throws Exception {
+        mockMvc.perform(post("/log/stakeouts/new").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .param("startedOn", "2026-04-06T13:30").param("minutes", "999999999999999999")
                 .param("targetRef", BORAGE))
                 .andExpect(status().isUnprocessableContent())
@@ -292,8 +291,8 @@ class LogControllerWebMvcTest {
     }
 
     @Test
-    void watch_showsItsConditionsBox() throws Exception {
-        mockMvc.perform(get("/log/watches/" + BORAGE_BEES_WATCH).requestAttr(CURRENT_NATURALIST, PATRICK))
+    void stakeout_showsItsConditionsBox() throws Exception {
+        mockMvc.perform(get("/log/stakeouts/" + BORAGE_BEES_STAKEOUT).requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Conditions")))
                 .andExpect(content().string(containsString("soil temperature at 10 in")));
@@ -384,10 +383,10 @@ class LogControllerWebMvcTest {
     @Test
     void forms_render() throws Exception {
         okOnGet("/log/sightings/new");
-        okOnGet("/log/watches/new");
+        okOnGet("/log/stakeouts/new");
         okOnGet("/log/stories/new");
         okOnGet("/log/sightings/" + BEE_ON_BORAGE + "/edit");
-        okOnGet("/log/watches/" + BORAGE_BEES_WATCH + "/edit");
+        okOnGet("/log/stakeouts/" + BORAGE_BEES_STAKEOUT + "/edit");
         okOnGet("/log/stories/" + BORAGE_AFTERNOON + "/edit");
     }
 
@@ -458,12 +457,12 @@ class LogControllerWebMvcTest {
         assertThat(unreadable).isEqualTo(missing);
         assertThat(versionFour).isEqualTo(missing);
         notFoundOnGet("/log/sightings/" + V4 + "/edit");
-        notFoundOnGet("/log/watches/not-a-uuid");
-        notFoundOnGet("/log/watches/" + V4 + "/edit");
+        notFoundOnGet("/log/stakeouts/not-a-uuid");
+        notFoundOnGet("/log/stakeouts/" + V4 + "/edit");
         notFoundOnGet("/log/stories/" + V4);
         notFoundOnGet("/log/stories/not-a-uuid/edit");
         notFoundOnPost("/log/sightings/" + V4 + "/delete");
-        notFoundOnPost("/log/watches/not-a-uuid/delete");
+        notFoundOnPost("/log/stakeouts/not-a-uuid/delete");
         notFoundOnPost("/log/stories/" + V4 + "/delete");
         notFoundOnPost("/log/sightings/" + V4 + "/photos/" + V4 + "/delete");
         mockMvc.perform(get("/log/sightings/" + BEE_ON_BORAGE + "/photos/" + V4)
@@ -483,12 +482,12 @@ class LogControllerWebMvcTest {
                 .andExpect(content().string(containsString("None")))
                 .andExpect(content().string(containsString("backyard")))
                 .andExpect(content().string(not(containsString("name=\"zone\" value"))));
-        mockMvc.perform(get("/log/watches/new").requestAttr(CURRENT_NATURALIST, PATRICK))
+        mockMvc.perform(get("/log/stakeouts/new").requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(content().string(containsString("<select name=\"zone\">")))
                 .andExpect(content().string(containsString("<select name=\"subZone\">")));
         mockMvc.perform(get("/log/sightings/" + BEE_ON_BORAGE + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(content().string(containsString("<select name=\"zone\">")));
-        mockMvc.perform(get("/log/watches/" + BORAGE_BEES_WATCH + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK))
+        mockMvc.perform(get("/log/stakeouts/" + BORAGE_BEES_STAKEOUT + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(content().string(containsString("<select name=\"subZone\">")));
         // a form refused for something else comes back with the zone and sub-zone the naturalist chose
         String again = mockMvc.perform(post("/log/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
@@ -522,18 +521,16 @@ class LogControllerWebMvcTest {
                     List.of(new Participant(LogControllerTestConfig.BORAGE, null, null)), List.of(),
                     start.plus(Duration.ofMinutes(2L * i)), null, null, null, null, null);
             database.getNamed(EcologySightingTestEntitySource.class).insert(sighting);
-            Watch watch = new Watch(WatchId.create(), patrick,
-                    new Participant(LogControllerTestConfig.BORAGE, null, null),
-                    start.plus(Duration.ofMinutes(2L * i + 1)), Duration.ofMinutes(5), List.of(), null, null, null,
-                    null);
-            database.getNamed(EcologyWatchTestEntitySource.class).insert(watch);
+            StakeoutInfo stakeout = StakeoutInfo.of(patrick, new Participant(LogControllerTestConfig.BORAGE, null, null),
+                    start.plus(Duration.ofMinutes(2L * i + 1)), Duration.ofMinutes(5), null, null, null, null);
+            database.getNamed(EcologyStakeoutInfoTestEntitySource.class).insert(stakeout);
             Story story = new Story(StoryId.create(), patrick, "Story " + i, "Body.", List.of(), List.of(),
                     start.plus(Duration.ofMinutes(2L * i)).plusSeconds(30));
             database.getNamed(EcologyStoryTestEntitySource.class).insert(story);
         }
         int everything = (int) (database.getNamed(EcologySightingTestEntitySource.class).entityStream()
                 .filter(each -> patrick.equals(each.observedBy())).count()
-                + database.getNamed(EcologyWatchTestEntitySource.class).entityStream()
+                + database.getNamed(EcologyStakeoutInfoTestEntitySource.class).entityStream()
                 .filter(each -> patrick.equals(each.observedBy())).count()
                 + database.getNamed(EcologyStoryTestEntitySource.class).entityStream()
                 .filter(each -> patrick.equals(each.writtenBy())).count());
@@ -541,8 +538,8 @@ class LogControllerWebMvcTest {
         String first = listPage("/log");
         List<String> firstRows = rowsOf(first);
         List<String> firstKinds = kindsOf(first);
-        // the newest minute holds a watch, then a story, then a sighting: interleaved, not one kind at a time
-        assertThat(firstKinds.subList(0, 3)).containsExactly("watch", "story", "sighting");
+        // the newest minute holds a stakeout, then a story, then a sighting: interleaved, not one kind at a time
+        assertThat(firstKinds.subList(0, 3)).containsExactly("stakeout", "story", "sighting");
         assertThat(firstRows).hasSize(LogController.LIST_PAGE_SIZE);
         String second = listPage(olderLink(first));
         String third = listPage(olderLink(second));
@@ -554,7 +551,7 @@ class LogControllerWebMvcTest {
         // every entry of every kind once, none repeated across a page boundary, newest page to oldest
         assertThat(all).doesNotHaveDuplicates().hasSize(everything);
         assertThat(rowsOf(second)).hasSize(LogController.LIST_PAGE_SIZE);
-        assertThat(kindsOf(second)).as("the second page interleaves the kinds too").contains("watch", "story",
+        assertThat(kindsOf(second)).as("the second page interleaves the kinds too").contains("stakeout", "story",
                 "sighting");
         assertThat(fourth).doesNotContain(">Older<").contains(">Newest<");
         assertThat(first).doesNotContain(">Newest<").contains(">Older<");

@@ -2,7 +2,7 @@ package com.naturalist.ecology.log;
 
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
@@ -17,15 +17,15 @@ class StoryTest {
 
     private static final Observer observer = Observer.forClass(StoryTest.class);
 
-    private static Story story(String title, String body, List<SightingId> sightings, List<WatchId> watches) {
-        return new Story(StoryId.create(), NaturalistName.of("pat"), title, body, sightings, watches,
+    private static Story story(String title, String body, List<SightingId> sightings, List<StakeoutId> stakeouts) {
+        return new Story(StoryId.create(), NaturalistName.of("pat"), title, body, sightings, stakeouts,
                 Instant.parse("2026-07-01T12:00:00Z"));
     }
 
     @Test
     void valid_hasNoViolations() {
         assertThat(LogFixtures.violations(observer, "valid_hasNoViolations",
-                story("Bees on clover", "They came at noon.", List.of(SightingId.create()), List.of(WatchId.create()))))
+                story("Bees on clover", "They came at noon.", List.of(SightingId.create()), List.of(StakeoutId.create()))))
                 .isEmpty();
     }
 
@@ -65,17 +65,17 @@ class StoryTest {
     }
 
     @Test
-    void withoutSighting_andWithoutWatch_dropOnlyThatLink() {
+    void withoutSighting_andWithoutStakeout_dropOnlyThatLink() {
         SightingId kept = SightingId.create();
         SightingId dropped = SightingId.create();
-        WatchId keptWatch = WatchId.create();
-        WatchId droppedWatch = WatchId.create();
-        Story story = story("title", "body", List.of(kept, dropped), List.of(keptWatch, droppedWatch));
+        StakeoutId keptStakeout = StakeoutId.create();
+        StakeoutId droppedStakeout = StakeoutId.create();
+        Story story = story("title", "body", List.of(kept, dropped), List.of(keptStakeout, droppedStakeout));
 
-        Story trimmed = story.withoutSighting(dropped).withoutWatch(droppedWatch);
+        Story trimmed = story.withoutSighting(dropped).withoutStakeout(droppedStakeout);
 
         assertThat(trimmed.sightings()).containsExactly(kept);
-        assertThat(trimmed.watches()).containsExactly(keptWatch);
+        assertThat(trimmed.stakeouts()).containsExactly(keptStakeout);
         assertThat(trimmed.id()).isEqualTo(story.id());
     }
 }

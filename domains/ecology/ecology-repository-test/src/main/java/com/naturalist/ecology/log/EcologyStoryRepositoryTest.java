@@ -8,7 +8,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.exception.ForeignKeyConstraintException;
 import org.junit.jupiter.api.Test;
@@ -73,7 +73,7 @@ interface EcologyStoryRepositoryTest extends EntityRepositoryTest<StoryId, Story
                 "A changed title",
                 "A changed body.",
                 List.of(TestEcologyIdentifiers.Sightings.EggLaying.id),
-                List.of(TestEcologyIdentifiers.Watches.PipevineEggs.id),
+                List.of(TestEcologyIdentifiers.Stakeouts.PipevineEggs.id),
                 Instant.parse("2026-04-21T09:30:00Z"));
     }
 
@@ -245,26 +245,26 @@ interface EcologyStoryRepositoryTest extends EntityRepositoryTest<StoryId, Story
     }
 
     // =========================================================================
-    // getByWatch
+    // getByStakeout
     // =========================================================================
 
     @Test
-    default void getByWatch_nullWatch() {
-        assertThatThrownBy(() -> repository().getByWatch(null))
+    default void getByStakeout_nullStakeout() {
+        assertThatThrownBy(() -> repository().getByStakeout(null))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("watch");
+                .hasMessageContainingAll("stakeout");
     }
 
     @Test
-    default void getByWatch_unlinkedWatch_returnsEmpty() {
-        assertThat(repository().getByWatch(TestEcologyIdentifiers.NotFound.watch)).isEmpty();
+    default void getByStakeout_unlinkedStakeout_returnsEmpty() {
+        assertThat(repository().getByStakeout(TestEcologyIdentifiers.NotFound.stakeout)).isEmpty();
     }
 
     @Test
-    default void getByWatch_returnsTheStoriesThatLinkIt() {
-        WatchId watch = TestEcologyIdentifiers.Watches.PipevineEmpty.id;
+    default void getByStakeout_returnsTheStoriesThatLinkIt() {
+        StakeoutId stakeout = TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id;
 
-        assertThat(repository().getByWatch(watch)).extracting(Story::id)
+        assertThat(repository().getByStakeout(stakeout)).extracting(Story::id)
                 .containsExactly(TestEcologyIdentifiers.Stories.BorageAfternoon.id);
     }
 
@@ -311,8 +311,8 @@ interface EcologyStoryRepositoryTest extends EntityRepositoryTest<StoryId, Story
     }
 
     @Test
-    default void insert_storyLinkingAnUnknownWatch_throwsForeignKeyConstraintException() {
-        Story story = newEntity().withWatches(List.of(TestEcologyIdentifiers.NotFound.watch));
+    default void insert_storyLinkingAnUnknownStakeout_throwsForeignKeyConstraintException() {
+        Story story = newEntity().withStakeouts(List.of(TestEcologyIdentifiers.NotFound.stakeout));
 
         assertThatThrownBy(() -> repository().insert(story)).isInstanceOf(ForeignKeyConstraintException.class);
         assertThat(repository().getByName(story.id())).isEmpty();
@@ -328,9 +328,9 @@ interface EcologyStoryRepositoryTest extends EntityRepositoryTest<StoryId, Story
     }
 
     @Test
-    default void update_storyLinkingAnUnknownWatch_throwsForeignKeyConstraintException() {
+    default void update_storyLinkingAnUnknownStakeout_throwsForeignKeyConstraintException() {
         Story existing = repository().getByName(TestEcologyIdentifiers.Stories.PipevineWeek.id).orElseThrow();
-        Story changed = existing.withWatches(List.of(TestEcologyIdentifiers.NotFound.watch));
+        Story changed = existing.withStakeouts(List.of(TestEcologyIdentifiers.NotFound.stakeout));
 
         assertThatThrownBy(() -> repository().update(changed)).isInstanceOf(ForeignKeyConstraintException.class);
         assertThat(repository().getByName(existing.id())).contains(existing);

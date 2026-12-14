@@ -7,7 +7,8 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutFindId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 
 import org.jspecify.annotations.Nullable;
@@ -21,7 +22,8 @@ import java.util.Set;
  *
  * <ul>
  *   <li>{@link SightingRepository} — {@link Sighting} entities.</li>
- *   <li>{@link WatchRepository} — {@link Watch} entities.</li>
+ *   <li>{@link StakeoutInfoRepository} — {@link StakeoutInfo} entities, the roots of the {@link Stakeout} aggregates.</li>
+ *   <li>{@link StakeoutFindRepository} — {@link StakeoutFind} entities, their finds.</li>
  *   <li>{@link StoryRepository} — {@link Story} entities.</li>
  *   <li>{@link SightingPhotoRepository} — {@link SightingPhoto} entities.</li>
  * </ul>
@@ -54,25 +56,39 @@ class LogRepository {
         void delete(SightingId id);
     }
 
-    protected interface WatchRepository extends EntityRepository<WatchId, Watch> {
+    /** The roots of the {@link Stakeout} aggregates; their finds are the {@link StakeoutFindRepository}'s. */
+    protected interface StakeoutInfoRepository extends EntityRepository<StakeoutId, StakeoutInfo> {
 
         /**
-         * Up to {@code limit} of the naturalist's watches strictly after {@code cursor} in the log's newest-first order
+         * Up to {@code limit} of the naturalist's stakeouts strictly after {@code cursor} in the log's newest-first order
          * (the whole log's, so ties between kinds break by id), or from the newest when the cursor is null.
          */
-        List<Watch> getByNaturalistOlderThan(NaturalistName observedBy, @Nullable LogCursor cursor, Integer limit);
+        List<StakeoutInfo> getByNaturalistOlderThan(NaturalistName observedBy, @Nullable LogCursor cursor, Integer limit);
 
-        /** One page of a naturalist's watches, newest first. */
-        Page<Watch> getByNaturalist(NaturalistName observedBy, PageRequest request);
+        /** One page of a naturalist's stakeouts, newest first. */
+        Page<StakeoutInfo> getByNaturalist(NaturalistName observedBy, PageRequest request);
 
-        /** A naturalist's watches whose target, or any of whose finds, is one of the given subjects, in one read. */
-        List<Watch> getByNaturalistAndParticipants(NaturalistName observedBy, Set<EntityRef> subjects);
+        /** A naturalist's stakeouts whose target, or any of whose finds, is one of the given subjects, in one read. */
+        List<StakeoutInfo> getByNaturalistAndParticipants(NaturalistName observedBy, Set<EntityRef> subjects);
 
-        /** The naturalist's own watches among the given ids, in one read; an id that is missing or another's is left out. */
-        List<Watch> getByNaturalistAndIds(NaturalistName observedBy, Set<WatchId> ids);
+        /** The naturalist's own stakeouts among the given ids, in one read; an id that is missing or another's is left out. */
+        List<StakeoutInfo> getByNaturalistAndIds(NaturalistName observedBy, Set<StakeoutId> ids);
 
-        /** Removes the watch; an unknown id is a no-op. */
-        void delete(WatchId id);
+        /**
+         * Removes the stakeout; an unknown id is a no-op. Refused while a find still belongs to it. A story that links
+         * it loses the link.
+         */
+        void delete(StakeoutId id);
+    }
+
+    /** The finds of the {@link Stakeout} aggregates, each keyed to its stakeout. */
+    protected interface StakeoutFindRepository extends EntityRepository<StakeoutFindId, StakeoutFind> {
+
+        /** The finds of any of the given stakeouts, in one read, in the order they were recorded. */
+        List<StakeoutFind> getByStakeouts(Set<StakeoutId> stakeouts);
+
+        /** Removes every find of the stakeout, in one statement; a stakeout with none is a no-op. */
+        void deleteByStakeout(StakeoutId stakeout);
     }
 
     protected interface StoryRepository extends EntityRepository<StoryId, Story> {
@@ -89,8 +105,8 @@ class LogRepository {
         /** The stories that link the sighting. */
         List<Story> getBySighting(SightingId sighting);
 
-        /** The stories that link the watch. */
-        List<Story> getByWatch(WatchId watch);
+        /** The stories that link the stakeout. */
+        List<Story> getByStakeout(StakeoutId stakeout);
 
         /** Removes the story; an unknown id is a no-op. */
         void delete(StoryId id);

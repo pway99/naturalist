@@ -3,7 +3,7 @@ package com.naturalist.ecology.log;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -17,8 +17,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Persistence view of a {@link Story}: the parent row only. The sightings and watches it links are two child
- * tables ({@link EcologyStorySightingDbo}, {@link EcologyStoryWatchDbo}) the adapter loads in one batched select
+ * Persistence view of a {@link Story}: the parent row only. The sightings and stakeouts it links are two child
+ * tables ({@link EcologyStorySightingDbo}, {@link EcologyStoryStakeoutDbo}) the adapter loads in one batched select
  * each.
  */
 @DboSchema(table = "story", primaryKey = "id", entity = Story.class)
@@ -44,11 +44,11 @@ final class EcologyStoryDbo implements Dbo {
         return d;
     }
 
-    Story toEntity(List<SightingId> sightings, List<WatchId> watches) {
+    Story toEntity(List<SightingId> sightings, List<StakeoutId> stakeouts) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
         methodObserver.arguments(s -> s
                 .notNull(sightings, "sightings")
-                .notNull(watches, "watches"))
+                .notNull(stakeouts, "stakeouts"))
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new Story(
@@ -57,7 +57,7 @@ final class EcologyStoryDbo implements Dbo {
                 title,
                 body,
                 sightings,
-                watches,
+                stakeouts,
                 writtenOn);
     }
 

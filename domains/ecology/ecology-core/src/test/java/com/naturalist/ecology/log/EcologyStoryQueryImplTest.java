@@ -120,15 +120,15 @@ class EcologyStoryQueryImplTest
     }
 
     @Test
-    void forWatch_nullWatch_throwsInvariantViolationException() {
-        assertThatThrownBy(() -> logQuery.stories().forWatch(null))
+    void forStakeout_nullStakeout_throwsInvariantViolationException() {
+        assertThatThrownBy(() -> logQuery.stories().forStakeout(null))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("watch");
+                .hasMessageContainingAll("stakeout");
     }
 
     @Test
-    void forWatch_returnsTheStoriesThatLinkIt() {
-        StoryCollection result = logQuery.stories().forWatch(TestEcologyIdentifiers.Watches.SchoolBorage.id);
+    void forStakeout_returnsTheStoriesThatLinkIt() {
+        StoryCollection result = logQuery.stories().forStakeout(TestEcologyIdentifiers.Stakeouts.SchoolBorage.id);
 
         assertThat(result.stream().toList()).extracting(Story::id)
                 .containsExactly(TestEcologyIdentifiers.Stories.SchoolVisit.id);

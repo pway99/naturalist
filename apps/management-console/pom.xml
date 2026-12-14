@@ -183,7 +183,7 @@
             <groupId>com.naturalist</groupId>
             <artifactId>chemistry-repository-rdbms</artifactId>
         </dependency>
-        <!-- The naturalist's private log: sightings, watches and stories. Its conditions read the zone's
+        <!-- The naturalist's private log: sightings, stakeouts and stories. Its conditions read the zone's
              sub-zones, the sensors' readings and the soil profiles, so those domains' cores and rdbms adapters
              ride along; zones and sensors have no console of their own. -->
         <dependency>

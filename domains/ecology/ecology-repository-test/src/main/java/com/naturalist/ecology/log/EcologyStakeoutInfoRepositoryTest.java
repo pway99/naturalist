@@ -6,7 +6,8 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.TestEcologyIdentifiers;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
+import com.naturalist.exception.ForeignKeyConstraintException;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observation.GridCell;
 import com.naturalist.zone.ZoneName;
@@ -17,6 +18,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,40 +26,40 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Behavioral contract for {@link LogRepository.WatchRepository}: the inherited {@link EntityRepositoryTest}
- * cases (ADR-002), plus the owner-scoped reads and the delete.
+ * Behavioral contract for {@link LogRepository.StakeoutInfoRepository}: the inherited {@link EntityRepositoryTest}
+ * cases (ADR-002), plus the owner-scoped reads (a participant matches the target or a find) and the delete, which
+ * a find of the stakeout still refuses.
  */
-interface EcologyWatchRepositoryTest extends EntityRepositoryTest<WatchId, Watch> {
+interface EcologyStakeoutInfoRepositoryTest extends EntityRepositoryTest<StakeoutId, StakeoutInfo> {
 
     @Override
-    LogRepository.WatchRepository repository();
+    LogRepository.StakeoutInfoRepository repository();
 
     @Override
-    default TestEntitySource<WatchId, Watch> source() {
-        return db.getNamed(EcologyWatchTestEntitySource.class);
+    default TestEntitySource<StakeoutId, StakeoutInfo> source() {
+        return db.getNamed(EcologyStakeoutInfoTestEntitySource.class);
     }
 
     @Override
-    default WatchId notFoundName() {
-        return TestEcologyIdentifiers.NotFound.watch;
+    default StakeoutId notFoundName() {
+        return TestEcologyIdentifiers.NotFound.stakeout;
     }
 
     @Override
-    default List<WatchId> knownEntityNames() {
+    default List<StakeoutId> knownEntityNames() {
         return List.of(
-                TestEcologyIdentifiers.Watches.BorageBees.id,
-                TestEcologyIdentifiers.Watches.PipevineEmpty.id);
+                TestEcologyIdentifiers.Stakeouts.BorageBees.id,
+                TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id);
     }
 
     @Override
-    default Watch newEntity() {
-        return new Watch(
-                WatchId.create(),
+    default StakeoutInfo newEntity() {
+        return new StakeoutInfo(
+                StakeoutId.create(),
                 TestEcologyIdentifiers.Naturalists.Patrick.name,
                 new Participant(EcologyFixtureRefs.BORAGE, null, null),
                 Instant.parse("2026-04-20T12:00:00Z"),
                 Duration.ofMinutes(5),
-                List.of(),
                 null,
                 null,
                 null,
@@ -65,19 +67,18 @@ interface EcologyWatchRepositoryTest extends EntityRepositoryTest<WatchId, Watch
     }
 
     @Override
-    default Watch ghostEntity() {
-        return newEntity().withNotes("a watch nobody stored");
+    default StakeoutInfo ghostEntity() {
+        return newEntity().withNotes("a stakeout nobody stored");
     }
 
     @Override
-    default Watch modifiedEntity(Watch original) {
-        return new Watch(
+    default StakeoutInfo modifiedEntity(StakeoutInfo original) {
+        return new StakeoutInfo(
                 original.id(),
                 original.observedBy(),
                 new Participant(EcologyFixtureRefs.WHITE_CLOVER, null, null),
                 Instant.parse("2026-04-21T09:30:00Z"),
                 Duration.ofMinutes(30),
-                List.of(new Watch.Found(EcologyFixtureRefs.HONEY_BEE, InteractionKind.POLLEN_FROM, 9)),
                 ZoneName.of("box-1"),
                 null,
                 GridCell.of(1092, -2945),
@@ -127,23 +128,23 @@ interface EcologyWatchRepositoryTest extends EntityRepositoryTest<WatchId, Watch
 
     @Test
     default void getByNaturalistOlderThan_noCursor_returnsNewestFirstUpToTheLimit() {
-        List<Watch> all = repository().getByNaturalistOlderThan(
+        List<StakeoutInfo> all = repository().getByNaturalistOlderThan(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, null, 100);
-        List<Watch> two = repository().getByNaturalistOlderThan(
+        List<StakeoutInfo> two = repository().getByNaturalistOlderThan(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, null, 2);
 
         assertThat(all).hasSizeGreaterThanOrEqualTo(2)
-                .isSortedAccordingTo(Comparator.comparing(Watch::startedOn).reversed());
+                .isSortedAccordingTo(Comparator.comparing(StakeoutInfo::startedOn).reversed());
         assertThat(two).containsExactlyElementsOf(all.subList(0, 2));
     }
 
     @Test
     default void getByNaturalistOlderThan_cursor_returnsOnlyWhatComesAfterIt() {
-        List<Watch> all = repository().getByNaturalistOlderThan(
+        List<StakeoutInfo> all = repository().getByNaturalistOlderThan(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, null, 100);
-        Watch first = all.get(0);
+        StakeoutInfo first = all.get(0);
 
-        List<Watch> rest = repository().getByNaturalistOlderThan(TestEcologyIdentifiers.Naturalists.Patrick.name,
+        List<StakeoutInfo> rest = repository().getByNaturalistOlderThan(TestEcologyIdentifiers.Naturalists.Patrick.name,
                 new LogCursor(first.startedOn(), NamedValues.value(first.id())), 100);
 
         assertThat(rest).containsExactlyElementsOf(all.subList(1, all.size()));
@@ -152,11 +153,11 @@ interface EcologyWatchRepositoryTest extends EntityRepositoryTest<WatchId, Watch
     /** Entries of one instant keep a stable order (by id), so a cursor between two of them skips neither. */
     @Test
     default void getByNaturalistOlderThan_entriesAtOneInstant_areOrderedById_andACursorBetweenThemSkipsNeither() {
-        Watch one = newEntity();
-        Watch two = newEntity();
+        StakeoutInfo one = newEntity();
+        StakeoutInfo two = newEntity();
         repository().insert(one);
         repository().insert(two);
-        List<Watch> all = repository().getByNaturalistOlderThan(
+        List<StakeoutInfo> all = repository().getByNaturalistOlderThan(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, null, 100);
         int tied = IntStream.range(0, all.size())
                 .filter(index -> all.get(index).startedOn().equals(one.startedOn()))
@@ -191,8 +192,8 @@ interface EcologyWatchRepositoryTest extends EntityRepositoryTest<WatchId, Watch
     }
 
     @Test
-    default void getByNaturalist_naturalistWithNoWatches_returnsEmptyPage() {
-        Page<Watch> page = repository().getByNaturalist(
+    default void getByNaturalist_naturalistWithNoStakeouts_returnsEmptyPage() {
+        Page<StakeoutInfo> page = repository().getByNaturalist(
                 TestEcologyIdentifiers.Naturalists.NotFound.name, PageRequest.first(5));
 
         assertThat(page.isEmpty()).isTrue();
@@ -200,34 +201,34 @@ interface EcologyWatchRepositoryTest extends EntityRepositoryTest<WatchId, Watch
     }
 
     @Test
-    default void getByNaturalist_returnsOnlyThatNaturalistsWatches() {
-        Page<Watch> page = repository().getByNaturalist(
+    default void getByNaturalist_returnsOnlyThatNaturalistsStakeouts() {
+        Page<StakeoutInfo> page = repository().getByNaturalist(
                 TestEcologyIdentifiers.Naturalists.Delia.name, PageRequest.first(10));
 
-        assertThat(page.content()).extracting(Watch::id)
-                .containsExactly(TestEcologyIdentifiers.Watches.SchoolBorage.id);
+        assertThat(page.content()).extracting(StakeoutInfo::id)
+                .containsExactly(TestEcologyIdentifiers.Stakeouts.SchoolBorage.id);
     }
 
-    /** Newest first, one watch a page: the second page is the second newest. */
+    /** Newest first, one stakeout a page: the second page is the second newest. */
     @Test
     default void getByNaturalist_pagesNewestFirst() {
-        Page<Watch> first = repository().getByNaturalist(
+        Page<StakeoutInfo> first = repository().getByNaturalist(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(0, 1));
-        Page<Watch> second = repository().getByNaturalist(
+        Page<StakeoutInfo> second = repository().getByNaturalist(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(1, 1));
-        Page<Watch> third = repository().getByNaturalist(
+        Page<StakeoutInfo> third = repository().getByNaturalist(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(2, 1));
-        Page<Watch> beyond = repository().getByNaturalist(
+        Page<StakeoutInfo> beyond = repository().getByNaturalist(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(3, 1));
 
-        assertThat(first.content()).extracting(Watch::id)
-                .containsExactly(TestEcologyIdentifiers.Watches.PipevineEggs.id);
+        assertThat(first.content()).extracting(StakeoutInfo::id)
+                .containsExactly(TestEcologyIdentifiers.Stakeouts.PipevineEggs.id);
         assertThat(first.hasNext()).isTrue();
-        assertThat(second.content()).extracting(Watch::id)
-                .containsExactly(TestEcologyIdentifiers.Watches.PipevineEmpty.id);
+        assertThat(second.content()).extracting(StakeoutInfo::id)
+                .containsExactly(TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id);
         assertThat(second.hasNext()).isTrue();
-        assertThat(third.content()).extracting(Watch::id)
-                .containsExactly(TestEcologyIdentifiers.Watches.BorageBees.id);
+        assertThat(third.content()).extracting(StakeoutInfo::id)
+                .containsExactly(TestEcologyIdentifiers.Stakeouts.BorageBees.id);
         assertThat(third.hasNext()).isFalse();
         assertThat(beyond.isEmpty()).isTrue();
     }
@@ -263,37 +264,37 @@ interface EcologyWatchRepositoryTest extends EntityRepositoryTest<WatchId, Watch
                 TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of(EcologyFixtureRefs.WHITE_CLOVER))).isEmpty();
     }
 
-    /** A subject that was the target matches, and Delia's borage watch is not returned to Patrick. */
+    /** A subject that was the target matches, and Delia's borage stakeout is not returned to Patrick. */
     @Test
-    default void getByNaturalistAndParticipants_matchesTheTargetOfTheOwnersWatches() {
-        List<Watch> result = repository().getByNaturalistAndParticipants(
+    default void getByNaturalistAndParticipants_matchesTheTargetOfTheOwnersStakeouts() {
+        List<StakeoutInfo> result = repository().getByNaturalistAndParticipants(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of(EcologyFixtureRefs.BORAGE));
 
-        assertThat(result).extracting(Watch::id)
-                .containsExactly(TestEcologyIdentifiers.Watches.BorageBees.id);
+        assertThat(result).extracting(StakeoutInfo::id)
+                .containsExactly(TestEcologyIdentifiers.Stakeouts.BorageBees.id);
     }
 
-    /** A subject that only came to the target matches too, among the owner's watches only. */
+    /** A subject that only came to the target matches too, among the owner's stakeouts only. */
     @Test
     default void getByNaturalistAndParticipants_matchesAFoundVisitor() {
-        List<Watch> result = repository().getByNaturalistAndParticipants(
+        List<StakeoutInfo> result = repository().getByNaturalistAndParticipants(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of(EcologyFixtureRefs.HONEY_BEE));
 
-        assertThat(result).extracting(Watch::id)
-                .containsExactly(TestEcologyIdentifiers.Watches.BorageBees.id);
+        assertThat(result).extracting(StakeoutInfo::id)
+                .containsExactly(TestEcologyIdentifiers.Stakeouts.BorageBees.id);
     }
 
-    /** An empty watch of the pipevine is still a watch of it. */
+    /** An empty stakeout of the pipevine is still a stakeout of it. */
     @Test
     default void getByNaturalistAndParticipants_anyOfTheSubjectsMatches() {
-        List<Watch> result = repository().getByNaturalistAndParticipants(
+        List<StakeoutInfo> result = repository().getByNaturalistAndParticipants(
                 TestEcologyIdentifiers.Naturalists.Patrick.name,
                 Set.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, EcologyFixtureRefs.HONEY_BEE));
 
-        assertThat(result).extracting(Watch::id).containsExactlyInAnyOrder(
-                TestEcologyIdentifiers.Watches.BorageBees.id,
-                TestEcologyIdentifiers.Watches.PipevineEmpty.id,
-                TestEcologyIdentifiers.Watches.PipevineEggs.id);
+        assertThat(result).extracting(StakeoutInfo::id).containsExactlyInAnyOrder(
+                TestEcologyIdentifiers.Stakeouts.BorageBees.id,
+                TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id,
+                TestEcologyIdentifiers.Stakeouts.PipevineEggs.id);
     }
 
     // =========================================================================
@@ -321,18 +322,18 @@ interface EcologyWatchRepositoryTest extends EntityRepositoryTest<WatchId, Watch
                 .isEmpty();
     }
 
-    /** Patrick asks for two of his watches, Delia's, and one that does not exist: he gets his own two, in one read. */
+    /** Patrick asks for two of his stakeouts, Delia's, and one that does not exist: he gets his own two, in one read. */
     @Test
     default void getByNaturalistAndIds_returnsOnlyTheOwnersEntriesAmongTheIds() {
-        List<Watch> result = repository().getByNaturalistAndIds(TestEcologyIdentifiers.Naturalists.Patrick.name,
-                Set.of(TestEcologyIdentifiers.Watches.BorageBees.id,
-                        TestEcologyIdentifiers.Watches.PipevineEmpty.id,
-                        TestEcologyIdentifiers.Watches.SchoolBorage.id,
-                        TestEcologyIdentifiers.NotFound.watch));
+        List<StakeoutInfo> result = repository().getByNaturalistAndIds(TestEcologyIdentifiers.Naturalists.Patrick.name,
+                Set.of(TestEcologyIdentifiers.Stakeouts.BorageBees.id,
+                        TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id,
+                        TestEcologyIdentifiers.Stakeouts.SchoolBorage.id,
+                        TestEcologyIdentifiers.NotFound.stakeout));
 
-        assertThat(result).extracting(Watch::id).containsExactlyInAnyOrder(
-                TestEcologyIdentifiers.Watches.BorageBees.id,
-                TestEcologyIdentifiers.Watches.PipevineEmpty.id);
+        assertThat(result).extracting(StakeoutInfo::id).containsExactlyInAnyOrder(
+                TestEcologyIdentifiers.Stakeouts.BorageBees.id,
+                TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id);
     }
 
     // =========================================================================
@@ -356,11 +357,40 @@ interface EcologyWatchRepositoryTest extends EntityRepositoryTest<WatchId, Watch
     }
 
     @Test
-    default void delete_knownId_removesOnlyThatWatch() {
-        repository().delete(TestEcologyIdentifiers.Watches.PipevineEmpty.id);
+    default void delete_knownId_removesOnlyThatStakeout() {
+        repository().delete(TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id);
 
-        assertThat(repository().getByName(TestEcologyIdentifiers.Watches.PipevineEmpty.id)).isEmpty();
-        assertThat(repository().getByName(TestEcologyIdentifiers.Watches.BorageBees.id)).isPresent();
+        assertThat(repository().getByName(TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id)).isEmpty();
+        assertThat(repository().getByName(TestEcologyIdentifiers.Stakeouts.BorageBees.id)).isPresent();
+    }
+
+    @Test
+    default void delete_stakeoutWithAFind_throwsForeignKeyConstraintException() {
+        assertThatThrownBy(() -> repository().delete(TestEcologyIdentifiers.Stakeouts.BorageBees.id))
+                .isInstanceOf(ForeignKeyConstraintException.class);
+
+        assertThat(repository().getByName(TestEcologyIdentifiers.Stakeouts.BorageBees.id)).isPresent();
+    }
+
+    @Test
+    default void delete_stakeoutOnceItsFindsAreDeleted_removesIt() {
+        deleteFinds(TestEcologyIdentifiers.Stakeouts.BorageBees.id);
+
+        repository().delete(TestEcologyIdentifiers.Stakeouts.BorageBees.id);
+
+        assertThat(repository().getByName(TestEcologyIdentifiers.Stakeouts.BorageBees.id)).isEmpty();
+    }
+
+    /**
+     * Deletes the stakeout's finds from wherever this adapter keeps them. The default deletes from the in-memory find
+     * source; an adapter with its own storage overrides it to delete through its find repository.
+     */
+    default void deleteFinds(StakeoutId stakeout) {
+        EcologyStakeoutFindTestEntitySource finds = db.getNamed(EcologyStakeoutFindTestEntitySource.class);
+        finds.delete(finds.entityStream()
+                .filter(find -> stakeout.equals(find.stakeoutId()))
+                .map(StakeoutFind::id)
+                .collect(Collectors.toSet()));
     }
 
     /**
@@ -371,21 +401,21 @@ interface EcologyWatchRepositoryTest extends EntityRepositoryTest<WatchId, Watch
         return db.getNamed(EcologyStoryTestEntitySource.class).entityStream().toList();
     }
 
-    /** A story's links are hard references: deleting a watch takes it out of every story that links it. */
+    /** A story's links are hard references: deleting a stakeout takes it out of every story that links it. */
     @Test
-    default void delete_watchLinkedByAStory_removesTheLinkAndLeavesTheStoryIntact() {
-        WatchId linked = TestEcologyIdentifiers.Watches.PipevineEmpty.id;
+    default void delete_stakeoutLinkedByAStory_removesTheLinkAndLeavesTheStoryIntact() {
+        StakeoutId linked = TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id;
         Story before = allStories().stream()
                 .filter(story -> story.id().equals(TestEcologyIdentifiers.Stories.BorageAfternoon.id))
                 .findFirst().orElseThrow();
-        assertThat(before.watches()).contains(linked);
+        assertThat(before.stakeouts()).contains(linked);
 
         repository().delete(linked);
 
-        assertThat(allStories()).noneMatch(story -> story.watches().contains(linked));
+        assertThat(allStories()).noneMatch(story -> story.stakeouts().contains(linked));
         Story after = allStories().stream()
                 .filter(story -> story.id().equals(before.id()))
                 .findFirst().orElseThrow();
-        assertThat(after).isEqualTo(before.withoutWatch(linked));
+        assertThat(after).isEqualTo(before.withoutStakeout(linked));
     }
 }

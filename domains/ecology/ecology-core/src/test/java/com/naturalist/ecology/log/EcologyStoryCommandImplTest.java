@@ -33,12 +33,12 @@ class EcologyStoryCommandImplTest {
     void write_storesTheStoryWithItsOwnLinks() {
         StoryId id = command.write(PATRICK, "A good morning", "The bees came early.",
                 List.of(TestEcologyIdentifiers.Sightings.BeeOnBorage.id),
-                List.of(TestEcologyIdentifiers.Watches.BorageBees.id));
+                List.of(TestEcologyIdentifiers.Stakeouts.BorageBees.id));
 
         Story stored = query.stories().getByName(id).orElseThrow();
         assertThat(stored.writtenBy()).isEqualTo(PATRICK);
         assertThat(stored.sightings()).containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
-        assertThat(stored.watches()).containsExactly(TestEcologyIdentifiers.Watches.BorageBees.id);
+        assertThat(stored.stakeouts()).containsExactly(TestEcologyIdentifiers.Stakeouts.BorageBees.id);
     }
 
     @Test
@@ -61,12 +61,12 @@ class EcologyStoryCommandImplTest {
     }
 
     @Test
-    void write_linkingAnotherNaturalistsWatch_isRefusedAndCounted() {
+    void write_linkingAnotherNaturalistsStakeout_isRefusedAndCounted() {
         assertThatThrownBy(() -> command.write(PATRICK, "Not mine", "Borrowed.",
-                List.of(), List.of(TestEcologyIdentifiers.Watches.SchoolBorage.id)))
+                List.of(), List.of(TestEcologyIdentifiers.Stakeouts.SchoolBorage.id)))
                 .isInstanceOf(EntryNotFoundException.class);
 
-        assertThat(nte.counts().violations("EcologyStoryCommandImpl.write.linkedWatchesOwnedByWriter")).hasSize(1);
+        assertThat(nte.counts().violations("EcologyStoryCommandImpl.write.linkedStakeoutsOwnedByWriter")).hasSize(1);
     }
 
     @Test
@@ -172,7 +172,7 @@ class EcologyStoryCommandImplTest {
         Story original = query.stories().getByName(id).orElseThrow();
 
         assertThatThrownBy(() -> command.revise(PATRICK, id, stored -> new Story(StoryId.create(),
-                stored.writtenBy(), "Moved", stored.body(), stored.sightings(), stored.watches(),
+                stored.writtenBy(), "Moved", stored.body(), stored.sightings(), stored.stakeouts(),
                 stored.writtenOn())))
                 .isInstanceOf(EntryNotFoundException.class);
 

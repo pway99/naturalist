@@ -1,17 +1,23 @@
--- Ecology log schema: a naturalist's private sightings, timed watches and stories. Every entity is keyed by a
--- surrogate UUID. A child row is keyed by its parent's UUID and an ordinal, so a list reads back in the order it
--- was written, and goes with its parent (ON DELETE CASCADE) except a sighting photo, which refuses to let its
--- sighting go (no cascade: the photo's bytes live in the image store and are removed first). A story's links to
--- sightings and watches cascade from both sides. The naturalist, the zone and sub-zone, and every participant
--- reference (flat domain / rank / name columns, rebuilt through the participant codec) belong to other domains:
--- soft references, no FK.
+-- Ecology log schema: a naturalist's private sightings, stakeouts and stories. Every entity is keyed by a
+-- surrogate UUID. A sighting's child row is keyed by its parent's UUID and an ordinal, so a list reads back in the
+-- order it was written, and goes with its parent (ON DELETE CASCADE). Two children are entities of their own, with
+-- their own UUID, and refuse to let their parent go (no cascade): a sighting photo (its bytes live in the image store
+-- and are removed first) and a stakeout find (the stakeout is deleted as a unit, its finds first, and they read back
+-- in id order, UUIDv7 being time-ordered). A story's links to sightings and stakeouts cascade from both sides. The
+-- naturalist, the zone and sub-zone, and every participant reference (flat domain / rank / name columns, rebuilt
+-- through the participant codec) belong to other domains: soft references, no FK.
 
+-- story_watch, watch_found and watch are the tables stakeouts replaced (2026-12-14), dropped so a database seeded
+-- before then is left with none of them.
 DROP TABLE IF EXISTS story_watch;
+DROP TABLE IF EXISTS watch_found;
+DROP TABLE IF EXISTS watch;
+DROP TABLE IF EXISTS story_stakeout;
 DROP TABLE IF EXISTS story_sighting;
 DROP TABLE IF EXISTS story;
 DROP TABLE IF EXISTS sighting_photo;
-DROP TABLE IF EXISTS watch_found;
-DROP TABLE IF EXISTS watch;
+DROP TABLE IF EXISTS stakeout_find;
+DROP TABLE IF EXISTS stakeout;
 DROP TABLE IF EXISTS sighting_candidate;
 DROP TABLE IF EXISTS sighting_interaction;
 DROP TABLE IF EXISTS sighting_participant;
@@ -75,7 +81,7 @@ CREATE TABLE sighting_photo (
 );
 CREATE INDEX sighting_photo_sighting_idx ON sighting_photo (sighting_id);
 
-CREATE TABLE watch (
+CREATE TABLE stakeout (
     id               UUID PRIMARY KEY,
     observed_by      VARCHAR(128) NOT NULL,                     -- naturalist slug, no FK
     target_domain    VARCHAR(64)  NOT NULL,
@@ -90,23 +96,23 @@ CREATE TABLE watch (
     area_lat         INTEGER,
     area_lon         INTEGER,
     notes            TEXT,
-    CONSTRAINT watch_area_pair CHECK ((area_lat IS NULL) = (area_lon IS NULL)),
-    CONSTRAINT watch_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_name IS NOT NULL)
+    CONSTRAINT stakeout_area_pair CHECK ((area_lat IS NULL) = (area_lon IS NULL)),
+    CONSTRAINT stakeout_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_name IS NOT NULL)
 );
-CREATE INDEX watch_observed_by_idx ON watch (observed_by, started_on DESC);
-CREATE INDEX watch_target_idx ON watch (target_domain, target_rank, target_name);
+CREATE INDEX stakeout_observed_by_idx ON stakeout (observed_by, started_on DESC);
+CREATE INDEX stakeout_target_idx ON stakeout (target_domain, target_rank, target_name);
 
-CREATE TABLE watch_found (
-    watch_id       UUID         NOT NULL REFERENCES watch (id) ON DELETE CASCADE,
-    ordinal        INTEGER      NOT NULL,
+CREATE TABLE stakeout_find (
+    id             UUID PRIMARY KEY,
+    stakeout_id    UUID         NOT NULL REFERENCES stakeout (id),   -- no cascade: the finds go first
     subject_domain VARCHAR(64)  NOT NULL,
     subject_rank   VARCHAR(32)  NOT NULL,
     subject_name   VARCHAR(128) NOT NULL,
     kind           VARCHAR(32)  NOT NULL,
-    count          INTEGER      NOT NULL,
-    PRIMARY KEY (watch_id, ordinal)
+    count          INTEGER      NOT NULL
 );
-CREATE INDEX watch_found_subject_idx ON watch_found (subject_domain, subject_rank, subject_name);
+CREATE INDEX stakeout_find_stakeout_idx ON stakeout_find (stakeout_id);
+CREATE INDEX stakeout_find_subject_idx ON stakeout_find (subject_domain, subject_rank, subject_name);
 
 CREATE TABLE story (
     id         UUID PRIMARY KEY,
@@ -125,10 +131,10 @@ CREATE TABLE story_sighting (
 );
 CREATE INDEX story_sighting_sighting_idx ON story_sighting (sighting_id);
 
-CREATE TABLE story_watch (
-    story_id UUID    NOT NULL REFERENCES story (id) ON DELETE CASCADE,
-    watch_id UUID    NOT NULL REFERENCES watch (id) ON DELETE CASCADE,
-    ordinal  INTEGER NOT NULL,
+CREATE TABLE story_stakeout (
+    story_id    UUID    NOT NULL REFERENCES story (id) ON DELETE CASCADE,
+    stakeout_id UUID    NOT NULL REFERENCES stakeout (id) ON DELETE CASCADE,
+    ordinal     INTEGER NOT NULL,
     PRIMARY KEY (story_id, ordinal)
 );
-CREATE INDEX story_watch_watch_idx ON story_watch (watch_id);
+CREATE INDEX story_stakeout_stakeout_idx ON story_stakeout (stakeout_id);

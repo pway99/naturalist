@@ -9,13 +9,6 @@
     },
     "startedOn": "2026-04-06T20:20:00Z",
     "duration": "PT10M",
-    "found": [
-      {
-        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
-        "kind": "NECTAR_FROM",
-        "count": 4
-      }
-    ],
     "zone": "backyard",
     "subZone": null,
     "area": null,
@@ -31,7 +24,6 @@
     },
     "startedOn": "2026-04-07T19:00:00Z",
     "duration": "PT15M",
-    "found": [],
     "zone": "backyard",
     "subZone": "backyard-north",
     "area": null,
@@ -47,13 +39,6 @@
     },
     "startedOn": "2026-04-09T20:45:00Z",
     "duration": "PT20M",
-    "found": [
-      {
-        "subject": {"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"},
-        "kind": "LAYS_EGGS_IN",
-        "count": 2
-      }
-    ],
     "zone": "backyard",
     "subZone": "backyard-north",
     "area": null,
@@ -69,13 +54,6 @@
     },
     "startedOn": "2026-05-02T17:45:00Z",
     "duration": "PT10M",
-    "found": [
-      {
-        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
-        "kind": "VISITS",
-        "count": 2
-      }
-    ],
     "zone": null,
     "subZone": null,
     "area": null,

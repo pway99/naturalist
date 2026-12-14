@@ -4,7 +4,7 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.test.context.Wired;
@@ -70,12 +70,12 @@ class EcologyTimelineQueryImplTest {
     void page_interleavesTheThreeKindsNewestFirst() {
         SightingId sighting = sighting(ROSA, "2026-05-01T18:00:00Z");
         StoryId story = story(ROSA, "2026-05-02T18:00:00Z");
-        WatchId watch = watch(ROSA, "2026-05-03T18:00:00Z");
+        StakeoutId stakeout = stakeout(ROSA, "2026-05-03T18:00:00Z");
         SightingId latest = sighting(ROSA, "2026-05-04T18:00:00Z");
 
         LogTimeline timeline = log.timeline().page(ROSA, null, 10);
 
-        assertThat(timeline.entries()).extracting(LogEntry::id).containsExactly(latest, watch, story, sighting);
+        assertThat(timeline.entries()).extracting(LogEntry::id).containsExactly(latest, stakeout, story, sighting);
         assertThat(timeline.older()).isNull();
     }
 
@@ -84,7 +84,7 @@ class EcologyTimelineQueryImplTest {
         List<String> tied = new ArrayList<>(List.of(
                 NamedValues.value(sighting(ROSA, "2026-05-01T18:00:00Z")).toString(),
                 NamedValues.value(sighting(ROSA, "2026-05-01T18:00:00Z")).toString(),
-                NamedValues.value(watch(ROSA, "2026-05-01T18:00:00Z")).toString()));
+                NamedValues.value(stakeout(ROSA, "2026-05-01T18:00:00Z")).toString()));
         tied.sort(Comparator.naturalOrder());
 
         LogTimeline timeline = log.timeline().page(ROSA, null, 10);
@@ -96,7 +96,7 @@ class EcologyTimelineQueryImplTest {
     @Test
     void page_cutsAtTheSize_andTheOlderCursorLeadsToTheRest() {
         SightingId oldest = sighting(ROSA, "2026-05-01T18:00:00Z");
-        WatchId middle = watch(ROSA, "2026-05-02T18:00:00Z");
+        StakeoutId middle = stakeout(ROSA, "2026-05-02T18:00:00Z");
         StoryId newest = story(ROSA, "2026-05-03T18:00:00Z");
 
         LogTimeline first = log.timeline().page(ROSA, null, 2);
@@ -111,7 +111,7 @@ class EcologyTimelineQueryImplTest {
     @Test
     void page_exactlyAPage_hasNoOlderPage() {
         sighting(ROSA, "2026-05-01T18:00:00Z");
-        watch(ROSA, "2026-05-02T18:00:00Z");
+        stakeout(ROSA, "2026-05-02T18:00:00Z");
 
         LogTimeline timeline = log.timeline().page(ROSA, null, 2);
 
@@ -132,7 +132,7 @@ class EcologyTimelineQueryImplTest {
         Sighting invalid = new Sighting(SightingId.create(), ROSA, List.of(), List.of(),
                 Instant.parse("2026-05-01T18:00:00Z"), null, null, null, null, null);
         LogQuery.SightingQuery withInvalid = withExtra(LogQuery.SightingQuery.class, log.sightings(), invalid);
-        EcologyTimelineQueryImpl timeline = new EcologyTimelineQueryImpl(withInvalid, log.watches(), log.stories());
+        EcologyTimelineQueryImpl timeline = new EcologyTimelineQueryImpl(withInvalid, log.stakeouts(), log.stories());
 
         LogTimeline page = timeline.page(ROSA, null, 1);
 
@@ -148,11 +148,11 @@ class EcologyTimelineQueryImplTest {
         return sighting.id();
     }
 
-    private WatchId watch(NaturalistName owner, String at) {
-        Watch watch = new Watch(WatchId.create(), owner, new Participant(EcologyFixtureRefs.BORAGE, null, null),
-                Instant.parse(at), Duration.ofMinutes(10), List.of(), null, null, null, null);
-        nte.getNamed(EcologyWatchTestEntitySource.class).insert(watch);
-        return watch.id();
+    private StakeoutId stakeout(NaturalistName owner, String at) {
+        StakeoutInfo stakeout = StakeoutInfo.of(owner, new Participant(EcologyFixtureRefs.BORAGE, null, null),
+                Instant.parse(at), Duration.ofMinutes(10), null, null, null, null);
+        nte.getNamed(EcologyStakeoutInfoTestEntitySource.class).insert(stakeout);
+        return stakeout.id();
     }
 
     private StoryId story(NaturalistName owner, String at) {

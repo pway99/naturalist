@@ -8,7 +8,7 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.ForeignKeyConstraintException;
 import com.naturalist.naturalist.NaturalistName;
 
@@ -53,7 +53,7 @@ class EcologyStoryRepositoryMock
     }
 
     /**
-     * A story's links are hard references, as the rdbms keys make them: a story linking a sighting or watch that
+     * A story's links are hard references, as the rdbms keys make them: a story linking a sighting or stakeout that
      * does not exist is refused. Each kind is resolved in one pass over its source, not one lookup per link.
      */
     private void requireLinksExist(Story story) {
@@ -70,19 +70,19 @@ class EcologyStoryRepositoryMock
         final SightingId missingSighting = unknownSighting;
         observer().state("requireLinksExist", i -> i.isTrue(missingSighting == null, "sightingExists"))
                 .throwWhenInvalid(() -> new ForeignKeyConstraintException(story, "sightings", missingSighting));
-        Set<WatchId> knownWatches = database.getNamed(EcologyWatchTestEntitySource.class).entityStream()
-                .map(Watch::id)
+        Set<StakeoutId> knownStakeouts = database.getNamed(EcologyStakeoutInfoTestEntitySource.class).entityStream()
+                .map(StakeoutInfo::id)
                 .collect(Collectors.toSet());
-        WatchId unknownWatch = null;
-        for (WatchId watch : story.watches()) {
-            if (!knownWatches.contains(watch)) {
-                unknownWatch = watch;
+        StakeoutId unknownStakeout = null;
+        for (StakeoutId stakeout : story.stakeouts()) {
+            if (!knownStakeouts.contains(stakeout)) {
+                unknownStakeout = stakeout;
                 break;
             }
         }
-        final WatchId missingWatch = unknownWatch;
-        observer().state("requireLinksExist", i -> i.isTrue(missingWatch == null, "watchExists"))
-                .throwWhenInvalid(() -> new ForeignKeyConstraintException(story, "watches", missingWatch));
+        final StakeoutId missingStakeout = unknownStakeout;
+        observer().state("requireLinksExist", i -> i.isTrue(missingStakeout == null, "stakeoutExists"))
+                .throwWhenInvalid(() -> new ForeignKeyConstraintException(story, "stakeouts", missingStakeout));
     }
 
     @Override
@@ -127,12 +127,12 @@ class EcologyStoryRepositoryMock
     }
 
     @Override
-    public List<Story> getByWatch(WatchId watch) {
-        observer().arguments("getByWatch", i -> i
-                .entityId(watch, "watch"))
+    public List<Story> getByStakeout(StakeoutId stakeout) {
+        observer().arguments("getByStakeout", i -> i
+                .entityId(stakeout, "stakeout"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(story -> story.watches().contains(watch))
+                .filter(story -> story.stakeouts() != null && story.stakeouts().contains(stakeout))
                 .toList();
     }
 

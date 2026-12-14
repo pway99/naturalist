@@ -3,7 +3,7 @@ package com.naturalist.ecology.log;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.ecology.SightingId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -22,19 +22,19 @@ import java.util.stream.Collectors;
 
 /**
  * Counts over one naturalist's own log for one participant or one interaction. Sightings say where it was seen,
- * never what it prefers: only {@link #watchRatesBySoil}, which count what came in the time watched, are a rate.
+ * never what it prefers: only {@link #stakeoutRatesBySoil}, which count what came in the time watched, are a rate.
  * Honest about thin data: below {@link #MINIMUM_ENTRIES} entries {@link #enough()} is false and a caller shows
  * the counts without drawing a conclusion from them.
  *
  * @param subject                   what the pattern is about
- * @param firstSeen                 the garden-local date of the earliest sighting or watch find, or null when none
+ * @param firstSeen                 the garden-local date of the earliest sighting or stakeout find, or null when none
  * @param lastSeen                  the garden-local date of the latest, or null when none
  * @param sightingsBySoil           the sightings by the soil profile of their place
  * @param sightingsBySoilTemperature the sightings by the soil temperature near them, at the reading's depth
- * @param watchRatesBySoil          finds per ten minutes watched, by the soil profile of the watch's place
+ * @param stakeoutRatesBySoil       finds per ten minutes watched, by the soil profile of the stakeout's place
  * @param sightings                 every matching sighting, with or without conditions
- * @param watches                   every watch of the subject, including those that found nothing
- * @param entries                   the sightings and watches behind the counts, newest first
+ * @param stakeouts                 every stakeout of the subject, including those that found nothing
+ * @param entries                   the sightings and stakeouts behind the counts, newest first
  *                                  ({@link LogEntry#NEWEST_FIRST}): the page lists them, and labels a group's
  *                                  entries from them by id without a second read
  */
@@ -44,9 +44,9 @@ public record Pattern(
         @Nullable LocalDate lastSeen,
         List<Group> sightingsBySoil,
         List<Group> sightingsBySoilTemperature,
-        List<RateGroup> watchRatesBySoil,
+        List<RateGroup> stakeoutRatesBySoil,
         List<SightingId> sightings,
-        List<WatchId> watches,
+        List<StakeoutId> stakeouts,
         List<LogEntry> entries
 ) implements ReadModel {
 
@@ -55,15 +55,15 @@ public record Pattern(
     /** How many entries make a pattern worth reading. */
     public static final int MINIMUM_ENTRIES = 5;
 
-    /** Whether there are enough entries (sightings and watches together) to read anything into the counts. */
+    /** Whether there are enough entries (sightings and stakeouts together) to read anything into the counts. */
     public boolean enough() {
         if (observer.state("enough", i -> i
                 .notNull(sightings, "sightings")
-                .notNull(watches, "watches"))
+                .notNull(stakeouts, "stakeouts"))
                 .observe(Level.WARN).isNotValid()) {
             return false;
         }
-        return sightings.size() + watches.size() >= MINIMUM_ENTRIES;
+        return sightings.size() + stakeouts.size() >= MINIMUM_ENTRIES;
     }
 
     /** The sightings among {@link #entries}, by id; empty when the entries are missing (counted at WARN). */
@@ -85,20 +85,22 @@ public record Pattern(
         return byId;
     }
 
-    /** The watches among {@link #entries}, by id; empty when the entries are missing (counted at WARN). */
-    public Map<WatchId, Watch> watchEntries() {
-        MethodObserver methodObserver = observer.forMethod("watchEntries");
+    /** The stakeouts among {@link #entries}, by id; empty when the entries are missing (counted at WARN). */
+    public Map<StakeoutId, Stakeout> stakeoutEntries() {
+        MethodObserver methodObserver = observer.forMethod("stakeoutEntries");
         if (methodObserver.state(i -> i
                 .notNull(entries, "entries"))
                 .observe(Level.WARN).isNotValid()) {
             return Map.of();
         }
-        Predicate<LogEntry.OfWatch> watchHeld = methodObserver.validState(Level.WARN,
-                (c, of) -> c.notNull(of.watch(), "watch"));
-        Map<WatchId, Watch> byId = new LinkedHashMap<>();
+        Predicate<LogEntry.OfStakeout> stakeoutHeld = methodObserver.validState(Level.WARN,
+                (c, of) -> c
+                        .notNull(of.stakeout(), "stakeout")
+                        .whenNotNull(of.stakeout(), held -> held.notNull(of.stakeout().info(), "stakeoutInfo")));
+        Map<StakeoutId, Stakeout> byId = new LinkedHashMap<>();
         for (LogEntry entry : entries) {
-            if (entry instanceof LogEntry.OfWatch of && watchHeld.test(of)) {
-                byId.put(of.watch().id(), of.watch());
+            if (entry instanceof LogEntry.OfStakeout of && stakeoutHeld.test(of)) {
+                byId.put(of.stakeout().id(), of.stakeout());
             }
         }
         return byId;
@@ -114,25 +116,25 @@ public record Pattern(
                 .notNull(sightingsBySoilTemperature, "sightingsBySoilTemperature")
                 .noNullElements(sightingsBySoilTemperature, "sightingsBySoilTemperature")
                 .valueObjectCollection(sightingsBySoilTemperature, "sightingsBySoilTemperature")
-                .notNull(watchRatesBySoil, "watchRatesBySoil")
-                .noNullElements(watchRatesBySoil, "watchRatesBySoil")
-                .valueObjectCollection(watchRatesBySoil, "watchRatesBySoil")
+                .notNull(stakeoutRatesBySoil, "stakeoutRatesBySoil")
+                .noNullElements(stakeoutRatesBySoil, "stakeoutRatesBySoil")
+                .valueObjectCollection(stakeoutRatesBySoil, "stakeoutRatesBySoil")
                 .notNull(sightings, "sightings")
                 .noNullElements(sightings, "sightings")
-                .notNull(watches, "watches")
-                .noNullElements(watches, "watches")
+                .notNull(stakeouts, "stakeouts")
+                .noNullElements(stakeouts, "stakeouts")
                 .noNullElements(entries, "entries")
                 .observableCollection(entries, "entries")
                 .whenNotNull(sightings, s -> s
-                        .whenNotNull(watches, w -> w
+                        .whenNotNull(stakeouts, w -> w
                                 .whenNotNull(entries, e -> e
                                         .isTrue(entriesMatchCounts(), "entriesMatchCounts"))));
     }
 
     /**
-     * Whether the entries are the sightings and watches behind the counts, and nothing else: the sighting entries'
-     * ids are the {@link #sightings}, the watch entries' ids are the {@link #watches}, and there is no story.
-     * An entry whose sighting or watch is missing has no id, so it is a mismatch; a null entry is left to its own rule.
+     * Whether the entries are the sightings and stakeouts behind the counts, and nothing else: the sighting entries'
+     * ids are the {@link #sightings}, the stakeout entries' ids are the {@link #stakeouts}, and there is no story.
+     * An entry whose sighting or stakeout is missing has no id, so it is a mismatch; a null entry is left to its own rule.
      */
     private boolean entriesMatchCounts() {
         List<SightingId> sightingIds = entries.stream()
@@ -141,16 +143,16 @@ public record Pattern(
                 .filter(of -> of.sighting() != null)
                 .map(of -> of.sighting().id())
                 .collect(Collectors.toList());
-        List<WatchId> watchIds = entries.stream()
-                .filter(LogEntry.OfWatch.class::isInstance)
-                .map(LogEntry.OfWatch.class::cast)
-                .filter(of -> of.watch() != null)
-                .map(of -> of.watch().id())
+        List<StakeoutId> stakeoutIds = entries.stream()
+                .filter(LogEntry.OfStakeout.class::isInstance)
+                .map(LogEntry.OfStakeout.class::cast)
+                .filter(of -> of.stakeout() != null && of.stakeout().info() != null)
+                .map(of -> of.stakeout().id())
                 .collect(Collectors.toList());
         boolean noStory = entries.stream().noneMatch(LogEntry.OfStory.class::isInstance);
         return noStory
                 && sightingIds.size() == sightings.size() && sightings.containsAll(sightingIds)
-                && watchIds.size() == watches.size() && watches.containsAll(watchIds);
+                && stakeoutIds.size() == stakeouts.size() && stakeouts.containsAll(stakeoutIds);
     }
 
     /**
@@ -173,14 +175,14 @@ public record Pattern(
     }
 
     /**
-     * Watches that share one soil profile.
+     * Stakeouts that share one soil profile.
      *
      * @param label         the soil profile name
      * @param perTenMinutes matching finds per ten minutes watched, at one decimal place
-     * @param watched       the total time those watches ran
-     * @param entries       those watches, empty ones included
+     * @param watched       the total time those stakeouts ran
+     * @param entries       those stakeouts, empty ones included
      */
-    public record RateGroup(String label, BigDecimal perTenMinutes, Duration watched, List<WatchId> entries)
+    public record RateGroup(String label, BigDecimal perTenMinutes, Duration watched, List<StakeoutId> entries)
             implements ValueObject {
 
         @Override

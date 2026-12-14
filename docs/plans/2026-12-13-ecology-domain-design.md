@@ -222,6 +222,34 @@ Fixes, cheapest first:
 4. "Same again", which copies the previous entry's participants.
 5. Photo-first entry through vision identification (stage 2).
 
+### Watch becomes Stakeout, an aggregate (Pat, 2026-12-14)
+
+Pat ruled on this while reading the model diagram.
+
+- **The name.** "Watch" reads as a wristwatch. A *stakeout* is a naturalist settling in to see what comes to one
+  target, the way a child crouched by the milkweed would put it. "Survey" is kept free for a systematic count across
+  an area. The rename applies everywhere: the types, ids, tables, URLs (`/log/stakeouts`) and the words on the page.
+- **The aggregate.** `Stakeout` is an `Aggregate`, `Stakeout(StakeoutInfo info, List<StakeoutFind> finds)`, built
+  the way `Zone` holds its `ZoneInfo`:
+  - `StakeoutInfo` is the `@AggregateRoot` `Entity<StakeoutId>`. It carries what the stakeout itself is: observer,
+    target, start, duration (1 minute to 4 hours), zone, sub-zone, grid cell and notes.
+  - `StakeoutFind` is an `Entity<StakeoutFindId>` with its `StakeoutId`, subject, kind and count. It has its own id
+    because a find will carry photos of its own, the way `SightingPhoto` points at its sighting. *(StakeoutFindId: my
+    call, so a find can be referenced.)*
+  - The rules that span the two live in `Stakeout.invariants()`:
+    - `findsBelongToStakeout`: every find carries the info's id;
+    - `targetNotFound`: the target is not among the finds;
+    - `findsDistinct`: no two finds share a subject and kind;
+    - an empty list of finds still means "watched, saw nothing".
+  - A stakeout is written, revised and deleted as a unit through a `Transaction<Stakeout>`. It is read whole: one
+    batched read for the infos and one for their finds, assembled by a package-private factory in core.
+- **Storage.**
+  - The tables `stakeout`, `stakeout_find` (its own UUID id) and `story_stakeout` replace `watch`, `watch_found` and
+    `story_watch`.
+  - The migration `deploy/migrations/2026-12-14-watch-to-stakeout.sql` refuses unless the old tables exist and are
+    empty, then drops them and creates the new ones.
+  - No hosted database holds stakeouts yet.
+
 ### Stage 2 (own design pass)
 
 Move `InsectObservation`, `PlantObservation`, `ArachnidObservation` and their images into `ecology/log`,

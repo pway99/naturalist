@@ -5,7 +5,7 @@ import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.log.LogEntityCollections.StoryCollection;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
@@ -75,10 +75,10 @@ class EcologyStoryQueryImpl
     }
 
     @Override
-    public StoryCollection forWatch(WatchId watch) {
-        observer().arguments("forWatch", i -> i
-                .entityId(watch, "watch"))
+    public StoryCollection forStakeout(StakeoutId stakeout) {
+        observer().arguments("forStakeout", i -> i
+                .entityId(stakeout, "stakeout"))
                 .throwWhenInvalid();
-        return StoryCollection.of(repository().getByWatch(watch));
+        return StoryCollection.of(repository().getByStakeout(stakeout));
     }
 }

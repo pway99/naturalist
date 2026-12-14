@@ -9,7 +9,7 @@
     <p>What you saw, what you watched, and the stories you wrote. Only you can see this.</p>
     <p class="log-actions">
         <a role="button" href="/log/sightings/new">Log a sighting</a>
-        <a role="button" class="secondary" href="/log/watches/new">Log a watch</a>
+        <a role="button" class="secondary" href="/log/stakeouts/new">Log a stakeout</a>
         <a role="button" class="secondary" href="/log/stories/new">Write a story</a>
     </p>
     @if(log.rows().isEmpty())

@@ -10,7 +10,7 @@ import java.util.List;
  *
  * <ul>
  *   <li>{@link SightingCollection} — multi-result return type for {@link Sighting}.</li>
- *   <li>{@link WatchCollection} — multi-result return type for {@link Watch}.</li>
+ *   <li>{@link StakeoutCollection} — multi-result return type for {@link Stakeout}.</li>
  *   <li>{@link StoryCollection} — multi-result return type for {@link Story}.</li>
  *   <li>{@link SightingPhotoCollection} — multi-result return type for {@link SightingPhoto}.</li>
  * </ul>
@@ -32,18 +32,18 @@ public interface LogEntityCollections {
         }
     }
 
-    final class WatchCollection extends BehavioralCollection<Watch> {
+    final class StakeoutCollection extends BehavioralCollection<Stakeout> {
 
-        WatchCollection(Collection<Watch> watches) {
-            super(watches);
+        StakeoutCollection(Collection<Stakeout> stakeouts) {
+            super(stakeouts);
         }
 
-        public static WatchCollection of(Collection<Watch> watches) {
-            return new WatchCollection(watches);
+        public static StakeoutCollection of(Collection<Stakeout> stakeouts) {
+            return new StakeoutCollection(stakeouts);
         }
 
-        public static WatchCollection empty() {
-            return new WatchCollection(List.of());
+        public static StakeoutCollection empty() {
+            return new StakeoutCollection(List.of());
         }
     }
 

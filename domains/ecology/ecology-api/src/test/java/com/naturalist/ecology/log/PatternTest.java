@@ -2,7 +2,7 @@ package com.naturalist.ecology.log;
 
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
@@ -25,23 +25,23 @@ class PatternTest {
                 List.of(), AT, null, null, null, null, null);
     }
 
-    private static Watch watch() {
-        return new Watch(WatchId.create(), NaturalistName.of("pat"), new Participant(CLOVER, null, null), AT,
-                Duration.ofMinutes(10), List.of(), null, null, null, null);
+    private static Stakeout stakeout() {
+        return Stakeout.of(StakeoutInfo.of(NaturalistName.of("pat"), new Participant(CLOVER, null, null), AT,
+                Duration.ofMinutes(10), null, null, null, null), List.of());
     }
 
-    private static Pattern pattern(List<SightingId> sightings, List<WatchId> watches, List<LogEntry> entries) {
+    private static Pattern pattern(List<SightingId> sightings, List<StakeoutId> stakeouts, List<LogEntry> entries) {
         return new Pattern(new PatternSubject.Of(BEE), null, null, List.of(), List.of(), List.of(), sightings,
-                watches, entries);
+                stakeouts, entries);
     }
 
     @Test
     void entriesThatAreTheCounts_areValid() {
         Sighting sighting = sighting();
-        Watch watch = watch();
+        Stakeout stakeout = stakeout();
         assertThat(LogFixtures.violations(observer, "entriesThatAreTheCounts_areValid",
-                pattern(List.of(sighting.id()), List.of(watch.id()),
-                        List.of(new LogEntry.OfSighting(sighting), new LogEntry.OfWatch(watch))))).isEmpty();
+                pattern(List.of(sighting.id()), List.of(stakeout.id()),
+                        List.of(new LogEntry.OfSighting(sighting), new LogEntry.OfStakeout(stakeout))))).isEmpty();
     }
 
     @Test
@@ -52,9 +52,9 @@ class PatternTest {
     }
 
     @Test
-    void aCountedWatchWithoutAnEntry_isRefused() {
-        assertThat(LogFixtures.violations(observer, "aCountedWatchWithoutAnEntry_isRefused",
-                pattern(List.of(), List.of(WatchId.create()), List.of())))
+    void aCountedStakeoutWithoutAnEntry_isRefused() {
+        assertThat(LogFixtures.violations(observer, "aCountedStakeoutWithoutAnEntry_isRefused",
+                pattern(List.of(), List.of(StakeoutId.create()), List.of())))
                 .containsExactly(".subject.entriesMatchCounts");
     }
 

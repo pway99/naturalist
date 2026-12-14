@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.function.Consumer;
 
 /**
- * One organism (or kind of organism) taking part in a sighting or a watch: a catalogue entry at any rank, as
+ * One organism (or kind of organism) taking part in a sighting or a stakeout: a catalogue entry at any rank, as
  * the {@link EntityRef} the graph already draws, with an optional count and life stage.
  */
 public record Participant(EntityRef subject, @Nullable Integer count, @Nullable String stage) implements ValueObject {

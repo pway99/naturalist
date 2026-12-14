@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * One page of a naturalist's whole log: sightings, watches and stories together, newest first.
+ * One page of a naturalist's whole log: sightings, stakeouts and stories together, newest first.
  *
  * @param entries the page's entries, in the log's order ({@link LogEntry#NEWEST_FIRST})
  * @param older   the cursor of the next older page, the position of the page's last entry; null when there is none
@@ -31,7 +31,7 @@ public record LogTimeline(List<LogEntry> entries, @Nullable LogCursor older) imp
     }
 
     /**
-     * The position of the page's last entry; null when there is no entry, or the last one or its sighting, watch or
+     * The position of the page's last entry; null when there is no entry, or the last one or its sighting, stakeout or
      * story is missing (those are left to their own rules).
      */
     public @Nullable LogCursor lastPosition() {
@@ -42,7 +42,7 @@ public record LogTimeline(List<LogEntry> entries, @Nullable LogCursor older) imp
         boolean held = switch (last) {
             case null -> false;
             case LogEntry.OfSighting of -> of.sighting() != null;
-            case LogEntry.OfWatch of -> of.watch() != null;
+            case LogEntry.OfStakeout of -> of.stakeout() != null && of.stakeout().info() != null;
             case LogEntry.OfStory of -> of.story() != null;
         };
         return held ? last.position() : null;

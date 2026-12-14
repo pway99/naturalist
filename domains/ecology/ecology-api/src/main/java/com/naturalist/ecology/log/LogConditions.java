@@ -2,7 +2,7 @@ package com.naturalist.ecology.log;
 
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.ecology.SightingId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -16,11 +16,11 @@ import java.util.function.Consumer;
  * absent from the maps and reads as {@link Conditions#none()}.
  *
  * @param sightings the conditions of each sighting that has any
- * @param watches   the conditions of each watch that has any
+ * @param stakeouts the conditions of each stakeout that has any
  */
 public record LogConditions(
         Map<SightingId, Conditions> sightings,
-        Map<WatchId, Conditions> watches
+        Map<StakeoutId, Conditions> stakeouts
 ) implements ReadModel {
 
     private static final Observer observer = Observer.forClass(LogConditions.class);
@@ -42,8 +42,8 @@ public record LogConditions(
         return found == null ? Conditions.none() : found;
     }
 
-    /** The conditions of the watch, or {@link Conditions#none()} when it has none. */
-    public Conditions of(WatchId id) {
+    /** The conditions of the stakeout, or {@link Conditions#none()} when it has none. */
+    public Conditions of(StakeoutId id) {
         MethodObserver methodObserver = observer.forMethod("of");
         if (methodObserver.arguments(i -> i
                 .entityId(id, "id"))
@@ -51,11 +51,11 @@ public record LogConditions(
             return Conditions.none();
         }
         if (methodObserver.state(i -> i
-                .notNull(watches, "watches"))
+                .notNull(stakeouts, "stakeouts"))
                 .observe(Level.WARN).isNotValid()) {
             return Conditions.none();
         }
-        Conditions found = watches.get(id);
+        Conditions found = stakeouts.get(id);
         return found == null ? Conditions.none() : found;
     }
 
@@ -63,6 +63,6 @@ public record LogConditions(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notNull(sightings, "sightings")
-                .notNull(watches, "watches");
+                .notNull(stakeouts, "stakeouts");
     }
 }

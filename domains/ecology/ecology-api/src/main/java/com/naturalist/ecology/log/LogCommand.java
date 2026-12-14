@@ -3,21 +3,20 @@ package com.naturalist.ecology.log;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.zone.ZoneName;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
 /**
  * Namespace command for the log sub-context — the single entry point for a naturalist to record, correct and
- * delete their own sightings, watches, stories and sighting photos.
+ * delete their own sightings, stakeouts, stories and sighting photos.
  *
  * <p>Every command that takes an id loads the entry and checks its owner before acting. A missing id and
  * another naturalist's id give the same {@link EntryNotFoundException}, whose message says neither, so a caller
@@ -28,7 +27,7 @@ public interface LogCommand {
 
     SightingCommand sightings();
 
-    WatchCommand watches();
+    StakeoutCommand stakeouts();
 
     StoryCommand stories();
 
@@ -72,48 +71,53 @@ public interface LogCommand {
         void delete(NaturalistName viewer, SightingId id);
     }
 
-    interface WatchCommand {
+    interface StakeoutCommand {
 
         /**
-         * Records a timed watch the naturalist made.
+         * Records a stakeout the naturalist made: its info and its finds, written as a unit. Build it with
+         * {@link StakeoutInfo#of}, {@link StakeoutFind#of} on the info's id, and {@link Stakeout#of}; it must be the
+         * naturalist's own ({@code recordedByObserver}). Blank notes are stored as none.
          *
          * @throws UnknownParticipantException if the target or a find is not in the catalogue
          * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
          */
-        WatchId record(NaturalistName naturalist, Participant target, Instant startedOn, Duration duration,
-                       List<Watch.Found> found, @Nullable ZoneName zone, @Nullable SubZoneName subZone,
-                       @Nullable String notes);
-
-        /** @throws EntryNotFoundException if no watch has the id, or it is not the viewer's */
-        void correct(NaturalistName viewer, Watch corrected);
+        StakeoutId record(NaturalistName naturalist, Stakeout stakeout);
 
         /**
-         * Loads the viewer's own watch once, applies {@code change} to it and stores the result, as
+         * Replaces a stored stakeout with the corrected one, as a unit: its info is updated and its finds replaced.
+         * Same id, same owner.
+         *
+         * @throws EntryNotFoundException if no stakeout has the id, or it is not the viewer's
+         */
+        void correct(NaturalistName viewer, Stakeout corrected);
+
+        /**
+         * Loads the viewer's own stakeout once, applies {@code change} to it and stores the result, as
          * {@link SightingCommand#correct(NaturalistName, SightingId, UnaryOperator)} does for a sighting.
          *
-         * @throws EntryNotFoundException      if no watch has the id, or it is not the viewer's
+         * @throws EntryNotFoundException      if no stakeout has the id, or it is not the viewer's
          * @throws UnknownParticipantException if the target or a find is not in the catalogue
          * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
          */
-        void correct(NaturalistName viewer, WatchId id, UnaryOperator<Watch> change);
+        void correct(NaturalistName viewer, StakeoutId id, UnaryOperator<Stakeout> change);
 
         /**
-         * Deletes the watch. A story that linked it loses the link.
+         * Deletes the stakeout as a unit: its finds, the story links to it, and its info.
          *
-         * @throws EntryNotFoundException if no watch has the id, or it is not the viewer's
+         * @throws EntryNotFoundException if no stakeout has the id, or it is not the viewer's
          */
-        void delete(NaturalistName viewer, WatchId id);
+        void delete(NaturalistName viewer, StakeoutId id);
     }
 
     interface StoryCommand {
 
-        /** @throws EntryNotFoundException if a linked sighting or watch does not exist or is not the writer's */
+        /** @throws EntryNotFoundException if a linked sighting or stakeout does not exist or is not the writer's */
         StoryId write(NaturalistName naturalist, String title, String body, List<SightingId> sightings,
-                      List<WatchId> watches);
+                      List<StakeoutId> stakeouts);
 
         /**
          * @throws EntryNotFoundException if no story has the id, or it is not the viewer's, or a linked sighting
-         *                                or watch does not exist or is not the viewer's
+         *                                or stakeout does not exist or is not the viewer's
          */
         void revise(NaturalistName viewer, Story revised);
 
@@ -122,7 +126,7 @@ public interface LogCommand {
          * {@link SightingCommand#correct(NaturalistName, SightingId, UnaryOperator)} does for a sighting.
          *
          * @throws EntryNotFoundException if no story has the id, or it is not the viewer's, or a linked sighting
-         *                                or watch does not exist or is not the viewer's
+         *                                or stakeout does not exist or is not the viewer's
          */
         void revise(NaturalistName viewer, StoryId id, UnaryOperator<Story> change);
 

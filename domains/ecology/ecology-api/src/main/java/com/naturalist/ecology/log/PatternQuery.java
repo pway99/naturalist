@@ -9,7 +9,7 @@ import com.naturalist.naturalist.NaturalistName;
 public interface PatternQuery {
 
     /**
-     * The pattern of the subject in the naturalist's own sightings and watches, from one read of each and one
+     * The pattern of the subject in the naturalist's own sightings and stakeouts, from one read of each and one
      * lookup of their conditions. A subject with no entries has an empty pattern. The pattern carries the
      * entries behind its counts, newest first, so a caller lists and labels them without reading them again.
      */

@@ -5,7 +5,7 @@ import com.naturalist.ecology.log.EcologyCatalogueSeeder;
 
 import javax.sql.DataSource;
 
-/** Seeds the ecology log: the sighting, watch and story tables and their children. */
+/** Seeds the ecology log: the sighting, stakeout and story tables and their children. */
 final class EcologySeeding {
 
     private EcologySeeding() {

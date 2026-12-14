@@ -8,13 +8,13 @@
     <h1>${story.title()}</h1>
     <p>Written ${story.writtenOn()}</p>
     <p class="log-text">${story.body()}</p>
-    @if(!story.sightings().isEmpty() || !story.watches().isEmpty())
+    @if(!story.sightings().isEmpty() || !story.stakeouts().isEmpty())
         <h2>Drawn from</h2>
         <ul class="log-list">
             @for(LogViews.Link link : story.sightings())
                 <li><a href="${link.href()}">${link.label()}</a></li>
             @endfor
-            @for(LogViews.Link link : story.watches())
+            @for(LogViews.Link link : story.stakeouts())
                 <li><a href="${link.href()}">${link.label()}</a></li>
             @endfor
         </ul>

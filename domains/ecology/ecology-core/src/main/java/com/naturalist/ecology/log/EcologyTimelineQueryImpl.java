@@ -23,13 +23,13 @@ class EcologyTimelineQueryImpl implements LogQuery.TimelineQuery {
     private static final Observer observer = Observer.forClass(EcologyTimelineQueryImpl.class);
 
     private final LogQuery.SightingQuery sightings;
-    private final LogQuery.WatchQuery watches;
+    private final LogQuery.StakeoutQuery stakeouts;
     private final LogQuery.StoryQuery stories;
 
-    EcologyTimelineQueryImpl(LogQuery.SightingQuery sightings, LogQuery.WatchQuery watches,
+    EcologyTimelineQueryImpl(LogQuery.SightingQuery sightings, LogQuery.StakeoutQuery stakeouts,
                              LogQuery.StoryQuery stories) {
         this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.watches = Objects.requireNonNull(watches, "watches");
+        this.stakeouts = Objects.requireNonNull(stakeouts, "stakeouts");
         this.stories = Objects.requireNonNull(stories, "stories");
     }
 
@@ -48,9 +48,9 @@ class EcologyTimelineQueryImpl implements LogQuery.TimelineQuery {
         sightings.olderThan(owner, cursor, window).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "sighting")))
                 .forEach(sighting -> kept.add(new LogEntry.OfSighting(sighting)));
-        watches.olderThan(owner, cursor, window).stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "watch")))
-                .forEach(watch -> kept.add(new LogEntry.OfWatch(watch)));
+        stakeouts.olderThan(owner, cursor, window).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.aggregate(e, "stakeout")))
+                .forEach(stakeout -> kept.add(new LogEntry.OfStakeout(stakeout)));
         stories.olderThan(owner, cursor, window).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "story")))
                 .forEach(story -> kept.add(new LogEntry.OfStory(story)));

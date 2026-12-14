@@ -12,5 +12,5 @@ public interface ConditionQuery {
      * The conditions of every given entry, in one read of the zone's sub-zones, one of its sensors, one of the
      * readings in the entries' time span and one of the soil profiles. An entry with no zone has none.
      */
-    LogConditions forEntries(Collection<Sighting> sightings, Collection<Watch> watches);
+    LogConditions forEntries(Collection<Sighting> sightings, Collection<Stakeout> stakeouts);
 }

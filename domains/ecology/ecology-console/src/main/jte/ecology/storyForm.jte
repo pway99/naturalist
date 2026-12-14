@@ -33,12 +33,12 @@
             @endfor
         </fieldset>
         <fieldset>
-            <legend>Watches it draws on</legend>
-            @if(form.watches().isEmpty())
-                <p>You have no watches yet.</p>
+            <legend>Stakeouts it draws on</legend>
+            @if(form.stakeouts().isEmpty())
+                <p>You have no stakeouts yet.</p>
             @endif
-            @for(LogViews.LinkChoice choice : form.watches())
-                <label class="log-check"><input type="checkbox" name="watch" value="${choice.id()}" checked="${choice.linked()}"> ${choice.label()}</label>
+            @for(LogViews.LinkChoice choice : form.stakeouts())
+                <label class="log-check"><input type="checkbox" name="stakeout" value="${choice.id()}" checked="${choice.linked()}"> ${choice.label()}</label>
             @endfor
         </fieldset>
         <div class="log-actions">

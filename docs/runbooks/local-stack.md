@@ -498,3 +498,29 @@ version:
 ```bash
 docker compose up -d
 ```
+
+## Watches become stakeouts (one-off)
+
+A database the ecology log migration built has the tables `watch`, `watch_found` and `story_watch`. The version that
+renames a watch to a stakeout reads `stakeout`, `stakeout_find` (each find now has an id of its own) and
+`story_stakeout` instead, and its first start refuses: `db-init` reports their columns as missing. Run the migration
+once, before that start, from the checkout of the new version. It is one transaction: it drops the three watch tables
+and creates the three stakeout tables, empty, with their indexes, and touches no other table. It carries no rows over,
+so it refuses, changing nothing, unless all three watch tables exist and are empty: a database that has recorded a
+watch fails with `Refusing to replace the watch tables: ... hold(s) rows`, and a second run fails with `Refusing to
+replace the watch tables: ... do(es) not exist`.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-14-watch-to-stakeout.sql
+```
+
+A successful run prints `NOTICE: replaced the watch tables with the stakeout tables` and ends with `DO`. Then start
+the new version:
+
+```bash
+docker compose up -d
+```

@@ -2,7 +2,7 @@ package com.naturalist.ecology.log;
 
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.MethodObserver;
@@ -18,7 +18,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * Writes, revises and deletes a naturalist's own stories. A story links only the writer's own sightings and
- * watches: every link is checked in one read per kind, and a missing or foreign one is refused as
+ * stakeouts: every link is checked in one read per kind, and a missing or foreign one is refused as
  * {@link EntryNotFoundException} before the repository sees the story.
  */
 @DomainService
@@ -27,18 +27,18 @@ class EcologyStoryCommandImpl implements LogCommand.StoryCommand {
     private static final Observer observer = Observer.forClass(EcologyStoryCommandImpl.class);
     private final LogRepository.StoryRepository stories;
     private final LogRepository.SightingRepository sightings;
-    private final LogRepository.WatchRepository watches;
+    private final LogRepository.StakeoutInfoRepository stakeouts;
 
     EcologyStoryCommandImpl(LogRepository.StoryRepository stories, LogRepository.SightingRepository sightings,
-                            LogRepository.WatchRepository watches) {
+                            LogRepository.StakeoutInfoRepository stakeouts) {
         this.stories = Objects.requireNonNull(stories, "stories");
         this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.watches = Objects.requireNonNull(watches, "watches");
+        this.stakeouts = Objects.requireNonNull(stakeouts, "stakeouts");
     }
 
     @Override
     public StoryId write(NaturalistName naturalist, String title, String body, List<SightingId> linkedSightings,
-                         List<WatchId> linkedWatches) {
+                         List<StakeoutId> linkedStakeouts) {
         MethodObserver methodObserver = observer.forMethod("write");
         methodObserver.arguments(i -> i
                 .identifier(naturalist, "naturalist")
@@ -46,10 +46,10 @@ class EcologyStoryCommandImpl implements LogCommand.StoryCommand {
                 .notBlank(body, "body")
                 .notNull(linkedSightings, "sightings")
                 .identifierSet(idSet(linkedSightings), "sightings")
-                .notNull(linkedWatches, "watches")
-                .identifierSet(idSet(linkedWatches), "watches"))
+                .notNull(linkedStakeouts, "stakeouts")
+                .identifierSet(idSet(linkedStakeouts), "stakeouts"))
                 .throwWhenInvalid();
-        Story story = new Story(StoryId.create(), naturalist, title, body, linkedSightings, linkedWatches,
+        Story story = new Story(StoryId.create(), naturalist, title, body, linkedSightings, linkedStakeouts,
                 Instant.now());
         methodObserver.state(s -> s.namedEntity(story, "story")).throwWhenInvalid();
         requireOwnLinks(methodObserver, story, naturalist);
@@ -111,20 +111,20 @@ class EcologyStoryCommandImpl implements LogCommand.StoryCommand {
         return ids == null ? null : new LinkedHashSet<>(ids);
     }
 
-    /** Every linked sighting and watch exists and is the writer's, read once per kind. */
+    /** Every linked sighting and stakeout exists and is the writer's, read once per kind. */
     private void requireOwnLinks(MethodObserver methodObserver, Story story, NaturalistName writer) {
         Set<SightingId> sightingIds = new HashSet<>(story.sightings());
         List<Sighting> foundSightings = sightings.getByEntityNameSet(sightingIds);
-        Set<WatchId> watchIds = new HashSet<>(story.watches());
-        List<Watch> foundWatches = watches.getByEntityNameSet(watchIds);
+        Set<StakeoutId> stakeoutIds = new HashSet<>(story.stakeouts());
+        List<StakeoutInfo> foundStakeouts = stakeouts.getByEntityNameSet(stakeoutIds);
         methodObserver
                 .state(s -> s
                         .isTrue(foundSightings.size() == sightingIds.size(), "linkedSightingsFound")
                         .isTrue(foundSightings.stream().allMatch(each -> writer.equals(each.observedBy())),
                                 "linkedSightingsOwnedByWriter")
-                        .isTrue(foundWatches.size() == watchIds.size(), "linkedWatchesFound")
-                        .isTrue(foundWatches.stream().allMatch(each -> writer.equals(each.observedBy())),
-                                "linkedWatchesOwnedByWriter"))
+                        .isTrue(foundStakeouts.size() == stakeoutIds.size(), "linkedStakeoutsFound")
+                        .isTrue(foundStakeouts.stream().allMatch(each -> writer.equals(each.observedBy())),
+                                "linkedStakeoutsOwnedByWriter"))
                 .throwWhenInvalid(EntryNotFoundException::new);
     }
 }

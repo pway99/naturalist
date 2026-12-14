@@ -83,7 +83,7 @@ domains/
   identifiers/        — typed names (EntityName subclasses) and typed ids
                         (EntityId subclasses) only
   <domain>/<domain>-api, <domain>-core, <domain>-repository-test
-  ecology/            — a naturalist's private log: sightings, timed watches and stories (ecology-api,
+  ecology/            — a naturalist's private log: sightings, stakeouts and stories (ecology-api,
                         -core, -repository-test, -repository-rdbms, -test-context, -console)
   clades/             — the clades domain: curated clades bookmarked on EOL's tree, or placed
                         between its rungs; clades-core also implements library's

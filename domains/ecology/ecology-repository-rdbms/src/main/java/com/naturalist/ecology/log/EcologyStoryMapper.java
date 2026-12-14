@@ -12,7 +12,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * MyBatis mapper for {@code story} and its {@code story_sighting} and {@code story_watch} link tables. The uuid
+ * MyBatis mapper for {@code story} and its {@code story_sighting} and {@code story_stakeout} link tables. The uuid
  * {@code id} travels as text with a {@code ::uuid} cast; each link table loads in one batched query keyed on the
  * story-id set (no N+1).
  */
@@ -84,10 +84,10 @@ interface EcologyStoryMapper {
     @Select("""
             SELECT id, written_by, title, body, written_on
             FROM story
-            WHERE id IN (SELECT story_id FROM story_watch WHERE watch_id = #{watchId}::uuid)
+            WHERE id IN (SELECT story_id FROM story_stakeout WHERE stakeout_id = #{stakeoutId}::uuid)
             ORDER BY written_on DESC, id
             """)
-    List<EcologyStoryDbo> selectByWatch(String watchId);
+    List<EcologyStoryDbo> selectByStakeout(String stakeoutId);
 
     @Select("""
             <script>
@@ -101,13 +101,13 @@ interface EcologyStoryMapper {
 
     @Select("""
             <script>
-            SELECT story_id, ordinal, watch_id
-            FROM story_watch WHERE story_id IN
+            SELECT story_id, ordinal, stakeout_id
+            FROM story_stakeout WHERE story_id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             ORDER BY story_id, ordinal
             </script>
             """)
-    List<EcologyStoryWatchDbo> selectWatches(@Param("ids") Collection<String> ids);
+    List<EcologyStoryStakeoutDbo> selectStakeouts(@Param("ids") Collection<String> ids);
 
     @Select("""
             <script>
@@ -119,11 +119,11 @@ interface EcologyStoryMapper {
 
     @Select("""
             <script>
-            SELECT id::text FROM watch WHERE id IN
+            SELECT id::text FROM stakeout WHERE id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             </script>
             """)
-    List<String> selectExistingWatchIds(@Param("ids") Collection<String> ids);
+    List<String> selectExistingStakeoutIds(@Param("ids") Collection<String> ids);
 
     @Insert("""
             INSERT INTO story (id, written_by, title, body, written_on)
@@ -144,16 +144,16 @@ interface EcologyStoryMapper {
     void insertSighting(EcologyStorySightingDbo dbo);
 
     @Insert("""
-            INSERT INTO story_watch (story_id, ordinal, watch_id)
-            VALUES (#{storyId}::uuid, #{ordinal}, #{watchId}::uuid)
+            INSERT INTO story_stakeout (story_id, ordinal, stakeout_id)
+            VALUES (#{storyId}::uuid, #{ordinal}, #{stakeoutId}::uuid)
             """)
-    void insertWatch(EcologyStoryWatchDbo dbo);
+    void insertStakeout(EcologyStoryStakeoutDbo dbo);
 
     @Delete("DELETE FROM story_sighting WHERE story_id = #{id}::uuid")
     void deleteSightings(String id);
 
-    @Delete("DELETE FROM story_watch WHERE story_id = #{id}::uuid")
-    void deleteWatches(String id);
+    @Delete("DELETE FROM story_stakeout WHERE story_id = #{id}::uuid")
+    void deleteStakeouts(String id);
 
     @Delete("DELETE FROM story WHERE id = #{id}::uuid")
     void deleteById(String id);

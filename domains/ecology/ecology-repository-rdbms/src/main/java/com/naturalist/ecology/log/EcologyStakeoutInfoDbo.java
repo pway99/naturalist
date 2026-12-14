@@ -2,7 +2,7 @@ package com.naturalist.ecology.log;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -16,18 +16,17 @@ import com.naturalist.zone.subzone.SubZoneName;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Persistence view of a {@link Watch}: the parent row only; what was found is a child table
- * ({@link EcologyWatchFoundDbo}) the adapter loads in one batched select. The target is a {@link Participant}
+ * Persistence view of a {@link StakeoutInfo}, the root of a stakeout; its finds are rows of their own
+ * ({@link EcologyStakeoutFindDbo}). The target is a {@link Participant}
  * stored flat (its subject as domain / rank / name, no FK, rebuilt through the {@link ParticipantRefCodec}),
  * the duration as whole seconds.
  */
-@DboSchema(table = "watch", primaryKey = "id", entity = Watch.class)
-final class EcologyWatchDbo implements Dbo {
-    String id;               // the WatchId's UUID as text; the mapper casts it (::uuid)
+@DboSchema(table = "stakeout", primaryKey = "id", entity = StakeoutInfo.class)
+final class EcologyStakeoutInfoDbo implements Dbo {
+    String id;               // the StakeoutId's UUID as text; the mapper casts it (::uuid)
     String observedBy;       // naturalist slug (cross-domain, no FK)
     String targetDomain;
     String targetRank;
@@ -42,50 +41,48 @@ final class EcologyWatchDbo implements Dbo {
     Integer areaLon;
     String notes;            // nullable
 
-    private static final Observer observer = Observer.forClass(EcologyWatchDbo.class);
+    private static final Observer observer = Observer.forClass(EcologyStakeoutInfoDbo.class);
 
-    static EcologyWatchDbo from(Watch watch, ParticipantRefCodec codec) {
+    static EcologyStakeoutInfoDbo from(StakeoutInfo stakeout, ParticipantRefCodec codec) {
         observer.arguments("from", i -> i
-                .namedEntity(watch, "watch")
+                .namedEntity(stakeout, "stakeout")
                 .notNull(codec, "codec"))
                 .throwWhenInvalid();
-        EcologyWatchDbo d = new EcologyWatchDbo();
-        d.id = NamedValues.value(watch.id()).toString();
-        d.observedBy = NamedValues.value(watch.observedBy());
-        EntityRef subject = watch.target().subject();
+        EcologyStakeoutInfoDbo d = new EcologyStakeoutInfoDbo();
+        d.id = NamedValues.value(stakeout.id()).toString();
+        d.observedBy = NamedValues.value(stakeout.observedBy());
+        EntityRef subject = stakeout.target().subject();
         d.targetDomain = subject.domain().value();
         d.targetRank = codec.rankOf(subject);
         d.targetName = NamedValues.value(subject.name());
-        d.targetCount = watch.target().count();
-        d.targetStage = watch.target().stage();
-        d.startedOn = watch.startedOn();
-        d.durationSeconds = watch.duration().toSeconds();
-        d.zoneName = watch.zone() == null ? null : NamedValues.value(watch.zone());
-        d.subZoneName = watch.subZone() == null ? null : NamedValues.value(watch.subZone());
-        GridCell area = watch.area();
+        d.targetCount = stakeout.target().count();
+        d.targetStage = stakeout.target().stage();
+        d.startedOn = stakeout.startedOn();
+        d.durationSeconds = stakeout.duration().toSeconds();
+        d.zoneName = stakeout.zone() == null ? null : NamedValues.value(stakeout.zone());
+        d.subZoneName = stakeout.subZone() == null ? null : NamedValues.value(stakeout.subZone());
+        GridCell area = stakeout.area();
         if (area != null) {
             d.areaLat = area.latIndex();
             d.areaLon = area.lonIndex();
         }
-        d.notes = watch.notes();
+        d.notes = stakeout.notes();
         return d;
     }
 
-    Watch toEntity(List<Watch.Found> found, ParticipantRefCodec codec) {
+    StakeoutInfo toEntity(ParticipantRefCodec codec) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
         methodObserver.arguments(s -> s
-                .notNull(found, "found")
                 .notNull(codec, "codec"))
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
-        // a target the codec cannot resolve reads as null: the watch is invalid and its consumer decides
-        return new Watch(
-                NamedValues.read(WatchId.class, id),
+        // a target the codec cannot resolve reads as null: the stakeout is invalid and its consumer decides
+        return new StakeoutInfo(
+                NamedValues.read(StakeoutId.class, id),
                 NaturalistName.of(observedBy),
                 new Participant(codec.resolve(targetDomain, targetRank, targetName), targetCount, targetStage),
                 startedOn,
                 durationSeconds == null ? null : Duration.ofSeconds(durationSeconds),
-                found,
                 zoneName == null ? null : ZoneName.of(zoneName),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
                 areaLat == null || areaLon == null ? null : GridCell.of(areaLat, areaLon),
@@ -95,7 +92,7 @@ final class EcologyWatchDbo implements Dbo {
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .isTrue(NamedValues.read(WatchId.class, id) != null, "id")
+                .isTrue(NamedValues.read(StakeoutId.class, id) != null, "id")
                 .kebabFormat(observedBy, "observedBy")
                 .maxLength(observedBy, NaturalistName.MAX_LENGTH, "observedBy")
                 .notBlank(targetDomain, "targetDomain")

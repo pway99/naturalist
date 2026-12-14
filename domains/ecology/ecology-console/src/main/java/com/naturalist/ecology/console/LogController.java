@@ -8,7 +8,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.log.ConditionQuery;
 import com.naturalist.ecology.log.Conditions;
 import com.naturalist.ecology.log.EntryNotFoundException;
@@ -33,7 +33,8 @@ import com.naturalist.ecology.log.SightingPhoto;
 import com.naturalist.ecology.log.Story;
 import com.naturalist.ecology.log.UnknownParticipantException;
 import com.naturalist.ecology.log.UnknownZoneException;
-import com.naturalist.ecology.log.Watch;
+import com.naturalist.ecology.log.Stakeout;
+import com.naturalist.ecology.log.StakeoutInfo;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
@@ -93,7 +94,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * A naturalist's private log: the dated list, the sighting, watch and story pages with their forms, the photo
+ * A naturalist's private log: the dated list, the sighting, stakeout and story pages with their forms, the photo
  * upload, the patterns over their own entries, and the participant picker the forms use.
  *
  * <p>Everything here is the signed-in naturalist's own. Every page and POST that takes an id reads it through
@@ -474,54 +475,55 @@ public class LogController {
         }
     }
 
-    // ---- watches -------------------------------------------------------------------------------------------
+    // ---- stakeouts -------------------------------------------------------------------------------------------
 
-    @GetMapping("/watches/new")
-    String newWatch(HttpServletRequest request, Model model) {
+    @GetMapping("/stakeouts/new")
+    String newStakeout(HttpServletRequest request, Model model) {
         Optional<NaturalistName> me = currentNaturalist(request);
-        if (observer.state("newWatch", i -> i.isPresent(me, "signedIn")).observe(Level.INFO).isNotValid()) {
+        if (observer.state("newStakeout", i -> i.isPresent(me, "signedIn")).observe(Level.INFO).isNotValid()) {
             return LOGIN;
         }
-        model.addAttribute("form", new LogViews.WatchForm("/log/watches/new", "Log a watch", "/log",
+        model.addAttribute("form", new LogViews.StakeoutForm("/log/stakeouts/new", "Log a stakeout", "/log",
                 FIELD.format(ZonedDateTime.now(LogSettings.GARDEN)), "10", new LogViews.ParticipantRow("", "", "", ""),
                 List.of(), places("", ""), "", kinds(), List.of()));
         chrome(model, request);
-        return "ecology/watchForm";
+        return "ecology/stakeoutForm";
     }
 
-    @PostMapping("/watches/new")
-    String recordWatch(@RequestParam MultiValueMap<String, String> form, HttpServletRequest request,
-                       HttpServletResponse response, Model model) {
-        MethodObserver methodObserver = observer.forMethod("recordWatch");
+    @PostMapping("/stakeouts/new")
+    String recordStakeout(@RequestParam MultiValueMap<String, String> form, HttpServletRequest request,
+                          HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("recordStakeout");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
             return LOGIN;
         }
-        LogForms.Parsed<LogForms.WatchInput> parsed = LogForms.watch(form, this::refOf);
+        LogForms.Parsed<LogForms.StakeoutInput> parsed = LogForms.stakeout(form, this::refOf);
         if (formRefused(methodObserver, parsed.errors())) {
-            return watchFormAgain(form, parsed.errors(), "/log/watches/new", "Log a watch", "/log", request, response,
+            return stakeoutFormAgain(form, parsed.errors(), "/log/stakeouts/new", "Log a stakeout", "/log", request, response,
                     model);
         }
-        LogForms.WatchInput input = parsed.value();
+        LogForms.StakeoutInput input = parsed.value();
         try {
-            WatchId id = logCommand.watches().record(me.get(), input.target(), input.startedOn(), input.duration(),
-                    input.found(), input.zone(), input.subZone(), input.notes());
-            return "redirect:/log/watches/" + NamedValues.value(id);
+            StakeoutInfo info = StakeoutInfo.of(me.get(), input.target(), input.startedOn(), input.duration(),
+                    input.zone(), input.subZone(), null, input.notes());
+            StakeoutId id = logCommand.stakeouts().record(me.get(), Stakeout.of(info, input.findsOf(info.id())));
+            return "redirect:/log/stakeouts/" + NamedValues.value(id);
         } catch (UnknownParticipantException unknown) {
-            return watchFormAgain(form, List.of("An organism in the watch is not in the catalogue."),
-                    "/log/watches/new", "Log a watch", "/log", request, response, model);
+            return stakeoutFormAgain(form, List.of("An organism in the stakeout is not in the catalogue."),
+                    "/log/stakeouts/new", "Log a stakeout", "/log", request, response, model);
         } catch (UnknownZoneException unknown) {
-            return watchFormAgain(form, List.of("That zone, or sub-zone, is not one the garden has."),
-                    "/log/watches/new", "Log a watch", "/log", request, response, model);
+            return stakeoutFormAgain(form, List.of("That zone, or sub-zone, is not one the garden has."),
+                    "/log/stakeouts/new", "Log a stakeout", "/log", request, response, model);
         } catch (InvariantViolationException refused) {
-            return watchFormAgain(form, List.of(GENERIC_REFUSAL), "/log/watches/new", "Log a watch", "/log", request,
+            return stakeoutFormAgain(form, List.of(GENERIC_REFUSAL), "/log/stakeouts/new", "Log a stakeout", "/log", request,
                     response, model);
         }
     }
 
-    @GetMapping("/watches/{id}")
-    String watch(@PathVariable(required = false) WatchId id, HttpServletRequest request, HttpServletResponse response, Model model) {
-        MethodObserver methodObserver = observer.forMethod("watch");
+    @GetMapping("/stakeouts/{id}")
+    String stakeout(@PathVariable(required = false) StakeoutId id, HttpServletRequest request, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("stakeout");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
             return LOGIN;
@@ -529,35 +531,35 @@ public class LogController {
         if (unreadable(methodObserver, id, "id")) {
             return notFound(response);
         }
-        Optional<Watch> found = logQuery.watches().forNaturalistAndId(me.get(), id);
+        Optional<Stakeout> found = logQuery.stakeouts().forNaturalistAndId(me.get(), id);
         if (found.isEmpty()) {
             return notFound(response);
         }
-        Watch watch = found.get();
-        if (unusable(methodObserver, watch, "watch")) {
+        Stakeout stakeout = found.get();
+        if (unusable(methodObserver, stakeout, "stakeout")) {
             return notFound(response);
         }
-        List<LogViews.ParticipantLine> found2 = watch.found().stream()
+        List<LogViews.ParticipantLine> found2 = stakeout.finds().stream()
                 .map(each -> new LogViews.ParticipantLine(pretty(each.subject()) + " " + each.kind().label(),
                         each.count().toString(), "", patternHref(each.subject())))
                 .toList();
-        List<LogViews.Link> stories = logQuery.stories().forWatch(id).stream()
+        List<LogViews.Link> stories = logQuery.stories().forStakeout(id).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "story")))
                 .map(story -> new LogViews.Link(story.title(), "/log/stories/" + NamedValues.value(story.id())))
                 .toList();
-        model.addAttribute("watch", new LogViews.WatchPage(NamedValues.value(id).toString(), when(watch.startedOn()),
-                minutes(watch.duration()), participantLine(watch.target()), found2,
-                place(watch.zone() == null ? null : NamedValues.value(watch.zone()),
-                        watch.subZone() == null ? null : NamedValues.value(watch.subZone())),
-                watch.notes(), conditionsBox(methodObserver, conditionsOf(null, watch).of(id)), stories));
+        model.addAttribute("stakeout", new LogViews.StakeoutPage(NamedValues.value(id).toString(), when(stakeout.startedOn()),
+                minutes(stakeout.duration()), participantLine(stakeout.target()), found2,
+                place(stakeout.zone() == null ? null : NamedValues.value(stakeout.zone()),
+                        stakeout.subZone() == null ? null : NamedValues.value(stakeout.subZone())),
+                stakeout.notes(), conditionsBox(methodObserver, conditionsOf(null, stakeout).of(id)), stories));
         chrome(model, request);
-        return "ecology/watch";
+        return "ecology/stakeout";
     }
 
-    @GetMapping("/watches/{id}/edit")
-    String editWatchForm(@PathVariable(required = false) WatchId id, HttpServletRequest request, HttpServletResponse response,
-                         Model model) {
-        MethodObserver methodObserver = observer.forMethod("editWatchForm");
+    @GetMapping("/stakeouts/{id}/edit")
+    String editStakeoutForm(@PathVariable(required = false) StakeoutId id, HttpServletRequest request, HttpServletResponse response,
+                            Model model) {
+        MethodObserver methodObserver = observer.forMethod("editStakeoutForm");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
             return LOGIN;
@@ -565,33 +567,33 @@ public class LogController {
         if (unreadable(methodObserver, id, "id")) {
             return notFound(response);
         }
-        Optional<Watch> found = logQuery.watches().forNaturalistAndId(me.get(), id);
+        Optional<Stakeout> found = logQuery.stakeouts().forNaturalistAndId(me.get(), id);
         if (found.isEmpty()) {
             return notFound(response);
         }
-        Watch watch = found.get();
-        if (unusable(methodObserver, watch, "watch")) {
+        Stakeout stakeout = found.get();
+        if (unusable(methodObserver, stakeout, "stakeout")) {
             return notFound(response);
         }
-        List<LogViews.FoundRow> foundRows = watch.found().stream()
+        List<LogViews.FoundRow> foundRows = stakeout.finds().stream()
                 .map(each -> new LogViews.FoundRow(encode(each.subject()), pretty(each.subject()),
                         each.kind().name(), each.count().toString()))
                 .toList();
-        model.addAttribute("form", new LogViews.WatchForm("/log/watches/" + NamedValues.value(id) + "/edit",
-                "Edit this watch", "/log/watches/" + NamedValues.value(id),
-                FIELD.format(watch.startedOn().atZone(LogSettings.GARDEN)), Long.toString(watch.duration().toMinutes()),
-                new LogViews.ParticipantRow(encode(watch.target().subject()), pretty(watch.target().subject()), "", ""),
-                foundRows, places(watch.zone() == null ? "" : NamedValues.value(watch.zone()),
-                watch.subZone() == null ? "" : NamedValues.value(watch.subZone())),
-                watch.notes() == null ? "" : watch.notes(), kinds(), List.of()));
+        model.addAttribute("form", new LogViews.StakeoutForm("/log/stakeouts/" + NamedValues.value(id) + "/edit",
+                "Edit this stakeout", "/log/stakeouts/" + NamedValues.value(id),
+                FIELD.format(stakeout.startedOn().atZone(LogSettings.GARDEN)), Long.toString(stakeout.duration().toMinutes()),
+                new LogViews.ParticipantRow(encode(stakeout.target().subject()), pretty(stakeout.target().subject()), "", ""),
+                foundRows, places(stakeout.zone() == null ? "" : NamedValues.value(stakeout.zone()),
+                stakeout.subZone() == null ? "" : NamedValues.value(stakeout.subZone())),
+                stakeout.notes() == null ? "" : stakeout.notes(), kinds(), List.of()));
         chrome(model, request);
-        return "ecology/watchForm";
+        return "ecology/stakeoutForm";
     }
 
-    @PostMapping("/watches/{id}/edit")
-    String correctWatch(@PathVariable(required = false) WatchId id, @RequestParam MultiValueMap<String, String> form,
-                        HttpServletRequest request, HttpServletResponse response, Model model) {
-        MethodObserver methodObserver = observer.forMethod("correctWatch");
+    @PostMapping("/stakeouts/{id}/edit")
+    String correctStakeout(@PathVariable(required = false) StakeoutId id, @RequestParam MultiValueMap<String, String> form,
+                           HttpServletRequest request, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("correctStakeout");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
             return LOGIN;
@@ -599,40 +601,41 @@ public class LogController {
         if (unreadable(methodObserver, id, "id")) {
             return notFound(response);
         }
-        String action = "/log/watches/" + NamedValues.value(id) + "/edit";
-        String cancel = "/log/watches/" + NamedValues.value(id);
-        LogForms.Parsed<LogForms.WatchInput> parsed = LogForms.watch(form, this::refOf);
+        String action = "/log/stakeouts/" + NamedValues.value(id) + "/edit";
+        String cancel = "/log/stakeouts/" + NamedValues.value(id);
+        LogForms.Parsed<LogForms.StakeoutInput> parsed = LogForms.stakeout(form, this::refOf);
         if (formRefused(methodObserver, parsed.errors())) {
-            return watchFormAgain(form, parsed.errors(), action, "Edit this watch", cancel, request, response, model);
+            return stakeoutFormAgain(form, parsed.errors(), action, "Edit this stakeout", cancel, request, response, model);
         }
-        LogForms.WatchInput input = parsed.value();
+        LogForms.StakeoutInput input = parsed.value();
         try {
-            logCommand.watches().correct(me.get(), id, stored -> stored
-                    .withTarget(input.target())
-                    .withStartedOn(input.startedOn())
-                    .withDuration(input.duration())
-                    .withFound(input.found())
-                    .withZone(input.zone())
-                    .withSubZone(input.subZone())
-                    .withNotes(input.notes()));
+            logCommand.stakeouts().correct(me.get(), id, stored -> stored
+                    .withInfo(stored.info()
+                            .withTarget(input.target())
+                            .withStartedOn(input.startedOn())
+                            .withDuration(input.duration())
+                            .withZone(input.zone())
+                            .withSubZone(input.subZone())
+                            .withNotes(input.notes()))
+                    .withFinds(input.findsOf(stored.id())));
             return "redirect:" + cancel;
         } catch (EntryNotFoundException none) {
             return notFound(response);
         } catch (UnknownParticipantException unknown) {
-            return watchFormAgain(form, List.of("An organism in the watch is not in the catalogue."), action,
-                    "Edit this watch", cancel, request, response, model);
+            return stakeoutFormAgain(form, List.of("An organism in the stakeout is not in the catalogue."), action,
+                    "Edit this stakeout", cancel, request, response, model);
         } catch (UnknownZoneException unknown) {
-            return watchFormAgain(form, List.of("That zone, or sub-zone, is not one the garden has."), action,
-                    "Edit this watch", cancel, request, response, model);
+            return stakeoutFormAgain(form, List.of("That zone, or sub-zone, is not one the garden has."), action,
+                    "Edit this stakeout", cancel, request, response, model);
         } catch (InvariantViolationException refused) {
-            return watchFormAgain(form, List.of(GENERIC_REFUSAL), action, "Edit this watch", cancel, request,
+            return stakeoutFormAgain(form, List.of(GENERIC_REFUSAL), action, "Edit this stakeout", cancel, request,
                     response, model);
         }
     }
 
-    @PostMapping("/watches/{id}/delete")
-    String deleteWatch(@PathVariable(required = false) WatchId id, HttpServletRequest request, HttpServletResponse response) {
-        MethodObserver methodObserver = observer.forMethod("deleteWatch");
+    @PostMapping("/stakeouts/{id}/delete")
+    String deleteStakeout(@PathVariable(required = false) StakeoutId id, HttpServletRequest request, HttpServletResponse response) {
+        MethodObserver methodObserver = observer.forMethod("deleteStakeout");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
             return LOGIN;
@@ -641,7 +644,7 @@ public class LogController {
             return notFound(response);
         }
         try {
-            logCommand.watches().delete(me.get(), id);
+            logCommand.stakeouts().delete(me.get(), id);
             return "redirect:/log";
         } catch (EntryNotFoundException none) {
             return notFound(response);
@@ -678,11 +681,11 @@ public class LogController {
         LogForms.StoryInput input = parsed.value();
         try {
             StoryId id = logCommand.stories().write(me.get(), input.title(), input.body(), input.sightings(),
-                    input.watches());
+                    input.stakeouts());
             return "redirect:/log/stories/" + NamedValues.value(id);
         } catch (EntryNotFoundException unlinked) {
             // a linked entry is missing or not theirs (counted where it was thrown): one answer, in words
-            return storyFormAgain(me.get(), form, List.of("A linked sighting or watch is not in your log."),
+            return storyFormAgain(me.get(), form, List.of("A linked sighting or stakeout is not in your log."),
                     "/log/stories/new", "Write a story", "/log", request, response, model);
         } catch (InvariantViolationException refused) {
             return storyFormAgain(me.get(), form, List.of(GENERIC_REFUSAL), "/log/stories/new", "Write a story",
@@ -713,20 +716,20 @@ public class LogController {
         logQuery.sightings().forNaturalistAndIds(me.get(), Set.copyOf(story.sightings())).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "sighting")))
                 .forEach(each -> sightings.put(each.id(), each));
-        Map<WatchId, Watch> watches = new HashMap<>();
-        logQuery.watches().forNaturalistAndIds(me.get(), Set.copyOf(story.watches())).stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "watch")))
-                .forEach(each -> watches.put(each.id(), each));
+        Map<StakeoutId, Stakeout> stakeouts = new HashMap<>();
+        logQuery.stakeouts().forNaturalistAndIds(me.get(), Set.copyOf(story.stakeouts())).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.aggregate(e, "stakeout")))
+                .forEach(each -> stakeouts.put(each.id(), each));
         List<LogViews.Link> sightingLinks = story.sightings().stream()
                 .map(each -> new LogViews.Link(sightings.containsKey(each) ? sightingTitle(sightings.get(each))
                         : "A sighting that is no longer in your log", "/log/sightings/" + NamedValues.value(each)))
                 .toList();
-        List<LogViews.Link> watchLinks = story.watches().stream()
-                .map(each -> new LogViews.Link(watches.containsKey(each) ? watchTitle(watches.get(each))
-                        : "A watch that is no longer in your log", "/log/watches/" + NamedValues.value(each)))
+        List<LogViews.Link> stakeoutLinks = story.stakeouts().stream()
+                .map(each -> new LogViews.Link(stakeouts.containsKey(each) ? stakeoutTitle(stakeouts.get(each))
+                        : "A stakeout that is no longer in your log", "/log/stakeouts/" + NamedValues.value(each)))
                 .toList();
         model.addAttribute("story", new LogViews.StoryPage(NamedValues.value(id).toString(), story.title(),
-                DAY.format(story.writtenOn().atZone(LogSettings.GARDEN)), story.body(), sightingLinks, watchLinks));
+                DAY.format(story.writtenOn().atZone(LogSettings.GARDEN)), story.body(), sightingLinks, stakeoutLinks));
         chrome(model, request);
         return "ecology/story";
     }
@@ -752,7 +755,7 @@ public class LogController {
         }
         model.addAttribute("form", storyForm(me.get(), "/log/stories/" + NamedValues.value(id) + "/edit",
                 "Edit this story", "/log/stories/" + NamedValues.value(id), story.title(), story.body(),
-                Set.copyOf(story.sightings()), Set.copyOf(story.watches()), List.of()));
+                Set.copyOf(story.sightings()), Set.copyOf(story.stakeouts()), List.of()));
         chrome(model, request);
         return "ecology/storyForm";
     }
@@ -781,7 +784,7 @@ public class LogController {
                     .withTitle(input.title())
                     .withBody(input.body())
                     .withSightings(input.sightings())
-                    .withWatches(input.watches()));
+                    .withStakeouts(input.stakeouts()));
             return "redirect:" + cancel;
         } catch (EntryNotFoundException none) {
             // the story is not theirs, or a link was tampered with to an entry that is not theirs: one answer,
@@ -856,13 +859,13 @@ public class LogController {
         }
         // the entries behind the counts came with the pattern, newest first: labelled like the rest of the log
         Map<SightingId, Sighting> sightings = pattern.sightingEntries();
-        Map<WatchId, Watch> watches = pattern.watchEntries();
+        Map<StakeoutId, Stakeout> stakeouts = pattern.stakeoutEntries();
         List<LogViews.Link> behind = pattern.entries().stream().map(this::link).toList();
         model.addAttribute("pattern", new LogViews.PatternPage(title, pattern.enough(),
-                pattern.sightings().size() + pattern.watches().size(), day(pattern.firstSeen()),
+                pattern.sightings().size() + pattern.stakeouts().size(), day(pattern.firstSeen()),
                 day(pattern.lastSeen()), groupLines(pattern.sightingsBySoil(), sightings),
                 groupLines(pattern.sightingsBySoilTemperature(), sightings),
-                rateLines(pattern.watchRatesBySoil(), watches), behind, !between));
+                rateLines(pattern.stakeoutRatesBySoil(), stakeouts), behind, !between));
         chrome(model, request);
         return "ecology/pattern";
     }
@@ -947,6 +950,11 @@ public class LogController {
     /** Whether a stored entry is not well formed enough to show: counted at WARN, and the caller answers not found. */
     private static boolean unusable(MethodObserver methodObserver, Named<?> entry, String label) {
         return methodObserver.state(i -> i.namedEntity(entry, label)).observe(Level.WARN).isNotValid();
+    }
+
+    /** Counts a stakeout that is not well formed, at WARN; true when the page cannot show it. */
+    private static boolean unusable(MethodObserver methodObserver, Stakeout stakeout, String label) {
+        return methodObserver.state(i -> i.aggregate(stakeout, label)).observe(Level.WARN).isNotValid();
     }
 
     /** Counts a form the naturalist must fix, at INFO; true when it has to be shown again. */
@@ -1056,7 +1064,7 @@ public class LogController {
     private LogViews.Row row(LogEntry entry) {
         return switch (entry) {
             case LogEntry.OfSighting of -> row(of.sighting());
-            case LogEntry.OfWatch of -> row(of.watch());
+            case LogEntry.OfStakeout of -> row(of.stakeout());
             case LogEntry.OfStory of -> row(of.story());
         };
     }
@@ -1066,8 +1074,8 @@ public class LogController {
         return switch (entry) {
             case LogEntry.OfSighting of -> new LogViews.Link(sightingTitle(of.sighting()),
                     "/log/sightings/" + NamedValues.value(of.sighting().id()));
-            case LogEntry.OfWatch of -> new LogViews.Link(watchTitle(of.watch()),
-                    "/log/watches/" + NamedValues.value(of.watch().id()));
+            case LogEntry.OfStakeout of -> new LogViews.Link(stakeoutTitle(of.stakeout()),
+                    "/log/stakeouts/" + NamedValues.value(of.stakeout().id()));
             case LogEntry.OfStory of -> new LogViews.Link(of.story().title(),
                     "/log/stories/" + NamedValues.value(of.story().id()));
         };
@@ -1082,12 +1090,12 @@ public class LogController {
                 "/log/sightings/" + NamedValues.value(sighting.id()));
     }
 
-    private LogViews.Row row(Watch watch) {
-        String detail = watch.found().isEmpty() ? "Nothing came." : watch.found().stream()
+    private LogViews.Row row(Stakeout stakeout) {
+        String detail = stakeout.finds().isEmpty() ? "Nothing came." : stakeout.finds().stream()
                 .map(each -> pretty(each.subject()) + " " + each.kind().label() + " (" + each.count() + ")")
                 .reduce((a, b) -> a + ", " + b).orElse("");
-        return new LogViews.Row("Watch", when(watch.startedOn()), watchTitle(watch), detail,
-                "/log/watches/" + NamedValues.value(watch.id()));
+        return new LogViews.Row("Stakeout", when(stakeout.startedOn()), stakeoutTitle(stakeout), detail,
+                "/log/stakeouts/" + NamedValues.value(stakeout.id()));
     }
 
     private LogViews.Row row(Story story) {
@@ -1102,9 +1110,9 @@ public class LogController {
                 .reduce((a, b) -> a + ", " + b).orElse("A sighting") + " · " + when(sighting.observedOn());
     }
 
-    private static String watchTitle(Watch watch) {
-        return "Watched " + pretty(watch.target().subject()) + " for " + minutes(watch.duration()) + " · "
-                + when(watch.startedOn());
+    private static String stakeoutTitle(Stakeout stakeout) {
+        return "Watched " + pretty(stakeout.target().subject()) + " for " + minutes(stakeout.duration()) + " · "
+                + when(stakeout.startedOn());
     }
 
     private String sentence(Interaction interaction) {
@@ -1117,10 +1125,10 @@ public class LogController {
      * The conditions of one entry, looked up when it is read. A failed lookup is counted and the entry reads as
      * having none: the page still shows.
      */
-    private LogConditions conditionsOf(@Nullable Sighting sighting, @Nullable Watch watch) {
+    private LogConditions conditionsOf(@Nullable Sighting sighting, @Nullable Stakeout stakeout) {
         try {
             return conditionQuery.forEntries(sighting == null ? List.of() : List.of(sighting),
-                    watch == null ? List.of() : List.of(watch));
+                    stakeout == null ? List.of() : List.of(stakeout));
         } catch (RuntimeException unavailable) {
             // a read page never throws: the entry reads without conditions
             observer.noticeError("conditionsOf", "conditionLookup", unavailable, Handling.SWALLOWED);
@@ -1271,9 +1279,9 @@ public class LogController {
         return "ecology/sightingForm";
     }
 
-    private String watchFormAgain(MultiValueMap<String, String> form, List<String> errors, String action,
-                                  String heading, String cancel, HttpServletRequest request,
-                                  HttpServletResponse response, Model model) {
+    private String stakeoutFormAgain(MultiValueMap<String, String> form, List<String> errors, String action,
+                                     String heading, String cancel, HttpServletRequest request,
+                                     HttpServletResponse response, Model model) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         String target = LogForms.first(form, "targetRef");
         List<String> refs = LogForms.all(form, "foundRef");
@@ -1286,13 +1294,13 @@ public class LogController {
                         at(kinds, row), at(counts, row)));
             }
         }
-        model.addAttribute("form", new LogViews.WatchForm(action, heading, cancel, LogForms.first(form, "startedOn"),
+        model.addAttribute("form", new LogViews.StakeoutForm(action, heading, cancel, LogForms.first(form, "startedOn"),
                 LogForms.first(form, "minutes"),
                 new LogViews.ParticipantRow(target, LogForms.labelOf(target).replace('-', ' '), "", ""), found,
                 places(LogForms.first(form, "zone"), LogForms.first(form, "subZone")),
                 LogForms.first(form, "notes"), kinds(), errors));
         chrome(model, request);
-        return "ecology/watchForm";
+        return "ecology/stakeoutForm";
     }
 
     private String storyFormAgain(NaturalistName me, MultiValueMap<String, String> form, List<String> errors,
@@ -1300,7 +1308,7 @@ public class LogController {
                                   HttpServletResponse response, Model model) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         model.addAttribute("form", storyForm(me, action, heading, cancel, LogForms.first(form, "title"),
-                LogForms.first(form, "body"), LogForms.readableSightingIds(form), LogForms.readableWatchIds(form),
+                LogForms.first(form, "body"), LogForms.readableSightingIds(form), LogForms.readableStakeoutIds(form),
                 errors));
         chrome(model, request);
         return "ecology/storyForm";
@@ -1313,7 +1321,7 @@ public class LogController {
      */
     private LogViews.StoryForm storyForm(NaturalistName me, String action, String heading, String cancel,
                                          String title, String body, Set<SightingId> linkedSightings,
-                                         Set<WatchId> linkedWatches, List<String> errors) {
+                                         Set<StakeoutId> linkedStakeouts, List<String> errors) {
         MethodObserver methodObserver = observer.forMethod("storyForm");
         Map<SightingId, Sighting> sightings = new LinkedHashMap<>();
         logQuery.sightings().forNaturalist(me, PageRequest.console(0)).content().stream()
@@ -1326,18 +1334,24 @@ public class LogController {
                 .map(each -> new LogViews.LinkChoice(NamedValues.value(each.id()).toString(), sightingTitle(each),
                         linkedSightings.contains(each.id())))
                 .toList();
-        Map<WatchId, Watch> watches = new LinkedHashMap<>();
-        logQuery.watches().forNaturalist(me, PageRequest.console(0)).content().stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "watch")))
-                .forEach(each -> watches.put(each.id(), each));
-        logQuery.watches().forNaturalistAndIds(me, linkedWatches).stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "watch")))
-                .forEach(each -> watches.putIfAbsent(each.id(), each));
-        List<LogViews.LinkChoice> watchChoices = watches.values().stream()
-                .map(each -> new LogViews.LinkChoice(NamedValues.value(each.id()).toString(), watchTitle(each),
-                        linkedWatches.contains(each.id())))
+        Map<StakeoutId, Stakeout> stakeouts = new LinkedHashMap<>();
+        logQuery.stakeouts().forNaturalist(me, PageRequest.console(0)).content().stream()
+                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.aggregate(e, "stakeout")))
+                .forEach(each -> stakeouts.put(each.id(), each));
+        // only the linked stakeouts the first page left out: each read assembles its stakeouts' finds, so a linked
+        // stakeout already on the page is not read (and its finds not assembled) a second time
+        Set<StakeoutId> offThePage = new HashSet<>(linkedStakeouts);
+        offThePage.removeAll(stakeouts.keySet());
+        if (!offThePage.isEmpty()) {
+            logQuery.stakeouts().forNaturalistAndIds(me, offThePage).stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, e) -> s.aggregate(e, "stakeout")))
+                    .forEach(each -> stakeouts.putIfAbsent(each.id(), each));
+        }
+        List<LogViews.LinkChoice> stakeoutChoices = stakeouts.values().stream()
+                .map(each -> new LogViews.LinkChoice(NamedValues.value(each.id()).toString(), stakeoutTitle(each),
+                        linkedStakeouts.contains(each.id())))
                 .toList();
-        return new LogViews.StoryForm(action, heading, cancel, title, body, sightingChoices, watchChoices, errors);
+        return new LogViews.StoryForm(action, heading, cancel, title, body, sightingChoices, stakeoutChoices, errors);
     }
 
     /**
@@ -1404,13 +1418,13 @@ public class LogController {
                 .toList();
     }
 
-    private static List<LogViews.RateLine> rateLines(List<Pattern.RateGroup> rates, Map<WatchId, Watch> watches) {
+    private static List<LogViews.RateLine> rateLines(List<Pattern.RateGroup> rates, Map<StakeoutId, Stakeout> stakeouts) {
         return rates.stream()
                 .map(rate -> new LogViews.RateLine(rate.label(), rate.perTenMinutes().toPlainString(),
                         minutes(rate.watched()), rate.entries().stream()
-                                .filter(watches::containsKey)
-                                .map(each -> new LogViews.Link(watchTitle(watches.get(each)),
-                                        "/log/watches/" + NamedValues.value(each)))
+                                .filter(stakeouts::containsKey)
+                                .map(each -> new LogViews.Link(stakeoutTitle(stakeouts.get(each)),
+                                        "/log/stakeouts/" + NamedValues.value(each)))
                                 .toList()))
                 .toList();
     }

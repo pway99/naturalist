@@ -6,7 +6,7 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StoryId;
-import com.naturalist.ecology.WatchId;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 
@@ -20,7 +20,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * RDBMS adapter for {@link Story}s — a surrogate-UUID entity whose linked sightings and watches are two child
+ * RDBMS adapter for {@link Story}s — a surrogate-UUID entity whose linked sightings and stakeouts are two child
  * tables. Every read assembles its story rows plus one batched select per link table, keyed on the id set, so a
  * page costs three selects.
  */
@@ -108,11 +108,11 @@ class EcologyStoryEntityRepositoryRdbms
     }
 
     @Override
-    public List<Story> getByWatch(WatchId watch) {
-        observer().arguments("getByWatch", i -> i
-                .entityId(watch, "watch"))
+    public List<Story> getByStakeout(StakeoutId stakeout) {
+        observer().arguments("getByStakeout", i -> i
+                .entityId(stakeout, "stakeout"))
                 .throwWhenInvalid();
-        return assemble(mapper.selectByWatch(NamedValues.value(watch).toString()));
+        return assemble(mapper.selectByStakeout(NamedValues.value(stakeout).toString()));
     }
 
     @Override
@@ -130,11 +130,11 @@ class EcologyStoryEntityRepositoryRdbms
         Map<String, List<SightingId>> sightings = mapper.selectSightings(ids).stream()
                 .collect(Collectors.groupingBy(l -> l.storyId,
                         Collectors.mapping(EcologyStorySightingDbo::toSightingId, Collectors.toList())));
-        Map<String, List<WatchId>> watches = mapper.selectWatches(ids).stream()
+        Map<String, List<StakeoutId>> stakeouts = mapper.selectStakeouts(ids).stream()
                 .collect(Collectors.groupingBy(l -> l.storyId,
-                        Collectors.mapping(EcologyStoryWatchDbo::toWatchId, Collectors.toList())));
+                        Collectors.mapping(EcologyStoryStakeoutDbo::toStakeoutId, Collectors.toList())));
         return parents.stream()
-                .map(p -> p.toEntity(sightings.getOrDefault(p.id, List.of()), watches.getOrDefault(p.id, List.of())))
+                .map(p -> p.toEntity(sightings.getOrDefault(p.id, List.of()), stakeouts.getOrDefault(p.id, List.of())))
                 .toList();
     }
 }

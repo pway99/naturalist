@@ -10,7 +10,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.ecology.log.Sighting;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
-import com.naturalist.ecology.log.Watch;
+import com.naturalist.ecology.log.Stakeout;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import com.naturalist.data.NaturalistTestExtension;
@@ -58,7 +58,7 @@ class LogControllerDegradeTest {
     void sighting_withAnInvalidSoilReading_rendersTheConditionsBoxWithoutIt() {
         ConditionQuery invalidReading = new ConditionQuery() {
             @Override
-            public LogConditions forEntries(Collection<Sighting> sightings, Collection<Watch> watches) {
+            public LogConditions forEntries(Collection<Sighting> sightings, Collection<Stakeout> stakeouts) {
                 Map<SightingId, Conditions> bySighting = new HashMap<>();
                 sightings.forEach(sighting -> bySighting.put(sighting.id(),
                         new Conditions(null, new Conditions.SoilReading(null, null, null, null))));
