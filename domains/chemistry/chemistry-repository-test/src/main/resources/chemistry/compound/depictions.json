@@ -88,5 +88,11 @@
     "compoundName": "potassium-fatty-acids",
     "smiles": "CCCCCCCC/C=C\\CCCCCCCC(=O)[O-].[K+]",
     "note": "Stand-in: potassium oleate — a typical long-chain fatty-acid potassium soap component."
+  },
+  {
+    "id": "01970000-0001-7001-8001-000000000010",
+    "compoundName": "urea",
+    "smiles": "NC(N)=O",
+    "note": "Carbonyl diamide, CO(NH₂)₂ — a carbonyl carbon bearing two amine groups."
   }
 ]

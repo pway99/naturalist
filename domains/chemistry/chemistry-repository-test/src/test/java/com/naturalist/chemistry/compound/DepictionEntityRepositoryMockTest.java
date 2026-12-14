@@ -5,4 +5,9 @@ class DepictionEntityRepositoryMockTest implements DepictionEntityRepositoryTest
     public CompoundRepository.DepictionRepository repository() {
         return new DepictionEntityRepositoryMock(db);
     }
+
+    @Override
+    public CompoundRepository.CompoundEntityRepository compounds() {
+        return new CompoundEntityRepositoryMock(db);
+    }
 }

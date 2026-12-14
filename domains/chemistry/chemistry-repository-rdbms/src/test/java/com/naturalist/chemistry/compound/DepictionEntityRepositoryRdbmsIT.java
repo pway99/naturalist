@@ -20,16 +20,22 @@ class DepictionEntityRepositoryRdbmsIT implements DepictionEntityRepositoryTest 
         return new DepictionEntityRepositoryRdbms(rdbms.mapper(DepictionMapper.class));
     }
 
+    @Override
+    public CompoundRepository.CompoundEntityRepository compounds() {
+        return new CompoundEntityRepositoryRdbms(rdbms.mapper(CompoundMapper.class),
+                new CompoundTransaction(rdbms.mapper(CompoundMapper.class)));
+    }
+
     /**
      * The SMILES column holds a value at {@link CompoundDepiction#MAX_SMILES_LENGTH}: the DDL width
-     * is at least the width the entity publishes. Urea is the one catalogued compound with no
-     * depiction yet (see {@code newEntity}). Runs in the extension's rolled-back transaction.
+     * is at least the width the entity publishes. The depiction is for a compound this test
+     * catalogues itself (see {@code compoundWithoutDepiction}). Runs in the extension's rolled-back transaction.
      */
     @Test
     void insert_valuesAtTheMaximumLength_readsBack() {
         CompoundDepiction widest = new CompoundDepiction(
                 DepictionId.create(),
-                CompoundName.of("urea"),
+                compoundWithoutDepiction(),
                 atLength(CompoundDepiction.MAX_SMILES_LENGTH),
                 RandomValue.string());
 

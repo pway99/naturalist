@@ -8,7 +8,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -67,17 +66,12 @@ class ChemistryStructureWebMvcTest {
     }
 
     @Test
-    void detail_carriesThe2dAnd3dTabsOnlyWhenADepictionExists() throws Exception {
+    void detail_withABuildableDepiction_carriesThe2dAnd3dTabs() throws Exception {
+        // every catalogued compound now has a depiction; ChemistryDetailTemplateTest covers a page without one
         mockMvc.perform(get("/chemistry/thymol"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-structure-url=\"/chemistry/thymol/structure.sdf\"")))
                 .andExpect(content().string(containsString("id=\"structure-tab-3d\"")))
                 .andExpect(content().string(containsString("data-viewer-src=\"/js/vendor/3dmol/3Dmol-min.js\"")));
-        // urea has no stored depiction, so its page has neither a drawing nor tabs
-        mockMvc.perform(get("/chemistry/urea"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("depiction.svg"))))
-                .andExpect(content().string(not(containsString("data-structure-url"))))
-                .andExpect(content().string(not(containsString("role=\"tablist\""))));
     }
 }

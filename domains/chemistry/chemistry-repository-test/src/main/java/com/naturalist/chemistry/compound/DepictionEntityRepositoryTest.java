@@ -42,14 +42,49 @@ interface DepictionEntityRepositoryTest
                 TestChemistryIdentifiers.Compounds.FormicAcid.depictionId);
     }
 
+    /**
+     * The compound repository of the same store, so a test can catalogue a compound of its own.
+     */
+    CompoundRepository.CompoundEntityRepository compounds();
+
+    /**
+     * Catalogues a compound that only this test knows, so no depiction references it yet: gypsum's chemistry under a
+     * fresh name, common name and formula (each unique). It satisfies the compound FK and the unique-on-compoundName constraint without
+     * relying on any catalogued compound lacking a drawing.
+     */
+    default CompoundName compoundWithoutDepiction() {
+        Compound gypsum = db.getNamed(CompoundTestEntitySource.class)
+                .getByName(TestChemistryIdentifiers.Compounds.CalciumSulfateDihydrate.name)
+                .orElseThrow();
+        CompoundInfo info = gypsum.compoundInfo();
+        Compound undrawn = new Compound(
+                CompoundName.of(RandomValue.string()),
+                RandomValue.string(),
+                new CompoundInfo(
+                        RandomValue.string(),
+                        info.molecularWeight(),
+                        info.phCharacter(),
+                        info.chemicalNature(),
+                        info.physicalForm(),
+                        info.structuralType(),
+                        info.functionalRoles(),
+                        info.constituentElements()),
+                gypsum.solubility(),
+                gypsum.bioavailability(),
+                gypsum.volatilization(),
+                gypsum.safety(),
+                gypsum.omriListed(),
+                gypsum.cdfaRegistered(),
+                gypsum.properties());
+        compounds().insert(undrawn);
+        return undrawn.name();
+    }
+
     @Override
     default CompoundDepiction newEntity() {
-        // urea is the one catalog compound without an existing depiction —
-        // satisfies both the FK constraint (urea exists in compounds-base.json)
-        // and the unique-on-compoundName constraint (no depiction yet references it).
         return new CompoundDepiction(
                 DepictionId.create(),
-                CompoundName.of("urea"),
+                compoundWithoutDepiction(),
                 RandomValue.string(),
                 RandomValue.string());
     }

@@ -38,6 +38,23 @@ class ChemistryDetailTemplateTest {
     }
 
     @Test
+    void detail_withoutADepiction_hasNeitherADrawingNorTabs() {
+        // every catalogued compound has a stored depiction, so the controller never renders this branch from the
+        // catalog; the template is checked directly with hasDepiction left at its default, false
+        Compound urea = nte.getNamed(CompoundTestEntitySource.class).entityStream()
+                .filter(c -> NamedValues.value(c.name()).equals("urea"))
+                .findFirst().orElseThrow();
+        StringOutput output = new StringOutput();
+
+        ConsoleSliceTemplates.create().render("chemistry/detail.jte", Map.of("compound", urea), output);
+
+        String html = output.toString();
+        assertThat(html).doesNotContain("depiction.svg");
+        assertThat(html).doesNotContain("data-structure-url");
+        assertThat(html).doesNotContain("role=\"tablist\"");
+    }
+
+    @Test
     void detail_linksConstituentElementsThatAreCatalogued() {
         Compound gypsum = nte.getNamed(CompoundTestEntitySource.class).entityStream()
                 .filter(c -> NamedValues.value(c.name()).equals("calcium-sulfate-dihydrate"))
