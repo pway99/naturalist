@@ -1,10 +1,13 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 
+import java.util.LinkedHashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -61,5 +64,12 @@ final class EcologyEntries {
                 .state(s -> s.isTrue(viewer.equals(owner.apply(entry)), "ownedByViewer"))
                 .throwWhenInvalid(EntryNotFoundException::new);
         return entry;
+    }
+
+    /** The subjects of the sighting's participants: what a photo of it may show. */
+    static Set<EntityRef> participantSubjects(Sighting sighting) {
+        Set<EntityRef> subjects = new LinkedHashSet<>();
+        sighting.participants().forEach(participant -> subjects.add(participant.subject()));
+        return subjects;
     }
 }

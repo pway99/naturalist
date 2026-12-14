@@ -14,7 +14,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -30,6 +29,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     private static final Observer observer = Observer.forClass(EcologySightingCommandImpl.class);
     private final JournalRepository.SightingRepository sightings;
     private final JournalRepository.SightingPhotoRepository photos;
+    private final EcologyCorrectSightingTransaction correctTransaction;
     private final EcologyDeleteSightingTransaction deleteTransaction;
     private final EcologyParticipants participants;
     private final EcologyZones zones;
@@ -37,10 +37,12 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
 
     EcologySightingCommandImpl(JournalRepository.SightingRepository sightings,
                                JournalRepository.SightingPhotoRepository photos,
+                               EcologyCorrectSightingTransaction correctTransaction,
                                EcologyDeleteSightingTransaction deleteTransaction,
                                EcologyParticipants participants, EcologyZones zones, ImageStore imageStore) {
         this.sightings = Objects.requireNonNull(sightings, "sightings");
         this.photos = Objects.requireNonNull(photos, "photos");
+        this.correctTransaction = Objects.requireNonNull(correctTransaction, "correctTransaction");
         this.deleteTransaction = Objects.requireNonNull(deleteTransaction, "deleteTransaction");
         this.participants = Objects.requireNonNull(participants, "participants");
         this.zones = Objects.requireNonNull(zones, "zones");
@@ -105,7 +107,15 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                         .isTrue(stored.observedBy().equals(corrected.observedBy()), "ownerUnchanged"))
                 .throwWhenInvalid(EntryNotFoundException::new);
         requireKnown(methodObserver, corrected);
-        sightings.update(corrected);
+        // a photo stops showing a participant the correction takes away; one that showed nothing stays untagged
+        Set<EntityRef> kept = EcologyEntries.participantSubjects(corrected);
+        List<SightingPhoto> retagged = photos.getBySightings(Set.of(corrected.id())).stream()
+                .filter(photo -> !kept.containsAll(photo.shows()))
+                .map(photo -> photo.withShows(photo.shows().stream().filter(kept::contains).toList()))
+                .toList();
+        SightingCorrection correction = new SightingCorrection(corrected, retagged);
+        methodObserver.state(s -> s.aggregate(correction, "correction")).throwWhenInvalid();
+        correctTransaction.execute(correction);
     }
 
     @Override
@@ -133,9 +143,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     }
 
     private void requireKnown(MethodObserver methodObserver, Sighting sighting) {
-        Set<EntityRef> subjects = new LinkedHashSet<>();
-        sighting.participants().forEach(participant -> subjects.add(participant.subject()));
-        Set<EntityRef> unknown = participants.unknown(subjects);
+        Set<EntityRef> unknown = participants.unknown(EcologyEntries.participantSubjects(sighting));
         methodObserver
                 .state(s -> s.isTrue(unknown.isEmpty(), "participantsCatalogued"))
                 .throwWhenInvalid(UnknownParticipantException::new);

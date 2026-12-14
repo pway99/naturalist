@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Page;
@@ -24,6 +25,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -66,6 +68,63 @@ class EcologyPhotoCommandImplTest {
         SightingPhoto photo = query.photos().getByName(id).orElseThrow();
         assertThat(photo.sightingId()).isEqualTo(BEE_ON_BORAGE);
         assertThat(store.read(JournalSettings.IMAGE_SPACE, photo.resourceName())).isPresent();
+    }
+
+    @Test
+    void add_toASightingWithOneParticipant_tagsThePhotoWithIt() {
+        Sighting lone = new Sighting(SightingId.create(), PATRICK,
+                List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)), List.of(),
+                Instant.parse("2026-06-01T10:00:00Z"), null, null, null, null, null);
+        sightings.insert(lone);
+
+        SightingPhotoId id = command.add(PATRICK, lone.id(), ImageUpload.of(JPEG));
+
+        assertThat(query.photos().getByName(id).orElseThrow().shows())
+                .containsExactly(EcologyFixtureRefs.HONEY_BEE);
+    }
+
+    @Test
+    void add_toASightingWithTwoParticipants_leavesThePhotoUntagged() {
+        SightingPhotoId id = command.add(PATRICK, BEE_ON_BORAGE, ImageUpload.of(JPEG));
+
+        assertThat(query.photos().getByName(id).orElseThrow().shows()).isEmpty();
+    }
+
+    @Test
+    void tag_withParticipantsOfTheSighting_replacesTheTags() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+
+        command.tag(PATRICK, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE));
+
+        assertThat(query.photos().getByName(id).orElseThrow().shows())
+                .containsExactly(EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
+    }
+
+    @Test
+    void tag_withASubjectThatIsNotAParticipant_isRefusedAndChangesNothing() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        SightingPhoto before = query.photos().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.tag(PATRICK, id, List.of(EcologyFixtureRefs.HONEY_BEE)))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.tag.tagsAreParticipants")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
+    void tag_aStrangersPhoto_isNotFound() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        SightingPhoto before = query.photos().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.tag(DELIA, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE)))
+                .isInstanceOf(EntryNotFoundException.class);
+        assertThatThrownBy(() -> command.tag(PATRICK, TestEcologyIdentifiers.NotFound.photo, List.<EntityRef>of()))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.tag.ownedByViewer")).hasSize(1);
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.tag.entryFound")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
     }
 
     @Test

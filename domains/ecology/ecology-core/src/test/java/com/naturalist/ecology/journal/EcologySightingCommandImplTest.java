@@ -5,6 +5,7 @@ import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
@@ -195,6 +196,33 @@ class EcologySightingCommandImplTest {
 
         Story week = query.stories().getByName(TestEcologyIdentifiers.Stories.PipevineWeek.id).orElseThrow();
         assertThat(week.sightings()).containsExactly(TestEcologyIdentifiers.Sightings.EggLaying.id);
+    }
+
+    @Test
+    void correct_droppingATaggedParticipant_removesItFromThePhotosTags() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhotoId tagged = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        assertThat(query.photos().getByName(tagged).orElseThrow().shows())
+                .containsExactly(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL);
+
+        command.correct(PATRICK, id, stored -> stored
+                .withInteractions(List.of())
+                .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null))));
+
+        assertThat(query.photos().getByName(tagged).orElseThrow().shows()).isEmpty();
+        assertThat(query.sightings().getByName(id).orElseThrow().participants()).hasSize(1);
+    }
+
+    @Test
+    void correct_toOneParticipant_doesNotTagUntaggedPhotos() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhotoId untagged = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.Second.id;
+
+        command.correct(PATRICK, id, stored -> stored
+                .withInteractions(List.of())
+                .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null))));
+
+        assertThat(query.photos().getByName(untagged).orElseThrow().shows()).isEmpty();
     }
 
     private static Path newImageRoot() {

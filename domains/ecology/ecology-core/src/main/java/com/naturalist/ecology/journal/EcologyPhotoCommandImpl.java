@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.FileName;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
@@ -17,7 +18,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Attaches photographs to a naturalist's own sightings, and removes them. An upload's metadata is stripped, it
+ * Attaches photographs to a naturalist's own sightings, tags which participants each shows, and removes them. An upload's metadata is stripped, it
  * is stored through the {@link ImageStore} (which sizes the photo and its tile), and only then is the row
  * written; if the row is refused or its insert fails the stored file is deleted. A removed photo's file is
  * deleted after its row is gone.
@@ -45,14 +46,19 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
                 .entityId(sighting, "sighting")
                 .valueObject(upload, "upload"))
                 .throwWhenInvalid();
-        EcologyEntries.ownedBy(methodObserver, sightings.getByName(sighting), Sighting::observedBy, viewer);
+        Sighting owning = EcologyEntries.ownedBy(methodObserver, sightings.getByName(sighting),
+                Sighting::observedBy, viewer);
 
         // A strip can leave an upload that was not really an image with no image at all.
         ImageUpload stripped = upload.withoutMetadata();
         methodObserver.state(s -> s.valueObject(stripped, "strippedUpload")).throwWhenInvalid();
 
         FileName stored = imageStore.store(JournalSettings.IMAGE_SPACE, stripped);
-        SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), sighting, Instant.now(), stored, List.of());
+        // a photo of a sighting of one organism shows it; of several, the naturalist says which
+        List<EntityRef> shows = owning.participants().size() == 1
+                ? List.of(owning.participants().getFirst().subject())
+                : List.of();
+        SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), sighting, Instant.now(), stored, shows);
         try {
             methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();
         } catch (InvariantViolationException refused) {
@@ -86,6 +92,28 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         } catch (RuntimeException deleteFailure) {
             methodObserver.noticeError("fileDelete", deleteFailure, Handling.SWALLOWED);
         }
+    }
+
+    @Override
+    public void tag(NaturalistName viewer, SightingPhotoId photoId, List<EntityRef> shows) {
+        MethodObserver methodObserver = observer.forMethod("tag");
+        methodObserver.arguments(i -> i
+                .identifier(viewer, "viewer")
+                .entityId(photoId, "photo")
+                .notNull(shows, "shows")
+                .noNullElements(shows, "shows"))
+                .throwWhenInvalid();
+        SightingPhoto photo = EcologyEntries.found(methodObserver, photos.getByName(photoId));
+        methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid(EntryNotFoundException::new);
+        Sighting sighting = EcologyEntries.ownedBy(methodObserver, sightings.getByName(photo.sightingId()),
+                Sighting::observedBy, viewer);
+        methodObserver
+                .state(s -> s.isTrue(EcologyEntries.participantSubjects(sighting).containsAll(shows),
+                        "tagsAreParticipants"))
+                .throwWhenInvalid();
+        SightingPhoto retagged = photo.withShows(List.copyOf(shows));
+        methodObserver.state(s -> s.namedEntity(retagged, "retagged")).throwWhenInvalid();
+        photos.update(retagged);
     }
 
     /**

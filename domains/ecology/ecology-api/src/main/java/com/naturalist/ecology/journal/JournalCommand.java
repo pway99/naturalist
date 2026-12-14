@@ -1,9 +1,11 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.StoryId;
 import com.naturalist.ecology.StakeoutId;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.zone.ZoneName;
@@ -137,7 +139,8 @@ public interface JournalCommand {
     interface PhotoCommand {
 
         /**
-         * Stores the upload (metadata stripped) and attaches it to the viewer's sighting.
+         * Stores the upload (metadata stripped) and attaches it to the viewer's sighting. A sighting of exactly
+         * one participant tags the photo with it; any other leaves the photo untagged.
          *
          * @throws EntryNotFoundException if no sighting has the id, or it is not the viewer's
          */
@@ -149,5 +152,13 @@ public interface JournalCommand {
          * @throws EntryNotFoundException if no photo has the id, or its sighting is not the viewer's
          */
         void remove(NaturalistName viewer, SightingPhotoId photo);
+
+        /**
+         * Replaces which of its sighting's participants the photo shows.
+         *
+         * @throws EntryNotFoundException      if no photo has the id, or its sighting is not the viewer's
+         * @throws InvariantViolationException if a tag is not a participant of the photo's sighting
+         */
+        void tag(NaturalistName viewer, SightingPhotoId photo, List<EntityRef> shows);
     }
 }
