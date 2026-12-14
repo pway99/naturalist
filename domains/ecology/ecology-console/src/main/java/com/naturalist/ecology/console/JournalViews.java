@@ -44,8 +44,17 @@ public interface JournalViews {
     record InteractionLine(String subject, String kind, String object) {
     }
 
-    /** A photo of a sighting. */
-    record PhotoTile(String photoHref, String tileHref, String removeAction) {
+    /** One "Who's in it" checkbox: the posted {@code domain|rank|name}, the participant's label, whether the photo shows it. */
+    record TagChoice(String value, String label, boolean checked) {
+    }
+
+    /** A photo of a sighting, with the form that says which participants it shows. */
+    record PhotoTile(String photoHref, String tileHref, String removeAction, String tagAction,
+                     List<TagChoice> tags) {
+    }
+
+    /** A participant of a sighting with the photos that show it. */
+    record SightingParticipant(ParticipantLine line, List<PhotoTile> photos) {
     }
 
     /** A link from an entry to a story or to an entry a story draws on. */
@@ -53,7 +62,7 @@ public interface JournalViews {
     }
 
     /** A sighting's page. */
-    record SightingPage(String id, String when, List<ParticipantLine> participants,
+    record SightingPage(String id, String when, List<SightingParticipant> participants,
                         List<InteractionLine> interactions, String place, String notes, ConditionsBox conditions,
                         List<PhotoTile> photos, List<Link> stories, String error) {
     }

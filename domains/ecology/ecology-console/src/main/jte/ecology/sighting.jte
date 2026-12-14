@@ -12,11 +12,19 @@
     @endif
     <h2>Who took part</h2>
     <ul class="journal-list">
-        @for(JournalViews.ParticipantLine line : sighting.participants())
+        @for(JournalViews.SightingParticipant participant : sighting.participants())
+            !{JournalViews.ParticipantLine line = participant.line();}
             <li>
                 ${line.label()}@if(!line.count().isEmpty()) × ${line.count()}@endif@if(!line.stage().isEmpty()) <small>(${line.stage()})</small>@endif
                 @if(line.patternHref() != null)
                     <a class="journal-small" href="${line.patternHref()}">Patterns</a>
+                @endif
+                @if(!participant.photos().isEmpty())
+                    <ul class="journal-subject-photos">
+                        @for(JournalViews.PhotoTile shown : participant.photos())
+                            <li><a href="${shown.photoHref()}"><img src="${shown.tileHref()}" alt="A photo showing ${line.label()}" loading="lazy"></a></li>
+                        @endfor
+                    </ul>
                 @endif
             </li>
         @endfor
@@ -47,6 +55,18 @@
                         @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
                         <button type="submit" class="secondary journal-small">Remove</button>
                     </form>
+                    @if(!photo.tags().isEmpty())
+                        <details class="journal-tags">
+                            <summary class="journal-tags-summary">Who's in it</summary>
+                            <form method="post" action="${photo.tagAction()}" class="journal-form">
+                                @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
+                                @for(JournalViews.TagChoice tag : photo.tags())
+                                    <label class="journal-check"><input type="checkbox" name="shows" value="${tag.value()}" checked="${tag.checked()}"> ${tag.label()}</label>
+                                @endfor
+                                <button type="submit" class="secondary journal-small">Save</button>
+                            </form>
+                        </details>
+                    @endif
                 </li>
             @endfor
         </ul>

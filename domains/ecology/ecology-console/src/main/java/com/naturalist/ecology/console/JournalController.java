@@ -303,9 +303,15 @@ public class JournalController {
         if (unusable(methodObserver, sighting, "sighting")) {
             return notFound(response);
         }
-        List<JournalViews.PhotoTile> photos = journalQuery.photos().forSightings(Set.of(id)).stream()
+        List<SightingPhoto> sightingPhotos = journalQuery.photos().forSightings(Set.of(id)).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "photo")))
-                .map(photo -> photoTile(id, photo))
+                .toList();
+        List<JournalViews.PhotoTile> photos = sightingPhotos.stream()
+                .map(photo -> photoTile(id, photo, sighting.participants()))
+                .toList();
+        List<JournalViews.SightingParticipant> participants = sighting.participants().stream()
+                .map(participant -> new JournalViews.SightingParticipant(participantLine(participant),
+                        photosShowing(participant, sightingPhotos, photos)))
                 .toList();
         List<JournalViews.Link> stories = journalQuery.stories().forSighting(id).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "story")))
@@ -316,7 +322,7 @@ public class JournalController {
                         interaction.kind().label(), pretty(interaction.object())))
                 .toList();
         model.addAttribute("sighting", new JournalViews.SightingPage(NamedValues.value(id).toString(), when(sighting.observedOn()),
-                sighting.participants().stream().map(this::participantLine).toList(), interactions,
+                participants, interactions,
                 place(sighting.zone() == null ? null : NamedValues.value(sighting.zone()),
                         sighting.subZone() == null ? null : NamedValues.value(sighting.subZone())),
                 sighting.notes(), conditionsBox(methodObserver, conditionsOf(sighting, null).of(id)), photos, stories,
@@ -551,6 +557,42 @@ public class JournalController {
             return "redirect:/journal/sightings/" + NamedValues.value(id);
         } catch (EntryNotFoundException none) {
             return notFound(response);
+        }
+    }
+
+    @PostMapping("/sightings/{id}/photos/{photoId}/tags")
+    String tagPhoto(@PathVariable(required = false) SightingId id, @PathVariable(required = false) SightingPhotoId photoId,
+                    @RequestParam(name = "shows", required = false) @Nullable List<String> shows,
+                    HttpServletRequest request, HttpServletResponse response) {
+        MethodObserver methodObserver = observer.forMethod("tagPhoto");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
+            return LOGIN;
+        }
+        if (unreadable(methodObserver, id, "id")) {
+            return notFound(response);
+        }
+        if (unreadable(methodObserver, photoId, "photoId")) {
+            return notFound(response);
+        }
+        String back = "redirect:/journal/sightings/" + NamedValues.value(id);
+        List<EntityRef> refs = new ArrayList<>();
+        for (String encoded : shows == null ? List.<String>of() : shows) {
+            EntityRef ref = refOf(encoded);
+            if (methodObserver.arguments(i -> i.isTrue(ref != null, "showNamesAnOrganism")).observe(Level.INFO).isNotValid()) {
+                // a value that names no organism: the form posts only values this page wrote
+                return back + "?error=tags";
+            }
+            refs.add(ref);
+        }
+        try {
+            journalCommand.photos().tag(me.get(), photoId, refs);
+            return back;
+        } catch (EntryNotFoundException none) {
+            return notFound(response);
+        } catch (InvariantViolationException notParticipants) {
+            // counted where it was thrown: a tag that is not a participant of the sighting
+            return back + "?error=tags";
         }
     }
 
@@ -1138,6 +1180,7 @@ public class JournalController {
         return switch (error == null ? "" : error) {
             case "image" -> "That photo could not be read, so it was not added.";
             case "busy" -> "The photo store is busy. Wait a moment and try again.";
+            case "tags" -> "Those tags could not be saved: an organism is no longer in this sighting.";
             default -> "";
         };
     }
@@ -1258,9 +1301,29 @@ public class JournalController {
 
     // ---- photos --------------------------------------------------------------------------------------------
 
-    private static JournalViews.PhotoTile photoTile(SightingId sighting, SightingPhoto photo) {
+    private JournalViews.PhotoTile photoTile(SightingId sighting, SightingPhoto photo, List<Participant> participants) {
         String base = "/journal/sightings/" + NamedValues.value(sighting) + "/photos/" + NamedValues.value(photo.id());
-        return new JournalViews.PhotoTile(base, base + "/tile", base + "/delete");
+        List<JournalViews.TagChoice> tags = new ArrayList<>();
+        for (Participant participant : participants) {
+            String encoded = encode(participant.subject());
+            if (encoded != null) {
+                tags.add(new JournalViews.TagChoice(encoded, pretty(participant.subject()),
+                        photo.shows().contains(participant.subject())));
+            }
+        }
+        return new JournalViews.PhotoTile(base, base + "/tile", base + "/delete", base + "/tags", tags);
+    }
+
+    /** The tiles of the photos that show the participant; {@code tiles} is {@code photos} in the same order. */
+    private static List<JournalViews.PhotoTile> photosShowing(Participant participant, List<SightingPhoto> photos,
+                                                              List<JournalViews.PhotoTile> tiles) {
+        List<JournalViews.PhotoTile> showing = new ArrayList<>();
+        for (int at = 0; at < photos.size(); at++) {
+            if (photos.get(at).shows().contains(participant.subject())) {
+                showing.add(tiles.get(at));
+            }
+        }
+        return showing;
     }
 
     private String photoRefused(SightingId id, HttpServletResponse response, Model model,

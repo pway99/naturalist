@@ -214,11 +214,12 @@ class JournalControllerWebMvcTest {
         String page = mockMvc.perform(get(redirect).requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andReturn().getResponse().getContentAsString();
         Matcher links = Pattern.compile("(" + redirect + "/photos/[0-9a-f-]{36})\"").matcher(page);
-        int count = 0;
+        Set<String> photos = new HashSet<>();
         while (links.find()) {
-            count++;
+            photos.add(links.group(1));
         }
-        assertThat(count).isEqualTo(2);
+        // the lone participant is tagged in both, so each also shows under it; the photos are still two
+        assertThat(photos).hasSize(2);
     }
 
     @Test
@@ -294,6 +295,90 @@ class JournalControllerWebMvcTest {
                 .andExpect(content().string(not(containsString("capture"))));
         mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(content().string(not(containsString("name=\"photos\""))));
+    }
+
+    @Test
+    void sightingPage_showsWhosInItCheckboxes_checkedForTaggedParticipants() throws Exception {
+        String photo = uploadedPhoto(BEE_ON_BORAGE, PATRICK);
+        mockMvc.perform(post(photo + "/tags").requestAttr(CURRENT_NATURALIST, PATRICK).param("shows", HONEY_BEE))
+                .andExpect(status().is3xxRedirection());
+
+        String page = mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(page).contains("Who's in it").contains("action=\"" + photo + "/tags\"");
+        assertThat(page).containsPattern("value=\"" + Pattern.quote(HONEY_BEE) + "\"\\s+checked");
+        assertThat(page).doesNotContainPattern("value=\"" + Pattern.quote(BORAGE) + "\"\\s+checked");
+        assertThat(page).contains("value=\"" + BORAGE + "\"");
+    }
+
+    @Test
+    void sightingPage_listsATaggedPhotoUnderItsParticipant() throws Exception {
+        String photo = uploadedPhoto(BEE_ON_BORAGE, PATRICK);
+        mockMvc.perform(post(photo + "/tags").requestAttr(CURRENT_NATURALIST, PATRICK).param("shows", HONEY_BEE))
+                .andExpect(status().is3xxRedirection());
+
+        String page = mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(page).contains("class=\"journal-subject-photos\"");
+        assertThat(page.split("src=\"" + Pattern.quote(photo) + "/tile\"", -1))
+                .as("the tile shows under the photos and under the honey bee").hasSize(3);
+    }
+
+    @Test
+    void tagPhoto_savesTheTagsAndRedirects() throws Exception {
+        String photo = uploadedPhoto(BEE_ON_BORAGE, PATRICK);
+
+        mockMvc.perform(post(photo + "/tags").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("shows", HONEY_BEE).param("shows", BORAGE))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/journal/sightings/" + BEE_ON_BORAGE));
+        String both = mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(both).containsPattern("value=\"" + Pattern.quote(HONEY_BEE) + "\"\\s+checked")
+                .containsPattern("value=\"" + Pattern.quote(BORAGE) + "\"\\s+checked");
+
+        mockMvc.perform(post(photo + "/tags").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().is3xxRedirection());
+        String none = mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(none).doesNotContainPattern("value=\"[^\"]*\"\\s+checked");
+    }
+
+    @Test
+    void tagPhoto_withANonParticipant_redirectsWithTheTagsError() throws Exception {
+        String photo = uploadedPhoto(BEE_ON_BORAGE, PATRICK);
+
+        mockMvc.perform(post(photo + "/tags").requestAttr(CURRENT_NATURALIST, PATRICK).param("shows", WHITE_CLOVER))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/journal/sightings/" + BEE_ON_BORAGE + "?error=tags"));
+        mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE + "?error=tags")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(content().string(containsString(
+                        "Those tags could not be saved: an organism is no longer in this sighting.")));
+    }
+
+    @Test
+    void tagPhoto_aStrangersPhoto_isNotFound() throws Exception {
+        String hers = uploadedPhoto(DELIAS_SIGHTING, DELIA);
+
+        mockMvc.perform(post(hers + "/tags").requestAttr(CURRENT_NATURALIST, PATRICK).param("shows", HONEY_BEE))
+                .andExpect(status().isNotFound());
+    }
+
+    /** Uploads a photo to the sighting as {@code who} and returns the photo's path, as the page links it. */
+    private String uploadedPhoto(String sighting, String who) throws Exception {
+        mockMvc.perform(multipart("/journal/sightings/" + sighting + "/photos")
+                .file(new MockMultipartFile("image", "photo.jpg", "image/jpeg", ImageFixtures.decodableJpeg()))
+                .requestAttr(CURRENT_NATURALIST, who))
+                .andExpect(status().is3xxRedirection());
+        String page = mockMvc.perform(get("/journal/sightings/" + sighting).requestAttr(CURRENT_NATURALIST, who))
+                .andReturn().getResponse().getContentAsString();
+        Matcher link = Pattern.compile("(/journal/sightings/" + sighting + "/photos/[0-9a-f-]{36})\"").matcher(page);
+        assertThat(link.find()).as("the sighting page links its photo").isTrue();
+        return link.group(1);
     }
 
     private static MockMultipartFile photo(String name, byte[] bytes) {
