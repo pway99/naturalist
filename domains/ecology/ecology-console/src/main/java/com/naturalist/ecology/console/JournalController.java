@@ -117,6 +117,9 @@ public class JournalController {
     /** How many entries one page of {@code /journal} shows, across all three kinds. */
     static final int LIST_PAGE_SIZE = PageRequest.console(0).pageSize();
 
+    /** The most photos one new sighting takes. */
+    static final int MAX_PHOTOS = 10;
+
     /** The most participants the picker offers at once. */
     static final int PICKER_LIMIT = 10;
 
@@ -208,41 +211,77 @@ public class JournalController {
         }
         model.addAttribute("form", new JournalViews.SightingForm("/journal/sightings/new", "Record a sighting",
                 "/journal", FIELD.format(ZonedDateTime.now(JournalSettings.GARDEN)), List.of(), List.of(),
-                places("", ""), "", kinds(), List.of()));
+                places("", ""), "", kinds(), List.of(), true));
         chrome(model, request);
         return "ecology/sightingForm";
     }
 
     @PostMapping("/sightings/new")
-    String recordSighting(@RequestParam MultiValueMap<String, String> form, HttpServletRequest request,
-                          HttpServletResponse response, Model model) {
+    String recordSighting(@RequestParam MultiValueMap<String, String> form,
+                          @RequestParam(name = "photos", required = false) @Nullable List<MultipartFile> photos,
+                          HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("recordSighting");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
             return LOGIN;
         }
+        // a file input with nothing chosen still posts one empty part
+        List<MultipartFile> chosen = photos == null ? List.of() : photos.stream().filter(part -> !part.isEmpty()).toList();
         JournalForms.Parsed<JournalForms.SightingInput> parsed = JournalForms.sighting(form, this::refOf);
-        if (formRefused(methodObserver, parsed.errors())) {
-            return sightingFormAgain(form, parsed.errors(), "/journal/sightings/new", "Record a sighting", "/journal", request,
-                    response, model);
+        List<String> errors = new ArrayList<>(parsed.errors());
+        if (chosen.size() > MAX_PHOTOS) {
+            errors.add("Choose at most " + MAX_PHOTOS + " photos.");
+        }
+        if (formRefused(methodObserver, errors)) {
+            return sightingFormAgain(form, withPhotoHint(errors, chosen), "/journal/sightings/new", "Record a sighting",
+                    "/journal", true, request, response, model);
         }
         JournalForms.SightingInput input = parsed.value();
+        SightingId id;
         try {
-            SightingId id = journalCommand.sightings().record(me.get(), input.participants(), input.interactions(),
+            id = journalCommand.sightings().record(me.get(), input.participants(), input.interactions(),
                     input.observedOn(), input.zone(), input.subZone(), input.notes());
-            return "redirect:/journal/sightings/" + NamedValues.value(id);
         } catch (UnknownParticipantException unknown) {
             // counted where it was thrown; the naturalist is told in words, never by constraint name
-            return sightingFormAgain(form, List.of("An organism in the sighting is not in the catalogue."),
-                    "/journal/sightings/new", "Record a sighting", "/journal", request, response, model);
+            return sightingFormAgain(form, withPhotoHint(List.of("An organism in the sighting is not in the catalogue."), chosen),
+                    "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model);
         } catch (UnknownZoneException unknown) {
-            return sightingFormAgain(form, List.of("That zone, or sub-zone, is not one the garden has."),
-                    "/journal/sightings/new", "Record a sighting", "/journal", request, response, model);
+            return sightingFormAgain(form, withPhotoHint(List.of("That zone, or sub-zone, is not one the garden has."), chosen),
+                    "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
-            return sightingFormAgain(form, List.of(GENERIC_REFUSAL), "/journal/sightings/new", "Record a sighting", "/journal",
-                    request, response, model);
+            return sightingFormAgain(form, withPhotoHint(List.of(GENERIC_REFUSAL), chosen), "/journal/sightings/new",
+                    "Record a sighting", "/journal", true, request, response, model);
         }
+        // the sighting is kept whatever happens to its photos: each is read only now, after the form was accepted
+        List<ImageUpload> usable = new ArrayList<>();
+        for (MultipartFile photo : chosen) {
+            Readied readied = ready(methodObserver, photo);
+            if (readied.upload() != null) {
+                usable.add(readied.upload());
+            }
+        }
+        String back = "redirect:/journal/sightings/" + NamedValues.value(id);
+        int stored = 0;
+        if (!usable.isEmpty()) {
+            try {
+                stored = journalCommand.photos().addAll(me.get(), id, usable).size();
+            } catch (EntryNotFoundException none) {
+                // counted where it was thrown; impossible straight after recording: every photo is reported skipped
+                return back + "?skipped=" + chosen.size() + "&sent=" + chosen.size();
+            }
+        }
+        int skipped = chosen.size() - stored;
+        return skipped == 0 ? back : back + "?skipped=" + skipped + "&sent=" + chosen.size();
+    }
+
+    private static List<String> withPhotoHint(List<String> errors, List<MultipartFile> chosen) {
+        if (chosen.isEmpty()) {
+            return errors;
+        }
+        List<String> hinted = new ArrayList<>(errors);
+        hinted.add("Choose the photos again.");
+        return hinted;
     }
 
     @GetMapping("/sightings/{id}")
@@ -281,7 +320,7 @@ public class JournalController {
                 place(sighting.zone() == null ? null : NamedValues.value(sighting.zone()),
                         sighting.subZone() == null ? null : NamedValues.value(sighting.subZone())),
                 sighting.notes(), conditionsBox(methodObserver, conditionsOf(sighting, null).of(id)), photos, stories,
-                errorText(error)));
+                errorText(error, request.getParameter("skipped"), request.getParameter("sent"))));
         chrome(model, request);
         return "ecology/sighting";
     }
@@ -320,7 +359,7 @@ public class JournalController {
                 FIELD.format(sighting.observedOn().atZone(JournalSettings.GARDEN)), participants, interactions,
                 places(sighting.zone() == null ? "" : NamedValues.value(sighting.zone()),
                         sighting.subZone() == null ? "" : NamedValues.value(sighting.subZone())),
-                sighting.notes() == null ? "" : sighting.notes(), kinds(), List.of()));
+                sighting.notes() == null ? "" : sighting.notes(), kinds(), List.of(), false));
         chrome(model, request);
         return "ecology/sightingForm";
     }
@@ -340,7 +379,7 @@ public class JournalController {
         String cancel = "/journal/sightings/" + NamedValues.value(id);
         JournalForms.Parsed<JournalForms.SightingInput> parsed = JournalForms.sighting(form, this::refOf);
         if (formRefused(methodObserver, parsed.errors())) {
-            return sightingFormAgain(form, parsed.errors(), action, "Edit this sighting", cancel, request, response,
+            return sightingFormAgain(form, parsed.errors(), action, "Edit this sighting", cancel, false, request, response,
                     model);
         }
         JournalForms.SightingInput input = parsed.value();
@@ -359,12 +398,12 @@ public class JournalController {
             return notFound(response);
         } catch (UnknownParticipantException unknown) {
             return sightingFormAgain(form, List.of("An organism in the sighting is not in the catalogue."), action,
-                    "Edit this sighting", cancel, request, response, model);
+                    "Edit this sighting", cancel, false, request, response, model);
         } catch (UnknownZoneException unknown) {
             return sightingFormAgain(form, List.of("That zone, or sub-zone, is not one the garden has."), action,
-                    "Edit this sighting", cancel, request, response, model);
+                    "Edit this sighting", cancel, false, request, response, model);
         } catch (InvariantViolationException refused) {
-            return sightingFormAgain(form, List.of(GENERIC_REFUSAL), action, "Edit this sighting", cancel, request,
+            return sightingFormAgain(form, List.of(GENERIC_REFUSAL), action, "Edit this sighting", cancel, false, request,
                     response, model);
         }
     }
@@ -402,13 +441,67 @@ public class JournalController {
             return notFound(response);
         }
         String back = "/journal/sightings/" + NamedValues.value(id);
+        try {
+            return switch (addOne(methodObserver, me.get(), id, imageFile)) {
+                case ADDED -> "redirect:" + back;
+                case UNREADABLE -> "redirect:" + back + "?error=image";
+                case REFUSED -> photoRefused(id, response, model, request);
+                case BUSY -> "redirect:" + back + "?error=busy";
+            };
+        } catch (EntryNotFoundException none) {
+            // counted where it was thrown
+            return notFound(response);
+        }
+    }
+
+    /** What became of one uploaded photo. */
+    enum PhotoOutcome {
+        /** Stored. */
+        ADDED,
+        /** The multipart body could not be read. */
+        UNREADABLE,
+        /** Not a usable JPEG, PNG or WebP, or the store refused it. */
+        REFUSED,
+        /** The store's write cap was full. */
+        BUSY
+    }
+
+    /**
+     * Reads one uploaded photo and stores it on the sighting. Every failure is noticed here; the caller only decides
+     * how to tell the naturalist. A missing sighting is the command's {@link EntryNotFoundException}, left to the caller.
+     */
+    private PhotoOutcome addOne(MethodObserver methodObserver, NaturalistName me, SightingId id, MultipartFile imageFile) {
+        Readied readied = ready(methodObserver, imageFile);
+        if (readied.upload() == null) {
+            return readied.outcome();
+        }
+        try {
+            journalCommand.photos().add(me, id, readied.upload());
+        } catch (ImageRefusedException unstorable) {
+            // the store refused the photo's body (counted there): nothing is stored
+            return PhotoOutcome.REFUSED;
+        } catch (BulkheadFullException busy) {
+            // the store's write cap is full: nothing is stored, the naturalist tries again
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return PhotoOutcome.BUSY;
+        }
+        return PhotoOutcome.ADDED;
+    }
+
+    /** An upload ready to store, or why it is not (then {@code upload} is null and {@code outcome} says why). */
+    private record Readied(@Nullable ImageUpload upload, PhotoOutcome outcome) {
+    }
+
+    /** Reads and checks one uploaded photo without touching the journal. */
+    private Readied ready(MethodObserver methodObserver, MultipartFile imageFile) {
         byte[] bytes;
         try {
             bytes = imageFile.getBytes();
         } catch (IOException unreadable) {
             // the multipart body could not be read: nothing is stored, the naturalist tries again
             methodObserver.noticeError("multipartRead", unreadable, Handling.SWALLOWED);
-            return "redirect:" + back + "?error=image";
+            return new Readied(null, PhotoOutcome.UNREADABLE);
         }
         ImageUpload upload = ImageUpload.of(bytes);
         if (methodObserver.state(i -> i
@@ -416,29 +509,15 @@ public class JournalController {
                 .observe(Level.INFO)
                 .isNotValid()) {
             // not a JPEG, PNG or WebP, or oversize: nothing is stored
-            return photoRefused(id, response, model, request);
+            return new Readied(null, PhotoOutcome.REFUSED);
         }
         try {
             imageStore.requireStorable(upload);
         } catch (InvariantViolationException unstorable) {
             // a valid format the store cannot use (undecodable, or a declared pixel bomb): nothing is stored
-            return photoRefused(id, response, model, request);
+            return new Readied(null, PhotoOutcome.REFUSED);
         }
-        try {
-            journalCommand.photos().add(me.get(), id, upload);
-        } catch (EntryNotFoundException none) {
-            // counted where it was thrown
-            return notFound(response);
-        } catch (ImageRefusedException unstorable) {
-            // the store refused the photo's body (counted there): nothing is stored
-            return photoRefused(id, response, model, request);
-        } catch (BulkheadFullException busy) {
-            // the store's write cap is full: nothing is stored, the naturalist tries again
-            methodObserver.refused("notBusy")
-                    .observe(Level.WARN);
-            return "redirect:" + back + "?error=busy";
-        }
-        return "redirect:" + back;
+        return new Readied(upload, PhotoOutcome.ADDED);
     }
 
     @GetMapping("/sightings/{id}/photos/{photoId}")
@@ -1051,12 +1130,39 @@ public class JournalController {
         return subZone == null ? zone : zone + ", " + subZone;
     }
 
-    private static String errorText(@Nullable String error) {
+    private static String errorText(@Nullable String error, @Nullable String skipped, @Nullable String sent) {
+        String skippedNote = skippedNote(skipped, sent);
+        if (!skippedNote.isEmpty()) {
+            return skippedNote;
+        }
         return switch (error == null ? "" : error) {
             case "image" -> "That photo could not be read, so it was not added.";
             case "busy" -> "The photo store is busy. Wait a moment and try again.";
             default -> "";
         };
+    }
+
+    /** The note for photos skipped while recording; anything but 0 < skipped <= sent, both plain integers, shows none. */
+    static String skippedNote(@Nullable String skipped, @Nullable String sent) {
+        int skippedCount = nonNegative(skipped);
+        int sentCount = nonNegative(sent);
+        if (skippedCount <= 0 || skippedCount > sentCount) {
+            return "";
+        }
+        return skippedCount + " of " + sentCount + " photos could not be read and were not added.";
+    }
+
+    /** The value as a non-negative int, or -1 for anything else (absent, not a number, negative, too large). */
+    private static int nonNegative(@Nullable String text) {
+        if (text == null || text.isEmpty() || text.length() > 9) {
+            return -1;
+        }
+        for (int at = 0; at < text.length(); at++) {
+            if (text.charAt(at) < '0' || text.charAt(at) > '9') {
+                return -1;
+            }
+        }
+        return Integer.parseInt(text);
     }
 
     // ---- rows ----------------------------------------------------------------------------------------------
@@ -1251,7 +1357,7 @@ public class JournalController {
     // ---- forms, shown again --------------------------------------------------------------------------------
 
     private String sightingFormAgain(MultiValueMap<String, String> form, List<String> errors, String action,
-                                     String heading, String cancel, HttpServletRequest request,
+                                     String heading, String cancel, boolean photos, HttpServletRequest request,
                                      HttpServletResponse response, Model model) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         List<String> refs = JournalForms.all(form, "participantRef");
@@ -1274,7 +1380,7 @@ public class JournalController {
         model.addAttribute("form", new JournalViews.SightingForm(action, heading, cancel,
                 JournalForms.first(form, "observedOn"), participants, interactions,
                 places(JournalForms.first(form, "zone"), JournalForms.first(form, "subZone")),
-                JournalForms.first(form, "notes"), kinds(), errors));
+                JournalForms.first(form, "notes"), kinds(), errors, photos));
         chrome(model, request);
         return "ecology/sightingForm";
     }

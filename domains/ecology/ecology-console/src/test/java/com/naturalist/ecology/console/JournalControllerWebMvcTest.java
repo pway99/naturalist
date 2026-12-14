@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 import java.net.URI;
 import java.time.Duration;
@@ -197,6 +198,106 @@ class JournalControllerWebMvcTest {
                 .requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("Photo not added")));
+    }
+
+    @Test
+    void recordSighting_withTwoPhotos_storesBothAndRedirects() throws Exception {
+        String redirect = mockMvc.perform(multipart("/journal/sightings/new")
+                .file(photo("one.jpg", ImageFixtures.decodableJpeg()))
+                .file(photo("two.jpg", ImageFixtures.decodableJpeg()))
+                .param("observedOn", "2026-02-03T10:00").param("participantRef", HONEY_BEE)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        assertThat(redirect).matches("/journal/sightings/[0-9a-f-]{36}");
+        String page = mockMvc.perform(get(redirect).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andReturn().getResponse().getContentAsString();
+        Matcher links = Pattern.compile("(" + redirect + "/photos/[0-9a-f-]{36})\"").matcher(page);
+        int count = 0;
+        while (links.find()) {
+            count++;
+        }
+        assertThat(count).isEqualTo(2);
+    }
+
+    @Test
+    void recordSighting_withOneUnreadablePhoto_keepsTheSightingAndSaysSo() throws Exception {
+        String redirect = mockMvc.perform(multipart("/journal/sightings/new")
+                .file(photo("good.jpg", ImageFixtures.decodableJpeg()))
+                .file(photo("bad.txt", "not a photo".getBytes()))
+                .param("observedOn", "2026-02-04T10:00").param("participantRef", HONEY_BEE)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        assertThat(redirect).matches("/journal/sightings/[0-9a-f-]{36}\\?skipped=1&sent=2");
+        mockMvc.perform(get(redirect).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 of 2 photos could not be read and were not added.")));
+    }
+
+    @Test
+    void skippedNote_isShownOnlyForPlainCountsWithSkippedWithinSent() {
+        assertThat(JournalController.skippedNote("1", "2")).isEqualTo("1 of 2 photos could not be read and were not added.");
+        for (String[] bad : new String[][]{{"x", "2"}, {"3", "2"}, {"-1", "2"}, {"1", null}, {null, null}, {"0", "2"},
+                {"1", "99999999999"}, {"+1", "2"}}) {
+            assertThat(JournalController.skippedNote(bad[0], bad[1])).as(bad[0] + "/" + bad[1]).isEmpty();
+        }
+    }
+
+    @Test
+    void recordSighting_withElevenPhotos_isRefusedAndStoresNothing() throws Exception {
+        MockMultipartHttpServletRequestBuilder request = multipart("/journal/sightings/new")
+                .param("observedOn", "2026-02-05T10:00").param("participantRef", HONEY_BEE)
+                .requestAttr(CURRENT_NATURALIST, PATRICK);
+        for (int n = 0; n < 11; n++) {
+            request.file(photo("p" + n + ".jpg", ImageFixtures.decodableJpeg()));
+        }
+        mockMvc.perform(request)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("Choose at most 10 photos.")));
+
+        String list = mockMvc.perform(get("/journal").requestAttr(CURRENT_NATURALIST, PATRICK)).andReturn()
+                .getResponse().getContentAsString();
+        assertThat(list).doesNotContain("5 Feb 2026");
+    }
+
+    @Test
+    void recordSighting_refused_withPhotos_asksForThemAgain() throws Exception {
+        mockMvc.perform(multipart("/journal/sightings/new")
+                .file(photo("one.jpg", ImageFixtures.decodableJpeg()))
+                .param("observedOn", "2026-02-06T10:00")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("Add at least one organism")))
+                .andExpect(content().string(containsString("Choose the photos again.")));
+    }
+
+    @Test
+    void recordSighting_withNoPhotoChosen_recordsAsBefore() throws Exception {
+        MockMultipartFile empty = new MockMultipartFile("photos", "", "application/octet-stream", new byte[0]);
+        String redirect = mockMvc.perform(multipart("/journal/sightings/new").file(empty)
+                .param("observedOn", "2026-02-07T10:00").param("participantRef", HONEY_BEE)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        assertThat(redirect).matches("/journal/sightings/[0-9a-f-]{36}");
+    }
+
+    @Test
+    void newForm_hasAPhotoInput_andEditForm_hasNone() throws Exception {
+        mockMvc.perform(get("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(content().string(containsString("name=\"photos\"")))
+                .andExpect(content().string(containsString("multipart/form-data")))
+                .andExpect(content().string(not(containsString("capture"))));
+        mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(content().string(not(containsString("name=\"photos\""))));
+    }
+
+    private static MockMultipartFile photo(String name, byte[] bytes) {
+        return new MockMultipartFile("photos", name, "image/jpeg", bytes);
     }
 
     @Test

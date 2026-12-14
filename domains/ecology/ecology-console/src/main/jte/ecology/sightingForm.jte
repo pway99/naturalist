@@ -15,7 +15,7 @@
             </ul>
         </div>
     @endif
-    <form method="post" action="${form.action()}" class="journal-form">
+    <form method="post" action="${form.action()}" class="journal-form" enctype="multipart/form-data">
         @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
         <label>When
             <input type="datetime-local" name="observedOn" value="${form.observedOn()}" required>
@@ -48,6 +48,12 @@
         <label>Notes (optional)
             <textarea name="notes" rows="4" maxlength="2000">${form.notes()}</textarea>
         </label>
+
+        @if(form.photos())
+            <label>Photos (optional, up to 10)
+                <input type="file" name="photos" accept="image/*" multiple>
+            </label>
+        @endif
 
         <div class="journal-actions">
             <button type="submit">Save</button>

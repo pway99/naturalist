@@ -147,6 +147,15 @@ public interface JournalCommand {
         SightingPhotoId add(NaturalistName viewer, SightingId sighting, ImageUpload upload);
 
         /**
+         * Stores each upload as {@link #add} does, reading the sighting once. An upload the store refuses, or cannot take
+         * because its write cap is full, is skipped (counted where it happens) and the rest still go in.
+         *
+         * @return the ids of the photos stored, in upload order
+         * @throws EntryNotFoundException if no sighting has the id, or it is not the viewer's
+         */
+        List<SightingPhotoId> addAll(NaturalistName viewer, SightingId sighting, List<ImageUpload> uploads);
+
+        /**
          * Removes the photo row and its stored file.
          *
          * @throws EntryNotFoundException if no photo has the id, or its sighting is not the viewer's

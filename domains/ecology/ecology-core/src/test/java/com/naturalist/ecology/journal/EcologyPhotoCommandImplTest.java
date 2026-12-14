@@ -71,6 +71,22 @@ class EcologyPhotoCommandImplTest {
     }
 
     @Test
+    void addAll_storesEveryUpload_readingTheSightingOnce() {
+        List<SightingPhotoId> ids = command.addAll(PATRICK, BEE_ON_BORAGE,
+                List.of(ImageUpload.of(JPEG), ImageUpload.of(JPEG)));
+
+        assertThat(ids).hasSize(2);
+        assertThat(query.photos().getByName(ids.get(0))).isPresent();
+        assertThat(query.photos().getByName(ids.get(1))).isPresent();
+    }
+
+    @Test
+    void addAll_toAnotherNaturalistsSighting_storesNothing() {
+        assertThatThrownBy(() -> command.addAll(DELIA, BEE_ON_BORAGE, List.of(ImageUpload.of(JPEG))))
+                .isInstanceOf(EntryNotFoundException.class);
+    }
+
+    @Test
     void add_toASightingWithOneParticipant_tagsThePhotoWithIt() {
         Sighting lone = new Sighting(SightingId.create(), PATRICK,
                 List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)), List.of(),

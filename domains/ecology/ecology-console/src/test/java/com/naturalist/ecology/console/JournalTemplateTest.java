@@ -94,4 +94,25 @@ class JournalTemplateTest {
 
         assertThat(html).contains("There is no such entry in your journal.");
     }
+
+    @Test
+    void editForm_hasNoPhotoInput() {
+        String html = render("ecology/sightingForm.jte", Map.of("form", sightingForm(false)));
+
+        assertThat(html).contains("multipart/form-data").doesNotContain("name=\"photos\"");
+    }
+
+    @Test
+    void newForm_hasAPhotoInput_withoutCapture() {
+        String html = render("ecology/sightingForm.jte", Map.of("form", sightingForm(true)));
+
+        assertThat(html).contains("<input type=\"file\" name=\"photos\" accept=\"image/*\" multiple>")
+                .doesNotContain("capture");
+    }
+
+    private static JournalViews.SightingForm sightingForm(boolean photos) {
+        return new JournalViews.SightingForm("/journal/sightings/new", "Record a sighting", "/journal",
+                "2026-01-02T10:00", List.of(), List.of(),
+                new JournalViews.PlaceChoices(false, "", "", List.of(), List.of()), "", List.of(), List.of(), photos);
+    }
 }

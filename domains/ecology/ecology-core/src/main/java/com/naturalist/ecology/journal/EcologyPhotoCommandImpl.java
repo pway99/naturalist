@@ -9,11 +9,15 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
+import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
+import com.naturalist.resilience.BulkheadFullException;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -48,7 +52,38 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
                 .throwWhenInvalid();
         Sighting owning = EcologyEntries.ownedBy(methodObserver, sightings.getByName(sighting),
                 Sighting::observedBy, viewer);
+        return store(methodObserver, owning, upload);
+    }
 
+    @Override
+    public List<SightingPhotoId> addAll(NaturalistName viewer, SightingId sighting, List<ImageUpload> uploads) {
+        MethodObserver methodObserver = observer.forMethod("addAll");
+        methodObserver.arguments(i -> i
+                .identifier(viewer, "viewer")
+                .entityId(sighting, "sighting")
+                .notNull(uploads, "uploads")
+                .noNullElements(uploads, "uploads"))
+                .throwWhenInvalid();
+        Sighting owning = EcologyEntries.ownedBy(methodObserver, sightings.getByName(sighting),
+                Sighting::observedBy, viewer);
+        List<SightingPhotoId> stored = new ArrayList<>();
+        for (ImageUpload upload : uploads) {
+            try {
+                stored.add(store(methodObserver, owning, upload));
+            } catch (ImageRefusedException unstorable) {
+                // the store refused this photo's body: it is skipped and the others still go in
+                methodObserver.noticeError("photoStore", unstorable, Handling.SWALLOWED);
+            } catch (BulkheadFullException busy) {
+                // the store's write cap is full: this photo is skipped, the naturalist is told
+                methodObserver.refused("notBusy")
+                        .observe(Level.WARN);
+            }
+        }
+        return stored;
+    }
+
+    private SightingPhotoId store(MethodObserver methodObserver, Sighting owning, ImageUpload upload) {
+        SightingId sighting = owning.id();
         // A strip can leave an upload that was not really an image with no image at all.
         ImageUpload stripped = upload.withoutMetadata();
         methodObserver.state(s -> s.valueObject(stripped, "strippedUpload")).throwWhenInvalid();

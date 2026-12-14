@@ -100,10 +100,10 @@ public interface JournalViews {
                         List<SubZoneChoice> subZones) {
     }
 
-    /** The sighting form, blank or as posted. */
+    /** The sighting form, blank or as posted; {@code photos} is true on the new form only, which takes photos. */
     record SightingForm(String action, String heading, String cancelHref, String observedOn,
                         List<ParticipantRow> participants, List<InteractionRow> interactions, PlaceChoices places,
-                        String notes, List<KindChoice> kinds, List<String> errors) {
+                        String notes, List<KindChoice> kinds, List<String> errors, boolean photos) {
     }
 
     /** The stakeout form, blank or as posted. */
