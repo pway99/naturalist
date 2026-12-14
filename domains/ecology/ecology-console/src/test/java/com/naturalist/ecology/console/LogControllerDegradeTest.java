@@ -36,7 +36,7 @@ class LogControllerDegradeTest {
         };
         LogController controller = new LogController(LogControllerTestConfig.ECOLOGY.logQuery(),
                 LogControllerTestConfig.ECOLOGY.logCommand(), LogControllerTestConfig.ECOLOGY.conditionQuery(),
-                failing, LogControllerTestConfig.CATALOG, LogControllerTestConfig.IMAGE_STORE,
+                failing, LogControllerTestConfig.ECOLOGY.participantQuery(), LogControllerTestConfig.IMAGE_STORE,
                 LogControllerTestConfig.ECOLOGY.participantRefCodec(), LogControllerTestConfig.ECOLOGY.zoneQuery());
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "patrick-way");
@@ -67,7 +67,7 @@ class LogControllerDegradeTest {
         };
         LogController controller = new LogController(LogControllerTestConfig.ECOLOGY.logQuery(),
                 LogControllerTestConfig.ECOLOGY.logCommand(), invalidReading,
-                LogControllerTestConfig.ECOLOGY.patternQuery(), LogControllerTestConfig.CATALOG,
+                LogControllerTestConfig.ECOLOGY.patternQuery(), LogControllerTestConfig.ECOLOGY.participantQuery(),
                 LogControllerTestConfig.IMAGE_STORE, LogControllerTestConfig.ECOLOGY.participantRefCodec(),
                 LogControllerTestConfig.ECOLOGY.zoneQuery());
         MockHttpServletRequest request = new MockHttpServletRequest();

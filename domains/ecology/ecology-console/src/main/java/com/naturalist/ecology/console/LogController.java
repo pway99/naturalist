@@ -1,8 +1,6 @@
 package com.naturalist.ecology.console;
 
-import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.catalog.SearchHit;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.EntityId;
 import com.naturalist.ddd.Named;
@@ -19,9 +17,13 @@ import com.naturalist.ecology.log.InteractionKind;
 import com.naturalist.ecology.log.LogCommand;
 import com.naturalist.ecology.log.LogConditions;
 import com.naturalist.ecology.log.LogCursor;
+import com.naturalist.ecology.log.LogEntry;
 import com.naturalist.ecology.log.LogQuery;
 import com.naturalist.ecology.log.LogSettings;
+import com.naturalist.ecology.log.LogTimeline;
 import com.naturalist.ecology.log.Participant;
+import com.naturalist.ecology.log.ParticipantCandidate;
+import com.naturalist.ecology.log.ParticipantQuery;
 import com.naturalist.ecology.log.ParticipantRefCodec;
 import com.naturalist.ecology.log.Pattern;
 import com.naturalist.ecology.log.PatternQuery;
@@ -48,7 +50,6 @@ import com.naturalist.zone.ZoneInfo;
 import com.naturalist.zone.ZoneName;
 import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.subzone.SubZone;
-import com.naturalist.taxonomy.RankName;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
@@ -89,7 +90,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.Set;
 
 /**
@@ -116,14 +116,6 @@ public class LogController {
     /** How many entries one page of {@code /log} shows, across all three kinds. */
     static final int LIST_PAGE_SIZE = PageRequest.console(0).pageSize();
 
-    /** The log's one order: newest first, and at one instant by id. */
-    private static final Comparator<Dated> NEWEST_FIRST = Comparator.comparing(Dated::at).reversed()
-            .thenComparing(dated -> dated.id().toString());
-
-    /** One list row with the position it holds in the log's order. */
-    private record Dated(Instant at, UUID id, LogViews.Row row) {
-    }
-
     /** The most participants the picker offers at once. */
     static final int PICKER_LIMIT = 10;
 
@@ -139,19 +131,20 @@ public class LogController {
     private final LogCommand logCommand;
     private final ConditionQuery conditionQuery;
     private final PatternQuery patternQuery;
-    private final Catalog catalog;
+    private final ParticipantQuery participantQuery;
     private final ImageStore imageStore;
     private final ParticipantRefCodec codec;
     private final ZoneQuery zoneQuery;
 
     LogController(LogQuery logQuery, LogCommand logCommand, ConditionQuery conditionQuery,
-                  PatternQuery patternQuery, Catalog catalog, ImageStore imageStore, ParticipantRefCodec codec,
+                  PatternQuery patternQuery, ParticipantQuery participantQuery, ImageStore imageStore,
+                  ParticipantRefCodec codec,
                   ZoneQuery zoneQuery) {
         Objects.requireNonNull(logQuery, "logQuery");
         Objects.requireNonNull(logCommand, "logCommand");
         Objects.requireNonNull(conditionQuery, "conditionQuery");
         Objects.requireNonNull(patternQuery, "patternQuery");
-        Objects.requireNonNull(catalog, "catalog");
+        Objects.requireNonNull(participantQuery, "participantQuery");
         Objects.requireNonNull(imageStore, "imageStore");
         Objects.requireNonNull(codec, "codec");
         Objects.requireNonNull(zoneQuery, "zoneQuery");
@@ -159,7 +152,7 @@ public class LogController {
         this.logCommand = logCommand;
         this.conditionQuery = conditionQuery;
         this.patternQuery = patternQuery;
-        this.catalog = catalog;
+        this.participantQuery = participantQuery;
         this.imageStore = imageStore;
         this.codec = codec;
         this.zoneQuery = zoneQuery;
@@ -177,34 +170,29 @@ public class LogController {
             return LOGIN;
         }
         LogCursor cursor = LogForms.cursor(before, beforeId);
-        // one read per kind of one more than a page, merged newest first: the page boundary falls between
-        // entries of any kind, and the extra one says whether there is an older page
-        List<Sighting> sightings = logQuery.sightings().olderThan(me.get(), cursor, LIST_PAGE_SIZE + 1);
-        List<Watch> watches = logQuery.watches().olderThan(me.get(), cursor, LIST_PAGE_SIZE + 1);
-        List<Story> stories = logQuery.stories().olderThan(me.get(), cursor, LIST_PAGE_SIZE + 1);
-        int fetched = sightings.size() + watches.size() + stories.size();
-
-        List<Dated> merged = new ArrayList<>();
-        sightings.stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "sighting")))
-                .forEach(each -> merged.add(new Dated(each.observedOn(), NamedValues.value(each.id()), row(each))));
-        watches.stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "watch")))
-                .forEach(each -> merged.add(new Dated(each.startedOn(), NamedValues.value(each.id()), row(each))));
-        stories.stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "story")))
-                .forEach(each -> merged.add(new Dated(each.writtenOn(), NamedValues.value(each.id()), row(each))));
-        merged.sort(NEWEST_FIRST);
-        List<Dated> shown = merged.subList(0, Math.min(LIST_PAGE_SIZE, merged.size()));
-        boolean hasOlder = fetched > LIST_PAGE_SIZE && !shown.isEmpty();
+        LogTimeline timeline = logQuery.timeline().page(me.get(), cursor, LIST_PAGE_SIZE);
+        List<LogViews.Row> rows = List.of();
         String olderHref = "";
-        if (hasOlder) {
-            Dated last = shown.get(shown.size() - 1);
-            olderHref = "/log?before=" + URLEncoder.encode(last.at().toString(), StandardCharsets.UTF_8)
-                    + "&beforeId=" + last.id();
+        if (!methodObserver.state(i -> i
+                .notNull(timeline, "timeline")
+                .whenNotNull(timeline, t -> t
+                        .notNull(timeline.entries(), "entries")))
+                .observe(Level.WARN).isNotValid()) {
+            rows = timeline.entries().stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, e) -> s.observable(e, "entry")))
+                    .map(this::row)
+                    .toList();
+            LogCursor older = timeline.older();
+            // an invalid cursor, or one that is not the page's last entry, is counted and leaves out the older link
+            if (older != null && !methodObserver.state(i -> i
+                    .valueObjectOrNull(older, "older")
+                    .isTrue(older.equals(timeline.lastPosition()), "olderIsLastPosition"))
+                    .observe(Level.WARN).isNotValid()) {
+                olderHref = "/log?before=" + URLEncoder.encode(older.at().toString(), StandardCharsets.UTF_8)
+                        + "&beforeId=" + older.tieBreak();
+            }
         }
-        model.addAttribute("log", new LogViews.LogPage(shown.stream().map(Dated::row).toList(), cursor != null,
-                olderHref));
+        model.addAttribute("log", new LogViews.LogPage(rows, cursor != null, olderHref));
         chrome(model, request);
         return "ecology/log";
     }
@@ -866,34 +854,10 @@ public class LogController {
             chrome(model, request);
             return "ecology/pattern";
         }
-        // the entries behind the counts, read by id in one select per kind and labelled like the rest of the log
-        Map<SightingId, Sighting> sightings = new HashMap<>();
-        logQuery.sightings().forNaturalistAndIds(me.get(), Set.copyOf(pattern.sightings()))
-                .stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "sighting")))
-                .forEach(each -> sightings.put(each.id(), each));
-        Map<WatchId, Watch> watches = new HashMap<>();
-        logQuery.watches().forNaturalistAndIds(me.get(), Set.copyOf(pattern.watches()))
-                .stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "watch")))
-                .forEach(each -> watches.put(each.id(), each));
-        List<LogViews.Link> entries = new ArrayList<>();
-        sightings.values().stream().sorted(Comparator.comparing(Sighting::observedOn).reversed())
-                .forEach(each -> entries.add(new LogViews.Link(sightingTitle(each),
-                        "/log/sightings/" + NamedValues.value(each.id()))));
-        List<Dated> datedWatches = watches.values().stream()
-                .map(each -> new Dated(each.startedOn(), NamedValues.value(each.id()), new LogViews.Row("Watch", "",
-                        watchTitle(each), "", "/log/watches/" + NamedValues.value(each.id()))))
-                .toList();
-        // sightings and watches in one list, newest first
-        List<Dated> all = new ArrayList<>(datedWatches);
-        sightings.values().forEach(each -> all.add(new Dated(each.observedOn(), NamedValues.value(each.id()),
-                new LogViews.Row("Sighting", "", sightingTitle(each), "",
-                        "/log/sightings/" + NamedValues.value(each.id())))));
-        all.sort(NEWEST_FIRST);
-        List<LogViews.Link> behind = all.stream()
-                .map(each -> new LogViews.Link(each.row().title(), each.row().href()))
-                .toList();
+        // the entries behind the counts came with the pattern, newest first: labelled like the rest of the log
+        Map<SightingId, Sighting> sightings = pattern.sightingEntries();
+        Map<WatchId, Watch> watches = pattern.watchEntries();
+        List<LogViews.Link> behind = pattern.entries().stream().map(this::link).toList();
         model.addAttribute("pattern", new LogViews.PatternPage(title, pattern.enough(),
                 pattern.sightings().size() + pattern.watches().size(), day(pattern.firstSeen()),
                 day(pattern.lastSeen()), groupLines(pattern.sightingsBySoil(), sightings),
@@ -940,31 +904,21 @@ public class LogController {
         if (term.length() > PICKER_QUERY_LIMIT) {
             term = term.substring(0, PICKER_QUERY_LIMIT);
         }
-        Set<String> offered = new HashSet<>();
-        List<LogViews.ParticipantChoice> choices = catalog.search(term).stream()
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.valueObject(e, "hit")))
-                .map(this::choiceOf)
-                .flatMap(Optional::stream)
-                .filter(choice -> offered.add(choice.value()))
-                .limit(PICKER_LIMIT)
+        List<LogViews.ParticipantChoice> choices = participantQuery.search(term, PICKER_LIMIT).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.valueObject(e, "candidate")))
+                .map(LogController::choiceOf)
                 .toList();
         return json(choices);
     }
 
-    /** The picker's offer for a hit, when it is an organism the log can name. */
-    private Optional<LogViews.ParticipantChoice> choiceOf(SearchHit hit) {
-        EntityRef ref = hit.target();
-        // a domain the log cannot store a participant from is left out, not an error
-        if (!(ref.name() instanceof RankName) || !codec.supports(ref)) {
-            return Optional.empty();
-        }
-        String value = encode(ref);
-        if (value == null) {
-            return Optional.empty();
-        }
-        String rank = LogForms.labelOf(value.substring(0, value.lastIndexOf(LogForms.SEPARATOR)));
-        return Optional.of(new LogViews.ParticipantChoice(ref.domain().value(), rank, ref.displayLabel(),
-                pretty(ref) + " (" + rank.toLowerCase(Locale.ENGLISH) + ", " + ref.domain().value() + ")", value));
+    /** The picker's offer for a candidate: its labels and the reference the forms post back. */
+    private static LogViews.ParticipantChoice choiceOf(ParticipantCandidate candidate) {
+        EntityRef ref = candidate.ref();
+        String value = ref.domain().value() + LogForms.SEPARATOR + candidate.rank() + LogForms.SEPARATOR
+                + ref.displayLabel();
+        return new LogViews.ParticipantChoice(ref.domain().value(), candidate.rank(), ref.displayLabel(),
+                pretty(ref) + " (" + candidate.rank().toLowerCase(Locale.ENGLISH) + ", " + ref.domain().value() + ")",
+                value);
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------
@@ -1098,6 +1052,26 @@ public class LogController {
     }
 
     // ---- rows ----------------------------------------------------------------------------------------------
+
+    private LogViews.Row row(LogEntry entry) {
+        return switch (entry) {
+            case LogEntry.OfSighting of -> row(of.sighting());
+            case LogEntry.OfWatch of -> row(of.watch());
+            case LogEntry.OfStory of -> row(of.story());
+        };
+    }
+
+    /** An entry behind a pattern, as a link labelled like its row. */
+    private LogViews.Link link(LogEntry entry) {
+        return switch (entry) {
+            case LogEntry.OfSighting of -> new LogViews.Link(sightingTitle(of.sighting()),
+                    "/log/sightings/" + NamedValues.value(of.sighting().id()));
+            case LogEntry.OfWatch of -> new LogViews.Link(watchTitle(of.watch()),
+                    "/log/watches/" + NamedValues.value(of.watch().id()));
+            case LogEntry.OfStory of -> new LogViews.Link(of.story().title(),
+                    "/log/stories/" + NamedValues.value(of.story().id()));
+        };
+    }
 
     private LogViews.Row row(Sighting sighting) {
         String detail = sighting.interactions().isEmpty() ? place(

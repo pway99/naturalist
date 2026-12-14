@@ -36,7 +36,11 @@ import java.util.function.Predicate;
  * object, its finds match when they have the interaction's subject and kind, and it counts as seen only when it
  * found a match. A watch that found nothing still adds watched time and counts toward {@link Pattern#enough()}.
  *
- * <p>Dates are the garden's own: {@value LogSettings#GARDEN_ZONE_ID}. Only sightings and watch finds count as "seen".
+ * <p>Dates are the garden's own: {@value LogSettings#GARDEN_ZONE_ID}. "Seen" ({@code firstSeen}, {@code lastSeen})
+ * is every matching sighting and every watch the subject was seen on: for {@code Of}, a watch that targeted it (even
+ * one that found nothing) or found it; for {@code Between}, a watch that found a match.
+ *
+ * <p>The pattern carries the sightings and watches behind its counts, newest first, from the same two reads.
  */
 @DomainService
 class EcologyPatternQueryImpl implements PatternQuery {
@@ -90,7 +94,17 @@ class EcologyPatternQueryImpl implements PatternQuery {
                 ratesBySoil(subject, watches.stream().filter(watch -> targeted(subject, watch)).toList(),
                         conditionsOf),
                 sightings.stream().map(Sighting::id).toList(),
-                watches.stream().map(Watch::id).toList());
+                watches.stream().map(Watch::id).toList(),
+                newestFirst(sightings, watches));
+    }
+
+    /** The sightings and watches behind the counts, in the log's order. */
+    private static List<LogEntry> newestFirst(List<Sighting> sightings, List<Watch> watches) {
+        List<LogEntry> entries = new ArrayList<>();
+        sightings.forEach(sighting -> entries.add(new LogEntry.OfSighting(sighting)));
+        watches.forEach(watch -> entries.add(new LogEntry.OfWatch(watch)));
+        entries.sort(LogEntry.NEWEST_FIRST);
+        return List.copyOf(entries);
     }
 
     private static Set<EntityRef> sightingSubjects(PatternSubject subject) {

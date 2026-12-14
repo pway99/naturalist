@@ -81,6 +81,7 @@ class LogControllerTestConfig {
     @Bean
     LogController logController() {
         return new LogController(ECOLOGY.logQuery(), ECOLOGY.logCommand(), ECOLOGY.conditionQuery(),
-                ECOLOGY.patternQuery(), CATALOG, IMAGE_STORE, ECOLOGY.participantRefCodec(), ECOLOGY.zoneQuery());
+                ECOLOGY.patternQuery(), ECOLOGY.participantQuery(), IMAGE_STORE, ECOLOGY.participantRefCodec(),
+                ECOLOGY.zoneQuery());
     }
 }

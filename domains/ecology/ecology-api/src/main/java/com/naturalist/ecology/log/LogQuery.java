@@ -28,6 +28,7 @@ import java.util.Set;
  * logQuery.sightings().forNaturalist(naturalist, PageRequest.console(0));
  * logQuery.watches().forNaturalistAndParticipants(naturalist, Set.of(subject));
  * logQuery.photos().forSightings(sightingIds);
+ * logQuery.timeline().page(naturalist, cursor, 25);
  * }</pre>
  *
  * The inherited {@code findByNameSet} and {@code findPage} read by id and are not scoped to an owner: they
@@ -43,6 +44,22 @@ public interface LogQuery {
     StoryQuery stories();
 
     SightingPhotoQuery photos();
+
+    TimelineQuery timeline();
+
+    /** The whole log, all three kinds in one newest-first list: what {@code /log} pages through. */
+    interface TimelineQuery {
+
+        /**
+         * One page of the naturalist's log after {@code cursor} (from the newest when it is null): at most
+         * {@code size} sightings, watches and stories merged newest first, from one read of each kind. An entry that
+         * is not well formed is left out, counted at WARN. The answer's {@code older} is the position of the page's
+         * last entry when a kept entry lies beyond the page, and null on the last page.
+         *
+         * @param size how many entries a page holds, 1 to {@link LogTimeline#MAX_SIZE}
+         */
+        LogTimeline page(NaturalistName owner, @Nullable LogCursor cursor, Integer size);
+    }
 
     interface SightingQuery extends EntityQuery<SightingId, Sighting, SightingCollection> {
 

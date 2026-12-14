@@ -37,7 +37,8 @@ class LogControllerPickerTest {
         };
         LogController controller = new LogController(LogControllerTestConfig.ECOLOGY.logQuery(),
                 LogControllerTestConfig.ECOLOGY.logCommand(), LogControllerTestConfig.ECOLOGY.conditionQuery(),
-                LogControllerTestConfig.ECOLOGY.patternQuery(), LogControllerTestConfig.CATALOG,
+                LogControllerTestConfig.ECOLOGY.patternQuery(),
+                LogControllerTestConfig.ECOLOGY.participantQuery(insectsOnly),
                 LogControllerTestConfig.IMAGE_STORE, insectsOnly, LogControllerTestConfig.ECOLOGY.zoneQuery());
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "patrick-way");

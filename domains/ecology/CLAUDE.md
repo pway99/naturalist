@@ -33,4 +33,11 @@ say "where you saw it", never "prefers"; only watch rates may be called a prefer
   X counts as seen on a watch that targeted it (even an empty one) and on a watch that found it. Only watches
   that targeted X give rates ("visitors per 10 minutes"). `Between` counts only watches of the object.
 - **The log is one list.** `/log` pages newest first across sightings, watches and stories with a keyset cursor
-  (`LogCursor`: instant, then id); each kind answers `olderThan(owner, cursor, limit)`.
+  (`LogCursor`: instant, then id); each kind answers `olderThan(owner, cursor, limit)`. The merge lives in core:
+  `LogQuery.timeline().page(owner, cursor, size)` (`EcologyTimelineQueryImpl`) answers a `LogTimeline` of
+  `LogEntry`s (`OfSighting` / `OfWatch` / `OfStory`) in `LogEntry.NEWEST_FIRST` order and the `older` cursor, from
+  one read per kind. The console only words and renders it.
+- **Behaviour lives in core, the console only renders.** A pattern carries the entries behind its counts
+  (`Pattern.entries()`, newest first, from the pattern's own reads). The participant picker's search, the codec's
+  `supports` filter and the cap are `ParticipantQuery.search(term, limit)` (`EcologyParticipantQueryImpl`), which
+  answers `ParticipantCandidate`s (reference and stored rank).

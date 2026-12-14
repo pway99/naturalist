@@ -56,6 +56,23 @@ public class EcologyTestContext {
         return graph.get(PatternQuery.class);
     }
 
+    /** The catalogue entries a participant can be, as the participant picker offers them. */
+    public ParticipantQuery participantQuery() {
+        return graph.get(ParticipantQuery.class);
+    }
+
+    /**
+     * The participant search over this context's catalogue with the caller's codec in place of the mock stack's: for
+     * a test of what the picker offers when the codec supports fewer domains. The codec is a domain service the graph
+     * builds, so it cannot be faked in the graph; this builds the one search over it.
+     */
+    public ParticipantQuery participantQuery(ParticipantRefCodec codec) {
+        observer.arguments("participantQuery", i -> i
+                .notNull(codec, "codec"))
+                .throwWhenInvalid();
+        return new EcologyParticipantQueryImpl(graph.get(Catalog.class), codec);
+    }
+
     /** The garden's zones and sub-zones, as the log's forms offer them. */
     public ZoneQuery zoneQuery() {
         return graph.get(ZoneQuery.class);

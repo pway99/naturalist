@@ -118,7 +118,7 @@ habitat                     →  framework
 measurements                →  framework
 authority                   →  framework
 ecology-api                 →  framework, identifiers, catalog, observation, measurements
-ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog
+ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog, taxonomy
 clades-api                  →  framework, identifiers, field-notes, authority, eol-api
 clades-core                 →  clades-api, library-api, eol-api
 eol-core                    →  eol-api

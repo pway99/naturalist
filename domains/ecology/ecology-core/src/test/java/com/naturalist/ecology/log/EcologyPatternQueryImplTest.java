@@ -81,6 +81,31 @@ class EcologyPatternQueryImplTest {
     }
 
     @Test
+    void forNaturalist_carriesTheEntriesBehindTheCounts_newestFirst() {
+        SightingId early = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-01T18:00:00Z", BACKYARD);
+        WatchId middle = watch(PATRICK, CLOVER, "2026-05-02T18:00:00Z", 10, BACKYARD,
+                found(BEE, InteractionKind.NECTAR_FROM, 1));
+        SightingId late = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-03T18:00:00Z", BOX_1);
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.entries()).extracting(LogEntry::id).containsExactly(late, middle, early);
+        assertThat(pattern.sightingEntries()).containsOnlyKeys(late, early);
+        assertThat(pattern.watchEntries()).containsOnlyKeys(middle);
+    }
+
+    @Test
+    void forNaturalist_theEntriesBehindAreTheNaturalistsOwn() {
+        SightingId mine = sighting(PATRICK, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-01T18:00:00Z", BACKYARD);
+        sighting(DELIA, BEE, CLOVER, InteractionKind.NECTAR_FROM, "2026-05-02T18:00:00Z", BACKYARD);
+        watch(DELIA, CLOVER, "2026-05-03T18:00:00Z", 10, BACKYARD, found(BEE, InteractionKind.NECTAR_FROM, 1));
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.entries()).extracting(LogEntry::id).containsExactly(mine);
+    }
+
+    @Test
     void forNaturalist_fixtureBorage_firstAndLastSeenAreGardenLocalDates() {
         Pattern pattern = patterns.forNaturalist(PATRICK, new PatternSubject.Of(BORAGE));
 
@@ -323,6 +348,11 @@ class EcologyPatternQueryImplTest {
             @Override
             public SightingPhotoQuery photos() {
                 return log.photos();
+            }
+
+            @Override
+            public TimelineQuery timeline() {
+                return log.timeline();
             }
         }, counting(ConditionQuery.class, conditions, "forEntries", conditionCalls));
 
