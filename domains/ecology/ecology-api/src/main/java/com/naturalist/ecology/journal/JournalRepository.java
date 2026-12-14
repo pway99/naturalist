@@ -25,7 +25,7 @@ import java.util.Set;
  *   <li>{@link StakeoutInfoRepository} — {@link StakeoutInfo} entities, the roots of the {@link Stakeout} aggregates.</li>
  *   <li>{@link StakeoutFindRepository} — {@link StakeoutFind} entities, their finds.</li>
  *   <li>{@link StoryRepository} — {@link Story} entities.</li>
- *   <li>{@link SightingPhotoRepository} — {@link SightingPhoto} entities.</li>
+ *   <li>{@link SightingPhotoRepository} — {@link SightingPhoto} entities, each with the participants of its sighting it shows; that they are participants is the photo command's check.</li>
  * </ul>
  *
  * Every read of a naturalist's entries is scoped to that naturalist: the journal is private to its owner.

@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.data.ForeignKeyConstraint;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
@@ -17,6 +18,11 @@ public class EcologySightingPhotoTestEntitySource extends TestEntitySource<Sight
     public EcologySightingPhotoTestEntitySource(NaturalistDatabase database) {
         super(database);
         loadFile("ecology/journal/sighting-photos.json");
+    }
+
+    @Override
+    protected ObjectMapper mapper() {
+        return EcologyEntityRefJson.mapper();
     }
 
     @Override

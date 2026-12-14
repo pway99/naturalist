@@ -12,6 +12,7 @@ import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.function.Consumer;
 
 /** Persistence view of a {@link SightingPhoto}: a surrogate-UUID row holding a within-ecology key to its sighting. */
@@ -44,7 +45,8 @@ final class EcologySightingPhotoDbo implements Dbo {
                 NamedValues.read(SightingPhotoId.class, id),
                 NamedValues.read(SightingId.class, sightingId),
                 dateAdded,
-                FileName.of(resourceName));
+                FileName.of(resourceName),
+                List.of());
     }
 
     @Override

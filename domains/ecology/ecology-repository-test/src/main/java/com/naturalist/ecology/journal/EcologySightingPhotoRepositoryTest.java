@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.FileName;
@@ -51,7 +52,8 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 SightingPhotoId.create(),
                 TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
                 Instant.parse("2026-04-06T20:35:00Z"),
-                FileName.of("pipevine-swallow-tail.jpg"));
+                FileName.of("pipevine-swallow-tail.jpg"),
+                List.of());
     }
 
     @Override
@@ -60,7 +62,8 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 SightingPhotoId.create(),
                 TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
                 Instant.parse("2026-04-06T20:36:00Z"),
-                FileName.of("a-photo-nobody-stored.jpg"));
+                FileName.of("a-photo-nobody-stored.jpg"),
+                List.of());
     }
 
     @Override
@@ -69,7 +72,29 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 original.id(),
                 TestEcologyIdentifiers.Sightings.SchoolVisitBee.id,
                 Instant.parse("2026-05-02T18:10:00Z"),
-                FileName.of("changed.jpg"));
+                FileName.of("changed.jpg"),
+                List.of());
+    }
+
+    // =========================================================================
+    // tags
+    // =========================================================================
+
+    @Test
+    default void update_replacesTheTags_readsThemBack() {
+        List<EntityRef> participants = db.getNamed(EcologySightingTestEntitySource.class)
+                .getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.id).orElseThrow()
+                .participants().stream().map(Participant::subject).toList();
+        SightingPhoto photo = newEntity().withShows(List.of(participants.get(0)));
+        repository().insert(photo);
+
+        repository().update(photo.withShows(participants));
+
+        assertThat(repository().getBySightings(Set.of(photo.sightingId())))
+                .filteredOn(read -> read.id().equals(photo.id()))
+                .singleElement()
+                .extracting(SightingPhoto::shows)
+                .isEqualTo(participants);
     }
 
     // =========================================================================
@@ -82,7 +107,8 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 SightingPhotoId.create(),
                 TestEcologyIdentifiers.NotFound.sighting,
                 Instant.parse("2026-04-06T20:35:00Z"),
-                FileName.of("orphan.jpg"));
+                FileName.of("orphan.jpg"),
+                List.of());
 
         assertThatThrownBy(() -> repository().insert(orphan))
                 .isInstanceOf(ForeignKeyConstraintException.class);

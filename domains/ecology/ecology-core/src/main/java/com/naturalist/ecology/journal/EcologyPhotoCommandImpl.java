@@ -13,6 +13,7 @@ import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -51,7 +52,7 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         methodObserver.state(s -> s.valueObject(stripped, "strippedUpload")).throwWhenInvalid();
 
         FileName stored = imageStore.store(JournalSettings.IMAGE_SPACE, stripped);
-        SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), sighting, Instant.now(), stored);
+        SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), sighting, Instant.now(), stored, List.of());
         try {
             methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();
         } catch (InvariantViolationException refused) {
