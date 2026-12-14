@@ -249,10 +249,21 @@ classDiagram
     PatternSubject --> InteractionKind
     ParticipantCandidate *-- EntityRef
 
+    %% colours by framework marker
+    classDef entity fill:#dbeafe,stroke:#2563eb,color:#111
+    classDef valueObject fill:#dcfce7,stroke:#16a34a,color:#111
+    classDef readModel fill:#fef3c7,stroke:#d97706,color:#111
+    classDef external fill:#f3f4f6,stroke:#9ca3af,color:#111
+    class Sighting,Watch,Story,SightingPhoto entity
+    class Participant,Interaction,Found,EntityRef,InteractionKind,GridCell,Identification,LogCursor,PatternSubject,SoilReading,Group,RateGroup,ParticipantCandidate valueObject
+    class LogTimeline,LogEntry,Conditions,LogConditions,Pattern readModel
+    class Naturalist,ZoneInfo,SubZone,SoilProfileInfo,Sensor,CatalogueEntry external
 ```
 
 How to read the diagram:
 
+- **Colours:** blue for an `Entity`, green for a `ValueObject` (and the enum), amber for a `ReadModel`, and grey for
+  another domain's `NamedEntity`.
 - **Arrow styles:**
   - A diamond (`*--`) means the entry owns the value: it is stored with it.
   - A solid arrow (`-->`) is a reference by id inside ecology.
