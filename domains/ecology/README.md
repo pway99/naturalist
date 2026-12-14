@@ -249,15 +249,35 @@ classDiagram
     PatternSubject --> InteractionKind
     ParticipantCandidate *-- EntityRef
 
-    %% colours by framework marker
-    classDef entity fill:#dbeafe,stroke:#2563eb,color:#111
-    classDef valueObject fill:#dcfce7,stroke:#16a34a,color:#111
-    classDef readModel fill:#fef3c7,stroke:#d97706,color:#111
-    classDef external fill:#f3f4f6,stroke:#9ca3af,color:#111
-    cssClass "Sighting,Watch,Story,SightingPhoto" entity
-    cssClass "Participant,Interaction,Found,EntityRef,InteractionKind,GridCell,Identification,LogCursor,PatternSubject,SoilReading,Group,RateGroup,ParticipantCandidate" valueObject
-    cssClass "LogTimeline,LogEntry,Conditions,LogConditions,Pattern" readModel
-    cssClass "Naturalist,ZoneInfo,SubZone,SoilProfileInfo,Sensor,CatalogueEntry" external
+    %% colours by framework marker (style per box: class-diagram classDef does not render everywhere)
+    style Sighting fill:#dbeafe,stroke:#2563eb
+    style Watch fill:#dbeafe,stroke:#2563eb
+    style Story fill:#dbeafe,stroke:#2563eb
+    style SightingPhoto fill:#dbeafe,stroke:#2563eb
+    style Participant fill:#dcfce7,stroke:#16a34a
+    style Interaction fill:#dcfce7,stroke:#16a34a
+    style Found fill:#dcfce7,stroke:#16a34a
+    style EntityRef fill:#dcfce7,stroke:#16a34a
+    style InteractionKind fill:#dcfce7,stroke:#16a34a
+    style GridCell fill:#dcfce7,stroke:#16a34a
+    style Identification fill:#dcfce7,stroke:#16a34a
+    style LogCursor fill:#dcfce7,stroke:#16a34a
+    style PatternSubject fill:#dcfce7,stroke:#16a34a
+    style SoilReading fill:#dcfce7,stroke:#16a34a
+    style Group fill:#dcfce7,stroke:#16a34a
+    style RateGroup fill:#dcfce7,stroke:#16a34a
+    style ParticipantCandidate fill:#dcfce7,stroke:#16a34a
+    style LogTimeline fill:#fef3c7,stroke:#d97706
+    style LogEntry fill:#fef3c7,stroke:#d97706
+    style Conditions fill:#fef3c7,stroke:#d97706
+    style LogConditions fill:#fef3c7,stroke:#d97706
+    style Pattern fill:#fef3c7,stroke:#d97706
+    style Naturalist fill:#f3f4f6,stroke:#9ca3af
+    style ZoneInfo fill:#f3f4f6,stroke:#9ca3af
+    style SubZone fill:#f3f4f6,stroke:#9ca3af
+    style SoilProfileInfo fill:#f3f4f6,stroke:#9ca3af
+    style Sensor fill:#f3f4f6,stroke:#9ca3af
+    style CatalogueEntry fill:#f3f4f6,stroke:#9ca3af
 ```
 
 How to read the diagram:
