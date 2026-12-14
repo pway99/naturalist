@@ -173,6 +173,20 @@ are labelled "where you saw it", never "prefers"; only watch rates may be called
 - `ecology` becomes an `EntityRelations` provider. `RelationshipGraph.around` gains a viewer, so a
   naturalist sees their private links beside the curated and shared ones, styled apart.
 - `Relation` gains a source for every provider. Curated links cite the catalogue entry's citations.
+- **Relation kinds (Pat, 2026-12-14).** Each kind of relationship has its own closed vocabulary, owned by
+  the domain that understands it, and they are never merged:
+  - Ecology's `InteractionKind` covers organism ↔ organism behaviour observed in a sighting.
+  - A soil vocabulary (for example `AmendmentEffect`) covers amendment ↔ soil property, such as gypsum
+    on a soil profile. Each effect carries a direction, a magnitude and the soil test it came from, and
+    soil becomes an `EntityRelations` provider.
+  - The insects, plants and chemistry graph labels ("larva eats", "stores as armour") are kinds too.
+
+  `InteractionKind` stays an enum for project 1, while Pat alone defines kinds. With curator review,
+  kinds become reviewed reference data: a `RelationKind` `NamedEntity` with a slug, label, domain pair,
+  ontology term, four-level description and status. Curators may propose a kind and Pat approves it.
+  An entry may use only approved kinds, so patterns stay comparable, and stored rows keep the slug, so
+  a rename is a label edit. Make the move before the hosted app holds many entries, because after
+  that it is a data migration.
 
 ### Project 3 and beyond (outlined)
 
@@ -180,6 +194,33 @@ are labelled "where you saw it", never "prefers"; only watch rates may be called
 - **TraitBank suggestions:** interaction records offered for a naturalist to confirm, reject or attach to a
   sighting. Needs catalogue species linked to EOL page ids first (only clades are today).
 - **Statistics:** a t-test or confidence figure in place of the minimum-count rule.
+
+### After project 1: review findings (Pat, 2026-12-14)
+
+**Conditions the naturalist notes.** A naturalist with a thermometer and no sensors gets "no conditions
+recorded" today. The fix is a `NotedConditions` value object, optional on `Sighting` and `Watch`. It is
+not an entity: it has no life of its own and nothing else refers to it.
+- It holds a list of `NotedMeasurement` (a kind such as soil or air temperature or soil moisture, a value
+  from the measurements kernel, a depth for soil kinds, an optional instrument) and short notes.
+- It is the naturalist's own observation, not a copy of a condition, so storing it does not break the
+  copy rule.
+- The conditions box shows it before any sensor reading. Patterns band on it when present and say which
+  source each band came from.
+- It becomes an entity only if a long watch needs a timed series of readings.
+- Still open: what it covers beyond temperature (sky and wind as fixed choices, precipitation, soil
+  moisture by feel).
+
+**Making entries quick to record.** Recording works, but not comfortably on a phone in the garden.
+- Nothing is pre-filled.
+- The picker shows slugs and list bullets, and "borage" finds only the genus.
+- Photos are added after saving, with no camera capture.
+
+Fixes, cheapest first:
+1. Default the time to now and the zone to the last one used.
+2. Show common names and a thumbnail in the picker.
+3. Add photos, including the phone camera, on the new-entry form.
+4. "Same again", which copies the previous entry's participants.
+5. Photo-first entry through vision identification (stage 2).
 
 ### Stage 2 (own design pass)
 
