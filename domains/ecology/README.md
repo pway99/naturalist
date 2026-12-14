@@ -254,10 +254,10 @@ classDiagram
     classDef valueObject fill:#dcfce7,stroke:#16a34a,color:#111
     classDef readModel fill:#fef3c7,stroke:#d97706,color:#111
     classDef external fill:#f3f4f6,stroke:#9ca3af,color:#111
-    class Sighting,Watch,Story,SightingPhoto entity
-    class Participant,Interaction,Found,EntityRef,InteractionKind,GridCell,Identification,LogCursor,PatternSubject,SoilReading,Group,RateGroup,ParticipantCandidate valueObject
-    class LogTimeline,LogEntry,Conditions,LogConditions,Pattern readModel
-    class Naturalist,ZoneInfo,SubZone,SoilProfileInfo,Sensor,CatalogueEntry external
+    cssClass "Sighting,Watch,Story,SightingPhoto" entity
+    cssClass "Participant,Interaction,Found,EntityRef,InteractionKind,GridCell,Identification,LogCursor,PatternSubject,SoilReading,Group,RateGroup,ParticipantCandidate" valueObject
+    cssClass "LogTimeline,LogEntry,Conditions,LogConditions,Pattern" readModel
+    cssClass "Naturalist,ZoneInfo,SubZone,SoilProfileInfo,Sensor,CatalogueEntry" external
 ```
 
 How to read the diagram:
