@@ -11,7 +11,6 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
-import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.resilience.BulkheadFullException;
@@ -61,8 +60,7 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         methodObserver.arguments(i -> i
                 .identifier(viewer, "viewer")
                 .entityId(sighting, "sighting")
-                .notNull(uploads, "uploads")
-                .noNullElements(uploads, "uploads"))
+                .valueObjectCollection(uploads, "uploads"))
                 .throwWhenInvalid();
         Sighting owning = EcologyEntries.ownedBy(methodObserver, sightings.getByName(sighting),
                 Sighting::observedBy, viewer);
@@ -70,8 +68,9 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         for (ImageUpload upload : uploads) {
             try {
                 stored.add(store(methodObserver, owning, upload));
-            } catch (ImageRefusedException unstorable) {
-                // the store refused this photo's body: it is skipped and the others still go in
+            } catch (InvariantViolationException unstorable) {
+                // the photo was refused (the store, or an upload that strips to no image; ImageRefusedException is
+                // one): any stored file is already discarded, and the others still go in
                 methodObserver.noticeError("photoStore", unstorable, Handling.SWALLOWED);
             } catch (BulkheadFullException busy) {
                 // the store's write cap is full: this photo is skipped, the naturalist is told
@@ -130,24 +129,27 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
     }
 
     @Override
-    public void tag(NaturalistName viewer, SightingPhotoId photoId, List<EntityRef> shows) {
+    public void tag(NaturalistName viewer, SightingId sightingId, SightingPhotoId photoId, List<EntityRef> shows) {
         MethodObserver methodObserver = observer.forMethod("tag");
         methodObserver.arguments(i -> i
                 .identifier(viewer, "viewer")
+                .entityId(sightingId, "sighting")
                 .entityId(photoId, "photo")
-                .notNull(shows, "shows")
-                .noNullElements(shows, "shows"))
+                .valueObjectCollection(shows, "shows"))
                 .throwWhenInvalid();
         SightingPhoto photo = EcologyEntries.found(methodObserver, photos.getByName(photoId));
         methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid(EntryNotFoundException::new);
+        // a photo reached through another sighting's address is no photo of that sighting
+        methodObserver.state(s -> s.isTrue(sightingId.equals(photo.sightingId()), "photoOfSighting"))
+                .throwWhenInvalid(EntryNotFoundException::new);
         Sighting sighting = EcologyEntries.ownedBy(methodObserver, sightings.getByName(photo.sightingId()),
                 Sighting::observedBy, viewer);
-        methodObserver
-                .state(s -> s.isTrue(EcologyEntries.participantSubjects(sighting).containsAll(shows),
-                        "tagsAreParticipants"))
-                .throwWhenInvalid();
         SightingPhoto retagged = photo.withShows(List.copyOf(shows));
-        methodObserver.state(s -> s.namedEntity(retagged, "retagged")).throwWhenInvalid();
+        methodObserver
+                .state(s -> s
+                        .isTrue(EcologyEntries.participantSubjects(sighting).containsAll(shows), "tagsAreParticipants")
+                        .namedEntity(retagged, "retagged"))
+                .throwWhenInvalid();
         photos.update(retagged);
     }
 

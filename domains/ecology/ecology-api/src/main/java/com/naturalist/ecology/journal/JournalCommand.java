@@ -165,9 +165,11 @@ public interface JournalCommand {
         /**
          * Replaces which of its sighting's participants the photo shows.
          *
-         * @throws EntryNotFoundException      if no photo has the id, or its sighting is not the viewer's
+         * @param sighting the sighting the photo is addressed through
+         * @throws EntryNotFoundException      if no photo has the id, the photo is not a photo of {@code sighting}, or
+         *                                     its sighting is not the viewer's
          * @throws InvariantViolationException if a tag is not a participant of the photo's sighting
          */
-        void tag(NaturalistName viewer, SightingPhotoId photo, List<EntityRef> shows);
+        void tag(NaturalistName viewer, SightingId sighting, SightingPhotoId photo, List<EntityRef> shows);
     }
 }

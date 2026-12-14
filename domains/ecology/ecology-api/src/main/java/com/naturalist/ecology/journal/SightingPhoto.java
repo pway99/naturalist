@@ -32,7 +32,6 @@ public record SightingPhoto(
                 .entityId(sightingId, "sightingId")
                 .notNull(dateAdded, "dateAdded")
                 .namedValue(resourceName, "resourceName")
-                .noNullElements(shows, "shows")
                 .valueObjectCollection(shows, "shows")
                 .isTrue(showsDistinct(), "showsDistinct");
     }

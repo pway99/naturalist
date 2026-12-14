@@ -18,7 +18,7 @@ record SightingCorrection(Sighting sighting, List<SightingPhoto> retagged) imple
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .namedEntity(sighting, "sighting")
-                .noNullElements(retagged, "retagged")
+                .observableCollection(retagged, "retagged")
                 .isTrue(photosBelongToSighting(), "photosBelongToSighting")
                 .isTrue(tagsAreParticipants(), "tagsAreParticipants");
     }

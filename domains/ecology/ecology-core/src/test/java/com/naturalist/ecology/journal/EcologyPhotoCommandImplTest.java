@@ -43,6 +43,8 @@ class EcologyPhotoCommandImplTest {
     private static final NaturalistName DELIA = TestEcologyIdentifiers.Naturalists.Delia.name;
     private static final SightingId BEE_ON_BORAGE = TestEcologyIdentifiers.Sightings.BeeOnBorage.id;
 
+    private static final SightingId PIPEVINE = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
@@ -91,6 +93,18 @@ class EcologyPhotoCommandImplTest {
     }
 
     @Test
+    void addAll_skipsAnUploadThatStripsToNoImage_andStoresTheRest() throws IOException {
+        List<SightingPhotoId> ids = command.addAll(PATRICK, BEE_ON_BORAGE,
+                List.of(ImageUpload.of(JPEG), ImageUpload.of(ImageFixtures.jpeg()), ImageUpload.of(JPEG)));
+
+        assertThat(ids).hasSize(2);
+        assertThat(query.photos().forSightings(Set.of(BEE_ON_BORAGE)).size()).isEqualTo(2);
+        assertThat(store.stored).hasSize(2);
+        ids.forEach(id -> command.remove(PATRICK, id));
+        assertThat(filesUnder(imageRoot)).as("no file was orphaned by the refused upload").isEmpty();
+    }
+
+    @Test
     void addAll_toASightingWithOneParticipant_tagsEveryPhotoWithIt() {
         Sighting lone = new Sighting(SightingId.create(), PATRICK,
                 List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)), List.of(),
@@ -134,7 +148,7 @@ class EcologyPhotoCommandImplTest {
     void tag_withParticipantsOfTheSighting_replacesTheTags() {
         SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
 
-        command.tag(PATRICK, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE));
+        command.tag(PATRICK, PIPEVINE, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE));
 
         assertThat(query.photos().getByName(id).orElseThrow().shows())
                 .containsExactly(EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
@@ -145,10 +159,22 @@ class EcologyPhotoCommandImplTest {
         SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
         SightingPhoto before = query.photos().getByName(id).orElseThrow();
 
-        assertThatThrownBy(() -> command.tag(PATRICK, id, List.of(EcologyFixtureRefs.HONEY_BEE)))
+        assertThatThrownBy(() -> command.tag(PATRICK, PIPEVINE, id, List.of(EcologyFixtureRefs.HONEY_BEE)))
                 .isInstanceOf(InvariantViolationException.class);
 
         assertThat(nte.counts().violations("EcologyPhotoCommandImpl.tag.tagsAreParticipants")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
+    void tag_aPhotoOfAnotherSighting_isNotFoundCountedAndLeavesTheTagsAlone() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        SightingPhoto before = query.photos().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.tag(PATRICK, BEE_ON_BORAGE, id, List.<EntityRef>of()))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.tag.photoOfSighting")).hasSize(1);
         assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
     }
 
@@ -157,9 +183,9 @@ class EcologyPhotoCommandImplTest {
         SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
         SightingPhoto before = query.photos().getByName(id).orElseThrow();
 
-        assertThatThrownBy(() -> command.tag(DELIA, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE)))
+        assertThatThrownBy(() -> command.tag(DELIA, PIPEVINE, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE)))
                 .isInstanceOf(EntryNotFoundException.class);
-        assertThatThrownBy(() -> command.tag(PATRICK, TestEcologyIdentifiers.NotFound.photo, List.<EntityRef>of()))
+        assertThatThrownBy(() -> command.tag(PATRICK, PIPEVINE, TestEcologyIdentifiers.NotFound.photo, List.<EntityRef>of()))
                 .isInstanceOf(EntryNotFoundException.class);
 
         assertThat(nte.counts().violations("EcologyPhotoCommandImpl.tag.ownedByViewer")).hasSize(1);

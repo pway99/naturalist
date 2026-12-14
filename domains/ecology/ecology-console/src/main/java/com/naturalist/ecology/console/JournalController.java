@@ -579,14 +579,14 @@ public class JournalController {
         List<EntityRef> refs = new ArrayList<>();
         for (String encoded : shows == null ? List.<String>of() : shows) {
             EntityRef ref = refOf(encoded);
-            if (methodObserver.arguments(i -> i.isTrue(ref != null, "showNamesAnOrganism")).observe(Level.INFO).isNotValid()) {
+            if (methodObserver.state(i -> i.isTrue(ref != null, "showNamesAnOrganism")).observe(Level.INFO).isNotValid()) {
                 // a value that names no organism: the form posts only values this page wrote
                 return back + "?error=tags";
             }
             refs.add(ref);
         }
         try {
-            journalCommand.photos().tag(me.get(), photoId, refs);
+            journalCommand.photos().tag(me.get(), id, photoId, refs);
             return back;
         } catch (EntryNotFoundException none) {
             return notFound(response);

@@ -60,6 +60,8 @@ class JournalControllerWebMvcTest {
     private static final String DELIA = "delia-durrell";
     private static final String BEE_ON_BORAGE = NamedValues.value(TestEcologyIdentifiers.Sightings.BeeOnBorage.id)
             .toString();
+    private static final String SECOND_SIGHTING = NamedValues.value(TestEcologyIdentifiers.Sightings.PipevineLarvae.id)
+            .toString();
     private static final String DELIAS_SIGHTING = "026ec000-0004-7000-8000-ec0100000004";
     private static final String DELIAS_STAKEOUT = "026ec000-0004-7000-8000-ec0200000004";
     private static final String DELIAS_STORY = "026ec000-0003-7000-8000-ec0300000003";
@@ -365,6 +367,15 @@ class JournalControllerWebMvcTest {
         String hers = uploadedPhoto(DELIAS_SIGHTING, DELIA);
 
         mockMvc.perform(post(hers + "/tags").requestAttr(CURRENT_NATURALIST, PATRICK).param("shows", HONEY_BEE))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void tagPhoto_aPhotoOfAnotherSighting_isNotFound() throws Exception {
+        String photo = uploadedPhoto(BEE_ON_BORAGE, PATRICK);
+        String otherSighting = photo.replace("/sightings/" + BEE_ON_BORAGE + "/", "/sightings/" + SECOND_SIGHTING + "/");
+
+        mockMvc.perform(post(otherSighting + "/tags").requestAttr(CURRENT_NATURALIST, PATRICK).param("shows", HONEY_BEE))
                 .andExpect(status().isNotFound());
     }
 

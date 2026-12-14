@@ -4,6 +4,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -16,6 +17,8 @@ import java.util.function.Function;
  * command's scope ({@code entryFound}, {@code ownedByViewer}).
  */
 final class EcologyEntries {
+
+    private static final Observer observer = Observer.forClass(EcologyEntries.class);
 
     private EcologyEntries() {
     }
@@ -68,6 +71,10 @@ final class EcologyEntries {
 
     /** The subjects of the sighting's participants: what a photo of it may show. */
     static Set<EntityRef> participantSubjects(Sighting sighting) {
+        observer.arguments("participantSubjects", i -> i
+                .notNull(sighting, "sighting")
+                .notNull(sighting, Sighting::participants, "participants"))
+                .throwWhenInvalid();
         Set<EntityRef> subjects = new LinkedHashSet<>();
         sighting.participants().forEach(participant -> subjects.add(participant.subject()));
         return subjects;
