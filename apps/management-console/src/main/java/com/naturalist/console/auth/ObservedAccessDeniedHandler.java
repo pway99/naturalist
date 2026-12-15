@@ -41,10 +41,10 @@ import java.util.List;
 public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
 
     /**
-     * The identify endpoints, which need {@code VISION}: the shared page, and the old per-domain addresses a cached form
-     * may still post to.
+     * The identify endpoints, which need {@code VISION}: the shared page, and the old insects address a cached form may
+     * still post to. Plants never had an identify route of its own.
      */
-    public static final String[] IDENTIFY = {"/identify", "/insects/identify", "/plants/identify"};
+    public static final String[] IDENTIFY = {"/identify", "/insects/identify"};
 
     /** The member writes (sighting, photo, notes), which need {@link NaturalistPrincipal#VERIFIED}. */
     public static final String[] MEMBER_WRITES = {

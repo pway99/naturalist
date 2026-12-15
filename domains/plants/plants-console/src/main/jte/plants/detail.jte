@@ -27,10 +27,13 @@
 @param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
 @param OrganismFeatureView<PlantRankName, PlantFeature> features = null
 @param List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> images = java.util.List.of()
+@param String routed = null
+@param Boolean routedNotCheckedAgainstEol = null
 
 @template.layout.page(title = plant.name().value(), content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>${plant.name().value()}</h1>
+    @template.plants.routed(note = routed, notCheckedAgainstEol = routedNotCheckedAgainstEol)
     <p>
         <a href="/plants/genera/${plant.genusName().value()}">${plant.genusName().value()}</a>
         &middot; <em>${plant.epithet().value()}</em>

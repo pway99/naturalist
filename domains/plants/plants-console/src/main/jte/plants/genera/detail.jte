@@ -24,12 +24,15 @@
 @param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
 @param OrganismFeatureView<PlantRankName, PlantFeature> features = null
 @param List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> images = java.util.List.of()
+@param String routed = null
+@param Boolean routedNotCheckedAgainstEol = null
 
 !{var commonName = genus.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(genus.genus().value());}
 
 @template.layout.page(title = genus.genus().value(), content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>${commonName}</h1>
+    @template.plants.routed(note = routed, notCheckedAgainstEol = routedNotCheckedAgainstEol)
     @template.components.eolFacts(name = genus.genus().value(), rank = "genus")
     @if(missing != null)
         <p class="not-yet-added">No record for <code>${missing.value()}</code> yet; here is its genus.</p>

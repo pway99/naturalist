@@ -6,6 +6,8 @@ import com.naturalist.console.auth.NaturalistPrincipal;
 import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectQuery;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.plants.PlantQuery;
+import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.vision.Image;
 import com.naturalist.vision.ToolResult;
 import com.naturalist.vision.ToolSchema;
@@ -32,6 +34,7 @@ import java.io.IOException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -44,7 +47,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * A spider photo the model calls an insect lands in arachnids, end to end through the app: the shared identify page,
  * the pipeline, EOL's seed slice (which places Misumena vatia under Araneae in Arachnida, overruling the model's
- * Insecta), the arachnids receiver and its species page, which shows the routing note once. Only the model is faked;
+ * Insecta), the arachnids receiver and its species page, which shows the routing note once. A coast live oak lands in
+ * plants the same way, EOL placing it under Archaeplastida. Only the model is faked, answering by the target words;
  * the catalogue is the in-memory mock data, never the standing database.
  */
 @SpringBootTest(properties = "naturalist.images.root=target/identify-routing-test/images")
@@ -75,20 +79,54 @@ class IdentifyRoutingTest {
             }
             """;
 
+    /**
+     * A coast live oak, the EOL seed slice's plant (Fagales, Fagaceae, Quercus under Archaeplastida), which the plants
+     * catalogue does not hold yet; the plant block carries the new species' growth habit and life cycle, so no
+     * follow-up turn is needed.
+     */
+    private static final String COAST_LIVE_OAK = """
+            {
+              "outcome": "IDENTIFIED",
+              "revealsAddress": false,
+              "addressSeen": null,
+              "kingdom": "Plantae",
+              "class": "Magnoliopsida",
+              "order": "Fagales",
+              "family": "Fagaceae",
+              "genus": "Quercus",
+              "species": "Quercus agrifolia",
+              "identifiedRank": "SPECIES",
+              "commonName": "Coast live oak",
+              "descriptionPreschool": "A big oak tree with spiky green leaves all year.",
+              "descriptionElementary": "An evergreen oak whose cupped, holly-like leaves stay green in winter.",
+              "descriptionSecondary": "An evergreen red oak of the California coast with convex, spine-toothed leaves.",
+              "descriptionUniversity": "A sclerophyllous evergreen oak of section Lobatae, native to coastal California.",
+              "features": ["convex spine-toothed leaves"],
+              "confidence": 0.9,
+              "evidence": "Cupped, spine-toothed evergreen leaves and slender acorns",
+              "routingNote": null,
+              "plant": {"growthHabit": "TREE", "lifeCycle": "PERENNIAL"}
+            }
+            """;
+
+    /** The target words of the plant test, which the fake model answers with the oak. */
+    private static final String GERANIUM_TARGET = "the oak behind the geranium bed";
+
     @TestConfiguration
-    static class SpiderCalledInsectVision {
+    static class ScriptedVision {
         @Bean
         @Primary
-        VisionService spiderCalledInsect() {
+        VisionService byTarget() {
             return (Image image, ToolSchema tool, String systemPrompt) -> new VisionExchange() {
                 @Override
                 public ToolResult result() {
-                    return new ToolResult(tool.name(), SPIDER_CALLED_INSECT);
+                    return new ToolResult(tool.name(),
+                            systemPrompt.contains(GERANIUM_TARGET) ? COAST_LIVE_OAK : SPIDER_CALLED_INSECT);
                 }
 
                 @Override
                 public VisionExchange respond(String toolResultJson, ToolSchema nextTool) {
-                    throw new AssertionError("an arachnid identification takes no follow-up turn");
+                    throw new AssertionError("neither identification takes a follow-up turn");
                 }
             };
         }
@@ -102,6 +140,9 @@ class IdentifyRoutingTest {
 
     @Autowired
     InsectQuery insectQuery;
+
+    @Autowired
+    PlantQuery plantQuery;
 
     MockMvc mockMvc;
 
@@ -132,6 +173,30 @@ class IdentifyRoutingTest {
                 .as("the photo is kept on the arachnid species").hasSize(1);
         assertThat(insectQuery.families().getByName(InsectFamilyName.of("thomisidae")))
                 .as("EOL overruled the model's Insecta, so nothing was written to insects").isEmpty();
+    }
+
+    @Test
+    void identify_geraniumTarget_landsInPlants() throws Exception {
+        MockMultipartFile photo = new MockMultipartFile("image", "oak.jpg", "image/jpeg", jpeg());
+
+        MvcResult landed = mockMvc.perform(multipart("/identify").file(photo)
+                .param("target", GERANIUM_TARGET)
+                .with(csrf())
+                .with(authentication(naturalistWithVision())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/plants/quercus-agrifolia"))
+                .andReturn();
+
+        assertThat(landed.getFlashMap().isEmpty())
+                .as("the model wrote no routing note and EOL checked the answer, so no banner").isTrue();
+        mockMvc.perform(get("/plants/quercus-agrifolia"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("quercus-agrifolia")))
+                .andExpect(content().string(not(containsString("From the identifier"))))
+                .andExpect(content().string(containsString("/plants/images/")));
+
+        assertThat(plantQuery.images().forParentName(PlantSpeciesName.of("quercus-agrifolia")).stream().toList())
+                .as("the photo is kept on the plant species").hasSize(1);
     }
 
     private static UsernamePasswordAuthenticationToken naturalistWithVision() {
