@@ -354,6 +354,29 @@ class EolHierarchyQueryImplTest {
     }
 
     @Test
+    void place_morusAlone_isAmbiguous() {
+        EolPlacement placement = query.taxa().place(new EolProposedLineage(
+                null, null, null, null, "Morus", null));
+
+        assertThat(placement.isPlaced()).isFalse();
+        assertThat(placement.findings()).extracting(EolFinding::rank, EolFinding::kind)
+                .containsExactly(tuple(EolRank.of("genus"), Kind.AMBIGUOUS));
+    }
+
+    /** DH records no rank for Reptilia; a name proposed at a rank still matches a taxon with none recorded. */
+    @Test
+    void place_unrankedTaxon_matchesAtProposedRank() {
+        assertThat(matches(EolSearchName.of("Reptilia"), EolRank.of("class"))).isEmpty();
+
+        EolPlacement placement = query.taxa().place(new EolProposedLineage(
+                null, "Reptilia", null, null, null, null));
+
+        assertThat(placement.placed()).extracting(EolTaxon::canonicalName, EolTaxon::rank)
+                .containsExactly("Reptilia", null);
+        assertThat(placement.findings()).extracting(EolFinding::kind).containsExactly(Kind.ACCEPTED);
+    }
+
+    @Test
     void place_rejectsNull() {
         assertThatThrownBy(() -> query.taxa().place(null))
                 .isInstanceOf(InvariantViolationException.class)

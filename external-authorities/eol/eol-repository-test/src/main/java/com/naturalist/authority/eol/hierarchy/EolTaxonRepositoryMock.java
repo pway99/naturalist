@@ -145,15 +145,10 @@ class EolTaxonRepositoryMock
 
     @Override
     public Map<EolTaxonName, List<EolTaxon>> getLineages(Set<EolTaxonName> names) {
-        MethodObserver methodObserver = observer().forMethod("getLineages");
-        methodObserver.arguments(i -> i
+        observer().arguments("getLineages", i -> i
                 .notNull(names, "names")
-                .noNullElements(names, "names"))
+                .entityNameCollection(names, "names"))
                 .throwWhenInvalid();
-        for (EolTaxonName name : names) {
-            methodObserver.arguments(i -> i.entityName(name, "names"))
-                    .throwWhenInvalid();
-        }
         Map<EolTaxonName, List<EolTaxon>> lineages = new LinkedHashMap<>();
         if (names.isEmpty()) {
             return lineages;
