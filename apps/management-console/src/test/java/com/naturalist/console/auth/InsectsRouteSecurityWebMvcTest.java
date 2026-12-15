@@ -59,6 +59,14 @@ class InsectsRouteSecurityWebMvcTest {
     }
 
     @Test
+    void anyPage_anonymous_menuBarLinksIdentify() throws Exception {
+        // The menu bar is the way in to /identify: every page links it, signed in or not.
+        mockMvc.perform(get("/insects/orders"))
+                .andExpect(status().isOk())
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("<a href=\"/identify\">Identify</a>")));
+    }
+
+    @Test
     void identify_anonymous_redirectsToLogin() throws Exception {
         MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
         mockMvc.perform(multipart("/insects/identify").file(file).with(csrf()))

@@ -111,6 +111,7 @@
                 </summary>
                 <ul class="primary-nav-links">
                     <li><a href="/">Home</a></li>
+                    <li><a href="/identify">Identify</a></li>
                     <li><a href="/garden">Garden</a></li>
                     <li><a href="/soil">Soil</a></li>
                     <li><a href="/plants">Plants</a></li>
