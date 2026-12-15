@@ -129,6 +129,9 @@ authority                   →  framework
 ecology-api                 →  framework, identifiers, catalog, observation, measurements
 ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog, taxonomy,
                                identification-api (a sighting's identify row)
+ecology-console             →  ecology-api, ecology-core, catalog, zone-api, observation, taxonomy,
+                               identification and vision (an identify row's refusals), spring-web,
+                               spring-webmvc (the routing note's flash attribute), spring-context
 clades-api                  →  framework, identifiers, field-notes, authority, eol-api
 clades-core                 →  clades-api, library-api, eol-api
 eol-core                    →  eol-api

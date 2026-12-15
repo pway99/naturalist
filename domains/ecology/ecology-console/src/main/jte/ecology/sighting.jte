@@ -3,10 +3,15 @@
 @param JournalViews.SightingPage sighting
 @param String csrfParam = ""
 @param String csrfToken = ""
+@param String routed = null
 
 @template.layout.page(title = "Sighting", content = @`
     <h1>Sighting</h1>
     <p>${sighting.when()}@if(!sighting.place().isEmpty()) · ${sighting.place()}@endif</p>
+    @if(routed != null)
+        <%-- an identification's routing note, a flash attribute from the form's save: shown once, never from the URL --%>
+        <p class="routed-note" role="status"><strong>From the identifier (model-written):</strong> ${routed}</p>
+    @endif
     @if(!sighting.error().isEmpty())
         <p class="error" role="alert">${sighting.error()}</p>
     @endif

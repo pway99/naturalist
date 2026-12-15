@@ -77,7 +77,41 @@
         refreshSelects();
     }
 
+    // a participant row searches the catalogue or identifies from a photo; one row at a time may identify, and a
+    // row's identify fields post only while it does
+    function setMode(row, mode) {
+        if (!row) { return; }
+        var identify = mode === "identify";
+        if (identify) {
+            document.querySelectorAll("[data-row=participant]").forEach(function (other) {
+                var m = other.querySelector(".journal-mode");
+                if (other !== row && m && m.value === "identify") { setMode(other, "search"); }
+            });
+        }
+        var input = row.querySelector(".journal-mode");
+        if (input) { input.value = identify ? "identify" : "search"; }
+        row.querySelectorAll("[data-mode]").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
+        });
+        var search = row.querySelector(".journal-search");
+        if (search) { search.hidden = identify; }
+        var fields = row.querySelector(".journal-identify");
+        if (fields) {
+            fields.hidden = !identify;
+            fields.querySelectorAll("input").forEach(function (i) { i.disabled = !identify; });
+        }
+        if (identify) {
+            var v = row.querySelector(".journal-organism-value");
+            var s = row.querySelector(".journal-organism-search");
+            if (v) { v.value = ""; }
+            if (s) { s.value = ""; }
+        }
+        refreshSelects();
+    }
+
     document.addEventListener("click", function (e) {
+        var mode = e.target.closest("[data-mode]");
+        if (mode) { setMode(mode.closest("[data-row=participant]"), mode.dataset.mode); return; }
         var add = e.target.closest("[data-add]");
         if (add) { addFrom(add.dataset.add, add.dataset.into); return; }
         var rm = e.target.closest("[data-remove-row]");

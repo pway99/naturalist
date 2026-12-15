@@ -4,6 +4,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.journal.Interaction;
+import com.naturalist.ecology.journal.IdentifyRow;
 import com.naturalist.ecology.journal.InteractionKind;
 import com.naturalist.ecology.journal.JournalCursor;
 import com.naturalist.ecology.journal.JournalSettings;
@@ -53,6 +54,10 @@ final class JournalForms {
     /** The refusal of a zone, or sub-zone, the garden does not have: the form's own and the command's alike. */
     static final String UNKNOWN_ZONE_REFUSAL = "That zone, or sub-zone, is not one the garden has.";
 
+    /** The refusal of a second identify row: one identification per save. */
+    static final String ONE_IDENTIFY_REFUSAL =
+            "Identify one organism per save. Add the others by editing the sighting.";
+
     private JournalForms() {
     }
 
@@ -64,8 +69,17 @@ final class JournalForms {
         }
     }
 
+    /**
+     * A parsed sighting form. {@code participants} are the rows that searched the catalogue; {@code identify} is the
+     * one row that identifies from a photo, or null when no row does.
+     */
     record SightingInput(Instant observedOn, List<Participant> participants, List<Interaction> interactions,
-                         @Nullable ZoneId zone, @Nullable SubZoneName subZone, @Nullable String notes) {
+                         @Nullable ZoneId zone, @Nullable SubZoneName subZone, @Nullable String notes,
+                         @Nullable IdentifyInput identify) {
+    }
+
+    /** The identify row as posted, without its photo: what to identify, and the participant's count and stage. */
+    record IdentifyInput(String target, @Nullable Integer count, @Nullable String stage) {
     }
 
     record StakeoutInput(Instant startedOn, Duration duration, Participant target, List<FindInput> finds,
@@ -100,8 +114,17 @@ final class JournalForms {
         List<String> encoded = all(form, "participantRef");
         List<String> counts = all(form, "participantCount");
         List<String> stages = all(form, "participantStage");
-        for (int row = 0; row < encoded.size(); row++) {
-            if (encoded.get(row).isBlank()) {
+        List<String> modes = all(form, "participantMode");
+        IdentifyInput identify = null;
+        int identifyRows = 0;
+        for (int row = 0; row < Math.max(encoded.size(), modes.size()); row++) {
+            if (identifying(modes, row)) {
+                identifyRows++;
+                identify = new IdentifyInput(first(form, "identifyTarget").strip(), count(counts, row, errors),
+                        stage(stages, row, errors));
+                continue;
+            }
+            if (at(encoded, row).isBlank()) {
                 continue;
             }
             EntityRef ref = refs.apply(encoded.get(row));
@@ -116,7 +139,14 @@ final class JournalForms {
             participants.add(new Participant(ref, count(counts, row, errors),
                     stage(stages, row, errors)));
         }
-        if (participants.isEmpty() && errors.stream().noneMatch(error -> error.contains("catalogue"))) {
+        if (identifyRows > 1) {
+            errors.add(ONE_IDENTIFY_REFUSAL);
+            identify = null;
+        } else if (identify != null) {
+            target(identify.target(), errors);
+        }
+        if (participants.isEmpty() && identifyRows == 0
+                && errors.stream().noneMatch(error -> error.contains("catalogue"))) {
             errors.add("Add at least one organism.");
         }
 
@@ -151,7 +181,7 @@ final class JournalForms {
             return new Parsed<>(null, List.copyOf(errors));
         }
         return new Parsed<>(new SightingInput(observedOn, List.copyOf(participants), List.copyOf(interactions),
-                zone, subZone, notes), List.of());
+                zone, subZone, notes, identify), List.of());
     }
 
     static Parsed<StakeoutInput> stakeout(MultiValueMap<String, String> form, Function<String, EntityRef> refs) {
@@ -334,6 +364,30 @@ final class JournalForms {
                 .notBlank(field, "field")).throwWhenInvalid();
         List<String> values = form.get(field);
         return values == null ? List.of() : values;
+    }
+
+    /** Whether the posted form has a participant row that identifies from a photo. */
+    static boolean identifies(MultiValueMap<String, String> form) {
+        List<String> modes = all(form, "participantMode");
+        for (int row = 0; row < modes.size(); row++) {
+            if (identifying(modes, row)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether row {@code row} identifies from a photo; a row that posts no mode searches, as before the toggle. */
+    static boolean identifying(List<String> modes, int row) {
+        return JournalViews.ParticipantRow.IDENTIFY.equals(at(modes, row));
+    }
+
+    private static void target(String target, List<String> errors) {
+        if (target.isEmpty()) {
+            errors.add("Say what in the photo to identify.");
+        } else if (target.length() > IdentifyRow.MAX_TARGET_LENGTH) {
+            errors.add("Say what to identify in at most " + IdentifyRow.MAX_TARGET_LENGTH + " characters.");
+        }
     }
 
     private static String at(List<String> values, int row) {

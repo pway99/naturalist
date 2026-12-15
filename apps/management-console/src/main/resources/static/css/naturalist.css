@@ -3209,6 +3209,13 @@ ul.graph-links a {
 .journal-choices { display: block; list-style: none; margin: 0 0 0.5rem; padding: 0; }
 .journal-choice { display: block; margin: 0 0 0.25rem; }
 .journal-organism { display: block; margin: 0 0 0.5rem; }
+.journal-mode-toggle { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0 0 0.25rem; }
+.journal-mode-toggle > button { display: inline-block; margin: 0; width: auto; }
+.journal-mode-toggle > button[aria-pressed="true"] { font-weight: bold; }
+.journal-search { display: block; margin: 0; }
+.journal-identify { display: block; margin: 0 0 0.5rem; }
+.journal-search[hidden], .journal-identify[hidden] { display: none; }
+.journal-model-answer { display: block; margin: 0 0 1rem; }
 .journal-organism-search { display: block; margin: 0 0 0.25rem; }
 .journal-organism-value { display: block; margin: 0; }
 .journal-photos { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0; }

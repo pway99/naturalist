@@ -15,6 +15,18 @@
             </ul>
         </div>
     @endif
+    @if(form.answer() != null)
+        <section class="journal-model-answer">
+            @if(form.answer().commonName() != null || form.answer().scientificName() != null)
+                <p><strong>The identifier's answer (model-written):</strong>
+                    @if(form.answer().commonName() != null)${form.answer().commonName()}@endif
+                    @if(form.answer().scientificName() != null) (<em>${form.answer().scientificName()}</em>)@endif</p>
+            @endif
+            @if(form.answer().modelNote() != null)
+                <p><strong>The identifier's reply (model-written):</strong> ${form.answer().modelNote()}</p>
+            @endif
+        </section>
+    @endif
     <form method="post" action="${form.action()}" class="journal-form" enctype="multipart/form-data">
         @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
         <label>When
@@ -25,10 +37,11 @@
             <legend>Who took part</legend>
             <div id="participants">
                 @for(JournalViews.ParticipantRow row : form.participants())
-                    @template.ecology.participantRow(ref = row.ref(), label = row.label(), count = row.count(), stage = row.stage())
+                    @template.ecology.participantRow(ref = row.ref(), label = row.label(), count = row.count(), stage = row.stage(),
+                        mode = row.mode(), canIdentify = form.canIdentify(), target = form.identifyTarget())
                 @endfor
                 @if(form.participants().isEmpty())
-                    @template.ecology.participantRow()
+                    @template.ecology.participantRow(canIdentify = form.canIdentify())
                 @endif
             </div>
             <button type="button" class="secondary" data-add="participant-row" data-into="participants">Add another organism</button>
@@ -62,7 +75,7 @@
     </form>
 
     <template id="participant-row">
-        @template.ecology.participantRow()
+        @template.ecology.participantRow(canIdentify = form.canIdentify())
     </template>
     <template id="interaction-row">
         @template.ecology.interactionRow(row = new JournalViews.InteractionRow("", "", ""), participants = java.util.List.of(), kinds = form.kinds())

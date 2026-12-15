@@ -1,5 +1,7 @@
 package com.naturalist.ecology.console;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -77,8 +79,26 @@ public interface JournalViews {
                      List<Link> stakeouts) {
     }
 
-    /** One participant row of a form, as posted: the encoded reference, its label, count and stage. */
-    record ParticipantRow(String ref, String label, String count, String stage) {
+    /**
+     * One participant row of a form, as posted: the encoded reference, its label, count and stage, and how the row
+     * names its organism, {@link #SEARCH} (the catalogue picker) or {@link #IDENTIFY} (from a photo, so it has no
+     * reference yet).
+     */
+    record ParticipantRow(String ref, String label, String count, String stage, String mode) {
+
+        /** The row names its organism by searching the catalogue. */
+        public static final String SEARCH = "search";
+        /** The row names its organism by identifying it from a photo. */
+        public static final String IDENTIFY = "identify";
+
+        /** A row that searches the catalogue. */
+        ParticipantRow(String ref, String label, String count, String stage) {
+            this(ref, label, count, stage, SEARCH);
+        }
+
+        public boolean identifying() {
+            return IDENTIFY.equals(mode);
+        }
     }
 
     /** One interaction row of a form, as posted. */
@@ -110,10 +130,23 @@ public interface JournalViews {
                         List<SubZoneChoice> subZones, boolean addZone) {
     }
 
-    /** The sighting form, blank or as posted; {@code photos} is true on the new form only, which takes photos. */
+    /**
+     * The sighting form, blank or as posted; {@code photos} is true on the new form only, which takes photos.
+     * {@code canIdentify} offers each participant row the choice to identify from a photo: the naturalist holds
+     * VISION and, on the edit form, the sighting has no identification yet. {@code identifyTarget} is what the
+     * identify row asked to identify, and {@code answer} the model's reply when it was not kept.
+     */
     record SightingForm(String action, String heading, String cancelHref, String observedOn,
                         List<ParticipantRow> participants, List<InteractionRow> interactions, PlaceChoices places,
-                        String notes, List<KindChoice> kinds, List<String> errors, boolean photos) {
+                        String notes, List<KindChoice> kinds, List<String> errors, boolean photos,
+                        boolean canIdentify, String identifyTarget, @Nullable ModelAnswer answer) {
+    }
+
+    /**
+     * The model's reply for an identify row that was not kept, in the model's own words: the name it proposed
+     * ({@code commonName}, {@code scientificName}) and its note, any of them absent.
+     */
+    record ModelAnswer(@Nullable String commonName, @Nullable String scientificName, @Nullable String modelNote) {
     }
 
     /** The stakeout form, blank or as posted. */

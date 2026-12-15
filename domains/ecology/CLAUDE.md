@@ -62,6 +62,15 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   and the sighting stays (a save never spends a second identification). A correction asks the catalogue only about
   the participants it adds, so a sighting whose identified rank the catalogue does not know yet stays editable. Tests script the identification with `EcologyScriptedIdentificationCommand`, which
   `EcologyTestContextInternal` provides unscripted and `EcologyTestContext.identificationCommand()` hands out.
+- **The sighting form's toggle.** Each "Who took part" row posts a `participantMode` (`search` | `identify`) aligned
+  with `participantRef`, `participantCount` and `participantStage`; the one identify row's photo and target are the
+  single fields `identifyPhoto` and `identifyTarget`. The console offers the toggle only when the
+  `naturalist.hasVision` request attribute is true (and, on the edit form, the sighting has no identification yet),
+  and checks it again on the POST before any call: a second identify row or a missing VISION refuses the form with
+  nothing spent. A reply not kept comes back as the form (`422`) with the reason, the model's answer and the row on
+  Search; refusals use the identify page's sentences (`JournalIdentifyWords`, duplicated there because the console
+  cannot depend on identification-console). A kept one redirects to the sighting with the routing note as the flash
+  attribute `routed`. `GET /journal/sightings/new?organism=<domain|rank|name>` starts with that organism's Search row.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
   finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only
   stakeouts that targeted X give rates ("visitors per 10 minutes"). `Between` counts only stakeouts of the object.

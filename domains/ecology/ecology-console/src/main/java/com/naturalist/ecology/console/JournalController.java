@@ -12,6 +12,8 @@ import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.journal.ConditionQuery;
 import com.naturalist.ecology.journal.Conditions;
 import com.naturalist.ecology.journal.EntryNotFoundException;
+import com.naturalist.ecology.journal.IdentifiedSighting;
+import com.naturalist.ecology.journal.IdentifyRow;
 import com.naturalist.ecology.journal.Interaction;
 import com.naturalist.ecology.journal.InteractionKind;
 import com.naturalist.ecology.journal.JournalCommand;
@@ -36,6 +38,7 @@ import com.naturalist.ecology.journal.UnknownZoneException;
 import com.naturalist.ecology.journal.Stakeout;
 import com.naturalist.ecology.journal.StakeoutInfo;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -47,6 +50,7 @@ import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.ImageVariant;
 import com.naturalist.observation.StoredImage;
 import com.naturalist.resilience.BulkheadFullException;
+import com.naturalist.vision.UnreadableImageException;
 import com.naturalist.zone.ZoneInfo;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneQuery;
@@ -72,6 +76,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -94,6 +99,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
@@ -114,6 +120,10 @@ public class JournalController {
 
     /** Written by the app's NaturalistHeaderInterceptor (same literal, by convention). */
     private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
+    /** Whether the signed-in naturalist holds VISION, written by the same interceptor (same literal, by convention). */
+    private static final String HAS_VISION_ATTRIBUTE = "naturalist.hasVision";
+    /** The flash attribute that carries an identification's routing note to the sighting page, never the URL. */
+    static final String ROUTED_ATTRIBUTE = "routed";
     private static final String CSRF_PARAM_ATTRIBUTE = "naturalistCsrfParam";
     private static final String CSRF_TOKEN_ATTRIBUTE = "naturalistCsrfToken";
 
@@ -133,6 +143,9 @@ public class JournalController {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter FIELD = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.ENGLISH);
     private static final String GENERIC_REFUSAL = "That could not be saved. Check the fields and try again.";
+    private static final String IDENTIFY_PHOTO_UNUSABLE =
+            "That file is not a JPEG, PNG or WebP photo under 20 MB.";
+    private static final String NO_IDENTIFY_PHOTO = "Choose a photo to identify.";
 
     /** What a zone is called when its name cannot be read: never its raw id. */
     private static final String UNKNOWN_ZONE = "Unknown zone";
@@ -223,6 +236,7 @@ public class JournalController {
 
     @GetMapping("/sightings/new")
     String newSighting(@RequestParam(name = "zone", required = false) @Nullable String zone,
+                       @RequestParam(name = "organism", required = false) @Nullable String organism,
                        HttpServletRequest request, Model model) {
         MethodObserver methodObserver = observer.forMethod("newSighting");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -230,17 +244,40 @@ public class JournalController {
             return LOGIN;
         }
         model.addAttribute("form", new JournalViews.SightingForm("/journal/sightings/new", "Record a sighting",
-                "/journal", FIELD.format(ZonedDateTime.now(JournalSettings.GARDEN)), List.of(), List.of(),
+                "/journal", FIELD.format(ZonedDateTime.now(JournalSettings.GARDEN)),
+                prefilled(methodObserver, organism), List.of(),
                 places(me.get(), preselected(methodObserver, me.get(), zone), "", null, true), "", kinds(), List.of(),
-                true));
+                true, hasVision(request), "", null));
         chrome(model, request);
         return "ecology/sightingForm";
+    }
+
+    /**
+     * The one Search row a new sighting starts with when a page sent its organism ({@code domain|rank|name}), or none
+     * when it sent none. A value that names no catalogue entry is the caller's input: counted at INFO, and the form
+     * starts empty, as without one.
+     */
+    private List<JournalViews.ParticipantRow> prefilled(MethodObserver methodObserver, @Nullable String organism) {
+        if (organism == null || organism.isBlank()) {
+            return List.of();
+        }
+        EntityRef ref = refOf(organism);
+        String encoded = ref == null ? null : encode(ref);
+        if (methodObserver.arguments(i -> i
+                .notNull(encoded, "organismKnown"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return List.of();
+        }
+        return List.of(new JournalViews.ParticipantRow(encoded, pretty(ref), "", ""));
     }
 
     @PostMapping("/sightings/new")
     String recordSighting(@RequestParam MultiValueMap<String, String> form,
                           @RequestParam(name = "photos", required = false) @Nullable List<MultipartFile> photos,
-                          HttpServletRequest request, HttpServletResponse response, Model model) {
+                          @RequestParam(name = "identifyPhoto", required = false) @Nullable MultipartFile identifyPhoto,
+                          HttpServletRequest request, HttpServletResponse response, Model model,
+                          RedirectAttributes redirectAttributes) {
         MethodObserver methodObserver = observer.forMethod("recordSighting");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
@@ -248,6 +285,10 @@ public class JournalController {
         }
         // a file input with nothing chosen still posts one empty part
         List<MultipartFile> chosen = photos == null ? List.of() : photos.stream().filter(part -> !part.isEmpty()).toList();
+        boolean vision = hasVision(request);
+        SightingFormAgain again = (errors, searchAgain, answer) -> sightingFormAgain(form, withPhotoHint(errors, chosen),
+                "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model, null,
+                me.get(), vision, searchAgain, answer);
         JournalForms.Parsed<JournalForms.SightingInput> parsed = JournalForms.sighting(form, this::refOf);
         List<String> errors = new ArrayList<>(parsed.errors());
         if (methodObserver.state(i -> i.atMost(chosen.size(), MAX_PHOTOS, "photosWithinCap"))
@@ -255,26 +296,51 @@ public class JournalController {
                 .isNotValid()) {
             errors.add("Choose at most " + MAX_PHOTOS + " photos.");
         }
+        identifyRefusals(methodObserver, form, identifyPhoto, vision ? null : JournalIdentifyWords.NEEDS_VISION,
+                errors);
+        // every check is made before the identification, so a mistake never spends one
         if (formRefused(methodObserver, errors)) {
-            return sightingFormAgain(form, withPhotoHint(errors, chosen), "/journal/sightings/new", "Record a sighting",
-                    "/journal", true, request, response, model, null, me.get());
+            return again.show(errors, false, null);
         }
         JournalForms.SightingInput input = parsed.value();
+        JournalForms.IdentifyInput identify = input.identify();
         SightingId id;
         try {
-            id = journalCommand.sightings().record(me.get(), input.participants(), input.interactions(),
-                    input.observedOn(), input.zone(), input.subZone(), input.notes());
+            if (identify == null) {
+                id = journalCommand.sightings().record(me.get(), input.participants(), input.interactions(),
+                        input.observedOn(), input.zone(), input.subZone(), input.notes());
+            } else {
+                IdentifyRow row = identifyRow(methodObserver, identify, identifyPhoto);
+                if (row == null) {
+                    return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false, null);
+                }
+                IdentifiedSighting outcome = journalCommand.sightings().recordIdentified(me.get(),
+                        input.participants(), input.interactions(), input.observedOn(), input.zone(), input.subZone(),
+                        input.notes(), row);
+                if (unusableOutcome(methodObserver, outcome)) {
+                    return "redirect:/journal";
+                }
+                if (outcome instanceof IdentifiedSighting.NotKept notKept) {
+                    return notKeptAgain(notKept, identify.target(), again);
+                }
+                IdentifiedSighting.Recorded recorded = (IdentifiedSighting.Recorded) outcome;
+                routed(recorded, redirectAttributes);
+                id = recorded.id();
+            }
+        } catch (IdentificationRefused refused) {
+            // counted where it was thrown; nothing was saved
+            return refusedAgain(refused, identify == null ? "" : identify.target(), again);
+        } catch (ImageRefusedException | UnreadableImageException unusable) {
+            // the store or the model could not use the photo to identify (counted there): nothing was saved
+            return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false, null);
         } catch (UnknownParticipantException unknown) {
             // counted where it was thrown; the naturalist is told in words, never by constraint name
-            return sightingFormAgain(form, withPhotoHint(List.of("An organism in the sighting is not in the catalogue."), chosen),
-                    "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model, null, me.get());
+            return again.show(List.of("An organism in the sighting is not in the catalogue."), false, null);
         } catch (UnknownZoneException unknown) {
-            return sightingFormAgain(form, withPhotoHint(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), chosen),
-                    "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model, null, me.get());
+            return again.show(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), false, null);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
-            return sightingFormAgain(form, withPhotoHint(List.of(GENERIC_REFUSAL), chosen), "/journal/sightings/new",
-                    "Record a sighting", "/journal", true, request, response, model, null, me.get());
+            return again.show(List.of(GENERIC_REFUSAL), false, null);
         }
         // the sighting is kept whatever happens to its photos: each is read only now, after the form was accepted
         List<ImageUpload> usable = new ArrayList<>();
@@ -390,14 +456,17 @@ public class JournalController {
                 places(me.get(), zoneText(sighting.zone()),
                         sighting.subZone() == null ? "" : NamedValues.value(sighting.subZone()), sighting.zone(),
                         false),
-                sighting.notes() == null ? "" : sighting.notes(), kinds(), List.of(), false));
+                sighting.notes() == null ? "" : sighting.notes(), kinds(), List.of(), false,
+                hasVision(request) && sighting.identification() == null, "", null));
         chrome(model, request);
         return "ecology/sightingForm";
     }
 
     @PostMapping("/sightings/{id}/edit")
     String correctSighting(@PathVariable(required = false) SightingId id, @RequestParam MultiValueMap<String, String> form,
-                           HttpServletRequest request, HttpServletResponse response, Model model) {
+                           @RequestParam(name = "identifyPhoto", required = false) @Nullable MultipartFile identifyPhoto,
+                           HttpServletRequest request, HttpServletResponse response, Model model,
+                           RedirectAttributes redirectAttributes) {
         MethodObserver methodObserver = observer.forMethod("correctSighting");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
@@ -408,35 +477,186 @@ public class JournalController {
         }
         String action = "/journal/sightings/" + NamedValues.value(id) + "/edit";
         String cancel = "/journal/sightings/" + NamedValues.value(id);
+        boolean vision = hasVision(request);
+        StoredSighting stored = new StoredSighting(me.get(), id);
+        SightingFormAgain again = (errors, searchAgain, answer) -> sightingFormAgain(form, errors, action,
+                "Edit this sighting", cancel, false, request, response, model, stored.zone(), me.get(),
+                vision && stored.unidentified(), searchAgain, answer);
         JournalForms.Parsed<JournalForms.SightingInput> parsed = JournalForms.sighting(form, this::refOf);
-        if (formRefused(methodObserver, parsed.errors())) {
-            return sightingFormAgain(form, parsed.errors(), action, "Edit this sighting", cancel, false, request, response,
-                    model, storedSightingZone(me.get(), id), me.get());
+        List<String> errors = new ArrayList<>(parsed.errors());
+        identifyRefusals(methodObserver, form, identifyPhoto, vision ? null : JournalIdentifyWords.NEEDS_VISION,
+                errors);
+        if (formRefused(methodObserver, errors)) {
+            return again.show(errors, false, null);
         }
         JournalForms.SightingInput input = parsed.value();
+        JournalForms.IdentifyInput identify = input.identify();
+        // the command's own read of the sighting is kept, so a form shown again does not read it a second time
+        UnaryOperator<Sighting> change = previous -> stored.seen(previous)
+                .withParticipants(input.participants())
+                .withInteractions(input.interactions())
+                .withObservedOn(input.observedOn())
+                .withZone(input.zone())
+                .withSubZone(input.subZone())
+                .withNotes(input.notes());
         try {
             // the command loads the sighting once, checks its owner and applies the change
-            journalCommand.sightings().correct(me.get(), id, stored -> stored
-                    .withParticipants(input.participants())
-                    .withInteractions(input.interactions())
-                    .withObservedOn(input.observedOn())
-                    .withZone(input.zone())
-                    .withSubZone(input.subZone())
-                    .withNotes(input.notes()));
+            if (identify == null) {
+                journalCommand.sightings().correct(me.get(), id, change);
+                return "redirect:" + cancel;
+            }
+            IdentifyRow row = identifyRow(methodObserver, identify, identifyPhoto);
+            if (row == null) {
+                return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false, null);
+            }
+            IdentifiedSighting outcome = journalCommand.sightings().correctIdentified(me.get(), id, change, row);
+            if (unusableOutcome(methodObserver, outcome)) {
+                return "redirect:" + cancel;
+            }
+            if (outcome instanceof IdentifiedSighting.NotKept notKept) {
+                return notKeptAgain(notKept, identify.target(), again);
+            }
+            routed((IdentifiedSighting.Recorded) outcome, redirectAttributes);
             return "redirect:" + cancel;
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
             return notFound(response);
+        } catch (IdentificationRefused refused) {
+            // counted where it was thrown; nothing was changed
+            return refusedAgain(refused, identify == null ? "" : identify.target(), again);
+        } catch (ImageRefusedException | UnreadableImageException unusable) {
+            // the store or the model could not use the photo to identify (counted there): nothing was changed
+            return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false, null);
         } catch (UnknownParticipantException unknown) {
-            return sightingFormAgain(form, List.of("An organism in the sighting is not in the catalogue."), action,
-                    "Edit this sighting", cancel, false, request, response, model, storedSightingZone(me.get(), id), me.get());
+            return again.show(List.of("An organism in the sighting is not in the catalogue."), false, null);
         } catch (UnknownZoneException unknown) {
-            return sightingFormAgain(form, List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), action,
-                    "Edit this sighting", cancel, false, request, response, model, storedSightingZone(me.get(), id), me.get());
+            return again.show(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), false, null);
         } catch (InvariantViolationException refused) {
-            return sightingFormAgain(form, List.of(GENERIC_REFUSAL), action, "Edit this sighting", cancel, false, request,
-                    response, model, storedSightingZone(me.get(), id), me.get());
+            return again.show(List.of(GENERIC_REFUSAL), false, null);
         }
+    }
+
+    // ---- identifying a participant from a photo ------------------------------------------------------------
+
+    /** Shows the sighting form again, {@code 422}, with the posted values and {@code errors}. */
+    @FunctionalInterface
+    private interface SightingFormAgain {
+
+        /**
+         * {@code searchAgain} switches the identify row back to Search (its identification was spent), and
+         * {@code answer} is the model's reply when it was not kept.
+         */
+        String show(List<String> errors, boolean searchAgain, JournalViews.@Nullable ModelAnswer answer);
+    }
+
+    /**
+     * The viewer's own stored sighting, read at most once per request, for the edit form shown again: the zone it
+     * labels, and whether a row may still identify. A correction hands over the command's own read through
+     * {@link #seen}, so the form does not read the sighting a second time.
+     */
+    private final class StoredSighting {
+
+        private final NaturalistName viewer;
+        private final SightingId id;
+        private @Nullable Sighting sighting;
+        private boolean read;
+
+        StoredSighting(NaturalistName viewer, SightingId id) {
+            this.viewer = viewer;
+            this.id = id;
+        }
+
+        Sighting seen(Sighting stored) {
+            sighting = stored;
+            read = true;
+            return stored;
+        }
+
+        Optional<Sighting> read() {
+            if (!read) {
+                sighting = journalQuery.sightings().forNaturalistAndId(viewer, id).orElse(null);
+                read = true;
+            }
+            return Optional.ofNullable(sighting);
+        }
+
+        @Nullable ZoneId zone() {
+            return read().map(Sighting::zone).orElse(null);
+        }
+
+        /** Whether the sighting carries no identification yet, so a row may still identify from a photo. */
+        boolean unidentified() {
+            return read().map(stored -> stored.identification() == null).orElse(false);
+        }
+    }
+
+    /**
+     * Adds to {@code errors} why the form's identify row cannot run, before anything is read or spent: {@code cannot}
+     * says why this naturalist may not identify here (counted at WARN: the form offered no toggle), else a missing
+     * photo.
+     */
+    private static void identifyRefusals(MethodObserver methodObserver, MultiValueMap<String, String> form,
+                                         @Nullable MultipartFile photo, @Nullable String cannot, List<String> errors) {
+        if (!JournalForms.identifies(form)) {
+            return;
+        }
+        if (cannot != null) {
+            methodObserver.refused("mayIdentify")
+                    .observe(Level.WARN);
+            errors.add(cannot);
+            return;
+        }
+        if (photo == null || photo.isEmpty()) {
+            errors.add(NO_IDENTIFY_PHOTO);
+        }
+    }
+
+    /** The identify row with its photo read and checked, or null when the photo cannot be used (counted there). */
+    private @Nullable IdentifyRow identifyRow(MethodObserver methodObserver, JournalForms.IdentifyInput identify,
+                                              @Nullable MultipartFile photo) {
+        if (photo == null) {
+            return null;
+        }
+        Readied readied = ready(methodObserver, photo);
+        if (readied.upload() == null) {
+            return null;
+        }
+        return new IdentifyRow(readied.upload(), identify.target(), identify.count(), identify.stage());
+    }
+
+    /**
+     * Whether an outcome our own command built breaks its rules: counted at WARN, and the caller leads to a page that
+     * shows whatever was saved instead of trusting its parts.
+     */
+    private static boolean unusableOutcome(MethodObserver methodObserver, IdentifiedSighting outcome) {
+        return methodObserver.state(i -> i
+                .valueObject(outcome, "outcome"))
+                .observe(Level.WARN)
+                .isNotValid();
+    }
+
+    /** The model's routing note, when it gave one, for the sighting page to show once (never in the URL). */
+    private static void routed(IdentifiedSighting.Recorded recorded, RedirectAttributes redirectAttributes) {
+        if (recorded.routingNote() != null && !recorded.routingNote().isBlank()) {
+            redirectAttributes.addFlashAttribute(ROUTED_ATTRIBUTE, recorded.routingNote());
+        }
+    }
+
+    /** A reply that was not kept: the form again with why, the model's answer, and the row back on Search. */
+    private static String notKeptAgain(IdentifiedSighting.NotKept notKept, String target, SightingFormAgain again) {
+        return again.show(List.of(JournalIdentifyWords.notKept(notKept, target), JournalIdentifyWords.NOTHING_SAVED),
+                true, JournalIdentifyWords.answer(notKept));
+    }
+
+    /**
+     * A refused identification: the form again with the refusal's sentence. A refusal after the model answered
+     * spent the identification, so the row goes back to Search; one before it keeps the row identifying.
+     */
+    private static String refusedAgain(IdentificationRefused refused, String target, SightingFormAgain again) {
+        boolean spent = JournalIdentifyWords.spent(refused);
+        String sentence = JournalIdentifyWords.refusal(refused, target);
+        return again.show(spent ? List.of(sentence, JournalIdentifyWords.NOTHING_SAVED) : List.of(sentence), spent,
+                null);
     }
 
     @PostMapping("/sightings/{id}/delete")
@@ -1088,6 +1308,11 @@ public class JournalController {
         return me;
     }
 
+    /** Whether the signed-in naturalist may identify from a photo: the interceptor says they hold VISION. */
+    private static boolean hasVision(HttpServletRequest request) {
+        return Boolean.TRUE.equals(request.getAttribute(HAS_VISION_ATTRIBUTE));
+    }
+
     /** Whether an id from the URL cannot be one: counted at INFO, and the caller answers not found (B1). */
     private static boolean unreadable(MethodObserver methodObserver, EntityId id, String label) {
         return methodObserver.arguments(i -> i.entityId(id, label)).observe(Level.INFO).isNotValid();
@@ -1516,17 +1741,30 @@ public class JournalController {
     private String sightingFormAgain(MultiValueMap<String, String> form, List<String> errors, String action,
                                      String heading, String cancel, boolean photos, HttpServletRequest request,
                                      HttpServletResponse response, Model model, @Nullable ZoneId storedZone,
-                                     NaturalistName viewer) {
+                                     NaturalistName viewer, boolean canIdentify, boolean searchAgain,
+                                     JournalViews.@Nullable ModelAnswer answer) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         List<String> refs = JournalForms.all(form, "participantRef");
         List<String> counts = JournalForms.all(form, "participantCount");
         List<String> stages = JournalForms.all(form, "participantStage");
+        List<String> modes = JournalForms.all(form, "participantMode");
         List<JournalViews.ParticipantRow> participants = new ArrayList<>();
-        for (int row = 0; row < refs.size(); row++) {
-            if (!refs.get(row).isBlank()) {
-                participants.add(new JournalViews.ParticipantRow(refs.get(row), JournalForms.labelOf(refs.get(row))
-                        .replace('-', ' '), at(counts, row), at(stages, row)));
+        for (int row = 0; row < Math.max(refs.size(), modes.size()); row++) {
+            String ref = at(refs, row);
+            if (JournalForms.identifying(modes, row)) {
+                // the identify row has no organism yet: it comes back as it was, or on Search once its answer is spent
+                participants.add(new JournalViews.ParticipantRow("", "", at(counts, row), at(stages, row),
+                        searchAgain ? JournalViews.ParticipantRow.SEARCH : JournalViews.ParticipantRow.IDENTIFY));
+            } else if (!ref.isBlank()) {
+                participants.add(new JournalViews.ParticipantRow(ref, JournalForms.labelOf(ref).replace('-', ' '),
+                        at(counts, row), at(stages, row)));
             }
+        }
+        List<String> shown = errors;
+        if (canIdentify && !searchAgain && JournalForms.identifies(form) && !errors.contains(NO_IDENTIFY_PHOTO)) {
+            // a file input cannot be filled in again
+            shown = new ArrayList<>(errors);
+            shown.add("Choose the photo to identify again.");
         }
         List<String> subjects = JournalForms.all(form, "interactionSubject");
         List<String> kinds = JournalForms.all(form, "interactionKind");
@@ -1539,7 +1777,8 @@ public class JournalController {
                 JournalForms.first(form, "observedOn"), participants, interactions,
                 places(viewer, JournalForms.first(form, "zone"),
                         JournalForms.first(form, "subZone"), storedZone, photos),
-                JournalForms.first(form, "notes"), kinds(), errors, photos));
+                JournalForms.first(form, "notes"), kinds(), List.copyOf(shown), photos, canIdentify,
+                JournalForms.first(form, "identifyTarget"), answer));
         chrome(model, request);
         return "ecology/sightingForm";
     }
@@ -1675,12 +1914,7 @@ public class JournalController {
                 newEntry);
     }
 
-    /** The zone the naturalist's own sighting stores, for the form shown again after a refusal; none when unreadable. */
-    private @Nullable ZoneId storedSightingZone(NaturalistName viewer, SightingId id) {
-        return journalQuery.sightings().forNaturalistAndId(viewer, id).map(Sighting::zone).orElse(null);
-    }
-
-    /** The zone the naturalist's own stakeout stores, as {@link #storedSightingZone} does for a sighting. */
+    /** The zone the naturalist's own stakeout stores, for the form shown again after a refusal; none when unreadable. */
     private @Nullable ZoneId storedStakeoutZone(NaturalistName viewer, StakeoutId id) {
         return journalQuery.stakeouts().forNaturalistAndId(viewer, id).map(Stakeout::zone).orElse(null);
     }
