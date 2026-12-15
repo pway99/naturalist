@@ -1206,7 +1206,7 @@ public class JournalController {
         boolean outOfRange = methodObserver.state(i -> i
                 .atLeast(skippedCount, 1, "skipped")
                 .notNull(sentCount, "sent")
-                .whenNotNull(sentCount, c -> c.atMost(skippedCount, sentCount, "skipped")))
+                .whenNotNull(sentCount, c -> c.atMost(skippedCount, sentCount, "skippedWithinSent")))
                 .observe(Level.INFO)
                 .isNotValid();
         return outOfRange ? "" : skippedCount + " of " + sentCount + " photos could not be added.";
