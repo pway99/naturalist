@@ -19,6 +19,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.FollowUpTurn;
+import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
@@ -206,7 +207,13 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         List<Rung> rungs = lineage != null
                 ? rungsOf(lineage, modelRank, methodObserver)
                 : rungsOf(proposed.lineage(), modelRank, methodObserver);
-        // with no order there is nothing to keep it under; a binomial under another genus is never kept under it
+        // a placed lineage with no order (a mite under Acari) is outside data the catalogue cannot keep yet: refused as
+        // unplaceable, and the pipeline deletes the moved photo (ruling R26)
+        if (lineage != null && rungs.isEmpty()) {
+            methodObserver.refused("orderPlaced").throwWhenInvalid(() -> new IdentificationRefused(
+                    IdentificationRefused.Reason.UNPLACEABLE, null, null));
+        }
+        // the model's own names with no order, or a binomial under another genus, break the reply's rules: a fault
         methodObserver.state(s -> s
                 .isTrue(!rungs.isEmpty(), "orderNamed")
                 .isTrue(binomialStartsWithGenus(rungs), "binomialStartsWithGenus"))
@@ -220,10 +227,12 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         // neither, the catalogue is cut to the order
         Map<Integer, RankDescription> written = new HashMap<Integer, RankDescription>();
         int deepest = rungs.size() - 1;
+        // the chain reached the model's rank, so its deepest rung is the one the model identified and described
+        boolean modelRankReached = rungs.getLast().rank() == modelRank;
         @Nullable HuntingStrategy strategy = null;
         if (catalogued < FAMILY && deepest >= FAMILY) {
             strategy = strategyIn(proposed.extrasJson().get(EXTRAS.key()), methodObserver);
-            boolean familyByModel = describedByModel(rungs, FAMILY, modelRank);
+            boolean familyByModel = modelRankReached && deepest == FAMILY;
             if (strategy == null || !familyByModel) {
                 RankDescription family = describe(rungs.get(FAMILY), lineage);
                 if (!familyByModel) {
@@ -240,8 +249,9 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         }
 
         // 4. DESCRIPTIONS -- every other new rank but an identified one the model described itself
+        boolean modelDescribesDeepest = modelRankReached && deepest == rungs.size() - 1;
         for (int i = catalogued + 1; i <= deepest; i++) {
-            if (!written.containsKey(i) && !(i == deepest && describedByModel(rungs, i, modelRank))) {
+            if (!written.containsKey(i) && !(i == deepest && modelDescribesDeepest)) {
                 written.put(i, describe(rungs.get(i), lineage));
             }
         }
@@ -253,26 +263,27 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         @Nullable ArachnidGenus newGenus = null;
         @Nullable ArachnidSpecies newSpecies = null;
         if (catalogued < ORDER && deepest >= ORDER) {
-            newOrder = new ArachnidOrder(names.orderName(), names.order(), descriptionOf(ORDER, deepest, rungs,
-                    modelRank, proposed, written), commonNamesOf(ORDER, deepest, rungs, modelRank, proposed),
+            newOrder = new ArachnidOrder(names.orderName(), names.order(),
+                    descriptionOf(ORDER, deepest, modelDescribesDeepest, proposed, written),
+                    commonNamesOf(ORDER, deepest, modelDescribesDeepest, proposed),
                     placementOf(lineage, rungs.get(ORDER), methodObserver));
         }
         if (catalogued < FAMILY && deepest >= FAMILY) {
             newFamily = new ArachnidFamily(names.familyName(), names.orderName(), names.family(),
-                    descriptionOf(FAMILY, deepest, rungs, modelRank, proposed, written),
-                    commonNamesOf(FAMILY, deepest, rungs, modelRank, proposed), strategy,
-                    sightingNotesOf(FAMILY, deepest, rungs, modelRank, proposed));
+                    descriptionOf(FAMILY, deepest, modelDescribesDeepest, proposed, written),
+                    commonNamesOf(FAMILY, deepest, modelDescribesDeepest, proposed), strategy,
+                    sightingNotesOf(FAMILY, deepest, modelDescribesDeepest, proposed));
         }
         if (catalogued < GENUS && deepest >= GENUS) {
             newGenus = new ArachnidGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
-                    descriptionOf(GENUS, deepest, rungs, modelRank, proposed, written),
-                    commonNamesOf(GENUS, deepest, rungs, modelRank, proposed));
+                    descriptionOf(GENUS, deepest, modelDescribesDeepest, proposed, written),
+                    commonNamesOf(GENUS, deepest, modelDescribesDeepest, proposed));
         }
         if (catalogued < SPECIES && deepest >= SPECIES) {
             newSpecies = new ArachnidSpecies(names.speciesName(), names.genusName(), names.species(),
-                    descriptionOf(SPECIES, deepest, rungs, modelRank, proposed, written),
-                    commonNamesOf(SPECIES, deepest, rungs, modelRank, proposed), null,
-                    sightingNotesOf(SPECIES, deepest, rungs, modelRank, proposed));
+                    descriptionOf(SPECIES, deepest, modelDescribesDeepest, proposed, written),
+                    commonNamesOf(SPECIES, deepest, modelDescribesDeepest, proposed), null,
+                    sightingNotesOf(SPECIES, deepest, modelDescribesDeepest, proposed));
         }
 
         // 6. CITATIONS -- EOL's page for each new rank whose lineage step has one; best-effort
@@ -319,8 +330,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
     /**
      * The lineage's order, family, genus and species, top-down, down to the model's rank or the first rung the
-     * lineage lacks (C4), whichever comes first. A rung present below a missing one is counted at WARN: the model's
-     * name never fills the gap.
+     * lineage lacks (C4), whichever comes first: the model's name never fills the gap.
      */
     private static List<Rung> rungsOf(EolLineage lineage, LinealRank modelRank, MethodObserver methodObserver) {
         Map<LinealRank, Rung> byRank = new HashMap<LinealRank, Rung>();
@@ -352,24 +362,30 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         }
     }
 
-    /** The unbroken chain from the order down to {@code modelRank}; a gap above a named rung is counted at WARN. */
+    /**
+     * The unbroken chain from the order down to {@code modelRank}. A chain cut short of it (a gap, or a lineage that
+     * stops early) is counted at WARN under the first missing rung, e.g. {@code rungNamed.family} (C4's finding). An
+     * empty chain is not counted here: the caller refuses it.
+     */
     private static List<Rung> cut(Map<LinealRank, Rung> byRank, LinealRank modelRank, MethodObserver methodObserver) {
         int target = RUNGS.indexOf(modelRank);
         List<Rung> chain = new ArrayList<Rung>();
         for (int i = 0; i <= target && byRank.containsKey(RUNGS.get(i)); i++) {
             chain.add(byRank.get(RUNGS.get(i)));
         }
-        boolean namedBelowGap = RUNGS.subList(chain.size(), target + 1).stream().anyMatch(byRank::containsKey);
-        methodObserver.state(s -> s
-                .isFalse(namedBelowGap, "everyRungNamed"))
-                .observe(Level.WARN);
+        if (!chain.isEmpty() && chain.size() <= target) {
+            methodObserver.refused("rungNamed." + RUNGS.get(chain.size()).name().toLowerCase(Locale.ROOT))
+                    .observe(Level.WARN);
+        }
         return List.copyOf(chain);
     }
 
-    /** The catalogue rank an EOL rank spells ({@code "family"}), or null for one it does not keep. */
+    /**
+     * The catalogue rank an EOL rank spells ({@code "family"}); null for one it does not keep ({@code "superorder"}).
+     */
     private static @Nullable LinealRank rungRank(String eolRank) {
         LinealRank rank = Enums.named(LinealRank.class, eolRank.strip().toUpperCase(Locale.ROOT));
-        return RUNGS.contains(rank) ? rank : null;
+        return rank != null && RUNGS.contains(rank) ? rank : null;
     }
 
     /** Whether the binomial opens with its genus; vacuously true without both. */
@@ -452,11 +468,6 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
     // ----- descriptions and the hunting strategy -----
 
-    /** True for the rank the model identified to and described: the deepest rung, at the model's own rank. */
-    private static boolean describedByModel(List<Rung> rungs, int rung, LinealRank modelRank) {
-        return rung == rungs.size() - 1 && rungs.get(rung).rank() == modelRank;
-    }
-
     private RankDescription describe(Rung rung, @Nullable EolLineage lineage) {
         return rankDescriptionWriter.describe(rung.name(), EXPERT_WORD, lineageSummary(lineage, rung),
                 EXTRAS_FOR_DESCRIPTIONS);
@@ -493,40 +504,40 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         }
     }
 
-    private static Description descriptionOf(int rung, int deepest, List<Rung> rungs, LinealRank modelRank,
+    /** The model's description for the rank it identified to and described; the writer's for every other. */
+    private static Description descriptionOf(int rung, int deepest, boolean modelDescribesDeepest,
                                              ProposedAnswer proposed, Map<Integer, RankDescription> written) {
-        return rung == deepest && describedByModel(rungs, rung, modelRank)
-                ? proposed.description() : written.get(rung).description();
+        return rung == deepest && modelDescribesDeepest ? proposed.description() : written.get(rung).description();
     }
 
-    private static Set<CommonName> commonNamesOf(int rung, int deepest, List<Rung> rungs, LinealRank modelRank,
+    private static Set<CommonName> commonNamesOf(int rung, int deepest, boolean modelDescribesDeepest,
                                                  ProposedAnswer proposed) {
-        return rung == deepest && describedByModel(rungs, rung, modelRank) && StringUtils.isNotBlank(
-                proposed.commonName()) ? Set.of(CommonName.of(proposed.commonName())) : Set.of();
+        return rung == deepest && modelDescribesDeepest && StringUtils.isNotBlank(proposed.commonName())
+                ? Set.of(CommonName.of(proposed.commonName())) : Set.of();
     }
 
-    private static @Nullable String sightingNotesOf(int rung, int deepest, List<Rung> rungs, LinealRank modelRank,
+    private static @Nullable String sightingNotesOf(int rung, int deepest, boolean modelDescribesDeepest,
                                                     ProposedAnswer proposed) {
-        return rung == deepest && describedByModel(rungs, rung, modelRank) ? proposed.sightingNotes() : null;
+        return rung == deepest && modelDescribesDeepest ? proposed.sightingNotes() : null;
     }
 
     // ----- the new order's clade -----
 
     /**
-     * The deepest clade on the order's EOL lineage, as the tree of life lays its clades over that lineage (a read of
-     * the tree's snapshot, no select). With no lineage, or one that meets no clade, the Arachnida floor, counted at
-     * WARN: a placement the tree should have answered.
+     * The deepest clade above the order on its EOL lineage, as the tree of life lays its clades over that lineage (a
+     * read of the tree's snapshot, no select); never a clade at the order's own node. With no lineage, or one whose
+     * clades stop above Arachnida, the Arachnida floor, counted at WARN: a placement the tree should have answered.
      */
     private CladeName placementOf(@Nullable EolLineage lineage, Rung order, MethodObserver methodObserver) {
         if (lineage != null && order.stepIndex() >= 0) {
             CladeView view = treeOfLifeQuery.outlineOf(
                     new EolLineage(lineage.steps().subList(0, order.stepIndex() + 1)));
-            List<CladeStep> clades = new ArrayList<CladeStep>(view.cladeAncestry());
-            clades.add(view.subject());
-            for (int i = clades.size() - 1; i >= 0; i--) {
-                if (clades.get(i).name() != null) {
-                    return clades.get(i).name();
-                }
+            List<CladeName> clades = view.cladeAncestry().stream()
+                    .map(CladeStep::name)
+                    .filter(Objects::nonNull)
+                    .toList();
+            if (clades.contains(ARACHNIDA)) {
+                return clades.getLast();
             }
         }
         methodObserver.refused("lineagePlaced").observe(Level.WARN);

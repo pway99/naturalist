@@ -15,8 +15,10 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
 import com.naturalist.identification.ReceiverExtras;
@@ -42,6 +44,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The arachnids receiver: names from EOL's lineage (or the model's), the new ranks a batched existence read leaves,
@@ -114,13 +117,15 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.newOrder()).as("Araneae is in the catalogue").isNull();
         assertThat(prepared.newFamily().name()).isEqualTo(ArachnidFamilyName.of("testomisidae"));
         assertThat(prepared.newFamily().orderName()).isEqualTo(ArachnidOrderName.of("araneae"));
-        assertThat(prepared.newFamily().huntingStrategy()).as("the model's arachnid block").isEqualTo(HuntingStrategy.AMBUSH);
+        assertThat(prepared.newFamily().huntingStrategy()).as("the model's arachnid block")
+                .isEqualTo(HuntingStrategy.AMBUSH);
         assertThat(prepared.newFamily().description().preschool()).isEqualTo("A written Testomisidae.");
         assertThat(prepared.newGenus().name()).isEqualTo(ArachnidGenusName.of("misumena"));
         assertThat(prepared.newGenus().familyName()).isEqualTo(ArachnidFamilyName.of("testomisidae"));
         assertThat(prepared.newSpecies().name()).isEqualTo(species);
         assertThat(prepared.newSpecies().genusName()).isEqualTo(ArachnidGenusName.of("misumena"));
-        assertThat(prepared.newSpecies().description()).as("the identified rank is the model's").isEqualTo(MODEL_DESCRIPTION);
+        assertThat(prepared.newSpecies().description()).as("the identified rank is the model's")
+                .isEqualTo(MODEL_DESCRIPTION);
         assertThat(prepared.newSpecies().commonNames()).containsExactly(CommonName.of("Goldenrod Crab Spider"));
         assertThat(prepared.identified()).isEqualTo(species);
         assertThat(prepared.observation().subject()).isEqualTo(species);
@@ -198,6 +203,45 @@ class ArachnidIdentificationReceiverTest {
         assertThat(violations("prepare.lineagePlaced", Level.WARN)).as("the tree answered it").isZero();
     }
 
+    @Test
+    void prepare_lineageWithGenusButNoFamily_cutToTheOrder_missingRungCounted() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        List<EolTaxon> taxa = new ArrayList<EolTaxon>(arachnidaTaxa());
+        taxa.add(taxon(6, "Araneae", "order", "1153"));
+        taxa.add(taxon(8, "Misumena", "genus", "900000002"));
+        taxa.add(taxon(9, "Misumena vatia", "species", "900000003"));
+
+        ArachnidCatalogIdentification prepared = receiver.prepare(placed(proposing(spiderLineage(), Map.of()),
+                placement(taxa)), null);
+
+        assertThat(prepared.identified()).as("the model's Thomisidae never fills EOL's gap")
+                .isEqualTo(ArachnidOrderName.of("araneae"));
+        assertThat(prepared.newGenus()).isNull();
+        assertThat(prepared.newSpecies()).isNull();
+        assertThat(violations("prepare.rungNamed.family", Level.WARN)).isEqualTo(1.0);
+    }
+
+    @Test
+    void prepare_placedLineageWithoutAnOrder_refusedAsUnplaceable() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        List<EolTaxon> taxa = new ArrayList<EolTaxon>(arachnidaTaxa());
+        taxa.add(taxon(6, "Acari", "superorder", "1154"));
+        taxa.add(taxon(7, "Testmitidae", "family", "900000004"));
+
+        assertThatThrownBy(() -> receiver.prepare(placed(proposing(mite(), Map.of()), placement(taxa)), null))
+                .isInstanceOfSatisfying(IdentificationRefused.class, refused ->
+                        assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.UNPLACEABLE));
+        assertThat(violations("prepare.orderPlaced", Level.ERROR)).isEqualTo(1.0);
+    }
+
+    @Test
+    void prepare_noPlacement_modelNamedNoOrder_isAFault() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+
+        assertThatThrownBy(() -> receiver.prepare(placed(proposing(mite(), Map.of()), null), null))
+                .isInstanceOf(InvariantViolationException.class);
+    }
+
     // ----- citations -----
 
     @Test
@@ -237,8 +281,8 @@ class ArachnidIdentificationReceiverTest {
     }
 
     @Test
-    void prepare_existenceReadIsBatched() {
-        // every rank below the order is new and cited, so a per-rank read or a looped read would repeat a select
+    void prepare_newFamilyGenusSpecies_repeatsNoSelectUnderTheArmedGate() {
+        // every rank below the order is new and cited; the armed select gate fails the test on any repeated select
         ArachnidIdentificationReceiver receiver = receiver(describing("WEB_BUILDER", new ArrayList<String>()));
 
         EntityRef landing = receiver.commit(receiver.prepare(placed(proposing(modelLineage(), Map.of()),
@@ -284,6 +328,11 @@ class ArachnidIdentificationReceiverTest {
     private static EolProposedLineage modelLineage() {
         return new EolProposedLineage("Animalia", "Arachnida", "Araneae", "Thomisidae", "Misumenops",
                 "Misumenops vatius");
+    }
+
+    /** A mite the model names to family with no order, as EOL keeps mites under Acari, above any order. */
+    private static EolProposedLineage mite() {
+        return new EolProposedLineage("Animalia", "Arachnida", null, "Testmitidae", "Testmites", "Testmites minimus");
     }
 
     /** The model's names, right this time: Thomisidae is in the catalogue. */
