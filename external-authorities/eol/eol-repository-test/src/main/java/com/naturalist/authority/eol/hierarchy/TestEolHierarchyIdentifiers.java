@@ -60,6 +60,21 @@ public class TestEolHierarchyIdentifiers {
             public static final EolTaxonName name = EolTaxonName.of("eol-000000890726");
         }
 
+        /** The crab spider family, under {@link Araneae}. */
+        public static class Thomisidae {
+            public static final EolTaxonName name = EolTaxonName.of("eol-000000890800");
+        }
+
+        /** The flower crab spider genus, in {@link Thomisidae}. */
+        public static class Misumena {
+            public static final EolTaxonName name = EolTaxonName.of("eol-000000890801");
+        }
+
+        /** The goldenrod crab spider, a species of {@link Misumena}. */
+        public static class MisumenaVatia {
+            public static final EolTaxonName name = EolTaxonName.of("eol-000000890802");
+        }
+
         public static class QuercusAgrifolia {
             public static final EolTaxonName name = EolTaxonName.of("eol-000000414332");
         }
@@ -114,6 +129,9 @@ public class TestEolHierarchyIdentifiers {
         public static final EolPageId StagmomantisCalifornica = EolPageId.of("396549");
         public static final EolPageId DanausPlexippus = EolPageId.of("2682739");
         public static final EolPageId Araneae = EolPageId.of("166");
+        public static final EolPageId Thomisidae = EolPageId.of("7955");
+        public static final EolPageId Misumena = EolPageId.of("61349");
+        public static final EolPageId MisumenaVatia = EolPageId.of("1253632");
         public static final EolPageId QuercusAgrifolia = EolPageId.of("1151806");
         public static final EolPageId Endopterygota = EolPageId.of("3016961");
         public static final EolPageId Life = EolPageId.of("2913056");

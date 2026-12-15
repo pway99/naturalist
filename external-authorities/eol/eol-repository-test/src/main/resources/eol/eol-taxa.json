@@ -735,6 +735,51 @@
     }
   },
   {
+    "name": "eol-000000890800",
+    "parent": "eol-000000890726",
+    "scientificName": "Thomisidae",
+    "canonicalName": "Thomisidae",
+    "authorship": null,
+    "rank": "family",
+    "pageId": "7955",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000890800",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000890801",
+    "parent": "eol-000000890800",
+    "scientificName": "Misumena",
+    "canonicalName": "Misumena",
+    "authorship": null,
+    "rank": "genus",
+    "pageId": "61349",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000890801",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000890802",
+    "parent": "eol-000000890801",
+    "scientificName": "Misumena vatia (Clerck, 1757)",
+    "canonicalName": "Misumena vatia",
+    "authorship": "(Clerck, 1757)",
+    "rank": "species",
+    "pageId": "1253632",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000890802",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
     "name": "eol-000000976489",
     "parent": "eol-000000976488",
     "scientificName": "Insecta",
