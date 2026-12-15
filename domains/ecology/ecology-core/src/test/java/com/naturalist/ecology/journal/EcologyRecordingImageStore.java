@@ -10,12 +10,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** An {@link ImageStore} that delegates to a real one and records what was stored and what was deleted. */
+/**
+ * An {@link ImageStore} that delegates to a real one and records what was stored and what was deleted; a test may set
+ * {@link #storeFailure} to make every store throw it.
+ */
 final class EcologyRecordingImageStore implements ImageStore {
 
     private final ImageStore delegate;
     final List<FileName> stored = new ArrayList<>();
     final List<FileName> deleted = new ArrayList<>();
+    RuntimeException storeFailure;
 
     EcologyRecordingImageStore(ImageStore delegate) {
         this.delegate = delegate;
@@ -23,6 +27,9 @@ final class EcologyRecordingImageStore implements ImageStore {
 
     @Override
     public FileName store(String space, ImageUpload upload) {
+        if (storeFailure != null) {
+            throw storeFailure;
+        }
         FileName name = delegate.store(space, upload);
         stored.add(name);
         return name;

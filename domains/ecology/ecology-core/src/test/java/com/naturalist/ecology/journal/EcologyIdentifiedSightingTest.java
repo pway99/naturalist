@@ -203,6 +203,47 @@ class EcologyIdentifiedSightingTest {
                         .containsExactly(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL));
     }
 
+    @Test
+    void recordIdentified_photoNotStored_sightingStays() {
+        store.storeFailure = new UncheckedIOException(new IOException("The disk is full."));
+        identification.answer(received(EcologyFixtureRefs.HONEY_BEE, null));
+
+        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null,
+                row(null, null));
+
+        SightingId id = ((IdentifiedSighting.Recorded) answer).id();
+        assertThat(query.sightings().getByName(id).orElseThrow().participants())
+                .extracting(Participant::subject)
+                .containsExactly(EcologyFixtureRefs.HONEY_BEE);
+        assertThat(query.photos().forSightings(Set.of(id)).stream().toList()).isEmpty();
+        assertThat(identification.calls()).isEqualTo(1);
+    }
+
+    @Test
+    void correct_ofASightingWhoseIdentifiedRankTheCatalogueDoesNotKnow_succeeds() {
+        // a rank the receiver wrote after the catalogue was built: the catalogue does not know it yet
+        identification.answer(received(EcologyFixtureRefs.WHITE_CLOVER, null));
+        SightingId id = ((IdentifiedSighting.Recorded) command.recordIdentified(PATRICK, List.of(), List.of(), WHEN,
+                null, null, null, row(null, null))).id();
+
+        command.correct(PATRICK, id, stored -> stored.withNotes("Clover in the lawn."));
+
+        assertThat(query.sightings().getByName(id).orElseThrow().notes()).isEqualTo("Clover in the lawn.");
+    }
+
+    @Test
+    void correct_addingAParticipantTheCatalogueDoesNotKnow_isRefused() {
+        SightingId id = TestEcologyIdentifiers.Sightings.BeeOnBorage.id;
+        Sighting before = query.sightings().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.correct(PATRICK, id, stored -> stored.withParticipants(List.of(
+                stored.participants().getFirst(), stored.participants().get(1),
+                new Participant(EcologyFixtureRefs.WHITE_CLOVER, null, null)))))
+                .isInstanceOf(UnknownParticipantException.class);
+
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
     private static IdentificationOutcome.Received received(EntityRef landing,
                                                            String routingNote) {
         return new IdentificationOutcome.Received(landing, routingNote, Boolean.TRUE, IDENTIFICATION);

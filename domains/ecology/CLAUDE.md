@@ -58,8 +58,9 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   into a searched participant naming the same entry (the searched count and stage win where set); the sighting
   carries the model's `Identification`, and the row's photo is added showing that participant. The landing is the
   receiver's own write, so it is not checked against the catalogue. The sighting row and the photo are written one
-  after the other, not in one transaction: a photo the store refuses or cannot take while busy is counted and left
-  out, and the sighting stays. Tests script the identification with `EcologyScriptedIdentificationCommand`, which
+  after the other, not in one transaction: a photo that cannot be kept, for any reason, is counted and left out,
+  and the sighting stays (a save never spends a second identification). A correction asks the catalogue only about
+  the participants it adds, so a sighting whose identified rank the catalogue does not know yet stays editable. Tests script the identification with `EcologyScriptedIdentificationCommand`, which
   `EcologyTestContextInternal` provides unscripted and `EcologyTestContext.identificationCommand()` hands out.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
   finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only

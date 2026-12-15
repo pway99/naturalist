@@ -57,8 +57,9 @@ public interface JournalCommand {
          * identification, and the row's photo is added to it showing that participant. Interactions are checked
          * against the searched participants only: the identified one has no name until the model answers.
          *
-         * <p>The sighting and its photo are written one after the other, not in one transaction: a photo the store
-         * then refuses, or cannot take while it is busy, is counted and left out, and the sighting stays recorded.
+         * <p>The sighting and its photo are written one after the other, not in one transaction: a photo that then
+         * cannot be kept, for any reason, is counted and left out, and the sighting stays recorded, so a save never
+         * spends a second identification.
          *
          * <p>The identification's own refusals (rate, budget, busy, unplaceable) propagate as the identification
          * pipeline throws them, with nothing written.
@@ -78,7 +79,7 @@ public interface JournalCommand {
          * the identification, and a reply that is not kept changes nothing.
          *
          * @throws EntryNotFoundException      if no sighting has the id, or it is not the viewer's
-         * @throws UnknownParticipantException if a participant is not in the catalogue
+         * @throws UnknownParticipantException if a participant the correction adds is not in the catalogue
          * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
          */
         IdentifiedSighting correctIdentified(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change,
@@ -97,7 +98,7 @@ public interface JournalCommand {
          * not move the sighting to another owner.
          *
          * @throws EntryNotFoundException      if no sighting has the id, or it is not the viewer's
-         * @throws UnknownParticipantException if a participant is not in the catalogue
+         * @throws UnknownParticipantException if a participant the correction adds is not in the catalogue
          * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
          */
         void correct(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change);

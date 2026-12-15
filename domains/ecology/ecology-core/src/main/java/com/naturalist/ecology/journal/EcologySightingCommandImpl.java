@@ -2,7 +2,6 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ecology.SightingId;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.ProposedAnswer;
@@ -23,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -163,7 +163,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
      */
     private Identified identify(MethodObserver methodObserver, NaturalistName naturalist, IdentifyRow row) {
         IdentificationOutcome outcome = identificationCommand.identify(row.photo(), new ImageMetadata(null, null),
-                naturalist, row.target(), null, null, IdentificationCommand.Keep.NAME_ONLY);
+                naturalist, row.target().strip(), null, null, IdentificationCommand.Keep.NAME_ONLY);
         methodObserver.state(s -> s.valueObject(outcome, "outcome")).throwWhenInvalid();
         return switch (outcome) {
             case IdentificationOutcome.Received received -> new Identified.Kept(received);
@@ -213,16 +213,17 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
 
     /**
      * Adds the row's photo to the saved sighting, showing the identified participant. The sighting is already written
-     * and the identification spent, so a photo the store refuses or cannot take while busy is counted and left out,
-     * and the sighting stays.
+     * and the identification spent, and a save never spends a second one, so any failure to keep the photo is counted
+     * and the photo left out: the sighting stays and the caller still learns it was recorded.
      */
     private void addPhoto(MethodObserver methodObserver, Sighting sighting, IdentifyRow row, EntityRef landing) {
         try {
             photoCommand.storeShowing(methodObserver, sighting, row.photo(), List.of(landing));
-        } catch (InvariantViolationException unstorable) {
-            methodObserver.noticeError("photoStore", unstorable, Handling.SWALLOWED);
         } catch (BulkheadFullException busy) {
             methodObserver.refused("notBusy").observe(Level.WARN);
+        } catch (RuntimeException notKept) {
+            // the store refused it or failed, or its row failed: the stored file is already discarded
+            methodObserver.noticeError("photoStore", notKept, Handling.SWALLOWED);
         }
     }
 
@@ -270,7 +271,11 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                         .isTrue(stored.id().equals(corrected.id()), "idUnchanged")
                         .isTrue(stored.observedBy().equals(corrected.observedBy()), "ownerUnchanged"))
                 .throwWhenInvalid(EntryNotFoundException::new);
-        requireKnown(methodObserver, stored.observedBy(), corrected, stored.zone());
+        // only what the correction adds is asked of the catalogue: a participant already stored stays, even one the
+        // catalogue does not know yet (an identified rank written after the catalogue was built)
+        Set<EntityRef> added = new LinkedHashSet<>(EcologyEntries.participantSubjects(corrected));
+        added.removeAll(EcologyEntries.participantSubjects(stored));
+        requireKnown(methodObserver, stored.observedBy(), corrected, added, stored.zone());
     }
 
     private void commitCorrection(MethodObserver methodObserver, Sighting corrected) {
@@ -318,12 +323,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     private void requireRecordable(MethodObserver methodObserver, Sighting sighting,
                                    Consumer<? extends Constraints> rules) {
         methodObserver.state(rules).throwWhenInvalid();
-        requireKnown(methodObserver, sighting.observedBy(), sighting, null);
+        requireKnown(methodObserver, sighting.observedBy(), sighting, EcologyEntries.participantSubjects(sighting),
+                null);
     }
 
     private void requireKnown(MethodObserver methodObserver, NaturalistName viewer, Sighting sighting,
-                              @Nullable ZoneId keptZone) {
-        Set<EntityRef> unknown = participants.unknown(EcologyEntries.participantSubjects(sighting));
+                              Set<EntityRef> subjects, @Nullable ZoneId keptZone) {
+        Set<EntityRef> unknown = participants.unknown(subjects);
         methodObserver
                 .state(s -> s.isTrue(unknown.isEmpty(), "participantsCatalogued"))
                 .throwWhenInvalid(UnknownParticipantException::new);
