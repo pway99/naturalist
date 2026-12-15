@@ -576,3 +576,22 @@ Each entry must include:
 - Domain-shared conventions: [`../CLAUDE.md`](../CLAUDE.md)
 - Narrative / ecological context, garden lineup, BER, heritage program,
   open design questions: [`docs/briefings/plants-domain.md`](../../docs/briefings/plants-domain.md)
+
+## Receiving identifications
+
+A photo identified on the shared `/identify` page (see
+[`domains/identification/CLAUDE.md`](../identification/CLAUDE.md)) lands here when EOL's lineage holds the anchor
+`Archaeplastida` (EOL DH 3.2's accepted taxon for plants) or its alias `Plantae`. `PlantIdentificationReceiver`
+(plants-core) prepares the write and `PlantCatalogIdentificationTransaction` commits it through the write ports:
+`PlantCommand` and its entity commands (orders, families, genera, species, images, observations), new ranks
+inserted top-down in one transaction, with the photo in the `plants` image space. `/plants/identify` does not exist.
+
+- **Names come from EOL's lineage** when EOL placed the answer, else from the model's own names; the chain is cut at
+  the first missing rung (C4), and the model's names never fill EOL's gap.
+- **A placed lineage with no order** is refused `UNPLACEABLE`; the pipeline deletes the photo.
+- **Required-field cut.** A new species needs a growth habit and a life cycle (the model's `plant` block, else the
+  species' own description call, run only to fill a missing one). Without both, the catalogue is cut to the genus.
+- **Citations** to each new rank's EOL page are best-effort: a step with no page id, or a failed write, is counted
+  and the identification still lands.
+- **A new order is placed** in the deepest bookmarked clade above it on EOL's lineage, with Plantae as the floor.
+- **The routing banner** (`routed.jte`) shows on every plant rank page, from the `/identify` flash attributes.

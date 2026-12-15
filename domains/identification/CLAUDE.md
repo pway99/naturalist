@@ -1,0 +1,56 @@
+# Identification Domain
+
+One pipeline identifies any photo and hands it to the organism domain that keeps it. Nothing here names a domain:
+each receiver brings its anchor, its image space and its writes. Design:
+[`docs/plans/2026-12-15-identification-across-domains-design.md`](../../docs/plans/2026-12-15-identification-across-domains-design.md).
+
+## Modules
+
+- `identification-api`: `IdentificationCommand`, `IdentificationOutcome` (`Received` / `NotKept`), the receiver
+  port `IdentificationReceiver` and what it is handed (`ProposedAnswer`, `PlacedAnswer`, `FollowUpTurn`).
+- `identification-core`: `IdentificationCommandImpl`, the pipeline; `IdentificationPrompt`; `ReceiverRouting`.
+- `identification-console`: `IdentificationController`, `GET`/`POST /identify` and the not-kept page. The old
+  `POST /insects/identify` only redirects here with a `307`.
+
+## The pipeline, in order
+
+`IdentificationCommandImpl.identify`:
+
+1. strip the upload's metadata (the grid cell is read from EXIF first), then the store's storable check;
+2. **gates**: the `vision.identification` rate limit (one permit per identification), then its bulkhead;
+3. **store** the stripped photo in the staging space `identification`;
+4. **reserve** the identification budget;
+5. **vision**: one call per photo, then **parse** the reply;
+6. **place** the answer with EOL's hierarchy (null when no release is imported or `place` fails);
+7. **decide**: route to the receiver whose anchor EOL's lineage holds, or, when EOL could not decide, by the
+   model's own class or kingdom against the receivers' anchor aliases (marked not checked against EOL);
+8. **move** the photo from staging to the receiver's space;
+9. the receiver's optional **follow-up** turn on the open vision exchange, then **prepare** and **commit**.
+
+## Failure contract
+
+- The gates refuse before anything is stored: `RATE_LIMITED`, `BUSY` (`IdentificationRefused`).
+- Every refusal or failure after the store deletes the staged (or moved) photo: `BUDGET_EXHAUSTED`, a vision,
+  parse or routing failure, a failed move, and a follow-up, prepare or commit failure.
+- A reply that is not kept is a `NotKept` outcome, its photo deleted, and costs one identification (the vision call
+  was spent): `NOT_FOUND`, `TOO_MANY`, `REVEALS_ADDRESS` (never handed to a receiver, whatever else the reply says),
+  `NO_RECEIVER`.
+- `UNPLACEABLE` is a refusal: a working EOL release placed the answer under no receiver's anchor though the model
+  named one, or a receiver finds a placed lineage it cannot keep (no order). The photo is deleted.
+
+## Receivers
+
+| Domain    | Receiver                         | Anchor           | Aliases                     | Space       |
+|-----------|----------------------------------|------------------|-----------------------------|-------------|
+| insects   | `InsectIdentificationReceiver`   | `Insecta`        | `Insecta`                   | `insects`   |
+| arachnids | `ArachnidIdentificationReceiver` | `Arachnida`      | `Arachnida`                 | `arachnids` |
+| plants    | `PlantIdentificationReceiver`    | `Archaeplastida` | `Plantae`, `Archaeplastida` | `plants`    |
+
+Each domain's `CLAUDE.md` says how it receives (names, required-field cuts, citations, clade placement).
+
+## Routing banner
+
+A kept identification redirects to its rank page. The model's routing note (when EOL's class disagrees, or the
+receiver always explains its routing) and a not-checked-against-EOL marker travel as flash attributes (`routed`,
+`routedNotCheckedAgainstEol`), never in the URL, and every receiving domain's rank pages show them through its
+`routed.jte`.

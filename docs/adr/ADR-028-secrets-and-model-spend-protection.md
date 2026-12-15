@@ -231,3 +231,11 @@ Recorded so they are not reintroduced.
   to `application.yml`.
 - A rotation performed without recording the new fingerprint in the runbook
   log and deactivating the old key.
+
+## Amendment 2026-12-15 — identification moved to its own domain
+
+The identification flow this ADR's spend layers guard moved out of insects into `domains/identification`:
+`IdentificationCommandImpl` (identification-core) now runs the rate gate, bulkhead, budget reservation and the one
+vision call per photo, and the spending route is `POST /identify`. The old `POST /insects/identify` only redirects
+there with a `307`, taking no permit of its own. The decisions above are unchanged; read their insects class and
+route names as these.

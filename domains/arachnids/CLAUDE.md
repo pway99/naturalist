@@ -55,3 +55,23 @@ the seed files. Raise that floor as real sightings are added.
 Not every order is spiders: harvestmen are omnivores and scavengers, and mites include
 parasites. A hunting strategy belongs to spider families only, which is why orders carry
 none.
+
+## Receiving identifications
+
+A photo identified on the shared `/identify` page (see
+[`domains/identification/CLAUDE.md`](../identification/CLAUDE.md)) lands here when EOL's lineage holds the anchor
+`Arachnida` (its only alias). `ArachnidIdentificationReceiver` (arachnids-core) prepares the write and
+`ArachnidCatalogIdentificationTransaction` commits it through the write ports: `ArachnidCommand` and its entity
+commands (orders, families, genera, species, images, observations), new ranks inserted top-down in one
+transaction, with the photo in the `arachnids` image space.
+
+- **Names come from EOL's lineage** when EOL placed the answer, else from the model's own names; the chain is cut at
+  the first missing rung (C4), and the model's names never fill EOL's gap.
+- **A placed lineage with no order** (a mite under Acari) is refused `UNPLACEABLE`; the pipeline deletes the photo.
+- **Required-field cut.** A new family needs a hunting strategy (the model's `arachnid` block, else the family's
+  description call). Only spiders carry one: without it the catalogue is cut to the order, counted at WARN for
+  Araneae and at INFO for every other order (harvestmen, mites, scorpions have none, correctly).
+- **Citations** to each new rank's EOL page are best-effort: a step with no page id, or a failed write, is counted
+  and the identification still lands.
+- **A new order is placed** in the deepest bookmarked clade above it on EOL's lineage, with Arachnida as the floor.
+- **The routing banner** (`routed.jte`) shows on every arachnid rank page, from the `/identify` flash attributes.

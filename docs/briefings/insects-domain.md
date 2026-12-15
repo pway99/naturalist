@@ -1095,6 +1095,9 @@ boundary crosses by `EntityName` slug.
   (`insects-core`, `@DomainService`). Photo → structured tool_use →
   `InsectSpecies` + `FieldObservation` + `InsectImage` catalog insert.
   See `docs/briefings/vision-identification.md` for the full pipeline.
+  Moved (2026-12-15): identification now runs in `domains/identification`
+  (`IdentificationCommandImpl`, `POST /identify`), handing insects' answers
+  to `InsectIdentificationReceiver`; `/insects/identify` redirects with a `307`.
 - Client-side image resize (1024px, JPEG 0.85) and server-side
   `ImageStorageService` with magic-byte validation (JPEG/PNG/WebP).
 - Console routes: `GET/POST /insects/identify` (identify new species),

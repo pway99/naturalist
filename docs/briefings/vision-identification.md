@@ -9,6 +9,12 @@ Pair with `docs/briefings/insects-domain.md` for the domain model
 (species, observations, images) and `docs/briefings/framework-core.md`
 for structural vocabulary.
 
+**Moved (2026-12-15).** The flow now lives in `domains/identification`: `IdentificationCommandImpl`
+(identification-core) behind `POST /identify`, handing each answer to a domain's `IdentificationReceiver`
+(`InsectIdentificationReceiver`, `ArachnidIdentificationReceiver`, `PlantIdentificationReceiver`);
+`/insects/identify` redirects there with a `307`. See `domains/identification/CLAUDE.md`. The insects names
+below are historical.
+
 **Primary rule.** Names, packages, components, and visibility below are
 observed from the source tree at briefing time (2026-07-13), not
 extrapolated. If you need a type not listed here, ask before inventing one.
