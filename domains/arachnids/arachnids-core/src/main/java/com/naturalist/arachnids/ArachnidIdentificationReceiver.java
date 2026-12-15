@@ -305,13 +305,13 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         if (storedFile != null) {
             ArachnidObservationId observationId = ArachnidObservationId.create();
             observation = new OrganismObservation<ArachnidObservationId, ArachnidRankName>(
-                            observationId, answer.naturalist(), identified, answer.observedOn(),
-                            StringUtils.defaultIfBlank(answer.notes(), null),
-                            answer.location(),
-                            answer.area(),
-                            proposed.toIdentification());
+                    observationId, answer.naturalist(), identified, answer.observedOn(),
+                    StringUtils.defaultIfBlank(answer.notes(), null),
+                    answer.location(),
+                    answer.area(),
+                    proposed.toIdentification());
             image = new OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>(
-                            ArachnidImageId.create(), identified, Instant.now(), storedFile, observationId);
+                    ArachnidImageId.create(), identified, Instant.now(), storedFile, observationId);
         }
         return new ArachnidCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified,
                 observation, image);

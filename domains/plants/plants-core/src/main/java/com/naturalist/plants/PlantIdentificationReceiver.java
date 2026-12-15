@@ -312,13 +312,13 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         if (storedFile != null) {
             PlantObservationId observationId = PlantObservationId.create();
             observation = new OrganismObservation<PlantObservationId, PlantRankName>(
-                            observationId, answer.naturalist(), identified, answer.observedOn(),
-                            StringUtils.defaultIfBlank(answer.notes(), null),
-                            answer.location(),
-                            answer.area(),
-                            proposed.toIdentification());
+                    observationId, answer.naturalist(), identified, answer.observedOn(),
+                    StringUtils.defaultIfBlank(answer.notes(), null),
+                    answer.location(),
+                    answer.area(),
+                    proposed.toIdentification());
             image = new OrganismImage<PlantImageId, PlantObservationId, PlantRankName>(
-                            PlantImageId.create(), identified, Instant.now(), storedFile, observationId);
+                    PlantImageId.create(), identified, Instant.now(), storedFile, observationId);
         }
         return new PlantCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified, observation,
                 image);
