@@ -29,6 +29,18 @@ public record EolFinding(
                 .namedValue(rank, "rank")
                 .notBlank(proposed, "proposed")
                 .notNull(kind, "kind")
-                .entityNameOrNull(resolved, "resolved");
+                .entityNameOrNull(resolved, "resolved")
+                .isTrue(!found() || resolved != null, "resolvedWhenFound")
+                .isTrue(!notFound() || resolved == null, "unresolvedWhenNotFound");
+    }
+
+    /** The name sits in the placed lineage: it resolved to a taxon. */
+    private boolean found() {
+        return kind == Kind.ACCEPTED || kind == Kind.SYNONYM;
+    }
+
+    /** The name matched no one taxon: there is nothing it resolved to. */
+    private boolean notFound() {
+        return kind == Kind.UNKNOWN || kind == Kind.AMBIGUOUS;
     }
 }

@@ -2,9 +2,11 @@ package com.naturalist.authority.eol.hierarchy;
 
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -18,14 +20,27 @@ public record EolPlacement(
         EolReleaseName release
 ) implements ReadModel {
 
+    private static final Observer observer = Observer.forClass(EolPlacement.class);
+
     public boolean isPlaced() {
         return placed != null;
     }
 
     /** True when a step of the lineage has exactly this canonical name (case-sensitive). */
     public boolean lineageContains(String canonicalName) {
+        observer.arguments("lineageContains", i -> i.notBlank(canonicalName, "canonicalName"))
+                .throwWhenInvalid();
         return lineage != null && lineage.steps().stream()
                 .anyMatch(step -> step.canonicalName().equals(canonicalName));
+    }
+
+    /** True unless both are present and the lineage's last step is not the placed taxon. */
+    private boolean lineageEndsAtPlaced() {
+        if (placed == null || lineage == null || lineage.steps() == null || lineage.steps().isEmpty()) {
+            return true;
+        }
+        EolLineage.Step last = lineage.steps().getLast();
+        return last != null && Objects.equals(last.taxon(), placed.name());
     }
 
     @Override
@@ -34,7 +49,7 @@ public record EolPlacement(
                 .namedEntityOrNull(placed, "placed")
                 .readModelOrNull(lineage, "lineage")
                 .isTrue((placed == null) == (lineage == null), "placedIffLineage")
-                .notNull(findings, "findings")
+                .isTrue(lineageEndsAtPlaced(), "lineageEndsAtPlaced")
                 .valueObjectCollection(findings, "findings")
                 .entityName(release, "release");
     }

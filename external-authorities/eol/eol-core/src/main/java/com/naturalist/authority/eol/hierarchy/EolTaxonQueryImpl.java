@@ -228,7 +228,7 @@ class EolTaxonQueryImpl
                 .throwWhenInvalid();
         Optional<EolHierarchyRelease> current = releases.current();
         methodObserver.state(i -> i.isTrue(current.isPresent(), "currentRelease"))
-                .throwWhenInvalid(Level.WARN, () -> new IllegalStateException("no EOL hierarchy release is imported"));
+                .throwWhenInvalid(() -> new IllegalStateException("no EOL hierarchy release is imported"));
         EolReleaseName release = current.orElseThrow().name();
 
         List<Map.Entry<EolRank, String>> deepestFirst = proposed.deepestFirst();

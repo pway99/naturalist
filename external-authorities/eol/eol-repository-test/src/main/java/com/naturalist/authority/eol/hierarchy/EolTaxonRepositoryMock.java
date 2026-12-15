@@ -146,7 +146,6 @@ class EolTaxonRepositoryMock
     @Override
     public Map<EolTaxonName, List<EolTaxon>> getLineages(Set<EolTaxonName> names) {
         observer().arguments("getLineages", i -> i
-                .notNull(names, "names")
                 .entityNameCollection(names, "names"))
                 .throwWhenInvalid();
         Map<EolTaxonName, List<EolTaxon>> lineages = new LinkedHashMap<>();

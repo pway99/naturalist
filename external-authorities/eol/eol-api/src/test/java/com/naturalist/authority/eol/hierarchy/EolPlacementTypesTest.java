@@ -1,14 +1,17 @@
 package com.naturalist.authority.eol.hierarchy;
 
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class EolPlacementTypesTest {
 
@@ -64,5 +67,56 @@ class EolPlacementTypesTest {
         assertThat(placement.lineageContains("Insecta")).isTrue();
         assertThat(placement.lineageContains("insecta")).isFalse();
         assertThat(placement.lineageContains("Araneae")).isFalse();
+    }
+
+    private static Set<String> findingViolations(EolFinding.Kind kind, EolTaxonName resolved) {
+        EolFinding finding = new EolFinding(EolRank.of("genus"), "Apis", kind, resolved);
+        return observer.forMethod("findingViolations").observable(finding, "finding").violationNames();
+    }
+
+    @Test
+    void finding_acceptedOrSynonym_withoutResolved_isInvalid() {
+        assertThat(findingViolations(EolFinding.Kind.ACCEPTED, null)).anyMatch(name -> name.contains("resolvedWhenFound"));
+        assertThat(findingViolations(EolFinding.Kind.SYNONYM, null)).anyMatch(name -> name.contains("resolvedWhenFound"));
+        assertThat(findingViolations(EolFinding.Kind.ACCEPTED, EolTaxonName.fromTaxonId("EOL-000000000003"))).isEmpty();
+    }
+
+    @Test
+    void finding_unknownOrAmbiguous_withResolved_isInvalid() {
+        EolTaxonName apis = EolTaxonName.fromTaxonId("EOL-000000000003");
+
+        assertThat(findingViolations(EolFinding.Kind.UNKNOWN, apis)).anyMatch(name -> name.contains("unresolvedWhenNotFound"));
+        assertThat(findingViolations(EolFinding.Kind.AMBIGUOUS, apis)).anyMatch(name -> name.contains("unresolvedWhenNotFound"));
+        assertThat(findingViolations(EolFinding.Kind.UNKNOWN, null)).isEmpty();
+    }
+
+    @Test
+    void finding_disagrees_mayCarryEither() {
+        assertThat(findingViolations(EolFinding.Kind.DISAGREES, null)).isEmpty();
+        assertThat(findingViolations(EolFinding.Kind.DISAGREES, EolTaxonName.fromTaxonId("EOL-000000000003"))).isEmpty();
+    }
+
+    @Test
+    void placement_lineageEndingElsewhere_isInvalid() {
+        EolTaxon insecta = taxon("EOL-000000000002", "Insecta");
+        EolTaxon apis = taxon("EOL-000000000003", "Apis");
+        EolPlacement placement = new EolPlacement(apis, EolLineage.of(List.of(apis, insecta)), List.of(),
+                EolReleaseName.of("dh-3-2"));
+
+        InvariantObservation result = observer.forMethod("placement_lineageEndingElsewhere_isInvalid")
+                .observable(placement, "placement");
+
+        assertThat(result.violationNames()).anyMatch(name -> name.contains("lineageEndsAtPlaced"));
+    }
+
+    @Test
+    void lineageContains_blank_isRefused() {
+        EolTaxon apis = taxon("EOL-000000000003", "Apis");
+        EolPlacement placement = new EolPlacement(apis, EolLineage.of(List.of(apis)), List.of(),
+                EolReleaseName.of("dh-3-2"));
+
+        assertThatThrownBy(() -> placement.lineageContains(" "))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("canonicalName");
     }
 }

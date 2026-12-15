@@ -20,7 +20,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** {@link EolTaxonQueryImpl#place} with no release imported: counted at WARN, then refused. */
+/** {@link EolTaxonQueryImpl#place} with no release imported: counted at ERROR, then refused. */
 class EolPlacementWithoutReleaseTest {
 
     @RegisterExtension
@@ -58,7 +58,7 @@ class EolPlacementWithoutReleaseTest {
                 .tag("name", "EolTaxonQueryImpl.place.currentRelease")
                 .tag("outcome", "violated")
                 .tag("kind", "state")
-                .tag("level", "warn")
+                .tag("level", "error")
                 .counter();
         assertThat(refused).isNotNull();
         assertThat(refused.count()).isEqualTo(1.0);
