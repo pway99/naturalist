@@ -62,6 +62,36 @@ class NaturalistHeaderInterceptorTest {
     }
 
     @Test
+    void preHandle_naturalistWithVision_setsHasVision() {
+        setNaturalistAuthentication(true);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+
+        interceptor.preHandle(request, new MockHttpServletResponse(), new Object());
+
+        assertThat(request.getAttribute(NaturalistHeaderInterceptor.HAS_VISION)).isEqualTo(true);
+        assertThat(NaturalistHeaderInterceptor.HAS_VISION).isEqualTo("naturalist.hasVision");
+    }
+
+    @Test
+    void preHandle_naturalistWithoutVision_hasVisionFalse() {
+        setNaturalistAuthentication(false);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+
+        interceptor.preHandle(request, new MockHttpServletResponse(), new Object());
+
+        assertThat(request.getAttribute(NaturalistHeaderInterceptor.HAS_VISION)).isEqualTo(false);
+    }
+
+    @Test
+    void preHandle_anonymous_hasVisionFalse() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+
+        interceptor.preHandle(request, new MockHttpServletResponse(), new Object());
+
+        assertThat(request.getAttribute(NaturalistHeaderInterceptor.HAS_VISION)).isEqualTo(false);
+    }
+
+    @Test
     void publishesNull_forAnonymous() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         interceptor.preHandle(request, new MockHttpServletResponse(), new Object());
@@ -150,9 +180,13 @@ class NaturalistHeaderInterceptorTest {
     }
 
     private static void setNaturalistAuthentication() {
+        setNaturalistAuthentication(false);
+    }
+
+    private static void setNaturalistAuthentication(boolean hasVision) {
         NaturalistPrincipal principal = new NaturalistPrincipal(
                 NaturalistName.of("patrick-way"), "Patrick", "gerald.durrell@naturalist.example",
-                "{bcrypt}x", false, true, true);
+                "{bcrypt}x", hasVision, true, true);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, "n/a", principal.getAuthorities()));
     }

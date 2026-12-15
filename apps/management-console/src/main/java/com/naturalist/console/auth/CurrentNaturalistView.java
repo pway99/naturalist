@@ -55,6 +55,20 @@ public final class CurrentNaturalistView {
         return false;
     }
 
+    /** Whether the current request is authenticated and carries the {@code VISION} authority. */
+    public static boolean hasVision() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+            return false;
+        }
+        for (GrantedAuthority authority : auth.getAuthorities()) {
+            if ("VISION".equals(authority.getAuthority())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The CSRF token for the current request, or {@code null} outside a request. */
     public static CsrfToken csrfToken() {
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes sra) {

@@ -24,6 +24,9 @@ public class NaturalistHeaderInterceptor implements HandlerInterceptor {
 
     /** Request-attribute key: the session holds {@code ROLE_ADMIN}, so the header shows the Admin menu. */
     static final String ADMIN = "naturalistAdmin";
+
+    /** Request-attribute key: the session holds the {@code VISION} authority (a {@code Boolean}); the journal form reads it. */
+    static final String HAS_VISION = "naturalist.hasVision";
     static final String CSRF_PARAM = "naturalistCsrfParam";
     static final String CSRF_TOKEN = "naturalistCsrfToken";
 
@@ -54,6 +57,7 @@ public class NaturalistHeaderInterceptor implements HandlerInterceptor {
         request.setAttribute(AUTHENTICATED, authenticated);
         boolean admin = CurrentNaturalistView.isAdmin();
         request.setAttribute(ADMIN, admin);
+        request.setAttribute(HAS_VISION, CurrentNaturalistView.hasVision());
         request.setAttribute(CURRENT_NATURALIST_NAME, CurrentNaturalistView.currentNaturalistSlug());
         CsrfToken csrf = CurrentNaturalistView.csrfToken();
         if (csrf != null) {
