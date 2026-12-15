@@ -1,5 +1,6 @@
 package com.naturalist.zone;
 
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * A zone belongs to one naturalist and is shared at one level: the owner always sees it, anyone sees an
@@ -32,6 +34,16 @@ class ZoneInfoTest {
     @Test
     void visibleTo_otherNaturalist_everyone_isTrue() {
         assertThat(zone(ZoneSharing.EVERYONE).visibleTo(OTHER)).isTrue();
+    }
+
+    @Test
+    void visibleTo_aMissingNaturalistOrOwner_isRefused_notAnNpe() {
+        assertThatThrownBy(() -> zone(ZoneSharing.PRIVATE).visibleTo(null))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("naturalist");
+        ZoneInfo ownerless = new ZoneInfo(ZoneId.create(), ZoneName.of("Backyard"), ZoneType.IN_GROUND_BED, null,
+                ZoneSharing.PRIVATE);
+        assertThatThrownBy(() -> ownerless.visibleTo(OTHER))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("owner");
     }
 
     @Test

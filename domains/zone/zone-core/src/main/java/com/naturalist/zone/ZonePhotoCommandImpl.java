@@ -54,14 +54,15 @@ class ZonePhotoCommandImpl implements ZoneCommand.PhotoCommand {
         for (ImageUpload upload : uploads) {
             try {
                 stored.add(store(methodObserver, zone, takenOn, upload));
-            } catch (InvariantViolationException unstorable) {
-                // the photo was refused (the store, or an upload that strips to no image; ImageRefusedException is
-                // one): any stored file is already discarded, and the others still go in
-                methodObserver.noticeError("photoStore", unstorable, Handling.SWALLOWED);
             } catch (BulkheadFullException busy) {
                 // the store's write cap is full: this photo is skipped, the naturalist is told
                 methodObserver.refused("notBusy")
                         .observe(Level.WARN);
+            } catch (RuntimeException unstorable) {
+                // the photo was refused (the store, or an upload that strips to no image; ImageRefusedException is
+                // one) or failed (the store could not write it, its row could not be inserted): any stored file is
+                // already discarded, the zone is kept, the others still go in and this one is reported skipped
+                methodObserver.noticeError("photoStore", unstorable, Handling.SWALLOWED);
             }
         }
         return stored;

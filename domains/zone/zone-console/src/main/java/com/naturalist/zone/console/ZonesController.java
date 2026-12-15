@@ -64,8 +64,9 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * A naturalist's zones: the list of the zones they own and the zones shared with them, the add form, and a zone's page
- * with the owner's controls to rename it, change its type and share it, and its dated photo gallery.
+ * A naturalist's zones: the list of the zones they own and the zones other naturalists share with everyone, the add
+ * form, and a zone's page with the owner's controls to rename it, change its type and share it, and its dated photo
+ * gallery.
  *
  * <p>A zone the signed-in naturalist cannot see, a zone that does not exist and a malformed id are all answered by the
  * same {@code 404} page, and so is a change by someone who is not the owner: it names nothing, and no refusal's
@@ -214,7 +215,7 @@ public class ZonesController {
             stored = storePhotos(methodObserver, me.get(), added, parsedTakenOn.value(), chosen);
         } catch (NotZoneOwnerException none) {
             // impossible straight after adding: counted here, and every photo is reported skipped
-            methodObserver.noticeError("photosOfAddedZone", none, Handling.SWALLOWED);
+            methodObserver.noticeError("photosAddAll", none, Handling.SWALLOWED);
             stored = 0;
         }
         int skipped = chosen.size() - stored;
@@ -515,10 +516,10 @@ public class ZonesController {
         if (visibleZone(methodObserver, me.get(), zone).isEmpty()) {
             return photoNotFound();
         }
-        Optional<ZonePhoto> photo = zoneQuery.photos().forZone(zone).stream()
-                .filter(each -> photoId.equals(each.id()))
+        // one photo by its id: a photo of another zone is no photo of this one
+        Optional<ZonePhoto> photo = zoneQuery.photos().getByName(photoId)
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "photo")))
-                .findFirst();
+                .filter(each -> zone.equals(each.zone()));
         if (methodObserver.state(i -> i
                 .isPresent(photo, "photoFound"))
                 .observe(Level.INFO)
@@ -719,7 +720,7 @@ public class ZonesController {
             return Optional.empty();
         }
         Optional<ZoneInfo> found = zoneQuery.info().visibleTo(me).stream()
-                .filter(info -> info.id().equals(zone))
+                .filter(info -> zone.equals(info.id()))
                 .findFirst();
         if (methodObserver.state(i -> i
                 .isPresent(found, "zoneVisible"))

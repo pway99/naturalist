@@ -31,7 +31,7 @@ class ZoneConsoleTemplateTest {
         assertThat(html).contains("Front Yard Meadow").contains("Backyard").contains("Pond");
         assertThat(html).contains("Border").contains("In-ground bed");
         assertThat(html).contains("Just me").contains("Everyone");
-        assertThat(html).contains("Shared with you").contains("Delia Durrell");
+        assertThat(html).contains("Shared with everyone by other naturalists").contains("Delia Durrell");
         assertThat(html).contains("href=\"/zones/id-1\"").contains("href=\"/zones/new\"");
     }
 
@@ -39,7 +39,7 @@ class ZoneConsoleTemplateTest {
     void list_withNothingShared_hasNoSharedSection() {
         String html = render("zone/list.jte", Map.of("page", new ZoneViews.ListPage(List.of(), List.of())));
 
-        assertThat(html).contains("You have no zones yet.").doesNotContain("Shared with you");
+        assertThat(html).contains("You have no zones yet.").doesNotContain("Shared with everyone by other naturalists");
     }
 
     @Test
@@ -52,7 +52,8 @@ class ZoneConsoleTemplateTest {
 
         assertThat(html).contains("<h1>Front Yard Meadow</h1>").contains("Border").contains("Just me");
         assertThat(html).contains("Raised bed").contains("In-ground bed");
-        assertThat(html).contains("Everyone");
+        assertThat(html).contains("Everyone")
+                .contains("Everyone means every naturalist signed in to this site");
         assertThat(html).contains("action=\"/zones/id-1/name\"").contains("action=\"/zones/id-1/sharing\"");
         assertThat(html).contains("name=\"_csrf\" value=\"tok\"");
     }

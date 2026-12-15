@@ -1,15 +1,20 @@
 package com.naturalist.zone;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,6 +37,9 @@ class ZoneCommandImplTest {
 
     @Wired
     ZoneQuery query;
+
+    @Wired
+    ZoneRepository.InfoRepository infoRepository;
 
     private ZoneInfo stored(ZoneId id) {
         return query.info().findByNameSet(Set.of(id)).stream().findFirst().orElseThrow();
@@ -170,5 +178,92 @@ class ZoneCommandImplTest {
         assertThat(nte.counts().violationsUnder("ZoneCommandImpl.rename")).isNotEmpty();
         assertThat(nte.counts().violationsUnder("ZoneCommandImpl.changeType")).isNotEmpty();
         assertThat(nte.counts().violationsUnder("ZoneCommandImpl.share")).isNotEmpty();
+    }
+
+    @Test
+    void add_losingTheRaceForAName_isTheSameRefusalAsThePreCheck() {
+        ZoneCommand racing = new ZoneCommandImpl(new MissesTheNameOnce(infoRepository),
+                nte.get(ZoneCommand.PhotoCommand.class));
+
+        assertThatThrownBy(() -> racing.add(PATRICK, ZoneName.of("backyard"), ZoneType.BORDER))
+                .isInstanceOf(ZoneNameTakenException.class);
+
+        assertThat(nte.counts().violations("ZoneCommandImpl.add.nameFreeForOwner")).hasSize(1);
+        assertThat(nte.counts().violations("ZoneCommandImpl.add.zoneExists")).isEmpty();
+    }
+
+    @Test
+    void rename_losingTheRaceForAName_isTheSameRefusalAsThePreCheck() {
+        ZoneCommand racing = new ZoneCommandImpl(new MissesTheNameOnce(infoRepository),
+                nte.get(ZoneCommand.PhotoCommand.class));
+
+        assertThatThrownBy(() -> racing.rename(PATRICK, TestZoneIdentifiers.Zone.Box1.id, ZoneName.of("Backyard")))
+                .isInstanceOf(ZoneNameTakenException.class);
+
+        assertThat(nte.counts().violations("ZoneCommandImpl.rename.nameFreeForOwner")).hasSize(1);
+        assertThat(stored(TestZoneIdentifiers.Zone.Box1.id).name()).isNotEqualTo(ZoneName.of("Backyard"));
+    }
+
+    /**
+     * The info repository, whose first {@code findByOwnerAndName} finds nothing: as if the other zone was written
+     * between the pre-check and the write, so the write meets the unique constraint.
+     */
+    private static final class MissesTheNameOnce implements ZoneRepository.InfoRepository {
+
+        private final ZoneRepository.InfoRepository inner;
+        private boolean missed;
+
+        private MissesTheNameOnce(ZoneRepository.InfoRepository inner) {
+            this.inner = inner;
+        }
+
+        @Override
+        public @Nullable ZoneInfo findByOwnerAndName(NaturalistName owner, ZoneName name) {
+            if (!missed) {
+                missed = true;
+                return null;
+            }
+            return inner.findByOwnerAndName(owner, name);
+        }
+
+        @Override
+        public List<ZoneInfo> getAll() {
+            return inner.getAll();
+        }
+
+        @Override
+        public List<ZoneInfo> getVisibleTo(NaturalistName naturalist) {
+            return inner.getVisibleTo(naturalist);
+        }
+
+        @Override
+        public Optional<ZoneInfo> getByName(ZoneId name) {
+            return inner.getByName(name);
+        }
+
+        @Override
+        public List<ZoneInfo> getByEntityNameSet(Set<ZoneId> nameSet) {
+            return inner.getByEntityNameSet(nameSet);
+        }
+
+        @Override
+        public Page<ZoneInfo> getPage(PageRequest pageRequest) {
+            return inner.getPage(pageRequest);
+        }
+
+        @Override
+        public void insert(ZoneInfo entity) {
+            inner.insert(entity);
+        }
+
+        @Override
+        public void update(ZoneInfo entity) {
+            inner.update(entity);
+        }
+
+        @Override
+        public ZoneInfo save(ZoneInfo entity) {
+            return inner.save(entity);
+        }
     }
 }

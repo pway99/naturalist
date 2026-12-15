@@ -401,7 +401,13 @@ final class JournalForms {
     }
 
     /** A zone id as the garden writes it, or empty when the text is not one; counted at INFO as any unreadable id. */
-    static Optional<ZoneId> zoneId(String text) {
+    static Optional<ZoneId> zoneId(@Nullable String text) {
+        if (observer.arguments("zoneId", i -> i
+                .notNull(text, "text"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Optional.empty();
+        }
         UUID id = uuid(text);
         return id == null ? Optional.empty() : Optional.of(ZoneId.of(id));
     }

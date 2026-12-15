@@ -1,5 +1,7 @@
 package com.naturalist.zone.console;
 
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneSharing;
 import com.naturalist.zone.ZoneType;
 import org.jspecify.annotations.Nullable;
@@ -9,6 +11,8 @@ import java.util.List;
 
 /** What the zone templates show: plain strings, never a domain type. */
 public final class ZoneViews {
+
+    private static final Observer observer = Observer.forClass(ZoneViews.class);
 
     private ZoneViews() {
     }
@@ -54,7 +58,14 @@ public final class ZoneViews {
                            List<Next> next) {
     }
 
-    public static String typeLabel(ZoneType type) {
+    /** The type in words; empty (counted at WARN) when there is none to word. */
+    public static String typeLabel(@Nullable ZoneType type) {
+        if (observer.arguments("typeLabel", i -> i
+                .notNull(type, "type"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return "";
+        }
         return switch (type) {
             case RAISED_BED -> "Raised bed";
             case IN_GROUND_BED -> "In-ground bed";
@@ -66,7 +77,14 @@ public final class ZoneViews {
         };
     }
 
-    public static String sharingLabel(ZoneSharing sharing) {
+    /** Who can see the zone, in words; empty (counted at WARN) when there is no sharing to word. */
+    public static String sharingLabel(@Nullable ZoneSharing sharing) {
+        if (observer.arguments("sharingLabel", i -> i
+                .notNull(sharing, "sharing"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return "";
+        }
         return switch (sharing) {
             case PRIVATE -> "Just me";
             case EVERYONE -> "Everyone";

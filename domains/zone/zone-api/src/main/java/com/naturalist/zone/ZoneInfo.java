@@ -3,6 +3,8 @@ package com.naturalist.zone;
 import com.naturalist.ddd.Entity;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 
 import java.util.function.Consumer;
 
@@ -17,8 +19,21 @@ public record ZoneInfo(
         ZoneSharing sharing
 ) implements Entity<ZoneId> {
 
-    /** True for the owner, and for anyone when the zone is shared with everyone. */
+    private static final Observer observer = Observer.forClass(ZoneInfo.class);
+
+    /**
+     * True for the owner, and for anyone when the zone is shared with everyone. Reads the owner and the sharing: a
+     * missing one is refused here, since the zone's full rules are its {@link #invariants()}' job.
+     */
     public boolean visibleTo(NaturalistName naturalist) {
+        MethodObserver methodObserver = observer.forMethod("visibleTo");
+        methodObserver.arguments(i -> i
+                .entityName(naturalist, "naturalist"))
+                .throwWhenInvalid();
+        methodObserver.state(s -> s
+                .notNull(owner, "owner")
+                .notNull(sharing, "sharing"))
+                .throwWhenInvalid();
         return sharing == ZoneSharing.EVERYONE || owner.equals(naturalist);
     }
 

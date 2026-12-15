@@ -13,7 +13,7 @@
         @template.zone.rows(rows = page.yours())
     @endif
     @if(!page.shared().isEmpty())
-        <h2>Shared with you</h2>
+        <h2>Shared with everyone by other naturalists</h2>
         @template.zone.rows(rows = page.shared(), showOwner = true)
     @endif
 `)

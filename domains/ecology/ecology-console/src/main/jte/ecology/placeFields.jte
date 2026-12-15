@@ -23,4 +23,6 @@
         </select>
     </label>
 @endif
-<p><a href="/zones/new?then=${then}">Add a zone</a></p>
+@if(places.addZone())
+    <p><a href="/zones/new?then=${then}">Add a zone</a></p>
+@endif

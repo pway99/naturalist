@@ -3,7 +3,6 @@ package com.naturalist.zone;
 import com.naturalist.exception.UniqueConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
@@ -104,10 +103,8 @@ class ZoneCommandImpl implements ZoneCommand {
         try {
             write.run();
         } catch (UniqueConstraintException e) {
-            methodObserver.noticeError("zoneNameRace", e, Handling.WRAPPED);
             methodObserver.refused("nameFreeForOwner")
                     .throwWhenInvalid(ZoneNameTakenException::new);
-            throw e;
         }
     }
 }

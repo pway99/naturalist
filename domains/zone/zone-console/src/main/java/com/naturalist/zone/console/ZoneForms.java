@@ -1,6 +1,7 @@
 package com.naturalist.zone.console;
 
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneName;
 import com.naturalist.zone.ZoneSharing;
@@ -68,6 +69,10 @@ final class ZoneForms {
      * date, is refused (counted at INFO: the browser's date field should not have sent it).
      */
     static Parsed<LocalDate> takenOn(@Nullable String text, LocalDate today) {
+        MethodObserver methodObserver = observer.forMethod("takenOn");
+        methodObserver.arguments(i -> i
+                .notNull(today, "today"))
+                .throwWhenInvalid();
         if (text == null || text.isBlank()) {
             return new Parsed<>(today, List.of());
         }
@@ -75,11 +80,11 @@ final class ZoneForms {
         try {
             read = LocalDate.parse(text.strip());
         } catch (DateTimeParseException unreadable) {
-            observer.refused("takenOn", "takenOnReadable").observe(Level.INFO);
+            methodObserver.refused("takenOnReadable").observe(Level.INFO);
             return new Parsed<>(null, List.of(TAKEN_ON_REFUSAL));
         }
         if (read.isAfter(today)) {
-            observer.refused("takenOn", "takenOnNotAfterToday").observe(Level.INFO);
+            methodObserver.refused("takenOnNotAfterToday").observe(Level.INFO);
             return new Parsed<>(null, List.of(TAKEN_ON_REFUSAL));
         }
         return new Parsed<>(read, List.of());

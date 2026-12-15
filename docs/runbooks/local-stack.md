@@ -510,6 +510,12 @@ docker compose stop app
 docker compose up -d db
 ```
 
+Take a dump first, so the migration can be undone:
+
+```bash
+docker compose exec -T db pg_dump -U naturalist -d naturalist > temp/before-zone-ownership.sql
+```
+
 ```bash
 docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -v owner=<your naturalist name> -f - < deploy/migrations/2026-12-15-zone-ownership.sql
 ```
@@ -519,6 +525,15 @@ new version:
 
 ```bash
 docker compose up --build -d
+```
+
+If the new version fails to start, put the database back as the dump holds it and start the previous version again.
+Drop and re-create the database from the `postgres` database, since you cannot drop the one you are connected to:
+
+```bash
+docker compose stop app
+docker compose exec -T db psql -U naturalist -d postgres -c 'DROP DATABASE naturalist' -c 'CREATE DATABASE naturalist'
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < temp/before-zone-ownership.sql
 ```
 
 ## Adding the sensors (one-off)

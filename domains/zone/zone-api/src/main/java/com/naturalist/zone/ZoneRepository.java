@@ -31,7 +31,10 @@ class ZoneRepository {
         /** Every zone. Input-bounded: a garden has a handful of zones. */
         List<ZoneInfo> getAll();
 
-        /** The zones the naturalist owns or that are shared with everyone, by name. Input-bounded. */
+        /**
+         * The zones the naturalist owns or that are shared with everyone, by name. Not input-bounded: it grows with
+         * every zone any naturalist shares with everyone. Unpaged until the paging contract reaches it (parked).
+         */
         List<ZoneInfo> getVisibleTo(NaturalistName naturalist);
 
         /** The owner's zone with this name in any case, or null when the owner has none: a name is unique per owner, whatever its case. */

@@ -32,6 +32,8 @@ final class ZoneRecordingImageStore implements ImageStore {
     final List<Boolean> rowPresentAtDelete = new ArrayList<>();
     /** When set, thrown by every delete after it is recorded, as a store that cannot remove a file. */
     RuntimeException deleteFailure;
+    /** When set, thrown by the next store instead of storing, as a store that cannot write a file; then cleared. */
+    RuntimeException storeFailure;
 
     ZoneRecordingImageStore(String directoryName) {
         try {
@@ -44,6 +46,11 @@ final class ZoneRecordingImageStore implements ImageStore {
 
     @Override
     public FileName store(String space, ImageUpload upload) {
+        if (storeFailure != null) {
+            RuntimeException failure = storeFailure;
+            storeFailure = null;
+            throw failure;
+        }
         FileName name = delegate.store(space, upload);
         stored.add(name);
         return name;

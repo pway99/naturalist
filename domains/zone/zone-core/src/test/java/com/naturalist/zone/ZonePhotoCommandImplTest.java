@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -105,17 +106,32 @@ class ZonePhotoCommandImplTest {
     }
 
     @Test
-    void addAll_whenTheRepositoryInsertThrows_deletesTheStoredFileAndLeavesNoRow() throws IOException {
+    void addAll_whenTheRepositoryInsertThrows_skipsThePhoto_deletesItsFileAndLeavesNoRow() throws IOException {
         ZoneCommand.PhotoCommand failing = new ZonePhotoCommandImpl(
                 nte.get(ZoneRepository.InfoRepository.class), new ThrowingOnInsert(photoRepository), store);
+        int before = query.photos().forZone(BACKYARD).size();
 
-        assertThatThrownBy(() -> failing.addAll(PATRICK, BACKYARD, TAKEN_ON, List.of(ImageUpload.of(JPEG))))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("boom");
+        List<ZonePhotoId> ids = failing.addAll(PATRICK, BACKYARD, TAKEN_ON, List.of(ImageUpload.of(JPEG)));
 
+        assertThat(ids).isEmpty();
         assertThat(store.stored).hasSize(1);
         assertThat(store.deleted).isEqualTo(store.stored);
         assertThat(filesUnder(store.root)).isEmpty();
+        assertThat(query.photos().forZone(BACKYARD).size()).isEqualTo(before);
+        assertThat(nte.counts().violations("ZonePhotoCommandImpl.addAll.photoStore")).hasSize(1);
+    }
+
+    @Test
+    void addAll_whenTheStoreCannotWrite_skipsThatPhoto_othersStored() {
+        store.storeFailure = new UncheckedIOException(new IOException("disk full"));
+
+        List<ZonePhotoId> ids = command.addAll(PATRICK, BACKYARD, TAKEN_ON,
+                List.of(ImageUpload.of(JPEG), ImageUpload.of(JPEG)));
+
+        assertThat(ids).hasSize(1);
+        assertThat(store.stored).hasSize(1);
+        assertThat(query.photos().getByName(ids.get(0))).isPresent();
+        assertThat(nte.counts().violations("ZonePhotoCommandImpl.addAll.photoStore")).hasSize(1);
     }
 
     @Test

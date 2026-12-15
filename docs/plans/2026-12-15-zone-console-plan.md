@@ -280,5 +280,5 @@ sharing with named naturalists) is **not** in this plan.
 - [ ] `mvn -Dmaven.repo.local=... install -DskipTests` then full `mvn -Dmaven.repo.local=... verify` — BUILD SUCCESS.
 - [ ] `mvn -Dmaven.repo.local=... rewrite:run` (no `-q`); keep its fixes, fix every marker; credential grep empty.
 - [ ] Observability review with a fresh pin until only findings needing Pat remain.
-- [ ] Stop for Pat. After merge: run the migration on the Docker DB with `-v owner=nat-01a2323dc2e47dc4885790b40da25a31`
+- [ ] Stop for Pat. After merge: run the migration on the Docker DB with `-v owner=` set to Pat's Docker naturalist name (see the design)
   (Pat's yes first), then `docker compose up --build -d`.

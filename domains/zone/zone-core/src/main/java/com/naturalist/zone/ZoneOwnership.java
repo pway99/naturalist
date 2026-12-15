@@ -16,6 +16,10 @@ final class ZoneOwnership {
      * not say which. Each case is counted under its own name.
      */
     static ZoneInfo owned(MethodObserver methodObserver, Optional<ZoneInfo> found, NaturalistName owner) {
+        methodObserver.arguments(i -> i
+                .notNull(found, "found")
+                .entityName(owner, "owner"))
+                .throwWhenInvalid();
         methodObserver
                 .state(s -> s.isPresent(found, "zoneFound"))
                 .throwWhenInvalid(NotZoneOwnerException::new);

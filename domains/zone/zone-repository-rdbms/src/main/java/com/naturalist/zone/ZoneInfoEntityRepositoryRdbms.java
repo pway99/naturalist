@@ -29,7 +29,10 @@ class ZoneInfoEntityRepositoryRdbms
         extends AbstractEntityRepository<ZoneId, ZoneInfo>
         implements ZoneRepository.InfoRepository {
 
-    /** The constraint {@code UNIQUE (owner_name, name)} in {@code schema/zone.sql}. */
+    /**
+     * The unique index {@code (owner_name, lower(name))} in {@code schema/zone.sql}: a name is unique per owner
+     * whatever its case.
+     */
     private static final String OWNER_NAME = "zone_info_owner_name_key";
 
     private final ZoneInfoMapper mapper;
@@ -93,12 +96,12 @@ class ZoneInfoEntityRepositoryRdbms
 
     @Override
     protected void doUpdate(ZoneInfo entity) {
+        MethodObserver methodObserver = observer().forMethod("doUpdate");
         ZoneInfoDbo dbo = ZoneInfoDbo.from(entity);
         Integer updated;
         try {
             updated = mapper.updateByZoneId(dbo);
         } catch (RuntimeException e) {
-            MethodObserver methodObserver = observer().forMethod("doUpdate");
             if (RdbmsExceptions.isUniqueViolation(e, OWNER_NAME)) {
                 methodObserver.noticeError("sqlUpdate", e, Handling.WRAPPED);
                 throw new UniqueConstraintException(entity, "owner+name", entity.owner() + ":" + entity.name());
@@ -106,8 +109,8 @@ class ZoneInfoEntityRepositoryRdbms
             methodObserver.noticeError("sqlUpdate", e, Handling.RETHROWN);
             throw e;
         }
-        observer()
-                .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
+        methodObserver.state(i -> i
+                .atLeast(updated, 1, "rowUpdated"))
                 .throwWhenInvalid(() -> new EntityNotFoundException(entity));
     }
 

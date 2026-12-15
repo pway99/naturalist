@@ -33,7 +33,10 @@ public interface ZoneQuery {
         /** Every zone. Input-bounded: a garden has a handful of zones. */
         ZoneInfoCollection all();
 
-        /** The zones the naturalist owns or that are shared with everyone. Input-bounded: not paged. */
+        /**
+         * The zones the naturalist owns or that are shared with everyone. Not input-bounded: it grows with every zone
+         * any naturalist shares with everyone. Unpaged until the paging contract reaches it (parked).
+         */
         ZoneInfoCollection visibleTo(NaturalistName naturalist);
     }
 

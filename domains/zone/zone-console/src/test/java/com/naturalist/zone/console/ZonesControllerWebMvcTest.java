@@ -91,7 +91,7 @@ class ZonesControllerWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Backyard")))
                 .andExpect(content().string(containsString("Box 1")))
-                .andExpect(content().string(containsString("Shared with you")))
+                .andExpect(content().string(containsString("Shared with everyone by other naturalists")))
                 .andExpect(content().string(containsString("Delia Meadow")))
                 .andExpect(content().string(containsString("Delia Durrell")))
                 .andExpect(content().string(not(containsString("Pond"))))

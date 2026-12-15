@@ -15,6 +15,7 @@ import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.Story;
 import com.naturalist.ecology.journal.StakeoutInfo;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.test.observability.ObserverCounts;
@@ -892,7 +893,13 @@ class JournalControllerWebMvcTest {
         assertThat(page).contains("A zone no longer shared with you").doesNotContain("Pond");
         assertThat(list).contains("A zone no longer shared with you").doesNotContain("Pond");
         assertThat(edit).contains("A zone no longer shared with you").doesNotContain("Pond")
-                .containsPattern("value=\"" + DELIAS_POND + "\"\\s+selected");
+                .containsPattern("value=\"" + DELIAS_POND + "\"\\s+selected")
+                .doesNotContain("Add a zone");
+        // a share taken back is an ordinary event, counted at INFO; it is not a zone the zone domain failed to return
+        assertThat(counts.violations("JournalController.sighting.zoneShared"))
+                .singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo(Level.INFO.tagValue()));
+        assertThat(counts.violations("JournalController.sighting.zoneListed")).isEmpty();
     }
 
     @Test

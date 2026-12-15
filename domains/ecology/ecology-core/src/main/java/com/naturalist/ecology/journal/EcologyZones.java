@@ -5,6 +5,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.zone.ZoneId;
+import com.naturalist.zone.ZoneInfo;
 import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
@@ -12,6 +13,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Checks that the place an entry names is one the garden has: the zone exists, and the sub-zone belongs to it.
@@ -37,8 +39,14 @@ class EcologyZones {
      */
     void require(MethodObserver methodObserver, NaturalistName viewer, @Nullable ZoneId zone,
                  @Nullable SubZoneName subZone, @Nullable ZoneId keptZone) {
+        methodObserver.arguments(i -> i
+                .entityName(viewer, "viewer"))
+                .throwWhenInvalid();
+        // a stored zone that is not well formed is counted and answers as not visible
+        Predicate<ZoneInfo> wellFormed = methodObserver.validState(Level.WARN, (s, info) -> s
+                .namedEntity(info, "zoneInfo"));
         boolean known = zone == null || zoneQuery.info().getByName(zone)
-                .filter(info -> info.visibleTo(viewer) || zone.equals(keptZone))
+                .filter(info -> zone.equals(keptZone) || (wellFormed.test(info) && info.visibleTo(viewer)))
                 .isPresent();
         Optional<SubZone> found = subZone == null ? Optional.empty() : zoneQuery.subZones().getByName(subZone);
         boolean inZone = found.isPresent()

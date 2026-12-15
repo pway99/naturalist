@@ -83,6 +83,7 @@
                         ${choice.label()}
                     </label>
                 @endfor
+                <small>Everyone means every naturalist signed in to this site; they see the zone's name, type and photos with your handle.</small>
             </fieldset>
             <button type="submit">Save sharing</button>
         </form>
