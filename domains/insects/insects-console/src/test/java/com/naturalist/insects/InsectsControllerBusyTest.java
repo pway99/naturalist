@@ -13,8 +13,6 @@ import com.naturalist.resilience.RateLimiter;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Retry;
 import com.naturalist.resilience.Timeout;
-import com.naturalist.usage.IdentificationBudget;
-import com.naturalist.vision.NoOpVisionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
@@ -139,8 +137,7 @@ class InsectsControllerBusyTest {
     @Test
     void image_isServiceUnavailable_whenTheBulkheadRejects() {
         FilesystemImageStore busyStore = new FilesystemImageStore(imageRoot, new RejectingBulkheadResilience());
-        InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), IdentificationBudget.noOp(),
-                new NoOpVisionService(), InsectsTestContext.noOpAuthority());
+        InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
                 context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
 
@@ -160,8 +157,7 @@ class InsectsControllerBusyTest {
     @Test
     void tile_isServiceUnavailable_whenTheBulkheadRejects() {
         FilesystemImageStore busyStore = new FilesystemImageStore(imageRoot, new RejectingBulkheadResilience());
-        InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), IdentificationBudget.noOp(),
-                new NoOpVisionService(), InsectsTestContext.noOpAuthority());
+        InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
                 context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
 
@@ -181,8 +177,7 @@ class InsectsControllerBusyTest {
     @Test
     void addImage_redirectsWithErrorBusy_whenTheStoreHasNoWritePermit() throws IOException {
         FilesystemImageStore busyStore = new FilesystemImageStore(imageRoot, new RejectingBulkheadResilience());
-        InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), IdentificationBudget.noOp(),
-                new NoOpVisionService(), InsectsTestContext.noOpAuthority());
+        InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
                 context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
         MockHttpServletRequest request = new MockHttpServletRequest();

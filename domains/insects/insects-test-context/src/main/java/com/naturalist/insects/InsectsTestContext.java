@@ -8,8 +8,6 @@ import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.resilience.Resilience;
-import com.naturalist.usage.IdentificationBudget;
-import com.naturalist.vision.VisionService;
 
 /**
  * Pre-wired, in-memory read and write surface for the insects bounded context, for other domains'
@@ -19,8 +17,7 @@ import com.naturalist.vision.VisionService;
  * {@code @MockDomainService} classes. Each accessor returns what the graph builds, already traced.
  *
  * <p>Each {@code create} overload hands {@link InsectsTestContextInternal} only the outside-world ports
- * its caller passed ({@link ImageStore}, {@link Resilience}, {@link IdentificationBudget},
- * {@link VisionService}, {@link ExternalAuthority}) as fakes, which replace those types everywhere in the
+ * its caller passed ({@link ImageStore}, {@link Resilience}, {@link ExternalAuthority}) as fakes, which replace those types everywhere in the
  * graph; every port not passed is the internal context's default, which lives there alone.
  *
  * <p>Bulk test-data seeding still goes through the supplied {@link NaturalistDatabase} and the domain's
@@ -59,27 +56,21 @@ public class InsectsTestContext {
     }
 
     /**
-     * Full overload: the graph runs over the given {@link Resilience}, {@link IdentificationBudget},
-     * {@link VisionService} and {@link ExternalAuthority}; the identification receiver enriches through
-     * {@code authority}.
+     * Full overload: the graph runs over the given {@link Resilience} and {@link ExternalAuthority}; the
+     * identification receiver enriches through {@code authority}.
      */
     public static InsectsTestContext create(NaturalistDatabase db, ImageStore imageStore, Resilience resilience,
-                                            IdentificationBudget budget, VisionService visionService,
                                             ExternalAuthority authority) {
         observer.arguments("create", i -> i
                 .notNull(db, "db")
                 .notNull(imageStore, "imageStore")
                 .notNull(resilience, "resilience")
-                .notNull(budget, "budget")
-                .notNull(visionService, "visionService")
                 .notNull(authority, "authority"))
                 .throwWhenInvalid();
         TestGraph graph = TestGraph.create(db);
         InsectsTestContextInternal context = graph.context(InsectsTestContextInternal.class);
         context.fake(ImageStore.class, imageStore);
         context.fake(Resilience.class, resilience);
-        context.fake(IdentificationBudget.class, budget);
-        context.fake(VisionService.class, visionService);
         context.fake(ExternalAuthority.class, authority);
         return new InsectsTestContext(graph);
     }

@@ -10,8 +10,6 @@ import com.naturalist.library.LibraryTestContext;
 import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
-import com.naturalist.usage.IdentificationBudget;
-import com.naturalist.vision.NoOpVisionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
@@ -74,8 +72,7 @@ class InsectsControllerUnknownCladeTest {
 
     private InsectsController controller(TreeOfLifeQuery treeOfLifeQuery) {
         FilesystemImageStore imageStore = new FilesystemImageStore(imageRoot, Resilience.noOp());
-        InsectsTestContext context = InsectsTestContext.create(nte, imageStore, Resilience.noOp(),
-                IdentificationBudget.noOp(), new NoOpVisionService(), InsectsTestContext.noOpAuthority());
+        InsectsTestContext context = InsectsTestContext.create(nte, imageStore, Resilience.noOp(), InsectsTestContext.noOpAuthority());
         return new InsectsController(context.insectQuery(), context.insectViewQuery(), context.insectCommand(),
                 treeOfLifeQuery, libraryContext.glossaryTermQuery(), imageStore);
     }

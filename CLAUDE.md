@@ -144,7 +144,7 @@ identification-api          →  framework, identifiers, field-notes, observatio
                                eol-api, vision
 identification-core         →  identification-api, vision, usage-api
 identification-console      →  identification-api, identification, catalog, eol-api, observation,
-                               vision, spring-web
+                               vision, identifiers, framework, spring-web, spring-webmvc, spring-context
 vision                      →  framework
 image-store-filesystem      →  framework, observation
 framework                   →  Jackson, Commons, Micrometer, JSpecify only
@@ -162,7 +162,7 @@ Rules:
    identification, insects and plants; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
    sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology, identification, insects, library
    and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades, identification and
-   library; `vision` and `identification` in identification and insects.
+   library; `vision` and `identification` in identification.
 2. core may import another domain's **api** only — never its core, repository-test, or
    repository-rdms.
 3. repository modules depend only on their own api (+ framework).
