@@ -84,4 +84,9 @@ class JournalControllerTestConfig {
                 ECOLOGY.patternQuery(), ECOLOGY.participantQuery(), IMAGE_STORE, ECOLOGY.participantRefCodec(),
                 ECOLOGY.zoneQuery());
     }
+
+    @Bean
+    JournalUploadAdvice uploadAdvice() {
+        return new JournalUploadAdvice();
+    }
 }

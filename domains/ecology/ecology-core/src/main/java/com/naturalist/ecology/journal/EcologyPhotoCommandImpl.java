@@ -89,7 +89,10 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
 
         FileName stored = imageStore.store(JournalSettings.IMAGE_SPACE, stripped);
         // a photo of a sighting of one organism shows it; of several, the naturalist says which
-        List<EntityRef> shows = owning.participants().size() == 1
+        // a stored sighting that is not well formed is counted, and its photo is left untagged
+        boolean wellFormed = !methodObserver.state(s -> s.namedEntity(owning, "sighting")).observe(Level.WARN)
+                .isNotValid();
+        List<EntityRef> shows = wellFormed && owning.participants().size() == 1
                 ? List.of(owning.participants().getFirst().subject())
                 : List.of();
         SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), sighting, Instant.now(), stored, shows);
@@ -138,12 +141,15 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
                 .valueObjectCollection(shows, "shows"))
                 .throwWhenInvalid();
         SightingPhoto photo = EcologyEntries.found(methodObserver, photos.getByName(photoId));
-        methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid(EntryNotFoundException::new);
         // a photo reached through another sighting's address is no photo of that sighting
-        methodObserver.state(s -> s.isTrue(sightingId.equals(photo.sightingId()), "photoOfSighting"))
+        methodObserver
+                .state(s -> s
+                        .namedEntity(photo, "photo")
+                        .isTrue(sightingId.equals(photo.sightingId()), "photoOfSighting"))
                 .throwWhenInvalid(EntryNotFoundException::new);
         Sighting sighting = EcologyEntries.ownedBy(methodObserver, sightings.getByName(photo.sightingId()),
                 Sighting::observedBy, viewer);
+        methodObserver.state(s -> s.namedEntity(sighting, "sighting")).throwWhenInvalid(EntryNotFoundException::new);
         SightingPhoto retagged = photo.withShows(List.copyOf(shows));
         methodObserver
                 .state(s -> s

@@ -5,8 +5,10 @@ import com.naturalist.ddd.Aggregate;
 import com.naturalist.observability.Constraints;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * Write-side consistency boundary for correcting a sighting: the corrected sighting and the photos whose tags
@@ -27,14 +29,17 @@ record SightingCorrection(Sighting sighting, List<SightingPhoto> retagged) imple
         if (sighting == null || retagged == null) {
             return true;
         }
-        return retagged.stream().allMatch(photo -> photo != null && sighting.id().equals(photo.sightingId()));
+        return retagged.stream().allMatch(photo -> photo != null && Objects.equals(sighting.id(), photo.sightingId()));
     }
 
     private boolean tagsAreParticipants() {
         if (sighting == null || sighting.participants() == null || retagged == null) {
             return true;
         }
-        Set<EntityRef> subjects = EcologyEntries.participantSubjects(sighting);
+        Set<EntityRef> subjects = sighting.participants().stream()
+                .filter(Objects::nonNull)
+                .map(Participant::subject)
+                .collect(Collectors.toSet());
         return retagged.stream().allMatch(photo -> photo != null && photo.shows() != null
                 && subjects.containsAll(photo.shows()));
     }

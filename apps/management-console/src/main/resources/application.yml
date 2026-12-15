@@ -3,12 +3,12 @@ spring:
     name: naturalist-console
   servlet:
     multipart:
-      # Just above ImageUpload.MAX_BYTES (20 MB) so an oversize photo is refused by the
-      # upload's own `size` invariant with the friendly ?error=image redirect, not by the
-      # servlet container's default 1 MB limit and its error page. The request holds up to ten
-      # photos at once (a new sighting's form), so it is capped at 100 MB: Cloudflare Free caps
-      # the request body there (ADR-027), so a bigger limit here could never be reached.
-      max-file-size: 21MB
+      # The per-file cap equals the request cap: one oversized photo must reach ImageUpload's own `size`
+      # invariant (20 MB), so it is skipped and counted, rather than the servlet container refusing the whole
+      # request and losing the new sighting. The request holds up to ten photos at once (a new sighting's
+      # form), so it is capped at 100 MB: Cloudflare Free caps the request body there (ADR-027), so a bigger
+      # limit here could never be reached. A request over it gets the journal's "too large" page.
+      max-file-size: 100MB
       max-request-size: 100MB
   # Naturalist persistence runs on the RDBMS adapter (Postgres + MyBatis). Points at
   # the standing local test database for now; production wiring is a later effort.

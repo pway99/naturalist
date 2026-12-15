@@ -53,13 +53,13 @@ class EcologySightingPhotoTransaction {
             mapper.insert(dbo);
         } catch (RuntimeException e) {
             if (RdbmsExceptions.isUniqueViolation(e)) {
-                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                methodObserver.noticeError("sqlInsertPhoto", e, Handling.WRAPPED);
                 throw new PrimaryKeyConstraintException(entity);
             }
-            methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
+            methodObserver.noticeError("sqlInsertPhoto", e, Handling.RETHROWN);
             throw e;
         }
-        insertSubjects(entity);
+        insertSubjects(methodObserver, entity);
     }
 
     /** The photo row, then its subject rows replaced wholesale. */
@@ -74,7 +74,7 @@ class EcologySightingPhotoTransaction {
                 .state(i -> i.atLeast(updated, 1, "rowUpdated"))
                 .throwWhenInvalid(() -> new EntityNotFoundException(entity));
         mapper.deleteSubjects(dbo.id);
-        insertSubjects(entity);
+        insertSubjects(methodObserver, entity);
     }
 
     /** The existence check and the write it chooses, in one transaction. */
@@ -113,11 +113,17 @@ class EcologySightingPhotoTransaction {
                 .throwWhenInvalid(() -> new ForeignKeyConstraintException(entity, "sightingId", sighting));
     }
 
-    private void insertSubjects(SightingPhoto entity) {
+    private void insertSubjects(MethodObserver methodObserver, SightingPhoto entity) {
         String id = NamedValues.value(entity.id()).toString();
         List<EntityRef> shows = entity.shows();
         for (int i = 0; i < shows.size(); i++) {
-            mapper.insertSubject(EcologySightingPhotoSubjectDbo.from(id, i, shows.get(i), codec));
+            EcologySightingPhotoSubjectDbo subject = EcologySightingPhotoSubjectDbo.from(id, i, shows.get(i), codec);
+            try {
+                mapper.insertSubject(subject);
+            } catch (RuntimeException e) {
+                methodObserver.noticeError("sqlInsertSubject", e, Handling.RETHROWN);
+                throw e;
+            }
         }
     }
 }

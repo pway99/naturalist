@@ -34,10 +34,10 @@
   Re-grep after each task: a record arity change breaks every site.
 - Mock/RDBMS parity: whatever the JSON mock accepts, the schema accepts, and the reverse.
 - Worktree builds use `-Dmaven.repo.local=<worktree>/temp/m2`.
-- Ten photos maximum per form. `max-request-size: 100MB`. `max-file-size` stays `21MB`.
+- Ten photos maximum per form. `max-request-size: 100MB`. `max-file-size` is `100MB`, ruled by Pat 2026-12-14.
 - Photos on the new-sighting form: `<input type="file" name="photos" accept="image/*" multiple>`, with no `capture` attribute.
 - Copy:
-  - the skipped note reads "N of M photos could not be read and were not added.";
+  - the skipped note reads "N of M photos could not be added.";
   - the too-many refusal reads "Choose at most 10 photos.";
   - a form shown again after a refusal adds "Choose the photos again." when photos had been chosen.
 
@@ -163,7 +163,7 @@ CREATE TABLE sighting_photo_subject (
 
 - [ ] **Step 1:** Write the failing tests:
   - `recordSighting_withTwoPhotos_storesBothAndRedirects`
-  - `recordSighting_withOneUnreadablePhoto_keepsTheSightingAndSaysSo` (the redirect carries `skipped=1&sent=2`, and the page shows "1 of 2 photos could not be read and were not added.")
+  - `recordSighting_withOneUnreadablePhoto_keepsTheSightingAndSaysSo` (the redirect carries `skipped=1&sent=2`, and the page shows "1 of 2 photos could not be added.")
   - `recordSighting_withElevenPhotos_isRefusedAndStoresNothing`
   - `recordSighting_refused_withPhotos_asksForThemAgain`
   - `recordSighting_withNoPhotoChosen_recordsAsBefore`

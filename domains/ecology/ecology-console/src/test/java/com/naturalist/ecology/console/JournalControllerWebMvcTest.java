@@ -13,13 +13,19 @@ import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.Story;
 import com.naturalist.ecology.journal.StakeoutInfo;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 import java.net.URI;
@@ -30,7 +36,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -54,6 +62,9 @@ class JournalControllerWebMvcTest {
 
     @RegisterExtension
     static final NaturalistTestExtension database = JournalControllerTestConfig.DATABASE;
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final String CURRENT_NATURALIST = "naturalist.currentNaturalistName";
     private static final String PATRICK = "patrick-way";
@@ -237,16 +248,60 @@ class JournalControllerWebMvcTest {
         assertThat(redirect).matches("/journal/sightings/[0-9a-f-]{36}\\?skipped=1&sent=2");
         mockMvc.perform(get(redirect).requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("1 of 2 photos could not be read and were not added.")));
+                .andExpect(content().string(containsString("1 of 2 photos could not be added.")));
     }
 
     @Test
-    void skippedNote_isShownOnlyForPlainCountsWithSkippedWithinSent() {
-        assertThat(JournalController.skippedNote("1", "2")).isEqualTo("1 of 2 photos could not be read and were not added.");
-        for (String[] bad : new String[][]{{"x", "2"}, {"3", "2"}, {"-1", "2"}, {"1", null}, {null, null}, {"0", "2"},
-                {"1", "99999999999"}, {"+1", "2"}}) {
-            assertThat(JournalController.skippedNote(bad[0], bad[1])).as(bad[0] + "/" + bad[1]).isEmpty();
+    void recordSighting_withOneOversizedPhoto_keepsTheSightingStoresTheRestAndSaysSo() throws Exception {
+        byte[] oversized = new byte[ImageUpload.MAX_BYTES + 1];
+        byte[] jpeg = ImageFixtures.decodableJpeg();
+        System.arraycopy(jpeg, 0, oversized, 0, jpeg.length);
+
+        String redirect = mockMvc.perform(multipart("/journal/sightings/new")
+                .file(photo("big.jpg", oversized))
+                .file(photo("good.jpg", jpeg))
+                .param("observedOn", "2026-02-08T10:00").param("participantRef", HONEY_BEE)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        assertThat(redirect).matches("/journal/sightings/[0-9a-f-]{36}\\?skipped=1&sent=2");
+        String page = mockMvc.perform(get(redirect).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 of 2 photos could not be added.")))
+                .andReturn().getResponse().getContentAsString();
+        // the lone participant is tagged in the stored photo, so its link appears twice; the photo is still one
+        assertThat(Pattern.compile(redirect.substring(0, redirect.indexOf('?')) + "/photos/[0-9a-f-]{36}\"").matcher(page)
+                .results().map(MatchResult::group).distinct().count()).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @MethodSource("tamperedCounts")
+    void sighting_withATamperedSkippedCount_showsNoNoteAndCountsIt(String skipped, String sent) throws Exception {
+        MockHttpServletRequestBuilder request = get("/journal/sightings/" + BEE_ON_BORAGE)
+                .requestAttr(CURRENT_NATURALIST, PATRICK).param("skipped", skipped);
+        if (sent != null) {
+            request.param("sent", sent);
         }
+        mockMvc.perform(request)
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("photos could not be added"))));
+
+        assertThat(counts.violations()).isNotEmpty()
+                .allSatisfy(count -> assertThat(count.name()).startsWith("JournalController.sighting."));
+    }
+
+    static Stream<Arguments> tamperedCounts() {
+        return Stream.of(Arguments.of("x", "2"), Arguments.of("3", "2"), Arguments.of("-1", "2"),
+                Arguments.of("1", null), Arguments.of("0", "2"), Arguments.of("1", "99999999999"),
+                Arguments.of("+1", "2"));
+    }
+
+    @Test
+    void skippedNote_isShownOnlyWhenThereAreSkippedPhotos() {
+        assertThat(JournalController.skippedNote(1, 2)).isEqualTo("1 of 2 photos could not be added.");
+        assertThat(JournalController.skippedNote(0, 2)).isEmpty();
+        assertThat(JournalController.skippedNote(null, 2)).isEmpty();
     }
 
     @Test

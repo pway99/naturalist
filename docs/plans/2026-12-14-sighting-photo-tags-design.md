@@ -66,12 +66,13 @@ later an organism page, can show "my photos of it".
 - The form becomes `multipart/form-data`, with one `photos` input (`multiple`).
 - The controller records the sighting, then adds each photo through `photos().add`.
 - A photo the store refuses is skipped and counted, and the redirect to the sighting page carries a note:
-  "2 of 5 photos could not be read and were not added".
+  "2 of 5 photos could not be added".
 - More than ten photos refuses the form before anything is saved, with the form shown again and a message.
 - The request cap (`spring.servlet.multipart.max-request-size`, now 22 MB) rises to 100 MB. That is
   Cloudflare's own limit on a request body under the Free plan (ADR-027), so a higher cap would never be
   reached. Ten typical phone photos (3–8 MB) fit. A request over the cap gets the "too large" page, telling
-  the naturalist to send fewer photos at once. The per-file cap stays 21 MB.
+  the naturalist to send fewer photos at once. The per-file cap is 100 MB, the same as the request cap (Pat, 2026-12-14): one oversized photo reaches the
+  upload's own size limit (20 MB), is skipped and counted, and does not lose the new sighting.
 
 **The sighting page.**
 - Under each photo tile is a small "Who's in it" form, one checkbox per participant, posting to

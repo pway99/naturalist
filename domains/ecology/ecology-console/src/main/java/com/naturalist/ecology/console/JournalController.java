@@ -286,6 +286,8 @@ public class JournalController {
 
     @GetMapping("/sightings/{id}")
     String sighting(@PathVariable(required = false) SightingId id, @RequestParam(name = "error", required = false) String error,
+                    @RequestParam(name = "skipped", required = false) @Nullable String skipped,
+                    @RequestParam(name = "sent", required = false) @Nullable String sent,
                     HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("sighting");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -326,7 +328,7 @@ public class JournalController {
                 place(sighting.zone() == null ? null : NamedValues.value(sighting.zone()),
                         sighting.subZone() == null ? null : NamedValues.value(sighting.subZone())),
                 sighting.notes(), conditionsBox(methodObserver, conditionsOf(sighting, null).of(id)), photos, stories,
-                errorText(error, request.getParameter("skipped"), request.getParameter("sent"))));
+                errorText(error, skippedNoteFor(methodObserver, skipped, sent))));
         chrome(model, request);
         return "ecology/sighting";
     }
@@ -569,17 +571,15 @@ public class JournalController {
         if (me.isEmpty()) {
             return LOGIN;
         }
-        if (unreadable(methodObserver, id, "id")) {
-            return notFound(response);
-        }
-        if (unreadable(methodObserver, photoId, "photoId")) {
+        if (methodObserver.arguments(i -> i.entityId(id, "id").entityId(photoId, "photoId"))
+                .observe(Level.INFO).isNotValid()) {
             return notFound(response);
         }
         String back = "redirect:/journal/sightings/" + NamedValues.value(id);
         List<EntityRef> refs = new ArrayList<>();
         for (String encoded : shows == null ? List.<String>of() : shows) {
             EntityRef ref = refOf(encoded);
-            if (methodObserver.state(i -> i.isTrue(ref != null, "showNamesAnOrganism")).observe(Level.INFO).isNotValid()) {
+            if (methodObserver.state(i -> i.valueObject(ref, "show")).observe(Level.INFO).isNotValid()) {
                 // a value that names no organism: the form posts only values this page wrote
                 return back + "?error=tags";
             }
@@ -1172,8 +1172,7 @@ public class JournalController {
         return subZone == null ? zone : zone + ", " + subZone;
     }
 
-    private static String errorText(@Nullable String error, @Nullable String skipped, @Nullable String sent) {
-        String skippedNote = skippedNote(skipped, sent);
+    private static String errorText(@Nullable String error, String skippedNote) {
         if (!skippedNote.isEmpty()) {
             return skippedNote;
         }
@@ -1185,27 +1184,46 @@ public class JournalController {
         };
     }
 
-    /** The note for photos skipped while recording; anything but 0 < skipped <= sent, both plain integers, shows none. */
-    static String skippedNote(@Nullable String skipped, @Nullable String sent) {
-        int skippedCount = nonNegative(skipped);
-        int sentCount = nonNegative(sent);
-        if (skippedCount <= 0 || skippedCount > sentCount) {
-            return "";
-        }
-        return skippedCount + " of " + sentCount + " photos could not be read and were not added.";
+    /**
+     * The note for the photos skipped while recording, from the counts the redirect carried. The counts are the
+     * caller's input: a pair that is not plain integers with {@code 0 < skipped <= sent} is counted at INFO and
+     * shows no note. They stay strings so a tampered value is counted here instead of failing the page's binding.
+     */
+    private static String skippedNoteFor(MethodObserver methodObserver, @Nullable String skipped,
+                                         @Nullable String sent) {
+        Integer skippedCount = count(skipped);
+        Integer sentCount = count(sent);
+        boolean refused = methodObserver.arguments(i -> i
+                .isTrue(skipped == null || skippedCount != null, "skippedNumber")
+                .isTrue(sent == null || sentCount != null, "sentNumber")
+                .whenNotNull(skippedCount, c -> c
+                        .atLeast(skippedCount, 1, "skipped")
+                        .notNull(sentCount, "sent")
+                        .whenNotNull(sentCount, d -> d.atMost(skippedCount, sentCount, "skipped"))))
+                .observe(Level.INFO)
+                .isNotValid();
+        return refused ? "" : skippedNote(skippedCount, sentCount);
     }
 
-    /** The value as a non-negative int, or -1 for anything else (absent, not a number, negative, too large). */
-    private static int nonNegative(@Nullable String text) {
+    /** The note for photos skipped while recording; none unless there are skipped photos. */
+    static String skippedNote(@Nullable Integer skipped, @Nullable Integer sent) {
+        if (skipped == null || sent == null || skipped <= 0 || skipped > sent) {
+            return "";
+        }
+        return skipped + " of " + sent + " photos could not be added.";
+    }
+
+    /** The value as a non-negative int, or null for anything else (absent, not a number, negative, too large). */
+    private static @Nullable Integer count(@Nullable String text) {
         if (text == null || text.isEmpty() || text.length() > 9) {
-            return -1;
+            return null;
         }
         for (int at = 0; at < text.length(); at++) {
             if (text.charAt(at) < '0' || text.charAt(at) > '9') {
-                return -1;
+                return null;
             }
         }
-        return Integer.parseInt(text);
+        return Integer.valueOf(text);
     }
 
     // ---- rows ----------------------------------------------------------------------------------------------

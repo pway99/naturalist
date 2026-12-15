@@ -7,6 +7,7 @@ import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
@@ -41,7 +42,9 @@ final class EcologySightingPhotoDbo implements Dbo {
     }
 
     SightingPhoto toEntity(List<EntityRef> shows) {
-        observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
+        MethodObserver methodObserver = observer.forMethod("toEntity");
+        methodObserver.arguments(s -> s.notNull(shows, "shows")).throwWhenInvalid();
+        methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new SightingPhoto(
                 NamedValues.read(SightingPhotoId.class, id),
                 NamedValues.read(SightingId.class, sightingId),
