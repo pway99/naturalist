@@ -200,7 +200,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 .valueObject(answer, "answer"))
                 .throwWhenInvalid();
         ProposedAnswer proposed = answer.proposed();
-        LinealRank modelRank = LinealRank.valueOf(proposed.identifiedRank());
+        LinealRank modelRank = Enums.named(LinealRank.class, proposed.identifiedRank());
 
         // 1. THE NAMES -- EOL's lineage when the answer was placed, else the model's; cut at the first missing rung
         @Nullable EolLineage lineage = placedLineage(answer.placement());
@@ -243,7 +243,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 }
             }
             if (strategy == null) {
-                methodObserver.refused("missingRequiredField").observe(Level.WARN);
+                methodObserver.refused("huntingStrategyNamed").observe(Level.WARN);
                 deepest = ORDER;
             }
         }
@@ -342,7 +342,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 byRank.putIfAbsent(rank, new Rung(rank, step.canonicalName(), step, i));
             }
         }
-        return cut(byRank, modelRank, methodObserver);
+        // EOL's lineage lacking a rung is outside data, fine as it is (R29)
+        return cut(byRank, modelRank, Level.INFO, methodObserver);
     }
 
     /** The model's own order, family, genus and binomial, down to its rank or the first it left out (C4). */
@@ -353,7 +354,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         putIfNamed(byRank, LinealRank.FAMILY, proposed.family());
         putIfNamed(byRank, LinealRank.GENUS, proposed.genus());
         putIfNamed(byRank, LinealRank.SPECIES, proposed.species());
-        return cut(byRank, modelRank, methodObserver);
+        // the model leaving out a rung it identified below is its own reply's gap (R29)
+        return cut(byRank, modelRank, Level.WARN, methodObserver);
     }
 
     private static void putIfNamed(Map<LinealRank, Rung> byRank, LinealRank rank, @Nullable String name) {
@@ -364,10 +366,12 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
     /**
      * The unbroken chain from the order down to {@code modelRank}. A chain cut short of it (a gap, or a lineage that
-     * stops early) is counted at WARN under the first missing rung, e.g. {@code rungNamed.family} (C4's finding). An
-     * empty chain is not counted here: the caller refuses it.
+     * stops early) is counted at {@code level} under the first missing rung, e.g. {@code rungNamed.family} (C4's
+     * finding): INFO for EOL's lineage, WARN for the model's names. An empty chain is not counted here: the caller
+     * refuses it.
      */
-    private static List<Rung> cut(Map<LinealRank, Rung> byRank, LinealRank modelRank, MethodObserver methodObserver) {
+    private static List<Rung> cut(Map<LinealRank, Rung> byRank, LinealRank modelRank, Level level,
+                                  MethodObserver methodObserver) {
         int target = RUNGS.indexOf(modelRank);
         List<Rung> chain = new ArrayList<Rung>();
         for (int i = 0; i <= target && byRank.containsKey(RUNGS.get(i)); i++) {
@@ -375,7 +379,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         }
         if (!chain.isEmpty() && chain.size() <= target) {
             methodObserver.refused("rungNamed." + RUNGS.get(chain.size()).name().toLowerCase(Locale.ROOT))
-                    .observe(Level.WARN);
+                    .observe(level);
         }
         return List.copyOf(chain);
     }
@@ -488,15 +492,28 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 .collect(Collectors.joining(" > "));
     }
 
-    /** The hunting strategy a block of extras names; null when it names none, or none of the enum's constants. */
+    /**
+     * The hunting strategy a block of extras names; null when it names none, or (counted at WARN) a value that is none
+     * of the enum's constants.
+     */
     private static @Nullable HuntingStrategy strategyIn(@Nullable String extrasJson, MethodObserver methodObserver) {
         if (extrasJson == null) {
             return null;
         }
         try {
             JsonNode strategy = MAPPER.readTree(extrasJson).get(HUNTING_STRATEGY);
-            return strategy != null && strategy.isTextual() ? Enums.named(HuntingStrategy.class, strategy.asText())
-                    : null;
+            if (strategy == null || strategy.isNull()) {
+                return null;
+            }
+            // a value that is no constant of the enum is the model's to fix: counted, and treated as none named
+            String named = strategy.isTextual() ? strategy.asText() : strategy.toString();
+            if (methodObserver.state(s -> s
+                    .enumValue(named, HuntingStrategy.class, HUNTING_STRATEGY))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return null;
+            }
+            return Enums.named(HuntingStrategy.class, named);
         } catch (Exception e) {
             // a block that is not JSON names no strategy; the description call or the cut to the order follows
             methodObserver.noticeError("extrasParse", e, Handling.SWALLOWED);
@@ -525,23 +542,33 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
     /**
      * The deepest clade above the order on its EOL lineage, as the tree of life lays its clades over that lineage (a
-     * read of the tree's snapshot, no select); never a clade at the order's own node. With no lineage, or one whose
-     * clades stop above Arachnida, the Arachnida floor, counted at WARN: a placement the tree should have answered.
+     * read of the tree's snapshot, no select); never a clade at the order's own node. Otherwise the Arachnida floor:
+     * with no EOL lineage for the order, counted at INFO as {@code lineagePlaced} (outside data, R29); with a view
+     * that breaks its rules, or clades that stop above Arachnida, counted at WARN (the tree should have answered).
      */
     private CladeName placementOf(@Nullable EolLineage lineage, Rung order, MethodObserver methodObserver) {
-        if (lineage != null && order.stepIndex() >= 0) {
-            CladeView view = treeOfLifeQuery.outlineOf(
-                    new EolLineage(lineage.steps().subList(0, order.stepIndex() + 1)));
-            List<CladeName> clades = view.cladeAncestry().stream()
-                    .map(CladeStep::name)
-                    .filter(Objects::nonNull)
-                    .toList();
-            if (clades.contains(ARACHNIDA)) {
-                return clades.getLast();
-            }
+        if (lineage == null || order.stepIndex() < 0) {
+            methodObserver.refused("lineagePlaced").observe(Level.INFO);
+            return ARACHNIDA;
         }
-        methodObserver.refused("lineagePlaced").observe(Level.WARN);
-        return ARACHNIDA;
+        CladeView view = treeOfLifeQuery.outlineOf(new EolLineage(lineage.steps().subList(0, order.stepIndex() + 1)));
+        if (methodObserver.state(s -> s
+                .readModel(view, "view"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return ARACHNIDA;
+        }
+        List<CladeName> clades = view.cladeAncestry().stream()
+                .map(CladeStep::name)
+                .filter(Objects::nonNull)
+                .toList();
+        if (methodObserver.state(s -> s
+                .isTrue(clades.contains(ARACHNIDA), "arachnidaOnLineage"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return ARACHNIDA;
+        }
+        return clades.getLast();
     }
 
     // ----- citations -----

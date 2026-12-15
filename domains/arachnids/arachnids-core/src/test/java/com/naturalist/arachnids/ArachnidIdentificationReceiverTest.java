@@ -166,7 +166,7 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.newSpecies()).isNull();
         assertThat(prepared.identified()).isEqualTo(araneae);
         assertThat(prepared.observation().subject()).isEqualTo(araneae);
-        assertThat(violations("prepare.missingRequiredField", Level.WARN)).isEqualTo(1.0);
+        assertThat(violations("prepare.huntingStrategyNamed", Level.WARN)).isEqualTo(1.0);
     }
 
     @Test
@@ -188,10 +188,7 @@ class ArachnidIdentificationReceiverTest {
     @Test
     void prepare_newOrder_placedAtTheDeepestCladeOnItsLineage() {
         ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
-        ProposedAnswer camelSpider = new ProposedAnswer(
-                new EolProposedLineage("Animalia", "Arachnida", "Solifugae", null, null, null), "ORDER",
-                "Camel Spider", MODEL_DESCRIPTION, List.of(), 0.8, "Huge chelicerae", List.of(), null, null, null,
-                Map.of());
+        ProposedAnswer camelSpider = camelSpider();
         List<EolTaxon> taxa = new ArrayList<EolTaxon>(arachnidaTaxa());
         taxa.add(taxon(7, "Solifugae", "order", "1500"));
 
@@ -200,7 +197,8 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.newOrder().name()).isEqualTo(ArachnidOrderName.of("solifugae"));
         assertThat(prepared.newOrder().placedIn()).isEqualTo(CladeName.of("arachnida"));
         assertThat(prepared.newOrder().description()).isEqualTo(MODEL_DESCRIPTION);
-        assertThat(violations("prepare.lineagePlaced", Level.WARN)).as("the tree answered it").isZero();
+        assertThat(violations("prepare.arachnidaOnLineage", Level.WARN)).as("the tree answered it").isZero();
+        assertThat(violations("prepare.lineagePlaced", Level.INFO)).isZero();
     }
 
     @Test
@@ -218,7 +216,7 @@ class ArachnidIdentificationReceiverTest {
                 .isEqualTo(ArachnidOrderName.of("araneae"));
         assertThat(prepared.newGenus()).isNull();
         assertThat(prepared.newSpecies()).isNull();
-        assertThat(violations("prepare.rungNamed.family", Level.WARN)).isEqualTo(1.0);
+        assertThat(violations("prepare.rungNamed.family", Level.INFO)).isEqualTo(1.0);
     }
 
     @Test
@@ -240,6 +238,53 @@ class ArachnidIdentificationReceiverTest {
 
         assertThatThrownBy(() -> receiver.prepare(placed(proposing(mite(), Map.of()), null), null))
                 .isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void prepare_modelNamesMissingFamily_cutToTheOrder_countedAtWarn() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        EolProposedLineage noFamily = new EolProposedLineage("Animalia", "Arachnida", "Araneae", null, "Misumena",
+                "Misumena vatia");
+
+        ArachnidCatalogIdentification prepared = receiver.prepare(placed(proposing(noFamily, Map.of()), null), null);
+
+        assertThat(prepared.identified()).isEqualTo(ArachnidOrderName.of("araneae"));
+        assertThat(violations("prepare.rungNamed.family", Level.WARN)).isEqualTo(1.0);
+    }
+
+    @Test
+    void prepare_strategyNotAConstant_counted_thenTakenFromTheDescriptionCall() {
+        ArachnidIdentificationReceiver receiver = receiver(describing("AMBUSH", new ArrayList<String>()));
+
+        ArachnidCatalogIdentification prepared = receiver.prepare(placed(
+                proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"SIT_AND_WAIT\"}")),
+                misumenaPlacement("1153", "900000002", "900000003")), null);
+
+        assertThat(prepared.newFamily().huntingStrategy()).isEqualTo(HuntingStrategy.AMBUSH);
+        assertThat(violations("prepare.huntingStrategy", Level.WARN)).isEqualTo(1.0);
+    }
+
+    @Test
+    void prepare_newOrderWithoutPlacement_arachnidaFloor_countedAtInfo() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+
+        ArachnidCatalogIdentification prepared = receiver.prepare(placed(camelSpider(), null), null);
+
+        assertThat(prepared.newOrder().placedIn()).isEqualTo(CladeName.of("arachnida"));
+        assertThat(violations("prepare.lineagePlaced", Level.INFO)).isEqualTo(1.0);
+    }
+
+    @Test
+    void prepare_newOrderWhoseCladesStopAboveArachnida_arachnidaFloor_countedAtWarn() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        List<EolTaxon> taxa = new ArrayList<EolTaxon>(arachnidaTaxa().subList(0, 4));
+        taxa.add(taxon(5, "Arachnida", "class", "999999999"));
+        taxa.add(taxon(7, "Solifugae", "order", "1500"));
+
+        ArachnidCatalogIdentification prepared = receiver.prepare(placed(camelSpider(), placement(taxa)), null);
+
+        assertThat(prepared.newOrder().placedIn()).as("never Arthropoda").isEqualTo(CladeName.of("arachnida"));
+        assertThat(violations("prepare.arachnidaOnLineage", Level.WARN)).isEqualTo(1.0);
     }
 
     // ----- citations -----
@@ -328,6 +373,13 @@ class ArachnidIdentificationReceiverTest {
     private static EolProposedLineage modelLineage() {
         return new EolProposedLineage("Animalia", "Arachnida", "Araneae", "Thomisidae", "Misumenops",
                 "Misumenops vatius");
+    }
+
+    /** A camel spider identified to its order, which the catalogue does not hold. */
+    private static ProposedAnswer camelSpider() {
+        return new ProposedAnswer(new EolProposedLineage("Animalia", "Arachnida", "Solifugae", null, null, null),
+                "ORDER", "Camel Spider", MODEL_DESCRIPTION, List.of(), 0.8, "Huge chelicerae", List.of(), null, null,
+                null, Map.of());
     }
 
     /** A mite the model names to family with no order, as EOL keeps mites under Acari, above any order. */
