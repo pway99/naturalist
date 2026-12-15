@@ -5,8 +5,8 @@ import com.naturalist.observability.Observer;
 import com.naturalist.test.context.TestGraph;
 
 /**
- * Pre-wired, in-memory read surface for the zone bounded context, exposing the {@link ZoneQuery}. A facade
- * over one {@link TestGraph} per {@link #create} call: the wiring lives once, in zone-core's
+ * Pre-wired, in-memory surface for the zone bounded context, exposing the {@link ZoneQuery} and the
+ * {@link ZoneCommand}. A facade over one {@link TestGraph} per {@link #create} call: the wiring lives once, in zone-core's
  * {@code ZoneTestContextInternal} plus the graph's reflection over the {@code @DomainService} and
  * {@code @MockDomainService} classes.
  *
@@ -32,5 +32,9 @@ public class ZoneTestContext {
 
     public ZoneQuery zoneQuery() {
         return graph.get(ZoneQuery.class);
+    }
+
+    public ZoneCommand zoneCommand() {
+        return graph.get(ZoneCommand.class);
     }
 }
