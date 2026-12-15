@@ -147,8 +147,9 @@ identification              →  framework, field-notes, text-generation, vision
 identification-api          →  framework, identifiers, field-notes, observation, catalog, identification,
                                eol-api, vision
 identification-core         →  identification-api, vision, usage-api
-identification-console      →  identification-api, identification, catalog, eol-api, observation,
-                               vision, identifiers, framework, spring-web, spring-webmvc, spring-context
+identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification,
+                               observation, vision, identifiers, framework, spring-web, spring-webmvc,
+                               spring-context
 vision                      →  framework
 image-store-filesystem      →  framework, observation
 framework                   →  Jackson, Commons, Micrometer, JSpecify only

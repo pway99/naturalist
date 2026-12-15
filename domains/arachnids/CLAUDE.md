@@ -74,4 +74,3 @@ transaction, with the photo in the `arachnids` image space.
 - **Citations** to each new rank's EOL page are best-effort: a step with no page id, or a failed write, is counted
   and the identification still lands.
 - **A new order is placed** in the deepest bookmarked clade above it on EOL's lineage, with Arachnida as the floor.
-- **The routing banner** (`routed.jte`) shows on every arachnid rank page, from the `/identify` flash attributes.

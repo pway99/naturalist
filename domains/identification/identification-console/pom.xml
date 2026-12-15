@@ -27,23 +27,15 @@
     </dependencyManagement>
 
     <dependencies>
+        <!-- JournalCommand: a kept identification records a private sighting in the naturalist's journal -->
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>identification-api</artifactId>
+            <artifactId>ecology-api</artifactId>
         </dependency>
         <!-- IdentificationRefused: the gates' refusal -->
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>identification</artifactId>
-        </dependency>
-        <!-- EntityRefLinker: the landing rank's page, in whichever domain kept it -->
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>catalog</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>eol-api</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>

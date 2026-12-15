@@ -11,7 +11,8 @@ each receiver brings its anchor, its image space and its writes. Design:
   port `IdentificationReceiver` and what it is handed (`ProposedAnswer`, `PlacedAnswer`, `FollowUpTurn`).
 - `identification-core`: `IdentificationCommandImpl`, the pipeline; `IdentificationPrompt`; `ReceiverRouting`.
 - `identification-console`: `IdentificationController`, `GET`/`POST /identify` and the not-kept page. The old
-  `POST /insects/identify` only redirects here with a `307`.
+  `POST /insects/identify` only redirects here with a `307`. The page goes through the journal (ecology-api's
+  `JournalCommand`, a console reading another domain's api): it never calls `IdentificationCommand` itself.
 
 ## The pipeline, in order
 
@@ -51,9 +52,13 @@ each receiver brings its anchor, its image space and its writes. Design:
 
 Each domain's `CLAUDE.md` says how it receives (names, required-field cuts, citations, clade placement).
 
-## Routing banner
+## `/identify` records into the journal
 
-A kept identification redirects to its rank page. The model's routing note (when EOL's class disagrees, or the
-receiver always explains its routing) and a not-checked-against-EOL marker travel as flash attributes (`routed`,
-`routedNotCheckedAgainstEol`), never in the URL, and every receiving domain's rank pages show them through its
-`routed.jte`.
+The journal is the intake; public organism pages are the curated set. `POST /identify` calls
+`JournalCommand.sightings().recordIdentified(me, [], [], observedOn, null, null, notes, IdentifyRow(photo, target))`,
+`observedOn` the posted capture time, else now. A kept identification records a private sighting of the identified
+organism, the photo tagged with it (the journal identifies with `Keep.NAME_ONLY`, so the receiver writes ranks and
+no public image), and redirects to `/journal/sightings/{id}`. The model's routing note (when EOL's class disagrees,
+or the receiver always explains its routing) travels as the flash attribute `routed`, never in the URL, and the
+sighting page shows it once. A reply not kept renders the not-kept page with the model's names; a refusal is
+answered as before. The area a form claims is checked but not carried: the journal's identified sighting takes none.

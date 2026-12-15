@@ -2,8 +2,6 @@
 @param String target
 @param String commonName = null
 @param String scientificName = null
-@param String evidence = null
-@param String placementLine = null
 @param String addressSeen = null
 @param String modelNote = null
 
@@ -34,14 +32,6 @@
                 <section class="not-kept-answer">
                     <h2>The identifier's answer</h2>
                     <p>${commonName}@if(scientificName != null) (<em>${scientificName}</em>)@endif</p>
-                    @if(evidence != null)
-                        <p>${evidence}</p>
-                    @endif
-                    @if(placementLine != null)
-                        <p>EOL places it in: ${placementLine}</p>
-                    @else
-                        <p>EOL could not place it.</p>
-                    @endif
                 </section>
             @endif
 

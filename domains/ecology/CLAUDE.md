@@ -73,6 +73,9 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   Search; refusals use the identify page's sentences (`JournalIdentifyWords`, duplicated there because the console
   cannot depend on identification-console). A kept one redirects to the sighting with the routing note as the flash
   attribute `routed`. `GET /journal/sightings/new?organism=<domain|rank|name>` starts with that organism's Search row.
+- **`/identify` records here.** identification-console reads ecology-api (a console reading another domain's api):
+  `POST /identify` is `recordIdentified` with no searched participants, and a kept one lands on the new sighting
+  with the same `routed` flash. The journal is the intake; nothing it records reaches a public page.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
   finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only
   stakeouts that targeted X give rates ("visitors per 10 minutes"). `Between` counts only stakeouts of the object.

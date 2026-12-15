@@ -21,8 +21,6 @@
 @param String descriptionElementary = ""
 @param String descriptionSecondary = ""
 @param String descriptionUniversity = ""
-@param String routed = null
-@param Boolean routedNotCheckedAgainstEol = null
 
 !{var binomial = genus != null ? genus.genus().value() + " " + species.epithet().value() : species.name().value();}
 !{var commonName = species.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(null);}
@@ -34,7 +32,6 @@
     @else
         <h1><em>${binomial}</em></h1>
     @endif
-    @template.arachnids.routed(note = routed, notCheckedAgainstEol = routedNotCheckedAgainstEol)
     @template.components.eolFacts(name = binomial, rank = "species")
     @template.arachnids.huntingStrategy(strategy = huntingStrategy)
 

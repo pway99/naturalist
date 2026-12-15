@@ -594,4 +594,3 @@ inserted top-down in one transaction, with the photo in the `plants` image space
 - **Citations** to each new rank's EOL page are best-effort: a step with no page id, or a failed write, is counted
   and the identification still lands.
 - **A new order is placed** in the deepest bookmarked clade above it on EOL's lineage, with Plantae as the floor.
-- **The routing banner** (`routed.jte`) shows on every plant rank page, from the `/identify` flash attributes.

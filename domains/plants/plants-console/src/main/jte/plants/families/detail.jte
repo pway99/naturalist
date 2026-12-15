@@ -20,15 +20,12 @@
 @param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
 @param OrganismFeatureView<PlantRankName, PlantFeature> features = null
 @param List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> images = java.util.List.of()
-@param String routed = null
-@param Boolean routedNotCheckedAgainstEol = null
 
 !{var commonName = family.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(family.family().value());}
 
 @template.layout.page(title = family.family().value(), content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>${commonName}</h1>
-    @template.plants.routed(note = routed, notCheckedAgainstEol = routedNotCheckedAgainstEol)
     <p><a href="/plants/orders/${family.orderName().value()}">${family.orderName().value()}</a>
         &middot; <em>${family.family().value()}</em></p>
 

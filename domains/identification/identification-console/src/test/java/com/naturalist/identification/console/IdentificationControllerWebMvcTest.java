@@ -1,26 +1,17 @@
 package com.naturalist.identification.console;
 
-import com.naturalist.authority.eol.EolPageId;
-import com.naturalist.authority.eol.hierarchy.EolLineage;
-import com.naturalist.authority.eol.hierarchy.EolPlacement;
-import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
-import com.naturalist.authority.eol.hierarchy.EolProvenance;
-import com.naturalist.authority.eol.hierarchy.EolReleaseName;
-import com.naturalist.authority.eol.hierarchy.EolTaxon;
-import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.journal.IdentifiedSighting;
+import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.fieldnotes.Description;
-import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
-import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.observation.GridCell;
-import com.naturalist.observation.Identification;
 import com.naturalist.observation.ImageRefusedException;
-import com.naturalist.observation.OrganismObservation;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.vision.UnreadableImageException;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,12 +34,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import static com.naturalist.identification.console.IdentificationControllerTestConfig.COMMAND;
+import static com.naturalist.identification.console.IdentificationControllerTestConfig.SIGHTINGS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -57,9 +47,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The shared {@code /identify} page: the form with its target words and examples, every outcome the pipeline answers
- * (a landing rank, a reply not kept, a refusal), and the edge's own refusals, which stop before the command is called
- * so nothing is spent.
+ * The shared {@code /identify} page: the form with its target words and examples, every outcome the journal answers
+ * (a private sighting of the identified organism, a reply not kept, a refusal), and the edge's own refusals, which
+ * stop before the journal is called so nothing is spent.
  */
 @WebMvcTest
 class IdentificationControllerWebMvcTest {
@@ -71,16 +61,14 @@ class IdentificationControllerWebMvcTest {
 
     private static final String TARGET = "the orange butterfly";
 
-    private static final Identification IDENTIFICATION =
-            new Identification(0.9, "a bold pattern on the wing", List.of());
-    private static final EntityRef LANDING = new EntityRef(new Insects(), EolTaxonName.of("vanessa-cardui"));
+    private static final EntityRef LANDING = new EntityRef(new Insects(), InsectSpeciesName.of("vanessa-cardui"));
 
     @Autowired
     MockMvc mockMvc;
 
     @BeforeEach
     void resetCommand() {
-        COMMAND.reset();
+        SIGHTINGS.reset();
     }
 
     @Test
@@ -108,93 +96,79 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
-    void post_received_redirectsToLinkedRank() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true, IDENTIFICATION));
+    void identify_kept_redirectsToNewSighting() throws Exception {
+        SightingId id = SightingId.create();
+        SIGHTINGS.answers(new IdentifiedSighting.Recorded(id, LANDING, null));
 
-        mockMvc.perform(identify().param("target", "  " + TARGET + " ").param("notes", "on the lavender"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/linked/vanessa-cardui"));
-
-        assertThat(COMMAND.calls).singleElement().satisfies(call -> {
-            assertThat(call.target()).as("the words as typed; the command trims").isEqualTo("  " + TARGET + " ");
-            assertThat(call.notes()).isEqualTo("on the lavender");
-            assertThat(call.naturalist()).isEqualTo(NaturalistName.of("pat-way"));
-        });
-    }
-
-    @Test
-    void post_receivedWithRoutingNote_flashesTheOneTimeRoutedLine() throws Exception {
-        String note = "This is a spider, not an insect: eight legs & two body parts.";
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, note, true, IDENTIFICATION));
-
-        mockMvc.perform(identify().param("target", TARGET))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/linked/vanessa-cardui"))
-                .andExpect(flash().attribute(IdentificationController.ROUTED_ATTRIBUTE, note))
-                .andExpect(flash().attribute(IdentificationController.NOT_CHECKED_ATTRIBUTE, nullValue()));
-    }
-
-    @Test
-    void post_receivedWithoutRoutingNote_flashesNothing() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true, IDENTIFICATION));
-
-        mockMvc.perform(identify().param("target", TARGET))
-                .andExpect(redirectedUrl("/linked/vanessa-cardui"))
-                .andExpect(flash().attributeCount(0));
-    }
-
-    @Test
-    void post_receivedNotCheckedAgainstEol_flashesTheMark() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, false, IDENTIFICATION));
-
-        mockMvc.perform(identify().param("target", TARGET))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/linked/vanessa-cardui"))
-                .andExpect(flash().attribute(IdentificationController.NOT_CHECKED_ATTRIBUTE, true))
-                .andExpect(flash().attribute(IdentificationController.ROUTED_ATTRIBUTE, nullValue()));
-    }
-
-    @Test
-    void post_receivedWithNoPage_landsOnTheHomePage() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(
-                new EntityRef(new Insects(), EolTaxonName.of("unlinked")), null, true, IDENTIFICATION));
-
-        mockMvc.perform(identify().param("target", TARGET))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/"));
-
-        assertThat(database.counts().violations("IdentificationController.identify.landingLinked")).hasSize(1);
-    }
-
-    @Test
-    void post_passesThePostedCellAndMetadataToTheCommand() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true, IDENTIFICATION));
-
-        mockMvc.perform(identify().param("target", TARGET)
-                .param("areaLat", "1092").param("areaLon", "-2945")
-                .param("location", "backyard, Redding CA")
+        mockMvc.perform(identify().param("target", "  " + TARGET + " ").param("notes", "on the lavender")
                 .param("capturedAt", "2026-07-04T15:30:00Z"))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/journal/sightings/" + NamedValues.value(id)));
 
-        assertThat(COMMAND.calls).singleElement().satisfies(call -> {
-            assertThat(call.area()).isEqualTo(GridCell.of(1092, -2945));
-            assertThat(call.metadata().location()).isEqualTo("backyard, Redding CA");
-            assertThat(call.metadata().capturedAt()).isEqualTo(Instant.parse("2026-07-04T15:30:00Z"));
+        assertThat(SIGHTINGS.calls).singleElement().satisfies(call -> {
+            assertThat(call.naturalist()).isEqualTo(NaturalistName.of("pat-way"));
+            assertThat(call.searched()).as("the photo's organism is the only participant").isEmpty();
+            assertThat(call.interactions()).isEmpty();
+            assertThat(call.observedOn()).as("the photo's capture time").isEqualTo(
+                    Instant.parse("2026-07-04T15:30:00Z"));
+            assertThat(call.zone()).isNull();
+            assertThat(call.subZone()).isNull();
+            assertThat(call.notes()).isEqualTo("on the lavender");
+            assertThat(call.row().target()).as("the words as typed; the journal trims").isEqualTo(
+                    "  " + TARGET + " ");
+            assertThat(call.row().count()).isNull();
+            assertThat(call.row().stage()).isNull();
+            assertThat(call.row().photo().bytes()).isEqualTo(ImageFixtures.decodableJpeg());
         });
     }
 
     @Test
-    void post_noCellPosted_handsTheCommandNull() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true, IDENTIFICATION));
+    void identify_kept_noPublicImage() throws Exception {
+        long before = storedFiles();
+        SIGHTINGS.answers(new IdentifiedSighting.Recorded(SightingId.create(), LANDING, null));
+
+        String landed = mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        assertThat(landed).as("the naturalist lands on their own private sighting, never a rank page")
+                .startsWith("/journal/sightings/");
+        assertThat(storedFiles()).as("the page stores nothing itself: the photo goes to the journal").isEqualTo(before);
+    }
+
+    @Test
+    void identify_kept_withoutCaptureTime_isObservedNow() throws Exception {
+        SIGHTINGS.answers(new IdentifiedSighting.Recorded(SightingId.create(), LANDING, null));
+        Instant before = Instant.now();
 
         mockMvc.perform(identify().param("target", TARGET).param("capturedAt", "last tuesday"))
                 .andExpect(status().is3xxRedirection());
 
-        // the controller never reads the photo's EXIF: with nothing posted it claims no area, and the command derives one
-        assertThat(COMMAND.calls).singleElement().satisfies(call -> {
-            assertThat(call.area()).isNull();
-            assertThat(call.metadata().capturedAt()).as("an unreadable date is carried on without").isNull();
-        });
+        assertThat(SIGHTINGS.calls).singleElement().satisfies(call ->
+                assertThat(call.observedOn()).as("an unreadable date is carried on without")
+                        .isBetween(before, Instant.now()));
+        assertThat(database.counts().violations("IdentificationController.identify.capturedAt")).hasSize(1);
+    }
+
+    @Test
+    void identify_keptWithRoutingNote_flashesTheOneTimeRoutedLine() throws Exception {
+        String note = "This is a spider, not an insect: eight legs & two body parts.";
+        SightingId id = SightingId.create();
+        SIGHTINGS.answers(new IdentifiedSighting.Recorded(id, LANDING, note));
+
+        mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/journal/sightings/" + NamedValues.value(id)))
+                .andExpect(flash().attribute(IdentificationController.ROUTED_ATTRIBUTE, note));
+    }
+
+    @Test
+    void identify_keptWithoutRoutingNote_flashesNothing() throws Exception {
+        SIGHTINGS.answers(new IdentifiedSighting.Recorded(SightingId.create(), LANDING, null));
+
+        mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeCount(0));
     }
 
     @Test
@@ -203,17 +177,17 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?error=area"));
 
-        assertThat(COMMAND.calls).isEmpty();
+        assertThat(SIGHTINGS.calls).isEmpty();
         assertThat(database.counts().violationsUnder("IdentificationController.identify.area")).hasSize(1);
     }
 
     @Test
     void post_notesOverMaxLength_redirectsWithNotesError_andNeverReachesTheCommand() throws Exception {
-        mockMvc.perform(identify().param("target", TARGET).param("notes", "x".repeat(OrganismObservation.MAX_NOTES_LENGTH + 1)))
+        mockMvc.perform(identify().param("target", TARGET).param("notes", "x".repeat(Sighting.MAX_NOTES_LENGTH + 1)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?error=notes"));
 
-        assertThat(COMMAND.calls).isEmpty();
+        assertThat(SIGHTINGS.calls).isEmpty();
         assertThat(database.counts().violations("IdentificationController.identify.notes")).hasSize(1);
     }
 
@@ -223,7 +197,7 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify"));
 
-        assertThat(COMMAND.calls).isEmpty();
+        assertThat(SIGHTINGS.calls).isEmpty();
     }
 
     @Test
@@ -232,7 +206,7 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?error=target"));
 
-        assertThat(COMMAND.calls).as("the command is never called, so nothing is spent").isEmpty();
+        assertThat(SIGHTINGS.calls).as("the command is never called, so nothing is spent").isEmpty();
         assertThat(database.counts().violations("IdentificationController.identify.target")).hasSize(1);
     }
 
@@ -242,7 +216,7 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?error=target"));
 
-        assertThat(COMMAND.calls).isEmpty();
+        assertThat(SIGHTINGS.calls).isEmpty();
     }
 
     @Test
@@ -251,18 +225,17 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?error=target"));
 
-        assertThat(COMMAND.calls).isEmpty();
+        assertThat(SIGHTINGS.calls).isEmpty();
     }
 
     @Test
     void identify_target200AfterTrimming_isTaken() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true, IDENTIFICATION));
+        SIGHTINGS.answers(new IdentifiedSighting.Recorded(SightingId.create(), LANDING, null));
 
         mockMvc.perform(identify().param("target", "  " + "a".repeat(200) + "  "))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/linked/vanessa-cardui"));
+                .andExpect(status().is3xxRedirection());
 
-        assertThat(COMMAND.calls).hasSize(1);
+        assertThat(SIGHTINGS.calls).hasSize(1);
     }
 
     @Test
@@ -285,48 +258,35 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
-    void post_invalidReceived_landsOnTheRankWithNoBanner_andIsCounted() throws Exception {
-        // a kept photo with no answer to whether EOL checked it breaks Received's rules: it still lands, bannerless
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, "A spider, not an insect.", null, IDENTIFICATION));
+    void identify_invalidRecorded_landsOnTheJournal_andIsCounted() throws Exception {
+        // a recorded sighting with no id breaks Recorded's rules: the naturalist lands on their journal, bannerless
+        SIGHTINGS.answers(new IdentifiedSighting.Recorded(null, LANDING, "A spider, not an insect."));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/linked/vanessa-cardui"))
+                .andExpect(redirectedUrl("/journal"))
                 .andExpect(flash().attributeCount(0));
 
         assertThat(database.counts().violationsUnder("IdentificationController.identify.outcome")).isNotEmpty();
     }
 
     @Test
-    void post_invalidReceivedWithNoPage_landsOnTheHomePage() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(
-                new EntityRef(new Insects(), EolTaxonName.of("unlinked")), null, null, IDENTIFICATION));
-
-        mockMvc.perform(identify().param("target", TARGET))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/"))
-                .andExpect(flash().attributeCount(0));
-    }
-
-    @Test
-    void post_invalidOutcome_rendersNotKeptWithoutTheAnswer_andIsCounted() throws Exception {
-        // an address reason with no address seen breaks NotKept's rules: the page degrades rather than failing
-        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.REVEALS_ADDRESS,
-                paintedLady(), placement(), null, null));
+    void identify_invalidNotKept_rendersNotKeptWithoutTheAnswer_andIsCounted() throws Exception {
+        // a not-kept answer with no reason breaks NotKept's rules: the page degrades rather than failing
+        SIGHTINGS.answers(new IdentifiedSighting.NotKept(" ", "Vanessa cardui", "painted lady", null, null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Not kept")))
-                .andExpect(content().string(not(containsString("painted lady"))))
-                .andExpect(content().string(not(containsString("Animalia › Arthropoda › Insecta"))));
+                .andExpect(content().string(not(containsString("painted lady"))));
 
         assertThat(database.counts().violationsUnder("IdentificationController.identify.outcome")).isNotEmpty();
     }
 
     @Test
-    void post_revealsAddress_rendersNotKeptCopy() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.REVEALS_ADDRESS,
-                paintedLady(), placement(), "a house number on the porch post", null));
+    void identify_notKept_pageAsToday() throws Exception {
+        SIGHTINGS.answers(new IdentifiedSighting.NotKept("REVEALS_ADDRESS", "Vanessa cardui", "painted lady", null,
+                "a house number on the porch post"));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
@@ -335,29 +295,23 @@ class IdentificationControllerWebMvcTest {
                         + "Crop it out or take a closer photo, then try again.")))
                 .andExpect(content().string(containsString("painted lady")))
                 .andExpect(content().string(containsString("Vanessa cardui")))
-                .andExpect(content().string(containsString("Animalia › Arthropoda › Insecta")));
+                .andExpect(content().string(containsString("Nothing was stored, and the photo was deleted.")));
     }
 
     @Test
-    void post_noReceiver_rendersCantKeepYet() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
-                paintedLady(), placement(), null, null));
+    void identify_noReceiver_rendersCantKeepYet() throws Exception {
+        SIGHTINGS.answers(new IdentifiedSighting.NotKept("NO_RECEIVER", "Vanessa cardui", "painted lady", null,
+                null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("The Backyard Naturalist can't keep painted lady yet.")))
-                .andExpect(content().string(containsString("Vanessa cardui")))
-                .andExpect(content().string(containsString("Animalia › Arthropoda › Insecta")));
+                .andExpect(content().string(containsString("Vanessa cardui")));
     }
 
     @Test
-    void post_noReceiverWithoutACommonName_namesItByItsScientificName() throws Exception {
-        ProposedAnswer lady = paintedLady();
-        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
-                new ProposedAnswer(lady.lineage(), lady.identifiedRank(), " ", lady.description(),
-                        lady.features(), lady.confidence(), lady.evidence(), lady.alternatives(),
-                        lady.sightingNotes(), lady.referenceUrl(), lady.routingNote(), lady.extrasJson()),
-                placement(), null, null));
+    void identify_noReceiverWithoutACommonName_namesItByItsScientificName() throws Exception {
+        SIGHTINGS.answers(new IdentifiedSighting.NotKept("NO_RECEIVER", "Vanessa cardui", " ", null, null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
@@ -366,19 +320,9 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
-    void post_noReceiverUnplaced_saysEolCouldNotPlaceIt() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
-                paintedLady(), null, null, null));
-
-        mockMvc.perform(identify().param("target", TARGET))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("EOL could not place it.")));
-    }
-
-    @Test
-    void post_notFound_rendersTheTargetTheModelsReplyAndATryAgainLink() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NOT_FOUND, null, null, null,
-                "I see a daisy & a <leaf>, but no spider."));
+    void identify_notFound_rendersTheTargetTheModelsReplyAndATryAgainLink() throws Exception {
+        SIGHTINGS.answers(new IdentifiedSighting.NotKept("NOT_FOUND", null, null,
+                "I see a daisy & a <leaf>, but no spider.", null));
 
         mockMvc.perform(identify().param("target", "the <spider>"))
                 .andExpect(status().isOk())
@@ -390,9 +334,8 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
-    void post_notFoundWithoutReply_showsNoReplyLine() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NOT_FOUND, null, null, null,
-                null));
+    void identify_notFoundWithoutReply_showsNoReplyLine() throws Exception {
+        SIGHTINGS.answers(new IdentifiedSighting.NotKept("NOT_FOUND", null, null, null, null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
@@ -400,9 +343,9 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
-    void post_tooMany_rendersGetCloserAndTheModelsReply() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.TOO_MANY, null, null, null,
-                "There are three bees on the flower."));
+    void identify_tooMany_rendersGetCloserAndTheModelsReply() throws Exception {
+        SIGHTINGS.answers(new IdentifiedSighting.NotKept("TOO_MANY", null, null,
+                "There are three bees on the flower.", null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
@@ -413,7 +356,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void post_unplaceable_rendersItsOwnCopy() throws Exception {
-        COMMAND.throwing(new IdentificationRefused(IdentificationRefused.Reason.UNPLACEABLE, null, null));
+        SIGHTINGS.throwing(new IdentificationRefused(IdentificationRefused.Reason.UNPLACEABLE, null, null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
@@ -428,25 +371,25 @@ class IdentificationControllerWebMvcTest {
     void identify_answers422_whenTheFormatIsUnsupported() throws Exception {
         assertImageRefused(new MockMultipartFile("image", "photo.heic", "image/heic",
                 "not a photo this site takes".getBytes(StandardCharsets.UTF_8)));
-        assertThat(COMMAND.calls).as("nothing is spent").isEmpty();
+        assertThat(SIGHTINGS.calls).as("nothing is spent").isEmpty();
     }
 
     @Test
     void identify_answers422_whenThePhotoIsUnstorable() throws Exception {
         assertImageRefused(new MockMultipartFile("image", "bomb.png", "image/png", pixelBomb()));
-        assertThat(COMMAND.calls).as("nothing is spent").isEmpty();
+        assertThat(SIGHTINGS.calls).as("nothing is spent").isEmpty();
     }
 
     @Test
     void identify_answers422_whenTheStoreRefusesThePhotoBody() throws Exception {
-        COMMAND.throwing(new ImageRefusedException("ImageStore.store", Set.of()));
+        SIGHTINGS.throwing(new ImageRefusedException("ImageStore.store", Set.of()));
 
         assertImageRefused(photo(ImageFixtures.corruptBodyPng()));
     }
 
     @Test
     void identify_answers422_whenVisionCannotDecodeThePhoto() throws Exception {
-        COMMAND.throwing(new UnreadableImageException("image does not decode: image/jpeg", new IOException("broken")));
+        SIGHTINGS.throwing(new UnreadableImageException("image does not decode: image/jpeg", new IOException("broken")));
 
         assertImageRefused(photo(ImageFixtures.decodableJpeg()));
         assertThat(database.counts().violationsUnder("IdentificationController")).as("no count at the edge").isEmpty();
@@ -454,7 +397,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void identify_pipelineInvariantViolation_isNotMappedToImageError() {
-        COMMAND.throwing(new InvariantViolationException("vision.pipeline", Set.of()));
+        SIGHTINGS.throwing(new InvariantViolationException("vision.pipeline", Set.of()));
 
         assertThatThrownBy(() -> mockMvc.perform(identify().param("target", TARGET)))
                 .hasRootCauseInstanceOf(InvariantViolationException.class);
@@ -462,7 +405,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void identify_redirectsWithLimitParam_whenBudgetExceeded() throws Exception {
-        COMMAND.throwing(new IdentificationRefused(IdentificationRefused.Reason.BUDGET_EXHAUSTED, "MONTHLY",
+        SIGHTINGS.throwing(new IdentificationRefused(IdentificationRefused.Reason.BUDGET_EXHAUSTED, "MONTHLY",
                 Instant.parse("2026-09-01T00:00:00Z")));
 
         mockMvc.perform(identify().param("target", TARGET))
@@ -472,7 +415,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void identify_redirectsWithLimitRate_whenRateLimiterRejects() throws Exception {
-        COMMAND.throwing(new IdentificationRefused(IdentificationRefused.Reason.RATE_LIMITED, null, null));
+        SIGHTINGS.throwing(new IdentificationRefused(IdentificationRefused.Reason.RATE_LIMITED, null, null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
@@ -481,7 +424,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void identify_redirectsWithLimitBusy_whenTheBulkheadRejects() throws Exception {
-        COMMAND.throwing(new IdentificationRefused(IdentificationRefused.Reason.BUSY, null, null));
+        SIGHTINGS.throwing(new IdentificationRefused(IdentificationRefused.Reason.BUSY, null, null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
@@ -534,29 +477,6 @@ class IdentificationControllerWebMvcTest {
         try (Stream<Path> walk = Files.walk(IdentificationControllerTestConfig.IMAGE_ROOT)) {
             return walk.filter(Files::isRegularFile).count();
         }
-    }
-
-    /** The model's answer: only what the not-kept page shows is filled. */
-    private static ProposedAnswer paintedLady() {
-        return new ProposedAnswer(
-                new EolProposedLineage("Animalia", "Insecta", "Lepidoptera", "Nymphalidae", "Vanessa",
-                        "Vanessa cardui"),
-                "SPECIES", "painted lady",
-                new Description("A butterfly.", "An orange butterfly.", "A migratory nymphalid.",
-                        "Vanessa cardui, a cosmopolitan nymphalid."),
-                List.of(), 0.9, "orange wings with black and white tips",
-                List.of(), null, null, null, Map.of());
-    }
-
-    /** EOL placed it in Insecta, through Animalia and Arthropoda. */
-    private static EolPlacement placement() {
-        List<EolTaxon> taxa = List.of(taxon(1, "Animalia"), taxon(2, "Arthropoda"), taxon(3, "Insecta"));
-        return new EolPlacement(taxa.getLast(), EolLineage.of(taxa), List.of(), EolReleaseName.of("dh-3-2"));
-    }
-
-    private static EolTaxon taxon(int id, String canonicalName) {
-        return new EolTaxon(EolTaxonName.fromTaxonId("EOL-%012d".formatted(id)), null, canonicalName,
-                canonicalName, null, null, EolPageId.of("1"), null, new EolProvenance("dh", "test", null));
     }
 
     /** The landing's domain, as a receiver names its own. */

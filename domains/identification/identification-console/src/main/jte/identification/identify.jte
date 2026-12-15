@@ -1,5 +1,5 @@
-@import com.naturalist.identification.IdentificationCommand
-@import com.naturalist.observation.OrganismObservation
+@import com.naturalist.ecology.journal.IdentifyRow
+@import com.naturalist.ecology.journal.Sighting
 
 @param String limit = null
 @param String error = null
@@ -34,9 +34,9 @@
             @elseif("area".equals(error))
                 <p class="error">The area could not be read; nothing was identified.</p>
             @elseif("notes".equals(error))
-                <p class="error">Notes can be at most ${OrganismObservation.MAX_NOTES_LENGTH} characters; nothing was identified.</p>
+                <p class="error">Notes can be at most ${Sighting.MAX_NOTES_LENGTH} characters; nothing was identified.</p>
             @elseif("target".equals(error))
-                <p class="error">Say what to identify, in at most ${IdentificationCommand.MAX_TARGET_LENGTH} characters; nothing was identified.</p>
+                <p class="error">Say what to identify, in at most ${IdentifyRow.MAX_TARGET_LENGTH} characters; nothing was identified.</p>
             @endif
             <p>Upload a photo, say what in it to identify, and Claude will suggest an identification.
                You can verify the result against authoritative references.</p>
@@ -59,7 +59,7 @@
                 <div class="form-group">
                     <label for="target">What should we identify?</label>
                     <input type="text" id="target" name="target" required
-                           maxlength="${IdentificationCommand.MAX_TARGET_LENGTH}"
+                           maxlength="${IdentifyRow.MAX_TARGET_LENGTH}"
                            placeholder="e.g. the orange butterfly">
                 </div>
 

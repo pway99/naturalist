@@ -1,14 +1,12 @@
 package com.naturalist.identification.console;
 
-import com.naturalist.authority.eol.hierarchy.EolLineage;
-import com.naturalist.authority.eol.hierarchy.EolPlacement;
-import com.naturalist.authority.eol.hierarchy.EolRank;
-import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.ecology.journal.IdentifiedSighting;
+import com.naturalist.ecology.journal.IdentifyRow;
+import com.naturalist.ecology.journal.JournalCommand;
+import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.identification.IdentificationCommand;
-import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
-import com.naturalist.identification.ProposedAnswer;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -18,8 +16,6 @@ import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
-import com.naturalist.observation.OrganismObservation;
-import com.naturalist.vision.ImageMetadata;
 import com.naturalist.vision.UnreadableImageException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -39,15 +35,14 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
- * The shared identify page: a photo and what to identify in it go to the {@link IdentificationCommand}, and the
- * naturalist lands on the identified rank's page in whichever domain kept it, or sees why it was not kept.
+ * The shared identify page: a photo and what to identify in it go to the naturalist's journal, which identifies it
+ * and records a private sighting of the identified organism with the photo tagged; the naturalist lands on that
+ * sighting, or sees why the identification was not kept. Nothing reaches a public page from here.
  */
 @Controller
 @RequestMapping("/identify")
@@ -65,9 +60,6 @@ public class IdentificationController {
     /** The not-kept page's reason for an answer EOL placed outside every part of the tree the site keeps. */
     private static final String UNPLACEABLE_REASON = "UNPLACEABLE";
 
-    /** The not-kept page's name for an answer with neither a common nor a scientific name. */
-    private static final String UNNAMED = "this organism";
-
     /**
      * The {@code limit} values this page has copy for: the ones {@link #identify} and the app's rate filter redirect
      * with ({@code RATE}, {@code BUSY}) and the budget's limit kinds ({@code usage.LimitKind}'s names, which a budget
@@ -78,20 +70,14 @@ public class IdentificationController {
     /** The {@code error} values {@link #identify} redirects with. */
     private static final Set<String> KNOWN_ERRORS = Set.of("target", "notes", "area", "image");
 
-    /** Flash attribute: the model's routing note, shown once on the landing rank page. */
+    /** Flash attribute: the model's routing note, shown once on the new sighting's page (the journal's name). */
     static final String ROUTED_ATTRIBUTE = "routed";
 
-    /** Flash attribute: true when EOL could not check the answer, so the model's own names placed it. */
-    static final String NOT_CHECKED_ATTRIBUTE = "routedNotCheckedAgainstEol";
-
-    private final IdentificationCommand identificationCommand;
-    private final EntityRefLinker linker;
+    private final JournalCommand journalCommand;
     private final ImageStore imageStore;
 
-    public IdentificationController(IdentificationCommand identificationCommand, EntityRefLinker linker,
-                                    ImageStore imageStore) {
-        this.identificationCommand = Objects.requireNonNull(identificationCommand, "identificationCommand");
-        this.linker = Objects.requireNonNull(linker, "linker");
+    public IdentificationController(JournalCommand journalCommand, ImageStore imageStore) {
+        this.journalCommand = Objects.requireNonNull(journalCommand, "journalCommand");
         this.imageStore = Objects.requireNonNull(imageStore, "imageStore");
     }
 
@@ -124,7 +110,6 @@ public class IdentificationController {
     @PostMapping
     String identify(@RequestParam("image") MultipartFile imageFile,
                     @RequestParam(name = "target", required = false) String target,
-                    @RequestParam(name = "location", required = false) String location,
                     @RequestParam(name = "capturedAt", required = false) String capturedAt,
                     @RequestParam(name = "notes", required = false) String notes,
                     @RequestParam(name = "areaLat", required = false) String areaLat,
@@ -143,28 +128,30 @@ public class IdentificationController {
         if (methodObserver.arguments(i -> i
                 .notBlank(target, "target")
                 .whenNotNull(target, c -> c
-                        .maxLength(target.strip(), IdentificationCommand.MAX_TARGET_LENGTH, "target")))
+                        .maxLength(target.strip(), IdentifyRow.MAX_TARGET_LENGTH, "target")))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return "redirect:/identify?error=target";
         }
         if (methodObserver.arguments(i -> i
-                .maxLength(notes, OrganismObservation.MAX_NOTES_LENGTH, "notes"))
+                .maxLength(notes, Sighting.MAX_NOTES_LENGTH, "notes"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return "redirect:/identify?error=notes";
         }
 
-        Instant capturedInstant = null;
+        // the sighting is observed when the photo was taken, else now
+        Instant observedOn = Instant.now();
         if (StringUtils.isNotBlank(capturedAt)) {
             try {
-                capturedInstant = Instant.parse(capturedAt);
+                observedOn = Instant.parse(capturedAt);
             } catch (DateTimeParseException unparsable) {
-                // an unreadable capture time is caller input we carry on without: counted, identified with none
+                // an unreadable capture time is caller input we carry on without: counted, observed now
                 methodObserver.refused("capturedAt").observe(Level.INFO);
             }
         }
 
+        // the journal's identified sighting takes no area yet: a claimed cell is still checked, then not carried
         GridCell area = GridCell.of(areaLat, areaLon);
         if (methodObserver.state(i -> i
                 .valueObjectOrNull(area, "area"))
@@ -198,10 +185,10 @@ public class IdentificationController {
             return imageRefused(response, model);
         }
 
-        IdentificationOutcome outcome;
+        IdentifiedSighting outcome;
         try {
-            outcome = identificationCommand.identify(upload, new ImageMetadata(location, capturedInstant), me.get(),
-                    target, notes, area);
+            outcome = journalCommand.sightings().recordIdentified(me.get(), List.of(), List.of(), observedOn, null,
+                    null, notes, new IdentifyRow(upload, target, null, null));
         } catch (IdentificationRefused refused) {
             // The rate gate, the bulkheads and the budget refuse before any vision call; "RATE" is a UI-only
             // query-param string, and a budget refusal's detail is the exhausted limit kind's name (DAILY, MONTHLY...).
@@ -210,15 +197,14 @@ public class IdentificationController {
                 case BUDGET_EXHAUSTED -> "redirect:/identify?limit=" + refused.detail();
                 case BUSY -> "redirect:/identify?limit=BUSY";
                 // after the vision call: the model and EOL disagree on what it is, and the identification is spent
-                case UNPLACEABLE -> notKept(methodObserver, UNPLACEABLE_REASON, target.strip(), null, null, null, null,
-                        model);
+                case UNPLACEABLE -> notKept(UNPLACEABLE_REASON, target.strip(), null, null, null, null, model);
             };
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there), before any budget was reserved -- nothing is stored
             return imageRefused(response, model);
         } catch (UnreadableImageException unreadable) {
-            // vision could not read the photo (counted there); the reservation stays spent and the command deleted the
-            // stored upload -- the same answer as a photo the store refuses
+            // vision could not read the photo (counted there); the reservation stays spent and the pipeline deleted
+            // the stored upload -- the same answer as a photo the store refuses
             return imageRefused(response, model);
         }
 
@@ -226,107 +212,52 @@ public class IdentificationController {
                 .valueObject(outcome, "outcome"))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            // an outcome our own command built that breaks its rules degrades rather than failing the page: a kept
-            // photo still lands on its rank (or the home page) with no banner, since the banner's parts cannot be
-            // trusted; anything else is shown as not kept, without the answer and placement lines
-            if (outcome instanceof IdentificationOutcome.Received received) {
-                return landing(methodObserver, received, redirectAttributes, false);
+            // an outcome the journal built that breaks its rules degrades rather than failing the page: a recorded
+            // sighting whose id cannot be trusted lands on the journal with no banner; anything else is shown as not
+            // kept, without the answer
+            if (outcome instanceof IdentifiedSighting.Recorded) {
+                return "redirect:/journal";
             }
-            String reason = outcome instanceof IdentificationOutcome.NotKept notKept && notKept.reason() != null
-                    ? notKept.reason().name() : "";
-            return notKept(methodObserver, reason, target.strip(), null, null, null, null, model);
+            String reason = outcome instanceof IdentifiedSighting.NotKept notKept && notKept.reason() != null
+                    ? notKept.reason().strip() : "";
+            return notKept(reason, target.strip(), null, null, null, null, model);
         }
         return switch (outcome) {
-            case IdentificationOutcome.Received received -> landing(methodObserver, received, redirectAttributes, true);
-            case IdentificationOutcome.NotKept notKept -> notKept(methodObserver, notKept.reason().name(),
-                    target.strip(), notKept.answer(), notKept.placement(), notKept.addressSeen(), notKept.modelNote(),
-                    model);
+            case IdentifiedSighting.Recorded recorded -> sighting(recorded, redirectAttributes);
+            case IdentifiedSighting.NotKept notKept -> notKept(notKept.reason(), target.strip(),
+                    notKept.commonName(), notKept.scientificName(), notKept.addressSeen(), notKept.modelNote(), model);
         };
     }
 
     /**
-     * The identified rank's page. The model's routing note, when the pipeline says it applies, and the mark that EOL
-     * could not check the answer travel as flash attributes, so the rank page shows them once and no link can carry
-     * text of its own into the banner. A rank no console links (none should) lands on the home page: the photo is
-     * kept either way. {@code banners} is false for an outcome that failed its rules: it lands with no flash.
+     * The new sighting's page in the naturalist's own journal. The model's routing note, when the pipeline says it
+     * applies, travels as a flash attribute, so the sighting page shows it once and no link can carry text of its own
+     * into the banner.
      */
-    private String landing(MethodObserver methodObserver, IdentificationOutcome.Received received,
-                           RedirectAttributes redirectAttributes, boolean banners) {
-        String page = linker.linkFor(received.landing());
-        if (methodObserver.state(i -> i
-                .notNull(page, "landingLinked"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return "redirect:/";
+    private static String sighting(IdentifiedSighting.Recorded recorded, RedirectAttributes redirectAttributes) {
+        if (StringUtils.isNotBlank(recorded.routingNote())) {
+            redirectAttributes.addFlashAttribute(ROUTED_ATTRIBUTE, recorded.routingNote());
         }
-        if (!banners) {
-            return "redirect:" + page;
-        }
-        if (StringUtils.isNotBlank(received.routingNote())) {
-            redirectAttributes.addFlashAttribute(ROUTED_ATTRIBUTE, received.routingNote());
-        }
-        if (Boolean.FALSE.equals(received.checkedAgainstEol())) {
-            redirectAttributes.addFlashAttribute(NOT_CHECKED_ATTRIBUTE, true);
-        }
-        return "redirect:" + page;
+        return "redirect:/journal/sightings/" + NamedValues.value(recorded.id());
     }
 
-    /** The reply that was not kept: why, the model's answer and EOL's placement when there are any. */
-    private static String notKept(MethodObserver methodObserver, String reason, String target,
-                                  @Nullable ProposedAnswer answer,
-                                  @Nullable EolPlacement placement, @Nullable String addressSeen,
+    /**
+     * The reply that was not kept: why, and the model's names when it gave any. A blank common name is a valid
+     * reply: the page names the organism by its scientific name instead.
+     */
+    private static String notKept(String reason, String target, @Nullable String commonName,
+                                  @Nullable String scientificName, @Nullable String addressSeen,
                                   @Nullable String modelNote, Model model) {
         model.addAttribute("reason", reason);
         model.addAttribute("target", target);
         model.addAttribute("addressSeen", addressSeen);
         model.addAttribute("modelNote", modelNote);
-        if (answer != null) {
-            // a blank common name is a valid reply: the page names the organism by its scientific name instead
-            @Nullable String scientificName = scientificName(methodObserver, answer);
-            boolean named = StringUtils.isNotBlank(answer.commonName());
-            model.addAttribute("commonName", named ? answer.commonName()
-                    : Objects.requireNonNullElse(scientificName, UNNAMED));
-            model.addAttribute("scientificName", named ? scientificName : null);
-            model.addAttribute("evidence", answer.evidence());
-            model.addAttribute("placementLine", placementLine(methodObserver, placement));
+        boolean named = StringUtils.isNotBlank(commonName);
+        if (named || StringUtils.isNotBlank(scientificName)) {
+            model.addAttribute("commonName", named ? commonName : scientificName);
+            model.addAttribute("scientificName", named ? StringUtils.defaultIfBlank(scientificName, null) : null);
         }
         return NOT_KEPT;
-    }
-
-    /**
-     * The deepest name the model proposed, or null when it proposed none. The answer was observed with its kind by
-     * the caller, so only the part read here is checked (M14), through the caller's {@code methodObserver}.
-     */
-    private static @Nullable String scientificName(MethodObserver methodObserver, ProposedAnswer answer) {
-        if (methodObserver.state(i -> i
-                .notNull(answer.lineage(), "answerLineage"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return null;
-        }
-        List<Map.Entry<EolRank, String>> names = answer.lineage().deepestFirst();
-        return names.isEmpty() ? null : names.getFirst().getValue();
-    }
-
-    /**
-     * EOL's lineage for the placed taxon, root first, or null when EOL placed nothing ({@code placement} is null when
-     * EOL could not be asked, and an unplaced one has no lineage). A placed taxon without a lineage or its steps is
-     * counted through the caller's {@code methodObserver} and shown as not placed.
-     */
-    private static @Nullable String placementLine(MethodObserver methodObserver, @Nullable EolPlacement placement) {
-        if (placement == null || !placement.isPlaced()) {
-            return null;
-        }
-        if (methodObserver.state(i -> i
-                .notNull(placement.lineage(), "placementLineage")
-                .whenNotNull(placement.lineage(), c -> c.notNull(placement.lineage().steps(), "placementSteps")))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return null;
-        }
-        return placement.lineage().steps().stream()
-                .map(EolLineage.Step::canonicalName)
-                .collect(Collectors.joining(" › "));
     }
 
     /**
