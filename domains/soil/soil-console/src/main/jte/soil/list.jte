@@ -18,7 +18,7 @@
                 </header>
                 <dl class="taxonomy">
                     <dt>zone</dt>
-                    <dd>${info.zoneName().value()}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
+                    <dd>${info.zone().value()}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
                     @if(profile.latestLabAnalysis().isPresent())
                         !{var latest = profile.latestLabAnalysis().get();}
                         <dt>crop</dt>

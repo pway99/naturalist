@@ -46,13 +46,13 @@ interface SubZoneRepositoryTest extends EntityRepositoryTest<SubZoneName, SubZon
 
     @Override
     default SubZone newEntity() {
-        return sample(SubZoneName.of(RandomValue.string()), TestZoneIdentifiers.Zone.Box1.name,
+        return sample(SubZoneName.of(RandomValue.string()), TestZoneIdentifiers.Zone.Box1.id,
                 RelativePosition.WEST_END);
     }
 
     @Override
     default SubZone ghostEntity() {
-        return sample(SubZoneName.of(RandomValue.string()), TestZoneIdentifiers.Zone.Box1.name,
+        return sample(SubZoneName.of(RandomValue.string()), TestZoneIdentifiers.Zone.Box1.id,
                 RelativePosition.EAST_END);
     }
 
@@ -72,17 +72,17 @@ interface SubZoneRepositoryTest extends EntityRepositoryTest<SubZoneName, SubZon
 
     @Test
     default void getByZoneNames_unknownZone_returnsEmpty() {
-        assertThat(repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.NotFound.name))).isEmpty();
+        assertThat(repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.NotFound.id))).isEmpty();
     }
 
     /** The back yard's crop rows, and none of Box 1's. */
     @Test
     default void getByZoneNames_backyard_returnsItsSubZonesOnly() {
-        List<SubZone> result = repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.Backyard.name));
+        List<SubZone> result = repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.Backyard.id));
 
         assertThat(result)
-                .extracting(SubZone::parentZoneName)
-                .containsOnly(TestZoneIdentifiers.Zone.Backyard.name);
+                .extracting(SubZone::parentZone)
+                .containsOnly(TestZoneIdentifiers.Zone.Backyard.id);
         assertThat(result)
                 .extracting(SubZone::name)
                 .contains(TestZoneIdentifiers.SubZone.BackyardNorth.name,
@@ -94,13 +94,13 @@ interface SubZoneRepositoryTest extends EntityRepositoryTest<SubZoneName, SubZon
     @Test
     default void getByZoneNames_twoZones_returnsOnlyTheSubZonesThatExist() {
         List<SubZone> result = repository().getByZoneNames(Set.of(
-                TestZoneIdentifiers.Zone.Backyard.name,
-                TestZoneIdentifiers.Zone.Box1.name));
+                TestZoneIdentifiers.Zone.Backyard.id,
+                TestZoneIdentifiers.Zone.Box1.id));
 
         assertThat(result).hasSize(3);
     }
 
-    private static SubZone sample(SubZoneName name, ZoneName parent, RelativePosition position) {
+    private static SubZone sample(SubZoneName name, ZoneId parent, RelativePosition position) {
         return new SubZone(
                 name,
                 parent,

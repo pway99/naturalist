@@ -2,14 +2,14 @@ package com.naturalist.zone;
 
 import com.naturalist.ddd.EntityName;
 
-public final class ZoneName extends EntityName {
+public final class ZoneId extends EntityName {
 
-    private ZoneName(String value) {
+    private ZoneId(String value) {
         super(value);
     }
 
-    public static ZoneName of(String value) {
-        return new ZoneName(value);
+    public static ZoneId of(String value) {
+        return new ZoneId(value);
     }
 
     @Override

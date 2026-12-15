@@ -2,7 +2,7 @@
   {
     "id": "0267a000-0001-7000-8000-5e5000000001",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-02T00:00:00Z",
     "adValue": 277,
@@ -14,7 +14,7 @@
   {
     "id": "0267a000-0002-7000-8000-5e5000000002",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-02T04:00:00Z",
     "adValue": 277,
@@ -26,7 +26,7 @@
   {
     "id": "0267a000-0003-7000-8000-5e5000000003",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-02T08:00:00Z",
     "adValue": 277,
@@ -38,7 +38,7 @@
   {
     "id": "0267a000-0004-7000-8000-5e5000000004",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-02T12:00:00Z",
     "adValue": 277,
@@ -50,7 +50,7 @@
   {
     "id": "0267a000-0005-7000-8000-5e5000000005",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-02T16:00:00Z",
     "adValue": 277,
@@ -62,7 +62,7 @@
   {
     "id": "0267a000-0006-7000-8000-5e5000000006",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-02T20:00:00Z",
     "adValue": 277,
@@ -74,7 +74,7 @@
   {
     "id": "0267a000-0007-7000-8000-5e5000000007",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-03T00:00:00Z",
     "adValue": 277,
@@ -86,7 +86,7 @@
   {
     "id": "0267a000-0008-7000-8000-5e5000000008",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-03T04:00:00Z",
     "adValue": 277,
@@ -98,7 +98,7 @@
   {
     "id": "0267a000-0009-7000-8000-5e5000000009",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-03T08:00:00Z",
     "adValue": 277,
@@ -110,7 +110,7 @@
   {
     "id": "0267a000-000a-7000-8000-5e500000000a",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-03T12:00:00Z",
     "adValue": 277,
@@ -122,7 +122,7 @@
   {
     "id": "0267a000-000b-7000-8000-5e500000000b",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-03T16:00:00Z",
     "adValue": 277,
@@ -134,7 +134,7 @@
   {
     "id": "0267a000-000c-7000-8000-5e500000000c",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-03T20:00:00Z",
     "adValue": 277,
@@ -146,7 +146,7 @@
   {
     "id": "0267a000-000d-7000-8000-5e500000000d",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-04T00:00:00Z",
     "adValue": 277,
@@ -158,7 +158,7 @@
   {
     "id": "0267a000-000e-7000-8000-5e500000000e",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-04T04:00:00Z",
     "adValue": 277,
@@ -170,7 +170,7 @@
   {
     "id": "0267a000-000f-7000-8000-5e500000000f",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-04T08:00:00Z",
     "adValue": 343,
@@ -182,7 +182,7 @@
   {
     "id": "0267a000-0010-7000-8000-5e5000000010",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-04T12:00:00Z",
     "adValue": 330,
@@ -194,7 +194,7 @@
   {
     "id": "0267a000-0011-7000-8000-5e5000000011",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-04T16:00:00Z",
     "adValue": 320,
@@ -206,7 +206,7 @@
   {
     "id": "0267a000-0012-7000-8000-5e5000000012",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-04T20:00:00Z",
     "adValue": 311,
@@ -218,7 +218,7 @@
   {
     "id": "0267a000-0013-7000-8000-5e5000000013",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-05T00:00:00Z",
     "adValue": 304,
@@ -230,7 +230,7 @@
   {
     "id": "0267a000-0014-7000-8000-5e5000000014",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-05T04:00:00Z",
     "adValue": 299,
@@ -242,7 +242,7 @@
   {
     "id": "0267a000-0015-7000-8000-5e5000000015",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-05T08:00:00Z",
     "adValue": 295,
@@ -254,7 +254,7 @@
   {
     "id": "0267a000-0016-7000-8000-5e5000000016",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-05T12:00:00Z",
     "adValue": 291,
@@ -266,7 +266,7 @@
   {
     "id": "0267a000-0017-7000-8000-5e5000000017",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-05T16:00:00Z",
     "adValue": 288,
@@ -278,7 +278,7 @@
   {
     "id": "0267a000-0018-7000-8000-5e5000000018",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-05T20:00:00Z",
     "adValue": 286,
@@ -290,7 +290,7 @@
   {
     "id": "0267a000-0019-7000-8000-5e5000000019",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-06T00:00:00Z",
     "adValue": 284,
@@ -302,7 +302,7 @@
   {
     "id": "0267a000-001a-7000-8000-5e500000001a",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-06T04:00:00Z",
     "adValue": 283,
@@ -314,7 +314,7 @@
   {
     "id": "0267a000-001b-7000-8000-5e500000001b",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-06T08:00:00Z",
     "adValue": 320,
@@ -326,7 +326,7 @@
   {
     "id": "0267a000-001c-7000-8000-5e500000001c",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-06T12:00:00Z",
     "adValue": 311,
@@ -338,7 +338,7 @@
   {
     "id": "0267a000-001d-7000-8000-5e500000001d",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-06T16:00:00Z",
     "adValue": 304,
@@ -350,7 +350,7 @@
   {
     "id": "0267a000-001e-7000-8000-5e500000001e",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-06T20:00:00Z",
     "adValue": 299,
@@ -362,7 +362,7 @@
   {
     "id": "0267a000-001f-7000-8000-5e500000001f",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-07T00:00:00Z",
     "adValue": 295,
@@ -374,7 +374,7 @@
   {
     "id": "0267a000-0020-7000-8000-5e5000000020",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-07T04:00:00Z",
     "adValue": 291,
@@ -386,7 +386,7 @@
   {
     "id": "0267a000-0021-7000-8000-5e5000000021",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-07T08:00:00Z",
     "adValue": 288,
@@ -398,7 +398,7 @@
   {
     "id": "0267a000-0022-7000-8000-5e5000000022",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-07T12:00:00Z",
     "adValue": 286,
@@ -410,7 +410,7 @@
   {
     "id": "0267a000-0023-7000-8000-5e5000000023",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-07T16:00:00Z",
     "adValue": 284,
@@ -422,7 +422,7 @@
   {
     "id": "0267a000-0024-7000-8000-5e5000000024",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-07T20:00:00Z",
     "adValue": 283,
@@ -434,7 +434,7 @@
   {
     "id": "0267a000-0025-7000-8000-5e5000000025",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-08T00:00:00Z",
     "adValue": 282,
@@ -446,7 +446,7 @@
   {
     "id": "0267a000-0026-7000-8000-5e5000000026",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-08T04:00:00Z",
     "adValue": 281,
@@ -458,7 +458,7 @@
   {
     "id": "0267a000-0027-7000-8000-5e5000000027",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-08T08:00:00Z",
     "adValue": 280,
@@ -470,7 +470,7 @@
   {
     "id": "0267a000-0028-7000-8000-5e5000000028",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-08T12:00:00Z",
     "adValue": 280,
@@ -482,7 +482,7 @@
   {
     "id": "0267a000-0029-7000-8000-5e5000000029",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-08T16:00:00Z",
     "adValue": 279,
@@ -494,7 +494,7 @@
   {
     "id": "0267a000-002a-7000-8000-5e500000002a",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-08T20:00:00Z",
     "adValue": 279,
@@ -506,7 +506,7 @@
   {
     "id": "0267a000-002b-7000-8000-5e500000002b",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-09T00:00:00Z",
     "adValue": 279,
@@ -518,7 +518,7 @@
   {
     "id": "0267a000-002c-7000-8000-5e500000002c",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-09T04:00:00Z",
     "adValue": 278,
@@ -530,7 +530,7 @@
   {
     "id": "0267a000-002d-7000-8000-5e500000002d",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-09T08:00:00Z",
     "adValue": 278,
@@ -542,7 +542,7 @@
   {
     "id": "0267a000-002e-7000-8000-5e500000002e",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-09T12:00:00Z",
     "adValue": 278,
@@ -554,7 +554,7 @@
   {
     "id": "0267a000-002f-7000-8000-5e500000002f",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-09T16:00:00Z",
     "adValue": 278,
@@ -566,7 +566,7 @@
   {
     "id": "0267a000-0030-7000-8000-5e5000000030",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-09T20:00:00Z",
     "adValue": 278,
@@ -578,7 +578,7 @@
   {
     "id": "0267a000-0031-7000-8000-5e5000000031",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-10T00:00:00Z",
     "adValue": 278,
@@ -590,7 +590,7 @@
   {
     "id": "0267a000-0032-7000-8000-5e5000000032",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-10T04:00:00Z",
     "adValue": 278,
@@ -602,7 +602,7 @@
   {
     "id": "0267a000-0033-7000-8000-5e5000000033",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-10T08:00:00Z",
     "adValue": 277,
@@ -614,7 +614,7 @@
   {
     "id": "0267a000-0034-7000-8000-5e5000000034",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-10T12:00:00Z",
     "adValue": 277,
@@ -626,7 +626,7 @@
   {
     "id": "0267a000-0035-7000-8000-5e5000000035",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-10T16:00:00Z",
     "adValue": 277,
@@ -638,7 +638,7 @@
   {
     "id": "0267a000-0036-7000-8000-5e5000000036",
     "sensorName": "backyard-ec",
-    "zoneName": "backyard",
+    "zone": "backyard",
     "subZoneName": null,
     "recordedAt": "2026-04-10T20:00:00Z",
     "adValue": 277,
@@ -650,7 +650,7 @@
   {
     "id": "0267a000-0037-7000-8000-5e5000000037",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-02T00:00:00Z",
     "adValue": 244,
@@ -662,7 +662,7 @@
   {
     "id": "0267a000-0038-7000-8000-5e5000000038",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-02T04:00:00Z",
     "adValue": 244,
@@ -674,7 +674,7 @@
   {
     "id": "0267a000-0039-7000-8000-5e5000000039",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-02T08:00:00Z",
     "adValue": 244,
@@ -686,7 +686,7 @@
   {
     "id": "0267a000-003a-7000-8000-5e500000003a",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-02T12:00:00Z",
     "adValue": 244,
@@ -698,7 +698,7 @@
   {
     "id": "0267a000-003b-7000-8000-5e500000003b",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-02T16:00:00Z",
     "adValue": 244,
@@ -710,7 +710,7 @@
   {
     "id": "0267a000-003c-7000-8000-5e500000003c",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-02T20:00:00Z",
     "adValue": 244,
@@ -722,7 +722,7 @@
   {
     "id": "0267a000-003d-7000-8000-5e500000003d",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-03T00:00:00Z",
     "adValue": 244,
@@ -734,7 +734,7 @@
   {
     "id": "0267a000-003e-7000-8000-5e500000003e",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-03T04:00:00Z",
     "adValue": 244,
@@ -746,7 +746,7 @@
   {
     "id": "0267a000-003f-7000-8000-5e500000003f",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-03T08:00:00Z",
     "adValue": 244,
@@ -758,7 +758,7 @@
   {
     "id": "0267a000-0040-7000-8000-5e5000000040",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-03T12:00:00Z",
     "adValue": 244,
@@ -770,7 +770,7 @@
   {
     "id": "0267a000-0041-7000-8000-5e5000000041",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-03T16:00:00Z",
     "adValue": 244,
@@ -782,7 +782,7 @@
   {
     "id": "0267a000-0042-7000-8000-5e5000000042",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-03T20:00:00Z",
     "adValue": 244,
@@ -794,7 +794,7 @@
   {
     "id": "0267a000-0043-7000-8000-5e5000000043",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-04T00:00:00Z",
     "adValue": 244,
@@ -806,7 +806,7 @@
   {
     "id": "0267a000-0044-7000-8000-5e5000000044",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-04T04:00:00Z",
     "adValue": 244,
@@ -818,7 +818,7 @@
   {
     "id": "0267a000-0045-7000-8000-5e5000000045",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-04T08:00:00Z",
     "adValue": 310,
@@ -830,7 +830,7 @@
   {
     "id": "0267a000-0046-7000-8000-5e5000000046",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-04T12:00:00Z",
     "adValue": 297,
@@ -842,7 +842,7 @@
   {
     "id": "0267a000-0047-7000-8000-5e5000000047",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-04T16:00:00Z",
     "adValue": 287,
@@ -854,7 +854,7 @@
   {
     "id": "0267a000-0048-7000-8000-5e5000000048",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-04T20:00:00Z",
     "adValue": 278,
@@ -866,7 +866,7 @@
   {
     "id": "0267a000-0049-7000-8000-5e5000000049",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-05T00:00:00Z",
     "adValue": 271,
@@ -878,7 +878,7 @@
   {
     "id": "0267a000-004a-7000-8000-5e500000004a",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-05T04:00:00Z",
     "adValue": 266,
@@ -890,7 +890,7 @@
   {
     "id": "0267a000-004b-7000-8000-5e500000004b",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-05T08:00:00Z",
     "adValue": 262,
@@ -902,7 +902,7 @@
   {
     "id": "0267a000-004c-7000-8000-5e500000004c",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-05T12:00:00Z",
     "adValue": 258,
@@ -914,7 +914,7 @@
   {
     "id": "0267a000-004d-7000-8000-5e500000004d",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-05T16:00:00Z",
     "adValue": 255,
@@ -926,7 +926,7 @@
   {
     "id": "0267a000-004e-7000-8000-5e500000004e",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-05T20:00:00Z",
     "adValue": 253,
@@ -938,7 +938,7 @@
   {
     "id": "0267a000-004f-7000-8000-5e500000004f",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-06T00:00:00Z",
     "adValue": 251,
@@ -950,7 +950,7 @@
   {
     "id": "0267a000-0050-7000-8000-5e5000000050",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-06T04:00:00Z",
     "adValue": 250,
@@ -962,7 +962,7 @@
   {
     "id": "0267a000-0051-7000-8000-5e5000000051",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-06T08:00:00Z",
     "adValue": 287,
@@ -974,7 +974,7 @@
   {
     "id": "0267a000-0052-7000-8000-5e5000000052",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-06T12:00:00Z",
     "adValue": 278,
@@ -986,7 +986,7 @@
   {
     "id": "0267a000-0053-7000-8000-5e5000000053",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-06T16:00:00Z",
     "adValue": 271,
@@ -998,7 +998,7 @@
   {
     "id": "0267a000-0054-7000-8000-5e5000000054",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-06T20:00:00Z",
     "adValue": 266,
@@ -1010,7 +1010,7 @@
   {
     "id": "0267a000-0055-7000-8000-5e5000000055",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-07T00:00:00Z",
     "adValue": 262,
@@ -1022,7 +1022,7 @@
   {
     "id": "0267a000-0056-7000-8000-5e5000000056",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-07T04:00:00Z",
     "adValue": 258,
@@ -1034,7 +1034,7 @@
   {
     "id": "0267a000-0057-7000-8000-5e5000000057",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-07T08:00:00Z",
     "adValue": 255,
@@ -1046,7 +1046,7 @@
   {
     "id": "0267a000-0058-7000-8000-5e5000000058",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-07T12:00:00Z",
     "adValue": 253,
@@ -1058,7 +1058,7 @@
   {
     "id": "0267a000-0059-7000-8000-5e5000000059",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-07T16:00:00Z",
     "adValue": 251,
@@ -1070,7 +1070,7 @@
   {
     "id": "0267a000-005a-7000-8000-5e500000005a",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-07T20:00:00Z",
     "adValue": 250,
@@ -1082,7 +1082,7 @@
   {
     "id": "0267a000-005b-7000-8000-5e500000005b",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-08T00:00:00Z",
     "adValue": 249,
@@ -1094,7 +1094,7 @@
   {
     "id": "0267a000-005c-7000-8000-5e500000005c",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-08T04:00:00Z",
     "adValue": 248,
@@ -1106,7 +1106,7 @@
   {
     "id": "0267a000-005d-7000-8000-5e500000005d",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-08T08:00:00Z",
     "adValue": 247,
@@ -1118,7 +1118,7 @@
   {
     "id": "0267a000-005e-7000-8000-5e500000005e",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-08T12:00:00Z",
     "adValue": 247,
@@ -1130,7 +1130,7 @@
   {
     "id": "0267a000-005f-7000-8000-5e500000005f",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-08T16:00:00Z",
     "adValue": 246,
@@ -1142,7 +1142,7 @@
   {
     "id": "0267a000-0060-7000-8000-5e5000000060",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-08T20:00:00Z",
     "adValue": 246,
@@ -1154,7 +1154,7 @@
   {
     "id": "0267a000-0061-7000-8000-5e5000000061",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-09T00:00:00Z",
     "adValue": 246,
@@ -1166,7 +1166,7 @@
   {
     "id": "0267a000-0062-7000-8000-5e5000000062",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-09T04:00:00Z",
     "adValue": 245,
@@ -1178,7 +1178,7 @@
   {
     "id": "0267a000-0063-7000-8000-5e5000000063",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-09T08:00:00Z",
     "adValue": 245,
@@ -1190,7 +1190,7 @@
   {
     "id": "0267a000-0064-7000-8000-5e5000000064",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-09T12:00:00Z",
     "adValue": 245,
@@ -1202,7 +1202,7 @@
   {
     "id": "0267a000-0065-7000-8000-5e5000000065",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-09T16:00:00Z",
     "adValue": 245,
@@ -1214,7 +1214,7 @@
   {
     "id": "0267a000-0066-7000-8000-5e5000000066",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-09T20:00:00Z",
     "adValue": 245,
@@ -1226,7 +1226,7 @@
   {
     "id": "0267a000-0067-7000-8000-5e5000000067",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-10T00:00:00Z",
     "adValue": 245,
@@ -1238,7 +1238,7 @@
   {
     "id": "0267a000-0068-7000-8000-5e5000000068",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-10T04:00:00Z",
     "adValue": 245,
@@ -1250,7 +1250,7 @@
   {
     "id": "0267a000-0069-7000-8000-5e5000000069",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-10T08:00:00Z",
     "adValue": 244,
@@ -1262,7 +1262,7 @@
   {
     "id": "0267a000-006a-7000-8000-5e500000006a",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-10T12:00:00Z",
     "adValue": 244,
@@ -1274,7 +1274,7 @@
   {
     "id": "0267a000-006b-7000-8000-5e500000006b",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-10T16:00:00Z",
     "adValue": 244,
@@ -1286,7 +1286,7 @@
   {
     "id": "0267a000-006c-7000-8000-5e500000006c",
     "sensorName": "box1-shallow",
-    "zoneName": "box-1",
+    "zone": "box-1",
     "subZoneName": null,
     "recordedAt": "2026-04-10T20:00:00Z",
     "adValue": 244,

@@ -48,7 +48,7 @@ import com.naturalist.observation.ImageVariant;
 import com.naturalist.observation.StoredImage;
 import com.naturalist.resilience.BulkheadFullException;
 import com.naturalist.zone.ZoneInfo;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.subzone.SubZone;
 import jakarta.servlet.http.HttpServletRequest;
@@ -1553,7 +1553,7 @@ public class JournalController {
             zones = zoneQuery.info().all().stream()
                     .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "zone")))
                     .toList();
-            Set<ZoneName> names = new HashSet<>();
+            Set<ZoneId> names = new HashSet<>();
             zones.forEach(each -> names.add(each.name()));
             subZones = names.isEmpty() ? List.of() : zoneQuery.subZones().forZones(names).stream()
                     .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "subZone")))
@@ -1570,7 +1570,7 @@ public class JournalController {
                 .toList());
         List<JournalViews.SubZoneChoice> subZoneChoices = new ArrayList<>(subZones.stream()
                 .map(each -> new JournalViews.SubZoneChoice(NamedValues.value(each.name()),
-                        pretty(NamedValues.value(each.name())), pretty(NamedValues.value(each.parentZoneName()))))
+                        pretty(NamedValues.value(each.name())), pretty(NamedValues.value(each.parentZone()))))
                 .sorted(Comparator.comparing(JournalViews.SubZoneChoice::zone)
                         .thenComparing(JournalViews.SubZoneChoice::label))
                 .toList());

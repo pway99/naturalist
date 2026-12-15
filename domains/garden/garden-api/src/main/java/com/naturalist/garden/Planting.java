@@ -14,7 +14,7 @@ import com.naturalist.plants.PlantOrderName;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.cultivar.CultivarName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -73,7 +73,7 @@ public record Planting(
         })
         @Nullable PlantRankName plantName,
         @Nullable CultivarName cultivarName,
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName,
         @Nullable Integer plantCount,
         LocalDate plantedDate,
@@ -111,7 +111,7 @@ public record Planting(
                 .identifierOrNull(plantName, "plantName")
                 .entityNameOrNull(cultivarName, "cultivarName")
                 .isTrue(plantName != null || cultivarName != null, "plantOrCultivarKnown")
-                .entityName(zoneName, "zoneName")
+                .entityName(zone, "zoneName")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(plantedDate, "plantedDate")
                 .atLeastOrNull(plantCount, 1, "plantCount")

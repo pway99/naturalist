@@ -6,9 +6,9 @@ import com.naturalist.observability.Constraints;
 import java.util.function.Consumer;
 
 public record ZoneInfo(
-        ZoneName name,
+        ZoneId name,
         ZoneType type
-) implements NamedEntity<ZoneName> {
+) implements NamedEntity<ZoneId> {
 
     @Override
     public Consumer<? extends Constraints> invariants() {

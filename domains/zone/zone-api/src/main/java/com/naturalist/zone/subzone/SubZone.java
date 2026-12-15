@@ -7,7 +7,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.soil.SoilProfileName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * <p>
  * SubZone is an entity within the Zone aggregate — it does not exist independently of
  * its parent Zone. A {@link SubZoneName} is always interpreted relative to the parent
- * {@link com.naturalist.zone.ZoneName}. Zone is the aggregate root.
+ * {@link com.naturalist.zone.ZoneId}. Zone is the aggregate root.
  * <p>
  * <b>Origin of this concept:</b> SubZone emerged as a first-class domain object from a real
  * management event on April 7, 2026. A TSWV/thrips outbreak in the garden's backyard garden
@@ -67,7 +67,7 @@ import java.util.function.Consumer;
  */
 public record SubZone(
         SubZoneName name,
-        ZoneName parentZoneName,
+        ZoneId parentZone,
         RelativePosition position,
         AreaSquareFeet areaSqft,
         ThripsHabitatRisk surfaceHabitatRisk,
@@ -78,17 +78,17 @@ public record SubZone(
     private static final Observer observer = Observer.forClass(SubZone.class);
 
     public SubZone withSoilProfileName(@Nullable SoilProfileName soilProfileName) {
-        return new SubZone(name, parentZoneName, position, areaSqft, surfaceHabitatRisk,
+        return new SubZone(name, parentZone, position, areaSqft, surfaceHabitatRisk,
                 soilProfileName, pestPressureHistory);
     }
 
     public SubZone withSurfaceHabitatRisk(ThripsHabitatRisk surfaceHabitatRisk) {
-        return new SubZone(name, parentZoneName, position, areaSqft, surfaceHabitatRisk,
+        return new SubZone(name, parentZone, position, areaSqft, surfaceHabitatRisk,
                 soilProfileName, pestPressureHistory);
     }
 
     public SubZone withPestPressureHistory(List<PestPressureRecord> pestPressureHistory) {
-        return new SubZone(name, parentZoneName, position, areaSqft, surfaceHabitatRisk,
+        return new SubZone(name, parentZone, position, areaSqft, surfaceHabitatRisk,
                 soilProfileName, pestPressureHistory);
     }
 
@@ -169,7 +169,7 @@ public record SubZone(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
-                .entityName(parentZoneName, "parentZoneName")
+                .entityName(parentZone, "parentZoneName")
                 .entityNameOrNull(soilProfileName, "soilProfileName")
                 .notNull(position, "position")
                 .namedValue(areaSqft, "areaSqft")

@@ -21,7 +21,7 @@ import java.util.stream.Stream;
  * A Zone is a named physical space on the garden's property with permanent geographic,
  * solar, and substrate characteristics. Zones exist independently of their occupants —
  * the plants, soil amendments, and pest treatments that operate within a Zone are managed
- * by other domain modules, which reference zones by {@link ZoneName} from the shared
+ * by other domain modules, which reference zones by {@link ZoneId} from the shared
  * identifiers module.
  * <p>
  * <b>Aggregate boundary:</b> Zone owns its {@link ZoneInfo} root entity, all characteristic
@@ -106,9 +106,9 @@ public record Zone(
     /**
      * The human-readable natural key (slug) of this Zone.
      *
-     * @return the ZoneName of this Zone
+     * @return the ZoneId of this Zone
      */
-    public ZoneName zoneName() {
+    public ZoneId zoneName() {
         return zoneInfo.name();
     }
 

@@ -2,7 +2,7 @@ package com.naturalist.soil.event;
 
 import com.naturalist.ddd.Entity;
 import com.naturalist.observability.Constraints;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -31,7 +31,7 @@ import java.util.function.Consumer;
  */
 public record IrrigationEvent(
         IrrigationEventId id,
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName,
         BigDecimal volumeGallons,
         LocalDate appliedDate,
@@ -43,7 +43,7 @@ public record IrrigationEvent(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityId(id, "id")
-                .entityName(zoneName, "zoneName")
+                .entityName(zone, "zoneName")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .greaterThan(volumeGallons, BigDecimal.ZERO, "volumeGallons")
                 .notNull(appliedDate, "appliedDate")

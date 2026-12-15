@@ -4,7 +4,7 @@ import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.plants.PlantRankName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.util.List;
@@ -22,11 +22,11 @@ class PlantingEntityRepositoryMock
     }
 
     @Override
-    public List<Planting> getByZoneName(ZoneName zoneName) {
+    public List<Planting> getByZoneName(ZoneId zoneName) {
         observer().arguments("getByZoneName", i -> i.entityName(zoneName, "zoneName"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(planting -> zoneName.equals(planting.zoneName()))
+                .filter(planting -> zoneName.equals(planting.zone()))
                 .toList();
     }
 

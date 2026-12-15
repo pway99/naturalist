@@ -6,7 +6,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.util.function.Consumer;
@@ -34,7 +34,7 @@ final class SoilProfileInfoDbo implements Dbo {
                 .throwWhenInvalid();
         SoilProfileInfoDbo d = new SoilProfileInfoDbo();
         d.name = NamedValues.value(p.name());
-        d.zoneName = NamedValues.value(p.zoneName());
+        d.zoneName = NamedValues.value(p.zone());
         d.subZoneName = p.subZoneName() == null ? null : NamedValues.value(p.subZoneName());
         return d;
     }
@@ -43,7 +43,7 @@ final class SoilProfileInfoDbo implements Dbo {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new SoilProfileInfo(
                 SoilProfileName.of(name),
-                ZoneName.of(zoneName),
+                ZoneId.of(zoneName),
                 subZoneName == null ? null : SubZoneName.of(subZoneName));
     }
 

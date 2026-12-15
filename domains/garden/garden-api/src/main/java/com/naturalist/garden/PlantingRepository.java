@@ -2,7 +2,7 @@ package com.naturalist.garden;
 
 import com.naturalist.data.EntityRepository;
 import com.naturalist.plants.PlantRankName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.util.List;
@@ -13,7 +13,7 @@ import java.util.List;
  */
 interface PlantingRepository extends EntityRepository<PlantingId, Planting> {
 
-    List<Planting> getByZoneName(ZoneName zoneName);
+    List<Planting> getByZoneName(ZoneId zoneName);
 
     List<Planting> getBySubZoneName(SubZoneName subZoneName);
 

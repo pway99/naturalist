@@ -13,26 +13,26 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Behavioral contract for {@link ZoneRepository.InfoRepository}: the inherited {@link EntityRepositoryTest}
  * cases (ADR-002), plus {@code getAll} — a garden has a handful of zones, so it is input-bounded.
  */
-interface ZoneInfoRepositoryTest extends EntityRepositoryTest<ZoneName, ZoneInfo> {
+interface ZoneInfoRepositoryTest extends EntityRepositoryTest<ZoneId, ZoneInfo> {
 
     @Override
     ZoneRepository.InfoRepository repository();
 
     @Override
-    default TestEntitySource<ZoneName, ZoneInfo> source() {
+    default TestEntitySource<ZoneId, ZoneInfo> source() {
         return db.getNamed(ZoneInfoTestEntitySource.class);
     }
 
     @Override
-    default ZoneName notFoundName() {
-        return TestZoneIdentifiers.Zone.NotFound.name;
+    default ZoneId notFoundName() {
+        return TestZoneIdentifiers.Zone.NotFound.id;
     }
 
     @Override
-    default List<ZoneName> knownEntityNames() {
+    default List<ZoneId> knownEntityNames() {
         return List.of(
-                TestZoneIdentifiers.Zone.Backyard.name,
-                TestZoneIdentifiers.Zone.Box1.name);
+                TestZoneIdentifiers.Zone.Backyard.id,
+                TestZoneIdentifiers.Zone.Box1.id);
     }
 
     /** Two real zones, so page at one to keep the multi-page boundary covered. */
@@ -43,12 +43,12 @@ interface ZoneInfoRepositoryTest extends EntityRepositoryTest<ZoneName, ZoneInfo
 
     @Override
     default ZoneInfo newEntity() {
-        return new ZoneInfo(ZoneName.of(RandomValue.string()), ZoneType.CONTAINER);
+        return new ZoneInfo(ZoneId.of(RandomValue.string()), ZoneType.CONTAINER);
     }
 
     @Override
     default ZoneInfo ghostEntity() {
-        return new ZoneInfo(ZoneName.of(RandomValue.string()), ZoneType.BORDER);
+        return new ZoneInfo(ZoneId.of(RandomValue.string()), ZoneType.BORDER);
     }
 
     @Override
@@ -61,8 +61,8 @@ interface ZoneInfoRepositoryTest extends EntityRepositoryTest<ZoneName, ZoneInfo
         assertThat(repository().getAll())
                 .extracting(ZoneInfo::name)
                 .containsExactlyInAnyOrder(
-                        TestZoneIdentifiers.Zone.Backyard.name,
-                        TestZoneIdentifiers.Zone.Box1.name);
+                        TestZoneIdentifiers.Zone.Backyard.id,
+                        TestZoneIdentifiers.Zone.Box1.id);
     }
 
     @Test

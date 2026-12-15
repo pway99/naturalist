@@ -7,7 +7,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.Identification;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -27,7 +27,7 @@ public record Sighting(
         List<Participant> participants,
         List<Interaction> interactions,
         Instant observedOn,
-        @Nullable ZoneName zone,
+        @Nullable ZoneId zone,
         @Nullable SubZoneName subZone,
         @Nullable GridCell area,
         @Nullable String notes,
@@ -109,7 +109,7 @@ public record Sighting(
                 identification);
     }
 
-    public Sighting withZone(@Nullable ZoneName zone) {
+    public Sighting withZone(@Nullable ZoneId zone) {
         return new Sighting(id, observedBy, participants, interactions, observedOn, zone, subZone, area, notes,
                 identification);
     }

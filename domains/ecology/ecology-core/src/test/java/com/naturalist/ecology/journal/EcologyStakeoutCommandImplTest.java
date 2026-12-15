@@ -8,7 +8,7 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ class EcologyStakeoutCommandImplTest {
     @Wired
     JournalQuery query;
 
-    private static StakeoutInfo info(NaturalistName naturalist, @Nullable ZoneName zone, @Nullable SubZoneName subZone) {
+    private static StakeoutInfo info(NaturalistName naturalist, @Nullable ZoneId zone, @Nullable SubZoneName subZone) {
         return StakeoutInfo.of(naturalist, new Participant(EcologyFixtureRefs.BORAGE, null, null), WHEN,
                 Duration.ofMinutes(10), zone, subZone, null, null);
     }
@@ -49,7 +49,7 @@ class EcologyStakeoutCommandImplTest {
     @Test
     void record_storesTheStakeoutForTheNaturalist_andAnEmptyListOfFindsIsData() {
         StakeoutId id = command.record(PATRICK, Stakeout.of(
-                info(PATRICK, ZoneName.of("backyard"), SubZoneName.of("backyard-north")), List.of()));
+                info(PATRICK, ZoneId.of("backyard"), SubZoneName.of("backyard-north")), List.of()));
 
         Stakeout stored = stored(id);
         assertThat(stored.observedBy()).isEqualTo(PATRICK);
@@ -97,7 +97,7 @@ class EcologyStakeoutCommandImplTest {
     @Test
     void record_unknownZone_isRefusedAndCounted() {
         assertThatThrownBy(() -> command.record(PATRICK, Stakeout.of(
-                info(PATRICK, ZoneName.of("unobtainium-zone"), null), List.of())))
+                info(PATRICK, ZoneId.of("unobtainium-zone"), null), List.of())))
                 .isInstanceOf(UnknownZoneException.class);
 
         assertThat(nte.counts().violations("EcologyStakeoutCommandImpl.record.zoneExists")).hasSize(1);
@@ -106,7 +106,7 @@ class EcologyStakeoutCommandImplTest {
     @Test
     void record_subZoneOutsideItsZone_isRefusedAndCounted() {
         assertThatThrownBy(() -> command.record(PATRICK, Stakeout.of(
-                info(PATRICK, ZoneName.of("box-1"), SubZoneName.of("backyard-north")), List.of())))
+                info(PATRICK, ZoneId.of("box-1"), SubZoneName.of("backyard-north")), List.of())))
                 .isInstanceOf(UnknownZoneException.class);
 
         assertThat(nte.counts().violations("EcologyStakeoutCommandImpl.record.subZoneInZone")).hasSize(1);

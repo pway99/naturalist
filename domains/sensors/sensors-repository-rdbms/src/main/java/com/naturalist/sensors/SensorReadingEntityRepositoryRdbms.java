@@ -10,7 +10,7 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.time.Instant;
 import java.util.List;
@@ -98,7 +98,7 @@ class SensorReadingEntityRepositoryRdbms
     }
 
     @Override
-    public List<SensorReading> getByZoneNamesBetween(Set<ZoneName> zoneNames, Instant from, Instant to) {
+    public List<SensorReading> getByZoneNamesBetween(Set<ZoneId> zoneNames, Instant from, Instant to) {
         observer().arguments("getByZoneNamesBetween", i -> i
                 .entityNameCollection(zoneNames, "zoneNames")
                 .notNull(from, "from")
@@ -106,7 +106,7 @@ class SensorReadingEntityRepositoryRdbms
                 .isTrue(from == null || to == null || !from.isAfter(to), "fromNotAfterTo"))
                 .throwWhenInvalid();
         if (zoneNames.isEmpty()) return List.of();
-        List<String> slugs = zoneNames.stream().map(ZoneName::value).toList();
+        List<String> slugs = zoneNames.stream().map(ZoneId::value).toList();
         return mapper.selectByZoneNamesBetween(slugs, from, to).stream().map(SensorReadingDbo::toEntity).toList();
     }
 

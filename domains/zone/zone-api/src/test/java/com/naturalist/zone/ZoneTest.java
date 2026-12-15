@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ZoneTest {
 
     private static final Observer observer = Observer.forClass(ZoneTest.class);
-    private static final ZoneName ZONE = ZoneName.of("backyard-garden");
+    private static final ZoneId ZONE = ZoneId.of("backyard-garden");
     private static final SubZoneName NORTH = SubZoneName.of("north-end");
     private static final SubZoneName UNKNOWN = SubZoneName.of("south-end");
 
@@ -58,7 +58,7 @@ class ZoneTest {
         Optional<SubZone> attached = updated.subZone(UNKNOWN);
         assertThat(attached).isPresent();
         assertThat(attached.orElseThrow().pestPressureHistory()).containsExactly(record);
-        assertThat(attached.orElseThrow().parentZoneName()).isEqualTo(ZONE);
+        assertThat(attached.orElseThrow().parentZone()).isEqualTo(ZONE);
         assertThat(subZoneViolations(methodObserver, updated)).containsExactlyInAnyOrder(
                 ".zone.subZones.position",
                 ".zone.subZones.areaSqft",

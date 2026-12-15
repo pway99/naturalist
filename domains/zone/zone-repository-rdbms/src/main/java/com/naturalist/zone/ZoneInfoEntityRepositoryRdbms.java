@@ -22,7 +22,7 @@ import java.util.Set;
  */
 @DomainService
 class ZoneInfoEntityRepositoryRdbms
-        extends AbstractEntityRepository<ZoneName, ZoneInfo>
+        extends AbstractEntityRepository<ZoneId, ZoneInfo>
         implements ZoneRepository.InfoRepository {
 
     private final ZoneInfoMapper mapper;
@@ -33,14 +33,14 @@ class ZoneInfoEntityRepositoryRdbms
     }
 
     @Override
-    protected Optional<ZoneInfo> doGetByName(ZoneName name) {
+    protected Optional<ZoneInfo> doGetByName(ZoneId name) {
         return Optional.ofNullable(mapper.selectByName(NamedValues.value(name))).map(ZoneInfoDbo::toEntity);
     }
 
     @Override
-    protected List<ZoneInfo> doGetByNameSet(Set<ZoneName> nameSet) {
+    protected List<ZoneInfo> doGetByNameSet(Set<ZoneId> nameSet) {
         if (nameSet.isEmpty()) return List.of();
-        List<String> slugs = nameSet.stream().map(ZoneName::value).toList();
+        List<String> slugs = nameSet.stream().map(ZoneId::value).toList();
         return mapper.selectByNameSet(slugs).stream().map(ZoneInfoDbo::toEntity).toList();
     }
 

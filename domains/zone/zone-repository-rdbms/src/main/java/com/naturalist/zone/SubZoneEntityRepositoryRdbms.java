@@ -96,11 +96,11 @@ class SubZoneEntityRepositoryRdbms
     }
 
     @Override
-    public List<SubZone> getByZoneNames(Set<ZoneName> zoneNames) {
+    public List<SubZone> getByZoneNames(Set<ZoneId> zoneNames) {
         observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
                 .throwWhenInvalid();
         if (zoneNames.isEmpty()) return List.of();
-        List<String> slugs = zoneNames.stream().map(ZoneName::value).toList();
+        List<String> slugs = zoneNames.stream().map(ZoneId::value).toList();
         return mapper.selectByZoneNames(slugs).stream().map(SubZoneDbo::toEntity).toList();
     }
 

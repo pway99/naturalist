@@ -1,7 +1,7 @@
 package com.naturalist.soil;
 
 import com.naturalist.data.EntityQuery;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.util.Set;
 
@@ -16,5 +16,5 @@ public interface SoilProfileInfoQuery
      * The soil profiles anchored to any of the given zones, zone-level and sub-zone-scoped alike, in
      * one repository read. A zone with no profile contributes nothing.
      */
-    SoilProfileInfoCollection forZones(Set<ZoneName> zones);
+    SoilProfileInfoCollection forZones(Set<ZoneId> zones);
 }

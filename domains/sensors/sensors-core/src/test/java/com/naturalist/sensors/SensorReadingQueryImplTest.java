@@ -6,7 +6,6 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.sensors.SensorsEntityCollections.SensorReadingCollection;
 import com.naturalist.test.context.Wired;
-import com.naturalist.zone.ZoneName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -22,8 +21,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SensorReadingQueryImplTest
         implements EntityQueryContractTest<SensorReadingId, SensorReading, SensorReadingCollection> {
 
-    private static final ZoneName BACKYARD = ZoneName.of("backyard");
-    private static final ZoneName BOX_1 = ZoneName.of("box-1");
+    private static final com.naturalist.zone.ZoneId BACKYARD = com.naturalist.zone.ZoneId.of("backyard");
+    private static final com.naturalist.zone.ZoneId BOX_1 = com.naturalist.zone.ZoneId.of("box-1");
     /** 13:00 local garden time (PDT) on 2026-04-06, i.e. 20:00Z. */
     private static final Instant PEAK =
             ZonedDateTime.of(2026, 4, 6, 13, 0, 0, 0, ZoneId.of("America/Los_Angeles")).toInstant();
@@ -77,7 +76,7 @@ class SensorReadingQueryImplTest
         SensorReadingCollection collection = sensorsQuery.readings()
                 .forZonesBetween(Set.of(BACKYARD, BOX_1), PEAK, PEAK);
 
-        assertThat(collection.stream()).extracting(SensorReading::zoneName)
+        assertThat(collection.stream()).extracting(SensorReading::zone)
                 .containsExactlyInAnyOrder(BACKYARD, BOX_1);
     }
 

@@ -11,7 +11,7 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.plants.PlantRankName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.util.List;
@@ -101,7 +101,7 @@ class PlantingEntityRepositoryRdbms
     }
 
     @Override
-    public List<Planting> getByZoneName(ZoneName zoneName) {
+    public List<Planting> getByZoneName(ZoneId zoneName) {
         observer().arguments("getByZoneName", i -> i.entityName(zoneName, "zoneName"))
                 .throwWhenInvalid();
         return mapper.selectByZoneName(NamedValues.value(zoneName)).stream().map(PlantingDbo::toEntity).toList();

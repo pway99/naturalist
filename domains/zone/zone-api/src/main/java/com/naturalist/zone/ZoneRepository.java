@@ -22,7 +22,7 @@ class ZoneRepository {
     private ZoneRepository() {
     }
 
-    protected interface InfoRepository extends EntityRepository<ZoneName, ZoneInfo> {
+    protected interface InfoRepository extends EntityRepository<ZoneId, ZoneInfo> {
 
         /** Every zone. Input-bounded: a garden has a handful of zones. */
         List<ZoneInfo> getAll();
@@ -31,6 +31,6 @@ class ZoneRepository {
     protected interface SubZoneRepository extends EntityRepository<SubZoneName, SubZone> {
 
         /** The sub-zones of any of the given zones, in one read. */
-        List<SubZone> getByZoneNames(Set<ZoneName> zoneNames);
+        List<SubZone> getByZoneNames(Set<ZoneId> zoneNames);
     }
 }

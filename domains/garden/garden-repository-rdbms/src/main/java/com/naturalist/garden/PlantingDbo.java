@@ -14,7 +14,7 @@ import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.cultivar.CultivarName;
 import com.naturalist.taxonomy.LinealRank;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.time.LocalDate;
@@ -54,7 +54,7 @@ final class PlantingDbo implements Dbo {
             d.plantName = planting.plantName().value();
         }
         d.cultivarName = planting.cultivarName() == null ? null : NamedValues.value(planting.cultivarName());
-        d.zoneName = NamedValues.value(planting.zoneName());
+        d.zoneName = NamedValues.value(planting.zone());
         d.subZoneName = planting.subZoneName() == null ? null : NamedValues.value(planting.subZoneName());
         d.plantCount = planting.plantCount();
         d.plantedDate = planting.plantedDate();
@@ -69,7 +69,7 @@ final class PlantingDbo implements Dbo {
                 NamedValues.read(PlantingId.class, id),
                 plantRankName(),
                 cultivarName == null ? null : CultivarName.of(cultivarName),
-                ZoneName.of(zoneName),
+                ZoneId.of(zoneName),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
                 plantCount,
                 plantedDate,

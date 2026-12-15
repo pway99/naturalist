@@ -10,7 +10,7 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.util.List;
 import java.util.Objects;
@@ -91,11 +91,11 @@ class SensorEntityRepositoryRdbms
     }
 
     @Override
-    public List<Sensor> getByZoneNames(Set<ZoneName> zoneNames) {
+    public List<Sensor> getByZoneNames(Set<ZoneId> zoneNames) {
         observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
                 .throwWhenInvalid();
         if (zoneNames.isEmpty()) return List.of();
-        List<String> slugs = zoneNames.stream().map(ZoneName::value).toList();
+        List<String> slugs = zoneNames.stream().map(ZoneId::value).toList();
         return mapper.selectByZoneNames(slugs).stream().map(SensorDbo::toEntity).toList();
     }
 

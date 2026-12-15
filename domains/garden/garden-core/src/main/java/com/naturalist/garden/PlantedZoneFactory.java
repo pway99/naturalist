@@ -4,7 +4,7 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.util.Objects;
@@ -29,7 +29,7 @@ class PlantedZoneFactory {
         this.plantingQuery = plantingQuery;
     }
 
-    Optional<PlantedZone> buildByZoneName(ZoneName zoneName) {
+    Optional<PlantedZone> buildByZoneName(ZoneId zoneName) {
         MethodObserver methodObserver = observer.forMethod("buildByZoneName");
         methodObserver.arguments(i -> i
                 .entityName(zoneName, "zoneName"))
@@ -37,7 +37,7 @@ class PlantedZoneFactory {
         return assemble(methodObserver, zoneName, null, plantingQuery.forZoneName(zoneName));
     }
 
-    Optional<PlantedZone> buildBySubZoneName(ZoneName zoneName, SubZoneName subZoneName) {
+    Optional<PlantedZone> buildBySubZoneName(ZoneId zoneName, SubZoneName subZoneName) {
         MethodObserver methodObserver = observer.forMethod("buildBySubZoneName");
         methodObserver.arguments(i -> i
                 .entityName(zoneName, "zoneName")
@@ -45,7 +45,7 @@ class PlantedZoneFactory {
                 .throwWhenInvalid();
         // a row is read by its slug alone; the zone is matched here, so a row asked for under the wrong zone is a miss
         PlantingCollection inZone = PlantingCollection.of(plantingQuery.forSubZoneName(subZoneName).stream()
-                .filter(planting -> zoneName.equals(planting.zoneName()))
+                .filter(planting -> zoneName.equals(planting.zone()))
                 .toList());
         return assemble(methodObserver, zoneName, subZoneName, inZone);
     }
@@ -54,7 +54,7 @@ class PlantedZoneFactory {
      * No plantings means garden has nothing to say about that place — not an empty record. The
      * assembled record is observed under the build that produced it.
      */
-    private static Optional<PlantedZone> assemble(MethodObserver methodObserver, ZoneName zoneName,
+    private static Optional<PlantedZone> assemble(MethodObserver methodObserver, ZoneId zoneName,
                                                   SubZoneName subZoneName, PlantingCollection plantings) {
         if (plantings.isEmpty()) {
             return Optional.empty();

@@ -52,7 +52,7 @@ classDiagram
         List~Participant~ participants
         List~Interaction~ interactions
         Instant observedOn
-        ZoneName zone?
+        ZoneId zone?
         SubZoneName subZone?
         GridCell area?
         String notes?
@@ -144,7 +144,7 @@ classDiagram
         Participant target
         Instant startedOn
         Duration duration
-        ZoneName zone?
+        ZoneId zone?
         SubZoneName subZone?
         GridCell area?
         String notes?

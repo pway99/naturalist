@@ -8,7 +8,7 @@ import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageUpload;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -44,7 +44,7 @@ public interface JournalCommand {
          * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
          */
         SightingId record(NaturalistName naturalist, List<Participant> participants, List<Interaction> interactions,
-                          Instant observedOn, @Nullable ZoneName zone, @Nullable SubZoneName subZone,
+                          Instant observedOn, @Nullable ZoneId zone, @Nullable SubZoneName subZone,
                           @Nullable String notes);
 
         /**

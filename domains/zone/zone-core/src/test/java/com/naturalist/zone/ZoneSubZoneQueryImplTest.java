@@ -52,12 +52,12 @@ class ZoneSubZoneQueryImplTest
 
     @Test
     void forZones_unknownZone_returnsEmpty() {
-        assertThat(zoneQuery.subZones().forZones(Set.of(TestZoneIdentifiers.Zone.NotFound.name)).stream()).isEmpty();
+        assertThat(zoneQuery.subZones().forZones(Set.of(TestZoneIdentifiers.Zone.NotFound.id)).stream()).isEmpty();
     }
 
     @Test
     void forZones_backyard_returnsItsSubZones() {
-        SubZoneCollection collection = zoneQuery.subZones().forZones(Set.of(TestZoneIdentifiers.Zone.Backyard.name));
+        SubZoneCollection collection = zoneQuery.subZones().forZones(Set.of(TestZoneIdentifiers.Zone.Backyard.id));
 
         assertThat(collection.stream())
                 .extracting(SubZone::name)
@@ -71,8 +71,8 @@ class ZoneSubZoneQueryImplTest
     @Test
     void forZones_twoZones_isOneRepositoryRead() {
         SubZoneCollection collection = zoneQuery.subZones().forZones(Set.of(
-                TestZoneIdentifiers.Zone.Backyard.name,
-                TestZoneIdentifiers.Zone.Box1.name));
+                TestZoneIdentifiers.Zone.Backyard.id,
+                TestZoneIdentifiers.Zone.Box1.id));
 
         assertThat(collection.stream()).hasSize(3);
     }

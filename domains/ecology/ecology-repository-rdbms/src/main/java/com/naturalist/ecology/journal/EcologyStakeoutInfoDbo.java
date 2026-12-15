@@ -11,7 +11,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.observation.GridCell;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.time.Duration;
@@ -83,7 +83,7 @@ final class EcologyStakeoutInfoDbo implements Dbo {
                 new Participant(codec.resolve(targetDomain, targetRank, targetName), targetCount, targetStage),
                 startedOn,
                 durationSeconds == null ? null : Duration.ofSeconds(durationSeconds),
-                zoneName == null ? null : ZoneName.of(zoneName),
+                zoneName == null ? null : ZoneId.of(zoneName),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
                 areaLat == null || areaLon == null ? null : GridCell.of(areaLat, areaLon),
                 notes);

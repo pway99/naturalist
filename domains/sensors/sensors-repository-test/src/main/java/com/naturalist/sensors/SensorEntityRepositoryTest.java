@@ -5,7 +5,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.measurements.DepthInches;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -22,8 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 interface SensorEntityRepositoryTest extends EntityRepositoryTest<SensorName, Sensor> {
 
-    ZoneName BACKYARD = ZoneName.of("backyard");
-    ZoneName BOX_1 = ZoneName.of("box-1");
+    ZoneId BACKYARD = ZoneId.of("backyard");
+    ZoneId BOX_1 = ZoneId.of("box-1");
 
     @Override
     SensorsRepository.SensorRepository repository();
@@ -80,7 +80,7 @@ interface SensorEntityRepositoryTest extends EntityRepositoryTest<SensorName, Se
 
     @Test
     default void getByZoneNames_unknownZone_returnsEmpty() {
-        assertThat(repository().getByZoneNames(Set.of(ZoneName.of("unobtainium-bed")))).isEmpty();
+        assertThat(repository().getByZoneNames(Set.of(ZoneId.of("unobtainium-bed")))).isEmpty();
     }
 
     @Test
@@ -99,7 +99,7 @@ interface SensorEntityRepositoryTest extends EntityRepositoryTest<SensorName, Se
                 .containsExactly(TestSensorsIdentifiers.Sensors.BackyardEc.name);
     }
 
-    private static Sensor sample(SensorName name, Sensor.SensorModel model, ZoneName zone) {
+    private static Sensor sample(SensorName name, Sensor.SensorModel model, ZoneId zone) {
         return new Sensor(
                 name,
                 model,

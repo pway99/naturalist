@@ -1,7 +1,7 @@
 [
   {
     "name": "backyard-north",
-    "parentZoneName": "backyard",
+    "parentZone": "backyard",
     "position": "NORTH_END",
     "areaSqft": 1.0,
     "surfaceHabitatRisk": "MODERATE",
@@ -10,7 +10,7 @@
   },
   {
     "name": "backyard-center",
-    "parentZoneName": "backyard",
+    "parentZone": "backyard",
     "position": "CENTER",
     "areaSqft": 1.0,
     "surfaceHabitatRisk": "MODERATE",
@@ -19,7 +19,7 @@
   },
   {
     "name": "backyard-south",
-    "parentZoneName": "backyard",
+    "parentZone": "backyard",
     "position": "SOUTH_END",
     "areaSqft": 1.0,
     "surfaceHabitatRisk": "MODERATE",

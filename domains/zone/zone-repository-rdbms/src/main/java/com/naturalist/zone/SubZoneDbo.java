@@ -65,7 +65,7 @@ final class SubZoneDbo implements Dbo {
                 .throwWhenInvalid();
         SubZoneDbo d = new SubZoneDbo();
         d.name = NamedValues.value(subZone.name());
-        d.parentZoneName = NamedValues.value(subZone.parentZoneName());
+        d.parentZoneName = NamedValues.value(subZone.parentZone());
         d.position = subZone.position().name();
         d.areaSqft = NamedValues.value(subZone.areaSqft());
         d.surfaceHabitatRisk = subZone.surfaceHabitatRisk().name();
@@ -78,7 +78,7 @@ final class SubZoneDbo implements Dbo {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new SubZone(
                 SubZoneName.of(name),
-                ZoneName.of(parentZoneName),
+                ZoneId.of(parentZoneName),
                 Enums.named(RelativePosition.class, position),
                 AreaSquareFeet.of(areaSqft),
                 Enums.named(ThripsHabitatRisk.class, surfaceHabitatRisk),

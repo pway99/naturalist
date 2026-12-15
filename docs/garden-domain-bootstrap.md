@@ -54,7 +54,7 @@ concept to live.
 Each of these is a boundary a session will otherwise cross.
 
 **Garden is not zone.** `zone-api` owns *where* — the spatial subdivision of
-the property. Garden references `ZoneName` / `SubZoneName` as soft typed
+the property. Garden references `ZoneId` / `SubZoneName` as soft typed
 names and owns no geometry, no containment, no spatial hierarchy. If a task
 seems to need a new spatial concept, it belongs in zone.
 
@@ -123,7 +123,7 @@ public record Planting(
     PlantingId id,
     CropName cropName,
     @Nullable CultivarName cultivarName,
-    ZoneName zoneName,
+    ZoneId zoneName,
     @Nullable SubZoneName subZoneName,
     LocalDate plantedDate,
     @Nullable LocalDate removedDate,
@@ -166,7 +166,7 @@ through `domains/identifiers`, exactly as soil does.
 
 | Reference | Direction | Type |
 |---|---|---|
-| `ZoneName`, `SubZoneName` | garden → zone | `EntityName` |
+| `ZoneId`, `SubZoneName` | garden → zone | `EntityName` |
 | `PlantName` | garden → plants | `EntityName` |
 | `CropName` | soil → garden (existing, reverse) | `EntityName` |
 

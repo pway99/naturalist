@@ -4,7 +4,7 @@ import com.naturalist.ddd.Entity;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.measurements.PrecipitationInches;
 import com.naturalist.observability.Constraints;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * managed water application). It belongs to the weather domain because precipitation is
  * an uncontrolled atmospheric event, not a soil management action.
  * <p>
- * The spatial target is expressed as a {@link ZoneName} (always present) and an optional
+ * The spatial target is expressed as a {@link ZoneId} (always present) and an optional
  * {@link SubZoneName} when sub-zone granularity is meaningful. Both types are from the
  * {@code identifiers} module — weather-api carries no compile-time dependency on zone-api.
  * <p>
@@ -55,7 +55,7 @@ import java.util.function.Consumer;
  */
 public record PrecipitationEvent(
         PrecipitationEventId id,
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName,
         LocalDate startDate,
         LocalDate endDate,
@@ -117,7 +117,7 @@ public record PrecipitationEvent(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityId(id, "id")
-                .entityName(zoneName, "zoneName")
+                .entityName(zone, "zoneName")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(startDate, "startDate")
                 .notNull(endDate, "endDate")

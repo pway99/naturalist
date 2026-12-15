@@ -35,7 +35,7 @@ final class ZoneInfoDbo implements Dbo {
 
     ZoneInfo toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
-        return new ZoneInfo(ZoneName.of(name), Enums.named(ZoneType.class, type));
+        return new ZoneInfo(ZoneId.of(name), Enums.named(ZoneType.class, type));
     }
 
     @Override

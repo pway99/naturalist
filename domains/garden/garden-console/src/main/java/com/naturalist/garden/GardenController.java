@@ -7,7 +7,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
@@ -71,7 +71,7 @@ public class GardenController {
         List<PlantedZone> plantedZones = plantings.stream()
                 .filter(methodObserver.validState(Level.WARN, (i, planting) -> i
                         .namedEntity(planting, "planting")))
-                .map(Planting::zoneName)
+                .map(Planting::zone)
                 .distinct()
                 .map(plantedZoneQuery::getByZoneName)
                 .filter(methodObserver.validState(Level.WARN, (i, found) -> i
@@ -86,7 +86,7 @@ public class GardenController {
     }
 
     @GetMapping("/planted-zones/{zone}")
-    String plantedZone(@PathVariable ZoneName zone, Model model, HttpServletResponse response) {
+    String plantedZone(@PathVariable ZoneId zone, Model model, HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("plantedZone");
         if (methodObserver.arguments(c -> c
                 .entityName(zone, "zone"))
@@ -105,7 +105,7 @@ public class GardenController {
 
     /** One row of a zone — the useful grain when a zone holds five boxes. */
     @GetMapping("/planted-zones/{zone}/{row}")
-    String row(@PathVariable ZoneName zone, @PathVariable SubZoneName row, Model model,
+    String row(@PathVariable ZoneId zone, @PathVariable SubZoneName row, Model model,
                HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("row");
         if (methodObserver.arguments(c -> c

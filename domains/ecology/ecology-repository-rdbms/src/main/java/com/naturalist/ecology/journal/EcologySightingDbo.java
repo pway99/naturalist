@@ -11,7 +11,7 @@ import com.naturalist.observation.GridCell;
 import com.naturalist.observation.Identification;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.time.Instant;
@@ -85,7 +85,7 @@ final class EcologySightingDbo implements Dbo {
                 participants,
                 interactions,
                 observedOn,
-                zoneName == null ? null : ZoneName.of(zoneName),
+                zoneName == null ? null : ZoneId.of(zoneName),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
                 areaLat == null || areaLon == null ? null : GridCell.of(areaLat, areaLon),
                 notes,

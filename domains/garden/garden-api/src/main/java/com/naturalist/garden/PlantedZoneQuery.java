@@ -1,6 +1,6 @@
 package com.naturalist.garden;
 
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.util.Optional;
@@ -20,7 +20,7 @@ import java.util.Optional;
  */
 public interface PlantedZoneQuery {
 
-    Optional<PlantedZone> getByZoneName(ZoneName zoneName);
+    Optional<PlantedZone> getByZoneName(ZoneId zoneName);
 
-    Optional<PlantedZone> getBySubZoneName(ZoneName zoneName, SubZoneName subZoneName);
+    Optional<PlantedZone> getBySubZoneName(ZoneId zoneName, SubZoneName subZoneName);
 }

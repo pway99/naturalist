@@ -3,7 +3,7 @@ package com.naturalist.garden;
 import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.plants.PlantRankName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.util.Set;
@@ -28,7 +28,7 @@ class PlantingQueryImpl
     }
 
     @Override
-    public PlantingCollection forZoneName(ZoneName zoneName) {
+    public PlantingCollection forZoneName(ZoneId zoneName) {
         observer().arguments("forZoneName", i -> i.entityName(zoneName, "zoneName"))
                 .throwWhenInvalid();
         return PlantingCollection.of(repository().getByZoneName(zoneName));

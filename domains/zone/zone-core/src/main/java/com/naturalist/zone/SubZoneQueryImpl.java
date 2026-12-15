@@ -28,7 +28,7 @@ class SubZoneQueryImpl
     }
 
     @Override
-    public SubZoneCollection forZones(Set<ZoneName> zones) {
+    public SubZoneCollection forZones(Set<ZoneId> zones) {
         observer().arguments("forZones", i -> i.entityNameCollection(zones, "zones"))
                 .throwWhenInvalid();
         return SubZoneCollection.of(repository().getByZoneNames(zones));

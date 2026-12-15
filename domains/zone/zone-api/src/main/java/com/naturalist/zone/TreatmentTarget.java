@@ -40,12 +40,12 @@ public sealed interface TreatmentTarget
      * The Zone that this target belongs to.
      * <p>
      * Always present regardless of whether the target is a whole Zone or a SubZone.
-     * SubZone targets carry the parent ZoneName so that callers can resolve zone context
+     * SubZone targets carry the parent ZoneId so that callers can resolve zone context
      * without a separate lookup.
      *
-     * @return the ZoneName of the targeted Zone or the SubZone's parent Zone
+     * @return the ZoneId of the targeted Zone or the SubZone's parent Zone
      */
-    ZoneName zoneName();
+    ZoneId zoneName();
 
     /**
      * A treatment that targets an entire Zone — all sub-zones receive the treatment uniformly.
@@ -55,7 +55,7 @@ public sealed interface TreatmentTarget
      * {@link SubZoneTreatmentTarget} and results in a zone-level (not sub-zone-level)
      * entry in the treatment history.
      */
-    record ZoneTreatmentTarget(ZoneName zoneName) implements TreatmentTarget {
+    record ZoneTreatmentTarget(ZoneId zoneName) implements TreatmentTarget {
         public ZoneTreatmentTarget {
             Objects.requireNonNull(zoneName, "zoneName must not be null");
         }
@@ -73,7 +73,7 @@ public sealed interface TreatmentTarget
      * Both {@code zoneName} and {@code subZoneName} are required because a SubZoneName is
      * always interpreted relative to its parent Zone.
      */
-    record SubZoneTreatmentTarget(ZoneName zoneName, SubZoneName subZoneName) implements TreatmentTarget {
+    record SubZoneTreatmentTarget(ZoneId zoneName, SubZoneName subZoneName) implements TreatmentTarget {
         public SubZoneTreatmentTarget {
             Objects.requireNonNull(zoneName, "zoneName must not be null");
             Objects.requireNonNull(subZoneName, "subZoneName must not be null");
@@ -86,7 +86,7 @@ public sealed interface TreatmentTarget
      * @param zoneName the Zone receiving the treatment; must not be null
      * @return a {@link ZoneTreatmentTarget}
      */
-    static TreatmentTarget zone(ZoneName zoneName) {
+    static TreatmentTarget zone(ZoneId zoneName) {
         return new ZoneTreatmentTarget(zoneName);
     }
 
@@ -97,7 +97,7 @@ public sealed interface TreatmentTarget
      * @param subZoneName the specific SubZone receiving the treatment; must not be null
      * @return a {@link SubZoneTreatmentTarget}
      */
-    static TreatmentTarget subZone(ZoneName zoneName, SubZoneName subZoneName) {
+    static TreatmentTarget subZone(ZoneId zoneName, SubZoneName subZoneName) {
         return new SubZoneTreatmentTarget(zoneName, subZoneName);
     }
 }

@@ -8,7 +8,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.math.BigDecimal;
@@ -44,7 +44,7 @@ final class SensorDbo implements Dbo {
         SensorDbo d = new SensorDbo();
         d.name = NamedValues.value(sensor.name());
         d.model = sensor.model().name();
-        d.zoneName = NamedValues.value(sensor.zoneName());
+        d.zoneName = NamedValues.value(sensor.zone());
         d.subZoneName = sensor.subZoneName() == null ? null : NamedValues.value(sensor.subZoneName());
         d.depthInches = NamedValues.value(sensor.depthInches());
         d.installedDate = sensor.installedDate();
@@ -61,7 +61,7 @@ final class SensorDbo implements Dbo {
         return new Sensor(
                 SensorName.of(name),
                 Enums.named(Sensor.SensorModel.class, model),
-                ZoneName.of(zoneName),
+                ZoneId.of(zoneName),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
                 DepthInches.of(depthInches),
                 installedDate,

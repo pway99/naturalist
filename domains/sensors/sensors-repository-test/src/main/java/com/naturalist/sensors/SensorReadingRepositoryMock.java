@@ -3,7 +3,7 @@ package com.naturalist.sensors;
 import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,7 +22,7 @@ class SensorReadingRepositoryMock
     }
 
     @Override
-    public List<SensorReading> getByZoneNamesBetween(Set<ZoneName> zoneNames, Instant from, Instant to) {
+    public List<SensorReading> getByZoneNamesBetween(Set<ZoneId> zoneNames, Instant from, Instant to) {
         observer().arguments("getByZoneNamesBetween", i -> i
                 .entityNameCollection(zoneNames, "zoneNames")
                 .notNull(from, "from")
@@ -30,7 +30,7 @@ class SensorReadingRepositoryMock
                 .isTrue(from == null || to == null || !from.isAfter(to), "fromNotAfterTo"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(reading -> zoneNames.contains(reading.zoneName()))
+                .filter(reading -> zoneNames.contains(reading.zone()))
                 .filter(reading -> !reading.recordedAt().isBefore(from) && !reading.recordedAt().isAfter(to))
                 .toList();
     }

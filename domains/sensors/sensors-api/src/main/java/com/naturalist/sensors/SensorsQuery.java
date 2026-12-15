@@ -3,7 +3,7 @@ package com.naturalist.sensors;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.sensors.SensorsEntityCollections.SensorCollection;
 import com.naturalist.sensors.SensorsEntityCollections.SensorReadingCollection;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.time.Instant;
 import java.util.Set;
@@ -26,7 +26,7 @@ public interface SensorsQuery {
     interface SensorQuery extends EntityQuery<SensorName, Sensor, SensorCollection> {
 
         /** The sensors installed in any of the given zones, in one repository read. */
-        SensorCollection forZones(Set<ZoneName> zones);
+        SensorCollection forZones(Set<ZoneId> zones);
     }
 
     interface ReadingQuery extends EntityQuery<SensorReadingId, SensorReading, SensorReadingCollection> {
@@ -36,6 +36,6 @@ public interface SensorsQuery {
          * inclusive, in one repository read. Input-bounded by the window; {@code from} must not be after
          * {@code to}.
          */
-        SensorReadingCollection forZonesBetween(Set<ZoneName> zones, Instant from, Instant to);
+        SensorReadingCollection forZonesBetween(Set<ZoneId> zones, Instant from, Instant to);
     }
 }

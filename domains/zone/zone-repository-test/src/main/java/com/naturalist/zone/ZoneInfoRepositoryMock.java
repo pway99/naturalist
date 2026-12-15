@@ -11,7 +11,7 @@ import java.util.List;
  */
 @MockDomainService
 class ZoneInfoRepositoryMock
-        extends AbstractTestEntityRepository<ZoneName, ZoneInfo, ZoneInfoTestEntitySource>
+        extends AbstractTestEntityRepository<ZoneId, ZoneInfo, ZoneInfoTestEntitySource>
         implements ZoneRepository.InfoRepository {
 
     ZoneInfoRepositoryMock(NaturalistDatabase naturalistDatabase) {

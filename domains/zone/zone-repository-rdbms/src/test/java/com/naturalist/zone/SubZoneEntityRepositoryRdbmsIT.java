@@ -42,7 +42,7 @@ class SubZoneEntityRepositoryRdbmsIT implements SubZoneRepositoryTest {
                         LocalDate.of(2026, 4, 7), LocalDate.of(2026, 5, 1), 2026, "pulled the north end"),
                 new PestPressureRecord(PestPressureRecord.Pathogen.THRIPS, PestPressureRecord.PestSeverity.TRACE,
                         LocalDate.of(2026, 6, 2), null, 2026, null));
-        SubZone original = new SubZone(SubZoneName.of(RandomValue.string()), TestZoneIdentifiers.Zone.Box1.name,
+        SubZone original = new SubZone(SubZoneName.of(RandomValue.string()), TestZoneIdentifiers.Zone.Box1.id,
                 RelativePosition.WEST_END, AreaSquareFeet.of(new BigDecimal("12.5")), ThripsHabitatRisk.LOW, null,
                 history);
 
@@ -54,7 +54,7 @@ class SubZoneEntityRepositoryRdbmsIT implements SubZoneRepositoryTest {
     /** The parent zone is resolved to its id in SQL; an absent zone writes no row and is reported as not found. */
     @Test
     void insert_unknownParentZone_isNotFound() {
-        SubZone orphan = new SubZone(SubZoneName.of(RandomValue.string()), TestZoneIdentifiers.Zone.NotFound.name,
+        SubZone orphan = new SubZone(SubZoneName.of(RandomValue.string()), TestZoneIdentifiers.Zone.NotFound.id,
                 RelativePosition.WEST_END, AreaSquareFeet.of(new BigDecimal("12.5")), ThripsHabitatRisk.LOW, null,
                 List.of());
 

@@ -9,7 +9,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.math.BigDecimal;
@@ -46,7 +46,7 @@ final class SensorReadingDbo implements Dbo {
         SensorReadingDbo d = new SensorReadingDbo();
         d.id = NamedValues.value(reading.id()).toString();
         d.sensorName = NamedValues.value(reading.sensorName());
-        d.zoneName = NamedValues.value(reading.zoneName());
+        d.zoneName = NamedValues.value(reading.zone());
         d.subZoneName = reading.subZoneName() == null ? null : NamedValues.value(reading.subZoneName());
         d.recordedAt = reading.recordedAt();
         d.adValue = reading.adValue();
@@ -62,7 +62,7 @@ final class SensorReadingDbo implements Dbo {
         return new SensorReading(
                 NamedValues.read(SensorReadingId.class, id),
                 SensorName.of(sensorName),
-                ZoneName.of(zoneName),
+                ZoneId.of(zoneName),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
                 recordedAt,
                 adValue,

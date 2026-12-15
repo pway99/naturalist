@@ -2,7 +2,7 @@ package com.naturalist.garden;
 
 import com.naturalist.data.EntityQuery;
 import com.naturalist.plants.PlantRankName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 /**
@@ -13,7 +13,7 @@ import com.naturalist.zone.subzone.SubZoneName;
  */
 public interface PlantingQuery extends EntityQuery<PlantingId, Planting, PlantingCollection> {
 
-    PlantingCollection forZoneName(ZoneName zoneName);
+    PlantingCollection forZoneName(ZoneId zoneName);
 
     PlantingCollection forSubZoneName(SubZoneName subZoneName);
 

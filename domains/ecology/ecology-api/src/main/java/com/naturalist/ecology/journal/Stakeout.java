@@ -6,7 +6,7 @@ import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observation.GridCell;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -65,7 +65,7 @@ public record Stakeout(StakeoutInfo info, List<StakeoutFind> finds) implements A
         return info.duration();
     }
 
-    public @Nullable ZoneName zone() {
+    public @Nullable ZoneId zone() {
         return info.zone();
     }
 

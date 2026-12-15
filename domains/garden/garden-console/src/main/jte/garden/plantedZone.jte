@@ -4,13 +4,13 @@
 @param PlantedZone planted
 @param LocalDate today
 
-!{var title = planted.coversWholeZone() ? planted.zoneName().value() : planted.subZoneName().value();}
+!{var title = planted.coversWholeZone() ? planted.zone().value() : planted.subZoneName().value();}
 
 @template.layout.page(title = title, content = @`
     <h1>${title}</h1>
     <dl class="taxonomy">
         <dt>zone</dt>
-        <dd><a href="/garden/planted-zones/${planted.zoneName().value()}">${planted.zoneName().value()}</a>@if(!planted.coversWholeZone()) · row ${planted.subZoneName().value()}@endif</dd>
+        <dd><a href="/garden/planted-zones/${planted.zone().value()}">${planted.zone().value()}</a>@if(!planted.coversWholeZone()) · row ${planted.subZoneName().value()}@endif</dd>
         <dt>growing now</dt>
         <dd>${planted.activeOn(today).size()} of ${planted.plantings().size()} planting(s)</dd>
     </dl>
@@ -37,7 +37,7 @@
                     @if(p.isZoneScoped())
                         <td class="not-reported">whole zone</td>
                     @else
-                        <td><a href="/garden/planted-zones/${planted.zoneName().value()}/${p.subZoneName().value()}">${p.subZoneName().value()}</a></td>
+                        <td><a href="/garden/planted-zones/${planted.zone().value()}/${p.subZoneName().value()}">${p.subZoneName().value()}</a></td>
                     @endif
                     <td>@if(p.plantCount() != null)${p.plantCount()}@else<span class="not-reported">uncounted</span>@endif</td>
                     <td>${p.plantedDate().toString()}</td>

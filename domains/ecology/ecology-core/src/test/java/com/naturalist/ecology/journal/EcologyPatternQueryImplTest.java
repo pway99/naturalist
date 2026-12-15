@@ -13,7 +13,7 @@ import com.naturalist.sensors.SensorReading;
 import com.naturalist.sensors.SensorReadingId;
 import com.naturalist.sensors.SensorReadingTestEntitySource;
 import com.naturalist.test.context.Wired;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -38,8 +38,8 @@ class EcologyPatternQueryImplTest {
     private static final EntityRef BORAGE = EcologyFixtureRefs.BORAGE;
     /** A plant no fixture entry names, so a test's own entries are the only ones. */
     private static final EntityRef CLOVER = EcologyFixtureRefs.WHITE_CLOVER;
-    private static final ZoneName BACKYARD = ZoneName.of("backyard");
-    private static final ZoneName BOX_1 = ZoneName.of("box-1");
+    private static final ZoneId BACKYARD = ZoneId.of("backyard");
+    private static final ZoneId BOX_1 = ZoneId.of("box-1");
     private static final PatternSubject BEE_ON_CLOVER = new PatternSubject.Between(BEE, InteractionKind.NECTAR_FROM, CLOVER);
 
     @RegisterExtension
@@ -366,7 +366,7 @@ class EcologyPatternQueryImplTest {
     }
 
     private SightingId sighting(NaturalistName owner, EntityRef subject, EntityRef object, InteractionKind kind,
-                                String at, ZoneName zone) {
+                                String at, ZoneId zone) {
         Sighting sighting = new Sighting(SightingId.create(), owner,
                 List.of(new Participant(subject, null, null), new Participant(object, null, null)),
                 List.of(new Interaction(subject, kind, object)), Instant.parse(at), zone, null, null, null, null);
@@ -397,7 +397,7 @@ class EcologyPatternQueryImplTest {
         assertThat(pattern.lastSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
     }
 
-    private StakeoutId stakeout(NaturalistName owner, EntityRef target, String at, int minutes, ZoneName zone,
+    private StakeoutId stakeout(NaturalistName owner, EntityRef target, String at, int minutes, ZoneId zone,
                                 Found... found) {
         StakeoutInfo info = StakeoutInfo.of(owner, new Participant(target, null, null), Instant.parse(at),
                 Duration.ofMinutes(minutes), zone, null, null, null);

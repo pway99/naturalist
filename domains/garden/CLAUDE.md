@@ -73,7 +73,7 @@ needs decisions the fall 2026 soil data will inform.
 
 ## What garden is not
 
-- **Not zone.** `zone-api` owns *where*. Garden references `ZoneName` / `SubZoneName` as
+- **Not zone.** `zone-api` owns *where*. Garden references `ZoneId` / `SubZoneName` as
   soft names and owns no geometry, containment, or spatial hierarchy.
 - **Not plants.** `plants-api` owns what *Solanum lycopersicum* is. Garden owns `tomato`, a
   cultivated category. Many-to-many, and the link is an optional soft name — a crop is not
@@ -102,7 +102,7 @@ be exact rather than inferred.
 
 | Reference | Direction | Type |
 |---|---|---|
-| `ZoneName`, `SubZoneName` | garden → zone | `EntityName` |
+| `ZoneId`, `SubZoneName` | garden → zone | `EntityName` |
 | `PlantRankName` | garden → plants | sealed over `PlantFamilyName` / `PlantGenusName` / `PlantSpeciesName` |
 | `CultivarName` | garden → plants | `EntityName` |
 | `CropTypeName` | soil → garden (reverse) | `EntityName` |

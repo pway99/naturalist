@@ -15,7 +15,7 @@ import com.naturalist.ecology.journal.Story;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 import org.springframework.util.MultiValueMap;
@@ -61,11 +61,11 @@ final class JournalForms {
     }
 
     record SightingInput(Instant observedOn, List<Participant> participants, List<Interaction> interactions,
-                         @Nullable ZoneName zone, @Nullable SubZoneName subZone, @Nullable String notes) {
+                         @Nullable ZoneId zone, @Nullable SubZoneName subZone, @Nullable String notes) {
     }
 
     record StakeoutInput(Instant startedOn, Duration duration, Participant target, List<FindInput> finds,
-                         @Nullable ZoneName zone, @Nullable SubZoneName subZone, @Nullable String notes) {
+                         @Nullable ZoneId zone, @Nullable SubZoneName subZone, @Nullable String notes) {
 
         /** The finds as entities of the stakeout, each with a new id. */
         List<StakeoutFind> findsOf(StakeoutId stakeout) {
@@ -140,7 +140,7 @@ final class JournalForms {
             }
         }
 
-        ZoneName zone = zone(form, errors);
+        ZoneId zone = zone(form, errors);
         SubZoneName subZone = subZone(form, zone, errors);
         String notes = notes(form, Sighting.MAX_NOTES_LENGTH, errors);
         if (!errors.isEmpty()) {
@@ -210,7 +210,7 @@ final class JournalForms {
             }
         }
 
-        ZoneName zone = zone(form, errors);
+        ZoneId zone = zone(form, errors);
         SubZoneName subZone = subZone(form, zone, errors);
         String notes = notes(form, StakeoutInfo.MAX_NOTES_LENGTH, errors);
         if (!errors.isEmpty()) {
@@ -396,7 +396,7 @@ final class JournalForms {
         return null;
     }
 
-    private static @Nullable ZoneName zone(MultiValueMap<String, String> form, List<String> errors) {
+    private static @Nullable ZoneId zone(MultiValueMap<String, String> form, List<String> errors) {
         String text = first(form, "zone").strip();
         if (text.isEmpty()) {
             return null;
@@ -405,10 +405,10 @@ final class JournalForms {
             errors.add("A zone is written in lowercase letters, digits and hyphens, like backyard.");
             return null;
         }
-        return ZoneName.of(text);
+        return ZoneId.of(text);
     }
 
-    private static @Nullable SubZoneName subZone(MultiValueMap<String, String> form, @Nullable ZoneName zone,
+    private static @Nullable SubZoneName subZone(MultiValueMap<String, String> form, @Nullable ZoneId zone,
                                                  List<String> errors) {
         String text = first(form, "subZone").strip();
         if (text.isEmpty()) {

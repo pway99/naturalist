@@ -9,7 +9,7 @@ import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.taxonomy.LinealRank;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
 
@@ -65,7 +65,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
                 original.id(),
                 TestGardenIdentifiers.Plants.basil,
                 TestGardenIdentifiers.Cultivars.sungoldCherry,
-                ZoneName.of(RandomValue.string()),
+                ZoneId.of(RandomValue.string()),
                 SubZoneName.of(RandomValue.string()),
                 7,
                 LocalDate.of(2025, 3, 1),
@@ -171,7 +171,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
         PlantGenusName salvia = PlantGenusName.of("salvia");
         Planting genusRank = new Planting(
                 PlantingId.create(), salvia, null,
-                ZoneName.of(RandomValue.string()), null, 6,
+                ZoneId.of(RandomValue.string()), null, 6,
                 LocalDate.of(2026, 5, 1), null, null);
 
         repository().insert(genusRank);
@@ -194,7 +194,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
                 id,
                 PlantSpeciesName.of(RandomValue.string()),
                 null,
-                ZoneName.of(RandomValue.string()),
+                ZoneId.of(RandomValue.string()),
                 null,
                 12,
                 LocalDate.of(2026, 4, 6),

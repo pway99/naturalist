@@ -24,7 +24,7 @@ public class SubZoneTestEntitySource extends TestEntitySource<SubZoneName, SubZo
     protected List<ForeignKeyConstraint<SubZone, ?>> foreignKeyConstraints() {
         return List.of(ForeignKeyConstraint.of(
                 "parentZoneName",
-                SubZone::parentZoneName,
+                SubZone::parentZone,
                 ZoneInfoTestEntitySource.class));
     }
 }

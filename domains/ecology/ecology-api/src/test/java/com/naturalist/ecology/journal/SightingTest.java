@@ -3,7 +3,7 @@ package com.naturalist.ecology.journal;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
 
@@ -77,7 +77,7 @@ class SightingTest {
 
     @Test
     void subZoneWithZone_isAccepted() {
-        Sighting sub = valid().withZone(ZoneName.of("backyard-garden")).withSubZone(SubZoneName.of("north-end"));
+        Sighting sub = valid().withZone(ZoneId.of("backyard-garden")).withSubZone(SubZoneName.of("north-end"));
         assertThat(JournalFixtures.violations(observer, "subZoneWithZone_isAccepted", sub)).isEmpty();
     }
 

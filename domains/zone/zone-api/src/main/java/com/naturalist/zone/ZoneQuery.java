@@ -23,7 +23,7 @@ public interface ZoneQuery {
 
     SubZoneQuery subZones();
 
-    interface InfoQuery extends EntityQuery<ZoneName, ZoneInfo, ZoneInfoCollection> {
+    interface InfoQuery extends EntityQuery<ZoneId, ZoneInfo, ZoneInfoCollection> {
 
         /** Every zone. Input-bounded: a garden has a handful of zones. */
         ZoneInfoCollection all();
@@ -32,6 +32,6 @@ public interface ZoneQuery {
     interface SubZoneQuery extends EntityQuery<SubZoneName, SubZone, SubZoneCollection> {
 
         /** The sub-zones of any of the given zones, in one repository read. */
-        SubZoneCollection forZones(Set<ZoneName> zones);
+        SubZoneCollection forZones(Set<ZoneId> zones);
     }
 }

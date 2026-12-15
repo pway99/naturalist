@@ -14,7 +14,7 @@ import com.naturalist.sensors.SensorsQuery;
 import com.naturalist.soil.SoilProfileInfo;
 import com.naturalist.soil.SoilProfileInfoQuery;
 import com.naturalist.soil.SoilProfileName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
@@ -102,7 +102,7 @@ class EcologyConditionQueryImpl implements ConditionQuery {
     }
 
     private Lookup lookup(MethodObserver methodObserver, List<Placed> placed) {
-        Set<ZoneName> zones = new HashSet<>();
+        Set<ZoneId> zones = new HashSet<>();
         Instant earliest = placed.get(0).at();
         Instant latest = earliest;
         for (Placed entry : placed) {
@@ -118,13 +118,13 @@ class EcologyConditionQueryImpl implements ConditionQuery {
         sensorsQuery.sensors().forZones(zones).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "sensor")))
                 .forEach(sensor -> sensors.put(sensor.name(), sensor));
-        Map<ZoneName, SoilProfileName> zoneProfiles = new HashMap<>();
+        Map<ZoneId, SoilProfileName> zoneProfiles = new HashMap<>();
         soilQuery.forZones(zones).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "soilProfile")))
                 .filter(profile -> !profile.isSubZoneScoped())
                 .sorted(Comparator.comparing((SoilProfileInfo profile) -> NamedValues.value(profile.name())).reversed())
-                .forEach(profile -> zoneProfiles.put(profile.zoneName(), profile.name()));
-        Map<ZoneName, List<Candidate>> candidates = new HashMap<>();
+                .forEach(profile -> zoneProfiles.put(profile.zone(), profile.name()));
+        Map<ZoneId, List<Candidate>> candidates = new HashMap<>();
         sensorsQuery.readings()
                 .forZonesBetween(zones, earliest.minus(Conditions.READING_WINDOW),
                         latest.plus(Conditions.READING_WINDOW))
@@ -132,14 +132,14 @@ class EcologyConditionQueryImpl implements ConditionQuery {
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "reading")))
                 .filter(reading -> reading.temperatureCelsius() != null && sensors.containsKey(reading.sensorName()))
                 .forEach(reading -> candidates
-                        .computeIfAbsent(reading.zoneName(), zone -> new ArrayList<>())
+                        .computeIfAbsent(reading.zone(), zone -> new ArrayList<>())
                         .add(new Candidate(reading, sensors.get(reading.sensorName()))));
         candidates.values().forEach(each -> each.sort(Comparator.comparing(candidate -> candidate.reading().recordedAt())));
         return new Lookup(subZones, zoneProfiles, candidates);
     }
 
     /** One entry with the zone it names and the instant its conditions are read at. */
-    private record Placed(@Nullable SightingId sighting, @Nullable StakeoutId stakeout, ZoneName zone,
+    private record Placed(@Nullable SightingId sighting, @Nullable StakeoutId stakeout, ZoneId zone,
                           @Nullable SubZoneName subZone, Instant at) {
     }
 
@@ -148,8 +148,8 @@ class EcologyConditionQueryImpl implements ConditionQuery {
     }
 
     /** Everything the four reads returned, indexed to answer an entry without another read. */
-    private record Lookup(Map<SubZoneName, SubZone> subZones, Map<ZoneName, SoilProfileName> zoneProfiles,
-                          Map<ZoneName, List<Candidate>> candidates) {
+    private record Lookup(Map<SubZoneName, SubZone> subZones, Map<ZoneId, SoilProfileName> zoneProfiles,
+                          Map<ZoneId, List<Candidate>> candidates) {
 
         Conditions conditionsOf(Placed entry) {
             return new Conditions(profileOf(entry), temperatureOf(entry));

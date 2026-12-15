@@ -20,15 +20,15 @@ public final class TestZoneIdentifiers {
 
         /** Fictitious identifier for the {@code ZoneInfo} scope — guaranteed absent from any catalog. */
         public static final class NotFound {
-            public static final ZoneName name = ZoneName.of("unobtainium-bed");
+            public static final ZoneId id = ZoneId.of("unobtainium-bed");
         }
 
         public static final class Backyard {
-            public static final ZoneName name = ZoneName.of("backyard");
+            public static final ZoneId id = ZoneId.of("backyard");
         }
 
         public static final class Box1 {
-            public static final ZoneName name = ZoneName.of("box-1");
+            public static final ZoneId id = ZoneId.of("box-1");
         }
     }
 

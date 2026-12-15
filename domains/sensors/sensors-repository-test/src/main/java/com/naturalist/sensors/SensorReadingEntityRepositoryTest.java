@@ -5,7 +5,6 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.measurements.MoisturePercent;
-import com.naturalist.zone.ZoneName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -24,8 +23,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 interface SensorReadingEntityRepositoryTest extends EntityRepositoryTest<SensorReadingId, SensorReading> {
 
-    ZoneName BACKYARD = ZoneName.of("backyard");
-    ZoneName BOX_1 = ZoneName.of("box-1");
+    com.naturalist.zone.ZoneId BACKYARD = com.naturalist.zone.ZoneId.of("backyard");
+    com.naturalist.zone.ZoneId BOX_1 = com.naturalist.zone.ZoneId.of("box-1");
     /** 13:00 local garden time (PDT) on 2026-04-06, i.e. 20:00Z. */
     Instant PEAK =
             ZonedDateTime.of(2026, 4, 6, 13, 0, 0, 0, ZoneId.of("America/Los_Angeles")).toInstant();
@@ -117,7 +116,7 @@ interface SensorReadingEntityRepositoryTest extends EntityRepositoryTest<SensorR
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().id()).isEqualTo(TestSensorsIdentifiers.Readings.BackyardPeak.id);
         assertThat(result.getFirst().temperatureCelsius()).isEqualByComparingTo("29.3");
-        assertThat(result).extracting(SensorReading::zoneName).containsOnly(BACKYARD);
+        assertThat(result).extracting(SensorReading::zone).containsOnly(BACKYARD);
     }
 
     /** Both zones, one window, one read: each zone contributes its own reading at that instant. */
@@ -125,7 +124,7 @@ interface SensorReadingEntityRepositoryTest extends EntityRepositoryTest<SensorR
     default void getByZoneNamesBetween_twoZones_returnsBoth() {
         List<SensorReading> result = repository().getByZoneNamesBetween(Set.of(BACKYARD, BOX_1), PEAK, PEAK);
 
-        assertThat(result).extracting(SensorReading::zoneName)
+        assertThat(result).extracting(SensorReading::zone)
                 .containsExactlyInAnyOrder(BACKYARD, BOX_1);
     }
 

@@ -36,7 +36,7 @@ class GardenConsoleTemplateTest {
         GardenTestContext ctx = context();
         List<PlantedZone> plantedZones = ctx.plantingQuery().findPage(PageRequest.console(0)).content()
                 .stream()
-                .map(Planting::zoneName)
+                .map(Planting::zone)
                 .distinct()
                 .map(zoneName -> ctx.plantedZoneQuery().getByZoneName(zoneName).orElseThrow())
                 .toList();
@@ -51,7 +51,7 @@ class GardenConsoleTemplateTest {
     @Test
     void plantedZone_rendersEveryPlantingWithItsVarietyAndDates() {
         PlantedZone backyard = context().plantedZoneQuery()
-                .getByZoneName(com.naturalist.zone.ZoneName.of("backyard")).orElseThrow();
+                .getByZoneName(com.naturalist.zone.ZoneId.of("backyard")).orElseThrow();
 
         String html = render("garden/plantedZone.jte", Map.of("planted", backyard, "today", TODAY));
 
@@ -71,7 +71,7 @@ class GardenConsoleTemplateTest {
     @Test
     void plantedZone_rendersAnUnrecordedVarietyAsAbsentRatherThanBlank() {
         PlantedZone box1 = context().plantedZoneQuery()
-                .getByZoneName(com.naturalist.zone.ZoneName.of("box-1")).orElseThrow();
+                .getByZoneName(com.naturalist.zone.ZoneId.of("box-1")).orElseThrow();
 
         String html = render("garden/plantedZone.jte", Map.of("planted", box1, "today", TODAY));
 
@@ -85,7 +85,7 @@ class GardenConsoleTemplateTest {
     @Test
     void row_rendersOnlyThatRow() {
         PlantedZone southRow = context().plantedZoneQuery()
-                .getBySubZoneName(com.naturalist.zone.ZoneName.of("backyard"),
+                .getBySubZoneName(com.naturalist.zone.ZoneId.of("backyard"),
                         com.naturalist.zone.subzone.SubZoneName.of("backyard-south"))
                 .orElseThrow();
 
