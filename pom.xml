@@ -941,6 +941,11 @@
                 <artifactId>zone-test-context</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>zone-console</artifactId>
+                <version>${project.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 

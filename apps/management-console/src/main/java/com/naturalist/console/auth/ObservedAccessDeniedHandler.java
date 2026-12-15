@@ -47,7 +47,7 @@ public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
     public static final String[] MEMBER_WRITES = {
             "/insects/*/observe", "/insects/*/images", "/insects/*/notes",
             "/plants/*/observe", "/plants/*/images", "/plants/*/notes",
-            "/journal/**"};
+            "/journal/**", "/zones/**"};
 
     /** The admin console, which needs {@code ROLE_ADMIN}. */
     public static final String ADMIN = "/admin/**";

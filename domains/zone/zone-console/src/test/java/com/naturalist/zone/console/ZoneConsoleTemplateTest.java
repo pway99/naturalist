@@ -1,0 +1,88 @@
+package com.naturalist.zone.console;
+
+import com.naturalist.spring.console.ConsoleSliceTemplates;
+import com.naturalist.zone.ZoneSharing;
+import com.naturalist.zone.ZoneType;
+import gg.jte.output.StringOutput;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ZoneConsoleTemplateTest {
+
+    private static String render(String template, Map<String, Object> params) {
+        StringOutput output = new StringOutput();
+        ConsoleSliceTemplates.create().render(template, params, output);
+        return output.toString();
+    }
+
+    @Test
+    void list_rendersNamesTypeLabelsAndWhoSeesIt() {
+        ZoneViews.ListPage page = new ZoneViews.ListPage(
+                List.of(new ZoneViews.Row("id-1", "Front Yard Meadow", "Border", "Just me", ""),
+                        new ZoneViews.Row("id-2", "Backyard", "In-ground bed", "Everyone", "")),
+                List.of(new ZoneViews.Row("id-3", "Pond", "Border", "Everyone", "Delia Durrell")));
+
+        String html = render("zone/list.jte", Map.of("page", page));
+
+        assertThat(html).contains("Front Yard Meadow").contains("Backyard").contains("Pond");
+        assertThat(html).contains("Border").contains("In-ground bed");
+        assertThat(html).contains("Just me").contains("Everyone");
+        assertThat(html).contains("Shared with you").contains("Delia Durrell");
+        assertThat(html).contains("href=\"/zones/id-1\"").contains("href=\"/zones/new\"");
+    }
+
+    @Test
+    void list_withNothingShared_hasNoSharedSection() {
+        String html = render("zone/list.jte", Map.of("page", new ZoneViews.ListPage(List.of(), List.of())));
+
+        assertThat(html).contains("You have no zones yet.").doesNotContain("Shared with you");
+    }
+
+    @Test
+    void zone_asOwner_rendersTheNameTypeSharingAndControls() {
+        ZoneViews.ZonePage zone = new ZoneViews.ZonePage("id-1", "Front Yard Meadow", "Border", "Just me", "", true,
+                "Front Yard Meadow", ZoneViews.typeChoices(ZoneType.BORDER),
+                ZoneViews.sharingChoices(ZoneSharing.PRIVATE), List.of());
+
+        String html = render("zone/zone.jte", Map.of("zone", zone, "csrfParam", "_csrf", "csrfToken", "tok"));
+
+        assertThat(html).contains("<h1>Front Yard Meadow</h1>").contains("Border").contains("Just me");
+        assertThat(html).contains("Raised bed").contains("In-ground bed");
+        assertThat(html).contains("Everyone");
+        assertThat(html).contains("action=\"/zones/id-1/name\"").contains("action=\"/zones/id-1/sharing\"");
+        assertThat(html).contains("name=\"_csrf\" value=\"tok\"");
+    }
+
+    @Test
+    void zone_asVisitor_namesTheOwnerAndHasNoControls() {
+        ZoneViews.ZonePage zone = new ZoneViews.ZonePage("id-3", "Pond", "Border", "Everyone", "Delia Durrell", false,
+                "Pond", List.of(), List.of(), List.of());
+
+        String html = render("zone/zone.jte", Map.of("zone", zone));
+
+        assertThat(html).contains("<h1>Pond</h1>").contains("Everyone").contains("Owned by Delia Durrell");
+        assertThat(html).doesNotContain("/zones/id-3/");
+    }
+
+    @Test
+    void newForm_rendersErrorsAndTheTypeChoices() {
+        ZoneViews.NewForm form = new ZoneViews.NewForm("Meadow", "BORDER", "sighting", List.of("Fix it"),
+                ZoneViews.typeChoices(ZoneType.BORDER));
+
+        String html = render("zone/new.jte", Map.of("form", form));
+
+        assertThat(html).contains("Fix it").contains("value=\"Meadow\"").contains("name=\"then\" value=\"sighting\"");
+        assertThat(html).contains("Apiary").contains("Container");
+    }
+
+    @Test
+    void notFound_saysNothingAboutTheZone() {
+        String html = render("zone/not-found.jte", Map.of());
+
+        assertThat(html).contains("Not one of your zones").contains("href=\"/zones\"");
+    }
+}

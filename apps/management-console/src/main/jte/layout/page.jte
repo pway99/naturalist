@@ -133,6 +133,7 @@
                     </li>
                     @if(_attrs != null && Boolean.TRUE.equals(_attrs.getAttribute("naturalistAuthenticated", org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST)))
                         <li><a href="/journal">My journal</a></li>
+                        <li><a href="/zones">Zones</a></li>
                         <li>
                             <details class="nav-menu">
                                 <summary>System <span class="nav-menu-caret">▾</span></summary>

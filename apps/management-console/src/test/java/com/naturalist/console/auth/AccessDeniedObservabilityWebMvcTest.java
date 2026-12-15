@@ -1,6 +1,8 @@
 package com.naturalist.console.auth;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.test.observability.ObserverCounts;
+import com.naturalist.zone.ZoneQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -19,6 +21,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -39,6 +42,8 @@ class AccessDeniedObservabilityWebMvcTest {
 
     @Autowired
     WebApplicationContext context;
+    @Autowired
+    ZoneQuery zoneQuery;
     MockMvc mockMvc;
 
     @BeforeEach
@@ -82,5 +87,23 @@ class AccessDeniedObservabilityWebMvcTest {
                 .andExpect(status().isForbidden());
 
         assertThat(counts.violations("ObservedAccessDeniedHandler.handle.hasAdminRole")).hasSize(1);
+    }
+
+    @Test
+    void zoneWrite_unverified_is403_andAddsNoZone() throws Exception {
+        mockMvc.perform(post("/zones/new").with(csrf()).param("name", "Unverified Meadow").param("type", "BORDER")
+                .with(user("naturalist").authorities(NATURALIST)))
+                .andExpect(status().isForbidden());
+
+        assertThat(counts.violations("ObservedAccessDeniedHandler.handle.emailVerified")).hasSize(1);
+        assertThat(zoneQuery.info().all().stream()
+                .anyMatch(info -> "Unverified Meadow".equals(NamedValues.value(info.name())))).isFalse();
+    }
+
+    @Test
+    void zonesPage_anonymous_redirectsToLogin() throws Exception {
+        mockMvc.perform(get("/zones"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
     }
 }
