@@ -3,6 +3,7 @@ package com.naturalist.identification;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observable;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class IdentificationPromptTest {
 
@@ -174,5 +176,59 @@ class IdentificationPromptTest {
         assertThat(reply.answer()).isNotNull();
         assertThat(reply.answer().extrasJson()).containsOnlyKeys("arachnid");
         assertThat(reply.answer().extrasJson().get("arachnid")).isEqualTo("{\"huntingStrategy\":\"AMBUSH\"}");
+    }
+
+    @Test
+    void parse_commonFieldAsObject_notTakenForExtras() {
+        IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                IDENTIFIED_SPIDER.replaceFirst("\"alternatives\": \"[^\n]*\",",
+                        "\"alternatives\": { \"name\": \"Misumenoides formosipes\" },")));
+
+        assertThat(reply.answer()).isNotNull();
+        assertThat(reply.answer().extrasJson()).containsOnlyKeys("arachnid");
+        assertThat(reply.answer().alternatives()).isEmpty();
+    }
+
+    @Test
+    void parse_notJson_throws() {
+        assertThatThrownBy(() -> IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                "not json {")))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void parse_unknownOutcome_throws() {
+        assertThatThrownBy(() -> IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                IDENTIFIED_SPIDER.replace("\"outcome\": \"IDENTIFIED\"", "\"outcome\": \"MAYBE\""))))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("outcomeKnown");
+    }
+
+    @Test
+    void toolSchema_duplicateExtrasKey_refused() {
+        ReceiverExtras clashesWithCommonField = new ReceiverExtras("routingNote", "{}", "Never.");
+
+        assertThatThrownBy(() -> IdentificationPrompt.toolSchema(List.of(INSECT, INSECT)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("extrasKeyUnique");
+        assertThatThrownBy(() -> IdentificationPrompt.toolSchema(List.of(clashesWithCommonField)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("extrasKeyUnique");
+    }
+
+    @Test
+    void toolSchema_nonObjectExtrasSchema_refused() {
+        ReceiverExtras arraySchema = new ReceiverExtras("fungus", "[1, 2]", "Fill this for a fungus.");
+
+        assertThatThrownBy(() -> IdentificationPrompt.toolSchema(List.of(arraySchema)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("extrasSchemaIsObject");
+    }
+
+    @Test
+    void systemPrompt_blankTarget_refused() {
+        assertThatThrownBy(() -> IdentificationPrompt.systemPrompt("  ", null, List.of("entomologist")))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("target");
     }
 }

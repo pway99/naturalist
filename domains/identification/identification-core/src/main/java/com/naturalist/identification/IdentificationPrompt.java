@@ -19,9 +19,11 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The one neutral vision call every photo makes: a naturalist's prompt naming the target words, the
@@ -74,7 +76,21 @@ final class IdentificationPrompt {
             }
             """;
 
+    /** The common fields' names: a reply's object under one of these is never a receiver's extras block. */
+    private static final Set<String> BASE_FIELDS = baseFields();
+
     private IdentificationPrompt() {
+    }
+
+    private static Set<String> baseFields() {
+        try {
+            Set<String> names = new LinkedHashSet<String>();
+            MAPPER.readTree(SCHEMA).get("properties").fieldNames().forEachRemaining(names::add);
+            return Set.copyOf(names);
+        } catch (JsonProcessingException e) {
+            observer.noticeError("baseFields", "jsonParse", e, Handling.WRAPPED);
+            throw new IllegalStateException("The identification tool's schema is not JSON", e);
+        }
     }
 
     /** The {@code propose_identification} tool, with each receiver's extras as an optional object named by its key. */
@@ -259,11 +275,11 @@ final class IdentificationPrompt {
                 extrasOf(node));
     }
 
-    /** Each receiver's block the model filled, by its key, as compact JSON object text. */
+    /** Each receiver's block the model filled, by its key, as compact JSON object text; common fields are left out. */
     private static Map<String, String> extrasOf(JsonNode node) {
         Map<String, String> extras = new LinkedHashMap<String, String>();
         for (Map.Entry<String, JsonNode> property : node.properties()) {
-            if (property.getValue().isObject()) {
+            if (property.getValue().isObject() && !BASE_FIELDS.contains(property.getKey())) {
                 extras.put(property.getKey(), property.getValue().toString());
             }
         }
