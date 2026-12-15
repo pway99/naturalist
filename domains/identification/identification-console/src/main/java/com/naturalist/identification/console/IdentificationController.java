@@ -65,6 +65,9 @@ public class IdentificationController {
     /** The not-kept page's reason for an answer EOL placed outside every part of the tree the site keeps. */
     private static final String UNPLACEABLE_REASON = "UNPLACEABLE";
 
+    /** The not-kept page's name for an answer with neither a common nor a scientific name. */
+    private static final String UNNAMED = "this organism";
+
     /**
      * The {@code limit} values this page has copy for: the ones {@link #identify} and the app's rate filter redirect
      * with ({@code RATE}, {@code BUSY}) and the budget's limit kinds ({@code usage.LimitKind}'s names, which a budget
@@ -278,8 +281,12 @@ public class IdentificationController {
         model.addAttribute("addressSeen", addressSeen);
         model.addAttribute("modelNote", modelNote);
         if (answer != null) {
-            model.addAttribute("commonName", answer.commonName());
-            model.addAttribute("scientificName", scientificName(methodObserver, answer));
+            // a blank common name is a valid reply: the page names the organism by its scientific name instead
+            @Nullable String scientificName = scientificName(methodObserver, answer);
+            boolean named = StringUtils.isNotBlank(answer.commonName());
+            model.addAttribute("commonName", named ? answer.commonName()
+                    : Objects.requireNonNullElse(scientificName, UNNAMED));
+            model.addAttribute("scientificName", named ? scientificName : null);
             model.addAttribute("evidence", answer.evidence());
             model.addAttribute("placementLine", placementLine(methodObserver, placement));
         }

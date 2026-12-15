@@ -348,6 +348,21 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
+    void post_noReceiverWithoutACommonName_namesItByItsScientificName() throws Exception {
+        ProposedAnswer lady = paintedLady();
+        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
+                new ProposedAnswer(lady.lineage(), lady.identifiedRank(), " ", lady.description(),
+                        lady.features(), lady.confidence(), lady.evidence(), lady.alternatives(),
+                        lady.sightingNotes(), lady.referenceUrl(), lady.routingNote(), lady.extrasJson()),
+                placement(), null, null));
+
+        mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("The Backyard Naturalist can't keep Vanessa cardui yet.")))
+                .andExpect(content().string(containsString("<p>Vanessa cardui</p>")));
+    }
+
+    @Test
     void post_noReceiverUnplaced_saysEolCouldNotPlaceIt() throws Exception {
         COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
                 paintedLady(), null, null, null));
