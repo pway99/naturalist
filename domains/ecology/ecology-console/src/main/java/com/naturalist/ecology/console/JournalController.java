@@ -51,6 +51,7 @@ import com.naturalist.zone.ZoneInfo;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.subzone.SubZone;
+import com.naturalist.zone.subzone.SubZoneName;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
@@ -92,6 +93,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * A naturalist's private journal: the dated list, the sighting, stakeout and story pages with their forms, the photo
@@ -182,9 +184,15 @@ public class JournalController {
                 .whenNotNull(timeline, t -> t
                         .notNull(timeline.entries(), "entries")))
                 .observe(Level.WARN).isNotValid()) {
-            rows = timeline.entries().stream()
+            List<JournalEntry> entries = timeline.entries().stream()
                     .filter(methodObserver.validState(Level.WARN, (s, e) -> s.observable(e, "entry")))
-                    .map(this::row)
+                    .toList();
+            Map<ZoneId, String> titles = zoneTitles(methodObserver, entries.stream()
+                    .map(entry -> entry instanceof JournalEntry.OfSighting of ? of.sighting().zone() : null)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet()));
+            rows = entries.stream()
+                    .map(entry -> row(entry, titles))
                     .toList();
             JournalCursor older = timeline.older();
             // an invalid cursor, or one that is not the page's last entry, is counted and leaves out the older link
@@ -327,8 +335,7 @@ public class JournalController {
                 .toList();
         model.addAttribute("sighting", new JournalViews.SightingPage(NamedValues.value(id).toString(), when(sighting.observedOn()),
                 participants, interactions,
-                place(sighting.zone() == null ? null : NamedValues.value(sighting.zone()),
-                        sighting.subZone() == null ? null : NamedValues.value(sighting.subZone())),
+                titledPlace(methodObserver, sighting.zone(), sighting.subZone()),
                 sighting.notes(), conditionsBox(methodObserver, conditionsOf(sighting, null).of(id)), photos, stories,
                 errorText(error, skippedNoteFor(methodObserver, skipped, sent))));
         chrome(model, request);
@@ -672,8 +679,7 @@ public class JournalController {
                 .toList();
         model.addAttribute("stakeout", new JournalViews.StakeoutPage(NamedValues.value(id).toString(), when(stakeout.startedOn()),
                 minutes(stakeout.duration()), participantLine(stakeout.target()), found2,
-                place(stakeout.zone() == null ? null : NamedValues.value(stakeout.zone()),
-                        stakeout.subZone() == null ? null : NamedValues.value(stakeout.subZone())),
+                titledPlace(methodObserver, stakeout.zone(), stakeout.subZone()),
                 stakeout.notes(), conditionsBox(methodObserver, conditionsOf(null, stakeout).of(id)), stories));
         chrome(model, request);
         return "ecology/stakeout";
@@ -1167,6 +1173,37 @@ public class JournalController {
                 : minutes + (minutes == 1 ? " minute" : " minutes");
     }
 
+    /**
+     * Where an entry happened, the zone by its title: one read of that zone. A zone the garden no longer lists, or a
+     * failed read, is counted and leaves the zone as its slug, so the entry page still shows.
+     */
+    private String titledPlace(MethodObserver methodObserver, @Nullable ZoneId zone, @Nullable SubZoneName subZone) {
+        if (zone == null) {
+            return "";
+        }
+        String label = zoneTitles(methodObserver, Set.of(zone)).getOrDefault(zone, NamedValues.value(zone));
+        return place(label, subZone == null ? null : NamedValues.value(subZone));
+    }
+
+    /**
+     * The titles of the given zones, one read for the page. A failed read is counted and leaves the page without
+     * titles: each zone then shows by its slug.
+     */
+    private Map<ZoneId, String> zoneTitles(MethodObserver methodObserver, Set<ZoneId> zones) {
+        if (zones.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            return zoneQuery.info().findByNameSet(zones).stream()
+                    .filter(methodObserver.validState(Level.WARN, (i, info) -> i
+                            .namedEntity(info, "zoneInfo")))
+                    .collect(Collectors.toMap(ZoneInfo::name, info -> NamedValues.value(info.title())));
+        } catch (RuntimeException unavailable) {
+            methodObserver.noticeError("zoneTitleLookup", unavailable, Handling.SWALLOWED);
+            return Map.of();
+        }
+    }
+
     private static String place(@Nullable String zone, @Nullable String subZone) {
         if (zone == null) {
             return "";
@@ -1227,9 +1264,9 @@ public class JournalController {
 
     // ---- rows ----------------------------------------------------------------------------------------------
 
-    private JournalViews.Row row(JournalEntry entry) {
+    private JournalViews.Row row(JournalEntry entry, Map<ZoneId, String> zoneTitles) {
         return switch (entry) {
-            case JournalEntry.OfSighting of -> row(of.sighting());
+            case JournalEntry.OfSighting of -> row(of.sighting(), zoneTitles);
             case JournalEntry.OfStakeout of -> row(of.stakeout());
             case JournalEntry.OfStory of -> row(of.story());
         };
@@ -1247,9 +1284,10 @@ public class JournalController {
         };
     }
 
-    private JournalViews.Row row(Sighting sighting) {
+    private JournalViews.Row row(Sighting sighting, Map<ZoneId, String> zoneTitles) {
         String detail = sighting.interactions().isEmpty() ? place(
-                sighting.zone() == null ? null : NamedValues.value(sighting.zone()),
+                sighting.zone() == null ? null
+                        : zoneTitles.getOrDefault(sighting.zone(), NamedValues.value(sighting.zone())),
                 sighting.subZone() == null ? null : NamedValues.value(sighting.subZone()))
                 : sighting.interactions().stream().map(this::sentence).findFirst().orElse("");
         return new JournalViews.Row("Sighting", when(sighting.observedOn()), sightingTitle(sighting), detail,
@@ -1565,7 +1603,7 @@ public class JournalController {
             subZones = List.of();
         }
         List<JournalViews.Choice> zoneChoices = new ArrayList<>(zones.stream()
-                .map(each -> new JournalViews.Choice(NamedValues.value(each.name()), pretty(NamedValues.value(each.name()))))
+                .map(each -> new JournalViews.Choice(NamedValues.value(each.name()), NamedValues.value(each.title())))
                 .sorted(Comparator.comparing(JournalViews.Choice::label))
                 .toList());
         List<JournalViews.SubZoneChoice> subZoneChoices = new ArrayList<>(subZones.stream()

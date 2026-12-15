@@ -43,17 +43,24 @@ interface ZoneInfoRepositoryTest extends EntityRepositoryTest<ZoneId, ZoneInfo> 
 
     @Override
     default ZoneInfo newEntity() {
-        return new ZoneInfo(ZoneId.of(RandomValue.string()), ZoneType.CONTAINER);
+        return new ZoneInfo(ZoneId.of(RandomValue.string()), ZoneName.of("Container"), ZoneType.CONTAINER);
     }
 
     @Override
     default ZoneInfo ghostEntity() {
-        return new ZoneInfo(ZoneId.of(RandomValue.string()), ZoneType.BORDER);
+        return new ZoneInfo(ZoneId.of(RandomValue.string()), ZoneName.of("Border"), ZoneType.BORDER);
     }
 
     @Override
     default ZoneInfo modifiedEntity(ZoneInfo original) {
-        return new ZoneInfo(original.name(), ZoneType.ORCHARD);
+        return new ZoneInfo(original.name(), ZoneName.of("Orchard"), ZoneType.ORCHARD);
+    }
+
+    @Test
+    default void fixtureZonesCarryTheirTitles() {
+        assertThat(repository().getAll())
+                .extracting(ZoneInfo::title)
+                .containsExactlyInAnyOrder(ZoneName.of("Backyard"), ZoneName.of("Box 1"));
     }
 
     @Test

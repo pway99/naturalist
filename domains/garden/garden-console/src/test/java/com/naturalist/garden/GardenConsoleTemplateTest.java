@@ -4,6 +4,10 @@ import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.zone.ZoneId;
+import com.naturalist.zone.ZoneInfo;
+import com.naturalist.zone.ZoneTestContext;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -11,6 +15,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,6 +29,12 @@ class GardenConsoleTemplateTest {
 
     private GardenTestContext context() {
         return GardenTestContext.create(nte);
+    }
+
+    /** The titles the controller looks up in one read: the fixture zones' own. */
+    private Map<ZoneId, String> titles(Set<ZoneId> zones) {
+        return ZoneTestContext.create(nte).zoneQuery().info().findByNameSet(zones).stream()
+                .collect(Collectors.toMap(ZoneInfo::name, info -> NamedValues.value(info.title())));
     }
 
     private static String render(String template, Map<String, Object> params) {
@@ -41,10 +53,13 @@ class GardenConsoleTemplateTest {
                 .map(zoneName -> ctx.plantedZoneQuery().getByZoneName(zoneName).orElseThrow())
                 .toList();
 
-        String html = render("garden/list.jte", Map.of("plantedZones", plantedZones, "today", TODAY));
+        String html = render("garden/list.jte", Map.of("plantedZones", plantedZones, "today", TODAY,
+                "zoneTitles", titles(Set.of(ZoneId.of("backyard"), ZoneId.of("box-1")))));
 
-        assertThat(html).contains("backyard");
-        assertThat(html).contains("box-1");
+        assertThat(html).contains("<strong>Backyard</strong>");
+        assertThat(html).contains("<strong>Box 1</strong>");
+        assertThat(html).doesNotContain("<strong>backyard</strong>");
+        assertThat(html).doesNotContain("<strong>box-1</strong>");
         assertThat(html).contains("/garden/planted-zones/backyard");
     }
 
@@ -53,8 +68,10 @@ class GardenConsoleTemplateTest {
         PlantedZone backyard = context().plantedZoneQuery()
                 .getByZoneName(com.naturalist.zone.ZoneId.of("backyard")).orElseThrow();
 
-        String html = render("garden/plantedZone.jte", Map.of("planted", backyard, "today", TODAY));
+        String html = render("garden/plantedZone.jte", Map.of("planted", backyard, "today", TODAY,
+                "zoneTitles", titles(Set.of(ZoneId.of("backyard")))));
 
+        assertThat(html).contains("<h1>Backyard</h1>");
         assertThat(html).contains("solanum-lycopersicum");
         assertThat(html).contains("amish-paste");
         assertThat(html).contains("2026-04-06");

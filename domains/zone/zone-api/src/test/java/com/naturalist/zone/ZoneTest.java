@@ -228,7 +228,7 @@ class ZoneTest {
         SubZoneName malformed = SubZoneName.of("North End");
         SubZone stored = new SubZone(malformed, ZONE, RelativePosition.NORTH_END,
                 AreaSquareFeet.of(new BigDecimal("20")), ThripsHabitatRisk.LOW, null, List.of(thrips()));
-        Zone zone = new Zone(new ZoneInfo(ZONE, ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
+        Zone zone = new Zone(new ZoneInfo(ZONE, ZoneName.of("Backyard"), ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
                 List.of(stored));
 
         Optional<SubZone> found = zone.subZone(malformed);
@@ -310,7 +310,7 @@ class ZoneTest {
     }
 
     private static Zone zone() {
-        return new Zone(new ZoneInfo(ZONE, ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
+        return new Zone(new ZoneInfo(ZONE, ZoneName.of("Backyard"), ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
                 List.of(north(List.of())));
     }
 

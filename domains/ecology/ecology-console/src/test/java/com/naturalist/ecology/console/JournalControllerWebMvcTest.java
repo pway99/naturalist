@@ -118,6 +118,27 @@ class JournalControllerWebMvcTest {
     }
 
     @Test
+    void journal_timelineRowNamesItsZoneByTitle_notBySlug() throws Exception {
+        sightHoneyBeeOn("2026-04-10T13:30");
+        sightHoneyBeeOn("2026-04-11T13:30");
+
+        String html = mockMvc.perform(get("/journal").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("Backyard").doesNotContain(">backyard<").doesNotContain("backyard</");
+    }
+
+    @Test
+    void sighting_namesItsZoneByTitle_notBySlug() throws Exception {
+        String html = mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("· Backyard</p>").doesNotContain("· backyard</p>");
+    }
+
+    @Test
     void sighting_withNoZone_saysNoConditionsRecorded() throws Exception {
         mockMvc.perform(post("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .param("observedOn", "2026-01-02T10:00")
@@ -727,6 +748,7 @@ class JournalControllerWebMvcTest {
                 .andExpect(content().string(containsString("<select name=\"subZone\">")))
                 .andExpect(content().string(containsString("None")))
                 .andExpect(content().string(containsString("backyard")))
+                .andExpect(content().string(containsString(">Backyard</option>")))
                 .andExpect(content().string(not(containsString("name=\"zone\" value"))));
         mockMvc.perform(get("/journal/stakeouts/new").requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(content().string(containsString("<select name=\"zone\">")))

@@ -2,6 +2,7 @@ package com.naturalist.garden;
 
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.spring.console.ConsoleSliceRenderConfiguration;
+import com.naturalist.zone.ZoneTestContext;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -22,6 +23,7 @@ class GardenControllerTestConfig {
     @Bean
     GardenController gardenController() {
         GardenTestContext context = GardenTestContext.create(DATABASE);
-        return new GardenController(context.plantingQuery(), context.plantedZoneQuery());
+        return new GardenController(context.plantingQuery(), context.plantedZoneQuery(),
+                ZoneTestContext.create(DATABASE).zoneQuery());
     }
 }

@@ -1,16 +1,20 @@
 @import com.naturalist.garden.PlantedZone
+@import com.naturalist.zone.ZoneId
 @import java.time.LocalDate
+@import java.util.Map
 
 @param PlantedZone planted
 @param LocalDate today
+@param Map<ZoneId, String> zoneTitles = Map.of()
 
-!{var title = planted.coversWholeZone() ? planted.zone().value() : planted.subZoneName().value();}
+!{var zoneTitle = zoneTitles.getOrDefault(planted.zone(), planted.zone().value());}
+!{var title = planted.coversWholeZone() ? zoneTitle : planted.subZoneName().value();}
 
 @template.layout.page(title = title, content = @`
     <h1>${title}</h1>
     <dl class="taxonomy">
         <dt>zone</dt>
-        <dd><a href="/garden/planted-zones/${planted.zone().value()}">${planted.zone().value()}</a>@if(!planted.coversWholeZone()) · row ${planted.subZoneName().value()}@endif</dd>
+        <dd><a href="/garden/planted-zones/${planted.zone().value()}">${zoneTitle}</a>@if(!planted.coversWholeZone()) · row ${planted.subZoneName().value()}@endif</dd>
         <dt>growing now</dt>
         <dd>${planted.activeOn(today).size()} of ${planted.plantings().size()} planting(s)</dd>
     </dl>

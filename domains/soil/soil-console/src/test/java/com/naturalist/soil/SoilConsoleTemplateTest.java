@@ -29,6 +29,8 @@ import com.naturalist.soil.observation.ReportedOptimumCollection;
 import com.naturalist.soil.observation.ReportedRecommendationCollection;
 import com.naturalist.soil.observation.SecondaryNutrients;
 import com.naturalist.zone.ZoneId;
+import com.naturalist.zone.ZoneInfo;
+import com.naturalist.zone.ZoneTestContext;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -39,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -51,6 +54,13 @@ class SoilConsoleTemplateTest {
         return SoilTestContext.create(nte);
     }
 
+    /** The titles the controller looks up in one read: the fixture zones' own. */
+    private Map<ZoneId, String> titles() {
+        return ZoneTestContext.create(nte).zoneQuery().info()
+                .findByNameSet(Set.of(ZoneId.of("box-1"), ZoneId.of("backyard"))).stream()
+                .collect(Collectors.toMap(ZoneInfo::name, info -> NamedValues.value(info.title())));
+    }
+
     @Test
     void list_rendersProfilesWithZoneAndCrop() {
         SoilTestContext ctx = context();
@@ -60,10 +70,12 @@ class SoilConsoleTemplateTest {
                 .toList();
         StringOutput output = new StringOutput();
 
-        ConsoleSliceTemplates.create().render("soil/list.jte", Map.of("profiles", profiles), output);
+        ConsoleSliceTemplates.create().render("soil/list.jte", Map.of("profiles", profiles, "zoneTitles", titles()), output);
 
         String html = output.toString();
         assertThat(html).contains("box1");
+        assertThat(html).contains("<dd>Box 1");
+        assertThat(html).doesNotContain("<dd>box-1");
         assertThat(html).contains("tomato");
         assertThat(html).contains("/soil/profiles/box1");
     }
@@ -77,9 +89,11 @@ class SoilConsoleTemplateTest {
         StringOutput output = new StringOutput();
 
         ConsoleSliceTemplates.create().render("soil/profile.jte",
-                Map.of("profile", box1, "glossaryLinker", glossaryLinker), output);
+                Map.of("profile", box1, "glossaryLinker", glossaryLinker, "zoneTitles", titles()), output);
 
         String html = output.toString();
+        assertThat(html).contains("<dd>Box 1");
+        assertThat(html).doesNotContain("<dd>box-1");
         assertThat(html).contains("Nitrate-N");
         assertThat(html).contains("6.99");           // soluble calcium
         assertThat(html).contains("lbs/1000 ft²");    // MeasurementUnit.symbol()

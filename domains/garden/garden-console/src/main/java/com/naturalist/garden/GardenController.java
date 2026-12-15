@@ -6,8 +6,11 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Handling;
 import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneId;
+import com.naturalist.zone.ZoneInfo;
+import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.subzone.SubZoneName;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
@@ -18,8 +21,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Read-only viewer for what is growing in the garden: the planted zones, and what went into each.
@@ -37,12 +43,15 @@ public class GardenController {
 
     private final PlantingQuery plantingQuery;
     private final PlantedZoneQuery plantedZoneQuery;
+    private final ZoneQuery zoneQuery;
 
-    GardenController(PlantingQuery plantingQuery, PlantedZoneQuery plantedZoneQuery) {
+    GardenController(PlantingQuery plantingQuery, PlantedZoneQuery plantedZoneQuery, ZoneQuery zoneQuery) {
         Objects.requireNonNull(plantingQuery, "plantingQuery");
         Objects.requireNonNull(plantedZoneQuery, "plantedZoneQuery");
+        Objects.requireNonNull(zoneQuery, "zoneQuery");
         this.plantingQuery = plantingQuery;
         this.plantedZoneQuery = plantedZoneQuery;
+        this.zoneQuery = zoneQuery;
     }
 
     @GetMapping
@@ -81,6 +90,9 @@ public class GardenController {
                         .readModel(zone, "plantedZone")))
                 .toList();
         model.addAttribute("plantedZones", plantedZones);
+        model.addAttribute("zoneTitles", zoneTitles(methodObserver, plantedZones.stream()
+                .map(PlantedZone::zone)
+                .collect(Collectors.toSet())));
         model.addAttribute("today", LocalDate.now());
         return "garden/list";
     }
@@ -126,8 +138,8 @@ public class GardenController {
     }
 
     /** The planted-zone page, or the not-found page when the assembled record does not hold. */
-    private static String plantedZonePage(MethodObserver methodObserver, PlantedZone planted, EntityName slug,
-                                          String back, Model model, HttpServletResponse response) {
+    private String plantedZonePage(MethodObserver methodObserver, PlantedZone planted, EntityName slug,
+                                   String back, Model model, HttpServletResponse response) {
         if (methodObserver.state(c -> c
                 .readModel(planted, "planted"))
                 .observe(Level.WARN)
@@ -135,6 +147,7 @@ public class GardenController {
             return notFound(response, model, slug, back);
         }
         model.addAttribute("planted", planted);
+        model.addAttribute("zoneTitles", zoneTitles(methodObserver, Set.of(planted.zone())));
         model.addAttribute("today", LocalDate.now());
         return "garden/plantedZone";
     }
@@ -145,5 +158,24 @@ public class GardenController {
         model.addAttribute("name", NamedValues.value(name));
         model.addAttribute("back", back);
         return "garden/not-found";
+    }
+
+    /**
+     * The titles of the given zones, one read for the page. A failed read is counted and leaves the page without
+     * titles: the templates then show each zone by its slug.
+     */
+    private Map<ZoneId, String> zoneTitles(MethodObserver methodObserver, Set<ZoneId> zones) {
+        if (zones.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            return zoneQuery.info().findByNameSet(zones).stream()
+                    .filter(methodObserver.validState(Level.WARN, (i, info) -> i
+                            .namedEntity(info, "zoneInfo")))
+                    .collect(Collectors.toMap(ZoneInfo::name, info -> NamedValues.value(info.title())));
+        } catch (RuntimeException unavailable) {
+            methodObserver.noticeError("zoneTitleLookup", unavailable, Handling.SWALLOWED);
+            return Map.of();
+        }
     }
 }

@@ -17,14 +17,14 @@ import java.util.List;
 @Mapper
 interface ZoneInfoMapper {
 
-    String COLUMNS = "id, name, type";
+    String COLUMNS = "id, name, title, type";
 
     @Select("SELECT " + COLUMNS + " FROM zone_info WHERE name = #{name}")
     ZoneInfoDbo selectByName(String name);
 
     @Select("""
             <script>
-            SELECT id, name, type
+            SELECT id, name, title, type
             FROM zone_info WHERE name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
             </script>
@@ -44,10 +44,10 @@ interface ZoneInfoMapper {
             """)
     int countInWindow(@Param("skip") int skip, @Param("window") int window);
 
-    @Insert("INSERT INTO zone_info (name, type) VALUES (#{name}, #{type})")
+    @Insert("INSERT INTO zone_info (name, title, type) VALUES (#{name}, #{title}, #{type})")
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
     void insert(ZoneInfoDbo dbo);
 
-    @Update("UPDATE zone_info SET type = #{type} WHERE name = #{name}")
+    @Update("UPDATE zone_info SET title = #{title}, type = #{type} WHERE name = #{name}")
     int updateByName(ZoneInfoDbo dbo);
 }
