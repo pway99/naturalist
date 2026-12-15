@@ -5,6 +5,7 @@ import com.naturalist.ecology.SightingId;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
@@ -107,9 +108,11 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                         .isTrue(stored.observedBy().equals(corrected.observedBy()), "ownerUnchanged"))
                 .throwWhenInvalid(EntryNotFoundException::new);
         requireKnown(methodObserver, corrected);
-        // a photo stops showing a participant the correction takes away; one that showed nothing stays untagged
+        // a photo stops showing a participant the correction takes away; one that showed nothing stays untagged.
+        // A stored photo that fails its own rules is left as it is and counted: it does not stop the correction.
         Set<EntityRef> kept = EcologyEntries.participantSubjects(corrected);
         List<SightingPhoto> retagged = photos.getBySightings(Set.of(corrected.id())).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "photo")))
                 .filter(photo -> !kept.containsAll(photo.shows()))
                 .map(photo -> photo.withShows(photo.shows().stream().filter(kept::contains).toList()))
                 .toList();

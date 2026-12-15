@@ -512,6 +512,12 @@ failure that could pass on retry is not cached and is counted every time. Exampl
 `DepictionRenderer.renderMolfile` (`molfileBuild3d`), read by `ChemistryController.structure`
 and `compoundPage` (Pat, 2026-12-13).
 
+**A command leaves out a stored row it only carries along.** A command that reads stored rows to
+adjust them as a side part of its change (pruning a corrected sighting's photo tags) filters them with
+`methodObserver.validState(Level.WARN, ...)`: an invalid row is counted and left as it is, and the change
+the naturalist asked for still goes through. Refusing would block the naturalist's edit over a row they
+cannot see or fix. Example: `EcologySightingCommandImpl.correct` (`photo`) (Pat, 2026-12-14).
+
 **A command observes what it builds before handing it on.** An aggregate, entity or value a
 command instantiates is observed with its kind's constraint (`aggregate(...)`, `valueObject(...)`,
 `observable(...)`, M14) and `throwWhenInvalid()` before it is passed to a transaction, so an

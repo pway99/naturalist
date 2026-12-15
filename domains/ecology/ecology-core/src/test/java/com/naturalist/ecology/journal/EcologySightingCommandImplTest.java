@@ -21,8 +21,11 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -223,6 +226,48 @@ class EcologySightingCommandImplTest {
                 .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null))));
 
         assertThat(query.photos().getByName(untagged).orElseThrow().shows()).isEmpty();
+    }
+
+    @Test
+    void correct_withAnInvalidStoredPhoto_leavesItCountsItAndStillCorrects() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhoto broken = new SightingPhoto(SightingPhotoId.create(), id, WHEN, FileName.of("broken.jpg"),
+                List.of(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL));
+        JournalRepository.SightingPhotoRepository stored = nte.get(JournalRepository.SightingPhotoRepository.class);
+        EcologySightingCommandImpl withBroken = new EcologySightingCommandImpl(
+                nte.get(JournalRepository.SightingRepository.class), alsoReading(stored, broken),
+                nte.get(EcologyCorrectSightingTransaction.class), nte.get(EcologyDeleteSightingTransaction.class),
+                nte.get(EcologyParticipants.class), nte.get(EcologyZones.class), imageStore);
+
+        withBroken.correct(PATRICK, id, sighting -> sighting
+                .withInteractions(List.of())
+                .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null))));
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correct.photo.showsDistinct")).hasSize(1);
+        assertThat(query.sightings().getByName(id).orElseThrow().participants()).hasSize(1);
+        assertThat(query.photos().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id)
+                .orElseThrow().shows()).isEmpty();
+    }
+
+    /** The repository, with {@code extra} added to what {@code getBySightings} answers. */
+    private static JournalRepository.SightingPhotoRepository alsoReading(
+            JournalRepository.SightingPhotoRepository target, SightingPhoto extra) {
+        return (JournalRepository.SightingPhotoRepository) Proxy.newProxyInstance(
+                JournalRepository.SightingPhotoRepository.class.getClassLoader(),
+                new Class<?>[]{JournalRepository.SightingPhotoRepository.class}, (proxy, called, args) -> {
+                    Object answer;
+                    try {
+                        answer = called.invoke(target, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                    if (called.getName().equals("getBySightings")) {
+                        List<Object> more = new ArrayList<>((List<?>) answer);
+                        more.add(extra);
+                        return more;
+                    }
+                    return answer;
+                });
     }
 
     private static Path newImageRoot() {
