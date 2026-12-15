@@ -93,6 +93,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -1197,10 +1198,17 @@ public class JournalController {
             return Map.of();
         }
         try {
-            return zoneQuery.info().findByNameSet(zones).stream()
+            Map<ZoneId, String> titles = zoneQuery.info().findByNameSet(zones).stream()
                     .filter(methodObserver.validState(Level.WARN, (i, info) -> i
                             .namedEntity(info, "zoneInfo")))
                     .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
+            // a stored zone the zone domain does not list shows as an unknown zone: count each one
+            Predicate<ZoneId> listed = methodObserver.validState(Level.WARN, (i, zone) -> i
+                    .isTrue(titles.containsKey(zone), "zoneListed"));
+            for (ZoneId zone : zones) {
+                listed.test(zone);
+            }
+            return titles;
         } catch (RuntimeException unavailable) {
             methodObserver.noticeError("zoneTitleLookup", unavailable, Handling.SWALLOWED);
             return Map.of();

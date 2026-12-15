@@ -33,6 +33,6 @@ class SoilProfileInfoQueryImpl
     public SoilProfileInfoCollection forZones(Set<ZoneId> zones) {
         observer().arguments("forZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
-        return SoilProfileInfoCollection.of(repository().getByZoneNames(zones));
+        return SoilProfileInfoCollection.of(repository().getByZones(zones));
     }
 }

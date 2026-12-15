@@ -34,7 +34,7 @@ class PlantedZoneFactory {
         methodObserver.arguments(i -> i
                 .entityId(zone, "zone"))
                 .throwWhenInvalid();
-        return assemble(methodObserver, zone, null, plantingQuery.forZoneName(zone));
+        return assemble(methodObserver, zone, null, plantingQuery.forZone(zone));
     }
 
     Optional<PlantedZone> buildBySubZoneName(ZoneId zone, SubZoneName subZoneName) {

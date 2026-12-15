@@ -31,6 +31,6 @@ class SubZoneQueryImpl
     public SubZoneCollection forZones(Set<ZoneId> zones) {
         observer().arguments("forZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
-        return SubZoneCollection.of(repository().getByZoneNames(zones));
+        return SubZoneCollection.of(repository().getByZones(zones));
     }
 }

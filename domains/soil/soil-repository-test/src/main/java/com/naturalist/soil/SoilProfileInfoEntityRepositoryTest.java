@@ -76,27 +76,27 @@ interface SoilProfileInfoEntityRepositoryTest extends EntityRepositoryTest<SoilP
     }
 
     @Test
-    default void getByZoneNames_nullArgument() {
-        assertThatThrownBy(() -> repository().getByZoneNames(null))
+    default void getByZones_nullArgument() {
+        assertThatThrownBy(() -> repository().getByZones(null))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContainingAll("zones");
     }
 
     @Test
-    default void getByZoneNames_unknownZone_returnsEmpty() {
-        assertThat(repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.NotFound.id))).isEmpty();
+    default void getByZones_unknownZone_returnsEmpty() {
+        assertThat(repository().getByZones(Set.of(TestZoneIdentifiers.Zone.NotFound.id))).isEmpty();
     }
 
     @Test
-    default void getByZoneNames_oneZone_returnsOnlyItsProfile() {
-        assertThat(repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.Backyard.id)))
+    default void getByZones_oneZone_returnsOnlyItsProfile() {
+        assertThat(repository().getByZones(Set.of(TestZoneIdentifiers.Zone.Backyard.id)))
                 .extracting(SoilProfileInfo::name)
                 .containsExactly(TestSoilIdentifiers.SoilProfiles.Backyard.name);
     }
 
     @Test
-    default void getByZoneNames_twoZones_returnsEachZonesProfile() {
-        assertThat(repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.Backyard.id, TestZoneIdentifiers.Zone.Box1.id)))
+    default void getByZones_twoZones_returnsEachZonesProfile() {
+        assertThat(repository().getByZones(Set.of(TestZoneIdentifiers.Zone.Backyard.id, TestZoneIdentifiers.Zone.Box1.id)))
                 .extracting(SoilProfileInfo::name)
                 .containsExactlyInAnyOrder(
                         TestSoilIdentifiers.SoilProfiles.Backyard.name,

@@ -47,8 +47,8 @@ class SoilProfileInfoEntityRepositoryRdbms
     }
 
     @Override
-    public List<SoilProfileInfo> getByZoneNames(Set<ZoneId> zones) {
-        observer().arguments("getByZoneNames", i -> i.identifierSet(zones, "zones"))
+    public List<SoilProfileInfo> getByZones(Set<ZoneId> zones) {
+        observer().arguments("getByZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         if (zones.isEmpty()) return List.of();
         List<String> ids = zones.stream().map(zone -> NamedValues.value(zone).toString()).toList();

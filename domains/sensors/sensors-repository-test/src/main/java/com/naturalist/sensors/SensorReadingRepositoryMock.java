@@ -22,8 +22,8 @@ class SensorReadingRepositoryMock
     }
 
     @Override
-    public List<SensorReading> getByZoneNamesBetween(Set<ZoneId> zones, Instant from, Instant to) {
-        observer().arguments("getByZoneNamesBetween", i -> i
+    public List<SensorReading> getByZonesBetween(Set<ZoneId> zones, Instant from, Instant to) {
+        observer().arguments("getByZonesBetween", i -> i
                 .identifierSet(zones, "zones")
                 .notNull(from, "from")
                 .notNull(to, "to")

@@ -112,8 +112,8 @@ write its short form in `docs/adr/` as part of this.
   The engine counted 197 references in 74 main files, plus tests.
 - Pages that show a zone name today show its title, looked up by id in one batched read per page.
 - Schemas: `zone_info` gains `zone_id UUID NOT NULL UNIQUE` (the bigint `id` stays the adapter's internal
-  key, and `sub_zone.parent_zone_id` keeps pointing at it). `name` becomes the title column, no longer
-  unique. In ecology, garden, sensors and soil, `zone_name VARCHAR(64)` becomes `zone_id UUID`, still a
+  key, and `sub_zone.parent_zone_id` keeps pointing at it). the title lives in a new `title` column and `name` is
+  dropped. In ecology, garden, sensors and soil, `zone_name VARCHAR(64)` becomes `zone_id UUID`, still a
   soft reference with no FK, and the sensors index moves with it.
 - Seed JSON in every domain that names a zone swaps `backyard` and `box-1` for fixed UUIDv7 ids;
   `TestZoneIdentifiers` and `TestGardenIdentifiers` hold them. Mock/rdbms parity holds both ways.
@@ -160,7 +160,7 @@ write its short form in `docs/adr/` as part of this.
 - The repository gains `getVisibleTo(NaturalistName)` and the writes the command needs; mock and rdbms
   implement the shared contract in zone-repository-test, with null-rejection tests.
 - `zone_info` gains `owner_name VARCHAR(64) NOT NULL` and `sharing VARCHAR(16) NOT NULL`, and a unique
-  `(owner_name, name)`.
+  `(owner_name, title)`.
 - New `zone_share(zone_id BIGINT REFERENCES zone_info(id), naturalist_name VARCHAR(64), UNIQUE (zone_id, naturalist_name))`;
   `naturalist_name` is a soft cross-domain reference, like `sub_zone.soil_profile_name`.
 - New `zone_photo(id UUID PRIMARY KEY, zone_id BIGINT REFERENCES zone_info(id), taken_on DATE NOT NULL, date_added TIMESTAMPTZ NOT NULL, resource_name VARCHAR NOT NULL)`,

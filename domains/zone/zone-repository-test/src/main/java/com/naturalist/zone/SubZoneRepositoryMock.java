@@ -22,8 +22,8 @@ class SubZoneRepositoryMock
     }
 
     @Override
-    public List<SubZone> getByZoneNames(Set<ZoneId> zones) {
-        observer().arguments("getByZoneNames", i -> i.identifierSet(zones, "zones"))
+    public List<SubZone> getByZones(Set<ZoneId> zones) {
+        observer().arguments("getByZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(subZone -> zones.contains(subZone.parentZone()))

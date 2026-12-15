@@ -22,8 +22,8 @@ class PlantingEntityRepositoryMock
     }
 
     @Override
-    public List<Planting> getByZoneName(ZoneId zone) {
-        observer().arguments("getByZoneName", i -> i.entityId(zone, "zone"))
+    public List<Planting> getByZone(ZoneId zone) {
+        observer().arguments("getByZone", i -> i.entityId(zone, "zone"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(planting -> zone.equals(planting.zone()))

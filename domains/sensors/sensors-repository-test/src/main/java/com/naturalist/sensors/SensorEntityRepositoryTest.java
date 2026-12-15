@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Behavioral contract for {@link SensorsRepository.SensorRepository}: the inherited
- * {@link EntityRepositoryTest} cases (ADR-002), plus the batched {@code getByZoneNames}.
+ * {@link EntityRepositoryTest} cases (ADR-002), plus the batched {@code getByZones}.
  */
 interface SensorEntityRepositoryTest extends EntityRepositoryTest<SensorName, Sensor> {
 
@@ -73,20 +73,20 @@ interface SensorEntityRepositoryTest extends EntityRepositoryTest<SensorName, Se
     }
 
     @Test
-    default void getByZoneNames_nullArgument() {
-        assertThatThrownBy(() -> repository().getByZoneNames(null))
+    default void getByZones_nullArgument() {
+        assertThatThrownBy(() -> repository().getByZones(null))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContainingAll("zones");
     }
 
     @Test
-    default void getByZoneNames_unknownZone_returnsEmpty() {
-        assertThat(repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.NotFound.id))).isEmpty();
+    default void getByZones_unknownZone_returnsEmpty() {
+        assertThat(repository().getByZones(Set.of(TestZoneIdentifiers.Zone.NotFound.id))).isEmpty();
     }
 
     @Test
-    default void getByZoneNames_twoZones_returnsEachZonesSensor() {
-        List<Sensor> result = repository().getByZoneNames(Set.of(BACKYARD, BOX_1));
+    default void getByZones_twoZones_returnsEachZonesSensor() {
+        List<Sensor> result = repository().getByZones(Set.of(BACKYARD, BOX_1));
 
         assertThat(result).extracting(Sensor::name)
                 .containsExactlyInAnyOrder(
@@ -95,8 +95,8 @@ interface SensorEntityRepositoryTest extends EntityRepositoryTest<SensorName, Se
     }
 
     @Test
-    default void getByZoneNames_oneZone_returnsOnlyItsSensor() {
-        assertThat(repository().getByZoneNames(Set.of(BACKYARD))).extracting(Sensor::name)
+    default void getByZones_oneZone_returnsOnlyItsSensor() {
+        assertThat(repository().getByZones(Set.of(BACKYARD))).extracting(Sensor::name)
                 .containsExactly(TestSensorsIdentifiers.Sensors.BackyardEc.name);
     }
 

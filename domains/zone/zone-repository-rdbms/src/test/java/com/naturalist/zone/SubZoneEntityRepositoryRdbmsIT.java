@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * The {@link SubZoneRepositoryTest} behavioral contract re-run against real Postgres: the parent-zone
  * foreign key, the nullable soil-profile reference, the pest-pressure history and the batched
- * {@code getByZoneNames}. Requires the seeded standing DB; each test rolls back.
+ * {@code getByZones}. Requires the seeded standing DB; each test rolls back.
  */
 class SubZoneEntityRepositoryRdbmsIT implements SubZoneRepositoryTest {
 

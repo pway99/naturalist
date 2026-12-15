@@ -28,21 +28,21 @@ class PlantedZoneFactoryTest {
     private static final SubZoneName SOUTH_ROW = SubZoneName.of("backyard-south");
 
     @Test
-    void getByZoneName_nullArgument_throws() {
-        assertThatThrownBy(() -> query.getByZoneName(null))
+    void getByZone_nullArgument_throws() {
+        assertThatThrownBy(() -> query.getByZone(null))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContainingAll("zone");
     }
 
     /** Garden has no zone catalog, so an unplanted bed and a non-bed are the same answer. */
     @Test
-    void getByZoneName_unknownPlace_returnsEmpty() {
-        assertThat(query.getByZoneName(TestGardenIdentifiers.Zones.notFound)).isEmpty();
+    void getByZone_unknownPlace_returnsEmpty() {
+        assertThat(query.getByZone(TestGardenIdentifiers.Zones.notFound)).isEmpty();
     }
 
     @Test
-    void getByZoneName_backyard_assemblesTheWholeBed() {
-        PlantedZone plan = query.getByZoneName(TestGardenIdentifiers.Zones.backyard).orElseThrow();
+    void getByZone_backyard_assemblesTheWholeBed() {
+        PlantedZone plan = query.getByZone(TestGardenIdentifiers.Zones.backyard).orElseThrow();
 
         assertThat(plan.coversWholeZone()).isTrue();
         assertThat(plan.plantings().size()).isEqualTo(4);
@@ -58,7 +58,7 @@ class PlantedZoneFactoryTest {
      */
     @Test
     void getBySubZoneName_narrowsThePlanToOneRow() {
-        PlantedZone wholeBed = query.getByZoneName(TestGardenIdentifiers.Zones.backyard).orElseThrow();
+        PlantedZone wholeBed = query.getByZone(TestGardenIdentifiers.Zones.backyard).orElseThrow();
         PlantedZone southRow = query
                 .getBySubZoneName(TestGardenIdentifiers.Zones.backyard, SOUTH_ROW).orElseThrow();
 
@@ -85,7 +85,7 @@ class PlantedZoneFactoryTest {
     /** The 2026 tomatoes came out in August; the herbs and the eggplant are still in. */
     @Test
     void activeOn_distinguishesWhatIsGrowingFromWhatWasGrown() {
-        PlantedZone box1 = query.getByZoneName(TestGardenIdentifiers.Zones.box1).orElseThrow();
+        PlantedZone box1 = query.getByZone(TestGardenIdentifiers.Zones.box1).orElseThrow();
 
         assertThat(box1.activeOn(LocalDate.of(2026, 6, 1)).size()).isEqualTo(5);
         assertThat(box1.activeOn(LocalDate.of(2026, 8, 14)).size()).isEqualTo(3);
@@ -94,7 +94,7 @@ class PlantedZoneFactoryTest {
     /** A planting whose variety was never recorded still contributes its species to the plan. */
     @Test
     void aPlantingWithNoVarietyStillNamesItsPlant() {
-        PlantedZone box1 = query.getByZoneName(TestGardenIdentifiers.Zones.box1).orElseThrow();
+        PlantedZone box1 = query.getByZone(TestGardenIdentifiers.Zones.box1).orElseThrow();
 
         assertThat(box1.plants()).contains(TestGardenIdentifiers.Plants.radish);
         assertThat(box1.cultivars()).hasSize(4);

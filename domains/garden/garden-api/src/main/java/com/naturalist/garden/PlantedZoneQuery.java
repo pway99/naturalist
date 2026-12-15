@@ -10,7 +10,7 @@ import java.util.Optional;
  * (mirroring {@code SoilProfileQuery}): it has no stored identity of its own, being composed on
  * read from the plantings of a place.
  * <p>
- * Two scopes, because a bed is usefully read at two grains. {@code getByZoneName} takes the whole
+ * Two scopes, because a bed is usefully read at two grains. {@code getByZone} takes the whole
  * zone including everything in its sub-zones; {@code getBySubZoneName} takes one subdivision — the
  * useful unit when a zone holds five boxes.
  * <p>
@@ -20,7 +20,7 @@ import java.util.Optional;
  */
 public interface PlantedZoneQuery {
 
-    Optional<PlantedZone> getByZoneName(ZoneId zone);
+    Optional<PlantedZone> getByZone(ZoneId zone);
 
     Optional<PlantedZone> getBySubZoneName(ZoneId zone, SubZoneName subZoneName);
 }

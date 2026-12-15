@@ -512,6 +512,18 @@ class JournalControllerWebMvcTest {
     }
 
     @Test
+    void zoneThatIsAUuidOfAnotherVersionIsRefusedAsUnknown() throws Exception {
+        String body = mockMvc.perform(post("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-01-02T10:00")
+                .param("participantRef", HONEY_BEE)
+                .param("zone", "123e4567-e89b-42d3-a456-426614174000"))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).contains("That zone, or sub-zone, is not one the garden has.");
+    }
+
+    @Test
     void recordSighting_then_editAndDelete_workEndToEnd() throws Exception {
         mockMvc.perform(post("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .param("observedOn", "2026-04-06T13:30")

@@ -218,7 +218,7 @@ Build exactly this:
 3. `CropInfo` root with full port set and JSON catalog.
 4. `Cultivar` with full port set and JSON catalog.
 5. `Planting` with full port set, including
-   `PlantingQuery.forZoneName(...)` and `forCropName(...)`.
+   `PlantingQuery.forZone(...)` and `forCropName(...)`.
 6. `GardenPlan` assembled `ReadModel` — a crop with its cultivars and
    plantings — plus `GardenPlanFactory` in `garden-core`.
 7. `GardenTestContext` and a read-only console at `/garden`.

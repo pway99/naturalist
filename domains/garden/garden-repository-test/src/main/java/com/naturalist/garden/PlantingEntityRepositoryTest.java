@@ -74,15 +74,15 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
     }
 
     @Test
-    default void getByZoneName_nullArgument() {
-        assertThatThrownBy(() -> repository().getByZoneName(null))
+    default void getByZone_nullArgument() {
+        assertThatThrownBy(() -> repository().getByZone(null))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContainingAll("zone");
     }
 
     @Test
-    default void getByZoneName_unknown_returnsEmpty() {
-        assertThat(repository().getByZoneName(TestGardenIdentifiers.Zones.notFound)).isEmpty();
+    default void getByZone_unknown_returnsEmpty() {
+        assertThat(repository().getByZone(TestGardenIdentifiers.Zones.notFound)).isEmpty();
     }
 
     /**
@@ -90,8 +90,8 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
      * tomatoes and an eggplant, and collapsing it to one plant would be a lie about the bed.
      */
     @Test
-    default void getByZoneName_known_returnsEverySpeciesInThatBed() {
-        List<Planting> result = repository().getByZoneName(TestGardenIdentifiers.Zones.backyard);
+    default void getByZone_known_returnsEverySpeciesInThatBed() {
+        List<Planting> result = repository().getByZone(TestGardenIdentifiers.Zones.backyard);
 
         assertThat(result).hasSize(4);
         assertThat(result).extracting(Planting::plantName)

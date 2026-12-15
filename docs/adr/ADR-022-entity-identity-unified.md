@@ -25,12 +25,9 @@ Named<KEY>                                — data-layer port; key()
 ### Rule 3 — Cross-domain references
 
 - A `NamedEntity` is referenced across domains by its `EntityName`.
-- An `Entity` is never referenced across domains by value: other domains reason about it through service
-  interfaces.
-- **Amendment 1 (2026-12-14):** an `EntityId` that lives in `domains/identifiers` may be referenced across
-  domains by value, as an `EntityName` is (Pat, 2026-12-14; first case `ZoneId`). Each domain stores it in a
-  plain `UUID` column, a soft reference with no FK. An `EntityId` kept in its own domain's api is still never
-  held by another domain.
+- **Amendment 1 (2026-12-14):** an `EntityId` is a typed value in `domains/identifiers`, and any domain may
+  hold it, as it may hold an `EntityName` (Pat, 2026-12-14; first case `ZoneId`). Each domain stores it in a
+  plain `UUID` column, a soft reference with no FK. An `Entity` is never referenced by a raw `UUID`.
 
 ### Scope
 

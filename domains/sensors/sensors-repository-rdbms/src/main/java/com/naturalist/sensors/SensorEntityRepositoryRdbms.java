@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * RDBMS adapter for {@link Sensor} — a {@code NamedEntity} keyed by its slug. {@code getByZoneNames} is one
+ * RDBMS adapter for {@link Sensor} — a {@code NamedEntity} keyed by its slug. {@code getByZones} is one
  * {@code IN} select, never a select per zone.
  */
 @DomainService
@@ -91,8 +91,8 @@ class SensorEntityRepositoryRdbms
     }
 
     @Override
-    public List<Sensor> getByZoneNames(Set<ZoneId> zones) {
-        observer().arguments("getByZoneNames", i -> i.identifierSet(zones, "zones"))
+    public List<Sensor> getByZones(Set<ZoneId> zones) {
+        observer().arguments("getByZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         if (zones.isEmpty()) return List.of();
         List<String> ids = zones.stream().map(zone -> NamedValues.value(zone).toString()).toList();

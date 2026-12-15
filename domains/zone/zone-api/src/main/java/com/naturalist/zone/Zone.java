@@ -108,7 +108,7 @@ public record Zone(
      *
      * @return the ZoneId of this Zone
      */
-    public ZoneId zoneName() {
+    public ZoneId zone() {
         return zoneInfo.id();
     }
 
@@ -308,7 +308,7 @@ public record Zone(
             return this;
         }
         SubZone target = subZone(subZoneName)
-                .orElseGet(() -> new SubZone(subZoneName, zoneName(), null, null, null, null, List.of()));
+                .orElseGet(() -> new SubZone(subZoneName, zone(), null, null, null, null, List.of()));
         return withUpdatedSubZone(target.withAddedPestPressureRecord(record));
     }
 

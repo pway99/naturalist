@@ -56,10 +56,9 @@ Two identity branches share a common `Named<KEY>` data-layer port (ADR-022):
   (ADR-001). `EntityName` subclasses live in `domains/identifiers/`.
 - **`Entity<ID extends EntityId>`** — surrogate UUIDv7 identity. `EntityId` is
   generated at record construction, validated `version() == 7` at the boundary,
-  and never crosses a domain boundary by value — except an `EntityId` that lives in
-  `domains/identifiers/`, which may be referenced across domains by value, as an
-  `EntityName` is (ADR-022 amendment, 2026-12-14; first case `ZoneId`). `EntityId`
-  subclasses live in `domains/identifiers/`. Use a kernel-provided generator;
+  and never crosses a domain boundary as a raw `UUID`. An `EntityId` is a typed value in
+  `domains/identifiers/`, and any domain may hold it, as it may hold an `EntityName`
+  (ADR-022 amendment, 2026-12-14; first case `ZoneId`). Use a kernel-provided generator;
   `UUID.randomUUID()` is forbidden.
 
 No domain record carries a `PersistenceId` component — it does not exist in
@@ -172,9 +171,8 @@ boundary. Per-domain `CLAUDE.md` files show each domain's sub-context layout.
 - **Typed identifiers.** Never raw `String`, `Long`, or `UUID` as an entity reference
   across any boundary. `NamedEntity` records carry a concrete `EntityName` subclass;
   `Entity` records carry a concrete `EntityId` subclass. Cross-`NamedEntity` references
-  are by `EntityName`; `Entity` records are never referenced cross-domain by value,
-  except by an `EntityId` that lives in `domains/identifiers` (ADR-022, amended
-  2026-12-14: `ZoneId`).
+  are by `EntityName`; `Entity` records are referenced cross-domain by their typed
+  `EntityId` (any domain may hold one, ADR-022 amended 2026-12-14: `ZoneId`), never by a raw `UUID`.
 - **UUIDv7 only.** `EntityId.isValid()` enforces version 7. Do not call
   `UUID.randomUUID()` in domain or adapter code — use the kernel's generator.
 - **Records for NamedEntity/Entity/Aggregate/ReadModel/ValueObject.** `BehavioralCollection` is

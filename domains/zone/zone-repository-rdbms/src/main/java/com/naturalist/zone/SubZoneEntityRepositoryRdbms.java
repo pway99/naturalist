@@ -20,7 +20,7 @@ import java.util.Set;
 
 /**
  * RDBMS adapter for {@link SubZone} — a {@code NamedEntity} owned by a zone (real FK on the parent zone's
- * numeric id, resolved from its UUID). {@code getByZoneNames} is one {@code IN} select, never a select per zone.
+ * numeric id, resolved from its UUID). {@code getByZones} is one {@code IN} select, never a select per zone.
  */
 @DomainService
 class SubZoneEntityRepositoryRdbms
@@ -96,8 +96,8 @@ class SubZoneEntityRepositoryRdbms
     }
 
     @Override
-    public List<SubZone> getByZoneNames(Set<ZoneId> zones) {
-        observer().arguments("getByZoneNames", i -> i.identifierSet(zones, "zones"))
+    public List<SubZone> getByZones(Set<ZoneId> zones) {
+        observer().arguments("getByZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         if (zones.isEmpty()) return List.of();
         List<String> ids = zones.stream().map(zone -> NamedValues.value(zone).toString()).toList();

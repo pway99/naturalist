@@ -31,6 +31,6 @@ class ZoneRepository {
     protected interface SubZoneRepository extends EntityRepository<SubZoneName, SubZone> {
 
         /** The sub-zones of any of the given zones, in one read. */
-        List<SubZone> getByZoneNames(Set<ZoneId> zones);
+        List<SubZone> getByZones(Set<ZoneId> zones);
     }
 }

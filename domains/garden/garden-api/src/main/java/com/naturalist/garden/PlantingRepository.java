@@ -13,7 +13,7 @@ import java.util.List;
  */
 interface PlantingRepository extends EntityRepository<PlantingId, Planting> {
 
-    List<Planting> getByZoneName(ZoneId zone);
+    List<Planting> getByZone(ZoneId zone);
 
     List<Planting> getBySubZoneName(SubZoneName subZoneName);
 

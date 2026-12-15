@@ -20,7 +20,7 @@ import java.util.Set;
 
 /**
  * RDBMS adapter for {@link SensorReading} — a surrogate-UUID entity owned by a sensor (real FK on the sensor's
- * numeric id). {@code getByZoneNamesBetween} is one select on the {@code (zone_id, recorded_at)} index, never a
+ * numeric id). {@code getByZonesBetween} is one select on the {@code (zone_id, recorded_at)} index, never a
  * select per zone.
  */
 @DomainService
@@ -98,8 +98,8 @@ class SensorReadingEntityRepositoryRdbms
     }
 
     @Override
-    public List<SensorReading> getByZoneNamesBetween(Set<ZoneId> zones, Instant from, Instant to) {
-        observer().arguments("getByZoneNamesBetween", i -> i
+    public List<SensorReading> getByZonesBetween(Set<ZoneId> zones, Instant from, Instant to) {
+        observer().arguments("getByZonesBetween", i -> i
                 .identifierSet(zones, "zones")
                 .notNull(from, "from")
                 .notNull(to, "to")

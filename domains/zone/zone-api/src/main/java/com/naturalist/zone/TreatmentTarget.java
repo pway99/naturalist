@@ -20,16 +20,16 @@ import java.util.Objects;
  * <pre>{@code
  * switch (event.target()) {
  *     case TreatmentTarget.ZoneTreatmentTarget z ->
- *         applyToWholeZone(z.zoneName());
+ *         applyToWholeZone(z.zone());
  *     case TreatmentTarget.SubZoneTreatmentTarget s ->
- *         applyToSubZone(s.zoneName(), s.subZoneName());
+ *         applyToSubZone(s.zone(), s.subZoneName());
  * }
  * }</pre>
  * <p>
  * Factory methods are provided for convenience:
  * <pre>{@code
- * TreatmentTarget.zone(zoneName)
- * TreatmentTarget.subZone(zoneName, subZoneName)
+ * TreatmentTarget.zone(zone)
+ * TreatmentTarget.subZone(zone, subZoneName)
  * }</pre>
  */
 public sealed interface TreatmentTarget
@@ -45,7 +45,7 @@ public sealed interface TreatmentTarget
      *
      * @return the ZoneId of the targeted Zone or the SubZone's parent Zone
      */
-    ZoneId zoneName();
+    ZoneId zone();
 
     /**
      * A treatment that targets an entire Zone — all sub-zones receive the treatment uniformly.
@@ -55,9 +55,9 @@ public sealed interface TreatmentTarget
      * {@link SubZoneTreatmentTarget} and results in a zone-level (not sub-zone-level)
      * entry in the treatment history.
      */
-    record ZoneTreatmentTarget(ZoneId zoneName) implements TreatmentTarget {
+    record ZoneTreatmentTarget(ZoneId zone) implements TreatmentTarget {
         public ZoneTreatmentTarget {
-            Objects.requireNonNull(zoneName, "zoneName must not be null");
+            Objects.requireNonNull(zone, "zone must not be null");
         }
     }
 
@@ -70,12 +70,12 @@ public sealed interface TreatmentTarget
      * this decision is only possible if treatment and pest pressure records are
      * scoped to the sub-zone, not the whole bed.
      * <p>
-     * Both {@code zoneName} and {@code subZoneName} are required because a SubZoneName is
+     * Both {@code zone} and {@code subZoneName} are required because a SubZoneName is
      * always interpreted relative to its parent Zone.
      */
-    record SubZoneTreatmentTarget(ZoneId zoneName, SubZoneName subZoneName) implements TreatmentTarget {
+    record SubZoneTreatmentTarget(ZoneId zone, SubZoneName subZoneName) implements TreatmentTarget {
         public SubZoneTreatmentTarget {
-            Objects.requireNonNull(zoneName, "zoneName must not be null");
+            Objects.requireNonNull(zone, "zone must not be null");
             Objects.requireNonNull(subZoneName, "subZoneName must not be null");
         }
     }
@@ -83,21 +83,21 @@ public sealed interface TreatmentTarget
     /**
      * Creates a target scoped to an entire Zone.
      *
-     * @param zoneName the Zone receiving the treatment; must not be null
+     * @param zone the Zone receiving the treatment; must not be null
      * @return a {@link ZoneTreatmentTarget}
      */
-    static TreatmentTarget zone(ZoneId zoneName) {
-        return new ZoneTreatmentTarget(zoneName);
+    static TreatmentTarget zone(ZoneId zone) {
+        return new ZoneTreatmentTarget(zone);
     }
 
     /**
      * Creates a target scoped to a specific SubZone within a Zone.
      *
-     * @param zoneName    the parent Zone; must not be null
+     * @param zone    the parent Zone; must not be null
      * @param subZoneName the specific SubZone receiving the treatment; must not be null
      * @return a {@link SubZoneTreatmentTarget}
      */
-    static TreatmentTarget subZone(ZoneId zoneName, SubZoneName subZoneName) {
-        return new SubZoneTreatmentTarget(zoneName, subZoneName);
+    static TreatmentTarget subZone(ZoneId zone, SubZoneName subZoneName) {
+        return new SubZoneTreatmentTarget(zone, subZoneName);
     }
 }

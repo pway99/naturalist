@@ -81,7 +81,7 @@ Determines drainage characteristics and biological amplification factor.
 Zone delegates to its child value objects for convenience accessors:
 
 ```java
-public ZoneId zoneName()            { return zoneInfo.id(); }
+public ZoneId zone()                { return zoneInfo.id(); }
 public ZoneType zoneType()            { return zoneInfo.type(); }
 public double areaSqft()              { return boundary.areaSqft(); }
 public ThermalRisk summerThermalRisk(){ return microclimate.summerThermalRisk(); }

@@ -101,8 +101,8 @@ class PlantingEntityRepositoryRdbms
     }
 
     @Override
-    public List<Planting> getByZoneName(ZoneId zone) {
-        observer().arguments("getByZoneName", i -> i.entityId(zone, "zone"))
+    public List<Planting> getByZone(ZoneId zone) {
+        observer().arguments("getByZone", i -> i.entityId(zone, "zone"))
                 .throwWhenInvalid();
         return mapper.selectByZoneId(NamedValues.value(zone).toString()).stream().map(PlantingDbo::toEntity).toList();
     }

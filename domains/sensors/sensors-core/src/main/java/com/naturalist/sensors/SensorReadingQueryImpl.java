@@ -35,6 +35,6 @@ class SensorReadingQueryImpl
                 .notNull(to, "to")
                 .isTrue(from == null || to == null || !from.isAfter(to), "fromNotAfterTo"))
                 .throwWhenInvalid();
-        return SensorReadingCollection.of(repository().getByZoneNamesBetween(zones, from, to));
+        return SensorReadingCollection.of(repository().getByZonesBetween(zones, from, to));
     }
 }

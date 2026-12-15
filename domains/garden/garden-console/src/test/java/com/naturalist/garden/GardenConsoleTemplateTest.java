@@ -51,7 +51,7 @@ class GardenConsoleTemplateTest {
                 .stream()
                 .map(Planting::zone)
                 .distinct()
-                .map(zone -> ctx.plantedZoneQuery().getByZoneName(zone).orElseThrow())
+                .map(zone -> ctx.plantedZoneQuery().getByZone(zone).orElseThrow())
                 .toList();
 
         String html = render("garden/list.jte", Map.of("plantedZones", plantedZones, "today", TODAY,
@@ -67,7 +67,7 @@ class GardenConsoleTemplateTest {
     @Test
     void plantedZone_rendersEveryPlantingWithItsVarietyAndDates() {
         PlantedZone backyard = context().plantedZoneQuery()
-                .getByZoneName(com.naturalist.zone.TestZoneIdentifiers.Zone.Backyard.id).orElseThrow();
+                .getByZone(com.naturalist.zone.TestZoneIdentifiers.Zone.Backyard.id).orElseThrow();
 
         String html = render("garden/plantedZone.jte", Map.of("planted", backyard, "today", TODAY,
                 "zoneTitles", titles(Set.of(TestZoneIdentifiers.Zone.Backyard.id))));
@@ -89,7 +89,7 @@ class GardenConsoleTemplateTest {
     @Test
     void plantedZone_rendersAnUnrecordedVarietyAsAbsentRatherThanBlank() {
         PlantedZone box1 = context().plantedZoneQuery()
-                .getByZoneName(com.naturalist.zone.TestZoneIdentifiers.Zone.Box1.id).orElseThrow();
+                .getByZone(com.naturalist.zone.TestZoneIdentifiers.Zone.Box1.id).orElseThrow();
 
         String html = render("garden/plantedZone.jte", Map.of("planted", box1, "today", TODAY));
 

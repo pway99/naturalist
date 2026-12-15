@@ -14,5 +14,5 @@ import java.util.Set;
 interface SoilProfileInfoRepository extends EntityRepository<SoilProfileName, SoilProfileInfo> {
 
     /** The profiles anchored to any of the given zones, in one read. */
-    List<SoilProfileInfo> getByZoneNames(Set<ZoneId> zones);
+    List<SoilProfileInfo> getByZones(Set<ZoneId> zones);
 }

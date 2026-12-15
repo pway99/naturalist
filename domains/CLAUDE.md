@@ -244,9 +244,8 @@ Quick-reference constraints:
   unique constraints, transactional consistency — no logic
 - `NaturalistDatabase` is the only object permitted to instantiate `TestEntitySource` instances;
   acquire a source via `NaturalistDatabase#getNamed(...)`
-- Cross-domain references use `EntityName` slug; `Entity` records are never referenced
-  cross-domain by value, except by an `EntityId` that lives in `domains/identifiers`, such as
-  `ZoneId` (ADR-022 and its 2026-12-14 amendment, superseding the ADR-021 `PersistenceId` framing)
+- Cross-domain references use `EntityName` slug; `Entity` records are referenced
+  cross-domain by their typed `EntityId`, never a raw `UUID`, as `ZoneId` is (ADR-022 and its 2026-12-14 amendment, superseding the ADR-021 `PersistenceId` framing)
 - Cross-domain joins are prohibited; cross-domain FK enforcement is deferred to the RDBMS layer
 - Each repository manages its own secondary indexes. No cross-repository queries within a
   sub-context. No cross-sub-context repository access.
