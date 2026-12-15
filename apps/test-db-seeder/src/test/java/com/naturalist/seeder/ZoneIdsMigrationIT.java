@@ -122,12 +122,17 @@ class ZoneIdsMigrationIT {
     void passesTheDriftCheck() throws Exception {
         runTheScript();
         try (Statement statement = connection.createStatement()) {
-            statement.execute(Files.readString(OWNER_SCRIPT, StandardCharsets.UTF_8));
+            for (String ddl : withoutDrops(resource("schema/naturalists.sql"))) {
+                statement.execute(ddl);
+            }
+            statement.execute("INSERT INTO naturalist (name, account_name, public_handle, given_name, role, stage)"
+                    + " VALUES ('test-owner', 'test-account', 'test-handle', 'Test', 'ADMIN', 'EXPERIENCED')");
+            statement.execute(Files.readString(OWNER_SCRIPT, StandardCharsets.UTF_8).replace(":'owner'", "'test-owner'"));
         }
         try (Statement statement = connection.createStatement()) {
             statement.execute("CREATE SCHEMA " + AFTER);
             statement.execute("SET LOCAL search_path TO " + AFTER);
-            for (String file : SCHEMA_FILES) {
+            for (String file : List.of("zone", "ecology", "garden", "soil", "sensors", "naturalists")) {
                 for (String ddl : withoutDrops(resource("schema/" + file + ".sql"))) {
                     statement.execute(ddl);
                 }
