@@ -27,8 +27,8 @@
             <artifactId>identifiers-test</artifactId>
         </dependency>
         <!-- Participant subjects span domains. Each is needed for exactly one type: the concrete DomainId
-             (InsectsDomain / PlantsDomain) that rebuilding a typed EntityRef must name, so a participant read
-             from the fixtures equals the one a command builds. The same open deviation from DAG rule 3 as
+             (InsectsDomain / PlantsDomain / ArachnidsDomain) that rebuilding a typed EntityRef must name, so a
+             participant read from the fixtures equals the one a command builds. The same open deviation from DAG rule 3 as
              library-repository-test (ADR-004 amendment); it grows by one entry per participating domain. -->
         <dependency>
             <groupId>com.naturalist</groupId>
@@ -37,6 +37,10 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>plants-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>arachnids-api</artifactId>
         </dependency>
     </dependencies>
 </project>

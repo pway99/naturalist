@@ -1,5 +1,7 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.arachnids.ArachnidRankName;
+import com.naturalist.arachnids.ArachnidsDomain;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.ddd.EntityName;
@@ -15,9 +17,10 @@ import com.naturalist.taxonomy.LinealRank;
 import org.jspecify.annotations.Nullable;
 
 /**
- * In-memory {@link ParticipantRefCodec} over the two domains the ecology fixtures draw participants from: the
+ * In-memory {@link ParticipantRefCodec} over the three domains the ecology fixtures draw participants from: the
  * api-only counterpart of the composition root's codec, which delegates to the domains' own resolvers. It
- * rebuilds the same {@link InsectsDomain} / {@link PlantsDomain} references the fixtures' JSON does.
+ * rebuilds the same {@link InsectsDomain} / {@link PlantsDomain} / {@link ArachnidsDomain} references the
+ * fixtures' JSON does.
  */
 @MockDomainService
 class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
@@ -26,24 +29,29 @@ class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
 
     private static final InsectsDomain INSECTS = new InsectsDomain();
     private static final PlantsDomain PLANTS = new PlantsDomain();
+    private static final ArachnidsDomain ARACHNIDS = new ArachnidsDomain();
 
     @Override
     public boolean supports(EntityRef ref) {
         if (observer.arguments("supports", i -> i.valueObject(ref, "ref")).observe(Level.WARN).isNotValid()) {
             return false;
         }
-        return ref.name() instanceof InsectRankName || ref.name() instanceof PlantRankName;
+        return ref.name() instanceof InsectRankName || ref.name() instanceof PlantRankName
+                || ref.name() instanceof ArachnidRankName;
     }
 
     @Override
     public String rankOf(EntityRef ref) {
         observer.arguments("rankOf", i -> i
                 .valueObject(ref, "ref")
-                .isTrue(ref, r -> r.name() instanceof InsectRankName || r.name() instanceof PlantRankName,
-                        "knownRankedName"))
+                .isTrue(ref, r -> r.name() instanceof InsectRankName || r.name() instanceof PlantRankName
+                        || r.name() instanceof ArachnidRankName, "knownRankedName"))
                 .throwWhenInvalid();
         if (ref.name() instanceof InsectRankName insect) {
             return insect.rank().name();
+        }
+        if (ref.name() instanceof ArachnidRankName arachnid) {
+            return arachnid.rank().name();
         }
         return ((PlantRankName) ref.name()).rank().name();
     }
@@ -53,7 +61,8 @@ class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
         MethodObserver methodObserver = observer.forMethod("resolve");
         if (methodObserver.arguments(i -> i
                 .notBlank(domain, "domain")
-                .isTrue(INSECTS.value().equals(domain) || PLANTS.value().equals(domain), "knownDomain")
+                .isTrue(INSECTS.value().equals(domain) || PLANTS.value().equals(domain)
+                        || ARACHNIDS.value().equals(domain), "knownDomain")
                 .notBlank(rank, "rank")
                 .enumValue(rank, LinealRank.class, "rank")
                 .kebabFormat(name, "name"))
@@ -70,6 +79,15 @@ class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
                 return null;
             }
             return new EntityRef(INSECTS, (EntityName) InsectRankName.of(name, linealRank));
+        }
+        if (ARACHNIDS.value().equals(domain)) {
+            if (methodObserver.state(s -> s
+                    .isTrue(linealRank, ArachnidRankName::isArachnidRank, "arachnidRank"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return null;
+            }
+            return new EntityRef(ARACHNIDS, (EntityName) ArachnidRankName.of(name, linealRank));
         }
         if (methodObserver.state(s -> s
                 .isTrue(linealRank, PlantRankName::isPlantRank, "plantRank"))
