@@ -38,7 +38,15 @@ import com.naturalist.vision.ToolResult;
 import com.naturalist.vision.ToolSchema;
 import com.naturalist.vision.VisionExchange;
 import com.naturalist.vision.VisionService;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MeterNames;
+import com.naturalist.observation.GridCell;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
@@ -133,6 +141,7 @@ class IdentificationCommandImplTest {
         private final String anchor;
         private final Set<String> aliases;
         private @Nullable FollowUpTurn followUp;
+        private boolean alwaysExplain;
         private @Nullable RuntimeException commitFailure;
         private final List<PlacedAnswer> prepared = new ArrayList<PlacedAnswer>();
         private final List<@Nullable String> followUpReplies = new ArrayList<@Nullable String>();
@@ -157,6 +166,11 @@ class IdentificationCommandImplTest {
         @Override
         public Set<String> anchorAliases() {
             return aliases;
+        }
+
+        @Override
+        public boolean alwaysExplainRouting() {
+            return alwaysExplain;
         }
 
         @Override
@@ -201,6 +215,7 @@ class IdentificationCommandImplTest {
         private final Map<String, List<FileName>> spaces = new LinkedHashMap<String, List<FileName>>();
         private final List<String> calls = new ArrayList<String>();
         private int stored;
+        private boolean moveFailsHalfway;
 
         @Override
         public FileName store(String space, ImageUpload upload) {
@@ -229,6 +244,11 @@ class IdentificationCommandImplTest {
         @Override
         public void move(String fromSpace, String toSpace, FileName name) {
             calls.add("move " + fromSpace + " " + toSpace);
+            if (moveFailsHalfway) {
+                // the tile moved, the photo did not: the image is in both spaces
+                spaces.computeIfAbsent(toSpace, s -> new ArrayList<FileName>()).add(name);
+                throw new IllegalStateException("disk full");
+            }
             spaces.get(fromSpace).remove(name);
             spaces.computeIfAbsent(toSpace, s -> new ArrayList<FileName>()).add(name);
         }
@@ -425,6 +445,32 @@ class IdentificationCommandImplTest {
     private final FakeReceiver arachnids = new FakeReceiver("arachnids", "Arachnida", Set.of("Arachnida"));
     private final FakeReceiver plants = new FakeReceiver("plants", "Archaeplastida", Set.of("Plantae", "Archaeplastida"));
     private final MemoryStore store = new MemoryStore();
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+
+    {
+        arachnids.alwaysExplain = true;
+    }
+
+    @BeforeEach
+    void bindMeters() {
+        Metrics.addRegistry(meters);
+    }
+
+    @AfterEach
+    void unbindMeters() {
+        Metrics.removeRegistry(meters);
+    }
+
+    /** How often {@code IdentificationCommandImpl.<method>.<name>} was violated at {@code level}. */
+    private double violations(String methodAndName, Level level) {
+        return meters.find(MeterNames.CHECK)
+                .tag(MeterNames.NAME, "IdentificationCommandImpl." + methodAndName)
+                .tag(MeterNames.OUTCOME, MeterNames.VIOLATED)
+                .tag(MeterNames.LEVEL, level.tagValue())
+                .counters().stream()
+                .mapToDouble(Counter::count)
+                .sum();
+    }
     private final CountingBudget budget = new CountingBudget();
 
     private IdentificationCommand command(Resilience resilience, VisionService vision, EolHierarchyQuery eol) {
@@ -465,6 +511,7 @@ class IdentificationCommandImplTest {
         assertThat(store.calls).containsExactly("requireStorable", "store identification",
                 "move identification arachnids");
         assertThat(budget.reserved).hasValue(1);
+        assertThat(violations("identify.identified.arachnids", Level.INFO)).isEqualTo(1.0);
     }
 
     @Test
@@ -532,12 +579,14 @@ class IdentificationCommandImplTest {
         });
         assertThat(store.in("identification")).isEmpty();
         assertThat(budget.reserved).hasValue(1);
+        assertThat(violations("identify.noReceiver", Level.INFO)).isEqualTo(1.0);
     }
 
     @Test
     void identify_noCurrentRelease_routesByAlias_checkedAgainstEolFalse() {
+        // place must not be asked when no release is imported; an Error escapes every catch in the pipeline
         IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), eol(false, () -> {
-            throw new IllegalStateException("no release is imported");
+            throw new AssertionError("place asked with no release imported");
         })));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
@@ -545,6 +594,7 @@ class IdentificationCommandImplTest {
             assertThat(received.checkedAgainstEol()).isFalse();
         });
         assertThat(arachnids.committed.getFirst().placement()).isNull();
+        assertThat(violations("place.releaseImported", Level.WARN)).isEqualTo(1.0);
     }
 
     @Test
@@ -567,6 +617,7 @@ class IdentificationCommandImplTest {
             assertThat(received.checkedAgainstEol()).isFalse();
         });
         assertThat(arachnids.committed.getFirst().placement()).isNull();
+        assertThat(violations("decide.eolPlaced", Level.WARN)).isEqualTo(1.0);
     }
 
     @Test
@@ -579,6 +630,7 @@ class IdentificationCommandImplTest {
         assertThat(store.in("identification")).isEmpty();
         assertThat(arachnids.prepared).isEmpty();
         assertThat(budget.reserved).hasValue(1);
+        assertThat(violations("identify.placeable", Level.ERROR)).isEqualTo(1.0);
     }
 
     @Test
@@ -631,6 +683,7 @@ class IdentificationCommandImplTest {
         assertThat(budget.reserved).hasValue(0);
         assertThat(budget.refused).hasValue(1);
         assertThat(vision.identifyCalls).hasValue(0);
+        assertThat(violations("identify.withinRate", Level.ERROR)).isEqualTo(1.0);
     }
 
     @Test
@@ -646,6 +699,7 @@ class IdentificationCommandImplTest {
         assertThat(store.calls).containsExactly("requireStorable");
         assertThat(budget.reserved).hasValue(0);
         assertThat(budget.refused).hasValue(1);
+        assertThat(violations("identify.notBusy", Level.ERROR)).isEqualTo(1.0);
     }
 
     @Test
@@ -663,6 +717,7 @@ class IdentificationCommandImplTest {
         assertThat(store.in("identification")).isEmpty();
         assertThat(budget.refused).hasValue(1);
         assertThat(vision.identifyCalls).hasValue(0);
+        assertThat(violations("identify.withinBudget", Level.ERROR)).isEqualTo(1.0);
     }
 
     @Test
@@ -715,8 +770,42 @@ class IdentificationCommandImplTest {
     }
 
     @Test
-    void locationContext_typedAndArea() {
+    void identify_moveFailsHalfway_photoDeletedFromBothSpaces() {
+        store.moveFailsHalfway = true;
+
+        assertThatThrownBy(() -> identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED))))
+                .hasMessage("disk full");
+
+        assertThat(store.in("identification")).isEmpty();
+        assertThat(store.in("arachnids")).isEmpty();
+        assertThat(arachnids.prepared).isEmpty();
+    }
+
+    @Test
+    void identify_receiverAlwaysExplains_routingLineShownWhenEolAgrees() {
+        insects.alwaysExplain = true;
+        String bee = identified("Animalia", "Insecta", "Hymenoptera", false);
+
+        IdentificationOutcome outcome = identify(command(new ScriptedVision(bee),
+                placing(placedThrough(List.of(), "Animalia", "Insecta", "Hymenoptera"))));
+
+        assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received ->
+                assertThat(received.routingNote()).startsWith("Spiders are arachnids"));
+    }
+
+    @Test
+    void locationContext_typedOnly_orNeither() {
         assertThat(IdentificationCommandImpl.locationContext(null, null)).isNull();
         assertThat(IdentificationCommandImpl.locationContext("Redding", null)).isEqualTo("Redding");
+    }
+
+    @Test
+    void locationContext_area_namesTheCellAndAsksForRange() {
+        GridCell portland = GridCell.of(1092, -2945);
+
+        assertThat(IdentificationCommandImpl.locationContext("backyard", portland)).isEqualTo(
+                "backyard Photographed within " + portland.describe()
+                        + ". Treat this as the observation's location: rule out species whose known range does not include it.");
+        assertThat(IdentificationCommandImpl.locationContext(null, portland)).startsWith("Photographed within 45.50");
     }
 }

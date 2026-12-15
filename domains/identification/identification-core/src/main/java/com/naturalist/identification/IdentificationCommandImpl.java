@@ -34,7 +34,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * The one identification pipeline: storable check → rate gate → bulkhead → store the stripped upload in staging →
@@ -68,12 +67,6 @@ class IdentificationCommandImpl implements IdentificationCommand {
 
     /** The image-store space a photo waits in until a receiver takes it. */
     static final String STAGING_SPACE = "identification";
-
-    /**
-     * Anchors whose routing line is always shown: spiders taken for insects are the common confusion, and being
-     * told why is itself something a young naturalist learns from (design, "What the naturalist sees").
-     */
-    private static final Set<String> ALWAYS_EXPLAINED_ANCHORS = Set.of("Arachnida");
 
     private static final Observer observer = Observer.forClass(IdentificationCommandImpl.class);
 
@@ -137,7 +130,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
             rateLimiter.execute(() -> {
             });
         } catch (RateLimitExceededException rateLimited) {
-            throw refusal(methodObserver, naturalist, "withinRate",
+            throw refuse(methodObserver, naturalist, "withinRate",
                     new IdentificationRefused(IdentificationRefused.Reason.RATE_LIMITED, null, null));
         }
 
@@ -146,7 +139,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
         try {
             return bulkhead.execute(() -> storeReserveAndIdentify(methodObserver, request));
         } catch (BulkheadFullException full) {
-            throw refusal(methodObserver, naturalist, "notBusy",
+            throw refuse(methodObserver, naturalist, "notBusy",
                     new IdentificationRefused(IdentificationRefused.Reason.BUSY, null, null));
         }
     }
@@ -157,20 +150,20 @@ class IdentificationCommandImpl implements IdentificationCommand {
     }
 
     /**
-     * Observes a refusal as a WARN violation named {@code check}, under {@code identify}'s method observer (every
-     * refusal is a decision of the identification), and records who was refused -- the naturalist and nothing else
-     * -- through the budget seam, which writes one {@code identification-refused} usage event for client relations.
-     * A usage event that fails to write is counted and the refusal still stands. Returns {@code refused} for the
-     * caller to throw.
+     * Records who was refused -- the naturalist and nothing else -- through the budget seam, which writes one
+     * {@code identification-refused} usage event for client relations (a usage event that fails to write is counted
+     * and the refusal still stands), then throws {@code refused} as a decision named {@code check}, under
+     * {@code identify}'s method observer: every refusal is a decision of the identification, counted at ERROR (J2).
+     * Returns only for the compiler; the caller writes {@code throw refuse(...)}.
      */
-    private IdentificationRefused refusal(MethodObserver methodObserver, NaturalistName naturalist, String check,
-                                          IdentificationRefused refused) {
-        methodObserver.refused(check).observe(Level.WARN);
+    private IdentificationRefused refuse(MethodObserver methodObserver, NaturalistName naturalist, String check,
+                                         IdentificationRefused refused) {
         try {
             budget.refused(naturalist);
         } catch (RuntimeException e) {
             methodObserver.noticeError("usageEventInsert", e, Handling.SWALLOWED);
         }
+        methodObserver.refused(check).throwWhenInvalid(() -> refused);
         return refused;
     }
 
@@ -188,7 +181,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
             IdentificationRefused overBudget = discardStored(methodObserver, STAGING_SPACE, staged,
                     new IdentificationRefused(IdentificationRefused.Reason.BUDGET_EXHAUSTED,
                             over.limitKind().name(), over.resetAt()));
-            throw refusal(identifyObserver, request.naturalist(), "withinBudget", overBudget);
+            throw refuse(identifyObserver, request.naturalist(), "withinBudget", overBudget);
         } catch (RuntimeException e) {
             methodObserver.noticeError("budgetReserve", e, Handling.RETHROWN);
             throw discardStored(methodObserver, STAGING_SPACE, staged, e);
@@ -203,23 +196,30 @@ class IdentificationCommandImpl implements IdentificationCommand {
             throw discardStored(methodObserver, STAGING_SPACE, staged, e);
         }
 
-        if (decision instanceof Decision.Discard discard) {
-            // never kept: the staged photo is deleted before anything else sees it
-            discardStored(methodObserver, STAGING_SPACE, staged, null);
-            IdentificationOutcome.NotKept notKept = discard.notKept();
-            identifyObserver.refused(outcomeName(notKept.reason())).observe(Level.INFO);
-            return notKept;
-        }
-        boolean placeable = decision instanceof Decision.Route;
-        if (!placeable) {
-            discardStored(methodObserver, STAGING_SPACE, staged, null);
-        }
-        // a working release placed it under no receiver's anchor, though the model named one: refused, photo deleted
-        identifyObserver.state(s -> s
-                .isTrue(placeable, "placeable"))
-                .throwWhenInvalid(() -> new IdentificationRefused(IdentificationRefused.Reason.UNPLACEABLE, null, null));
-        Decision.Route route = (Decision.Route) decision;
-        return handOff(identifyObserver, route.receiver(), route, request, staged);
+        return switch (decision) {
+            case Decision.Discard discard -> {
+                // never kept: the staged photo is deleted before anything else sees it
+                discardStored(methodObserver, STAGING_SPACE, staged, null);
+                IdentificationOutcome.NotKept notKept = discard.notKept();
+                identifyObserver.refused(outcomeName(notKept.reason())).observe(Level.INFO);
+                yield notKept;
+            }
+            case Decision.Unplaceable unplaceable -> {
+                discardStored(methodObserver, STAGING_SPACE, staged, null);
+                throw unplaceable(identifyObserver);
+            }
+            case Decision.Route route -> handOff(identifyObserver, route.receiver(), route, request, staged);
+        };
+    }
+
+    /**
+     * A working release placed the answer under no receiver's anchor, though the model named one: the model and EOL
+     * disagree on what the organism is, so it is refused (ERROR, J2). Returns only for the compiler.
+     */
+    private static IdentificationRefused unplaceable(MethodObserver methodObserver) {
+        IdentificationRefused refused = new IdentificationRefused(IdentificationRefused.Reason.UNPLACEABLE, null, null);
+        methodObserver.refused("placeable").throwWhenInvalid(() -> refused);
+        return refused;
     }
 
     /** The name each not-kept outcome is counted under. */
@@ -366,7 +366,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
             identifyObserver.refused("classDisagrees").observe(Level.INFO);
         }
         identifyObserver.refused("identified." + receiver.domain().value()).observe(Level.INFO);
-        String routingNote = disagrees || ALWAYS_EXPLAINED_ANCHORS.contains(receiver.anchor())
+        String routingNote = disagrees || receiver.alwaysExplainRouting()
                 ? route.answer().routingNote() : null;
         return new IdentificationOutcome.Received(landing, routingNote, route.placement() != null);
     }

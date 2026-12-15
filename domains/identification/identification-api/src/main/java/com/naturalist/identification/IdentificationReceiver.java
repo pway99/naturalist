@@ -31,6 +31,15 @@ public interface IdentificationReceiver<P> {
      */
     Set<String> anchorAliases();
 
+    /**
+     * True to show the routing line even when EOL agrees with the model, because the domain is the common
+     * confusion (arachnids: a spider taken for an insect). Otherwise the line shows only when EOL places the
+     * answer in another class or kingdom than the model named.
+     */
+    default boolean alwaysExplainRouting() {
+        return false;
+    }
+
     /** The expert the prompts name, e.g. {@code "entomologist"}. */
     String expertWord();
 
