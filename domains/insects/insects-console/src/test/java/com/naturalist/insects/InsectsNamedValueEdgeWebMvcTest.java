@@ -126,22 +126,6 @@ class InsectsNamedValueEdgeWebMvcTest {
     }
 
     @Test
-    void observe_nameNotASlug_redirectsToTheListWithAnError_andRecordsNothing() throws Exception {
-        mockMvc.perform(post("/insects/" + NOT_A_SLUG + "/observe").requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/species?error=name"));
-
-        assertThat(database.counts().violationsUnder("InsectsController.observe.name")).hasSize(1);
-        assertThat(database.counts().violations("InsectsController.observe.name")).singleElement()
-                .extracting(ObserverCount::level).isEqualTo("info");
-        assertThat(database.counts().violationsUnder("InsectSightingCommandImpl.record"))
-                .as("the command was never called").isEmpty();
-        mockMvc.perform(get("/insects/species?error=name"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("not the name of an insect in the catalog")));
-    }
-
-    @Test
     void cladeDetail_slugNotASlug_isNotFound_andIsCounted() throws Exception {
         mockMvc.perform(get("/insects/clades/Not_A_Clade"))
                 .andExpect(status().isNotFound())
@@ -242,7 +226,7 @@ class InsectsNamedValueEdgeWebMvcTest {
 
     @Test
     void updateNotes_validId_updatesTheNotes() throws Exception {
-        InsectObservationId id = InsectsControllerTestConfig.INSECTS.insectCommand().sightings().record(SPECIES, ME, "old");
+        InsectObservationId id = InsectsControllerTestConfig.observed(SPECIES, ME, "old");
 
         mockMvc.perform(post("/insects/battus-philenor/notes")
                 .param("observationId", NamedValues.value(id).toString())

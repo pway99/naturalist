@@ -1,6 +1,5 @@
 package com.naturalist.insects;
 
-import com.naturalist.ddd.NamedEntity;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
@@ -10,7 +9,6 @@ import com.naturalist.observation.OrganismObservation;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
-import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -20,38 +18,13 @@ class InsectSightingCommandImpl implements InsectCommand.SightingCommand {
     private static final Observer observer = Observer.forClass(InsectSightingCommandImpl.class);
     private final InsectCommand.ObservationCommand observations;
     private final InsectQuery.ObservationQuery observationQuery;
-    private final InsectSubjects subjects;
 
     InsectSightingCommandImpl(InsectCommand.ObservationCommand observations,
-                              InsectQuery.ObservationQuery observationQuery,
-                              InsectSubjects subjects) {
+                              InsectQuery.ObservationQuery observationQuery) {
         Objects.requireNonNull(observations, "observations");
         Objects.requireNonNull(observationQuery, "observationQuery");
-        Objects.requireNonNull(subjects, "subjects");
         this.observations = observations;
         this.observationQuery = observationQuery;
-        this.subjects = subjects;
-    }
-
-    @Override
-    public InsectObservationId record(InsectRankName subject, NaturalistName naturalist, @Nullable String notes) {
-        MethodObserver methodObserver = observer.forMethod("record");
-        methodObserver.arguments(i -> i
-                .identifier(subject, "subject")
-                .entityName(naturalist, "naturalist")
-                .maxLength(notes, OrganismObservation.MAX_NOTES_LENGTH, "notes"))
-                .throwWhenInvalid();
-        Optional<? extends NamedEntity<?>> found = subjects.find(subject);
-        // an uncatalogued subject is refused, counted, before anything is written: the caller answers "no such insect"
-        methodObserver.state(s -> s
-                .isPresent(found, "subjectExists"))
-                .throwWhenInvalid(UnknownSubjectException::new);
-        InsectObservationId id = InsectObservationId.create();
-        OrganismObservation<InsectObservationId, InsectRankName> observation = new OrganismObservation<>(
-                id, naturalist, subject, Instant.now(), blankToNull(notes), null, null, null);
-        methodObserver.state(s -> s.namedEntity(observation, "observation")).throwWhenInvalid();
-        observations.insert(observation);
-        return id;
     }
 
     @Override

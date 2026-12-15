@@ -107,7 +107,7 @@ class IdentifyRateLimitFilterTest {
     void otherRequests_areNotCounted() throws Exception {
         for (int i = 0; i < 5; i++) {
             assertThat(send("GET", "10.0.0.1", "/identify", new MockFilterChain()).getStatus()).isEqualTo(200);
-            assertThat(send("POST", "10.0.0.1", "/insects/battus-philenor/images", new MockFilterChain()).getStatus())
+            assertThat(send("POST", "10.0.0.1", "/journal/sightings/new", new MockFilterChain()).getStatus())
                     .isEqualTo(200);
         }
 

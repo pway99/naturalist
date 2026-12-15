@@ -46,11 +46,11 @@ public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
      */
     public static final String[] IDENTIFY = {"/identify", "/insects/identify"};
 
-    /** The member writes (sighting, photo, notes), which need {@link NaturalistPrincipal#VERIFIED}. */
-    public static final String[] MEMBER_WRITES = {
-            "/insects/*/observe", "/insects/*/images", "/insects/*/notes",
-            "/plants/*/observe", "/plants/*/images", "/plants/*/notes",
-            "/journal/**", "/zones/**"};
+    /**
+     * The member writes, which need {@link NaturalistPrincipal#VERIFIED}: the journal (sightings and their photos), zones,
+     * and the notes on an insect observation. A species page's Observe and Add photo open the journal.
+     */
+    public static final String[] MEMBER_WRITES = {"/insects/*/notes", "/journal/**", "/zones/**"};
 
     /** The admin console, which needs {@code ROLE_ADMIN}. */
     public static final String ADMIN = "/admin/**";

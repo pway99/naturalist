@@ -15,10 +15,7 @@
 @param java.util.List<com.naturalist.insects.AncestorIntro> ancestorIntros = List.of()
 @param boolean lens = false
 @param GlossaryLinker glossaryLinker = GlossaryLinker.none()
-@param boolean imageError = false
 @param boolean notesError = false
-@param boolean areaError = false
-@param boolean busyError = false
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
 
@@ -115,52 +112,14 @@
         notesNotSavedError = notesNotSavedError)
 
     @if(lens && images.isEmpty())
-        <p class="collection-empty">No photos of yours here yet — add one below to start your collection.</p>
+        <p class="collection-empty">No photos of yours here yet — add one from your journal to start your collection.</p>
     @endif
 
-    @if(_csrfParam != null)
-        <form method="post" action="/insects/${species.name().value()}/observe" class="observe-form">
-            <input type="hidden" name="${_csrfParam}" value="${_csrfToken}">
-            <input type="text" name="notes" placeholder="Notes (optional)">
-            <button type="submit">Add to my collection</button>
-        </form>
+    @if(notesError)
+        <p class="error">Notes can be at most ${com.naturalist.observation.OrganismObservation.MAX_NOTES_LENGTH} characters; nothing was saved.</p>
     @endif
 
-    <section class="add-image">
-        <h2>Add Photo</h2>
-        @if(imageError)
-            <p class="error">That file is not a JPEG, PNG or WebP photo under 20 MB.</p>
-        @endif
-        @if(areaError)
-            <p class="error">The area could not be read; the photo was not added.</p>
-        @endif
-        @if(busyError)
-            <p class="error">Too many photos are being saved right now; please try again in a few seconds.</p>
-        @endif
-        @if(notesError)
-            <p class="error">Notes can be at most ${com.naturalist.observation.OrganismObservation.MAX_NOTES_LENGTH} characters; nothing was saved.</p>
-        @endif
-        <form id="identify-form" action="/insects/${species.name().value()}/images" method="post"
-              enctype="multipart/form-data">
-            @if(_csrfParam != null)
-                <input type="hidden" name="${_csrfParam}" value="${_csrfToken}">
-            @endif
-            <div class="form-group">
-                <input type="file" name="image" accept="image/*" capture="environment" required>
-            </div>
-            <input type="hidden" name="areaLat" value="">
-            <input type="hidden" name="areaLon" value="">
-            <p id="area-line" class="area-line" aria-live="polite" hidden>Area: <span id="area-text"></span> <button type="button" id="area-clear">Clear</button></p>
-            <div class="form-group">
-                <input type="text" name="location" placeholder="Location (e.g. Sacramento Valley, CA)">
-            </div>
-            <div class="form-group">
-                <textarea name="notes" rows="2" placeholder="Field notes (optional)"></textarea>
-            </div>
-            <button type="submit">Add photo</button>
-        </form>
-        <script src="/js/image-upload.js"></script>
-    </section>
+    @template.components.journalShortcuts(domain = "insects", rank = "SPECIES", slug = species.name().value())
 
     @if(species.chemicalDefense() != null)
         <section>

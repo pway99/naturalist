@@ -99,10 +99,10 @@ class MyCollectionWebMvcTest {
                 insects.insectQuery().species()::findPage)
                 .filter(species -> !catalogPageOne.contains(species.name())).toList();
         assertThat(collected).hasSizeGreaterThan(PageRequest.DEFAULT_CONSOLE_PAGE_SIZE);
-        // Seeded through the traced sighting command, one call per sighting (each reads its species once).
+        // Seeded through the observation port, one insert per sighting.
         NaturalistName collector = NaturalistName.of("page-collector");
         for (InsectSpeciesInfo species : collected) {
-            insects.insectCommand().sightings().record(species.name(), collector, null);
+            InsectsControllerTestConfig.observed(species.name(), collector, null);
         }
 
         String body = mockMvc.perform(get("/insects/species").param("page", "1")

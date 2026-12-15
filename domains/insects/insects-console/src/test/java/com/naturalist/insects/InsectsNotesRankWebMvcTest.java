@@ -136,7 +136,7 @@ class InsectsNotesRankWebMvcTest {
     }
 
     private static InsectObservationId observation() {
-        return InsectsControllerTestConfig.INSECTS.insectCommand().sightings().record(SPECIES, ME, "old");
+        return InsectsControllerTestConfig.observed(SPECIES, ME, "old");
     }
 
     private static String notes(InsectObservationId id) {

@@ -1,18 +1,19 @@
 package com.naturalist.insects;
 
 import com.naturalist.observation.OrganismImage;
-import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.observation.ImageUpload;
+import com.naturalist.observation.OrganismObservation;
+import com.naturalist.data.FileName;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 
 import org.junit.jupiter.api.extension.RegisterExtension;
+import java.time.Instant;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.Map;
@@ -21,7 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class InsectViewQueryImplTest {
-    private static final byte[] JPEG = ImageFixtures.decodableJpeg();
 
     private static final NaturalistName FLORA = NaturalistName.of("flora-mendez");
 
@@ -58,7 +58,9 @@ class InsectViewQueryImplTest {
 
     @Test
     void rankPage_viewerWithPhotoObservation() {
-        insectCommand.photos().add(species, ImageUpload.of(JPEG), FLORA, "on the pipevine", null, null);
+        InsectObservationId observationId = observed(species, "on the pipevine");
+        insectCommand.images().insert(new OrganismImage<>(InsectImageId.create(), species, Instant.now(),
+                FileName.of("flora-pipevine.jpg"), observationId));
 
         InsectViews.RankPage page = views.rankPage(species, FLORA).orElseThrow();
 
@@ -85,7 +87,15 @@ class InsectViewQueryImplTest {
     }
 
     private void sighting(InsectSpeciesName name) {
-        insectCommand.sightings().record(name, FLORA, null);
+        observed(name, null);
+    }
+
+    /** Flora's observation of {@code subject}, as an identification or the old species page wrote one. */
+    private InsectObservationId observed(InsectRankName subject, String notes) {
+        InsectObservationId id = InsectObservationId.create();
+        insectCommand.observations().insert(new OrganismObservation<>(id, FLORA, subject, Instant.now(), notes, null,
+                null, null));
+        return id;
     }
 
     @Test

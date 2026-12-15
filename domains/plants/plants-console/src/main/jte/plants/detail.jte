@@ -47,6 +47,8 @@
 
     @template.plants.gallery(images = images, alt = plant.name().value())
 
+    @template.components.journalShortcuts(domain = "plants", rank = "SPECIES", slug = plant.name().value())
+
     @template.plants.features(features = features)
 
     <section>

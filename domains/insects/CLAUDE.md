@@ -19,11 +19,8 @@ below. The persistence stack keeps the rank subject (`InsectSpeciesQueryImpl`,
 call one `InsectViewQuery` method and render.
 
 **area / location** — *area* is the `GridCell` (kernel `observation`), the only place the domain keeps
-for an observation; the field observation's `OrganismObservation.area` is nullable. The command resolves it with
-`GridCell.resolve` from the client's cell or the upload's EXIF GPS, before the upload is stripped, and
-hands it to identification as range context. *location* is the naturalist's own typed words,
-untouched. The controller only translates the posted `areaLat` / `areaLon` cell indices; it never
-reads EXIF and never sees exact coordinates.
+for an observation; the field observation's `OrganismObservation.area` is nullable. *location* is the
+naturalist's own typed words, untouched.
 
 **InsectImage** — `Entity<InsectImageId>`. A photograph of an observed individual.
 Carries `InsectImageId id`, accessor `id()`. Parent reference is an
@@ -58,11 +55,12 @@ subject by the same naturalist do not multiply collection entries. Read via
 
 **InsectImage.observationId** — nullable `FieldObservationId` link from a photo to
 the `FieldObservation` it was captured under. `null` means a shared catalog image
-with no owning naturalist (the pre-collection default). `POST /insects/{name}/images`
-(`InsectsController.addImage`) creates a `FieldObservation` and sets this link when a
-naturalist is signed in; with no naturalist the image stays owner-less, exactly as
-before this feature. `POST /insects/{name}/observe` records a sighting (no photo)
-via the same `FieldObservation` insert, without touching `InsectImage`.
+with no owning naturalist (the pre-collection default). An identification writes the
+observation and the photo that references it (`InsectCatalogIdentificationTransaction`).
+The species page writes neither: its Observe and Add photo are links to
+`/journal/sightings/new?organism=insects|SPECIES|<slug>` (the shared
+`components/journalShortcuts.jte`, also on the plant and arachnid species pages), so a
+naturalist's own sighting is recorded privately in the ecology journal.
 
 **CatalogIdentification** — `Aggregate`. Write-side consistency boundary for insect
 catalog identification. Carries four entities the transaction persists (species,

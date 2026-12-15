@@ -3,10 +3,13 @@ package com.naturalist.insects;
 import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.library.LibraryTestContext;
+import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.OrganismObservation;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.spring.console.ConsoleSliceRenderConfiguration;
 import com.naturalist.test.TestDirectories;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -14,6 +17,7 @@ import org.springframework.context.annotation.Import;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.time.Instant;
 
 /**
  * Spring Boot test composition for {@link InsectsController} slice tests
@@ -61,6 +65,17 @@ class InsectsControllerTestConfig {
      * state back through {@code INSECTS.insectQuery()} after driving the controller.
      */
     static final InsectsTestContext INSECTS = InsectsTestContext.create(DATABASE, IMAGE_STORE);
+
+    /**
+     * Records {@code naturalist}'s observation of {@code subject} straight through the observation port, as an
+     * identification does: the species page no longer writes one, and its notes form edits what is already there.
+     */
+    static InsectObservationId observed(InsectRankName subject, NaturalistName naturalist, @Nullable String notes) {
+        InsectObservationId id = InsectObservationId.create();
+        INSECTS.insectCommand().observations().insert(new OrganismObservation<>(id, naturalist, subject, Instant.now(),
+                notes, null, null, null));
+        return id;
+    }
 
     private static Path createImageRoot() {
         try {

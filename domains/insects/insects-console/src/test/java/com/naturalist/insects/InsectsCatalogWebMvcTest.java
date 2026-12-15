@@ -10,12 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
-import java.nio.ByteBuffer;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.stream.Stream;
 import java.io.IOException;
 import java.io.ByteArrayInputStream;
 import java.io.UncheckedIOException;
@@ -28,7 +23,6 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -75,18 +69,6 @@ class InsectsCatalogWebMvcTest {
     }
 
     @Test
-    void detail_rendersAddPhotoForm() throws Exception {
-        mockMvc.perform(get("/insects/battus-philenor")
-                .requestAttr(CURRENT_NATURALIST, "patrick-way")
-                .requestAttr("naturalistCsrfParam", "_csrf")
-                .requestAttr("naturalistCsrfToken", "test-token"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Add Photo")))
-                .andExpect(content().string(containsString("name=\"image\"")))
-                .andExpect(content().string(containsString("name=\"_csrf\"")));
-    }
-
-    @Test
     void detail_rendersLifeStagesCollapsible() throws Exception {
         mockMvc.perform(get("/insects/battus-philenor").requestAttr(CURRENT_NATURALIST, "patrick-way"))
                 .andExpect(status().isOk())
@@ -100,31 +82,6 @@ class InsectsCatalogWebMvcTest {
         mockMvc.perform(get("/insects/battus-philenor").requestAttr(CURRENT_NATURALIST, "patrick-way"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("View Life Stages"))));
-    }
-
-    @Test
-    void addImage_redirectsToDetail() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
-        mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/battus-philenor"));
-    }
-
-    @Test
-    void addImage_rejectsUnsupportedFormat() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("image", "photo.heic", "image/heic", TINY_HEIC);
-        mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("not a JPEG, PNG or WebP")));
-    }
-
-    @Test
-    void detail_rendersImageErrorWhenFlagged() throws Exception {
-        mockMvc.perform(get("/insects/battus-philenor?error=image").requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("not a JPEG, PNG or WebP")));
     }
 
     @Test
@@ -168,11 +125,8 @@ class InsectsCatalogWebMvcTest {
 
     @Test
     void updateNotes_byNonOwner_redirectsNotSaved_withoutChange() throws Exception {
-        mockMvc.perform(post("/insects/battus-philenor/observe").param("notes", "original")
-                .requestAttr(CURRENT_NATURALIST, "pat-way"))
-                .andExpect(status().is3xxRedirection());
-        InsectObservationId id = InsectsControllerTestConfig.INSECTS.insectQuery().observations()
-                .forNaturalist(NaturalistName.of("pat-way")).stream().findFirst().orElseThrow().id();
+        InsectObservationId id = InsectsControllerTestConfig.observed(InsectSpeciesName.of("battus-philenor"),
+                NaturalistName.of("pat-way"), "original");
 
         mockMvc.perform(post("/insects/battus-philenor/notes")
                 .param("observationId", NamedValues.value(id).toString())
@@ -218,11 +172,8 @@ class InsectsCatalogWebMvcTest {
 
     @Test
     void updateNotes_byOwner_changesNotes() throws Exception {
-        mockMvc.perform(post("/insects/battus-philenor/observe").param("notes", "original")
-                .requestAttr(CURRENT_NATURALIST, "pat-way"))
-                .andExpect(status().is3xxRedirection());
-        InsectObservationId id = InsectsControllerTestConfig.INSECTS.insectQuery().observations()
-                .forNaturalist(NaturalistName.of("pat-way")).stream().findFirst().orElseThrow().id();
+        InsectObservationId id = InsectsControllerTestConfig.observed(InsectSpeciesName.of("battus-philenor"),
+                NaturalistName.of("pat-way"), "original");
 
         mockMvc.perform(post("/insects/battus-philenor/notes")
                 .param("observationId", NamedValues.value(id).toString())
@@ -232,45 +183,6 @@ class InsectsCatalogWebMvcTest {
 
         assertThat(InsectsControllerTestConfig.INSECTS.insectQuery().observations().getByName(id)
                 .orElseThrow().notes()).isEqualTo("revised");
-    }
-
-    @Test
-    void addImage_rejectsOversize() throws Exception {
-        byte[] oversize = new byte[ImageUpload.MAX_BYTES + 1];
-        oversize[0] = (byte) 0xFF;
-        oversize[1] = (byte) 0xD8;
-        oversize[2] = (byte) 0xFF;
-        MockMultipartFile file = new MockMultipartFile("image", "huge.jpg", "image/jpeg", oversize);
-        mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("not a JPEG, PNG or WebP")));
-    }
-
-    @Test
-    void addImage_answers422_whenThePhotoIsUnstorable() throws Exception {
-        long storedBefore = storedFiles();
-        MockMultipartFile file = new MockMultipartFile("image", "bomb.png", "image/png", pixelBomb());
-
-        mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("not a JPEG, PNG or WebP")));
-
-        assertThat(storedFiles()).as("nothing is stored").isEqualTo(storedBefore);
-    }
-
-    /** A well-formed PNG whose header declares 50000 x 50000 pixels: a valid upload the store cannot use. */
-    private static byte[] pixelBomb() {
-        byte[] header = ByteBuffer.allocate(13).putInt(50_000).putInt(50_000).put((byte) 8).put((byte) 2)
-                .put((byte) 0).put((byte) 0).put((byte) 0).array();
-        return ImageFixtures.png(ImageFixtures.chunk("IHDR", header), ImageFixtures.idat(), ImageFixtures.iend());
-    }
-
-    private static long storedFiles() throws IOException {
-        try (Stream<Path> walk = Files.walk(InsectsControllerTestConfig.IMAGE_ROOT)) {
-            return walk.filter(Files::isRegularFile).count();
-        }
     }
 
     @Test
@@ -329,27 +241,5 @@ class InsectsCatalogWebMvcTest {
                 .andExpect(content().string(containsString("/images/photo-not-found.svg")))
                 .andExpect(content().string(containsString("href=\"/insects/battus-philenor\" class=\"card-image-link\"")))
                 .andExpect(content().string(not(containsString("src=\"/insects/images/pipevine-swallow-tail.jpg\""))));
-    }
-
-    /** Adding a photo whose body does not decode is answered with the image error and {@code 422} like any other unstorable photo, never a 500. */
-    @Test
-    void addImage_answers422_whenThePhotoBodyDoesNotDecode() throws Exception {
-        long storedBefore = storedFiles();
-        MockMultipartFile file = new MockMultipartFile("image", "corrupt.png", "image/png", ImageFixtures.corruptBodyPng());
-
-        mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("not a JPEG, PNG or WebP")));
-
-        assertThat(storedFiles()).as("nothing is stored").isEqualTo(storedBefore);
-    }
-
-    /** {@code ?error=busy}, the answer to an add-photo the image store had no write permit for, tells the visitor to try again. */
-    @Test
-    void detail_rendersBusyErrorWhenFlagged() throws Exception {
-        mockMvc.perform(get("/insects/battus-philenor?error=busy").requestAttr(CURRENT_NATURALIST, "patrick-way"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Too many photos are being saved right now")));
     }
 }

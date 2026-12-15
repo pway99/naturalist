@@ -2,7 +2,6 @@ package com.naturalist.insects;
 
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
@@ -46,7 +45,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -59,10 +57,7 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.Locale;
-import com.naturalist.observation.GridCell;
-import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
-import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.ImageVariant;
 import com.naturalist.observation.StoredImage;
 import com.naturalist.observation.OrganismObservation;
@@ -839,12 +834,6 @@ public class InsectsController {
         List<String> unshown = new ArrayList<>();
         InsectSpeciesInfo s = i.species().info();
         Description description = s.description();
-        if ("image".equals(error)) {
-            model.addAttribute("imageError", true);
-        }
-        if ("area".equals(error)) {
-            model.addAttribute("areaError", true);
-        }
         if ("notes".equals(error)) {
             model.addAttribute("notesError", true);
         }
@@ -853,9 +842,6 @@ public class InsectsController {
         }
         if ("notes-not-saved".equals(error)) {
             model.addAttribute("notesNotSavedError", true);
-        }
-        if ("busy".equals(error)) {
-            model.addAttribute("busyError", true);
         }
         model.addAttribute("page", shownParts(methodObserver, rankPage, "species", unshown));
         model.addAttribute("lens", collectionLensOn(request) && viewer.isPresent());
@@ -1004,112 +990,6 @@ public class InsectsController {
         return destination;
     }
 
-    @PostMapping("/{name}/observe")
-    String observe(@PathVariable InsectSpeciesName name,
-                   @RequestParam(name = "notes", required = false) String notes,
-                   HttpServletRequest request, HttpServletResponse response, Model model) {
-        MethodObserver methodObserver = observer.forMethod("observe");
-        if (methodObserver.arguments(c -> c
-                .entityName(name, "name"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return "redirect:/insects/species?error=name";
-        }
-        Optional<NaturalistName> me = currentNaturalist(request);
-        if (methodObserver.state(i -> i
-                .isPresent(me, "signedIn"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return "redirect:/insects/" + name;
-        }
-        if (notesTooLong(methodObserver, notes)) {
-            return "redirect:/insects/" + name + "?error=notes";
-        }
-        try {
-            insectCommand.sightings().record(name, me.get(), notes);
-        } catch (UnknownSubjectException unknown) {
-            // no such insect in the catalog (counted by the command) -- nothing is recorded
-            return notFound(response, model, name, "/insects/species");
-        }
-        return "redirect:/insects/" + name;
-    }
-
-    @PostMapping("/{name}/images")
-    String addImage(@PathVariable InsectSpeciesName name,
-                    @RequestParam("image") MultipartFile imageFile,
-                    @RequestParam(name = "location", required = false) String location,
-                    @RequestParam(name = "notes", required = false) String notes,
-                    @RequestParam(name = "areaLat", required = false) String areaLat,
-                    @RequestParam(name = "areaLon", required = false) String areaLon,
-                    HttpServletRequest request, HttpServletResponse response, Model model) {
-        MethodObserver methodObserver = observer.forMethod("addImage");
-        if (methodObserver.arguments(c -> c
-                .entityName(name, "name"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return "redirect:/insects/species?error=name";
-        }
-        if (notesTooLong(methodObserver, notes)) {
-            return "redirect:/insects/" + name + "?error=notes";
-        }
-        Optional<NaturalistName> me = currentNaturalist(request);
-        GridCell area = GridCell.of(areaLat, areaLon);
-        if (areaOffTheLattice(methodObserver, area)) {
-            // A claimed cell that is unreadable or off the lattice -- the image is not read, nothing is stored.
-            return "redirect:/insects/" + name + "?error=area";
-        }
-        byte[] bytes;
-        try {
-            bytes = imageFile.getBytes();
-        } catch (IOException unreadable) {
-            // the multipart body could not be read -- nothing is stored, the naturalist tries again
-            methodObserver.noticeError("multipartRead", unreadable, Handling.SWALLOWED);
-            return "redirect:/insects/" + name + "?error=image";
-        }
-        ImageUpload upload = ImageUpload.of(bytes);
-        if (methodObserver.state(i -> i
-                .valueObject(upload, "upload"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            // The upload is not a JPEG/PNG/WebP (or is oversize) -- nothing is stored.
-            return addImageRefused(name, response, model);
-        }
-
-        try {
-            imageStore.requireStorable(upload);
-        } catch (InvariantViolationException unstorable) {
-            // A valid JPEG/PNG/WebP the store cannot use (undecodable, or a declared pixel bomb) -- nothing is stored.
-            return addImageRefused(name, response, model);
-        }
-        try {
-            insectCommand.photos().add(name, upload, me.orElse(null), notes, location, area);
-        } catch (UnknownSubjectException unknown) {
-            // no such insect in the catalog (counted by the command) -- nothing is stored
-            return notFound(response, model, name, "/insects/species");
-        } catch (ImageRefusedException unstorable) {
-            // the store refused the photo's body (counted there) -- nothing is stored
-            return addImageRefused(name, response, model);
-        } catch (BulkheadFullException busy) {
-            // the store's write cap is full -- a refusal like identify's notBusy: nothing is stored, the naturalist tries again
-            methodObserver.refused("notBusy")
-                    .observe(Level.WARN);
-            return "redirect:/insects/" + name + "?error=busy";
-        }
-        return "redirect:/insects/" + name;
-    }
-
-    /**
-     * Answers an image the add-photo edge refused with a small page and {@code 422}, not a redirect, for the same reason
-     * as the identify edge's refusal. It tells the naturalist the photo was not added and links back to the insect.
-     * It is not the species page: a body the store refuses is found inside the command, after it read the species, and
-     * re-rendering the page would read it again (Pat, 2026-12-10).
-     */
-    private static String addImageRefused(InsectSpeciesName name, HttpServletResponse response, Model model) {
-        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        model.addAttribute("name", NamedValues.value(name));
-        return "insects/photo-refused";
-    }
-
     /**
      * Stops a request whose notes the observation would refuse before it reaches the command: observes
      * the refusal through the endpoint's {@code methodObserver} and answers true, so the caller
@@ -1153,18 +1033,6 @@ public class InsectsController {
         model.addAttribute("name", name);
         model.addAttribute("back", back);
         return "insects/not-found";
-    }
-
-    /**
-     * Stops a request whose claimed {@code area} is unreadable or off the lattice before the image is
-     * read: observes the refusal through the endpoint's {@code methodObserver} and answers true, so the
-     * caller redirects with {@code ?error=area}. No claimed cell ({@code null}) is not a refusal.
-     */
-    private static boolean areaOffTheLattice(MethodObserver methodObserver, @Nullable GridCell area) {
-        return !methodObserver.state(i -> i
-                .valueObjectOrNull(area, "area"))
-                .observe(Level.INFO)
-                .violations().isEmpty();
     }
 
     /**

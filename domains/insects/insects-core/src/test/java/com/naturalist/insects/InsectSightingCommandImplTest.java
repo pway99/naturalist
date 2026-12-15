@@ -9,7 +9,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.util.Optional;
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,47 +25,19 @@ class InsectSightingCommandImplTest {
     @Wired
     InsectCommand.SightingCommand sightings;
     @Wired
+    InsectCommand.ObservationCommand observations;
+    @Wired
     InsectQuery insectQuery;
     InsectRankName species = TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name;
 
     private InsectObservationId recordedBy(NaturalistName who, String notes) {
-        return sightings.record(species, who, notes);
+        InsectObservationId id = InsectObservationId.create();
+        observations.insert(new OrganismObservation<>(id, who, species, Instant.now(), notes, null, null, null));
+        return id;
     }
 
     private String notesOf(InsectObservationId id) {
         return insectQuery.observations().getByName(id).orElseThrow().notes();
-    }
-
-    @Test
-    void record_insertsObservationForNaturalist() {
-        InsectObservationId id = recordedBy(PAT, "seen today");
-
-        Optional<OrganismObservation<InsectObservationId, InsectRankName>> observation = insectQuery.observations().getByName(id);
-        assertThat(observation).isPresent();
-        assertThat(observation.get().observedBy()).isEqualTo(PAT);
-        assertThat(observation.get().subject()).isEqualTo(species);
-        assertThat(observation.get().notes()).isEqualTo("seen today");
-        assertThat(observation.get().identification()).isNull();
-    }
-
-    @Test
-    void record_blankNotesStoredAsNull() {
-        assertThat(notesOf(recordedBy(PAT, "  "))).isNull();
-    }
-
-    @Test
-    void record_rejectsNullNaturalist() {
-        assertThatThrownBy(() -> sightings.record(species, null, "x"))
-                .isInstanceOf(InvariantViolationException.class);
-    }
-
-    @Test
-    void record_notesOverMaxLength_isRefused() {
-        String tooLong = "a".repeat(OrganismObservation.MAX_NOTES_LENGTH + 1);
-
-        assertThatThrownBy(() -> sightings.record(species, PAT, tooLong))
-                .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContaining("notes");
     }
 
     @Test
@@ -128,16 +100,5 @@ class InsectSightingCommandImplTest {
 
         assertThatThrownBy(() -> sightings.updateNotes(id, null, "x"))
                 .isInstanceOf(InvariantViolationException.class);
-    }
-
-    @Test
-    void record_unknownSubject_isRefusedCountedAndRecordsNothing() {
-        InsectSpeciesName unknown = TestInsectsIdentifiers.InsectSpecies.NotFound.name;
-        long before = insectQuery.observations().forNaturalist(PAT).stream().count();
-        assertThatThrownBy(() -> sightings.record(unknown, PAT, "seen today"))
-                .isInstanceOf(UnknownSubjectException.class);
-
-        assertThat(nte.counts().violations("InsectSightingCommandImpl.record.subjectExists")).as("subjectExists").hasSize(1);
-        assertThat(insectQuery.observations().forNaturalist(PAT).stream().count()).isEqualTo(before);
     }
 }

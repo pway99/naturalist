@@ -108,8 +108,4 @@ public class InsectsTestContext {
     public InsectCatalogIdentificationTransaction catalogIdentificationTransaction() {
         return graph.get(InsectCatalogIdentificationTransaction.class);
     }
-
-    public InsectAddPhotoTransaction addPhotoTransaction() {
-        return graph.get(InsectAddPhotoTransaction.class);
-    }
 }

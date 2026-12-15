@@ -53,7 +53,7 @@ class AccessDeniedObservabilityWebMvcTest {
 
     @Test
     void memberWrite_unverified_isCountedAsEmailVerified() throws Exception {
-        mockMvc.perform(post("/insects/battus-philenor/observe").with(csrf())
+        mockMvc.perform(post("/insects/battus-philenor/notes").param("notes", "x").with(csrf())
                 .with(user("naturalist").authorities(NATURALIST)))
                 .andExpect(status().isForbidden());
 
@@ -84,7 +84,7 @@ class AccessDeniedObservabilityWebMvcTest {
 
     @Test
     void missingCsrfToken_isCountedAsCsrfTokenValid() throws Exception {
-        mockMvc.perform(post("/insects/battus-philenor/observe")
+        mockMvc.perform(post("/insects/battus-philenor/notes").param("notes", "x")
                 .with(user("naturalist").authorities(NATURALIST)))
                 .andExpect(status().isForbidden());
 

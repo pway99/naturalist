@@ -1,6 +1,5 @@
 package com.naturalist.console.auth;
 
-import com.naturalist.observation.OrganismObservation;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -98,18 +97,8 @@ class InsectsRouteSecurityWebMvcTest {
     }
 
     @Test
-    void addImage_anonymous_redirectsToLogin() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
-        mockMvc.perform(multipart("/insects/battus-philenor/images").file(file).with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(result ->
-                        assertThat(result.getResponse().getRedirectedUrl()).contains("/login"));
-    }
-
-    @Test
-    void addImage_missingCsrf_isForbidden() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
-        mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
+    void notes_missingCsrf_isForbidden() throws Exception {
+        mockMvc.perform(post("/insects/battus-philenor/notes").param("notes", "x")
                 .with(user("naturalist").roles("ADMIN")))
                 .andExpect(status().isForbidden());
     }
@@ -118,26 +107,32 @@ class InsectsRouteSecurityWebMvcTest {
     void memberWrites_signedInButUnverified_areForbidden() throws Exception {
         // Launch 1.5: a never-verified registration may own no content, so it can be purged whole.
         SimpleGrantedAuthority naturalist = new SimpleGrantedAuthority("ROLE_NATURALIST");
-        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
-        mockMvc.perform(post("/insects/battus-philenor/observe").with(csrf())
-                .with(user("naturalist").authorities(naturalist)))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(multipart("/insects/battus-philenor/images").file(file).with(csrf())
-                .with(user("naturalist").authorities(naturalist)))
-                .andExpect(status().isForbidden());
         mockMvc.perform(post("/insects/battus-philenor/notes").param("notes", "x").with(csrf())
+                .with(user("naturalist").authorities(naturalist)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/journal/sightings/new").with(csrf())
                 .with(user("naturalist").authorities(naturalist)))
                 .andExpect(status().isForbidden());
     }
 
+    /**
+     * A species page no longer records a sighting or adds a photo itself: Observe and Add photo open the journal. Their
+     * old posts are no member writes any more, and a verified naturalist who sends one finds nothing there.
+     */
     @Test
-    void observe_signedInAndVerified_passesSecurityGate() throws Exception {
-        mockMvc.perform(post("/insects/battus-philenor/observe").with(csrf())
-                .with(user("naturalist").authorities(
-                        new SimpleGrantedAuthority("ROLE_NATURALIST"),
-                        new SimpleGrantedAuthority(NaturalistPrincipal.VERIFIED))))
-                // VERIFIED clears the gate; the controller redirects a plain test user (no NaturalistPrincipal).
-                .andExpect(status().is3xxRedirection());
+    void removedSpeciesWrites_signedInAndVerified_findNothing() throws Exception {
+        SimpleGrantedAuthority[] verified = {
+                new SimpleGrantedAuthority("ROLE_NATURALIST"), new SimpleGrantedAuthority(NaturalistPrincipal.VERIFIED)};
+        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
+        assertThat(mockMvc.perform(post("/insects/battus-philenor/observe").with(csrf())
+                        .with(user("naturalist").authorities(verified)))
+                .andReturn().getResponse().getStatus()).isIn(404, 405);
+        assertThat(mockMvc.perform(multipart("/insects/battus-philenor/images").file(file).with(csrf())
+                        .with(user("naturalist").authorities(verified)))
+                .andReturn().getResponse().getStatus()).isIn(404, 405);
+        assertThat(ObservedAccessDeniedHandler.MEMBER_WRITES)
+                .doesNotContain("/insects/*/observe", "/insects/*/images", "/plants/*/observe", "/plants/*/images",
+                        "/plants/*/notes");
     }
 
     /** The old insects identify page is public, as it was, and sends every visitor to the shared page. */
@@ -196,22 +191,5 @@ class InsectsRouteSecurityWebMvcTest {
                 // VISION clears the gate; the controller redirects a plain test user (no NaturalistPrincipal).
                 .andExpect(status().isFound())
                 .andExpect(MockMvcResultMatchers.redirectedUrl("/identify"));
-    }
-
-    /**
-     * The species upload form shares image-upload.js with the identify page, which now renders a response that is not a
-     * redirect. The species form's answers are still redirects, which the script follows as before: here a note over
-     * the limit, refused before the photo is read, so nothing is stored.
-     */
-    @Test
-    void addImage_speciesUploadForm_stillAnswersWithARedirect() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
-        mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
-                .param("notes", "x".repeat(OrganismObservation.MAX_NOTES_LENGTH + 1)).with(csrf())
-                .with(user("naturalist").authorities(
-                        new SimpleGrantedAuthority("ROLE_NATURALIST"),
-                        new SimpleGrantedAuthority(NaturalistPrincipal.VERIFIED))))
-                .andExpect(status().isFound())
-                .andExpect(MockMvcResultMatchers.redirectedUrl("/insects/battus-philenor?error=notes"));
     }
 }

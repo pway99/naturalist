@@ -5,7 +5,6 @@ import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
-import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.resilience.Bulkhead;
 import com.naturalist.resilience.BulkheadFullException;
 import com.naturalist.resilience.CircuitBreaker;
@@ -18,23 +17,16 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.ui.ExtendedModelMap;
-import org.springframework.mock.web.MockHttpServletResponse;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The insects pages answer a full bulkhead as a busy refusal, never a 500: serving a photo or a tile answers an
- * uncached 503, and adding a photo redirects with {@code ?error=busy}.
+ * uncached 503.
  *
  * <p>The {@link Resilience} here rejects on {@code bulkhead} with the kernel
  * {@link BulkheadFullException} -- the type the production Resilience4j bridge translates
@@ -48,10 +40,6 @@ class InsectsControllerBusyTest {
     LibraryTestContext libraryContext = LibraryTestContext.create(nte);
 
     CladesTestContext cladesContext = CladesTestContext.create(nte);
-
-    // Minimal valid JPEG (magic bytes, padded to the 12 bytes ImageUpload sniffs) --
-    // a valid upload, so the refusal can only come from the bulkhead.
-    private static final byte[] JPEG_BYTES = ImageFixtures.decodableJpeg();
 
     @TempDir
     Path imageRoot;
@@ -168,27 +156,5 @@ class InsectsControllerBusyTest {
         assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
         assertThat(response.getBody()).isNull();
         assertThat(nte.counts().violations("InsectsController.serve.notBusy")).as("busy count").hasSize(1);
-    }
-
-    /**
-     * {@link InsectsController#addImage} answers a full {@code image.store.write} bulkhead with {@code ?error=busy} --
-     * the species page has no busy message of its own, so this is a new one -- never a 500, and nothing is stored.
-     */
-    @Test
-    void addImage_redirectsWithErrorBusy_whenTheStoreHasNoWritePermit() throws IOException {
-        FilesystemImageStore busyStore = new FilesystemImageStore(imageRoot, new RejectingBulkheadResilience());
-        InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), InsectsTestContext.noOpAuthority());
-        InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setAttribute("naturalist.currentNaturalistName", "pat-way");
-        MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
-
-        assertThat(controller.addImage(InsectSpeciesName.of("battus-philenor"), image, null, null, null, null, request,
-                new MockHttpServletResponse(), new ExtendedModelMap()))
-                .isEqualTo("redirect:/insects/battus-philenor?error=busy");
-        try (Stream<Path> files = Files.walk(imageRoot)) {
-            assertThat(files.filter(Files::isRegularFile).toList()).as("nothing is stored").isEmpty();
-        }
     }
 }

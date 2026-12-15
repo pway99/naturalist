@@ -2,8 +2,6 @@ package com.naturalist.insects;
 
 import com.naturalist.data.EntityCommand;
 import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.observation.GridCell;
-import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
@@ -53,19 +51,10 @@ public interface InsectCommand {
 
     SightingCommand sightings();
 
-    PhotoCommand photos();
-
     /**
-     * Use-case command: a naturalist's field sightings of an insect.
+     * Use-case command: the notes on a naturalist's own field sightings of an insect.
      */
     interface SightingCommand {
-
-        /**
-         * Records that {@code naturalist} observed {@code subject} now; blank notes are stored as null.
-         *
-         * @throws UnknownSubjectException when {@code subject} is not in the catalog — nothing is recorded
-         */
-        InsectObservationId record(InsectRankName subject, NaturalistName naturalist, @Nullable String notes);
 
         /**
          * Replaces the field notes of the viewer's own observation. Blank notes clear the field.
@@ -125,24 +114,5 @@ public interface InsectCommand {
     interface FeatureAssignmentCommand
             extends EntityCommand<InsectFeatureAssignmentId,
             OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> {
-    }
-
-    /**
-     * Use-case command: adding a photo to a catalog entry through the image store.
-     */
-    interface PhotoCommand {
-        /**
-         * Stores the upload, then persists an image at {@code subject} (plus an observation when
-         * {@code naturalist} is given) atomically; if persistence fails the stored file is deleted.
-         *
-         * <p>{@code area} is the cell the client already derived on the device; when null, the command
-         * derives it from the upload's EXIF GPS before stripping, and an upload with neither leaves the
-         * observation's area null.
-         *
-         * @throws com.naturalist.exception.InvariantViolationException for an invalid upload — nothing is stored
-         * @throws UnknownSubjectException when {@code subject} is not in the catalog — nothing is stored
-         */
-        void add(InsectRankName subject, ImageUpload upload, @Nullable NaturalistName naturalist, @Nullable String notes,
-                 @Nullable String location, @Nullable GridCell area);
     }
 }

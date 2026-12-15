@@ -20,8 +20,8 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@code detail.jte} carries the species page's own {@code CsrfToken}-typed
- * forms (observe / add-photo / field-notes), historically the one rank
+ * {@code detail.jte} carries the species page's field-notes form and its journal
+ * shortcuts (Observe / Add photo), historically the one rank
  * template not covered by a render test because {@code CsrfToken} was not on
  * {@code insects-console}'s classpath. Now that it reads the CSRF param/token
  * as plain request attributes (matching {@code family.jte}, {@code genus.jte},
@@ -59,10 +59,10 @@ class InsectsDetailTemplateTest {
                 output);
 
         assertThat(output.toString()).isNotBlank();
-        assertThat(output.toString()).contains("Add Photo");
+        assertThat(output.toString()).contains(">Add photo</a>");
         // No request bound to the current thread -- _csrfParam/_csrfToken resolve to
-        // null, so neither the observe-form nor the CSRF hidden input renders. This
-        // is the behaviour the fix is verifying doesn't crash the template.
+        // null, so no CSRF hidden input renders. This is the behaviour the fix is
+        // verifying doesn't crash the template. The page posts no sighting of its own.
         assertThat(output.toString()).doesNotContain("observe-form");
     }
 
@@ -89,32 +89,6 @@ class InsectsDetailTemplateTest {
         assertThat(output.toString()).contains("<h1>" + species.binomial(genus) + "</h1>")
                 .doesNotContain("<h1>" + NamedValues.value(species.name()) + "</h1>")
                 .contains("href=\"/eol/lookup?name=" + species.binomial(genus).replace(' ', '+') + "&amp;rank=species\"");
-    }
-
-    @Test
-    void detail_addPhotoFormCarriesTheAreaFieldsAndAClearableAreaLine() {
-        InsectSpeciesInfo species = nte.getNamed(InsectSpeciesTestEntitySource.class)
-                .getByName(TestInsectsIdentifiers.InsectSpecies.DrosophilaFunebris.name).orElseThrow();
-        InsectGenusInfo genus = nte.getNamed(InsectGenusTestEntitySource.class).getByName(species.genusName()).orElseThrow();
-        StringOutput output = new StringOutput();
-
-        ConsoleSliceTemplates.create().render(
-                "insects/detail.jte",
-                Map.of(
-                        "page", InsectViews.RankPage.anonymous(Insect.empty()
-                                .withGenus(InsectGenus.of(genus))
-                                .withSpecies(InsectSpecies.of(species))),
-                        "descriptionPreschool", "p",
-                        "descriptionElementary", "e",
-                        "descriptionSecondary", "s",
-                        "descriptionUniversity", "u"),
-                output);
-
-        assertThat(output.toString())
-                .contains("name=\"areaLat\"")
-                .contains("name=\"areaLon\"")
-                .contains("id=\"area-line\"")
-                .contains("id=\"area-clear\"");
     }
 
     @Test

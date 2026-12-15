@@ -39,6 +39,8 @@
 
     @template.arachnids.gallery(images = images, alt = commonName != null ? commonName : binomial)
 
+    @template.components.journalShortcuts(domain = "arachnids", rank = "SPECIES", slug = species.name().value())
+
     @template.components.description(
     preschool = descriptionPreschool,
     elementary = descriptionElementary,

@@ -65,7 +65,7 @@ class SecurityConfiguration {
                                 // naturalist gets 403 — they lack the authority.)
                                 .requestMatchers(HttpMethod.POST, ObservedAccessDeniedHandler.IDENTIFY)
                                 .hasAuthority("VISION")
-                                // Member writes (record a sighting, add a photo, edit notes) need a verified
+                                // Member writes (the journal, zones, insect observation notes) need a verified
                                 // email: a never-verified registration then owns no content, so the purge
                                 // of lapsed registrations (launch 1.5) deletes it whole. A signed-in but
                                 // unverified naturalist gets 403, as BROWSE_ONLY does on identify.
@@ -85,8 +85,8 @@ class SecurityConfiguration {
                                 .requestMatchers(ObservedAccessDeniedHandler.ADMIN).hasRole("ADMIN")
                                 // A naturalist's own profile / handle management.
                                 .requestMatchers("/naturalists/me/**").authenticated()
-                                // Everything else — member write actions (observe, add image, notes) and
-                                // the operational domains — requires a signed-in naturalist.
+                                // Everything else — the journal's pages and the operational domains —
+                                // requires a signed-in naturalist.
                                 .anyRequest().authenticated()
                 )
                 // The single-use /verify and /reset tokens travel in a GET query string; never let
