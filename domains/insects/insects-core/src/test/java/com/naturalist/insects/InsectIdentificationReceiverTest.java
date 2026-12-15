@@ -120,6 +120,12 @@ class InsectIdentificationReceiverTest {
                 Instant.parse("2026-12-15T10:00:00Z"), FileName.of("photo-1.jpg"));
     }
 
+    /** The answer of a name-only identification: the pipeline staged the photo and moved nothing into the space. */
+    private static PlacedAnswer placedNameOnly(ProposedAnswer proposed) {
+        return new PlacedAnswer(proposed, null, NaturalistName.of("pat"), "the hover fly", null,
+                "Sacramento Valley, CA", null, Instant.parse("2026-12-15T10:00:00Z"), null);
+    }
+
     /**
      * What the pipeline does with a receiver: the follow-up turn when it asks for one (answered by
      * {@code followUpReply}), then prepare and commit.
@@ -189,6 +195,32 @@ class InsectIdentificationReceiverTest {
         InsectEntityCollections.ImageCollection images = query.images().forParentName(speciesName);
         assertThat(images.stream().toList()).hasSize(1);
         assertThat(images.stream().toList().getFirst().resourceName()).isEqualTo(FileName.of("photo-1.jpg"));
+    }
+
+    @Test
+    void prepare_nameOnly_buildsNoObservationOrImage() {
+        InsectIdentificationReceiver receiver = receiver();
+
+        CatalogIdentification prepared = receiver.prepare(placedNameOnly(SAMPLE), null);
+
+        assertThat(prepared.observation()).isNull();
+        assertThat(prepared.image()).isNull();
+        assertThat(prepared.identifiedEntity().rankName()).isEqualTo(InsectSpeciesName.of("testus-fabricatus"));
+    }
+
+    @Test
+    void commit_nameOnly_newSpecies_rankWrittenNoPhoto() {
+        InsectIdentificationReceiver receiver = receiver();
+
+        EntityRef landing = receiver.commit(receiver.prepare(placedNameOnly(SAMPLE), null));
+
+        InsectSpeciesName speciesName = InsectSpeciesName.of("testus-fabricatus");
+        assertThat(landing).isEqualTo(new EntityRef(new InsectsDomain(), speciesName));
+        assertThat(query.species().getByName(speciesName)).isPresent();
+        assertThat(query.genera().getByName(InsectGenusName.of("testus"))).isPresent();
+        assertThat(query.images().forParentName(speciesName).stream().toList()).isEmpty();
+        assertThat(query.observations().forNaturalist(NaturalistName.of("pat")).stream()
+                .filter(o -> o.subject().equals(speciesName)).toList()).isEmpty();
     }
 
     @Test

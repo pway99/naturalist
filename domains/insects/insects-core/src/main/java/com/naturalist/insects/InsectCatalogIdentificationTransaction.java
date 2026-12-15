@@ -7,6 +7,8 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.observation.OrganismImage;
+import com.naturalist.observation.OrganismObservation;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.TaxonomicClassification;
 import org.jspecify.annotations.Nullable;
@@ -84,9 +86,13 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         //    a PLACEHOLDER parent-resolve row.
         insertIdentifiedEntity(identifiedEntity, parentPlacement);
 
-        // 3. Insert observation, then the image that references it
-        commands.observations().insert(identification.observation());
-        commands.images().insert(identification.image());
+        // 3. Insert observation, then the image that references it -- neither when the photo is not kept
+        OrganismObservation<InsectObservationId, InsectRankName> observation = identification.observation();
+        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image = identification.image();
+        if (observation != null && image != null) {
+            commands.observations().insert(observation);
+            commands.images().insert(image);
+        }
 
         // 4. Save features and assignments -- save(), not insert(). A feature
         //    string that already exists in the catalog (very likely on a

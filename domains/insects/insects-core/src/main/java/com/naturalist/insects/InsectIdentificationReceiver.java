@@ -11,6 +11,7 @@ import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.data.FileName;
 import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
@@ -229,18 +230,22 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         // 5. CITATION PREPARATION + LIBRARY WRITES -- cross-domain, best-effort
         writeCitations(authorityRefs);
 
-        // 6. THE CATALOG WRITE, PREPARED -- the photo is already in the insects space
-        InsectObservationId observationId = InsectObservationId.create();
-        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> insectImage =
-                new OrganismImage<InsectImageId, InsectObservationId, InsectRankName>(
-                        InsectImageId.create(), rankName, Instant.now(), answer.storedFile(), observationId);
-        OrganismObservation<InsectObservationId, InsectRankName> observation =
-                new OrganismObservation<InsectObservationId, InsectRankName>(
-                        observationId, answer.naturalist(), rankName, answer.observedOn(),
-                        StringUtils.defaultIfBlank(answer.notes(), null),
-                        answer.location(),
-                        answer.area(),
-                        proposed.toIdentification());
+        // 6. THE CATALOG WRITE, PREPARED -- a kept photo is already in the insects space; a name-only
+        // identification keeps no photo, so it builds no observation or image
+        @Nullable FileName storedFile = answer.storedFile();
+        @Nullable OrganismImage<InsectImageId, InsectObservationId, InsectRankName> insectImage = null;
+        @Nullable OrganismObservation<InsectObservationId, InsectRankName> observation = null;
+        if (storedFile != null) {
+            InsectObservationId observationId = InsectObservationId.create();
+            insectImage = new OrganismImage<InsectImageId, InsectObservationId, InsectRankName>(
+                    InsectImageId.create(), rankName, Instant.now(), storedFile, observationId);
+            observation = new OrganismObservation<InsectObservationId, InsectRankName>(
+                    observationId, answer.naturalist(), rankName, answer.observedOn(),
+                    StringUtils.defaultIfBlank(answer.notes(), null),
+                    answer.location(),
+                    answer.area(),
+                    proposed.toIdentification());
+        }
         Map<InsectRankName, Description> descriptionMap = new HashMap<InsectRankName, Description>();
         parentDescriptions.forEach((name, written) -> descriptionMap.put(name, written.description()));
 

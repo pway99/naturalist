@@ -64,8 +64,20 @@ class CatalogIdentificationTest {
     }
 
     @Test
-    void nullImageReportsViolation() {
-        MethodObserver methodObserver = observer.forMethod("nullImageReportsViolation");
+    void nameOnly_noImageAndNoObservation_isValid() {
+        MethodObserver methodObserver = observer.forMethod("nameOnly_noImageAndNoObservation_isValid");
+        CatalogIdentification id = new CatalogIdentification(
+                new IdentifiedRankEntity.Species(species()), taxonomy(), null, null,
+                List.of(), List.of(), Map.of());
+
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
+
+        assertThat(result.violations()).isEmpty();
+    }
+
+    @Test
+    void aggregate_observationWithoutImage_isInvalid() {
+        MethodObserver methodObserver = observer.forMethod("aggregate_observationWithoutImage_isInvalid");
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()), taxonomy(), null, observation(),
                 List.of(), List.of(), Map.of());
@@ -73,12 +85,12 @@ class CatalogIdentificationTest {
         InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .contains(".catalogIdentification.image");
+                .contains(".catalogIdentification.observationAndImageTogether");
     }
 
     @Test
-    void nullObservationReportsViolation() {
-        MethodObserver methodObserver = observer.forMethod("nullObservationReportsViolation");
+    void aggregate_imageWithoutObservation_isInvalid() {
+        MethodObserver methodObserver = observer.forMethod("aggregate_imageWithoutObservation_isInvalid");
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()), taxonomy(), image(), null,
                 List.of(), List.of(), Map.of());
@@ -86,7 +98,7 @@ class CatalogIdentificationTest {
         InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .contains(".catalogIdentification.observation");
+                .contains(".catalogIdentification.observationAndImageTogether");
     }
 
     @Test

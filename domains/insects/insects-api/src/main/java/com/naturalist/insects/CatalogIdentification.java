@@ -6,6 +6,8 @@ import com.naturalist.observability.Constraints;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.TaxonomicClassification;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -23,12 +25,16 @@ import com.naturalist.observation.OrganismObservation;
  * and pre-resolved parent rank descriptions. Cross-entity invariants
  * enforce FK consistency: the image and observation must reference the
  * identified rank.
+ *
+ * <p>The image and the observation are both present when the naturalist keeps the photo, and both
+ * absent when the identification only names the organism: the ranks are written, the photo is not
+ * kept. One without the other is invalid.
  */
 public record CatalogIdentification(
         IdentifiedRankEntity identifiedEntity,
         TaxonomicClassification taxonomy,
-        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image,
-        OrganismObservation<InsectObservationId, InsectRankName> observation,
+        @Nullable OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image,
+        @Nullable OrganismObservation<InsectObservationId, InsectRankName> observation,
         List<InsectFeature> newFeatures,
         List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
         Map<InsectRankName, Description> parentDescriptions
@@ -41,8 +47,9 @@ public record CatalogIdentification(
                 .whenNotNull(identifiedEntity, c -> c
                         .namedEntity(identifiedEntity.info(), "identifiedEntity.info"))
                 .valueObject(taxonomy, "taxonomy")
-                .namedEntity(image, "image")
-                .namedEntity(observation, "observation")
+                .namedEntityOrNull(image, "image")
+                .namedEntityOrNull(observation, "observation")
+                .isTrue(observationAndImageTogether(), "observationAndImageTogether")
                 .observableCollection(newFeatures, "newFeatures")
                 .observableCollection(featureAssignments, "featureAssignments")
                 .notNull(parentDescriptions, "parentDescriptions")
@@ -54,6 +61,10 @@ public record CatalogIdentification(
                         "observationSubjectMatchesIdentifiedRank")
                 .isTrue(imageObservationIdMatchesObservation(),
                         "imageObservationIdMatchesObservation");
+    }
+
+    private boolean observationAndImageTogether() {
+        return (image == null) == (observation == null);
     }
 
     private boolean imageParentMatchesIdentifiedRank() {
