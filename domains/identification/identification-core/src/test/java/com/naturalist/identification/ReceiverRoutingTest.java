@@ -159,4 +159,30 @@ class ReceiverRoutingTest {
         assertThat(ReceiverRouting.classDisagrees(null)).isFalse();
         assertThat(ReceiverRouting.classDisagrees(placement)).isFalse();
     }
+
+    private static EolPlacement disagreeingAt(String rank) {
+        return new EolPlacement(taxon(2, "Arachnida"),
+                EolLineage.of(List.of(taxon(1, "Animalia"), taxon(2, "Arachnida"))),
+                List.of(new EolFinding(EolRank.of(rank), "Wrong", EolFinding.Kind.DISAGREES,
+                        EolTaxonName.fromTaxonId("EOL-000000000002"))),
+                EolReleaseName.of("dh-3-2"));
+    }
+
+    @Test
+    void route_unplacedPlacement_fallsBackToModelAliases() {
+        EolPlacement unplaced = new EolPlacement(null, null, List.of(), EolReleaseName.of("dh-3-2"));
+
+        assertThat(unplaced.isPlaced()).isFalse();
+        assertThat(ReceiverRouting.route(proposing("Plantae", null), unplaced, RECEIVERS)).containsSame(PLANTS);
+    }
+
+    @Test
+    void classDisagrees_kingdomFinding_true() {
+        assertThat(ReceiverRouting.classDisagrees(disagreeingAt("kingdom"))).isTrue();
+    }
+
+    @Test
+    void classDisagrees_orderFinding_false() {
+        assertThat(ReceiverRouting.classDisagrees(disagreeingAt("order"))).isFalse();
+    }
 }
