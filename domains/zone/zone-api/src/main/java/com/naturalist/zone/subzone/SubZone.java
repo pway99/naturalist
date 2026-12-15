@@ -169,7 +169,7 @@ public record SubZone(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
-                .entityName(parentZone, "parentZoneName")
+                .entityId(parentZone, "parentZone")
                 .entityNameOrNull(soilProfileName, "soilProfileName")
                 .notNull(position, "position")
                 .namedValue(areaSqft, "areaSqft")

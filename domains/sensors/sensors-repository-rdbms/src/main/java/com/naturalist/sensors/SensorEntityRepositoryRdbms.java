@@ -91,12 +91,12 @@ class SensorEntityRepositoryRdbms
     }
 
     @Override
-    public List<Sensor> getByZoneNames(Set<ZoneId> zoneNames) {
-        observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
+    public List<Sensor> getByZoneNames(Set<ZoneId> zones) {
+        observer().arguments("getByZoneNames", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
-        if (zoneNames.isEmpty()) return List.of();
-        List<String> slugs = zoneNames.stream().map(ZoneId::value).toList();
-        return mapper.selectByZoneNames(slugs).stream().map(SensorDbo::toEntity).toList();
+        if (zones.isEmpty()) return List.of();
+        List<String> ids = zones.stream().map(zone -> NamedValues.value(zone).toString()).toList();
+        return mapper.selectByZoneIds(ids).stream().map(SensorDbo::toEntity).toList();
     }
 
     @Override

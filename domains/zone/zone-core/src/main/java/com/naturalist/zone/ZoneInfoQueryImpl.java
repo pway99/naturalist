@@ -20,7 +20,7 @@ class ZoneInfoQueryImpl
 
     @Override
     public ZoneInfoCollection findByNameSet(Set<ZoneId> names) {
-        observer().arguments("findByNameSet", i -> i.entityNameCollection(names, "names"))
+        observer().arguments("findByNameSet", i -> i.identifierSet(names, "names"))
                 .throwWhenInvalid();
         return ZoneInfoCollection.of(repository().getByEntityNameSet(names));
     }

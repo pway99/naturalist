@@ -35,7 +35,7 @@ final class EcologyStakeoutInfoDbo implements Dbo {
     String targetStage;      // nullable
     Instant startedOn;
     Long durationSeconds;
-    String zoneName;         // nullable
+    String zoneId;         // nullable; the ZoneId's UUID as text; the mapper casts it (::uuid)
     String subZoneName;      // nullable
     Integer areaLat;         // nullable pair with areaLon
     Integer areaLon;
@@ -59,7 +59,7 @@ final class EcologyStakeoutInfoDbo implements Dbo {
         d.targetStage = stakeout.target().stage();
         d.startedOn = stakeout.startedOn();
         d.durationSeconds = stakeout.duration().toSeconds();
-        d.zoneName = stakeout.zone() == null ? null : NamedValues.value(stakeout.zone());
+        d.zoneId = stakeout.zone() == null ? null : NamedValues.value(stakeout.zone()).toString();
         d.subZoneName = stakeout.subZone() == null ? null : NamedValues.value(stakeout.subZone());
         GridCell area = stakeout.area();
         if (area != null) {
@@ -83,7 +83,7 @@ final class EcologyStakeoutInfoDbo implements Dbo {
                 new Participant(codec.resolve(targetDomain, targetRank, targetName), targetCount, targetStage),
                 startedOn,
                 durationSeconds == null ? null : Duration.ofSeconds(durationSeconds),
-                zoneName == null ? null : ZoneId.of(zoneName),
+                zoneId == null ? null : NamedValues.read(ZoneId.class, zoneId),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
                 areaLat == null || areaLon == null ? null : GridCell.of(areaLat, areaLon),
                 notes);
@@ -105,9 +105,8 @@ final class EcologyStakeoutInfoDbo implements Dbo {
                 .whenNotNull(targetStage, s -> s.maxLength(targetStage, Participant.MAX_STAGE_LENGTH, "targetStage"))
                 .notNull(startedOn, "startedOn")
                 .notNull(durationSeconds, "durationSeconds")
-                .whenNotNull(zoneName, z -> z
-                        .kebabFormat(zoneName, "zoneName")
-                        .maxLength(zoneName, 64, "zoneName"))
+                .whenNotNull(zoneId, z -> z
+                        .isTrue(NamedValues.read(ZoneId.class, zoneId) != null, "zoneId"))
                 .whenNotNull(subZoneName, z -> z
                         .kebabFormat(subZoneName, "subZoneName")
                         .maxLength(subZoneName, 64, "subZoneName"))

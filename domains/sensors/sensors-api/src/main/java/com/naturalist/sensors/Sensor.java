@@ -107,7 +107,7 @@ public record Sensor(
         return i -> i
                 .entityName(name, "name")
                 .notNull(model, "model")
-                .entityName(zone, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .namedValue(depthInches, "depthInches")
                 .notNull(installedDate, "installedDate");

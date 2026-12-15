@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * <b>Spatial association rules:</b>
  * <ul>
  *   <li>If {@code subZoneName} is {@code null}, the profile covers the entire Zone
- *       identified by {@code zoneName} — e.g. Garden Box 1, and the back yard bed.</li>
+ *       identified by {@code zone} — e.g. Garden Box 1, and the back yard bed.</li>
  *   <li>If {@code subZoneName} is set, the profile covers a specific SubZone within
  *       the Zone. Reserved for a sub-zone that is <em>separately sampled</em>; no
  *       garden profile is sub-zone scoped today. The front garden is five boxes in
@@ -69,7 +69,7 @@ public record SoilProfileInfo(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
-                .entityName(zone, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName");
     }
 }

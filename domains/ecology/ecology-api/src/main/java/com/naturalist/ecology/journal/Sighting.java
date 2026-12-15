@@ -48,7 +48,7 @@ public record Sighting(
                 .noNullElements(interactions, "interactions")
                 .valueObjectCollection(interactions, "interactions")
                 .notNull(observedOn, "observedOn")
-                .entityNameOrNull(zone, "zone")
+                .entityIdOrNull(zone, "zone")
                 .entityNameOrNull(subZone, "subZone")
                 .valueObjectOrNull(area, "area")
                 .valueObjectOrNull(identification, "identification")

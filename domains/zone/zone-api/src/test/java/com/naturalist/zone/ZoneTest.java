@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ZoneTest {
 
     private static final Observer observer = Observer.forClass(ZoneTest.class);
-    private static final ZoneId ZONE = ZoneId.of("backyard-garden");
+    private static final ZoneId ZONE = ZoneId.create();
     private static final SubZoneName NORTH = SubZoneName.of("north-end");
     private static final SubZoneName UNKNOWN = SubZoneName.of("south-end");
 

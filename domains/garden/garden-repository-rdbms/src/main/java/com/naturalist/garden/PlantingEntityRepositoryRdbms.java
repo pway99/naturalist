@@ -21,7 +21,7 @@ import java.util.Set;
 
 /**
  * RDBMS adapter for {@link Planting} — a flat surrogate-UUID entity with no owned children and no foreign
- * keys. The polymorphic {@code plantName} and the zone/cultivar slugs are stored flat and rebuilt
+ * keys. The polymorphic {@code plantName}, the zone's UUID and the sub-zone/cultivar slugs are stored flat and rebuilt
  * in-module. {@code getByPlantName} decomposes the rank name to (rank, slug) so ranks never collide.
  */
 @DomainService
@@ -101,10 +101,10 @@ class PlantingEntityRepositoryRdbms
     }
 
     @Override
-    public List<Planting> getByZoneName(ZoneId zoneName) {
-        observer().arguments("getByZoneName", i -> i.entityName(zoneName, "zoneName"))
+    public List<Planting> getByZoneName(ZoneId zone) {
+        observer().arguments("getByZoneName", i -> i.entityId(zone, "zone"))
                 .throwWhenInvalid();
-        return mapper.selectByZoneName(NamedValues.value(zoneName)).stream().map(PlantingDbo::toEntity).toList();
+        return mapper.selectByZoneId(NamedValues.value(zone).toString()).stream().map(PlantingDbo::toEntity).toList();
     }
 
     @Override

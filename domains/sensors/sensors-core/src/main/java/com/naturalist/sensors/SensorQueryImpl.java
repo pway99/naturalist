@@ -28,7 +28,7 @@ class SensorQueryImpl
 
     @Override
     public SensorCollection forZones(Set<ZoneId> zones) {
-        observer().arguments("forZones", i -> i.entityNameCollection(zones, "zones"))
+        observer().arguments("forZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         return SensorCollection.of(repository().getByZoneNames(zones));
     }

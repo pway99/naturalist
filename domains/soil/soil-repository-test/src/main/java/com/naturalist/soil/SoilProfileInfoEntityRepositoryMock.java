@@ -21,11 +21,11 @@ class SoilProfileInfoEntityRepositoryMock
     }
 
     @Override
-    public List<SoilProfileInfo> getByZoneNames(Set<ZoneId> zoneNames) {
-        observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
+    public List<SoilProfileInfo> getByZoneNames(Set<ZoneId> zones) {
+        observer().arguments("getByZoneNames", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(profile -> zoneNames.contains(profile.zone()))
+                .filter(profile -> zones.contains(profile.zone()))
                 .toList();
     }
 }

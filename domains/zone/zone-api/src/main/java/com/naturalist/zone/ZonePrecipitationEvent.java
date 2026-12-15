@@ -80,7 +80,7 @@ public record ZonePrecipitationEvent(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityId(id, "id")
-                .entityName(zone, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(startDate, "startDate")
                 .notNull(endDate, "endDate")

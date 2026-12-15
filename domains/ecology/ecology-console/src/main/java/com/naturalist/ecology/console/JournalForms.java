@@ -49,6 +49,9 @@ final class JournalForms {
 
     private static final Pattern SLUG = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
 
+    /** The refusal of a zone, or sub-zone, the garden does not have: the form's own and the command's alike. */
+    static final String UNKNOWN_ZONE_REFUSAL = "That zone, or sub-zone, is not one the garden has.";
+
     private JournalForms() {
     }
 
@@ -401,11 +404,13 @@ final class JournalForms {
         if (text.isEmpty()) {
             return null;
         }
-        if (!SLUG.matcher(text).matches()) {
-            errors.add("A zone is written in lowercase letters, digits and hyphens, like backyard.");
+        UUID id = uuid(text);
+        if (id == null) {
+            // not an id the garden could hold: refused in the words an unknown zone is
+            errors.add(UNKNOWN_ZONE_REFUSAL);
             return null;
         }
-        return ZoneId.of(text);
+        return ZoneId.of(id);
     }
 
     private static @Nullable SubZoneName subZone(MultiValueMap<String, String> form, @Nullable ZoneId zone,

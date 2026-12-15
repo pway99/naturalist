@@ -22,11 +22,11 @@ class SubZoneRepositoryMock
     }
 
     @Override
-    public List<SubZone> getByZoneNames(Set<ZoneId> zoneNames) {
-        observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
+    public List<SubZone> getByZoneNames(Set<ZoneId> zones) {
+        observer().arguments("getByZoneNames", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(subZone -> zoneNames.contains(subZone.parentZone()))
+                .filter(subZone -> zones.contains(subZone.parentZone()))
                 .toList();
     }
 }

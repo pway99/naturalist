@@ -74,7 +74,7 @@ needs decisions the fall 2026 soil data will inform.
 ## What garden is not
 
 - **Not zone.** `zone-api` owns *where*. Garden references `ZoneId` / `SubZoneName` as
-  soft names and owns no geometry, containment, or spatial hierarchy.
+  soft references and owns no geometry, containment, or spatial hierarchy.
 - **Not plants.** `plants-api` owns what *Solanum lycopersicum* is. Garden owns `tomato`, a
   cultivated category. Many-to-many, and the link is an optional soft name — a crop is not
   a taxon and this module does not use the `taxonomy` kernel.
@@ -90,19 +90,20 @@ needs decisions the fall 2026 soil data will inform.
 ## Planting ↔ soil analysis: correlation, not a foreign key
 
 A `Planting` carries **no `SoilProfileName`**. The link between a planting and a
-crop-scoped `LabAnalysisInfo` is inferred from `zoneName` plus the date window — a bed
+crop-scoped `LabAnalysisInfo` is inferred from `zone` plus the date window — a bed
 holds many plantings over time against one soil profile, and a second spatial key could
-disagree with `zoneName`. Decided 2026-08-14; revisit only if a consumer needs the join to
+disagree with `zone`. Decided 2026-08-14; revisit only if a consumer needs the join to
 be exact rather than inferred.
 
-## Cross-domain references — typed names only
+## Cross-domain references — typed identifiers only
 
 `garden-api` imports no other domain's api. Every edge is a soft reference through
 `domains/identifiers`.
 
 | Reference | Direction | Type |
 |---|---|---|
-| `ZoneId`, `SubZoneName` | garden → zone | `EntityName` |
+| `ZoneId` | garden → zone | `EntityId` (ADR-022, Amendment 1) |
+| `SubZoneName` | garden → zone | `EntityName` |
 | `PlantRankName` | garden → plants | sealed over `PlantFamilyName` / `PlantGenusName` / `PlantSpeciesName` |
 | `CultivarName` | garden → plants | `EntityName` |
 | `CropTypeName` | soil → garden (reverse) | `EntityName` |

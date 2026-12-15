@@ -18,8 +18,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * RDBMS adapter for {@link SoilProfileInfo} — a flat, reference-free {@code NamedEntity} (the two
- * zone slugs are stored flat, no FK). {@code id} is DB-generated; identity at the port is the slug.
+ * RDBMS adapter for {@link SoilProfileInfo} — a flat, reference-free {@code NamedEntity} (the zone's UUID and
+ * the sub-zone slug are stored flat, no FK). {@code id} is DB-generated; identity at the port is the slug.
  * Mirrors the library {@code Concept} adapter directly.
  */
 @DomainService
@@ -47,12 +47,12 @@ class SoilProfileInfoEntityRepositoryRdbms
     }
 
     @Override
-    public List<SoilProfileInfo> getByZoneNames(Set<ZoneId> zoneNames) {
-        observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
+    public List<SoilProfileInfo> getByZoneNames(Set<ZoneId> zones) {
+        observer().arguments("getByZoneNames", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
-        if (zoneNames.isEmpty()) return List.of();
-        List<String> slugs = zoneNames.stream().map(ZoneId::value).toList();
-        return mapper.selectByZoneNames(slugs).stream().map(SoilProfileInfoDbo::toEntity).toList();
+        if (zones.isEmpty()) return List.of();
+        List<String> ids = zones.stream().map(zone -> NamedValues.value(zone).toString()).toList();
+        return mapper.selectByZoneIds(ids).stream().map(SoilProfileInfoDbo::toEntity).toList();
     }
 
     @Override

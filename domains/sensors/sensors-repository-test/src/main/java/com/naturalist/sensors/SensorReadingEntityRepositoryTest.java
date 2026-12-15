@@ -23,8 +23,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 interface SensorReadingEntityRepositoryTest extends EntityRepositoryTest<SensorReadingId, SensorReading> {
 
-    com.naturalist.zone.ZoneId BACKYARD = com.naturalist.zone.ZoneId.of("backyard");
-    com.naturalist.zone.ZoneId BOX_1 = com.naturalist.zone.ZoneId.of("box-1");
+    com.naturalist.zone.ZoneId BACKYARD = com.naturalist.zone.TestZoneIdentifiers.Zone.Backyard.id;
+    com.naturalist.zone.ZoneId BOX_1 = com.naturalist.zone.TestZoneIdentifiers.Zone.Box1.id;
     /** 13:00 local garden time (PDT) on 2026-04-06, i.e. 20:00Z. */
     Instant PEAK =
             ZonedDateTime.of(2026, 4, 6, 13, 0, 0, 0, ZoneId.of("America/Los_Angeles")).toInstant();
@@ -78,7 +78,7 @@ interface SensorReadingEntityRepositoryTest extends EntityRepositoryTest<SensorR
     default void getByZoneNamesBetween_nullZones() {
         assertThatThrownBy(() -> repository().getByZoneNamesBetween(null, PEAK, PEAK))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("zoneNames");
+                .hasMessageContainingAll("zones");
     }
 
     @Test

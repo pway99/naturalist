@@ -104,12 +104,12 @@ public record Zone(
     // ── Identity delegates ───────────────────────────────────────────────────
 
     /**
-     * The human-readable natural key (slug) of this Zone.
+     * The identity of this Zone: its UUIDv7 {@link ZoneId}, which other domains hold by value.
      *
      * @return the ZoneId of this Zone
      */
     public ZoneId zoneName() {
-        return zoneInfo.name();
+        return zoneInfo.id();
     }
 
     /**

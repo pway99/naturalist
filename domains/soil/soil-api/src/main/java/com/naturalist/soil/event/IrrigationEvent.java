@@ -43,7 +43,7 @@ public record IrrigationEvent(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityId(id, "id")
-                .entityName(zone, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .greaterThan(volumeGallons, BigDecimal.ZERO, "volumeGallons")
                 .notNull(appliedDate, "appliedDate")

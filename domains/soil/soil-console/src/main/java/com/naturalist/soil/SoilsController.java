@@ -151,7 +151,7 @@ public class SoilsController {
 
     /**
      * The titles of the given zones, one read for the page. A failed read is counted and leaves the page without
-     * titles: the templates then show each zone by its slug.
+     * titles: the templates then show each zone as an unknown zone, never by its id.
      */
     private Map<ZoneId, String> zoneTitles(MethodObserver methodObserver, Set<ZoneId> zones) {
         if (zones.isEmpty()) {
@@ -161,7 +161,7 @@ public class SoilsController {
             return zoneQuery.info().findByNameSet(zones).stream()
                     .filter(methodObserver.validState(Level.WARN, (i, info) -> i
                             .namedEntity(info, "zoneInfo")))
-                    .collect(Collectors.toMap(ZoneInfo::name, info -> NamedValues.value(info.title())));
+                    .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
         } catch (RuntimeException unavailable) {
             methodObserver.noticeError("zoneTitleLookup", unavailable, Handling.SWALLOWED);
             return Map.of();

@@ -31,7 +31,7 @@ class SoilProfileInfoQueryImpl
 
     @Override
     public SoilProfileInfoCollection forZones(Set<ZoneId> zones) {
-        observer().arguments("forZones", i -> i.entityNameCollection(zones, "zones"))
+        observer().arguments("forZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         return SoilProfileInfoCollection.of(repository().getByZoneNames(zones));
     }

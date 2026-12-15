@@ -1,6 +1,5 @@
 package com.naturalist.zone;
 
-import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import org.junit.jupiter.api.Test;
@@ -43,30 +42,38 @@ interface ZoneInfoRepositoryTest extends EntityRepositoryTest<ZoneId, ZoneInfo> 
 
     @Override
     default ZoneInfo newEntity() {
-        return new ZoneInfo(ZoneId.of(RandomValue.string()), ZoneName.of("Container"), ZoneType.CONTAINER);
+        return new ZoneInfo(ZoneId.create(), ZoneName.of("Container"), ZoneType.CONTAINER);
     }
 
     @Override
     default ZoneInfo ghostEntity() {
-        return new ZoneInfo(ZoneId.of(RandomValue.string()), ZoneName.of("Border"), ZoneType.BORDER);
+        return new ZoneInfo(ZoneId.create(), ZoneName.of("Border"), ZoneType.BORDER);
     }
 
     @Override
     default ZoneInfo modifiedEntity(ZoneInfo original) {
-        return new ZoneInfo(original.name(), ZoneName.of("Orchard"), ZoneType.ORCHARD);
+        return new ZoneInfo(original.id(), ZoneName.of("Orchard"), ZoneType.ORCHARD);
     }
 
     @Test
     default void fixtureZonesCarryTheirTitles() {
         assertThat(repository().getAll())
-                .extracting(ZoneInfo::title)
+                .extracting(ZoneInfo::name)
                 .containsExactlyInAnyOrder(ZoneName.of("Backyard"), ZoneName.of("Box 1"));
+    }
+
+    @Test
+    default void getByName_findsTheZoneByItsId() {
+        assertThat(repository().getByName(TestZoneIdentifiers.Zone.Backyard.id))
+                .map(ZoneInfo::name)
+                .contains(ZoneName.of("Backyard"));
+        assertThat(repository().getByName(TestZoneIdentifiers.Zone.NotFound.id)).isEmpty();
     }
 
     @Test
     default void getAll_returnsEveryZone() {
         assertThat(repository().getAll())
-                .extracting(ZoneInfo::name)
+                .extracting(ZoneInfo::id)
                 .containsExactlyInAnyOrder(
                         TestZoneIdentifiers.Zone.Backyard.id,
                         TestZoneIdentifiers.Zone.Box1.id);

@@ -1,20 +1,20 @@
 package com.naturalist.zone;
 
-import com.naturalist.ddd.NamedEntity;
+import com.naturalist.ddd.Entity;
 import com.naturalist.observability.Constraints;
 
 import java.util.function.Consumer;
 
 public record ZoneInfo(
-        ZoneId name,
-        ZoneName title,
+        ZoneId id,
+        ZoneName name,
         ZoneType type
-) implements NamedEntity<ZoneId> {
+) implements Entity<ZoneId> {
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .entityName(name, "name")
-                .namedValue(title, "title");
+                .entityId(id, "id")
+                .namedValue(name, "name");
     }
 }

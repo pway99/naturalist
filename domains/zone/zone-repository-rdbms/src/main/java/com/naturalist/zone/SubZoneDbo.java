@@ -28,7 +28,7 @@ import java.util.function.Consumer;
 
 /**
  * Flat persistence view of {@link SubZone} — a slug-identified {@code NamedEntity} owned by a zone: the
- * parent zone is a real foreign key on {@code zone_info(id)}, carried here by name and resolved in SQL. {@code soilProfileName} is a nullable soft
+ * parent zone is a real foreign key on {@code zone_info(id)}, carried here by the zone's UUID ({@code zone_info.zone_id}) and resolved in SQL. {@code soilProfileName} is a nullable soft
  * reference into the soil domain (no FK). The pest-pressure history is a value-object list that never
  * outlives or is read apart from its sub-zone, so it travels as one JSON array in a text column; each record
  * is held as plain strings so a stored value the domain no longer knows is handed on (as a null component for
@@ -40,7 +40,7 @@ import java.util.function.Consumer;
 final class SubZoneDbo implements Dbo {
     Long id;                      // numeric identity anchor; never surfaces in the domain
     String name;
-    String parentZoneName;       // JOIN-derived from parent_zone_id on read; resolved to the id on write
+    String parentZone;           // the parent ZoneId's UUID as text: JOIN-derived from parent_zone_id on read; resolved to the id on write
     String position;
     BigDecimal areaSqft;
     String surfaceHabitatRisk;
@@ -65,7 +65,7 @@ final class SubZoneDbo implements Dbo {
                 .throwWhenInvalid();
         SubZoneDbo d = new SubZoneDbo();
         d.name = NamedValues.value(subZone.name());
-        d.parentZoneName = NamedValues.value(subZone.parentZone());
+        d.parentZone = NamedValues.value(subZone.parentZone()).toString();
         d.position = subZone.position().name();
         d.areaSqft = NamedValues.value(subZone.areaSqft());
         d.surfaceHabitatRisk = subZone.surfaceHabitatRisk().name();
@@ -78,7 +78,7 @@ final class SubZoneDbo implements Dbo {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new SubZone(
                 SubZoneName.of(name),
-                ZoneId.of(parentZoneName),
+                NamedValues.read(ZoneId.class, parentZone),
                 Enums.named(RelativePosition.class, position),
                 AreaSquareFeet.of(areaSqft),
                 Enums.named(ThripsHabitatRisk.class, surfaceHabitatRisk),
@@ -137,8 +137,7 @@ final class SubZoneDbo implements Dbo {
         return c -> c
                 .kebabFormat(name, "name")
                 .maxLength(name, 64, "name")
-                .kebabFormat(parentZoneName, "parentZoneName")
-                .maxLength(parentZoneName, 64, "parentZoneName")
+                .isTrue(NamedValues.read(ZoneId.class, parentZone) != null, "parentZone")
                 .notBlank(position, "position")
                 .enumValue(position, RelativePosition.class, "position")
                 .maxLength(position, 16, "position")

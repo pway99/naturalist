@@ -12,42 +12,42 @@ import java.util.List;
 
 /**
  * MyBatis mapper for the {@code zone_info} table. Snake_case columns auto-map to the DBO's camelCase
- * fields; identity at the port is the slug; {@code id} is the DB-generated identity.
+ * fields; identity at the port is the zone's UUID ({@code zone_id}); {@code id} is the DB-generated identity.
  */
 @Mapper
 interface ZoneInfoMapper {
 
-    String COLUMNS = "id, name, title, type";
+    String COLUMNS = "id, zone_id, title, type";
 
-    @Select("SELECT " + COLUMNS + " FROM zone_info WHERE name = #{name}")
-    ZoneInfoDbo selectByName(String name);
+    @Select("SELECT " + COLUMNS + " FROM zone_info WHERE zone_id = #{zoneId}::uuid")
+    ZoneInfoDbo selectByZoneId(String zoneId);
 
     @Select("""
             <script>
-            SELECT id, name, title, type
-            FROM zone_info WHERE name IN
-            <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
+            SELECT id, zone_id, title, type
+            FROM zone_info WHERE zone_id IN
+            <foreach item='z' collection='zoneIds' open='(' separator=',' close=')'>#{z}::uuid</foreach>
             </script>
             """)
-    List<ZoneInfoDbo> selectByNameSet(@Param("names") Collection<String> names);
+    List<ZoneInfoDbo> selectByZoneIds(@Param("zoneIds") Collection<String> zoneIds);
 
-    @Select("SELECT " + COLUMNS + " FROM zone_info ORDER BY name")
+    @Select("SELECT " + COLUMNS + " FROM zone_info ORDER BY title, zone_id")
     List<ZoneInfoDbo> selectAll();
 
-    @Select("SELECT " + COLUMNS + " FROM zone_info ORDER BY name LIMIT #{limit} OFFSET #{offset}")
+    @Select("SELECT " + COLUMNS + " FROM zone_info ORDER BY zone_id LIMIT #{limit} OFFSET #{offset}")
     List<ZoneInfoDbo> selectPage(@Param("limit") int limit, @Param("offset") int offset);
 
     @Select("""
             SELECT count(*) FROM (
-                SELECT 1 FROM zone_info ORDER BY name OFFSET #{skip} LIMIT #{window}
+                SELECT 1 FROM zone_info ORDER BY zone_id OFFSET #{skip} LIMIT #{window}
             ) t
             """)
     int countInWindow(@Param("skip") int skip, @Param("window") int window);
 
-    @Insert("INSERT INTO zone_info (name, title, type) VALUES (#{name}, #{title}, #{type})")
+    @Insert("INSERT INTO zone_info (zone_id, title, type) VALUES (#{zoneId}::uuid, #{title}, #{type})")
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
     void insert(ZoneInfoDbo dbo);
 
-    @Update("UPDATE zone_info SET title = #{title}, type = #{type} WHERE name = #{name}")
-    int updateByName(ZoneInfoDbo dbo);
+    @Update("UPDATE zone_info SET title = #{title}, type = #{type} WHERE zone_id = #{zoneId}::uuid")
+    int updateByZoneId(ZoneInfoDbo dbo);
 }

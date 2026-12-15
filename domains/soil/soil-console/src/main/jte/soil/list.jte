@@ -21,7 +21,7 @@
                 </header>
                 <dl class="taxonomy">
                     <dt>zone</dt>
-                    <dd>${zoneTitles.getOrDefault(info.zone(), info.zone().value())}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
+                    <dd>${zoneTitles.getOrDefault(info.zone(), "Unknown zone")}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
                     @if(profile.latestLabAnalysis().isPresent())
                         !{var latest = profile.latestLabAnalysis().get();}
                         <dt>crop</dt>

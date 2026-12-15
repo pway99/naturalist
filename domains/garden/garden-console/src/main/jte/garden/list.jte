@@ -18,8 +18,8 @@
             !{var growing = planted.activeOn(today);}
             <article>
                 <header>
-                    <a href="/garden/planted-zones/${planted.zone().value()}">
-                        <strong>${zoneTitles.getOrDefault(planted.zone(), planted.zone().value())}</strong>
+                    <a href="/garden/planted-zones/${planted.zone().value().toString()}">
+                        <strong>${zoneTitles.getOrDefault(planted.zone(), "Unknown zone")}</strong>
                     </a>
                 </header>
                 <dl class="taxonomy">

@@ -31,7 +31,7 @@ class PlantedZoneFactoryTest {
     void getByZoneName_nullArgument_throws() {
         assertThatThrownBy(() -> query.getByZoneName(null))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("zoneName");
+                .hasMessageContainingAll("zone");
     }
 
     /** Garden has no zone catalog, so an unplanted bed and a non-bed are the same answer. */
@@ -73,7 +73,7 @@ class PlantedZoneFactoryTest {
     /** A row asked for under a zone it does not belong to is a miss, not a mislabelled record. */
     @Test
     void getBySubZoneName_rowOfAnotherZone_returnsEmpty() {
-        assertThat(query.getBySubZoneName(ZoneId.of("front-garden"), SOUTH_ROW)).isEmpty();
+        assertThat(query.getBySubZoneName(ZoneId.create(), SOUTH_ROW)).isEmpty();
     }
 
     @Test

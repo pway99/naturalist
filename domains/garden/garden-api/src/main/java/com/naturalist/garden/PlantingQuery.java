@@ -13,7 +13,7 @@ import com.naturalist.zone.subzone.SubZoneName;
  */
 public interface PlantingQuery extends EntityQuery<PlantingId, Planting, PlantingCollection> {
 
-    PlantingCollection forZoneName(ZoneId zoneName);
+    PlantingCollection forZoneName(ZoneId zone);
 
     PlantingCollection forSubZoneName(SubZoneName subZoneName);
 

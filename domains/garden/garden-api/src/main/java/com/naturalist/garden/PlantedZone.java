@@ -99,7 +99,7 @@ public record PlantedZone(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .entityName(zone, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .behavioralCollection(plantings, "plantings")
                 .isTrue(plantingsInZone(), "plantingsInZone")

@@ -28,6 +28,7 @@ import com.naturalist.soil.observation.PrimaryNutrients;
 import com.naturalist.soil.observation.ReportedOptimumCollection;
 import com.naturalist.soil.observation.ReportedRecommendationCollection;
 import com.naturalist.soil.observation.SecondaryNutrients;
+import com.naturalist.zone.TestZoneIdentifiers;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneInfo;
 import com.naturalist.zone.ZoneTestContext;
@@ -57,8 +58,8 @@ class SoilConsoleTemplateTest {
     /** The titles the controller looks up in one read: the fixture zones' own. */
     private Map<ZoneId, String> titles() {
         return ZoneTestContext.create(nte).zoneQuery().info()
-                .findByNameSet(Set.of(ZoneId.of("box-1"), ZoneId.of("backyard"))).stream()
-                .collect(Collectors.toMap(ZoneInfo::name, info -> NamedValues.value(info.title())));
+                .findByNameSet(Set.of(TestZoneIdentifiers.Zone.Box1.id, TestZoneIdentifiers.Zone.Backyard.id)).stream()
+                .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
     }
 
     @Test
@@ -237,7 +238,7 @@ class SoilConsoleTemplateTest {
         LabAnalysisInfo info = new LabAnalysisInfo(id, SoilProfileName.of("box1"), CropTypeName.of("lettuce"),
                 LocalDate.of(2026, 8, 17), "SYNTHETIC LAB", "XX 0000000-000", null, null, null);
         return new SoilProfile(
-                new SoilProfileInfo(SoilProfileName.of("box1"), ZoneId.of("box-1"), null),
+                new SoilProfileInfo(SoilProfileName.of("box1"), TestZoneIdentifiers.Zone.Box1.id, null),
                 List.of(new LabAnalysis(info, panel, Optional.empty(),
                         ReportedOptimumCollection.empty(), ReportedRecommendationCollection.empty())));
     }

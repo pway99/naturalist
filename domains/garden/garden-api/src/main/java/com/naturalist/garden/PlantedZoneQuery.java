@@ -20,7 +20,7 @@ import java.util.Optional;
  */
 public interface PlantedZoneQuery {
 
-    Optional<PlantedZone> getByZoneName(ZoneId zoneName);
+    Optional<PlantedZone> getByZoneName(ZoneId zone);
 
-    Optional<PlantedZone> getBySubZoneName(ZoneId zoneName, SubZoneName subZoneName);
+    Optional<PlantedZone> getBySubZoneName(ZoneId zone, SubZoneName subZoneName);
 }

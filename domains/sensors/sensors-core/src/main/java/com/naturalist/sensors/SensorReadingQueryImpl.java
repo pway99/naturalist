@@ -30,7 +30,7 @@ class SensorReadingQueryImpl
     @Override
     public SensorReadingCollection forZonesBetween(Set<ZoneId> zones, Instant from, Instant to) {
         observer().arguments("forZonesBetween", i -> i
-                .entityNameCollection(zones, "zones")
+                .identifierSet(zones, "zones")
                 .notNull(from, "from")
                 .notNull(to, "to")
                 .isTrue(from == null || to == null || !from.isAfter(to), "fromNotAfterTo"))

@@ -28,10 +28,10 @@ class PlantingQueryImpl
     }
 
     @Override
-    public PlantingCollection forZoneName(ZoneId zoneName) {
-        observer().arguments("forZoneName", i -> i.entityName(zoneName, "zoneName"))
+    public PlantingCollection forZoneName(ZoneId zone) {
+        observer().arguments("forZoneName", i -> i.entityId(zone, "zone"))
                 .throwWhenInvalid();
-        return PlantingCollection.of(repository().getByZoneName(zoneName));
+        return PlantingCollection.of(repository().getByZoneName(zone));
     }
 
     @Override

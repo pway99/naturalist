@@ -18,7 +18,7 @@
     <h1>Soil Profile — ${info.name().value()}</h1>
     <dl class="taxonomy">
         <dt>zone</dt>
-        <dd>${zoneTitles.getOrDefault(info.zone(), info.zone().value())}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
+        <dd>${zoneTitles.getOrDefault(info.zone(), "Unknown zone")}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
     </dl>
 
     @if(profile.labAnalyses().isEmpty())

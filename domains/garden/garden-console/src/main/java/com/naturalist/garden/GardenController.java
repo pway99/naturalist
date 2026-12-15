@@ -2,7 +2,6 @@ package com.naturalist.garden;
 
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
-import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -31,7 +30,7 @@ import java.util.stream.Collectors;
  * Read-only viewer for what is growing in the garden: the planted zones, and what went into each.
  * <p>
  * Routes follow the model rather than a friendlier synonym. A URL is an addressable contract, not
- * page copy — {@code /garden/planted-zones/backyard/backyard-south} stays true when the heading
+ * page copy — {@code /garden/planted-zones/<zone id>/backyard-south} stays true when the heading
  * above it says whatever reads best, and "beds" would have been wrong at the second level anyway,
  * since a row is not a bed.
  */
@@ -98,53 +97,54 @@ public class GardenController {
     }
 
     @GetMapping("/planted-zones/{zone}")
-    String plantedZone(@PathVariable ZoneId zone, Model model, HttpServletResponse response) {
+    String plantedZone(@PathVariable(required = false) ZoneId zone, Model model, HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("plantedZone");
         if (methodObserver.arguments(c -> c
-                .entityName(zone, "zone"))
+                .entityId(zone, "zone"))
                 .observe(Level.INFO)
                 .isNotValid()) {
-            return notFound(response, model, zone, "/garden/planted-zones");
+            return notFound(response, model, "", "/garden/planted-zones");
         }
         Optional<PlantedZone> planted = plantedZoneQuery.getByZoneName(zone);
         return methodObserver.state(c -> c
                 .isPresent(planted, "plantedZoneFound"))
                 .observe(Level.INFO)
-                .whenNotValid(() -> notFound(response, model, zone, "/garden/planted-zones"))
-                .otherwise(() -> plantedZonePage(methodObserver, planted.get(), zone, "/garden/planted-zones",
+                .whenNotValid(() -> notFound(response, model, "", "/garden/planted-zones"))
+                .otherwise(() -> plantedZonePage(methodObserver, planted.get(), "", "/garden/planted-zones",
                         model, response));
     }
 
     /** One row of a zone — the useful grain when a zone holds five boxes. */
     @GetMapping("/planted-zones/{zone}/{row}")
-    String row(@PathVariable ZoneId zone, @PathVariable SubZoneName row, Model model,
+    String row(@PathVariable(required = false) ZoneId zone, @PathVariable SubZoneName row, Model model,
                HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("row");
         if (methodObserver.arguments(c -> c
-                .entityName(zone, "zone")
+                .entityId(zone, "zone")
                 .entityName(row, "row"))
                 .observe(Level.INFO)
                 .isNotValid()) {
-            return notFound(response, model, row, "/garden/planted-zones");
+            return notFound(response, model, NamedValues.value(row), "/garden/planted-zones");
         }
-        // zone is a validated slug, which is why plain concatenation is safe
-        String back = "/garden/planted-zones/" + NamedValues.value(zone);
+        // zone is a validated id, which is why plain concatenation is safe
+        String back = "/garden/planted-zones/" + zoneText(zone);
         Optional<PlantedZone> planted = plantedZoneQuery.getBySubZoneName(zone, row);
         return methodObserver.state(c -> c
                 .isPresent(planted, "plantedZoneFound"))
                 .observe(Level.INFO)
-                .whenNotValid(() -> notFound(response, model, row, back))
-                .otherwise(() -> plantedZonePage(methodObserver, planted.get(), row, back, model, response));
+                .whenNotValid(() -> notFound(response, model, NamedValues.value(row), back))
+                .otherwise(() -> plantedZonePage(methodObserver, planted.get(), NamedValues.value(row), back, model,
+                        response));
     }
 
     /** The planted-zone page, or the not-found page when the assembled record does not hold. */
-    private String plantedZonePage(MethodObserver methodObserver, PlantedZone planted, EntityName slug,
+    private String plantedZonePage(MethodObserver methodObserver, PlantedZone planted, String asked,
                                    String back, Model model, HttpServletResponse response) {
         if (methodObserver.state(c -> c
                 .readModel(planted, "planted"))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            return notFound(response, model, slug, back);
+            return notFound(response, model, asked, back);
         }
         model.addAttribute("planted", planted);
         model.addAttribute("zoneTitles", zoneTitles(methodObserver, Set.of(planted.zone())));
@@ -152,17 +152,25 @@ public class GardenController {
         return "garden/plantedZone";
     }
 
-    /** A counted miss answers a 404 naming what was asked for, with a way back. */
-    private static String notFound(HttpServletResponse response, Model model, EntityName name, String back) {
+    /**
+     * A counted miss answers a 404 naming what was asked for, with a way back. A zone is never named by its id: an
+     * empty name says only that the planted zone is not in the garden.
+     */
+    private static String notFound(HttpServletResponse response, Model model, String asked, String back) {
         response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-        model.addAttribute("name", NamedValues.value(name));
+        model.addAttribute("name", asked);
         model.addAttribute("back", back);
         return "garden/not-found";
     }
 
+    /** A zone as page text: its id's text. */
+    private static String zoneText(ZoneId zone) {
+        return NamedValues.value(zone).toString();
+    }
+
     /**
      * The titles of the given zones, one read for the page. A failed read is counted and leaves the page without
-     * titles: the templates then show each zone by its slug.
+     * titles: the templates then show each zone as an unknown zone, never by its id.
      */
     private Map<ZoneId, String> zoneTitles(MethodObserver methodObserver, Set<ZoneId> zones) {
         if (zones.isEmpty()) {
@@ -172,7 +180,7 @@ public class GardenController {
             return zoneQuery.info().findByNameSet(zones).stream()
                     .filter(methodObserver.validState(Level.WARN, (i, info) -> i
                             .namedEntity(info, "zoneInfo")))
-                    .collect(Collectors.toMap(ZoneInfo::name, info -> NamedValues.value(info.title())));
+                    .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
         } catch (RuntimeException unavailable) {
             methodObserver.noticeError("zoneTitleLookup", unavailable, Handling.SWALLOWED);
             return Map.of();

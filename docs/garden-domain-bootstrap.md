@@ -123,7 +123,7 @@ public record Planting(
     PlantingId id,
     CropName cropName,
     @Nullable CultivarName cultivarName,
-    ZoneId zoneName,
+    ZoneId zone,
     @Nullable SubZoneName subZoneName,
     LocalDate plantedDate,
     @Nullable LocalDate removedDate,
@@ -166,7 +166,8 @@ through `domains/identifiers`, exactly as soil does.
 
 | Reference | Direction | Type |
 |---|---|---|
-| `ZoneId`, `SubZoneName` | garden → zone | `EntityName` |
+| `ZoneId` | garden → zone | `EntityId` (ADR-022 Amendment 1) |
+| `SubZoneName` | garden → zone | `EntityName` |
 | `PlantName` | garden → plants | `EntityName` |
 | `CropName` | soil → garden (existing, reverse) | `EntityName` |
 

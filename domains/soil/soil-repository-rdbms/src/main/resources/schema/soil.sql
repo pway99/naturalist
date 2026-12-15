@@ -14,7 +14,7 @@ DROP TABLE IF EXISTS soil_profile_info;
 CREATE TABLE soil_profile_info (
     id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name          VARCHAR(64) NOT NULL UNIQUE,
-    zone_name     VARCHAR(64) NOT NULL,        -- zone slug, no FK
+    zone_id       UUID        NOT NULL,        -- soft ref to zone_info.zone_id, no FK
     sub_zone_name VARCHAR(64)                  -- nullable zone slug, no FK
 );
 

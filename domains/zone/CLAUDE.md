@@ -28,7 +28,8 @@ and substrate characteristics. Exists independently of its occupants.
 **SubZone** — Entity within Zone aggregate. A named spatial subdivision with distinct
 management characteristics. Emerged from April 7 2026 TSWV outbreak management.
 
-**ZoneInfo** — ValueObject. Zone name, type, and descriptive metadata.
+**ZoneInfo** — `Entity<ZoneId>`. The zone's UUIDv7 id, its name (a `ZoneName` title such as "Box 1") and its type.
+`ZoneId` lives in `domains/identifiers`, so other domains hold it by value (ADR-022, Amendment 1).
 
 **Boundary** — ValueObject. `areaSqft()` and spatial coordinates.
 
@@ -80,7 +81,7 @@ Determines drainage characteristics and biological amplification factor.
 Zone delegates to its child value objects for convenience accessors:
 
 ```java
-public ZoneId zoneName()            { return zoneInfo.name(); }
+public ZoneId zoneName()            { return zoneInfo.id(); }
 public ZoneType zoneType()            { return zoneInfo.type(); }
 public double areaSqft()              { return boundary.areaSqft(); }
 public ThermalRisk summerThermalRisk(){ return microclimate.summerThermalRisk(); }

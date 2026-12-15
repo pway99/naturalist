@@ -22,15 +22,15 @@ class SensorReadingRepositoryMock
     }
 
     @Override
-    public List<SensorReading> getByZoneNamesBetween(Set<ZoneId> zoneNames, Instant from, Instant to) {
+    public List<SensorReading> getByZoneNamesBetween(Set<ZoneId> zones, Instant from, Instant to) {
         observer().arguments("getByZoneNamesBetween", i -> i
-                .entityNameCollection(zoneNames, "zoneNames")
+                .identifierSet(zones, "zones")
                 .notNull(from, "from")
                 .notNull(to, "to")
                 .isTrue(from == null || to == null || !from.isAfter(to), "fromNotAfterTo"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(reading -> zoneNames.contains(reading.zone()))
+                .filter(reading -> zones.contains(reading.zone()))
                 .filter(reading -> !reading.recordedAt().isBefore(from) && !reading.recordedAt().isAfter(to))
                 .toList();
     }

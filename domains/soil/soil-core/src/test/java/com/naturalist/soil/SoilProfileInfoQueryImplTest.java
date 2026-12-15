@@ -5,7 +5,7 @@ import com.naturalist.data.EntityQueryContractTest;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.test.context.Wired;
 import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.zone.ZoneId;
+import com.naturalist.zone.TestZoneIdentifiers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -50,7 +50,7 @@ class SoilProfileInfoQueryImplTest
 
     @Test
     void forZones_returnsTheProfilesOfTheGivenZones() {
-        SoilProfileInfoCollection result = query.forZones(Set.of(ZoneId.of("backyard")));
+        SoilProfileInfoCollection result = query.forZones(Set.of(TestZoneIdentifiers.Zone.Backyard.id));
 
         assertThat(result.stream()).extracting(SoilProfileInfo::name)
                 .containsExactly(TestSoilIdentifiers.SoilProfiles.Backyard.name);

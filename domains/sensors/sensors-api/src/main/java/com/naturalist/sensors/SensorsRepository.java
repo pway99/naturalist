@@ -24,7 +24,7 @@ class SensorsRepository {
     protected interface SensorRepository extends EntityRepository<SensorName, Sensor> {
 
         /** The sensors installed in any of the given zones, in one read. */
-        List<Sensor> getByZoneNames(Set<ZoneId> zoneNames);
+        List<Sensor> getByZoneNames(Set<ZoneId> zones);
     }
 
     protected interface ReadingRepository extends EntityRepository<SensorReadingId, SensorReading> {
@@ -33,6 +33,6 @@ class SensorsRepository {
          * The readings of any of the given zones recorded from {@code from} to {@code to}, both ends
          * inclusive, in one read. Input-bounded by the window.
          */
-        List<SensorReading> getByZoneNamesBetween(Set<ZoneId> zoneNames, Instant from, Instant to);
+        List<SensorReading> getByZoneNamesBetween(Set<ZoneId> zones, Instant from, Instant to);
     }
 }

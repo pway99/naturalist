@@ -77,7 +77,7 @@ class SightingTest {
 
     @Test
     void subZoneWithZone_isAccepted() {
-        Sighting sub = valid().withZone(ZoneId.of("backyard-garden")).withSubZone(SubZoneName.of("north-end"));
+        Sighting sub = valid().withZone(ZoneId.create()).withSubZone(SubZoneName.of("north-end"));
         assertThat(JournalFixtures.violations(observer, "subZoneWithZone_isAccepted", sub)).isEmpty();
     }
 

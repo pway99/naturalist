@@ -21,11 +21,11 @@ class SensorRepositoryMock
     }
 
     @Override
-    public List<Sensor> getByZoneNames(Set<ZoneId> zoneNames) {
-        observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
+    public List<Sensor> getByZoneNames(Set<ZoneId> zones) {
+        observer().arguments("getByZoneNames", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(sensor -> zoneNames.contains(sensor.zone()))
+                .filter(sensor -> zones.contains(sensor.zone()))
                 .toList();
     }
 }

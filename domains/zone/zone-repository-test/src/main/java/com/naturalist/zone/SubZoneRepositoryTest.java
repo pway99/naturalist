@@ -67,7 +67,7 @@ interface SubZoneRepositoryTest extends EntityRepositoryTest<SubZoneName, SubZon
     default void getByZoneNames_nullArgument() {
         assertThatThrownBy(() -> repository().getByZoneNames(null))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("zoneNames");
+                .hasMessageContainingAll("zones");
     }
 
     @Test

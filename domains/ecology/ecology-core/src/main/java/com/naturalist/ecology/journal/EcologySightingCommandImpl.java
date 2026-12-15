@@ -61,7 +61,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .noNullElements(participants, "participants")
                 .noNullElements(interactions, "interactions")
                 .notNull(observedOn, "observedOn")
-                .entityNameOrNull(zone, "zone")
+                .entityIdOrNull(zone, "zone")
                 .entityNameOrNull(subZone, "subZone")
                 .maxLength(notes, Sighting.MAX_NOTES_LENGTH, "notes"))
                 .throwWhenInvalid();

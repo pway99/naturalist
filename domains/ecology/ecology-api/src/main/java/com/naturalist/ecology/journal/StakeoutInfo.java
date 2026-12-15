@@ -59,7 +59,7 @@ public record StakeoutInfo(
                 .valueObject(target, "target")
                 .notNull(startedOn, "startedOn")
                 .inRange(duration, MIN_DURATION, MAX_DURATION, "durationInRange")
-                .entityNameOrNull(zone, "zone")
+                .entityIdOrNull(zone, "zone")
                 .entityNameOrNull(subZone, "subZone")
                 .valueObjectOrNull(area, "area")
                 .whenNotNull(notes, c -> c.maxLength(notes, MAX_NOTES_LENGTH, "notes"))

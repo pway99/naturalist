@@ -28,7 +28,7 @@ CREATE TABLE sighting (
     id                        UUID PRIMARY KEY,
     observed_by               VARCHAR(128)     NOT NULL,        -- naturalist slug, no FK
     observed_on               TIMESTAMPTZ      NOT NULL,
-    zone_name                 VARCHAR(64),                      -- soft ref to zone_info.name, no FK
+    zone_id                   UUID,                             -- soft ref to zone_info.zone_id, no FK
     sub_zone_name             VARCHAR(64),                      -- soft ref to sub_zone.name, no FK
     area_lat                  INTEGER,                          -- GridCell latIndex, null together with area_lon
     area_lon                  INTEGER,
@@ -36,7 +36,7 @@ CREATE TABLE sighting (
     identification_confidence DOUBLE PRECISION,                 -- null group: absent when no Identification
     identification_evidence   TEXT,
     CONSTRAINT sighting_area_pair CHECK ((area_lat IS NULL) = (area_lon IS NULL)),
-    CONSTRAINT sighting_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_name IS NOT NULL)
+    CONSTRAINT sighting_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_id IS NOT NULL)
 );
 CREATE INDEX sighting_observed_by_idx ON sighting (observed_by, observed_on DESC);
 
@@ -102,13 +102,13 @@ CREATE TABLE stakeout (
     target_stage     VARCHAR(40),
     started_on       TIMESTAMPTZ  NOT NULL,
     duration_seconds BIGINT       NOT NULL,
-    zone_name        VARCHAR(64),
+    zone_id          UUID,                                      -- soft ref to zone_info.zone_id, no FK
     sub_zone_name    VARCHAR(64),
     area_lat         INTEGER,
     area_lon         INTEGER,
     notes            TEXT,
     CONSTRAINT stakeout_area_pair CHECK ((area_lat IS NULL) = (area_lon IS NULL)),
-    CONSTRAINT stakeout_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_name IS NOT NULL)
+    CONSTRAINT stakeout_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_id IS NOT NULL)
 );
 CREATE INDEX stakeout_observed_by_idx ON stakeout (observed_by, started_on DESC);
 CREATE INDEX stakeout_target_idx ON stakeout (target_domain, target_rank, target_name);

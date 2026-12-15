@@ -27,18 +27,18 @@ class PlantedZoneQueryImpl implements PlantedZoneQuery {
     }
 
     @Override
-    public Optional<PlantedZone> getByZoneName(ZoneId zoneName) {
-        observer.arguments("getByZoneName", i -> i.entityName(zoneName, "zoneName"))
+    public Optional<PlantedZone> getByZoneName(ZoneId zone) {
+        observer.arguments("getByZoneName", i -> i.entityId(zone, "zone"))
                 .throwWhenInvalid();
-        return factory.buildByZoneName(zoneName);
+        return factory.buildByZoneName(zone);
     }
 
     @Override
-    public Optional<PlantedZone> getBySubZoneName(ZoneId zoneName, SubZoneName subZoneName) {
+    public Optional<PlantedZone> getBySubZoneName(ZoneId zone, SubZoneName subZoneName) {
         observer.arguments("getBySubZoneName", i -> i
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityName(subZoneName, "subZoneName"))
                 .throwWhenInvalid();
-        return factory.buildBySubZoneName(zoneName, subZoneName);
+        return factory.buildBySubZoneName(zone, subZoneName);
     }
 }

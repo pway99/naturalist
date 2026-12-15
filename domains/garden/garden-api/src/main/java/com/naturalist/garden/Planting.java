@@ -55,11 +55,11 @@ import java.util.function.Consumer;
  * {@code CropProfile} needs a catalog to key against.
  * <p>
  * <b>No soil-profile reference either.</b> The link to a crop-scoped {@code LabAnalysisInfo} is
- * inferred from {@code zoneName} plus the date window, not stored. A bed holds many plantings over
+ * inferred from {@code zone} plus the date window, not stored. A bed holds many plantings over
  * years against one soil profile.
  * <p>
  * {@code removedDate} null means still growing; see {@link #isActive(LocalDate)}. The spatial
- * nullability mirrors {@code SoilProfileInfo}: {@code zoneName} always present, {@code subZoneName}
+ * nullability mirrors {@code SoilProfileInfo}: {@code zone} always present, {@code subZoneName}
  * null when the planting covers a whole zone.
  */
 public record Planting(
@@ -111,7 +111,7 @@ public record Planting(
                 .identifierOrNull(plantName, "plantName")
                 .entityNameOrNull(cultivarName, "cultivarName")
                 .isTrue(plantName != null || cultivarName != null, "plantOrCultivarKnown")
-                .entityName(zone, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(plantedDate, "plantedDate")
                 .atLeastOrNull(plantCount, 1, "plantCount")

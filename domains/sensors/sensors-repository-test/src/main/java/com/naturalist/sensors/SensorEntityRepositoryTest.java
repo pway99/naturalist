@@ -5,6 +5,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.measurements.DepthInches;
+import com.naturalist.zone.TestZoneIdentifiers;
 import com.naturalist.zone.ZoneId;
 import org.junit.jupiter.api.Test;
 
@@ -22,8 +23,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 interface SensorEntityRepositoryTest extends EntityRepositoryTest<SensorName, Sensor> {
 
-    ZoneId BACKYARD = ZoneId.of("backyard");
-    ZoneId BOX_1 = ZoneId.of("box-1");
+    ZoneId BACKYARD = TestZoneIdentifiers.Zone.Backyard.id;
+    ZoneId BOX_1 = TestZoneIdentifiers.Zone.Box1.id;
 
     @Override
     SensorsRepository.SensorRepository repository();
@@ -75,12 +76,12 @@ interface SensorEntityRepositoryTest extends EntityRepositoryTest<SensorName, Se
     default void getByZoneNames_nullArgument() {
         assertThatThrownBy(() -> repository().getByZoneNames(null))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("zoneNames");
+                .hasMessageContainingAll("zones");
     }
 
     @Test
     default void getByZoneNames_unknownZone_returnsEmpty() {
-        assertThat(repository().getByZoneNames(Set.of(ZoneId.of("unobtainium-bed")))).isEmpty();
+        assertThat(repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.NotFound.id))).isEmpty();
     }
 
     @Test

@@ -29,37 +29,37 @@ class PlantedZoneFactory {
         this.plantingQuery = plantingQuery;
     }
 
-    Optional<PlantedZone> buildByZoneName(ZoneId zoneName) {
+    Optional<PlantedZone> buildByZoneName(ZoneId zone) {
         MethodObserver methodObserver = observer.forMethod("buildByZoneName");
         methodObserver.arguments(i -> i
-                .entityName(zoneName, "zoneName"))
+                .entityId(zone, "zone"))
                 .throwWhenInvalid();
-        return assemble(methodObserver, zoneName, null, plantingQuery.forZoneName(zoneName));
+        return assemble(methodObserver, zone, null, plantingQuery.forZoneName(zone));
     }
 
-    Optional<PlantedZone> buildBySubZoneName(ZoneId zoneName, SubZoneName subZoneName) {
+    Optional<PlantedZone> buildBySubZoneName(ZoneId zone, SubZoneName subZoneName) {
         MethodObserver methodObserver = observer.forMethod("buildBySubZoneName");
         methodObserver.arguments(i -> i
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityName(subZoneName, "subZoneName"))
                 .throwWhenInvalid();
         // a row is read by its slug alone; the zone is matched here, so a row asked for under the wrong zone is a miss
         PlantingCollection inZone = PlantingCollection.of(plantingQuery.forSubZoneName(subZoneName).stream()
-                .filter(planting -> zoneName.equals(planting.zone()))
+                .filter(planting -> zone.equals(planting.zone()))
                 .toList());
-        return assemble(methodObserver, zoneName, subZoneName, inZone);
+        return assemble(methodObserver, zone, subZoneName, inZone);
     }
 
     /**
      * No plantings means garden has nothing to say about that place — not an empty record. The
      * assembled record is observed under the build that produced it.
      */
-    private static Optional<PlantedZone> assemble(MethodObserver methodObserver, ZoneId zoneName,
+    private static Optional<PlantedZone> assemble(MethodObserver methodObserver, ZoneId zone,
                                                   SubZoneName subZoneName, PlantingCollection plantings) {
         if (plantings.isEmpty()) {
             return Optional.empty();
         }
-        PlantedZone plantedZone = new PlantedZone(zoneName, subZoneName, plantings);
+        PlantedZone plantedZone = new PlantedZone(zone, subZoneName, plantings);
         methodObserver.state(s -> s
                 .readModel(plantedZone, "plantedZone"))
                 .observe(Level.WARN);

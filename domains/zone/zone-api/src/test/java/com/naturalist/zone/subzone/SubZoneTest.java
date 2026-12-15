@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SubZoneTest {
 
     private static final Observer observer = Observer.forClass(SubZoneTest.class);
-    private static final ZoneId ZONE = ZoneId.of("backyard-garden");
+    private static final ZoneId ZONE = ZoneId.create();
     private static final SubZoneName NORTH = SubZoneName.of("north-end");
 
     @RegisterExtension

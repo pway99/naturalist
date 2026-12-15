@@ -65,7 +65,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
                 original.id(),
                 TestGardenIdentifiers.Plants.basil,
                 TestGardenIdentifiers.Cultivars.sungoldCherry,
-                ZoneId.of(RandomValue.string()),
+                ZoneId.create(),
                 SubZoneName.of(RandomValue.string()),
                 7,
                 LocalDate.of(2025, 3, 1),
@@ -77,7 +77,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
     default void getByZoneName_nullArgument() {
         assertThatThrownBy(() -> repository().getByZoneName(null))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("zoneName");
+                .hasMessageContainingAll("zone");
     }
 
     @Test
@@ -171,7 +171,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
         PlantGenusName salvia = PlantGenusName.of("salvia");
         Planting genusRank = new Planting(
                 PlantingId.create(), salvia, null,
-                ZoneId.of(RandomValue.string()), null, 6,
+                ZoneId.create(), null, 6,
                 LocalDate.of(2026, 5, 1), null, null);
 
         repository().insert(genusRank);
@@ -194,7 +194,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
                 id,
                 PlantSpeciesName.of(RandomValue.string()),
                 null,
-                ZoneId.of(RandomValue.string()),
+                ZoneId.create(),
                 null,
                 12,
                 LocalDate.of(2026, 4, 6),

@@ -16,7 +16,7 @@ class PlantedZoneTest {
 
     private static final Observer observer = Observer.forClass(PlantedZoneTest.class);
 
-    private static final ZoneId BACKYARD = ZoneId.of("backyard");
+    private static final ZoneId BACKYARD = ZoneId.create();
     private static final SubZoneName SOUTH_ROW = SubZoneName.of("backyard-south");
 
     private static Planting planting(ZoneId zone, SubZoneName subZone) {
@@ -39,7 +39,7 @@ class PlantedZoneTest {
     @Test
     void aPlantingFromAnotherZone_violatesPlantingsInZone() {
         PlantedZone zone = new PlantedZone(BACKYARD, null,
-                PlantingCollection.of(List.of(planting(ZoneId.of("front-garden"), null))));
+                PlantingCollection.of(List.of(planting(ZoneId.create(), null))));
 
         assertThat(observe(zone).violationNames()).anyMatch(n -> n.endsWith("plantingsInZone"));
     }

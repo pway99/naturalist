@@ -152,7 +152,7 @@ public record SensorReading(
         return i -> i
                 .entityId(id, "id")
                 .entityName(sensorName, "sensorName")
-                .entityName(zone, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(recordedAt, "recordedAt")
                 .namedValue(moisturePercent, "moisturePercent");

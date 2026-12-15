@@ -11,15 +11,16 @@ import com.naturalist.persistence.DboSchema;
 import java.util.function.Consumer;
 
 /**
- * Flat persistence view of {@link ZoneInfo} — a slug-identified {@code NamedEntity}; the slug is the
- * unique natural key and the numeric {@code id} is the FK anchor {@code sub_zone} points at. Fields are camelCase; MyBatis translates
- * the snake_case columns across on read.
+ * Flat persistence view of {@link ZoneInfo} — an {@code Entity} keyed by its UUIDv7 {@code zone_id}, the unique
+ * domain key other domains hold; the numeric {@code id} is the FK anchor {@code sub_zone} points at and never
+ * surfaces in the domain. The zone's name (its title) is stored in the {@code title} column. Fields are camelCase;
+ * MyBatis translates the snake_case columns across on read.
  */
-@DboSchema(table = "zone_info", primaryKey = "id", unique = {"name"}, entity = ZoneInfo.class)
+@DboSchema(table = "zone_info", primaryKey = "id", unique = {"zone_id"}, entity = ZoneInfo.class)
 final class ZoneInfoDbo implements Dbo {
     Long id;      // numeric identity anchor (BIGINT IDENTITY); never surfaces in the domain
-    String name;
-    String title;
+    String zoneId;  // the ZoneId's UUID as text; the mapper casts it (::uuid)
+    String title;   // the zone's name
     String type;
 
     private static final Observer observer = Observer.forClass(ZoneInfoDbo.class);
@@ -29,22 +30,21 @@ final class ZoneInfoDbo implements Dbo {
                 .namedEntity(zoneInfo, "zoneInfo"))
                 .throwWhenInvalid();
         ZoneInfoDbo d = new ZoneInfoDbo();
-        d.name = NamedValues.value(zoneInfo.name());
-        d.title = NamedValues.value(zoneInfo.title());
+        d.zoneId = NamedValues.value(zoneInfo.id()).toString();
+        d.title = NamedValues.value(zoneInfo.name());
         d.type = zoneInfo.type().name();
         return d;
     }
 
     ZoneInfo toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
-        return new ZoneInfo(ZoneId.of(name), ZoneName.of(title), Enums.named(ZoneType.class, type));
+        return new ZoneInfo(NamedValues.read(ZoneId.class, zoneId), ZoneName.of(title), Enums.named(ZoneType.class, type));
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return c -> c
-                .kebabFormat(name, "name")
-                .maxLength(name, 64, "name")
+                .isTrue(NamedValues.read(ZoneId.class, zoneId) != null, "zoneId")
                 .notBlank(title, "title")
                 .maxLength(title, 64, "title")
                 .notBlank(type, "type")

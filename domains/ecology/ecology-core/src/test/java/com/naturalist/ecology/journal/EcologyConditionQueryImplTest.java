@@ -22,6 +22,7 @@ import com.naturalist.soil.SoilProfileInfoTestEntitySource;
 import com.naturalist.soil.SoilProfileName;
 import com.naturalist.test.context.Wired;
 import com.naturalist.zone.SubZoneTestEntitySource;
+import com.naturalist.zone.TestZoneIdentifiers;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.subzone.SubZoneName;
@@ -44,8 +45,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EcologyConditionQueryImplTest {
 
     private static final NaturalistName PATRICK = TestEcologyIdentifiers.Naturalists.Patrick.name;
-    private static final ZoneId BACKYARD = ZoneId.of("backyard");
-    private static final ZoneId BOX_1 = ZoneId.of("box-1");
+    private static final ZoneId BACKYARD = TestZoneIdentifiers.Zone.Backyard.id;
+    private static final ZoneId BOX_1 = TestZoneIdentifiers.Zone.Box1.id;
     private static final SubZoneName NORTH = SubZoneName.of("backyard-north");
     private static final SubZoneName CENTER = SubZoneName.of("backyard-center");
     private static final SensorName BACKYARD_EC = SensorName.of("backyard-ec");
@@ -245,7 +246,7 @@ class EcologyConditionQueryImplTest {
 
     @Test
     void forEntries_aZoneWithNothingKnown_hasNoConditions() {
-        Sighting meadow = sighting(NOON, ZoneId.of("meadow"), null);
+        Sighting meadow = sighting(NOON, ZoneId.create(), null);
 
         Conditions result = conditions.forEntries(List.of(meadow), List.of()).of(meadow.id());
 

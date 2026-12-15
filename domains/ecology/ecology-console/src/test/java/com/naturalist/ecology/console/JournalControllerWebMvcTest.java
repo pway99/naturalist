@@ -16,6 +16,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.test.observability.ObserverCounts;
+import com.naturalist.zone.TestZoneIdentifiers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -84,6 +85,7 @@ class JournalControllerWebMvcTest {
     private static final String V4 = "3f1b8a0e-5c2d-4b7a-9e61-0a1b2c3d4e5f";
     private static final String BORAGE = "plants|SPECIES|borago-officinalis";
     private static final String HONEY_BEE = "insects|SPECIES|apis-mellifera";
+    private static final String BACKYARD = NamedValues.value(TestZoneIdentifiers.Zone.Backyard.id).toString();
     private static final String WHITE_CLOVER = "plants|SPECIES|trifolium-repens";
 
     @Autowired
@@ -490,11 +492,23 @@ class JournalControllerWebMvcTest {
         String body = mockMvc.perform(post("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .param("observedOn", "2026-01-02T10:00")
                 .param("participantRef", HONEY_BEE)
-                .param("zone", "no-such-zone"))
+                .param("zone", NamedValues.value(TestZoneIdentifiers.Zone.NotFound.id).toString()))
                 .andExpect(status().isUnprocessableContent())
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(body).contains("not one the garden has").doesNotContain("zoneExists");
+    }
+
+    @Test
+    void zoneThatIsNotAnIdIsRefusedAsUnknown() throws Exception {
+        String body = mockMvc.perform(post("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-01-02T10:00")
+                .param("participantRef", HONEY_BEE)
+                .param("zone", "backyard"))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).contains("That zone, or sub-zone, is not one the garden has.");
     }
 
     @Test
@@ -505,7 +519,7 @@ class JournalControllerWebMvcTest {
                 .param("participantRef", BORAGE).param("participantCount", "").param("participantStage", "")
                 .param("interactionSubject", HONEY_BEE).param("interactionKind", "NECTAR_FROM")
                 .param("interactionObject", BORAGE)
-                .param("zone", "backyard").param("notes", "bees everywhere"))
+                .param("zone", BACKYARD).param("notes", "bees everywhere"))
                 .andExpect(status().is3xxRedirection());
         String list = mockMvc.perform(get("/journal").requestAttr(CURRENT_NATURALIST, PATRICK)).andReturn()
                 .getResponse().getContentAsString();
@@ -677,7 +691,7 @@ class JournalControllerWebMvcTest {
 
     private void sightHoneyBeeOn(String when) throws Exception {
         mockMvc.perform(post("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
-                .param("observedOn", when).param("participantRef", HONEY_BEE).param("zone", "backyard"))
+                .param("observedOn", when).param("participantRef", HONEY_BEE).param("zone", BACKYARD))
                 .andExpect(status().is3xxRedirection());
     }
 
@@ -760,10 +774,10 @@ class JournalControllerWebMvcTest {
         // a form refused for something else comes back with the zone and sub-zone the naturalist chose
         String again = mockMvc.perform(post("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .param("observedOn", "2026-01-02T10:00")
-                .param("zone", "backyard").param("subZone", "backyard-north"))
+                .param("zone", BACKYARD).param("subZone", "backyard-north"))
                 .andExpect(status().isUnprocessableContent())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(again).containsPattern("value=\"backyard\"\\s+selected")
+        assertThat(again).containsPattern("value=\"" + BACKYARD + "\"\\s+selected")
                 .containsPattern("value=\"backyard-north\"\\s+selected");
     }
 

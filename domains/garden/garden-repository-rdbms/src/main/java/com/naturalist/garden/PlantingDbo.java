@@ -24,8 +24,8 @@ import java.util.function.Consumer;
  * Flat persistence view of {@link Planting} — a surrogate-UUID {@code Entity} with no owned children and
  * no foreign keys. Its {@code plantName} is a nullable polymorphic {@link PlantRankName} stored as a
  * {@code plant_rank} discriminator + {@code plant_name} slug (no FK; rebuilt in-module by a
- * non-throwing rank switch). The cultivar and zone/sub-zone references are plain
- * slug columns (cross-domain / zone-skeleton, no FK). The uuid {@code id} travels as text with a
+ * non-throwing rank switch). The cultivar and sub-zone references are plain
+ * slug columns and the zone a plain UUID column (cross-domain, no FK). The uuid {@code id} travels as text with a
  * {@code ::uuid} cast; {@code LocalDate}s use MyBatis's built-in handler.
  */
 @DboSchema(table = "planting", primaryKey = "id", entity = Planting.class)
@@ -34,7 +34,7 @@ final class PlantingDbo implements Dbo {
     String plantRank;      // nullable
     String plantName;      // nullable
     String cultivarName;   // nullable
-    String zoneName;
+    String zoneId;         // the ZoneId's UUID as text; the mapper casts it (::uuid)
     String subZoneName;    // nullable
     Integer plantCount;    // nullable
     LocalDate plantedDate;
@@ -54,7 +54,7 @@ final class PlantingDbo implements Dbo {
             d.plantName = planting.plantName().value();
         }
         d.cultivarName = planting.cultivarName() == null ? null : NamedValues.value(planting.cultivarName());
-        d.zoneName = NamedValues.value(planting.zone());
+        d.zoneId = NamedValues.value(planting.zone()).toString();
         d.subZoneName = planting.subZoneName() == null ? null : NamedValues.value(planting.subZoneName());
         d.plantCount = planting.plantCount();
         d.plantedDate = planting.plantedDate();
@@ -69,7 +69,7 @@ final class PlantingDbo implements Dbo {
                 NamedValues.read(PlantingId.class, id),
                 plantRankName(),
                 cultivarName == null ? null : CultivarName.of(cultivarName),
-                ZoneId.of(zoneName),
+                NamedValues.read(ZoneId.class, zoneId),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
                 plantCount,
                 plantedDate,
@@ -106,8 +106,7 @@ final class PlantingDbo implements Dbo {
                 .maxLength(plantName, 64, "plantName")
                 .whenNotNull(cultivarName, n -> n.kebabFormat(cultivarName, "cultivarName"))
                 .maxLength(cultivarName, 64, "cultivarName")
-                .kebabFormat(zoneName, "zoneName")
-                .maxLength(zoneName, 64, "zoneName")
+                .isTrue(NamedValues.read(ZoneId.class, zoneId) != null, "zoneId")
                 .whenNotNull(subZoneName, n -> n.kebabFormat(subZoneName, "subZoneName"))
                 .maxLength(subZoneName, 64, "subZoneName")
                 .notNull(plantedDate, "plantedDate");

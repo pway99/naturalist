@@ -1,7 +1,7 @@
 [
   {
     "name": "backyard-north",
-    "parentZone": "backyard",
+    "parentZone": "019b1beb-d900-7886-8348-4914a9e51501",
     "position": "NORTH_END",
     "areaSqft": 1.0,
     "surfaceHabitatRisk": "MODERATE",
@@ -10,7 +10,7 @@
   },
   {
     "name": "backyard-center",
-    "parentZone": "backyard",
+    "parentZone": "019b1beb-d900-7886-8348-4914a9e51501",
     "position": "CENTER",
     "areaSqft": 1.0,
     "surfaceHabitatRisk": "MODERATE",
@@ -19,7 +19,7 @@
   },
   {
     "name": "backyard-south",
-    "parentZone": "backyard",
+    "parentZone": "019b1beb-d900-7886-8348-4914a9e51501",
     "position": "SOUTH_END",
     "areaSqft": 1.0,
     "surfaceHabitatRisk": "MODERATE",

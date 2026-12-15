@@ -4,6 +4,7 @@ import com.naturalist.RandomValue;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.zone.TestZoneIdentifiers;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
@@ -54,7 +55,7 @@ interface SoilProfileInfoEntityRepositoryTest extends EntityRepositoryTest<SoilP
     default SoilProfileInfo newEntity() {
         return new SoilProfileInfo(
                 SoilProfileName.of(RandomValue.string()),
-                ZoneId.of(RandomValue.string()),
+                ZoneId.create(),
                 null);
     }
 
@@ -62,7 +63,7 @@ interface SoilProfileInfoEntityRepositoryTest extends EntityRepositoryTest<SoilP
     default SoilProfileInfo ghostEntity() {
         return new SoilProfileInfo(
                 SoilProfileName.of(RandomValue.string()),
-                ZoneId.of(RandomValue.string()),
+                ZoneId.create(),
                 null);
     }
 
@@ -70,7 +71,7 @@ interface SoilProfileInfoEntityRepositoryTest extends EntityRepositoryTest<SoilP
     default SoilProfileInfo modifiedEntity(SoilProfileInfo original) {
         return new SoilProfileInfo(
                 original.name(),
-                ZoneId.of(RandomValue.string()),
+                ZoneId.create(),
                 SubZoneName.of(RandomValue.string()));
     }
 
@@ -78,24 +79,24 @@ interface SoilProfileInfoEntityRepositoryTest extends EntityRepositoryTest<SoilP
     default void getByZoneNames_nullArgument() {
         assertThatThrownBy(() -> repository().getByZoneNames(null))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("zoneNames");
+                .hasMessageContainingAll("zones");
     }
 
     @Test
     default void getByZoneNames_unknownZone_returnsEmpty() {
-        assertThat(repository().getByZoneNames(Set.of(ZoneId.of("unobtainium-bed")))).isEmpty();
+        assertThat(repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.NotFound.id))).isEmpty();
     }
 
     @Test
     default void getByZoneNames_oneZone_returnsOnlyItsProfile() {
-        assertThat(repository().getByZoneNames(Set.of(ZoneId.of("backyard"))))
+        assertThat(repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.Backyard.id)))
                 .extracting(SoilProfileInfo::name)
                 .containsExactly(TestSoilIdentifiers.SoilProfiles.Backyard.name);
     }
 
     @Test
     default void getByZoneNames_twoZones_returnsEachZonesProfile() {
-        assertThat(repository().getByZoneNames(Set.of(ZoneId.of("backyard"), ZoneId.of("box-1"))))
+        assertThat(repository().getByZoneNames(Set.of(TestZoneIdentifiers.Zone.Backyard.id, TestZoneIdentifiers.Zone.Box1.id)))
                 .extracting(SoilProfileInfo::name)
                 .containsExactlyInAnyOrder(
                         TestSoilIdentifiers.SoilProfiles.Backyard.name,

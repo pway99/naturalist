@@ -10,7 +10,10 @@ package com.naturalist.ddd;
  * insert time.
  *
  * <p>Cross-domain references to {@code Entity} instances are never by value.
- * Other domains reason about them through service interfaces.
+ * Other domains reason about them through service interfaces. The one exception
+ * is an {@link EntityId} that lives in {@code domains/identifiers}: other domains
+ * may hold it by value, as they hold an {@link EntityName} (ADR-022, amended
+ * 2026-12-14; first case {@code ZoneId}).
  *
  * @param <ID> the concrete {@link EntityId} subtype for this entity
  */

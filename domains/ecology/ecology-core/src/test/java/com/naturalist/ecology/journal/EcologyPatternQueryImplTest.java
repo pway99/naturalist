@@ -13,6 +13,7 @@ import com.naturalist.sensors.SensorReading;
 import com.naturalist.sensors.SensorReadingId;
 import com.naturalist.sensors.SensorReadingTestEntitySource;
 import com.naturalist.test.context.Wired;
+import com.naturalist.zone.TestZoneIdentifiers;
 import com.naturalist.zone.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -38,8 +39,8 @@ class EcologyPatternQueryImplTest {
     private static final EntityRef BORAGE = EcologyFixtureRefs.BORAGE;
     /** A plant no fixture entry names, so a test's own entries are the only ones. */
     private static final EntityRef CLOVER = EcologyFixtureRefs.WHITE_CLOVER;
-    private static final ZoneId BACKYARD = ZoneId.of("backyard");
-    private static final ZoneId BOX_1 = ZoneId.of("box-1");
+    private static final ZoneId BACKYARD = TestZoneIdentifiers.Zone.Backyard.id;
+    private static final ZoneId BOX_1 = TestZoneIdentifiers.Zone.Box1.id;
     private static final PatternSubject BEE_ON_CLOVER = new PatternSubject.Between(BEE, InteractionKind.NECTAR_FROM, CLOVER);
 
     @RegisterExtension
