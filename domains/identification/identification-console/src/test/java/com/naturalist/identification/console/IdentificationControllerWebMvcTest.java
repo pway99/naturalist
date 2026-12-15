@@ -282,6 +282,30 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
+    void post_invalidReceived_landsOnTheRankWithNoBanner_andIsCounted() throws Exception {
+        // a kept photo with no answer to whether EOL checked it breaks Received's rules: it still lands, bannerless
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, "A spider, not an insect.", null));
+
+        mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/linked/vanessa-cardui"))
+                .andExpect(flash().attributeCount(0));
+
+        assertThat(database.counts().violationsUnder("IdentificationController.identify.outcome")).isNotEmpty();
+    }
+
+    @Test
+    void post_invalidReceivedWithNoPage_landsOnTheHomePage() throws Exception {
+        COMMAND.answers(new IdentificationOutcome.Received(
+                new EntityRef(new Insects(), EolTaxonName.of("unlinked")), null, null));
+
+        mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"))
+                .andExpect(flash().attributeCount(0));
+    }
+
+    @Test
     void post_invalidOutcome_rendersNotKeptWithoutTheAnswer_andIsCounted() throws Exception {
         // an address reason with no address seen breaks NotKept's rules: the page degrades rather than failing
         COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.REVEALS_ADDRESS,

@@ -223,14 +223,18 @@ public class IdentificationController {
                 .valueObject(outcome, "outcome"))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            // an outcome our own command built that breaks its rules: shown as not kept, without the answer and
-            // placement lines, rather than failing the page
+            // an outcome our own command built that breaks its rules degrades rather than failing the page: a kept
+            // photo still lands on its rank (or the home page) with no banner, since the banner's parts cannot be
+            // trusted; anything else is shown as not kept, without the answer and placement lines
+            if (outcome instanceof IdentificationOutcome.Received received) {
+                return landing(methodObserver, received, redirectAttributes, false);
+            }
             String reason = outcome instanceof IdentificationOutcome.NotKept notKept && notKept.reason() != null
                     ? notKept.reason().name() : "";
             return notKept(methodObserver, reason, target.strip(), null, null, null, null, model);
         }
         return switch (outcome) {
-            case IdentificationOutcome.Received received -> landing(methodObserver, received, redirectAttributes);
+            case IdentificationOutcome.Received received -> landing(methodObserver, received, redirectAttributes, true);
             case IdentificationOutcome.NotKept notKept -> notKept(methodObserver, notKept.reason().name(),
                     target.strip(), notKept.answer(), notKept.placement(), notKept.addressSeen(), notKept.modelNote(),
                     model);
@@ -241,16 +245,19 @@ public class IdentificationController {
      * The identified rank's page. The model's routing note, when the pipeline says it applies, and the mark that EOL
      * could not check the answer travel as flash attributes, so the rank page shows them once and no link can carry
      * text of its own into the banner. A rank no console links (none should) lands on the home page: the photo is
-     * kept either way.
+     * kept either way. {@code banners} is false for an outcome that failed its rules: it lands with no flash.
      */
     private String landing(MethodObserver methodObserver, IdentificationOutcome.Received received,
-                           RedirectAttributes redirectAttributes) {
+                           RedirectAttributes redirectAttributes, boolean banners) {
         String page = linker.linkFor(received.landing());
         if (methodObserver.state(i -> i
                 .notNull(page, "landingLinked"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return "redirect:/";
+        }
+        if (!banners) {
+            return "redirect:" + page;
         }
         if (StringUtils.isNotBlank(received.routingNote())) {
             redirectAttributes.addFlashAttribute(ROUTED_ATTRIBUTE, received.routingNote());
