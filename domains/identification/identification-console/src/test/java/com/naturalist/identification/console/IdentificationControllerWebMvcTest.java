@@ -18,6 +18,7 @@ import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.ProposedAnswer;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
+import com.naturalist.observation.Identification;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.observation.test.ImageFixtures;
@@ -70,6 +71,8 @@ class IdentificationControllerWebMvcTest {
 
     private static final String TARGET = "the orange butterfly";
 
+    private static final Identification IDENTIFICATION =
+            new Identification(0.9, "a bold pattern on the wing", List.of());
     private static final EntityRef LANDING = new EntityRef(new Insects(), EolTaxonName.of("vanessa-cardui"));
 
     @Autowired
@@ -106,7 +109,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void post_received_redirectsToLinkedRank() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true));
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true, IDENTIFICATION));
 
         mockMvc.perform(identify().param("target", "  " + TARGET + " ").param("notes", "on the lavender"))
                 .andExpect(status().is3xxRedirection())
@@ -122,7 +125,7 @@ class IdentificationControllerWebMvcTest {
     @Test
     void post_receivedWithRoutingNote_flashesTheOneTimeRoutedLine() throws Exception {
         String note = "This is a spider, not an insect: eight legs & two body parts.";
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, note, true));
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, note, true, IDENTIFICATION));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
@@ -133,7 +136,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void post_receivedWithoutRoutingNote_flashesNothing() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true));
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true, IDENTIFICATION));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(redirectedUrl("/linked/vanessa-cardui"))
@@ -142,7 +145,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void post_receivedNotCheckedAgainstEol_flashesTheMark() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, false));
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, false, IDENTIFICATION));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
@@ -154,7 +157,7 @@ class IdentificationControllerWebMvcTest {
     @Test
     void post_receivedWithNoPage_landsOnTheHomePage() throws Exception {
         COMMAND.answers(new IdentificationOutcome.Received(
-                new EntityRef(new Insects(), EolTaxonName.of("unlinked")), null, true));
+                new EntityRef(new Insects(), EolTaxonName.of("unlinked")), null, true, IDENTIFICATION));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
@@ -165,7 +168,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void post_passesThePostedCellAndMetadataToTheCommand() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true));
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true, IDENTIFICATION));
 
         mockMvc.perform(identify().param("target", TARGET)
                 .param("areaLat", "1092").param("areaLon", "-2945")
@@ -182,7 +185,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void post_noCellPosted_handsTheCommandNull() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true));
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true, IDENTIFICATION));
 
         mockMvc.perform(identify().param("target", TARGET).param("capturedAt", "last tuesday"))
                 .andExpect(status().is3xxRedirection());
@@ -253,7 +256,7 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void identify_target200AfterTrimming_isTaken() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true));
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true, IDENTIFICATION));
 
         mockMvc.perform(identify().param("target", "  " + "a".repeat(200) + "  "))
                 .andExpect(status().is3xxRedirection())
@@ -284,7 +287,7 @@ class IdentificationControllerWebMvcTest {
     @Test
     void post_invalidReceived_landsOnTheRankWithNoBanner_andIsCounted() throws Exception {
         // a kept photo with no answer to whether EOL checked it breaks Received's rules: it still lands, bannerless
-        COMMAND.answers(new IdentificationOutcome.Received(LANDING, "A spider, not an insect.", null));
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, "A spider, not an insect.", null, IDENTIFICATION));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
@@ -297,7 +300,7 @@ class IdentificationControllerWebMvcTest {
     @Test
     void post_invalidReceivedWithNoPage_landsOnTheHomePage() throws Exception {
         COMMAND.answers(new IdentificationOutcome.Received(
-                new EntityRef(new Insects(), EolTaxonName.of("unlinked")), null, null));
+                new EntityRef(new Insects(), EolTaxonName.of("unlinked")), null, null, IDENTIFICATION));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())

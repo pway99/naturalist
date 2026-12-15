@@ -1,6 +1,9 @@
 package com.naturalist.identification;
 
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
+import com.naturalist.authority.eol.hierarchy.EolTaxonName;
+import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.FileName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
@@ -53,6 +56,31 @@ class IdentificationTypesTest {
     @Test
     void placedAnswer_valid() {
         assertThat(violationsOf(placed("the spider on the fence"))).isEmpty();
+    }
+
+    @Test
+    void placedAnswer_withNoStoredFile_isValid_nameOnly() {
+        PlacedAnswer nameOnly = new PlacedAnswer(proposed(), null, NaturalistName.of("pat"), "the spider", null, null,
+                null, Instant.parse("2026-12-15T12:00:00Z"), null);
+
+        assertThat(violationsOf(nameOnly)).isEmpty();
+    }
+
+    @Test
+    void received_carriesTheMachineIdentification() {
+        EntityRef landing = new EntityRef(new IdentificationTypesTestDomain(), EolTaxonName.of("araneae"));
+
+        assertThat(violationsOf(new IdentificationOutcome.Received(landing, null, true, proposed().toIdentification())))
+                .isEmpty();
+        assertThat(violationsOf(new IdentificationOutcome.Received(landing, null, true, null)))
+                .contains(".value.identification");
+    }
+
+    private record IdentificationTypesTestDomain() implements DomainId {
+        @Override
+        public String value() {
+            return "arachnids";
+        }
     }
 
     @Test

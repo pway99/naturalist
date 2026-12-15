@@ -98,7 +98,8 @@ class IdentificationControllerTestConfig {
 
         @Override
         public IdentificationOutcome identify(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist,
-                                              String target, @Nullable String notes, @Nullable GridCell area) {
+                                              String target, @Nullable String notes, @Nullable GridCell area,
+                                              Keep keep) {
             calls.add(new Call(metadata, naturalist, target, notes, area));
             return answer.get();
         }

@@ -502,6 +502,11 @@ class IdentificationCommandImplTest {
         return command(GateResilience.open(), vision, eol);
     }
 
+    private IdentificationOutcome identifyKeeping(IdentificationCommand.Keep keep) {
+        return command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)).identify(
+                ImageUpload.of(ImageFixtures.decodableJpeg()), METADATA, PAT, "the spider", null, null, keep);
+    }
+
     private static IdentificationOutcome identify(IdentificationCommand command) {
         return identify(command, "the spider");
     }
@@ -531,6 +536,49 @@ class IdentificationCommandImplTest {
         assertThat(store.calls).containsExactly("requireStorable", "store identification",
                 "move identification arachnids");
         assertThat(budget.reserved).hasValue(1);
+    }
+
+    @Test
+    void identify_nameOnly_movesNothingAndDeletesStaged() {
+        IdentificationOutcome outcome = identifyKeeping(IdentificationCommand.Keep.NAME_ONLY);
+
+        assertThat(outcome).isInstanceOf(IdentificationOutcome.Received.class);
+        assertThat(arachnids.committed).hasSize(1);
+        assertThat(arachnids.committed.getFirst().storedFile()).isNull();
+        assertThat(store.in("identification")).isEmpty();
+        assertThat(store.in("arachnids")).isEmpty();
+        assertThat(store.calls).containsExactly("requireStorable", "store identification", "delete identification");
+    }
+
+    @Test
+    void identify_nameOnly_receiverFails_stagedDeleted() {
+        arachnids.commitFailure = new IllegalStateException("transaction failed");
+
+        assertThatThrownBy(() -> identifyKeeping(IdentificationCommand.Keep.NAME_ONLY))
+                .isSameAs(arachnids.commitFailure);
+
+        assertThat(store.in("identification")).isEmpty();
+        assertThat(store.in("arachnids")).isEmpty();
+        assertThat(store.calls).doesNotContain("move identification arachnids");
+    }
+
+    @Test
+    void identify_received_carriesTheModelsIdentification() {
+        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)));
+
+        assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
+            assertThat(received.identification().confidence()).isEqualTo(0.9);
+            assertThat(received.identification().evidence()).isEqualTo("what it looks like");
+            assertThat(received.identification().alternatives()).isEmpty();
+        });
+    }
+
+    @Test
+    void identify_sixArguments_keepsThePhoto() {
+        identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)));
+
+        assertThat(arachnids.committed.getFirst().storedFile()).isNotNull();
+        assertThat(store.calls).contains("move identification arachnids");
     }
 
     @Test

@@ -6,7 +6,8 @@ each receiver brings its anchor, its image space and its writes. Design:
 
 ## Modules
 
-- `identification-api`: `IdentificationCommand`, `IdentificationOutcome` (`Received` / `NotKept`), the receiver
+- `identification-api`: `IdentificationCommand` (with `Keep`), `IdentificationOutcome` (`Received`, which carries the model's
+  `Identification`, / `NotKept`), the receiver
   port `IdentificationReceiver` and what it is handed (`ProposedAnswer`, `PlacedAnswer`, `FollowUpTurn`).
 - `identification-core`: `IdentificationCommandImpl`, the pipeline; `IdentificationPrompt`; `ReceiverRouting`.
 - `identification-console`: `IdentificationController`, `GET`/`POST /identify` and the not-kept page. The old
@@ -24,7 +25,9 @@ each receiver brings its anchor, its image space and its writes. Design:
 6. **place** the answer with EOL's hierarchy (null when no release is imported or `place` fails);
 7. **decide**: route to the receiver whose anchor EOL's lineage holds, or, when EOL could not decide, by the
    model's own class or kingdom against the receivers' anchor aliases (marked not checked against EOL);
-8. **move** the photo from staging to the receiver's space;
+8. **move** the photo from staging to the receiver's space (`Keep.PHOTO`, the default). With `Keep.NAME_ONLY` nothing
+   moves: the receiver gets a `PlacedAnswer` whose `storedFile` is null, writes ranks and no image, and the staged
+   photo is deleted when the hand-off ends, kept or failed;
 9. the receiver's optional **follow-up** turn on the open vision exchange, then **prepare** and **commit**.
 
 ## Failure contract

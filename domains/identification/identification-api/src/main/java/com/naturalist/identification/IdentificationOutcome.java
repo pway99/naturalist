@@ -4,6 +4,7 @@ import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observation.Identification;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -31,15 +32,19 @@ public sealed interface IdentificationOutcome extends ValueObject {
      * @param landing           the identified rank, for the landing page
      * @param routingNote       the model's note when EOL routed it somewhere unexpected, if any
      * @param checkedAgainstEol false when it was routed by the model's own names
+     * @param identification    the model's own confidence, evidence and runner-up candidates, whichever way the
+     *                          photo was kept
      */
-    record Received(EntityRef landing, @Nullable String routingNote, Boolean checkedAgainstEol)
+    record Received(EntityRef landing, @Nullable String routingNote, Boolean checkedAgainstEol,
+                    Identification identification)
             implements IdentificationOutcome {
 
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
                     .valueObject(landing, "landing")
-                    .notNull(checkedAgainstEol, "checkedAgainstEol");
+                    .notNull(checkedAgainstEol, "checkedAgainstEol")
+                    .valueObject(identification, "identification");
         }
     }
 
