@@ -28,6 +28,7 @@ import java.util.LinkedHashSet;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -397,6 +398,12 @@ final class JournalForms {
             }
         }
         return null;
+    }
+
+    /** A zone id as the garden writes it, or empty when the text is not one; counted at INFO as any unreadable id. */
+    static Optional<ZoneId> zoneId(String text) {
+        UUID id = uuid(text);
+        return id == null ? Optional.empty() : Optional.of(ZoneId.of(id));
     }
 
     private static @Nullable ZoneId zone(MultiValueMap<String, String> form, List<String> errors) {

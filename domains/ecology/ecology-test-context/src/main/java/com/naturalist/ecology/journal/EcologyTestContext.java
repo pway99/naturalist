@@ -5,6 +5,7 @@ import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.test.context.TestGraph;
+import com.naturalist.zone.ZoneCommand;
 import com.naturalist.zone.ZoneQuery;
 
 /**
@@ -76,6 +77,11 @@ public class EcologyTestContext {
     /** The garden's zones and sub-zones, as the journal's forms offer them. */
     public ZoneQuery zoneQuery() {
         return graph.get(ZoneQuery.class);
+    }
+
+    /** The garden's zone commands, for a test that changes who a zone is shared with. */
+    public ZoneCommand zoneCommand() {
+        return graph.get(ZoneCommand.class);
     }
 
     /** The in-memory codec the mock stack ships, over the insects and plants domains the fixtures draw from. */

@@ -15,6 +15,8 @@ import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
 import com.naturalist.zone.TestZoneIdentifiers;
+import com.naturalist.zone.ZoneCommand;
+import com.naturalist.zone.ZoneSharing;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -51,6 +53,8 @@ class EcologySightingCommandImplTest {
     JournalCommand.SightingCommand command;
     @Wired
     JournalQuery query;
+    @Wired
+    ZoneCommand zoneCommand;
 
     @Test
     void record_storesTheSightingForTheNaturalist() {
@@ -325,6 +329,55 @@ class EcologySightingCommandImplTest {
                 .isInstanceOf(EntryNotFoundException.class);
 
         assertThat(nte.counts().violations("EcologySightingCommandImpl.correct.idUnchanged")).hasSize(1);
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(original);
+    }
+
+    @Test
+    void record_inAnotherNaturalistsPrivateZone_isRefusedAsUnknown() {
+        assertThatThrownBy(() -> command.record(PATRICK,
+                List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)),
+                List.of(), WHEN, TestZoneIdentifiers.Zone.DeliaPond.id, null, null))
+                .isInstanceOf(UnknownZoneException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.record.zoneExists")).hasSize(1);
+    }
+
+    @Test
+    void record_inAZoneSharedWithEveryone_isAccepted() {
+        zoneCommand.share(DELIA, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.EVERYONE);
+
+        SightingId id = command.record(PATRICK,
+                List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)),
+                List.of(), WHEN, TestZoneIdentifiers.Zone.DeliaPond.id, null, null);
+
+        assertThat(query.sightings().getByName(id).orElseThrow().zone())
+                .isEqualTo(TestZoneIdentifiers.Zone.DeliaPond.id);
+    }
+
+    @Test
+    void update_keepingAZoneNoLongerShared_saves() {
+        zoneCommand.share(DELIA, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.EVERYONE);
+        SightingId id = command.record(PATRICK,
+                List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)),
+                List.of(), WHEN, TestZoneIdentifiers.Zone.DeliaPond.id, null, null);
+        zoneCommand.share(DELIA, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.PRIVATE);
+
+        command.correct(PATRICK, id, stored -> stored.withNotes("Still there."));
+
+        Sighting saved = query.sightings().getByName(id).orElseThrow();
+        assertThat(saved.notes()).isEqualTo("Still there.");
+        assertThat(saved.zone()).isEqualTo(TestZoneIdentifiers.Zone.DeliaPond.id);
+    }
+
+    @Test
+    void update_movingToAPrivateZone_isRefused() {
+        SightingId id = TestEcologyIdentifiers.Sightings.BeeOnBorage.id;
+        Sighting original = query.sightings().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.correct(PATRICK, id,
+                stored -> stored.withZone(TestZoneIdentifiers.Zone.DeliaPond.id)))
+                .isInstanceOf(UnknownZoneException.class);
+
         assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(original);
     }
 }

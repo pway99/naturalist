@@ -6,15 +6,24 @@ import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.filesystem.FilesystemImageStore;
+import com.naturalist.resilience.Resilience;
+import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
 import com.naturalist.zone.TestZoneIdentifiers;
+import com.naturalist.zone.ZoneCommand;
 import com.naturalist.zone.ZoneId;
+import com.naturalist.zone.ZoneSharing;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -33,10 +42,22 @@ class EcologyStakeoutCommandImplTest {
 
     @Fake
     Catalog catalog = EcologyTestCatalog.create();
+    @Fake
+    ImageStore imageStore = new FilesystemImageStore(newImageRoot(), Resilience.noOp());
     @Wired
     JournalCommand.StakeoutCommand command;
     @Wired
     JournalQuery query;
+    @Wired
+    ZoneCommand zoneCommand;
+
+    private static Path newImageRoot() {
+        try {
+            return TestDirectories.create("ecology-stakeout-command");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     private static StakeoutInfo info(NaturalistName naturalist, @Nullable ZoneId zone, @Nullable SubZoneName subZone) {
         return StakeoutInfo.of(naturalist, new Participant(EcologyFixtureRefs.BORAGE, null, null), WHEN,
@@ -250,5 +271,48 @@ class EcologyStakeoutCommandImplTest {
 
         assertThat(query.stakeouts().forNaturalistAndId(PATRICK, id)).isEmpty();
         assertThat(finds.entityStream()).noneMatch(find -> find.stakeoutId().equals(id));
+    }
+
+    @Test
+    void record_inAnotherNaturalistsPrivateZone_isRefusedAsUnknown() {
+        assertThatThrownBy(() -> command.record(PATRICK, Stakeout.of(
+                info(PATRICK, TestZoneIdentifiers.Zone.DeliaPond.id, null), List.of())))
+                .isInstanceOf(UnknownZoneException.class);
+
+        assertThat(nte.counts().violations("EcologyStakeoutCommandImpl.record.zoneExists")).hasSize(1);
+    }
+
+    @Test
+    void record_inAZoneSharedWithEveryone_isAccepted() {
+        zoneCommand.share(DELIA, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.EVERYONE);
+
+        StakeoutId id = command.record(PATRICK, Stakeout.of(
+                info(PATRICK, TestZoneIdentifiers.Zone.DeliaPond.id, null), List.of()));
+
+        assertThat(stored(id).zone()).isEqualTo(TestZoneIdentifiers.Zone.DeliaPond.id);
+    }
+
+    @Test
+    void update_keepingAZoneNoLongerShared_saves() {
+        zoneCommand.share(DELIA, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.EVERYONE);
+        StakeoutId id = command.record(PATRICK, Stakeout.of(
+                info(PATRICK, TestZoneIdentifiers.Zone.DeliaPond.id, null), List.of()));
+        zoneCommand.share(DELIA, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.PRIVATE);
+
+        command.correct(PATRICK, id, kept -> kept.withInfo(kept.info().withNotes("Still there.")));
+
+        assertThat(stored(id).notes()).isEqualTo("Still there.");
+        assertThat(stored(id).zone()).isEqualTo(TestZoneIdentifiers.Zone.DeliaPond.id);
+    }
+
+    @Test
+    void update_movingToAPrivateZone_isRefused() {
+        StakeoutId id = TestEcologyIdentifiers.Stakeouts.BorageBees.id;
+
+        assertThatThrownBy(() -> command.correct(PATRICK, id,
+                moved -> moved.withInfo(moved.info().withZone(TestZoneIdentifiers.Zone.DeliaPond.id))))
+                .isInstanceOf(UnknownZoneException.class);
+
+        assertThat(stored(id).zone()).isNotEqualTo(TestZoneIdentifiers.Zone.DeliaPond.id);
     }
 }

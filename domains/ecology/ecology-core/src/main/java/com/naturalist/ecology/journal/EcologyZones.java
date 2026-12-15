@@ -1,6 +1,7 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.zone.ZoneId;
@@ -26,9 +27,19 @@ class EcologyZones {
         this.zoneQuery = Objects.requireNonNull(zoneQuery, "zoneQuery");
     }
 
-    /** @throws UnknownZoneException when the zone is unknown, or the sub-zone is not in the zone */
-    void require(MethodObserver methodObserver, @Nullable ZoneId zone, @Nullable SubZoneName subZone) {
-        boolean known = zone == null || zoneQuery.info().getByName(zone).isPresent();
+    /**
+     * A zone the viewer cannot see answers like one that does not exist: the same count, the same refusal.
+     * {@code keptZone} is the entry's stored zone on an update (null for a new entry); naming it again needs only
+     * that it exists, so an entry can be saved after its zone stopped being shared.
+     *
+     * @throws UnknownZoneException when the zone is unknown or not visible to the viewer, or the sub-zone is not in
+     *                              the zone
+     */
+    void require(MethodObserver methodObserver, NaturalistName viewer, @Nullable ZoneId zone,
+                 @Nullable SubZoneName subZone, @Nullable ZoneId keptZone) {
+        boolean known = zone == null || zoneQuery.info().getByName(zone)
+                .filter(info -> info.visibleTo(viewer) || zone.equals(keptZone))
+                .isPresent();
         Optional<SubZone> found = subZone == null ? Optional.empty() : zoneQuery.subZones().getByName(subZone);
         boolean inZone = found.isPresent()
                 && !methodObserver.state(s -> s.namedEntity(found.get(), "subZone")).observe(Level.WARN).isNotValid()

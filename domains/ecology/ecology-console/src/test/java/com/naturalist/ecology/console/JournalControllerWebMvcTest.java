@@ -8,7 +8,9 @@ import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.ecology.journal.EcologySightingTestEntitySource;
 import com.naturalist.ecology.journal.EcologyStoryTestEntitySource;
 import com.naturalist.ecology.journal.EcologyStakeoutInfoTestEntitySource;
+import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.journal.Participant;
+import com.naturalist.ecology.journal.Stakeout;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.Story;
 import com.naturalist.ecology.journal.StakeoutInfo;
@@ -17,6 +19,7 @@ import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.zone.TestZoneIdentifiers;
+import com.naturalist.zone.ZoneSharing;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -24,6 +27,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -791,6 +795,206 @@ class JournalControllerWebMvcTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(again).containsPattern("value=\"" + BACKYARD + "\"\\s+selected")
                 .containsPattern("value=\"backyard-north\"\\s+selected");
+    }
+
+    private static final String DELIAS_POND = NamedValues.value(TestZoneIdentifiers.Zone.DeliaPond.id).toString();
+    private static final NaturalistName DELIA_NAME = TestEcologyIdentifiers.Naturalists.Delia.name;
+    private static final NaturalistName PATRICK_NAME = TestEcologyIdentifiers.Naturalists.Patrick.name;
+
+    /** Delia shares her pond, Patrick sights a bee there, and Delia takes the sharing back. */
+    private SightingId sightingInAPondNoLongerShared() {
+        JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .share(DELIA_NAME, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.EVERYONE);
+        SightingId id = JournalControllerTestConfig.ECOLOGY.journalCommand().sightings().record(PATRICK_NAME,
+                List.of(new Participant(JournalControllerTestConfig.HONEY_BEE, null, null)), List.of(),
+                Instant.parse("2026-05-01T10:00:00Z"), TestZoneIdentifiers.Zone.DeliaPond.id, null, null);
+        JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .share(DELIA_NAME, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.PRIVATE);
+        return id;
+    }
+
+    private StakeoutId stakeoutInAPondNoLongerShared() {
+        JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .share(DELIA_NAME, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.EVERYONE);
+        StakeoutId id = JournalControllerTestConfig.ECOLOGY.journalCommand().stakeouts().record(PATRICK_NAME,
+                Stakeout.of(StakeoutInfo.of(PATRICK_NAME,
+                        new Participant(JournalControllerTestConfig.BORAGE, null, null),
+                        Instant.parse("2026-05-01T10:00:00Z"), Duration.ofMinutes(10),
+                        TestZoneIdentifiers.Zone.DeliaPond.id, null, null, null), List.of()));
+        JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .share(DELIA_NAME, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.PRIVATE);
+        return id;
+    }
+
+    @Test
+    void newSightingForm_listsOnlyVisibleZones() throws Exception {
+        mockMvc.perform(get("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">Backyard</option>")))
+                .andExpect(content().string(not(containsString("Pond"))))
+                .andExpect(content().string(not(containsString(DELIAS_POND))));
+    }
+
+    @Test
+    void newSightingForm_preselectsAVisibleZoneFromTheQuery() throws Exception {
+        String html = mockMvc.perform(get("/journal/sightings/new").param("zone", BACKYARD)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).containsPattern("value=\"" + BACKYARD + "\"\\s+selected");
+    }
+
+    @Test
+    void newSightingForm_ignoresAnInvisibleZoneInTheQuery() throws Exception {
+        String html = mockMvc.perform(get("/journal/sightings/new").param("zone", DELIAS_POND)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).doesNotContain("Pond").doesNotContain(DELIAS_POND).doesNotContain("not in your garden");
+        assertThat(counts.violations("JournalController.newSighting.zoneParamVisible")).hasSize(1);
+    }
+
+    @Test
+    void newStakeoutForm_ignoresAnUnreadableZoneInTheQuerySilently() throws Exception {
+        assertNoZoneComplaint("backyard");
+    }
+
+    @Test
+    void newStakeoutForm_ignoresAnUnknownZoneInTheQuerySilently() throws Exception {
+        assertNoZoneComplaint(NamedValues.value(TestZoneIdentifiers.Zone.NotFound.id).toString());
+    }
+
+    private void assertNoZoneComplaint(String zone) throws Exception {
+        String html = mockMvc.perform(get("/journal/stakeouts/new").param("zone", zone)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).doesNotContain("not in your garden").doesNotContain("Unknown zone");
+    }
+
+    @Test
+    void sightingInAZoneNoLongerShared_showsNoTitle() throws Exception {
+        SightingId id = sightingInAPondNoLongerShared();
+
+        String page = mockMvc.perform(get("/journal/sightings/" + NamedValues.value(id))
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String list = mockMvc.perform(get("/journal").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andReturn().getResponse().getContentAsString();
+        String edit = mockMvc.perform(get("/journal/sightings/" + NamedValues.value(id) + "/edit")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(page).contains("A zone no longer shared with you").doesNotContain("Pond");
+        assertThat(list).contains("A zone no longer shared with you").doesNotContain("Pond");
+        assertThat(edit).contains("A zone no longer shared with you").doesNotContain("Pond")
+                .containsPattern("value=\"" + DELIAS_POND + "\"\\s+selected");
+    }
+
+    @Test
+    void aPostNamingAnotherNaturalistsPrivateZone_isRefusedExactlyAsAMissingZoneIs() throws Exception {
+        String missing = NamedValues.value(TestZoneIdentifiers.Zone.NotFound.id).toString();
+        MockHttpServletResponse unknown = mockMvc.perform(post("/journal/sightings/new")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).param("observedOn", "2026-01-02T10:00")
+                .param("participantRef", HONEY_BEE).param("zone", missing))
+                .andReturn().getResponse();
+        MockHttpServletResponse hidden = mockMvc.perform(post("/journal/sightings/new")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).param("observedOn", "2026-01-02T10:00")
+                .param("participantRef", HONEY_BEE).param("zone", DELIAS_POND))
+                .andReturn().getResponse();
+
+        assertThat(hidden.getStatus()).isEqualTo(unknown.getStatus()).isEqualTo(422);
+        assertThat(hidden.getContentAsString()).contains(JournalForms.UNKNOWN_ZONE_REFUSAL);
+        assertThat(hidden.getContentAsString().replace(DELIAS_POND, "ID"))
+                .isEqualTo(unknown.getContentAsString().replace(missing, "ID"));
+    }
+
+    @Test
+    void newSightingForm_linksToAddAZone() throws Exception {
+        mockMvc.perform(get("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(content().string(containsString("href=\"/zones/new?then=sighting\"")));
+    }
+
+    @Test
+    void newStakeoutForm_listsOnlyVisibleZones() throws Exception {
+        mockMvc.perform(get("/journal/stakeouts/new").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">Backyard</option>")))
+                .andExpect(content().string(not(containsString("Pond"))));
+    }
+
+    @Test
+    void newStakeoutForm_preselectsAVisibleZoneFromTheQuery() throws Exception {
+        String html = mockMvc.perform(get("/journal/stakeouts/new").param("zone", BACKYARD)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).containsPattern("value=\"" + BACKYARD + "\"\\s+selected");
+    }
+
+    @Test
+    void newStakeoutForm_ignoresAnInvisibleZoneInTheQuery() throws Exception {
+        String html = mockMvc.perform(get("/journal/stakeouts/new").param("zone", DELIAS_POND)
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).doesNotContain("Pond").doesNotContain(DELIAS_POND);
+    }
+
+    @Test
+    void stakeoutInAZoneNoLongerShared_showsNoTitle() throws Exception {
+        StakeoutId id = stakeoutInAPondNoLongerShared();
+
+        String page = mockMvc.perform(get("/journal/stakeouts/" + NamedValues.value(id))
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String edit = mockMvc.perform(get("/journal/stakeouts/" + NamedValues.value(id) + "/edit")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(page).contains("A zone no longer shared with you").doesNotContain("Pond");
+        assertThat(edit).contains("A zone no longer shared with you").doesNotContain("Pond");
+    }
+
+    @Test
+    void editSighting_refusedForAnotherField_keepsTheNoLongerSharedZoneLabelled() throws Exception {
+        SightingId id = sightingInAPondNoLongerShared();
+
+        String again = mockMvc.perform(post("/journal/sightings/" + NamedValues.value(id) + "/edit")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).param("observedOn", "not a date")
+                .param("participantRef", HONEY_BEE).param("zone", DELIAS_POND))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(again).contains("A zone no longer shared with you").doesNotContain("Pond")
+                .doesNotContain("not in your garden");
+    }
+
+    @Test
+    void editStakeout_refusedForAnotherField_keepsTheNoLongerSharedZoneLabelled() throws Exception {
+        StakeoutId id = stakeoutInAPondNoLongerShared();
+
+        String again = mockMvc.perform(post("/journal/stakeouts/" + NamedValues.value(id) + "/edit")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).param("startedOn", "not a date")
+                .param("minutes", "10").param("targetRef", BORAGE).param("zone", DELIAS_POND))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(again).contains("A zone no longer shared with you").doesNotContain("Pond")
+                .doesNotContain("not in your garden");
+    }
+
+    @Test
+    void newStakeoutForm_linksToAddAZone() throws Exception {
+        mockMvc.perform(get("/journal/stakeouts/new").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(content().string(containsString("href=\"/zones/new?then=stakeout\"")));
     }
 
     @Test

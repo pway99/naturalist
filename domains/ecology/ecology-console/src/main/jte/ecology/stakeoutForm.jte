@@ -46,7 +46,7 @@
             <button type="button" class="secondary" data-add="found-row" data-into="found">Add a visitor</button>
         </fieldset>
 
-        @template.ecology.placeFields(places = form.places())
+        @template.ecology.placeFields(places = form.places(), then = "stakeout")
         <label>Notes (optional)
             <textarea name="notes" rows="4" maxlength="2000">${form.notes()}</textarea>
         </label>
