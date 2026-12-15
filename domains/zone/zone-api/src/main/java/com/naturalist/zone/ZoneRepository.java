@@ -1,6 +1,7 @@
 package com.naturalist.zone;
 
 import com.naturalist.data.EntityRepository;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
 
@@ -26,6 +27,9 @@ class ZoneRepository {
 
         /** Every zone. Input-bounded: a garden has a handful of zones. */
         List<ZoneInfo> getAll();
+
+        /** The zones the naturalist owns or that are shared with everyone, by title. Input-bounded. */
+        List<ZoneInfo> getVisibleTo(NaturalistName naturalist);
     }
 
     protected interface SubZoneRepository extends EntityRepository<SubZoneName, SubZone> {

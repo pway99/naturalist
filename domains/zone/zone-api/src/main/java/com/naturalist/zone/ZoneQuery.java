@@ -1,5 +1,6 @@
 package com.naturalist.zone;
 
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.zone.ZoneEntityCollections.SubZoneCollection;
 import com.naturalist.zone.ZoneEntityCollections.ZoneInfoCollection;
@@ -27,6 +28,9 @@ public interface ZoneQuery {
 
         /** Every zone. Input-bounded: a garden has a handful of zones. */
         ZoneInfoCollection all();
+
+        /** The zones the naturalist owns or that are shared with everyone. Input-bounded: not paged. */
+        ZoneInfoCollection visibleTo(NaturalistName naturalist);
     }
 
     interface SubZoneQuery extends EntityQuery<SubZoneName, SubZone, SubZoneCollection> {

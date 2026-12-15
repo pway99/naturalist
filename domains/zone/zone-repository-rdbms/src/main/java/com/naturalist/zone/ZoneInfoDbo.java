@@ -2,6 +2,7 @@ package com.naturalist.zone;
 
 import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -22,6 +23,8 @@ final class ZoneInfoDbo implements Dbo {
     String zoneId;  // the ZoneId's UUID as text; the mapper casts it (::uuid)
     String title;   // the zone's name
     String type;
+    String ownerName;  // the owning naturalist's slug
+    String sharing;
 
     private static final Observer observer = Observer.forClass(ZoneInfoDbo.class);
 
@@ -33,12 +36,15 @@ final class ZoneInfoDbo implements Dbo {
         d.zoneId = NamedValues.value(zoneInfo.id()).toString();
         d.title = NamedValues.value(zoneInfo.name());
         d.type = zoneInfo.type().name();
+        d.ownerName = NamedValues.value(zoneInfo.owner());
+        d.sharing = zoneInfo.sharing().name();
         return d;
     }
 
     ZoneInfo toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
-        return new ZoneInfo(NamedValues.read(ZoneId.class, zoneId), ZoneName.of(title), Enums.named(ZoneType.class, type));
+        return new ZoneInfo(NamedValues.read(ZoneId.class, zoneId), ZoneName.of(title), Enums.named(ZoneType.class, type),
+                NaturalistName.of(ownerName), Enums.named(ZoneSharing.class, sharing));
     }
 
     @Override
@@ -49,6 +55,11 @@ final class ZoneInfoDbo implements Dbo {
                 .maxLength(title, 64, "title")
                 .notBlank(type, "type")
                 .enumValue(type, ZoneType.class, "type")
-                .maxLength(type, 16, "type");
+                .maxLength(type, 16, "type")
+                .notBlank(ownerName, "ownerName")
+                .maxLength(ownerName, NaturalistName.MAX_LENGTH, "ownerName")
+                .notBlank(sharing, "sharing")
+                .enumValue(sharing, ZoneSharing.class, "sharing")
+                .maxLength(sharing, 16, "sharing");
     }
 }

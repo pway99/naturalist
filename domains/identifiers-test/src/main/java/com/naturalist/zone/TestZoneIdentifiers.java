@@ -33,6 +33,11 @@ public final class TestZoneIdentifiers {
         public static final class Box1 {
             public static final ZoneId id = ZoneId.of(UUID.fromString("019b1beb-d901-7ad3-b8dc-75b4353ceaf1"));
         }
+
+        /** Delia's private pond. */
+        public static final class DeliaPond {
+            public static final ZoneId id = ZoneId.of(UUID.fromString("019b1beb-d903-7c4a-9f21-6b0e3d5a7c12"));
+        }
     }
 
     public static final class SubZone {

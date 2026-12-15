@@ -6,7 +6,9 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.exception.PrimaryKeyConstraintException;
+import com.naturalist.exception.UniqueConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
@@ -24,6 +26,9 @@ import java.util.Set;
 class ZoneInfoEntityRepositoryRdbms
         extends AbstractEntityRepository<ZoneId, ZoneInfo>
         implements ZoneRepository.InfoRepository {
+
+    /** The constraint {@code UNIQUE (owner_name, title)} in {@code schema/zone.sql}. */
+    private static final String OWNER_TITLE = "zone_info_owner_title_key";
 
     private final ZoneInfoMapper mapper;
 
@@ -71,6 +76,10 @@ class ZoneInfoEntityRepositoryRdbms
         try {
             mapper.insert(dbo);
         } catch (RuntimeException e) {
+            if (RdbmsExceptions.isUniqueViolation(e, OWNER_TITLE)) {
+                methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+                throw new UniqueConstraintException(entity, "owner+title", entity.owner() + ":" + entity.name());
+            }
             if (RdbmsExceptions.isUniqueViolation(e)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
                 throw new PrimaryKeyConstraintException(entity);
@@ -83,7 +92,18 @@ class ZoneInfoEntityRepositoryRdbms
     @Override
     protected void doUpdate(ZoneInfo entity) {
         ZoneInfoDbo dbo = ZoneInfoDbo.from(entity);
-        Integer updated = mapper.updateByZoneId(dbo);
+        Integer updated;
+        try {
+            updated = mapper.updateByZoneId(dbo);
+        } catch (RuntimeException e) {
+            MethodObserver methodObserver = observer().forMethod("doUpdate");
+            if (RdbmsExceptions.isUniqueViolation(e, OWNER_TITLE)) {
+                methodObserver.noticeError("sqlUpdate", e, Handling.WRAPPED);
+                throw new UniqueConstraintException(entity, "owner+title", entity.owner() + ":" + entity.name());
+            }
+            methodObserver.noticeError("sqlUpdate", e, Handling.RETHROWN);
+            throw e;
+        }
         observer()
                 .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
                 .throwWhenInvalid(() -> new EntityNotFoundException(entity));
@@ -92,6 +112,13 @@ class ZoneInfoEntityRepositoryRdbms
     @Override
     public List<ZoneInfo> getAll() {
         return mapper.selectAll().stream().map(ZoneInfoDbo::toEntity).toList();
+    }
+
+    @Override
+    public List<ZoneInfo> getVisibleTo(NaturalistName naturalist) {
+        observer().arguments("getVisibleTo", i -> i.entityName(naturalist, "naturalist"))
+                .throwWhenInvalid();
+        return mapper.selectVisibleTo(NamedValues.value(naturalist)).stream().map(ZoneInfoDbo::toEntity).toList();
     }
 
     @Override

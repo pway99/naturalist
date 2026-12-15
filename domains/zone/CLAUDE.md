@@ -28,7 +28,9 @@ and substrate characteristics. Exists independently of its occupants.
 **SubZone** — Entity within Zone aggregate. A named spatial subdivision with distinct
 management characteristics. Emerged from April 7 2026 TSWV outbreak management.
 
-**ZoneInfo** — `Entity<ZoneId>`. The zone's UUIDv7 id, its name (a `ZoneName` title such as "Box 1") and its type.
+**ZoneInfo** — `Entity<ZoneId>`. The zone's UUIDv7 id, its name (a `ZoneName` title such as "Box 1"), its type, its `owner` (a `NaturalistName`) and its
+`ZoneSharing` (`PRIVATE` or `EVERYONE`). `visibleTo(naturalist)` is true for the owner and, when shared with everyone, for anyone.
+A title is unique per owner (`UNIQUE (owner_name, title)`).
 `ZoneId` lives in `domains/identifiers`, so other domains hold it by value (ADR-022, Amendment 1).
 
 **Boundary** — ValueObject. `areaSqft()` and spatial coordinates.

@@ -3,7 +3,10 @@ package com.naturalist.zone;
 import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.naturalist.NaturalistName;
 
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -21,5 +24,16 @@ class ZoneInfoRepositoryMock
     @Override
     public List<ZoneInfo> getAll() {
         return testEntitySource().entityStream().toList();
+    }
+
+    @Override
+    public List<ZoneInfo> getVisibleTo(NaturalistName naturalist) {
+        observer().arguments("getVisibleTo", i -> i.entityName(naturalist, "naturalist"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(zone -> zone.visibleTo(naturalist))
+                .sorted(Comparator.comparing((ZoneInfo zone) -> NamedValues.value(zone.name()))
+                        .thenComparing(zone -> NamedValues.value(zone.id()).toString()))
+                .toList();
     }
 }

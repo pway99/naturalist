@@ -2,6 +2,7 @@ package com.naturalist.zone;
 
 import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.zone.ZoneEntityCollections.ZoneInfoCollection;
 
 import java.util.Set;
@@ -28,5 +29,12 @@ class ZoneInfoQueryImpl
     @Override
     public ZoneInfoCollection all() {
         return ZoneInfoCollection.of(repository().getAll());
+    }
+
+    @Override
+    public ZoneInfoCollection visibleTo(NaturalistName naturalist) {
+        observer().arguments("visibleTo", i -> i.entityName(naturalist, "naturalist"))
+                .throwWhenInvalid();
+        return ZoneInfoCollection.of(repository().getVisibleTo(naturalist));
     }
 }
