@@ -19,6 +19,7 @@
 @param boolean notesError = false
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
+@param String routed = null
 
 !{var insect = page.insect();}
 !{var children = insect.children();}
@@ -41,6 +42,7 @@
     @template.insects.ancestorIntros(intros = ancestorIntros)
 
     <h1>${commonName}</h1>
+    @template.insects.routed(note = routed)
     @template.components.eolFacts(name = genus.genus().value(), rank = "genus")
 
     @if(!page.viewer().isAnswered())

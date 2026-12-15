@@ -92,8 +92,9 @@ domains/
                         TreeOfLifeQuery port over EOL's tree (Pat's ruling C, 2026-12-08),
                         and clades-test-context serves it to other domains' tests
   identification/     — identifying any photo and routing it to the organism domain that keeps it
-                        (identification-api: IdentificationCommand, IdentificationReceiver; the
-                        aggregator's artifactId is identification-domain)
+                        (identification-api: IdentificationCommand, IdentificationReceiver;
+                        identification-console: the shared /identify page; the aggregator's
+                        artifactId is identification-domain)
 external-authorities/
   eol/                — EOL: eol-api (EolPageId, the Dynamic Hierarchy model and EolHierarchyQuery),
                         eol-core, eol-repository-test, eol-repository-rdbms, eol-client,
@@ -140,6 +141,8 @@ identification              →  framework, field-notes, text-generation, vision
 identification-api          →  framework, identifiers, field-notes, observation, catalog, identification,
                                eol-api, vision
 identification-core         →  identification-api, vision, usage-api
+identification-console      →  identification-api, identification, catalog, eol-api, observation,
+                               vision, spring-web
 vision                      →  framework
 image-store-filesystem      →  framework, observation
 framework                   →  Jackson, Commons, Micrometer, JSpecify only

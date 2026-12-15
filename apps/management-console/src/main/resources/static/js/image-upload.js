@@ -245,7 +245,13 @@
                 if (response.redirected) {
                     window.location.href = response.url;
                 } else {
-                    window.location.reload();
+                    // a page answered in place (the reply that was not kept, a refused photo): show it,
+                    // since reloading would ask for the empty form again and lose it
+                    return response.text().then(function (html) {
+                        document.open();
+                        document.write(html);
+                        document.close();
+                    });
                 }
             }).catch(function (err) {
                 submitBtn.disabled = false;
