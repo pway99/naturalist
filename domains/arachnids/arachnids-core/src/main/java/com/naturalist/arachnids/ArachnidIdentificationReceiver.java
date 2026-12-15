@@ -92,6 +92,9 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     /** Where a new order is placed when its lineage meets no clade: every arachnid is in Arachnida. */
     private static final CladeName ARACHNIDA = CladeName.of("arachnida");
 
+    /** The spiders: the one order whose families carry a hunting strategy. */
+    private static final ArachnidOrderName ARANEAE = ArachnidOrderName.of("araneae");
+
     private static final ArachnidsDomain ARACHNIDS_DOMAIN = new ArachnidsDomain();
 
     /** The ranks the catalogue keeps, top-down: a rung's index in a name chain. */
@@ -243,7 +246,9 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 }
             }
             if (strategy == null) {
-                methodObserver.refused("huntingStrategyNamed").observe(Level.WARN);
+                // only spiders carry a hunting strategy: none for a harvestman, mite or scorpion is the right reply
+                methodObserver.refused("huntingStrategyNamed")
+                        .observe(ARANEAE.equals(names.orderName()) ? Level.WARN : Level.INFO);
                 deepest = ORDER;
             }
         }

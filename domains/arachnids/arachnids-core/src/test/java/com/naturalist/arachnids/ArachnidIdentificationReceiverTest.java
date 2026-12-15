@@ -166,7 +166,33 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.newSpecies()).isNull();
         assertThat(prepared.identified()).isEqualTo(araneae);
         assertThat(prepared.observation().subject()).isEqualTo(araneae);
-        assertThat(violations("prepare.huntingStrategyNamed", Level.WARN)).isEqualTo(1.0);
+        assertThat(violations("prepare.huntingStrategyNamed", Level.WARN)).as("a spider has one").isEqualTo(1.0);
+        assertThat(violations("prepare.huntingStrategyNamed", Level.INFO)).isZero();
+    }
+
+    @Test
+    void prepare_newHarvestmanFamilyWithoutHuntingStrategy_cutsToOrder_countedAtInfo() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        EolProposedLineage harvestman = new EolProposedLineage("Animalia", "Arachnida", "Opiliones",
+                "Testphalangiidae", "Testphalangium", "Testphalangium testum");
+        List<EolTaxon> taxa = new ArrayList<EolTaxon>(arachnidaTaxa());
+        taxa.add(taxon(6, "Opiliones", "order", "1179"));
+        taxa.add(taxon(7, "Testphalangiidae", "family", "900000005"));
+        taxa.add(taxon(8, "Testphalangium", "genus", "900000006"));
+        taxa.add(taxon(9, "Testphalangium testum", "species", "900000007"));
+
+        ArachnidCatalogIdentification prepared = receiver.prepare(placed(proposing(harvestman, Map.of()),
+                placement(taxa)), null);
+
+        ArachnidOrderName opiliones = ArachnidOrderName.of("opiliones");
+        assertThat(prepared.newFamily()).isNull();
+        assertThat(prepared.newGenus()).isNull();
+        assertThat(prepared.newSpecies()).isNull();
+        assertThat(prepared.identified()).isEqualTo(opiliones);
+        assertThat(prepared.observation().subject()).isEqualTo(opiliones);
+        assertThat(violations("prepare.huntingStrategyNamed", Level.INFO))
+                .as("only spiders carry a hunting strategy").isEqualTo(1.0);
+        assertThat(violations("prepare.huntingStrategyNamed", Level.WARN)).isZero();
     }
 
     @Test
