@@ -316,6 +316,49 @@ class FilesystemImageStoreTest {
     }
 
     @Test
+    void move_photoAndTile_readableFromTargetOnly() {
+        FileName name = store.store("identification", ImageUpload.of(image("jpg", 3000, 2000)));
+        byte[] photo = bytesOf(store.read("identification", name, ImageVariant.PHOTO).orElseThrow());
+        byte[] tile = bytesOf(store.read("identification", name, ImageVariant.TILE).orElseThrow());
+
+        store.move("identification", "insects", name);
+
+        assertThat(bytesOf(store.read("insects", name, ImageVariant.PHOTO).orElseThrow())).isEqualTo(photo);
+        assertThat(bytesOf(store.read("insects", name, ImageVariant.TILE).orElseThrow())).isEqualTo(tile);
+        assertThat(store.read("identification", name, ImageVariant.PHOTO)).isEmpty();
+        assertThat(Files.exists(root.resolve("identification/tiles").resolve(NamedValues.value(name)))).isFalse();
+    }
+
+    @Test
+    void move_missingSource_throws() {
+        FileName name = store.store("identification", ImageUpload.of(PHOTO));
+
+        assertThatThrownBy(() -> store.move("identification", "insects", FileName.of("nope.jpg")))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(store.read("identification", name)).isPresent();
+        assertThat(store.read("insects", FileName.of("nope.jpg"))).isEmpty();
+    }
+
+    @Test
+    void move_rejectsBlankSpaces() {
+        FileName name = store.store("identification", ImageUpload.of(PHOTO));
+
+        assertThatThrownBy(() -> store.move(" ", "insects", name)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> store.move("identification", "", name)).isInstanceOf(InvariantViolationException.class);
+
+        assertThat(store.read("identification", name)).isPresent();
+    }
+
+    private static byte[] bytesOf(StoredImage image) {
+        try (InputStream in = image.content().open()) {
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @Test
     void read_missingTileIsEmpty() throws IOException {
         Files.createDirectories(root.resolve("insects"));
         Files.write(root.resolve("insects/seed.jpg"), PHOTO);

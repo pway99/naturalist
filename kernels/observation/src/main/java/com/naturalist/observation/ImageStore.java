@@ -52,4 +52,12 @@ public interface ImageStore {
      * discarding an orphaned upload when persistence fails after {@link #store}.
      */
     void delete(String space, FileName name);
+
+    /**
+     * Moves a stored image, its photo and its tile, from one space to another, each file in one atomic
+     * step within the one root, the tile before the photo, so the target never lists a photo without its tile.
+     * The target space is created when absent. An image the source space does not hold is refused through
+     * the Observer ({@code sourcePresent}) with an {@code InvariantViolationException}, and nothing moves.
+     */
+    void move(String fromSpace, String toSpace, FileName name);
 }

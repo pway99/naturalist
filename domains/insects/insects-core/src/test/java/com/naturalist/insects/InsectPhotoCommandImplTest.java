@@ -207,6 +207,11 @@ class InsectPhotoCommandImplTest {
             }
 
             @Override
+            public void move(String fromSpace, String toSpace, FileName name) {
+                store.move(fromSpace, toSpace, name);
+            }
+
+            @Override
             public void delete(String space, FileName name) {
                 realNames.forEach(real -> store.delete(space, real));
             }
@@ -263,6 +268,11 @@ class InsectPhotoCommandImplTest {
             @Override
             public void requireStorable(ImageUpload upload) {
                 store.requireStorable(upload);
+            }
+
+            @Override
+            public void move(String fromSpace, String toSpace, FileName name) {
+                store.move(fromSpace, toSpace, name);
             }
 
             @Override

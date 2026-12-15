@@ -268,6 +268,63 @@ public final class FilesystemImageStore implements ImageStore {
         }
     }
 
+    @Override
+    public void move(String fromSpace, String toSpace, FileName name) {
+        MethodObserver methodObserver = observer.forMethod("move");
+        methodObserver.arguments(i -> i
+                .notBlank(fromSpace, "fromSpace")
+                .notBlank(toSpace, "toSpace")
+                .namedValue(name, "name"))
+                .throwWhenInvalid();
+        methodObserver.state(i -> i
+                .isTrue(spaceWithinRoot(fromSpace), "fromSpaceWithinRoot")
+                .isTrue(spaceWithinRoot(toSpace), "toSpaceWithinRoot")
+                .isTrue(resolvable(NamedValues.value(name)), "resolvable"))
+                .throwWhenInvalid();
+        Path from = root.resolve(fromSpace).normalize();
+        Path to = root.resolve(toSpace).normalize();
+        Path photo = from.resolve(NamedValues.value(name)).normalize();
+        Path tile = from.resolve(TILES).resolve(NamedValues.value(name)).normalize();
+        methodObserver.state(i -> i
+                .isTrue(Files.isRegularFile(photo), "sourcePresent"))
+                .throwWhenInvalid();
+        Path toPhoto = to.resolve(NamedValues.value(name));
+        Path toTile = to.resolve(TILES).resolve(NamedValues.value(name));
+        try {
+            resilience.timeout(STRATEGY).execute(() -> {
+                try {
+                    Files.createDirectories(to.resolve(TILES));
+                    // the tile lands first, as in store, so the target never lists a photo without its tile
+                    boolean tileMoved = false;
+                    if (Files.isRegularFile(tile)) {
+                        Files.move(tile, toTile, StandardCopyOption.ATOMIC_MOVE);
+                        tileMoved = true;
+                    }
+                    try {
+                        Files.move(photo, toPhoto, StandardCopyOption.ATOMIC_MOVE);
+                    } catch (IOException | RuntimeException failed) {
+                        if (tileMoved) {
+                            // put the tile back so the source stays whole; the failure being propagated is the one that matters
+                            try {
+                                Files.move(toTile, tile, StandardCopyOption.ATOMIC_MOVE);
+                            } catch (IOException | RuntimeException restore) {
+                                methodObserver.noticeError("fileMove", restore, Handling.SWALLOWED);
+                            }
+                        }
+                        throw failed;
+                    }
+                } catch (IOException e) {
+                    methodObserver.noticeError("fileMove", e, Handling.WRAPPED);
+                    throw new UncheckedIOException(e);
+                }
+            });
+        } catch (RuntimeException e) {
+            // a failed move was counted where it was thrown too (fileMove)
+            methodObserver.noticeError("timeoutExecute", e, Handling.RETHROWN);
+            throw e;
+        }
+    }
+
     /** An upload stripped of its metadata, with the dimensions its header declares. */
     private record Storable(ImageUpload stripped, PhotoScaler.Dimensions declared) {
     }

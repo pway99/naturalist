@@ -43,4 +43,9 @@ final class EcologyRecordingImageStore implements ImageStore {
         deleted.add(name);
         delegate.delete(space, name);
     }
+
+    @Override
+    public void move(String fromSpace, String toSpace, FileName name) {
+        delegate.move(fromSpace, toSpace, name);
+    }
 }

@@ -816,6 +816,11 @@ class InsectIdentificationCommandImplTest {
             }
 
             @Override
+            public void move(String fromSpace, String toSpace, FileName name) {
+                real.move(fromSpace, toSpace, name);
+            }
+
+            @Override
             public void delete(String space, FileName name) {
                 throw new UncheckedIOException(new IOException("disk said no"));
             }
