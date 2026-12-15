@@ -77,7 +77,8 @@ kernels/
   taxonomy/           — TaxonomicClassification (organism domains only)
   catalog/            — cross-domain reference resolution (DomainId, Catalog)
   catalog-inmem/      — in-memory reference adapter for catalog
-  identification/     — IdentificationRefused (port-level refusal; pipeline joins later)
+  identification/     — IdentificationRefused (port-level refusal) and RankDescriptionWriter (a rank's
+                        Durrell descriptions and features, shared by the identification receivers)
   image-store-filesystem/ — ImageStore over a directory root (seed photos are copied in by the seeder)
   observation-test/   — ImageFixtures: synthetic JPEG/PNG/WebP bytes with and without metadata (test-scoped by consumers)
 domains/
@@ -90,6 +91,9 @@ domains/
                         between its rungs; clades-core also implements library's
                         TreeOfLifeQuery port over EOL's tree (Pat's ruling C, 2026-12-08),
                         and clades-test-context serves it to other domains' tests
+  identification/     — identifying any photo and routing it to the organism domain that keeps it
+                        (identification-api: IdentificationCommand, IdentificationReceiver; the
+                        aggregator's artifactId is identification-domain)
 external-authorities/
   eol/                — EOL: eol-api (EolPageId, the Dynamic Hierarchy model and EolHierarchyQuery),
                         eol-core, eol-repository-test, eol-repository-rdbms, eol-client,
@@ -112,6 +116,7 @@ bootstrap                   →  application
 <domain>-api                →  framework, identifiers, field-notes, and any kernel on
                                the rule-1 allow-list below
 <organism>-api              →  the same, plus taxonomy
+<organism>-core             →  <organism>-api, identification-api
 identifiers                 →  framework
 field-notes                 →  framework
 taxonomy                    →  framework
@@ -131,7 +136,10 @@ eol-importer                →  eol-api, eol-repository-rdbms (for the schema f
 biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers, field-notes
 observation                 →  framework, identifiers, taxonomy
-identification              →  framework
+identification              →  framework, field-notes, text-generation, vision
+identification-api          →  framework, identifiers, field-notes, observation, catalog, identification,
+                               eol-api, vision
+identification-core         →  identification-api, vision, usage-api
 vision                      →  framework
 image-store-filesystem      →  framework, observation
 framework                   →  Jackson, Commons, Micrometer, JSpecify only
@@ -145,11 +153,11 @@ Rules:
    `biogeography`, `measurements`, `catalog`, `authority`, `eol-api`, `vision` and
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
-   `taxonomy` in arachnids, insects, library, microbes, plants and worms; `observation` in arachnids, ecology, insects and
-   plants; `habitat` in insects; `biogeography` in plants; `measurements` in ecology, sensors,
-   soil, weather and zone; `catalog` in arachnids, chemistry, ecology, insects, library and
-   plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades and library; `vision` and
-   `identification` in insects.
+   `taxonomy` in arachnids, insects, library, microbes, plants and worms; `observation` in arachnids, ecology,
+   identification, insects and plants; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
+   sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology, identification, insects, library
+   and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades, identification and
+   library; `vision` and `identification` in identification and insects.
 2. core may import another domain's **api** only — never its core, repository-test, or
    repository-rdms.
 3. repository modules depend only on their own api (+ framework).

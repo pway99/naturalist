@@ -419,6 +419,12 @@
                 <artifactId>apiary-repository-test</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <!-- IDENTIFICATION -->
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>identification-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- ARACHNIDS -->
             <dependency>
                 <groupId>com.naturalist</groupId>
