@@ -2,27 +2,38 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ecology.SightingId;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.identification.IdentificationCommand;
+import com.naturalist.identification.IdentificationOutcome;
+import com.naturalist.identification.ProposedAnswer;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
+import com.naturalist.resilience.BulkheadFullException;
+import com.naturalist.vision.ImageMetadata;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 /**
  * Records, corrects and deletes a naturalist's own sightings. Every refusal is counted and thrown before
- * anything is written; a delete takes the stored photo files only after the database work has committed.
+ * anything is written; a delete takes the stored photo files only after the database work has committed. A sighting
+ * with a participant identified from a photo is checked whole before the one identification it may spend.
  */
 @DomainService
 class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
@@ -35,12 +46,15 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     private final EcologyParticipants participants;
     private final EcologyZones zones;
     private final ImageStore imageStore;
+    private final IdentificationCommand identificationCommand;
+    private final EcologyPhotoCommandImpl photoCommand;
 
     EcologySightingCommandImpl(JournalRepository.SightingRepository sightings,
                                JournalRepository.SightingPhotoRepository photos,
                                EcologyCorrectSightingTransaction correctTransaction,
                                EcologyDeleteSightingTransaction deleteTransaction,
-                               EcologyParticipants participants, EcologyZones zones, ImageStore imageStore) {
+                               EcologyParticipants participants, EcologyZones zones, ImageStore imageStore,
+                               IdentificationCommand identificationCommand, EcologyPhotoCommandImpl photoCommand) {
         this.sightings = Objects.requireNonNull(sightings, "sightings");
         this.photos = Objects.requireNonNull(photos, "photos");
         this.correctTransaction = Objects.requireNonNull(correctTransaction, "correctTransaction");
@@ -48,6 +62,8 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         this.participants = Objects.requireNonNull(participants, "participants");
         this.zones = Objects.requireNonNull(zones, "zones");
         this.imageStore = Objects.requireNonNull(imageStore, "imageStore");
+        this.identificationCommand = Objects.requireNonNull(identificationCommand, "identificationCommand");
+        this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
     }
 
     @Override
@@ -67,10 +83,152 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .throwWhenInvalid();
         Sighting sighting = new Sighting(SightingId.create(), naturalist, participants, interactions, observedOn,
                 zone, subZone, null, StringUtils.defaultIfBlank(notes, null), null);
-        methodObserver.state(s -> s.namedEntity(sighting, "sighting")).throwWhenInvalid();
-        requireKnown(methodObserver, naturalist, sighting, null);
+        requireRecordable(methodObserver, sighting, s -> s.namedEntity(sighting, "sighting"));
         sightings.insert(sighting);
         return sighting.id();
+    }
+
+    @Override
+    public IdentifiedSighting recordIdentified(NaturalistName naturalist, List<Participant> searched,
+                                               List<Interaction> interactions, Instant observedOn,
+                                               @Nullable ZoneId zone, @Nullable SubZoneName subZone,
+                                               @Nullable String notes, IdentifyRow row) {
+        MethodObserver methodObserver = observer.forMethod("recordIdentified");
+        methodObserver.arguments(i -> i
+                .identifier(naturalist, "naturalist")
+                .notNull(searched, "searched")
+                .noNullElements(searched, "searched")
+                .noNullElements(interactions, "interactions")
+                .notNull(observedOn, "observedOn")
+                .entityIdOrNull(zone, "zone")
+                .entityNameOrNull(subZone, "subZone")
+                .maxLength(notes, Sighting.MAX_NOTES_LENGTH, "notes")
+                .valueObject(row, "row"))
+                .throwWhenInvalid();
+        // the interactions name only searched participants: the identified one has no name until the model answers
+        Sighting awaiting = new Sighting(SightingId.create(), naturalist, searched, interactions, observedOn, zone,
+                subZone, null, StringUtils.defaultIfBlank(notes, null), null);
+        requireRecordable(methodObserver, awaiting, awaiting.invariantsAwaitingIdentified());
+        return switch (identify(methodObserver, naturalist, row)) {
+            case Identified.NotKept notKept -> notKept.answer();
+            case Identified.Kept kept -> {
+                Sighting sighting = withIdentified(awaiting, kept, row);
+                methodObserver.state(s -> s.namedEntity(sighting, "sighting")).throwWhenInvalid();
+                sightings.insert(sighting);
+                addPhoto(methodObserver, sighting, row, kept.received().landing());
+                yield recorded(sighting, kept);
+            }
+        };
+    }
+
+    @Override
+    public IdentifiedSighting correctIdentified(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change,
+                                                IdentifyRow row) {
+        MethodObserver methodObserver = observer.forMethod("correctIdentified");
+        methodObserver.arguments(i -> i
+                .identifier(viewer, "viewer")
+                .entityId(id, "id")
+                .notNull(change, "change")
+                .valueObject(row, "row"))
+                .throwWhenInvalid();
+        Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(id), Sighting::observedBy, viewer);
+        Sighting awaiting = change.apply(stored);
+        methodObserver.state(s -> s.notNull(awaiting, "corrected")).throwWhenInvalid();
+        methodObserver.state(awaiting.invariantsAwaitingIdentified()).throwWhenInvalid();
+        requireCorrectable(methodObserver, stored, awaiting);
+        return switch (identify(methodObserver, viewer, row)) {
+            case Identified.NotKept notKept -> notKept.answer();
+            case Identified.Kept kept -> {
+                Sighting corrected = withIdentified(awaiting, kept, row);
+                methodObserver.state(s -> s.namedEntity(corrected, "corrected")).throwWhenInvalid();
+                commitCorrection(methodObserver, corrected);
+                addPhoto(methodObserver, corrected, row, kept.received().landing());
+                yield recorded(corrected, kept);
+            }
+        };
+    }
+
+    /** What one identification of the row's photo came to, as this command reads it. */
+    private sealed interface Identified {
+        record Kept(IdentificationOutcome.Received received) implements Identified {
+        }
+
+        record NotKept(IdentifiedSighting.NotKept answer) implements Identified {
+        }
+    }
+
+    /**
+     * The one identification a save may spend, keeping only the name: its own refusals propagate as thrown, and a
+     * reply that is not kept is an outcome, counted at INFO.
+     */
+    private Identified identify(MethodObserver methodObserver, NaturalistName naturalist, IdentifyRow row) {
+        IdentificationOutcome outcome = identificationCommand.identify(row.photo(), new ImageMetadata(null, null),
+                naturalist, row.target(), null, null, IdentificationCommand.Keep.NAME_ONLY);
+        methodObserver.state(s -> s.valueObject(outcome, "outcome")).throwWhenInvalid();
+        return switch (outcome) {
+            case IdentificationOutcome.Received received -> new Identified.Kept(received);
+            case IdentificationOutcome.NotKept notKept -> {
+                methodObserver.refused("identificationKept").observe(Level.INFO);
+                ProposedAnswer answer = notKept.answer();
+                yield new Identified.NotKept(new IdentifiedSighting.NotKept(notKept.reason().name(),
+                        answer == null ? null : deepestName(answer), answer == null ? null : answer.commonName(),
+                        notKept.modelNote(), notKept.addressSeen()));
+            }
+        };
+    }
+
+    /** The deepest name the model proposed, or null when it proposed none. */
+    private static @Nullable String deepestName(ProposedAnswer answer) {
+        if (answer.lineage() == null) {
+            return null;
+        }
+        return answer.lineage().deepestFirst().stream().findFirst().map(Map.Entry::getValue).orElse(null);
+    }
+
+    /**
+     * {@code awaiting} with the identified participant and the model's identification. The identified participant
+     * takes the row's count and stage; when a searched participant already names the same entry the two are one,
+     * the searched one's count and stage winning where set.
+     */
+    private static Sighting withIdentified(Sighting awaiting, Identified.Kept kept, IdentifyRow row) {
+        EntityRef landing = kept.received().landing();
+        List<Participant> merged = new ArrayList<>();
+        boolean found = false;
+        for (Participant participant : awaiting.participants()) {
+            if (participant.subject().equals(landing)) {
+                found = true;
+                merged.add(new Participant(landing,
+                        participant.count() != null ? participant.count() : row.count(),
+                        participant.stage() != null ? participant.stage() : row.stage()));
+            } else {
+                merged.add(participant);
+            }
+        }
+        if (!found) {
+            merged.add(new Participant(landing, row.count(), row.stage()));
+        }
+        return awaiting.withParticipants(List.copyOf(merged))
+                .withIdentification(kept.received().identification());
+    }
+
+    /**
+     * Adds the row's photo to the saved sighting, showing the identified participant. The sighting is already written
+     * and the identification spent, so a photo the store refuses or cannot take while busy is counted and left out,
+     * and the sighting stays.
+     */
+    private void addPhoto(MethodObserver methodObserver, Sighting sighting, IdentifyRow row, EntityRef landing) {
+        try {
+            photoCommand.storeShowing(methodObserver, sighting, row.photo(), List.of(landing));
+        } catch (InvariantViolationException unstorable) {
+            methodObserver.noticeError("photoStore", unstorable, Handling.SWALLOWED);
+        } catch (BulkheadFullException busy) {
+            methodObserver.refused("notBusy").observe(Level.WARN);
+        }
+    }
+
+    private static IdentifiedSighting recorded(Sighting sighting, Identified.Kept kept) {
+        return new IdentifiedSighting.Recorded(sighting.id(), kept.received().landing(),
+                kept.received().routingNote());
     }
 
     @Override
@@ -100,6 +258,11 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     }
 
     private void store(MethodObserver methodObserver, Sighting stored, Sighting corrected) {
+        requireCorrectable(methodObserver, stored, corrected);
+        commitCorrection(methodObserver, corrected);
+    }
+
+    private void requireCorrectable(MethodObserver methodObserver, Sighting stored, Sighting corrected) {
         // the entry keeps its id: a change that moves it is refused with the same answer as a stranger's id
         // and so does the owner, which is not the corrected entry's to change
         methodObserver
@@ -108,6 +271,9 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                         .isTrue(stored.observedBy().equals(corrected.observedBy()), "ownerUnchanged"))
                 .throwWhenInvalid(EntryNotFoundException::new);
         requireKnown(methodObserver, stored.observedBy(), corrected, stored.zone());
+    }
+
+    private void commitCorrection(MethodObserver methodObserver, Sighting corrected) {
         // a photo stops showing a participant the correction takes away; one that showed nothing stays untagged.
         // A stored photo that fails its own rules is left as it is and counted: it does not stop the correction.
         Set<EntityRef> kept = EcologyEntries.participantSubjects(corrected);
@@ -143,6 +309,16 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 methodObserver.noticeError("fileDelete", deleteFailure, Handling.SWALLOWED);
             }
         }
+    }
+
+    /**
+     * The checks a new sighting passes before anything is written or spent: its {@code rules}, its participants
+     * catalogued, and its place one the naturalist can name.
+     */
+    private void requireRecordable(MethodObserver methodObserver, Sighting sighting,
+                                   Consumer<? extends Constraints> rules) {
+        methodObserver.state(rules).throwWhenInvalid();
+        requireKnown(methodObserver, sighting.observedBy(), sighting, null);
     }
 
     private void requireKnown(MethodObserver methodObserver, NaturalistName viewer, Sighting sighting,

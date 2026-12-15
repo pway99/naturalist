@@ -38,6 +38,10 @@
             <groupId>com.naturalist</groupId>
             <artifactId>taxonomy</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-api</artifactId>
+        </dependency>
 
         <!-- TEST DEPENDENCIES -->
         <dependency>
@@ -88,8 +92,9 @@
     </dependencies>
     <build>
         <plugins>
-            <!-- Ships ecology test contexts (the *TestContextInternal classes and their services entry) to
-                 ecology-test-context in the test-jar, and nothing else: the test classes stay private here. -->
+            <!-- Ships ecology test contexts (the *TestContextInternal classes and their services entry) and the
+                 scripted IdentificationCommand they default to, to ecology-test-context in the test-jar, and nothing
+                 else: the test classes stay private here. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
@@ -101,6 +106,7 @@
                         <configuration>
                             <includes>
                                 <include>**/*TestContextInternal*</include>
+                                <include>**/EcologyScriptedIdentificationCommand*</include>
                                 <include>META-INF/services/**</include>
                             </includes>
                         </configuration>

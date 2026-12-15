@@ -48,6 +48,19 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   photo's sighting; the photo command checks it (`tag`, `tagsAreParticipants`). A photo of a one-participant sighting
   is auto-tagged on `add` / `addAll`. Correcting a sighting drops removed participants from its photos' tags, in one
   `Transaction<SightingCorrection>`. Tag rows are deleted before photo rows.
+- **A participant can be identified from a photo.** `SightingCommand.recordIdentified` and `correctIdentified` take
+  the form's searched participants plus one `IdentifyRow` (photo, target, count, stage), through the one cross-domain
+  edge `ecology-core → identification-api`. Every check `record` (or `correct`) runs comes first, but
+  `participantsNotEmpty` (`Sighting.invariantsAwaitingIdentified()`), so a mistake never spends an identification;
+  interactions may name only searched participants. Then one `IdentificationCommand.identify(..., Keep.NAME_ONLY)`:
+  its refusals propagate as thrown, a reply not kept answers `IdentifiedSighting.NotKept` (counted at INFO,
+  `identificationKept`) and writes nothing. A kept name becomes a participant with the row's count and stage, merged
+  into a searched participant naming the same entry (the searched count and stage win where set); the sighting
+  carries the model's `Identification`, and the row's photo is added showing that participant. The landing is the
+  receiver's own write, so it is not checked against the catalogue. The sighting row and the photo are written one
+  after the other, not in one transaction: a photo the store refuses or cannot take while busy is counted and left
+  out, and the sighting stays. Tests script the identification with `EcologyScriptedIdentificationCommand`, which
+  `EcologyTestContextInternal` provides unscripted and `EcologyTestContext.identificationCommand()` hands out.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
   finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only
   stakeouts that targeted X give rates ("visitors per 10 minutes"). `Between` counts only stakeouts of the object.

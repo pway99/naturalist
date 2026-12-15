@@ -82,12 +82,6 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
     }
 
     private SightingPhotoId store(MethodObserver methodObserver, Sighting owning, ImageUpload upload) {
-        SightingId sighting = owning.id();
-        // A strip can leave an upload that was not really an image with no image at all.
-        ImageUpload stripped = upload.withoutMetadata();
-        methodObserver.state(s -> s.valueObject(stripped, "strippedUpload")).throwWhenInvalid();
-
-        FileName stored = imageStore.store(JournalSettings.IMAGE_SPACE, stripped);
         // a photo of a sighting of one organism shows it; of several, the naturalist says which
         // a stored sighting that is not well formed is counted, and its photo is left untagged
         boolean wellFormed = !methodObserver.state(s -> s.namedEntity(owning, "sighting")).observe(Level.WARN)
@@ -95,6 +89,22 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         List<EntityRef> shows = wellFormed && owning.participants().size() == 1
                 ? List.of(owning.participants().getFirst().subject())
                 : List.of();
+        return storeShowing(methodObserver, owning, upload, shows);
+    }
+
+    /**
+     * Adds {@code upload} to a sighting the caller has already read and checked as the viewer's own, showing
+     * {@code shows}: the sighting command's way to add the photo it identified a participant from, without reading
+     * the sighting again. Refusals and failures are counted under the caller's {@code methodObserver}.
+     */
+    SightingPhotoId storeShowing(MethodObserver methodObserver, Sighting owning, ImageUpload upload,
+                                 List<EntityRef> shows) {
+        SightingId sighting = owning.id();
+        // A strip can leave an upload that was not really an image with no image at all.
+        ImageUpload stripped = upload.withoutMetadata();
+        methodObserver.state(s -> s.valueObject(stripped, "strippedUpload")).throwWhenInvalid();
+
+        FileName stored = imageStore.store(JournalSettings.IMAGE_SPACE, stripped);
         SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), sighting, Instant.now(), stored, shows);
         try {
             methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();

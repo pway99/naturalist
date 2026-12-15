@@ -48,6 +48,43 @@ public interface JournalCommand {
                           @Nullable String notes);
 
         /**
+         * Records a sighting with one participant identified from a photo ({@code row}) beside the ones found by
+         * search ({@code searched}, which may be empty). In order: every check {@link #record} makes, but that there
+         * is a participant, so a mistake never spends an identification; then one identification that keeps only
+         * the name; a reply that is not kept answers {@link IdentifiedSighting.NotKept} and writes nothing. A kept
+         * one becomes a participant with the row's count and stage, merged into a searched participant naming the
+         * same entry (whose count and stage win where set); the sighting is recorded carrying the model's
+         * identification, and the row's photo is added to it showing that participant. Interactions are checked
+         * against the searched participants only: the identified one has no name until the model answers.
+         *
+         * <p>The sighting and its photo are written one after the other, not in one transaction: a photo the store
+         * then refuses, or cannot take while it is busy, is counted and left out, and the sighting stays recorded.
+         *
+         * <p>The identification's own refusals (rate, budget, busy, unplaceable) propagate as the identification
+         * pipeline throws them, with nothing written.
+         *
+         * @throws UnknownParticipantException if a searched participant is not in the catalogue
+         * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
+         */
+        IdentifiedSighting recordIdentified(NaturalistName naturalist, List<Participant> searched,
+                                            List<Interaction> interactions, Instant observedOn,
+                                            @Nullable ZoneId zone, @Nullable SubZoneName subZone,
+                                            @Nullable String notes, IdentifyRow row);
+
+        /**
+         * Applies {@code change} to the viewer's own sighting, as
+         * {@link #correct(NaturalistName, SightingId, UnaryOperator)} does, and adds one participant identified from
+         * a photo, in the same order of steps as {@link #recordIdentified}: the corrected sighting is checked before
+         * the identification, and a reply that is not kept changes nothing.
+         *
+         * @throws EntryNotFoundException      if no sighting has the id, or it is not the viewer's
+         * @throws UnknownParticipantException if a participant is not in the catalogue
+         * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
+         */
+        IdentifiedSighting correctIdentified(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change,
+                                             IdentifyRow row);
+
+        /**
          * Replaces a stored sighting with the corrected one: same id, same owner.
          *
          * @throws EntryNotFoundException if no sighting has the id, or it is not the viewer's

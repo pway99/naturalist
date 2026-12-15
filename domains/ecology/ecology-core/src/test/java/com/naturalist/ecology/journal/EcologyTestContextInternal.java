@@ -1,13 +1,22 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.identification.IdentificationCommand;
+import com.naturalist.test.context.Provisions;
 import com.naturalist.test.context.TestContext;
 
 /**
- * The test context of {@code com.naturalist.ecology.journal}. It declares no provisions: the graph builds
- * {@link EcologyJournalQueryImpl}, the {@code Ecology*QueryImpl} and {@code Ecology*CommandImpl} classes (all
- * {@code @DomainService}, as production wires them) and the four {@code Ecology*RepositoryMock} by reflection.
+ * The test context of {@code com.naturalist.ecology.journal}. The graph builds {@link EcologyJournalQueryImpl}, the
+ * {@code Ecology*QueryImpl} and {@code Ecology*CommandImpl} classes (all {@code @DomainService}, as production wires
+ * them) and the four {@code Ecology*RepositoryMock} by reflection. It provides the one outside-world port the journal
+ * reaches that a test does not always hand over: the {@link IdentificationCommand}, an unscripted
+ * {@link EcologyScriptedIdentificationCommand} unless the test fakes its own.
  */
 public class EcologyTestContextInternal extends TestContext {
     public EcologyTestContextInternal() {
+    }
+
+    @Override
+    protected void provisions(Provisions p) {
+        p.provide(IdentificationCommand.class, graph -> new EcologyScriptedIdentificationCommand());
     }
 }

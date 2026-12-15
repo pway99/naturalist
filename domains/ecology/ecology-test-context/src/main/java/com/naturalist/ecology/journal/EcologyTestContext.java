@@ -2,6 +2,7 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.Catalog;
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.test.context.TestGraph;
@@ -12,8 +13,10 @@ import com.naturalist.zone.ZoneQuery;
  * Pre-wired, in-memory read and write surface for the ecology journal, for the console's tests. A facade over one
  * {@link TestGraph} per {@link #create} call: the wiring lives once, in ecology-core's
  * {@code EcologyTestContextInternal} plus the graph's reflection over the {@code @DomainService} and
- * {@code @MockDomainService} classes. The two outside-world ports the journal reaches, the {@link ImageStore} and
- * the {@link Catalog} its participants are checked against, are the caller's.
+ * {@code @MockDomainService} classes. Two outside-world ports the journal reaches, the {@link ImageStore} and
+ * the {@link Catalog} its participants are checked against, are the caller's; the third, the
+ * {@link IdentificationCommand} a sighting's identify row runs, is an {@link EcologyScriptedIdentificationCommand}
+ * the caller scripts through {@link #identificationCommand()}.
  *
  * <p>Test data goes into the supplied database through the ecology {@code *TestEntitySource} classes; do not
  * grow write methods on this class.
@@ -23,9 +26,11 @@ public class EcologyTestContext {
     private static final Observer observer = Observer.forClass(EcologyTestContext.class);
 
     private final TestGraph graph;
+    private final EcologyScriptedIdentificationCommand identification;
 
-    private EcologyTestContext(TestGraph graph) {
+    private EcologyTestContext(TestGraph graph, EcologyScriptedIdentificationCommand identification) {
         this.graph = graph;
+        this.identification = identification;
     }
 
     public static EcologyTestContext create(NaturalistDatabase db, ImageStore imageStore, Catalog catalog) {
@@ -38,7 +43,9 @@ public class EcologyTestContext {
         EcologyTestContextInternal context = graph.context(EcologyTestContextInternal.class);
         context.fake(ImageStore.class, imageStore);
         context.fake(Catalog.class, catalog);
-        return new EcologyTestContext(graph);
+        EcologyScriptedIdentificationCommand identification = new EcologyScriptedIdentificationCommand();
+        context.fake(IdentificationCommand.class, identification);
+        return new EcologyTestContext(graph, identification);
     }
 
     public JournalQuery journalQuery() {
@@ -47,6 +54,11 @@ public class EcologyTestContext {
 
     public JournalCommand journalCommand() {
         return graph.get(JournalCommand.class);
+    }
+
+    /** The identification a sighting's identify row runs: script its outcome and count its calls here. */
+    public EcologyScriptedIdentificationCommand identificationCommand() {
+        return identification;
     }
 
     public ConditionQuery conditionQuery() {

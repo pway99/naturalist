@@ -39,10 +39,22 @@ public record Sighting(
 
     @Override
     public Consumer<? extends Constraints> invariants() {
-        return i -> i
+        return i -> rulesAwaitingIdentified(i
+                .notEmpty(participants, "participantsNotEmpty"));
+    }
+
+    /**
+     * Every rule of a sighting but {@code participantsNotEmpty}: what a sighting still to gain the participant a
+     * photo is being identified as must already keep, so a mistake is refused before an identification is spent.
+     */
+    public Consumer<Constraints> invariantsAwaitingIdentified() {
+        return this::rulesAwaitingIdentified;
+    }
+
+    private Constraints rulesAwaitingIdentified(Constraints i) {
+        return i
                 .entityId(id, "id")
                 .identifier(observedBy, "observedBy")
-                .notEmpty(participants, "participantsNotEmpty")
                 .noNullElements(participants, "participants")
                 .valueObjectCollection(participants, "participants")
                 .noNullElements(interactions, "interactions")

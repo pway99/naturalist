@@ -7,6 +7,7 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
+import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -241,7 +242,8 @@ class EcologySightingCommandImplTest {
         EcologySightingCommandImpl withBroken = new EcologySightingCommandImpl(
                 nte.get(JournalRepository.SightingRepository.class), alsoReading(stored, broken),
                 nte.get(EcologyCorrectSightingTransaction.class), nte.get(EcologyDeleteSightingTransaction.class),
-                nte.get(EcologyParticipants.class), nte.get(EcologyZones.class), imageStore);
+                nte.get(EcologyParticipants.class), nte.get(EcologyZones.class), imageStore,
+                nte.get(IdentificationCommand.class), nte.get(EcologyPhotoCommandImpl.class));
 
         withBroken.correct(PATRICK, id, sighting -> sighting
                 .withInteractions(List.of())

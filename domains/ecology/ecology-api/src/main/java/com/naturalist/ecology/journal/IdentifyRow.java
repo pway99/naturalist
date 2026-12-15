@@ -1,0 +1,32 @@
+package com.naturalist.ecology.journal;
+
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
+import com.naturalist.observation.ImageUpload;
+import org.jspecify.annotations.Nullable;
+
+import java.util.function.Consumer;
+
+/**
+ * The one participant row of a sighting form that identifies from a photo instead of searching the catalogue: the
+ * photo, what in it to identify ({@code target}, the same text the identify page takes), and the count and life
+ * stage the participant gets once it is named.
+ */
+public record IdentifyRow(ImageUpload photo, String target, @Nullable Integer count, @Nullable String stage)
+        implements ValueObject {
+
+    /** The longest "what should we identify?" text, after trimming. */
+    public static final int MAX_TARGET_LENGTH = 200;
+
+    @Override
+    public Consumer<? extends Constraints> invariants() {
+        return i -> i
+                .valueObject(photo, "photo")
+                .notBlank(target, "target")
+                .maxLength(target == null ? null : target.strip(), MAX_TARGET_LENGTH, "target")
+                .atLeastOrNull(count, 1, "countPositive")
+                .whenNotNull(stage, c -> c
+                        .notBlank(stage, "stage")
+                        .maxLength(stage, Participant.MAX_STAGE_LENGTH, "stage"));
+    }
+}
