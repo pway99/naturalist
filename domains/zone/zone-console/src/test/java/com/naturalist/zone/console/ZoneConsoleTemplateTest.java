@@ -46,7 +46,7 @@ class ZoneConsoleTemplateTest {
     void zone_asOwner_rendersTheNameTypeSharingAndControls() {
         ZoneViews.ZonePage zone = new ZoneViews.ZonePage("id-1", "Front Yard Meadow", "Border", "Just me", "", true,
                 "Front Yard Meadow", ZoneViews.typeChoices(ZoneType.BORDER),
-                ZoneViews.sharingChoices(ZoneSharing.PRIVATE), List.of());
+                ZoneViews.sharingChoices(ZoneSharing.PRIVATE), List.of(), List.of(), "", "2026-12-15", "2026-12-15", List.of());
 
         String html = render("zone/zone.jte", Map.of("zone", zone, "csrfParam", "_csrf", "csrfToken", "tok"));
 
@@ -60,7 +60,7 @@ class ZoneConsoleTemplateTest {
     @Test
     void zone_asVisitor_namesTheOwnerAndHasNoControls() {
         ZoneViews.ZonePage zone = new ZoneViews.ZonePage("id-3", "Pond", "Border", "Everyone", "Delia Durrell", false,
-                "Pond", List.of(), List.of(), List.of());
+                "Pond", List.of(), List.of(), List.of(), List.of(), "", "2026-12-15", "2026-12-15", List.of());
 
         String html = render("zone/zone.jte", Map.of("zone", zone));
 
@@ -69,14 +69,37 @@ class ZoneConsoleTemplateTest {
     }
 
     @Test
+    void zone_rendersTheGalleryByDay_andTheUploadFormForTheOwner() {
+        ZoneViews.ZonePage zone = new ZoneViews.ZonePage("id-1", "Meadow", "Border", "Just me", "", true, "Meadow",
+                ZoneViews.typeChoices(ZoneType.BORDER), ZoneViews.sharingChoices(ZoneSharing.PRIVATE), List.of(),
+                List.of(new ZoneViews.Day("2026-05-14", "14 May 2026", List.of(new ZoneViews.PhotoTile(
+                        "/zones/id-1/photos/p-1", "/zones/id-1/photos/p-1/tile", "/zones/id-1/photos/p-1/delete")))),
+                "2 of 3 photos could not be added.", "2026-05-01", "2026-12-15",
+                List.of(new ZoneViews.Next("/journal/sightings/new?zone=id-1", "Record a sighting here")));
+
+        String html = render("zone/zone.jte", Map.of("zone", zone, "csrfParam", "_csrf", "csrfToken", "tok"));
+
+        assertThat(html).contains("datetime=\"2026-05-14\"").contains("14 May 2026");
+        assertThat(html).contains("href=\"/zones/id-1/photos/p-1\" data-photo-view");
+        assertThat(html).contains("src=\"/zones/id-1/photos/p-1/tile\"");
+        assertThat(html).contains("action=\"/zones/id-1/photos/p-1/delete\"");
+        assertThat(html).contains("2 of 3 photos could not be added.");
+        assertThat(html).contains("href=\"/journal/sightings/new?zone=id-1\"").contains("Record a sighting here");
+        assertThat(html).contains("action=\"/zones/id-1/photos\"").contains("enctype=\"multipart/form-data\"");
+        assertThat(html).contains("name=\"photos\"").contains("max=\"2026-12-15\"").contains("value=\"2026-05-01\"");
+    }
+
+    @Test
     void newForm_rendersErrorsAndTheTypeChoices() {
         ZoneViews.NewForm form = new ZoneViews.NewForm("Meadow", "BORDER", "sighting", List.of("Fix it"),
-                ZoneViews.typeChoices(ZoneType.BORDER));
+                ZoneViews.typeChoices(ZoneType.BORDER), "2026-05-01", "2026-12-15");
 
         String html = render("zone/new.jte", Map.of("form", form));
 
         assertThat(html).contains("Fix it").contains("value=\"Meadow\"").contains("name=\"then\" value=\"sighting\"");
         assertThat(html).contains("Apiary").contains("Container");
+        assertThat(html).contains("enctype=\"multipart/form-data\"").contains("name=\"photos\"")
+                .contains("name=\"takenOn\" value=\"2026-05-01\"");
     }
 
     @Test

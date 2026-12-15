@@ -16,7 +16,44 @@
             </ul>
         </div>
     @endif
+    @if(!zone.note().isEmpty())
+        <p class="error" role="status">${zone.note()}</p>
+    @endif
+    @for(ZoneViews.Next next : zone.next())
+        <p><a role="button" href="${next.href()}">${next.label()}</a></p>
+    @endfor
+    <h2>Photos</h2>
+    @if(zone.gallery().isEmpty())
+        <p>No photos yet.</p>
+    @else
+        @for(ZoneViews.Day day : zone.gallery())
+            <h3><time datetime="${day.iso()}">${day.label()}</time></h3>
+            <ul class="zone-photos">
+                @for(ZoneViews.PhotoTile photo : day.photos())
+                    <li>
+                        <a href="${photo.photoHref()}" data-photo-view><img src="${photo.tileHref()}" alt="A photo of ${zone.name()} on ${day.label()}" loading="lazy"></a>
+                        @if(zone.owned())
+                            <form method="post" action="${photo.removeAction()}" onsubmit="return confirm('Remove this photo?');">
+                                @template.zone.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
+                                <button type="submit" class="secondary">Remove</button>
+                            </form>
+                        @endif
+                    </li>
+                @endfor
+            </ul>
+        @endfor
+    @endif
     @if(zone.owned())
+        <form method="post" action="/zones/${zone.id()}/photos" enctype="multipart/form-data">
+            @template.zone.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
+            <label>Add photos (up to 10)
+                <input type="file" name="photos" accept="image/*" multiple required>
+            </label>
+            <label>Photos taken on
+                <input type="date" name="takenOn" value="${zone.takenOn()}" max="${zone.today()}">
+            </label>
+            <button type="submit">Add photos</button>
+        </form>
         <h2>Your controls</h2>
         <form method="post" action="/zones/${zone.id()}/name">
             @template.zone.csrf(csrfParam = csrfParam, csrfToken = csrfToken)

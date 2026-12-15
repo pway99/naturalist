@@ -102,7 +102,8 @@ class ZonesControllerDegradeTest {
         ZonesControllerTestConfig.ZONES.zoneCommand().share(DELIA, TestZoneIdentifiers.Zone.DeliaPond.id,
                 ZoneSharing.EVERYONE);
         ZonesController controller = new ZonesController(ZonesControllerTestConfig.ZONES.zoneQuery(),
-                ZonesControllerTestConfig.ZONES.zoneCommand(), new DownNaturalistQuery());
+                ZonesControllerTestConfig.ZONES.zoneCommand(), new DownNaturalistQuery(),
+                ZonesControllerTestConfig.IMAGE_STORE);
         ConcurrentModel model = new ConcurrentModel();
 
         String view = controller.list(patrick(), model);
@@ -123,11 +124,12 @@ class ZonesControllerDegradeTest {
         ZonesControllerTestConfig.ZONES.zoneCommand().share(DELIA, TestZoneIdentifiers.Zone.DeliaPond.id,
                 ZoneSharing.EVERYONE);
         ZonesController controller = new ZonesController(ZonesControllerTestConfig.ZONES.zoneQuery(),
-                ZonesControllerTestConfig.ZONES.zoneCommand(), new DownNaturalistQuery());
+                ZonesControllerTestConfig.ZONES.zoneCommand(), new DownNaturalistQuery(),
+                ZonesControllerTestConfig.IMAGE_STORE);
         ConcurrentModel model = new ConcurrentModel();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        String view = controller.zonePage(TestZoneIdentifiers.Zone.DeliaPond.id, patrick(), response, model);
+        String view = controller.zonePage(TestZoneIdentifiers.Zone.DeliaPond.id, null, null, null, patrick(), response, model);
 
         assertThat(view).isEqualTo("zone/zone");
         assertThat(response.getStatus()).isEqualTo(200);
@@ -140,7 +142,7 @@ class ZonesControllerDegradeTest {
     @Test
     void list_whenTheZoneReadFails_showsNoZones_andCountsIt() {
         ZonesController controller = new ZonesController(zonesDown(), ZonesControllerTestConfig.ZONES.zoneCommand(),
-                new FakeNaturalistQuery());
+                new FakeNaturalistQuery(), ZonesControllerTestConfig.IMAGE_STORE);
         ConcurrentModel model = new ConcurrentModel();
 
         String view = controller.list(patrick(), model);

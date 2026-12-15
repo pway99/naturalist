@@ -15,7 +15,7 @@
             </ul>
         </div>
     @endif
-    <form method="post" action="/zones/new">
+    <form method="post" action="/zones/new" enctype="multipart/form-data">
         @template.zone.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
         <input type="hidden" name="then" value="${form.then()}">
         <label>Name
@@ -27,6 +27,12 @@
                     <option value="${choice.value()}" selected="${choice.selected()}">${choice.label()}</option>
                 @endfor
             </select>
+        </label>
+        <label>Photos (optional, up to 10)
+            <input type="file" name="photos" accept="image/*" multiple>
+        </label>
+        <label>Photos taken on
+            <input type="date" name="takenOn" value="${form.takenOn()}" max="${form.today()}">
         </label>
         <button type="submit">Add zone</button>
         <a href="/zones">Cancel</a>

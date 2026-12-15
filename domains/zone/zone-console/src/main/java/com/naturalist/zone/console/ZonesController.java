@@ -9,12 +9,20 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.ImageUpload;
+import com.naturalist.observation.ImageVariant;
+import com.naturalist.observation.StoredImage;
+import com.naturalist.resilience.BulkheadFullException;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.zone.NotZoneOwnerException;
 import com.naturalist.zone.ZoneCommand;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneInfo;
 import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZonePhoto;
+import com.naturalist.zone.ZonePhotoId;
+import com.naturalist.zone.ZoneSettings;
 import com.naturalist.zone.ZoneNameTakenException;
 import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.ZoneSharing;
@@ -22,6 +30,14 @@ import com.naturalist.zone.ZoneType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.InvalidMediaTypeException;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,8 +45,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,11 +62,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * A naturalist's zones: the list of the zones they own and the zones shared with them, the add form, and a zone's page
- * with the owner's controls to rename it, change its type and share it.
+ * with the owner's controls to rename it, change its type and share it, and its dated photo gallery.
  *
  * <p>A zone the signed-in naturalist cannot see, a zone that does not exist and a malformed id are all answered by the
  * same {@code 404} page, and so is a change by someone who is not the owner: it names nothing, and no refusal's
@@ -67,20 +89,34 @@ public class ZonesController {
     /** HTTP 422: the form was read and refused. */
     private static final int UNPROCESSABLE = 422;
 
+    /** The most photos one upload takes. */
+    static final int MAX_PHOTOS = 10;
+
+    /** The garden's own time zone: "today" for a photo's date is today here, wherever the server runs. */
+    private static final java.time.ZoneId GARDEN = java.time.ZoneId.of("America/Los_Angeles");
+
+    private static final DateTimeFormatter DAY_LABEL = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
+
     /** What an owner is called when the naturalists domain cannot give their handle: never their slug. */
     static final String UNKNOWN_OWNER = "Another naturalist";
+
+    static final String NO_PHOTOS_REFUSAL = "Choose at least one photo.";
 
     private final ZoneQuery zoneQuery;
     private final ZoneCommand zoneCommand;
     private final NaturalistQuery naturalistQuery;
+    private final ImageStore imageStore;
 
-    ZonesController(ZoneQuery zoneQuery, ZoneCommand zoneCommand, NaturalistQuery naturalistQuery) {
+    ZonesController(ZoneQuery zoneQuery, ZoneCommand zoneCommand, NaturalistQuery naturalistQuery,
+                    ImageStore imageStore) {
         Objects.requireNonNull(zoneQuery, "zoneQuery");
         Objects.requireNonNull(zoneCommand, "zoneCommand");
         Objects.requireNonNull(naturalistQuery, "naturalistQuery");
+        Objects.requireNonNull(imageStore, "imageStore");
         this.zoneQuery = zoneQuery;
         this.zoneCommand = zoneCommand;
         this.naturalistQuery = naturalistQuery;
+        this.imageStore = imageStore;
     }
 
     // ---- the list ------------------------------------------------------------------------------------------
@@ -124,7 +160,9 @@ public class ZonesController {
             return LOGIN;
         }
         String next = thenOf(methodObserver, then);
-        model.addAttribute("form", new ZoneViews.NewForm("", "", next, List.of(), ZoneViews.typeChoices(null)));
+        LocalDate today = today();
+        model.addAttribute("form", new ZoneViews.NewForm("", "", next, List.of(), ZoneViews.typeChoices(null),
+                today.toString(), today.toString()));
         chrome(model, request);
         return "zone/new";
     }
@@ -132,33 +170,59 @@ public class ZonesController {
     @PostMapping("/new")
     String add(@RequestParam(name = "name", required = false) @Nullable String name,
                @RequestParam(name = "type", required = false) @Nullable String type,
-               @RequestParam(name = "then", required = false) @Nullable String then, HttpServletRequest request,
-               HttpServletResponse response, Model model) {
+               @RequestParam(name = "then", required = false) @Nullable String then,
+               @RequestParam(name = "takenOn", required = false) @Nullable String takenOn,
+               @RequestParam(name = "photos", required = false) @Nullable List<MultipartFile> photos,
+               HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("add");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
             return LOGIN;
         }
         String next = thenOf(methodObserver, then);
+        // a file input with nothing chosen still posts one empty part
+        List<MultipartFile> chosen = chosen(photos);
         ZoneForms.Parsed<ZoneName> parsedName = ZoneForms.name(name);
         ZoneForms.Parsed<ZoneType> parsedType = ZoneForms.type(type);
-        List<String> errors = Stream.concat(parsedName.errors().stream(), parsedType.errors().stream()).toList();
+        LocalDate today = today();
+        ZoneForms.Parsed<LocalDate> parsedTakenOn = ZoneForms.takenOn(takenOn, today);
+        List<String> errors = new ArrayList<>();
+        errors.addAll(parsedName.errors());
+        errors.addAll(parsedType.errors());
+        errors.addAll(parsedTakenOn.errors());
+        errors.addAll(photoCountErrors(methodObserver, chosen));
         if (formRefused(methodObserver, errors)) {
-            return newFormAgain(name, parsedType.value(), next, errors, request, response, model);
+            return newFormAgain(name, parsedType.value(), next, takenOn, today, withPhotoHint(errors, chosen), request,
+                    response, model);
         }
         ZoneId added;
         try {
             added = zoneCommand.add(me.get(), parsedName.value(), parsedType.value());
         } catch (ZoneNameTakenException taken) {
             // counted where it was thrown
-            return newFormAgain(name, parsedType.value(), next, List.of(ZoneForms.NAME_TAKEN_REFUSAL), request,
-                    response, model);
+            return newFormAgain(name, parsedType.value(), next, takenOn, today,
+                    withPhotoHint(List.of(ZoneForms.NAME_TAKEN_REFUSAL), chosen), request, response, model);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
-            return newFormAgain(name, parsedType.value(), next, List.of(ZoneForms.GENERIC_REFUSAL), request, response,
-                    model);
+            return newFormAgain(name, parsedType.value(), next, takenOn, today,
+                    withPhotoHint(List.of(ZoneForms.GENERIC_REFUSAL), chosen), request, response, model);
         }
         String id = zoneText(added);
+        // the zone is kept whatever happens to its photos: each is read only now, after the form was accepted
+        int stored;
+        try {
+            stored = storePhotos(methodObserver, me.get(), added, parsedTakenOn.value(), chosen);
+        } catch (NotZoneOwnerException none) {
+            // impossible straight after adding: counted here, and every photo is reported skipped
+            methodObserver.noticeError("photosOfAddedZone", none, Handling.SWALLOWED);
+            stored = 0;
+        }
+        int skipped = chosen.size() - stored;
+        if (skipped > 0) {
+            // the naturalist is told on the zone's page, which is where the missing photos are added again; a known
+            // `then` rides along so the page can offer the way on
+            return skippedRedirect(added, skipped, chosen.size()) + (next.isEmpty() ? "" : "&then=" + next);
+        }
         return switch (next) {
             case ZoneForms.THEN_SIGHTING -> "redirect:/journal/sightings/new?zone=" + id;
             case ZoneForms.THEN_STAKEOUT -> "redirect:/journal/stakeouts/new?zone=" + id;
@@ -166,11 +230,13 @@ public class ZonesController {
         };
     }
 
-    private String newFormAgain(@Nullable String name, @Nullable ZoneType type, String then, List<String> errors,
-                                HttpServletRequest request, HttpServletResponse response, Model model) {
+    private String newFormAgain(@Nullable String name, @Nullable ZoneType type, String then, @Nullable String takenOn,
+                                LocalDate today, List<String> errors, HttpServletRequest request,
+                                HttpServletResponse response, Model model) {
         response.setStatus(UNPROCESSABLE);
         model.addAttribute("form", new ZoneViews.NewForm(name == null ? "" : name, type == null ? "" : type.name(),
-                then, errors, ZoneViews.typeChoices(type)));
+                then, errors, ZoneViews.typeChoices(type), takenOn == null ? today.toString() : takenOn,
+                today.toString()));
         chrome(model, request);
         return "zone/new";
     }
@@ -178,7 +244,10 @@ public class ZonesController {
     // ---- a zone --------------------------------------------------------------------------------------------
 
     @GetMapping("/{zone}")
-    String zonePage(@PathVariable(required = false) ZoneId zone, HttpServletRequest request,
+    String zonePage(@PathVariable(required = false) ZoneId zone,
+                    @RequestParam(name = "skipped", required = false) @Nullable String skipped,
+                    @RequestParam(name = "sent", required = false) @Nullable String sent,
+                    @RequestParam(name = "then", required = false) @Nullable String then, HttpServletRequest request,
                     HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("zonePage");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -189,7 +258,8 @@ public class ZonesController {
         if (found.isEmpty()) {
             return notFound(response);
         }
-        return page(methodObserver, found.get(), me.get(), null, List.of(), request, model);
+        return page(methodObserver, found.get(), me.get(), null, List.of(), skippedNoteFor(methodObserver, skipped, sent),
+                null, thenOf(methodObserver, then), request, model);
     }
 
     @PostMapping("/{zone}/name")
@@ -286,6 +356,236 @@ public class ZonesController {
         return back(zone);
     }
 
+    // ---- the gallery ---------------------------------------------------------------------------------------
+
+    @PostMapping("/{zone}/photos")
+    String addPhotos(@PathVariable(required = false) ZoneId zone,
+                     @RequestParam(name = "takenOn", required = false) @Nullable String takenOn,
+                     @RequestParam(name = "photos", required = false) @Nullable List<MultipartFile> photos,
+                     HttpServletRequest request, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("addPhotos");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
+            return LOGIN;
+        }
+        Optional<ZoneInfo> owned = ownedZone(methodObserver, me.get(), zone);
+        if (owned.isEmpty()) {
+            return notFound(response);
+        }
+        List<MultipartFile> chosen = chosen(photos);
+        ZoneForms.Parsed<LocalDate> parsedTakenOn = ZoneForms.takenOn(takenOn, today());
+        List<String> errors = new ArrayList<>(parsedTakenOn.errors());
+        errors.addAll(photoCountErrors(methodObserver, chosen));
+        if (chosen.isEmpty()) {
+            errors.add(NO_PHOTOS_REFUSAL);
+        }
+        if (formRefused(methodObserver, errors)) {
+            response.setStatus(UNPROCESSABLE);
+            return page(methodObserver, owned.get(), me.get(), null, withPhotoHint(errors, chosen), "", takenOn,
+                    "", request, model);
+        }
+        int skipped;
+        try {
+            skipped = chosen.size() - storePhotos(methodObserver, me.get(), zone, parsedTakenOn.value(), chosen);
+        } catch (NotZoneOwnerException notOwner) {
+            // counted where it was thrown
+            return notFound(response);
+        }
+        return skipped == 0 ? back(zone) : skippedRedirect(zone, skipped, chosen.size());
+    }
+
+    @GetMapping("/{zone}/photos/{photo}")
+    ResponseEntity<Resource> photo(@PathVariable(required = false) ZoneId zone,
+                                   @PathVariable(required = false) ZonePhotoId photo, HttpServletRequest request) {
+        return servePhoto(zone, photo, ImageVariant.PHOTO, request);
+    }
+
+    @GetMapping("/{zone}/photos/{photo}/tile")
+    ResponseEntity<Resource> photoTile(@PathVariable(required = false) ZoneId zone,
+                                       @PathVariable(required = false) ZonePhotoId photo, HttpServletRequest request) {
+        return servePhoto(zone, photo, ImageVariant.TILE, request);
+    }
+
+    @PostMapping("/{zone}/photos/{photo}/delete")
+    String removePhoto(@PathVariable(required = false) ZoneId zone,
+                       @PathVariable(required = false) ZonePhotoId photo, HttpServletRequest request,
+                       HttpServletResponse response) {
+        MethodObserver methodObserver = observer.forMethod("removePhoto");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
+            return LOGIN;
+        }
+        if (unreadable(methodObserver, photo, "photo")) {
+            return notFound(response);
+        }
+        if (ownedZone(methodObserver, me.get(), zone).isEmpty()) {
+            return notFound(response);
+        }
+        try {
+            zoneCommand.photos().remove(me.get(), zone, photo);
+        } catch (NotZoneOwnerException notOwner) {
+            // counted where it was thrown: a photo of another zone is no photo of this one
+            return notFound(response);
+        }
+        return back(zone);
+    }
+
+    /** The uploads the naturalist actually chose: a file input with nothing chosen still posts one empty part. */
+    private static List<MultipartFile> chosen(@Nullable List<MultipartFile> photos) {
+        return photos == null ? List.of() : photos.stream().filter(part -> !part.isEmpty()).toList();
+    }
+
+    /** The form error for too many photos, counted at INFO; empty when the count is within the cap. */
+    private static List<String> photoCountErrors(MethodObserver methodObserver, List<MultipartFile> chosen) {
+        boolean tooMany = methodObserver.state(i -> i
+                .atMost(chosen.size(), MAX_PHOTOS, "photosWithinCap"))
+                .observe(Level.INFO)
+                .isNotValid();
+        return tooMany ? List.of("Choose at most " + MAX_PHOTOS + " photos.") : List.of();
+    }
+
+    private static List<String> withPhotoHint(List<String> errors, List<MultipartFile> chosen) {
+        if (chosen.isEmpty()) {
+            return errors;
+        }
+        List<String> hinted = new ArrayList<>(errors);
+        hinted.add("Choose the photos again.");
+        return hinted;
+    }
+
+    /**
+     * Reads each chosen photo and stores the usable ones in the zone as taken on {@code takenOn}.
+     *
+     * @return how many were stored; the caller reports the rest as skipped
+     * @throws NotZoneOwnerException when the zone is missing or not the owner's; nothing is stored
+     */
+    private int storePhotos(MethodObserver methodObserver, NaturalistName me, ZoneId zone, LocalDate takenOn,
+                            List<MultipartFile> chosen) {
+        List<ImageUpload> usable = new ArrayList<>();
+        for (MultipartFile photo : chosen) {
+            ready(methodObserver, photo).ifPresent(usable::add);
+        }
+        if (usable.isEmpty()) {
+            return 0;
+        }
+        return zoneCommand.photos().addAll(me, zone, takenOn, usable).size();
+    }
+
+    /** One uploaded photo checked and ready to store; empty (counted) when it is unreadable or not storable. */
+    private Optional<ImageUpload> ready(MethodObserver methodObserver, MultipartFile imageFile) {
+        byte[] bytes;
+        try {
+            bytes = imageFile.getBytes();
+        } catch (IOException unreadable) {
+            // the multipart body could not be read: nothing is stored, and the photo is reported skipped
+            methodObserver.noticeError("multipartRead", unreadable, Handling.SWALLOWED);
+            return Optional.empty();
+        }
+        ImageUpload upload = ImageUpload.of(bytes);
+        if (methodObserver.state(i -> i
+                .valueObject(upload, "upload"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            // not a JPEG, PNG or WebP, or oversize: nothing is stored
+            return Optional.empty();
+        }
+        try {
+            imageStore.requireStorable(upload);
+        } catch (InvariantViolationException unstorable) {
+            // a valid format the store cannot use (undecodable, or a declared pixel bomb): counted by the store
+            return Optional.empty();
+        }
+        return Optional.of(upload);
+    }
+
+    /**
+     * Streams one variant of a photo of a zone the viewer can see. A malformed id, a zone the viewer cannot see and a
+     * photo that is not in that zone are the same uncached 404; a full read cap is a 503 the browser retries.
+     */
+    private ResponseEntity<Resource> servePhoto(@Nullable ZoneId zone, @Nullable ZonePhotoId photoId,
+                                                ImageVariant variant, HttpServletRequest request) {
+        MethodObserver methodObserver = observer.forMethod("servePhoto");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
+        }
+        if (unreadable(methodObserver, photoId, "photo")) {
+            return photoNotFound();
+        }
+        if (visibleZone(methodObserver, me.get(), zone).isEmpty()) {
+            return photoNotFound();
+        }
+        Optional<ZonePhoto> photo = zoneQuery.photos().forZone(zone).stream()
+                .filter(each -> photoId.equals(each.id()))
+                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "photo")))
+                .findFirst();
+        if (methodObserver.state(i -> i
+                .isPresent(photo, "photoFound"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return photoNotFound();
+        }
+        Optional<StoredImage> found;
+        try {
+            found = imageStore.read(ZoneSettings.IMAGE_SPACE, photo.get().resourceName(), variant);
+        } catch (BulkheadFullException busy) {
+            // the store's read cap is full: the browser retries this one photo
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .header(HttpHeaders.RETRY_AFTER, "1")
+                    .cacheControl(CacheControl.noStore())
+                    .build();
+        }
+        if (methodObserver.state(i -> i
+                .isPresent(found, "fileFound"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return photoNotFound();
+        }
+        StoredImage stored = found.get();
+        if (methodObserver.state(i -> i
+                .valueObject(stored, "stored"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return photoNotFound();
+        }
+        MediaType mediaType;
+        try {
+            mediaType = MediaType.parseMediaType(stored.mediaType());
+        } catch (InvalidMediaTypeException unparsable) {
+            methodObserver.noticeError("mediaTypeParse", unparsable, Handling.SWALLOWED);
+            return photoNotFound();
+        }
+        // private to the viewer: never cached by a shared cache, and revalidated, since a removed photo must go
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .contentLength(stored.size())
+                .cacheControl(CacheControl.noCache().cachePrivate())
+                .body(new InputStreamResource(() -> {
+                    try {
+                        return stored.content().open();
+                    } catch (IOException unopened) {
+                        // the photo went between the lookup and the stream: counted before Spring answers 500
+                        methodObserver.noticeError("streamOpen", unopened, Handling.RETHROWN);
+                        throw unopened;
+                    }
+                }));
+    }
+
+    private static ResponseEntity<Resource> photoNotFound() {
+        return ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
+    }
+
+    private static String skippedRedirect(ZoneId zone, int skipped, int sent) {
+        return back(zone) + "?skipped=" + skipped + "&sent=" + sent;
+    }
+
+    /** The garden's today: the latest day a photo can be said to be taken. */
+    private static LocalDate today() {
+        return LocalDate.now(GARDEN);
+    }
+
     // ---- pages ---------------------------------------------------------------------------------------------
 
     /** The zone's page again with what to fix, as a 422. */
@@ -298,15 +598,86 @@ public class ZonesController {
 
     private String page(MethodObserver methodObserver, ZoneInfo info, NaturalistName me, @Nullable String typedName,
                         List<String> errors, HttpServletRequest request, Model model) {
+        return page(methodObserver, info, me, typedName, errors, "", null, "", request, model);
+    }
+
+    private String page(MethodObserver methodObserver, ZoneInfo info, NaturalistName me, @Nullable String typedName,
+                        List<String> errors, String note, @Nullable String typedTakenOn, String then,
+                        HttpServletRequest request, Model model) {
         boolean owned = info.owner().equals(me);
         String owner = owned ? "" : handles(methodObserver, Set.of(info.owner()))
                 .getOrDefault(info.owner(), UNKNOWN_OWNER);
         String nameField = typedName == null ? NamedValues.value(info.name()) : typedName;
+        LocalDate today = today();
+        String takenOn = typedTakenOn == null || typedTakenOn.isBlank() ? today.toString() : typedTakenOn;
         model.addAttribute("zone", new ZoneViews.ZonePage(zoneText(info.id()), NamedValues.value(info.name()),
                 ZoneViews.typeLabel(info.type()), ZoneViews.sharingLabel(info.sharing()), owner, owned, nameField,
-                ZoneViews.typeChoices(info.type()), ZoneViews.sharingChoices(info.sharing()), errors));
+                ZoneViews.typeChoices(info.type()), ZoneViews.sharingChoices(info.sharing()), errors,
+                gallery(methodObserver, info.id()), note, takenOn, today.toString(), nextLinks(info.id(), then)));
         chrome(model, request);
         return "zone/zone";
+    }
+
+    /** The link to carry on to, for a known {@code then}; none otherwise. */
+    private static List<ZoneViews.Next> nextLinks(ZoneId zone, String then) {
+        return switch (then) {
+            case ZoneForms.THEN_SIGHTING -> List.of(new ZoneViews.Next(
+                    "/journal/sightings/new?zone=" + zoneText(zone), "Record a sighting here"));
+            case ZoneForms.THEN_STAKEOUT -> List.of(new ZoneViews.Next(
+                    "/journal/stakeouts/new?zone=" + zoneText(zone), "Record a stakeout here"));
+            default -> List.of();
+        };
+    }
+
+    /**
+     * The zone's photos grouped by the day they were taken, newest day first. A stored photo that is not well formed
+     * is counted at WARN and left out. A failed read is an error: the page does not degrade.
+     */
+    private List<ZoneViews.Day> gallery(MethodObserver methodObserver, ZoneId zone) {
+        String base = "/zones/" + zoneText(zone) + "/photos/";
+        Map<LocalDate, List<ZoneViews.PhotoTile>> byDay = new LinkedHashMap<>();
+        zoneQuery.photos().forZone(zone).stream()
+                .filter(methodObserver.validState(Level.WARN, (i, photo) -> i
+                        .namedEntity(photo, "photo")))
+                .forEach(photo -> {
+                    String href = base + NamedValues.value(photo.id());
+                    byDay.computeIfAbsent(photo.takenOn(), day -> new ArrayList<>())
+                            .add(new ZoneViews.PhotoTile(href, href + "/tile", href + "/delete"));
+                });
+        return byDay.entrySet().stream()
+                .map(day -> new ZoneViews.Day(day.getKey().toString(), DAY_LABEL.format(day.getKey()), day.getValue()))
+                .toList();
+    }
+
+    /**
+     * The note for the photos skipped while adding, from the counts the redirect carried. The counts are the caller's
+     * input: a pair that is not plain integers with {@code 0 < skipped <= sent} is counted at INFO and shows no
+     * note. They stay strings so a tampered value is counted here instead of failing the page's binding.
+     */
+    private static String skippedNoteFor(MethodObserver methodObserver, @Nullable String skipped,
+                                         @Nullable String sent) {
+        boolean unreadable = methodObserver.arguments(i -> i
+                .isTrue(skipped == null || isCount(skipped), "skippedNumber")
+                .isTrue(sent == null || isCount(sent), "sentNumber"))
+                .observe(Level.INFO)
+                .isNotValid();
+        if (unreadable || skipped == null) {
+            return "";
+        }
+        int skippedCount = Integer.parseInt(skipped);
+        @Nullable Integer sentCount = sent == null ? null : Integer.valueOf(sent);
+        boolean outOfRange = methodObserver.state(i -> i
+                .atLeast(skippedCount, 1, "skipped")
+                .notNull(sentCount, "sent")
+                .whenNotNull(sentCount, c -> c.atMost(skippedCount, sentCount, "skippedWithinSent")))
+                .observe(Level.INFO)
+                .isNotValid();
+        return outOfRange ? "" : skippedCount + " of " + sentCount + " photos could not be added.";
+    }
+
+    /** Whether the text is a plain non-negative int: digits only, short enough to parse. */
+    private static boolean isCount(String text) {
+        return !text.isEmpty() && text.length() <= 9 && text.chars().allMatch(c -> c >= '0' && c <= '9');
     }
 
     /** The one 404: the same page and the same body for a missing zone, another naturalist's and a malformed id. */

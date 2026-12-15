@@ -25,15 +25,33 @@ public final class ZoneViews {
     }
 
     /** The add form: what was typed, where to go next, and what to fix. */
-    public record NewForm(String name, String type, String then, List<String> errors, List<Choice> types) {
+    public record NewForm(String name, String type, String then, List<String> errors, List<Choice> types,
+                          String takenOn, String today) {
+    }
+
+    /** One photo of the gallery: where to open it, its tile, and where to post its removal. */
+    public record PhotoTile(String photoHref, String tileHref, String removeAction) {
+    }
+
+    /** Where the naturalist was going when some photos were skipped: a link to carry on. */
+    public record Next(String href, String label) {
+    }
+
+    /** The photos taken on one day: {@code iso} for the date attribute, {@code label} for the eye. */
+    public record Day(String iso, String label, List<PhotoTile> photos) {
     }
 
     /**
      * A zone's page. The controls are shown only when {@code owned}. {@code nameField} is what the rename box
-     * holds: the zone's name, or what the owner typed when it was refused.
+     * holds: the zone's name, or what the owner typed when it was refused. {@code gallery} is newest day first;
+     * {@code note} says how many photos were skipped; {@code takenOn} is what the upload form's date holds and
+     * {@code today} its latest day; {@code next} is the link to carry on to,
+     * when there is one.
      */
     public record ZonePage(String id, String name, String typeLabel, String sharingLabel, String owner, boolean owned,
-                           String nameField, List<Choice> types, List<Choice> sharings, List<String> errors) {
+                           String nameField, List<Choice> types, List<Choice> sharings, List<String> errors,
+                           List<Day> gallery, String note, String takenOn, String today,
+                           List<Next> next) {
     }
 
     public static String typeLabel(ZoneType type) {
