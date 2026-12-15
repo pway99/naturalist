@@ -1,7 +1,7 @@
 package com.naturalist.soil;
 
 import com.naturalist.data.EntityRepository;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.util.List;
 import java.util.Set;
@@ -14,5 +14,5 @@ import java.util.Set;
 interface SoilProfileInfoRepository extends EntityRepository<SoilProfileName, SoilProfileInfo> {
 
     /** The profiles anchored to any of the given zones, in one read. */
-    List<SoilProfileInfo> getByZoneNames(Set<ZoneName> zoneNames);
+    List<SoilProfileInfo> getByZones(Set<ZoneId> zones);
 }

@@ -6,7 +6,7 @@ import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observation.GridCell;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -26,7 +26,7 @@ public record StakeoutInfo(
         Participant target,
         Instant startedOn,
         Duration duration,
-        @Nullable ZoneName zone,
+        @Nullable ZoneId zone,
         @Nullable SubZoneName subZone,
         @Nullable GridCell area,
         @Nullable String notes
@@ -46,7 +46,7 @@ public record StakeoutInfo(
      * {@link StakeoutFind#of} on this info's id.
      */
     public static StakeoutInfo of(NaturalistName observedBy, Participant target, Instant startedOn, Duration duration,
-                                  @Nullable ZoneName zone, @Nullable SubZoneName subZone, @Nullable GridCell area,
+                                  @Nullable ZoneId zone, @Nullable SubZoneName subZone, @Nullable GridCell area,
                                   @Nullable String notes) {
         return new StakeoutInfo(StakeoutId.create(), observedBy, target, startedOn, duration, zone, subZone, area, notes);
     }
@@ -59,7 +59,7 @@ public record StakeoutInfo(
                 .valueObject(target, "target")
                 .notNull(startedOn, "startedOn")
                 .inRange(duration, MIN_DURATION, MAX_DURATION, "durationInRange")
-                .entityNameOrNull(zone, "zone")
+                .entityIdOrNull(zone, "zone")
                 .entityNameOrNull(subZone, "subZone")
                 .valueObjectOrNull(area, "area")
                 .whenNotNull(notes, c -> c.maxLength(notes, MAX_NOTES_LENGTH, "notes"))
@@ -82,7 +82,7 @@ public record StakeoutInfo(
         return new StakeoutInfo(id, observedBy, target, startedOn, duration, zone, subZone, area, notes);
     }
 
-    public StakeoutInfo withZone(@Nullable ZoneName zone) {
+    public StakeoutInfo withZone(@Nullable ZoneId zone) {
         return new StakeoutInfo(id, observedBy, target, startedOn, duration, zone, subZone, area, notes);
     }
 

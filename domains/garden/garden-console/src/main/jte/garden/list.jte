@@ -1,9 +1,12 @@
 @import com.naturalist.garden.PlantedZone
+@import com.naturalist.zone.ZoneId
 @import java.time.LocalDate
 @import java.util.List
+@import java.util.Map
 
 @param List<PlantedZone> plantedZones
 @param LocalDate today
+@param Map<ZoneId, String> zoneTitles = Map.of()
 
 @template.layout.page(title = "Garden", content = @`
     <h1>Garden</h1>
@@ -15,8 +18,8 @@
             !{var growing = planted.activeOn(today);}
             <article>
                 <header>
-                    <a href="/garden/planted-zones/${planted.zoneName().value()}">
-                        <strong>${planted.zoneName().value()}</strong>
+                    <a href="/garden/planted-zones/${planted.zone().value().toString()}">
+                        <strong>${zoneTitles.getOrDefault(planted.zone(), "Unknown zone")}</strong>
                     </a>
                 </header>
                 <dl class="taxonomy">

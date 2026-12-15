@@ -3,7 +3,7 @@ package com.naturalist.soil.event;
 import com.naturalist.ddd.Entity;
 import com.naturalist.measurements.DepthInches;
 import com.naturalist.observability.Constraints;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -41,7 +41,7 @@ import java.util.function.Consumer;
  */
 public record TillageEvent(
         TillageEventId id,
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName,
         LocalDate tillageDate,
         DepthInches depthInches,
@@ -81,7 +81,7 @@ public record TillageEvent(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityId(id, "id")
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(tillageDate, "tillageDate")
                 .namedValue(depthInches, "depthInches")

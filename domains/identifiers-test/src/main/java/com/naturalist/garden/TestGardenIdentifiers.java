@@ -2,7 +2,8 @@ package com.naturalist.garden;
 
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.cultivar.CultivarName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.TestZoneIdentifiers;
+import com.naturalist.zone.ZoneId;
 
 import java.util.UUID;
 
@@ -50,10 +51,10 @@ public final class TestGardenIdentifiers {
         private Zones() {
         }
 
-        public static final ZoneName box1 = ZoneName.of("box-1");
-        public static final ZoneName backyard = ZoneName.of("backyard");
+        public static final ZoneId box1 = TestZoneIdentifiers.Zone.Box1.id;
+        public static final ZoneId backyard = TestZoneIdentifiers.Zone.Backyard.id;
 
-        public static final ZoneName notFound = ZoneName.of("unobtainium-bed");
+        public static final ZoneId notFound = TestZoneIdentifiers.Zone.NotFound.id;
     }
 
     public static final class Plantings {

@@ -22,7 +22,8 @@ import com.naturalist.soil.SoilProfileInfoTestEntitySource;
 import com.naturalist.soil.SoilProfileName;
 import com.naturalist.test.context.Wired;
 import com.naturalist.zone.SubZoneTestEntitySource;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.TestZoneIdentifiers;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
@@ -44,8 +45,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EcologyConditionQueryImplTest {
 
     private static final NaturalistName PATRICK = TestEcologyIdentifiers.Naturalists.Patrick.name;
-    private static final ZoneName BACKYARD = ZoneName.of("backyard");
-    private static final ZoneName BOX_1 = ZoneName.of("box-1");
+    private static final ZoneId BACKYARD = TestZoneIdentifiers.Zone.Backyard.id;
+    private static final ZoneId BOX_1 = TestZoneIdentifiers.Zone.Box1.id;
     private static final SubZoneName NORTH = SubZoneName.of("backyard-north");
     private static final SubZoneName CENTER = SubZoneName.of("backyard-center");
     private static final SensorName BACKYARD_EC = SensorName.of("backyard-ec");
@@ -245,7 +246,7 @@ class EcologyConditionQueryImplTest {
 
     @Test
     void forEntries_aZoneWithNothingKnown_hasNoConditions() {
-        Sighting meadow = sighting(NOON, ZoneName.of("meadow"), null);
+        Sighting meadow = sighting(NOON, ZoneId.create(), null);
 
         Conditions result = conditions.forEntries(List.of(meadow), List.of()).of(meadow.id());
 
@@ -309,18 +310,18 @@ class EcologyConditionQueryImplTest {
         assertThat(stakeouts).allSatisfy(w -> assertThat(result.of(w.id()).recorded()).isTrue());
     }
 
-    private Sighting sighting(Instant at, ZoneName zone, SubZoneName subZone) {
+    private Sighting sighting(Instant at, ZoneId zone, SubZoneName subZone) {
         return new Sighting(SightingId.create(), PATRICK,
                 List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)), List.of(), at, zone, subZone,
                 null, null, null);
     }
 
-    private Stakeout stakeout(Instant startedOn, Duration duration, ZoneName zone, SubZoneName subZone) {
+    private Stakeout stakeout(Instant startedOn, Duration duration, ZoneId zone, SubZoneName subZone) {
         return Stakeout.of(StakeoutInfo.of(PATRICK, new Participant(EcologyFixtureRefs.BORAGE, null, null),
                 startedOn, duration, zone, subZone, null, null), List.of());
     }
 
-    private void sensor(SensorName name, ZoneName zone, SubZoneName subZone, String depthInches) {
+    private void sensor(SensorName name, ZoneId zone, SubZoneName subZone, String depthInches) {
         nte.getNamed(SensorTestEntitySource.class).insert(new Sensor(name, Sensor.SensorModel.WH52, zone, subZone,
                 DepthInches.of(new BigDecimal(depthInches)), LocalDate.of(2026, 4, 1), null, false, null, null,
                 null));
@@ -330,7 +331,7 @@ class EcologyConditionQueryImplTest {
         reading(BACKYARD_EC, BACKYARD, null, at, celsius);
     }
 
-    private void reading(SensorName sensor, ZoneName zone, SubZoneName subZone, String at, String celsius) {
+    private void reading(SensorName sensor, ZoneId zone, SubZoneName subZone, String at, String celsius) {
         nte.getNamed(SensorReadingTestEntitySource.class).insert(new SensorReading(SensorReadingId.create(), sensor,
                 zone, subZone, Instant.parse(at), 300, MoisturePercent.of(new BigDecimal("40.0")), null,
                 new BigDecimal(celsius), null));

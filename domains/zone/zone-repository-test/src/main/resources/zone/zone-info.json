@@ -1,10 +1,12 @@
 [
   {
-    "name": "backyard",
+    "id": "019b1beb-d900-7886-8348-4914a9e51501",
+    "name": "Backyard",
     "type": "IN_GROUND_BED"
   },
   {
-    "name": "box-1",
+    "id": "019b1beb-d901-7ad3-b8dc-75b4353ceaf1",
+    "name": "Box 1",
     "type": "RAISED_BED"
   }
 ]

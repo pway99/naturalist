@@ -8,7 +8,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.math.BigDecimal;
@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 /**
  * Flat persistence view of {@link Sensor} — a slug-identified {@code NamedEntity}; the slug is the unique natural
- * key and the numeric {@code id} is the FK anchor {@code sensor_reading} points at. {@code zoneName} and
+ * key and the numeric {@code id} is the FK anchor {@code sensor_reading} points at. {@code zoneId} and
  * {@code subZoneName} are soft cross-domain references into zone (no FK).
  */
 @DboSchema(table = "sensor", primaryKey = "id", unique = {"name"}, entity = Sensor.class)
@@ -25,7 +25,7 @@ final class SensorDbo implements Dbo {
     Long id;                       // numeric identity anchor (BIGINT IDENTITY); never surfaces in the domain
     String name;
     String model;
-    String zoneName;
+    String zoneId;                 // the ZoneId's UUID as text; the mapper casts it (::uuid)
     String subZoneName;            // nullable
     BigDecimal depthInches;
     LocalDate installedDate;
@@ -44,7 +44,7 @@ final class SensorDbo implements Dbo {
         SensorDbo d = new SensorDbo();
         d.name = NamedValues.value(sensor.name());
         d.model = sensor.model().name();
-        d.zoneName = NamedValues.value(sensor.zoneName());
+        d.zoneId = NamedValues.value(sensor.zone()).toString();
         d.subZoneName = sensor.subZoneName() == null ? null : NamedValues.value(sensor.subZoneName());
         d.depthInches = NamedValues.value(sensor.depthInches());
         d.installedDate = sensor.installedDate();
@@ -61,7 +61,7 @@ final class SensorDbo implements Dbo {
         return new Sensor(
                 SensorName.of(name),
                 Enums.named(Sensor.SensorModel.class, model),
-                ZoneName.of(zoneName),
+                NamedValues.read(ZoneId.class, zoneId),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
                 DepthInches.of(depthInches),
                 installedDate,
@@ -80,8 +80,7 @@ final class SensorDbo implements Dbo {
                 .notBlank(model, "model")
                 .enumValue(model, Sensor.SensorModel.class, "model")
                 .maxLength(model, 16, "model")
-                .kebabFormat(zoneName, "zoneName")
-                .maxLength(zoneName, 64, "zoneName")
+                .isTrue(NamedValues.read(ZoneId.class, zoneId) != null, "zoneId")
                 .whenNotNull(subZoneName, n -> n.kebabFormat(subZoneName, "subZoneName"))
                 .maxLength(subZoneName, 64, "subZoneName")
                 .notNull(depthInches, "depthInches")

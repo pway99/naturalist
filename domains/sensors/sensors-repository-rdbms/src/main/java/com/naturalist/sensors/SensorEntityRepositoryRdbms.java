@@ -10,7 +10,7 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.util.List;
 import java.util.Objects;
@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * RDBMS adapter for {@link Sensor} — a {@code NamedEntity} keyed by its slug. {@code getByZoneNames} is one
+ * RDBMS adapter for {@link Sensor} — a {@code NamedEntity} keyed by its slug. {@code getByZones} is one
  * {@code IN} select, never a select per zone.
  */
 @DomainService
@@ -91,12 +91,12 @@ class SensorEntityRepositoryRdbms
     }
 
     @Override
-    public List<Sensor> getByZoneNames(Set<ZoneName> zoneNames) {
-        observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
+    public List<Sensor> getByZones(Set<ZoneId> zones) {
+        observer().arguments("getByZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
-        if (zoneNames.isEmpty()) return List.of();
-        List<String> slugs = zoneNames.stream().map(ZoneName::value).toList();
-        return mapper.selectByZoneNames(slugs).stream().map(SensorDbo::toEntity).toList();
+        if (zones.isEmpty()) return List.of();
+        List<String> ids = zones.stream().map(zone -> NamedValues.value(zone).toString()).toList();
+        return mapper.selectByZoneIds(ids).stream().map(SensorDbo::toEntity).toList();
     }
 
     @Override

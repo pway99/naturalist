@@ -3,7 +3,7 @@ package com.naturalist.soil;
 import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.util.List;
 import java.util.Set;
@@ -21,11 +21,11 @@ class SoilProfileInfoEntityRepositoryMock
     }
 
     @Override
-    public List<SoilProfileInfo> getByZoneNames(Set<ZoneName> zoneNames) {
-        observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
+    public List<SoilProfileInfo> getByZones(Set<ZoneId> zones) {
+        observer().arguments("getByZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(profile -> zoneNames.contains(profile.zoneName()))
+                .filter(profile -> zones.contains(profile.zone()))
                 .toList();
     }
 }

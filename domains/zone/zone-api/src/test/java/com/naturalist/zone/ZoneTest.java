@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ZoneTest {
 
     private static final Observer observer = Observer.forClass(ZoneTest.class);
-    private static final ZoneName ZONE = ZoneName.of("backyard-garden");
+    private static final ZoneId ZONE = ZoneId.create();
     private static final SubZoneName NORTH = SubZoneName.of("north-end");
     private static final SubZoneName UNKNOWN = SubZoneName.of("south-end");
 
@@ -58,7 +58,7 @@ class ZoneTest {
         Optional<SubZone> attached = updated.subZone(UNKNOWN);
         assertThat(attached).isPresent();
         assertThat(attached.orElseThrow().pestPressureHistory()).containsExactly(record);
-        assertThat(attached.orElseThrow().parentZoneName()).isEqualTo(ZONE);
+        assertThat(attached.orElseThrow().parentZone()).isEqualTo(ZONE);
         assertThat(subZoneViolations(methodObserver, updated)).containsExactlyInAnyOrder(
                 ".zone.subZones.position",
                 ".zone.subZones.areaSqft",
@@ -228,7 +228,7 @@ class ZoneTest {
         SubZoneName malformed = SubZoneName.of("North End");
         SubZone stored = new SubZone(malformed, ZONE, RelativePosition.NORTH_END,
                 AreaSquareFeet.of(new BigDecimal("20")), ThripsHabitatRisk.LOW, null, List.of(thrips()));
-        Zone zone = new Zone(new ZoneInfo(ZONE, ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
+        Zone zone = new Zone(new ZoneInfo(ZONE, ZoneName.of("Backyard"), ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
                 List.of(stored));
 
         Optional<SubZone> found = zone.subZone(malformed);
@@ -310,7 +310,7 @@ class ZoneTest {
     }
 
     private static Zone zone() {
-        return new Zone(new ZoneInfo(ZONE, ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
+        return new Zone(new ZoneInfo(ZONE, ZoneName.of("Backyard"), ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
                 List.of(north(List.of())));
     }
 

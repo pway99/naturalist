@@ -54,7 +54,7 @@ concept to live.
 Each of these is a boundary a session will otherwise cross.
 
 **Garden is not zone.** `zone-api` owns *where* — the spatial subdivision of
-the property. Garden references `ZoneName` / `SubZoneName` as soft typed
+the property. Garden references `ZoneId` / `SubZoneName` as soft typed
 names and owns no geometry, no containment, no spatial hierarchy. If a task
 seems to need a new spatial concept, it belongs in zone.
 
@@ -123,7 +123,7 @@ public record Planting(
     PlantingId id,
     CropName cropName,
     @Nullable CultivarName cultivarName,
-    ZoneName zoneName,
+    ZoneId zone,
     @Nullable SubZoneName subZoneName,
     LocalDate plantedDate,
     @Nullable LocalDate removedDate,
@@ -166,7 +166,8 @@ through `domains/identifiers`, exactly as soil does.
 
 | Reference | Direction | Type |
 |---|---|---|
-| `ZoneName`, `SubZoneName` | garden → zone | `EntityName` |
+| `ZoneId` | garden → zone | `EntityId` (ADR-022 Amendment 1) |
+| `SubZoneName` | garden → zone | `EntityName` |
 | `PlantName` | garden → plants | `EntityName` |
 | `CropName` | soil → garden (existing, reverse) | `EntityName` |
 
@@ -217,7 +218,7 @@ Build exactly this:
 3. `CropInfo` root with full port set and JSON catalog.
 4. `Cultivar` with full port set and JSON catalog.
 5. `Planting` with full port set, including
-   `PlantingQuery.forZoneName(...)` and `forCropName(...)`.
+   `PlantingQuery.forZone(...)` and `forCropName(...)`.
 6. `GardenPlan` assembled `ReadModel` — a crop with its cultivars and
    plantings — plus `GardenPlanFactory` in `garden-core`.
 7. `GardenTestContext` and a read-only console at `/garden`.

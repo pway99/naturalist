@@ -5,7 +5,6 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.measurements.MoisturePercent;
-import com.naturalist.zone.ZoneName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -20,12 +19,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Behavioral contract for {@link SensorsRepository.ReadingRepository}: the inherited
- * {@link EntityRepositoryTest} cases (ADR-002), plus the batched {@code getByZoneNamesBetween}.
+ * {@link EntityRepositoryTest} cases (ADR-002), plus the batched {@code getByZonesBetween}.
  */
 interface SensorReadingEntityRepositoryTest extends EntityRepositoryTest<SensorReadingId, SensorReading> {
 
-    ZoneName BACKYARD = ZoneName.of("backyard");
-    ZoneName BOX_1 = ZoneName.of("box-1");
+    com.naturalist.zone.ZoneId BACKYARD = com.naturalist.zone.TestZoneIdentifiers.Zone.Backyard.id;
+    com.naturalist.zone.ZoneId BOX_1 = com.naturalist.zone.TestZoneIdentifiers.Zone.Box1.id;
     /** 13:00 local garden time (PDT) on 2026-04-06, i.e. 20:00Z. */
     Instant PEAK =
             ZonedDateTime.of(2026, 4, 6, 13, 0, 0, 0, ZoneId.of("America/Los_Angeles")).toInstant();
@@ -76,62 +75,62 @@ interface SensorReadingEntityRepositoryTest extends EntityRepositoryTest<SensorR
     }
 
     @Test
-    default void getByZoneNamesBetween_nullZones() {
-        assertThatThrownBy(() -> repository().getByZoneNamesBetween(null, PEAK, PEAK))
+    default void getByZonesBetween_nullZones() {
+        assertThatThrownBy(() -> repository().getByZonesBetween(null, PEAK, PEAK))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("zoneNames");
+                .hasMessageContainingAll("zones");
     }
 
     @Test
-    default void getByZoneNamesBetween_nullFrom() {
-        assertThatThrownBy(() -> repository().getByZoneNamesBetween(Set.of(BACKYARD), null, PEAK))
+    default void getByZonesBetween_nullFrom() {
+        assertThatThrownBy(() -> repository().getByZonesBetween(Set.of(BACKYARD), null, PEAK))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContainingAll("from");
     }
 
     @Test
-    default void getByZoneNamesBetween_nullTo() {
-        assertThatThrownBy(() -> repository().getByZoneNamesBetween(Set.of(BACKYARD), PEAK, null))
+    default void getByZonesBetween_nullTo() {
+        assertThatThrownBy(() -> repository().getByZonesBetween(Set.of(BACKYARD), PEAK, null))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContainingAll("to");
     }
 
     @Test
-    default void getByZoneNamesBetween_fromAfterTo() {
-        assertThatThrownBy(() -> repository().getByZoneNamesBetween(Set.of(BACKYARD), PEAK, PEAK.minusSeconds(1)))
+    default void getByZonesBetween_fromAfterTo() {
+        assertThatThrownBy(() -> repository().getByZonesBetween(Set.of(BACKYARD), PEAK, PEAK.minusSeconds(1)))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContainingAll("fromNotAfterTo");
     }
 
     @Test
-    default void getByZoneNamesBetween_windowWithNoReadings_returnsEmpty() {
-        assertThat(repository().getByZoneNamesBetween(Set.of(BACKYARD),
+    default void getByZonesBetween_windowWithNoReadings_returnsEmpty() {
+        assertThat(repository().getByZonesBetween(Set.of(BACKYARD),
                 Instant.parse("2027-01-01T00:00:00Z"), Instant.parse("2027-01-02T00:00:00Z"))).isEmpty();
     }
 
     /** The peak reading, 29.3 C (84.8 F), and none of box-1's readings, which are at the same instant. */
     @Test
-    default void getByZoneNamesBetween_peakWindow_returnsTheBackyardPeakOnly() {
-        List<SensorReading> result = repository().getByZoneNamesBetween(Set.of(BACKYARD), PEAK, PEAK);
+    default void getByZonesBetween_peakWindow_returnsTheBackyardPeakOnly() {
+        List<SensorReading> result = repository().getByZonesBetween(Set.of(BACKYARD), PEAK, PEAK);
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().id()).isEqualTo(TestSensorsIdentifiers.Readings.BackyardPeak.id);
         assertThat(result.getFirst().temperatureCelsius()).isEqualByComparingTo("29.3");
-        assertThat(result).extracting(SensorReading::zoneName).containsOnly(BACKYARD);
+        assertThat(result).extracting(SensorReading::zone).containsOnly(BACKYARD);
     }
 
     /** Both zones, one window, one read: each zone contributes its own reading at that instant. */
     @Test
-    default void getByZoneNamesBetween_twoZones_returnsBoth() {
-        List<SensorReading> result = repository().getByZoneNamesBetween(Set.of(BACKYARD, BOX_1), PEAK, PEAK);
+    default void getByZonesBetween_twoZones_returnsBoth() {
+        List<SensorReading> result = repository().getByZonesBetween(Set.of(BACKYARD, BOX_1), PEAK, PEAK);
 
-        assertThat(result).extracting(SensorReading::zoneName)
+        assertThat(result).extracting(SensorReading::zone)
                 .containsExactlyInAnyOrder(BACKYARD, BOX_1);
     }
 
     @Test
-    default void getByZoneNamesBetween_boundsAreInclusive() {
-        List<SensorReading> result = repository().getByZoneNamesBetween(Set.of(BACKYARD),
+    default void getByZonesBetween_boundsAreInclusive() {
+        List<SensorReading> result = repository().getByZonesBetween(Set.of(BACKYARD),
                 PEAK.minusSeconds(4 * 3600), PEAK.plusSeconds(4 * 3600));
 
         assertThat(result).extracting(SensorReading::recordedAt)

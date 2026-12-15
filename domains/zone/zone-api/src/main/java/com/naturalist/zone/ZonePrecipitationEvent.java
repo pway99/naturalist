@@ -39,7 +39,7 @@ import java.util.function.Consumer;
  */
 public record ZonePrecipitationEvent(
         ZonePrecipitationEventId id,
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName,
         LocalDate startDate,
         LocalDate endDate,
@@ -80,7 +80,7 @@ public record ZonePrecipitationEvent(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityId(id, "id")
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(startDate, "startDate")
                 .notNull(endDate, "endDate")

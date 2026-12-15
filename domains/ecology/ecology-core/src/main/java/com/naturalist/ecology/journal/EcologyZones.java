@@ -3,7 +3,7 @@ package com.naturalist.ecology.journal;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
@@ -27,12 +27,12 @@ class EcologyZones {
     }
 
     /** @throws UnknownZoneException when the zone is unknown, or the sub-zone is not in the zone */
-    void require(MethodObserver methodObserver, @Nullable ZoneName zone, @Nullable SubZoneName subZone) {
+    void require(MethodObserver methodObserver, @Nullable ZoneId zone, @Nullable SubZoneName subZone) {
         boolean known = zone == null || zoneQuery.info().getByName(zone).isPresent();
         Optional<SubZone> found = subZone == null ? Optional.empty() : zoneQuery.subZones().getByName(subZone);
         boolean inZone = found.isPresent()
                 && !methodObserver.state(s -> s.namedEntity(found.get(), "subZone")).observe(Level.WARN).isNotValid()
-                && Objects.equals(zone, found.get().parentZoneName());
+                && Objects.equals(zone, found.get().parentZone());
         methodObserver
                 .state(s -> s
                         .when(zone != null, c -> c.isTrue(known, "zoneExists"))

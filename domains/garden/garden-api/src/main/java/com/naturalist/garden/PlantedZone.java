@@ -6,7 +6,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.cultivar.CultivarName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -35,13 +35,13 @@ import java.util.function.Consumer;
  * or row by row. The nullability mirrors {@code SoilProfileInfo} exactly, which is the same
  * distinction applied to sampling rather than planting.
  * <p>
- * The place is a soft {@link ZoneName} / {@link SubZoneName} into the zone domain, and garden holds
+ * The place is a soft {@link ZoneId} / {@link SubZoneName} into the zone domain, and garden holds
  * no root entity of its own for it — a read model needs no identity. Garden therefore cannot
  * distinguish "a bed with nothing planted" from "not a bed at all", which is why the query returns
  * empty rather than an empty record.
  */
 public record PlantedZone(
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName,
         PlantingCollection plantings
 ) implements ReadModel {
@@ -99,7 +99,7 @@ public record PlantedZone(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .behavioralCollection(plantings, "plantings")
                 .isTrue(plantingsInZone(), "plantingsInZone")
@@ -108,7 +108,7 @@ public record PlantedZone(
 
     /** Every planting lies in this zone; a planting with no zone fails here as well as in its own invariants. */
     private boolean plantingsInZone() {
-        return plantings == null || plantings.stream().allMatch(p -> p != null && Objects.equals(zoneName, p.zoneName()));
+        return plantings == null || plantings.stream().allMatch(p -> p != null && Objects.equals(zone, p.zone()));
     }
 
     /** When this covers one subdivision, every planting lies in it. */

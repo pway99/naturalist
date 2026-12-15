@@ -11,7 +11,7 @@ import java.util.Set;
  */
 @DomainService
 class ZoneInfoQueryImpl
-        extends AbstractEntityQuery<ZoneName, ZoneInfo, ZoneInfoCollection, ZoneRepository.InfoRepository>
+        extends AbstractEntityQuery<ZoneId, ZoneInfo, ZoneInfoCollection, ZoneRepository.InfoRepository>
         implements ZoneQuery.InfoQuery {
 
     ZoneInfoQueryImpl(ZoneRepository.InfoRepository repository) {
@@ -19,8 +19,8 @@ class ZoneInfoQueryImpl
     }
 
     @Override
-    public ZoneInfoCollection findByNameSet(Set<ZoneName> names) {
-        observer().arguments("findByNameSet", i -> i.entityNameCollection(names, "names"))
+    public ZoneInfoCollection findByNameSet(Set<ZoneId> names) {
+        observer().arguments("findByNameSet", i -> i.identifierSet(names, "names"))
                 .throwWhenInvalid();
         return ZoneInfoCollection.of(repository().getByEntityNameSet(names));
     }

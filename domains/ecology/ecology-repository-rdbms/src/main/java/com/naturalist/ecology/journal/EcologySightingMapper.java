@@ -21,7 +21,7 @@ import java.util.List;
 interface EcologySightingMapper {
 
     String COLUMNS = """
-            id, observed_by, observed_on, zone_name, sub_zone_name, area_lat, area_lon, notes,
+            id, observed_by, observed_on, zone_id, sub_zone_name, area_lat, area_lon, notes,
             identification_confidence, identification_evidence
             """;
 
@@ -30,7 +30,7 @@ interface EcologySightingMapper {
 
     @Select("""
             <script>
-            SELECT id, observed_by, observed_on, zone_name, sub_zone_name, area_lat, area_lon, notes,
+            SELECT id, observed_by, observed_on, zone_id, sub_zone_name, area_lat, area_lon, notes,
                    identification_confidence, identification_evidence
             FROM sighting WHERE id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
@@ -40,7 +40,7 @@ interface EcologySightingMapper {
 
     @Select("""
             <script>
-            SELECT id, observed_by, observed_on, zone_name, sub_zone_name, area_lat, area_lon, notes,
+            SELECT id, observed_by, observed_on, zone_id, sub_zone_name, area_lat, area_lon, notes,
                    identification_confidence, identification_evidence
             FROM sighting WHERE observed_by = #{observedBy} AND id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
@@ -61,7 +61,7 @@ interface EcologySightingMapper {
     int countInWindow(@Param("skip") int skip, @Param("window") int window);
 
     @Select("""
-            SELECT id, observed_by, observed_on, zone_name, sub_zone_name, area_lat, area_lon, notes,
+            SELECT id, observed_by, observed_on, zone_id, sub_zone_name, area_lat, area_lon, notes,
                    identification_confidence, identification_evidence
             FROM sighting WHERE observed_by = #{observedBy}
             ORDER BY observed_on DESC, id LIMIT #{limit} OFFSET #{offset}
@@ -71,7 +71,7 @@ interface EcologySightingMapper {
 
     @Select("""
             <script>
-            SELECT id, observed_by, observed_on, zone_name, sub_zone_name, area_lat, area_lon, notes,
+            SELECT id, observed_by, observed_on, zone_id, sub_zone_name, area_lat, area_lon, notes,
                    identification_confidence, identification_evidence
             FROM sighting WHERE observed_by = #{owner}
             <if test='at != null'>
@@ -94,7 +94,7 @@ interface EcologySightingMapper {
 
     @Select("""
             <script>
-            SELECT id, observed_by, observed_on, zone_name, sub_zone_name, area_lat, area_lon, notes,
+            SELECT id, observed_by, observed_on, zone_id, sub_zone_name, area_lat, area_lon, notes,
                    identification_confidence, identification_evidence
             FROM sighting
             WHERE observed_by = #{observedBy} AND id IN (
@@ -142,16 +142,16 @@ interface EcologySightingMapper {
     int countPhotos(String id);
 
     @Insert("""
-            INSERT INTO sighting (id, observed_by, observed_on, zone_name, sub_zone_name, area_lat, area_lon, notes,
+            INSERT INTO sighting (id, observed_by, observed_on, zone_id, sub_zone_name, area_lat, area_lon, notes,
                 identification_confidence, identification_evidence)
-            VALUES (#{id}::uuid, #{observedBy}, #{observedOn}, #{zoneName}, #{subZoneName}, #{areaLat}, #{areaLon},
+            VALUES (#{id}::uuid, #{observedBy}, #{observedOn}, #{zoneId}::uuid, #{subZoneName}, #{areaLat}, #{areaLon},
                 #{notes}, #{identificationConfidence}, #{identificationEvidence})
             """)
     void insert(EcologySightingDbo dbo);
 
     @Update("""
             UPDATE sighting SET
-                observed_by = #{observedBy}, observed_on = #{observedOn}, zone_name = #{zoneName},
+                observed_by = #{observedBy}, observed_on = #{observedOn}, zone_id = #{zoneId}::uuid,
                 sub_zone_name = #{subZoneName}, area_lat = #{areaLat}, area_lon = #{areaLon}, notes = #{notes},
                 identification_confidence = #{identificationConfidence},
                 identification_evidence = #{identificationEvidence}

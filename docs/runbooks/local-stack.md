@@ -450,6 +450,44 @@ version:
 docker compose up -d
 ```
 
+## Giving zones ids (one-off)
+
+A database initialized before zones had ids keys its zones by `zone_info.name`, and the first start of a
+version that keys them by `zone_id` refuses: `db-init` reports `zone_info.zone_id` and `zone_info.title` as
+missing and the old `name` and `zone_name` columns as unexpected. Run the migration once, before that start,
+from the checkout of the new version, with the same `-f` files you start the stack with. It is one
+transaction. It gives `zone_info` a `zone_id` and a `title` and drops its `name`: `backyard` becomes
+`Backyard` with id `019b1beb-d900-7886-8348-4914a9e51501`, `box-1` becomes `Box 1` with id
+`019b1beb-d901-7ad3-b8dc-75b4353ceaf1`, and any other zone gets a fresh UUIDv7 and its name with hyphens
+turned to spaces and the first letter capitalised. In `sighting`, `stakeout`, `planting`,
+`soil_profile_info`, `sensor` and `sensor_reading` it replaces `zone_name` with `zone_id`, filled from the
+zone the name named, and recreates their indexes and checks. It refuses, changing nothing, when
+`zone_info.zone_id` already exists (a second run fails with `zone_info.zone_id already exists`), when one of
+those seven tables is missing, or when a `zone_name` in the six names no zone (the error lists each table's
+unknown names; fix or remove those rows, then run it again).
+
+Unlike the migrations above, this one removes columns the old version reads, so stop a running app first;
+left running, it fails on every zone read the moment the migration commits.
+
+```bash
+docker compose stop app
+```
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-14-zone-ids.sql
+```
+
+A successful run prints `NOTICE: gave N zones ids` (N is the number of zones) and ends with `DO`. Then start
+the new version:
+
+```bash
+docker compose up -d
+```
+
 ## Adding the sensors (one-off)
 
 A database initialized before the sensors have no `sensor` or `sensor_reading` table, and the first

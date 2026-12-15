@@ -3,7 +3,7 @@ package com.naturalist.garden;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantSpeciesName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
 
@@ -16,10 +16,10 @@ class PlantedZoneTest {
 
     private static final Observer observer = Observer.forClass(PlantedZoneTest.class);
 
-    private static final ZoneName BACKYARD = ZoneName.of("backyard");
+    private static final ZoneId BACKYARD = ZoneId.create();
     private static final SubZoneName SOUTH_ROW = SubZoneName.of("backyard-south");
 
-    private static Planting planting(ZoneName zone, SubZoneName subZone) {
+    private static Planting planting(ZoneId zone, SubZoneName subZone) {
         return new Planting(PlantingId.create(), PlantSpeciesName.of("solanum-lycopersicum"), null,
                 zone, subZone, null, LocalDate.of(2026, 4, 6), null, null);
     }
@@ -39,7 +39,7 @@ class PlantedZoneTest {
     @Test
     void aPlantingFromAnotherZone_violatesPlantingsInZone() {
         PlantedZone zone = new PlantedZone(BACKYARD, null,
-                PlantingCollection.of(List.of(planting(ZoneName.of("front-garden"), null))));
+                PlantingCollection.of(List.of(planting(ZoneId.create(), null))));
 
         assertThat(observe(zone).violationNames()).anyMatch(n -> n.endsWith("plantingsInZone"));
     }

@@ -21,7 +21,7 @@ import java.util.stream.Stream;
  * A Zone is a named physical space on the garden's property with permanent geographic,
  * solar, and substrate characteristics. Zones exist independently of their occupants —
  * the plants, soil amendments, and pest treatments that operate within a Zone are managed
- * by other domain modules, which reference zones by {@link ZoneName} from the shared
+ * by other domain modules, which reference zones by {@link ZoneId} from the shared
  * identifiers module.
  * <p>
  * <b>Aggregate boundary:</b> Zone owns its {@link ZoneInfo} root entity, all characteristic
@@ -104,12 +104,12 @@ public record Zone(
     // ── Identity delegates ───────────────────────────────────────────────────
 
     /**
-     * The human-readable natural key (slug) of this Zone.
+     * The identity of this Zone: its UUIDv7 {@link ZoneId}, which other domains hold by value.
      *
-     * @return the ZoneName of this Zone
+     * @return the ZoneId of this Zone
      */
-    public ZoneName zoneName() {
-        return zoneInfo.name();
+    public ZoneId zone() {
+        return zoneInfo.id();
     }
 
     /**
@@ -308,7 +308,7 @@ public record Zone(
             return this;
         }
         SubZone target = subZone(subZoneName)
-                .orElseGet(() -> new SubZone(subZoneName, zoneName(), null, null, null, null, List.of()));
+                .orElseGet(() -> new SubZone(subZoneName, zone(), null, null, null, null, List.of()));
         return withUpdatedSubZone(target.withAddedPestPressureRecord(record));
     }
 

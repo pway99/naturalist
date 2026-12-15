@@ -5,7 +5,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.measurements.ElectricalConductivity;
 import com.naturalist.measurements.MoisturePercent;
 import com.naturalist.observability.Constraints;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -57,7 +57,7 @@ import java.util.function.Consumer;
 public record SensorReading(
         SensorReadingId id,
         SensorName sensorName,
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName,
         Instant recordedAt,
         int adValue,
@@ -152,7 +152,7 @@ public record SensorReading(
         return i -> i
                 .entityId(id, "id")
                 .entityName(sensorName, "sensorName")
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(recordedAt, "recordedAt")
                 .namedValue(moisturePercent, "moisturePercent");

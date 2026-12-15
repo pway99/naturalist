@@ -24,7 +24,7 @@ Closed decisions are not revisited without a new ADR.
 | [ADR-019](ADR-019-pull-request-size-and-review-fatigue.md)    | Pull Request Size and Review Fatigue                                                    | Accepted              |
 | [ADR-020](ADR-020-namespace-interface-pattern.md)             | Namespace Pattern for API Surface                                                       | Accepted              |
 | [ADR-021](ADR-021-persistenceid-is-adapter-internal.md)       | PersistenceId is Adapter-Internal; Cross-Entity References Use EntityName               | Superseded by ADR-022 |
-| [ADR-022](rationale/ADR-022-entity-identity-unified.md)       | Entity Identity — `NamedEntity` (slug) and `Entity` (UUIDv7), Unified `Named<KEY>` Port | Accepted              |
+| [ADR-022](ADR-022-entity-identity-unified.md)                 | Entity Identity — `NamedEntity` (slug) and `Entity` (UUIDv7), Unified `Named<KEY>` Port | Accepted (amended)    |
 | [ADR-025](ADR-025-di-via-marker-annotations.md)               | DI via Marker Annotations                                                               | Accepted              |
 | [ADR-026](ADR-026-resilience-first-order-concern.md)          | Resilience as a First-Order Concern                                                     | Accepted              |
 | [ADR-027](ADR-027-cloudflare-edge-and-abuse-protection.md)         | Cloudflare at the Edge; Abuse Protection for Login and Registration                       | Accepted              |

@@ -9,7 +9,7 @@ import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.taxonomy.LinealRank;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
 
@@ -65,7 +65,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
                 original.id(),
                 TestGardenIdentifiers.Plants.basil,
                 TestGardenIdentifiers.Cultivars.sungoldCherry,
-                ZoneName.of(RandomValue.string()),
+                ZoneId.create(),
                 SubZoneName.of(RandomValue.string()),
                 7,
                 LocalDate.of(2025, 3, 1),
@@ -74,15 +74,15 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
     }
 
     @Test
-    default void getByZoneName_nullArgument() {
-        assertThatThrownBy(() -> repository().getByZoneName(null))
+    default void getByZone_nullArgument() {
+        assertThatThrownBy(() -> repository().getByZone(null))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContainingAll("zoneName");
+                .hasMessageContainingAll("zone");
     }
 
     @Test
-    default void getByZoneName_unknown_returnsEmpty() {
-        assertThat(repository().getByZoneName(TestGardenIdentifiers.Zones.notFound)).isEmpty();
+    default void getByZone_unknown_returnsEmpty() {
+        assertThat(repository().getByZone(TestGardenIdentifiers.Zones.notFound)).isEmpty();
     }
 
     /**
@@ -90,8 +90,8 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
      * tomatoes and an eggplant, and collapsing it to one plant would be a lie about the bed.
      */
     @Test
-    default void getByZoneName_known_returnsEverySpeciesInThatBed() {
-        List<Planting> result = repository().getByZoneName(TestGardenIdentifiers.Zones.backyard);
+    default void getByZone_known_returnsEverySpeciesInThatBed() {
+        List<Planting> result = repository().getByZone(TestGardenIdentifiers.Zones.backyard);
 
         assertThat(result).hasSize(4);
         assertThat(result).extracting(Planting::plantName)
@@ -171,7 +171,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
         PlantGenusName salvia = PlantGenusName.of("salvia");
         Planting genusRank = new Planting(
                 PlantingId.create(), salvia, null,
-                ZoneName.of(RandomValue.string()), null, 6,
+                ZoneId.create(), null, 6,
                 LocalDate.of(2026, 5, 1), null, null);
 
         repository().insert(genusRank);
@@ -194,7 +194,7 @@ interface PlantingEntityRepositoryTest extends EntityRepositoryTest<PlantingId, 
                 id,
                 PlantSpeciesName.of(RandomValue.string()),
                 null,
-                ZoneName.of(RandomValue.string()),
+                ZoneId.create(),
                 null,
                 12,
                 LocalDate.of(2026, 4, 6),

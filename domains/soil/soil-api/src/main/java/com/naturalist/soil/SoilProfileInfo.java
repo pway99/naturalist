@@ -3,7 +3,7 @@ package com.naturalist.soil;
 import com.naturalist.ddd.AggregateRoot;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.observability.Constraints;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -14,14 +14,14 @@ import java.util.function.Consumer;
  * association of a managed soil unit in the garden.
  * <p>
  * A {@code SoilProfileInfo} anchors a soil profile to a specific spatial unit in the
- * zone domain. The anchoring is expressed as a {@link ZoneName} (always present) and
+ * zone domain. The anchoring is expressed as a {@link ZoneId} (always present) and
  * an optional {@link SubZoneName} (present when the profile covers a sub-zone subdivision
  * rather than an entire Zone).
  * <p>
  * <b>Spatial association rules:</b>
  * <ul>
  *   <li>If {@code subZoneName} is {@code null}, the profile covers the entire Zone
- *       identified by {@code zoneName} — e.g. Garden Box 1, and the back yard bed.</li>
+ *       identified by {@code zone} — e.g. Garden Box 1, and the back yard bed.</li>
  *   <li>If {@code subZoneName} is set, the profile covers a specific SubZone within
  *       the Zone. Reserved for a sub-zone that is <em>separately sampled</em>; no
  *       garden profile is sub-zone scoped today. The front garden is five boxes in
@@ -52,7 +52,7 @@ import java.util.function.Consumer;
 @AggregateRoot
 public record SoilProfileInfo(
         SoilProfileName name,
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName
 ) implements NamedEntity<SoilProfileName> {
 
@@ -69,7 +69,7 @@ public record SoilProfileInfo(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName");
     }
 }

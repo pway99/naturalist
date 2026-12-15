@@ -14,7 +14,7 @@ import com.naturalist.plants.PlantOrderName;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.cultivar.CultivarName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -55,11 +55,11 @@ import java.util.function.Consumer;
  * {@code CropProfile} needs a catalog to key against.
  * <p>
  * <b>No soil-profile reference either.</b> The link to a crop-scoped {@code LabAnalysisInfo} is
- * inferred from {@code zoneName} plus the date window, not stored. A bed holds many plantings over
+ * inferred from {@code zone} plus the date window, not stored. A bed holds many plantings over
  * years against one soil profile.
  * <p>
  * {@code removedDate} null means still growing; see {@link #isActive(LocalDate)}. The spatial
- * nullability mirrors {@code SoilProfileInfo}: {@code zoneName} always present, {@code subZoneName}
+ * nullability mirrors {@code SoilProfileInfo}: {@code zone} always present, {@code subZoneName}
  * null when the planting covers a whole zone.
  */
 public record Planting(
@@ -73,7 +73,7 @@ public record Planting(
         })
         @Nullable PlantRankName plantName,
         @Nullable CultivarName cultivarName,
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName,
         @Nullable Integer plantCount,
         LocalDate plantedDate,
@@ -111,7 +111,7 @@ public record Planting(
                 .identifierOrNull(plantName, "plantName")
                 .entityNameOrNull(cultivarName, "cultivarName")
                 .isTrue(plantName != null || cultivarName != null, "plantOrCultivarKnown")
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(plantedDate, "plantedDate")
                 .atLeastOrNull(plantCount, 1, "plantCount")

@@ -5,7 +5,7 @@ import com.naturalist.test.observability.ObserverCount;
 import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SubZoneTest {
 
     private static final Observer observer = Observer.forClass(SubZoneTest.class);
-    private static final ZoneName ZONE = ZoneName.of("backyard-garden");
+    private static final ZoneId ZONE = ZoneId.create();
     private static final SubZoneName NORTH = SubZoneName.of("north-end");
 
     @RegisterExtension

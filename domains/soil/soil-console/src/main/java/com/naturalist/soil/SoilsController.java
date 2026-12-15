@@ -8,10 +8,14 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.library.GlossaryTerm;
 import com.naturalist.library.GlossaryTermQuery;
 import com.naturalist.library.GlossaryLinker;
+import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.soil.catalog.NutrientChemistryLinks;
+import com.naturalist.zone.ZoneId;
+import com.naturalist.zone.ZoneInfo;
+import com.naturalist.zone.ZoneQuery;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,8 +24,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Read-only viewer for the garden's soil profiles: a list of profiles and a per-profile detail
@@ -37,19 +45,23 @@ public class SoilsController {
     private final SoilProfileQuery soilProfileQuery;
     private final GlossaryLinker glossaryLinker;
     private final NutrientChemistryLinks chemistryLinks;
+    private final ZoneQuery zoneQuery;
 
     SoilsController(Catalog catalog,
                     EntityRefLinker linker,
                     SoilProfileInfoQuery soilProfileInfoQuery,
                     SoilProfileQuery soilProfileQuery,
-                    GlossaryTermQuery glossaryTermQuery) {
+                    GlossaryTermQuery glossaryTermQuery,
+                    ZoneQuery zoneQuery) {
         Objects.requireNonNull(catalog, "catalog");
         Objects.requireNonNull(linker, "linker");
         Objects.requireNonNull(soilProfileInfoQuery, "soilProfileInfoQuery");
         Objects.requireNonNull(soilProfileQuery, "soilProfileQuery");
         Objects.requireNonNull(glossaryTermQuery, "glossaryTermQuery");
+        Objects.requireNonNull(zoneQuery, "zoneQuery");
         this.soilProfileInfoQuery = soilProfileInfoQuery;
         this.soilProfileQuery = soilProfileQuery;
+        this.zoneQuery = zoneQuery;
         // Vocabulary for the inline definition popovers on the profile page. Same glossary the
         // insect Field Marks link against; loaded from the shared in-memory library context.
         // A missing or invalid page is counted and read as no vocabulary: the pages render without popovers.
@@ -93,6 +105,9 @@ public class SoilsController {
                         .readModel(profile, "profile")))
                 .toList();
         model.addAttribute("profiles", profiles);
+        model.addAttribute("zoneTitles", zoneTitles(methodObserver, profiles.stream()
+                .map(profile -> profile.info().zone())
+                .collect(Collectors.toSet())));
         return "soil/list";
     }
 
@@ -118,6 +133,8 @@ public class SoilsController {
                 .readModel(found, "profile"))
                 .observe(Level.WARN);
         model.addAttribute("profile", found);
+        ZoneId storedZone = found.info().zone();
+        model.addAttribute("zoneTitles", zoneTitles(methodObserver, storedZone == null ? Set.of() : Set.of(storedZone)));
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("chemistryLinks", chemistryLinks);
         return "soil/profile";
@@ -132,5 +149,31 @@ public class SoilsController {
         model.addAttribute("kind", "soil profile");
         model.addAttribute("name", NamedValues.value(name));
         return "soil/not-found";
+    }
+
+    /**
+     * The titles of the given zones, one read for the page. A failed read is counted and leaves the page without
+     * titles: the templates then show each zone as an unknown zone, never by its id.
+     */
+    private Map<ZoneId, String> zoneTitles(MethodObserver methodObserver, Set<ZoneId> zones) {
+        if (zones.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            Map<ZoneId, String> titles = zoneQuery.info().findByNameSet(zones).stream()
+                    .filter(methodObserver.validState(Level.WARN, (i, info) -> i
+                            .namedEntity(info, "zoneInfo")))
+                    .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
+            // a stored zone the zone domain does not list shows as an unknown zone: count each one
+            Predicate<ZoneId> listed = methodObserver.validState(Level.WARN, (i, zone) -> i
+                    .isTrue(titles.containsKey(zone), "zoneListed"));
+            for (ZoneId zone : zones) {
+                listed.test(zone);
+            }
+            return titles;
+        } catch (RuntimeException unavailable) {
+            methodObserver.noticeError("zoneTitleLookup", unavailable, Handling.SWALLOWED);
+            return Map.of();
+        }
     }
 }

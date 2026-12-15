@@ -4,6 +4,11 @@ import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.zone.TestZoneIdentifiers;
+import com.naturalist.zone.ZoneId;
+import com.naturalist.zone.ZoneInfo;
+import com.naturalist.zone.ZoneTestContext;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -11,6 +16,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,6 +32,12 @@ class GardenConsoleTemplateTest {
         return GardenTestContext.create(nte);
     }
 
+    /** The titles the controller looks up in one read: the fixture zones' own. */
+    private Map<ZoneId, String> titles(Set<ZoneId> zones) {
+        return ZoneTestContext.create(nte).zoneQuery().info().findByNameSet(zones).stream()
+                .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
+    }
+
     private static String render(String template, Map<String, Object> params) {
         StringOutput output = new StringOutput();
         ConsoleSliceTemplates.create().render(template, params, output);
@@ -36,32 +49,37 @@ class GardenConsoleTemplateTest {
         GardenTestContext ctx = context();
         List<PlantedZone> plantedZones = ctx.plantingQuery().findPage(PageRequest.console(0)).content()
                 .stream()
-                .map(Planting::zoneName)
+                .map(Planting::zone)
                 .distinct()
-                .map(zoneName -> ctx.plantedZoneQuery().getByZoneName(zoneName).orElseThrow())
+                .map(zone -> ctx.plantedZoneQuery().getByZone(zone).orElseThrow())
                 .toList();
 
-        String html = render("garden/list.jte", Map.of("plantedZones", plantedZones, "today", TODAY));
+        String html = render("garden/list.jte", Map.of("plantedZones", plantedZones, "today", TODAY,
+                "zoneTitles", titles(Set.of(TestZoneIdentifiers.Zone.Backyard.id, TestZoneIdentifiers.Zone.Box1.id))));
 
-        assertThat(html).contains("backyard");
-        assertThat(html).contains("box-1");
-        assertThat(html).contains("/garden/planted-zones/backyard");
+        assertThat(html).contains("<strong>Backyard</strong>");
+        assertThat(html).contains("<strong>Box 1</strong>");
+        assertThat(html).doesNotContain("<strong>" + NamedValues.value(TestZoneIdentifiers.Zone.Backyard.id) + "</strong>");
+        assertThat(html).doesNotContain("<strong>" + NamedValues.value(TestZoneIdentifiers.Zone.Box1.id) + "</strong>");
+        assertThat(html).contains("/garden/planted-zones/" + NamedValues.value(TestZoneIdentifiers.Zone.Backyard.id));
     }
 
     @Test
     void plantedZone_rendersEveryPlantingWithItsVarietyAndDates() {
         PlantedZone backyard = context().plantedZoneQuery()
-                .getByZoneName(com.naturalist.zone.ZoneName.of("backyard")).orElseThrow();
+                .getByZone(com.naturalist.zone.TestZoneIdentifiers.Zone.Backyard.id).orElseThrow();
 
-        String html = render("garden/plantedZone.jte", Map.of("planted", backyard, "today", TODAY));
+        String html = render("garden/plantedZone.jte", Map.of("planted", backyard, "today", TODAY,
+                "zoneTitles", titles(Set.of(TestZoneIdentifiers.Zone.Backyard.id))));
 
+        assertThat(html).contains("<h1>Backyard</h1>");
         assertThat(html).contains("solanum-lycopersicum");
         assertThat(html).contains("amish-paste");
         assertThat(html).contains("2026-04-06");
         assertThat(html).contains("2026-08-10");
         // The eggplant shares the south row with the tomatoes — a mixed row, rendered as such.
         assertThat(html).contains("solanum-melongena");
-        assertThat(html).contains("/garden/planted-zones/backyard/backyard-south");
+        assertThat(html).contains("/garden/planted-zones/" + NamedValues.value(TestZoneIdentifiers.Zone.Backyard.id) + "/backyard-south");
     }
 
     /**
@@ -71,7 +89,7 @@ class GardenConsoleTemplateTest {
     @Test
     void plantedZone_rendersAnUnrecordedVarietyAsAbsentRatherThanBlank() {
         PlantedZone box1 = context().plantedZoneQuery()
-                .getByZoneName(com.naturalist.zone.ZoneName.of("box-1")).orElseThrow();
+                .getByZone(com.naturalist.zone.TestZoneIdentifiers.Zone.Box1.id).orElseThrow();
 
         String html = render("garden/plantedZone.jte", Map.of("planted", box1, "today", TODAY));
 
@@ -85,7 +103,7 @@ class GardenConsoleTemplateTest {
     @Test
     void row_rendersOnlyThatRow() {
         PlantedZone southRow = context().plantedZoneQuery()
-                .getBySubZoneName(com.naturalist.zone.ZoneName.of("backyard"),
+                .getBySubZoneName(com.naturalist.zone.TestZoneIdentifiers.Zone.Backyard.id,
                         com.naturalist.zone.subzone.SubZoneName.of("backyard-south"))
                 .orElseThrow();
 

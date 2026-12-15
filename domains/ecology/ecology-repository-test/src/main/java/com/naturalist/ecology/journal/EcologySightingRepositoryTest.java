@@ -13,7 +13,7 @@ import com.naturalist.exception.ForeignKeyConstraintException;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.Identification;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.TestZoneIdentifiers;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -83,7 +83,7 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
                 List.of(new Interaction(EcologyFixtureRefs.HONEY_BEE,
                         InteractionKind.POLLEN_FROM, EcologyFixtureRefs.WHITE_CLOVER)),
                 Instant.parse("2026-04-21T09:30:00Z"),
-                ZoneName.of("box-1"),
+                TestZoneIdentifiers.Zone.Box1.id,
                 null,
                 GridCell.of(1092, -2945),
                 "changed",

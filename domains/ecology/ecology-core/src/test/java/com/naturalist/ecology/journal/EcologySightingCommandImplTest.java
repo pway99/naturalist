@@ -14,7 +14,7 @@ import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.TestZoneIdentifiers;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -59,13 +59,13 @@ class EcologySightingCommandImplTest {
                         new Participant(EcologyFixtureRefs.BORAGE, null, null)),
                 List.of(new Interaction(EcologyFixtureRefs.HONEY_BEE, InteractionKind.NECTAR_FROM,
                         EcologyFixtureRefs.BORAGE)),
-                WHEN, ZoneName.of("backyard"), SubZoneName.of("backyard-north"), "  ");
+                WHEN, TestZoneIdentifiers.Zone.Backyard.id, SubZoneName.of("backyard-north"), "  ");
 
         Sighting stored = query.sightings().getByName(id).orElseThrow();
         assertThat(stored.observedBy()).isEqualTo(PATRICK);
         assertThat(stored.participants()).hasSize(2);
         assertThat(stored.interactions()).hasSize(1);
-        assertThat(stored.zone()).isEqualTo(ZoneName.of("backyard"));
+        assertThat(stored.zone()).isEqualTo(TestZoneIdentifiers.Zone.Backyard.id);
         assertThat(stored.subZone()).isEqualTo(SubZoneName.of("backyard-north"));
         assertThat(stored.notes()).isNull();
     }
@@ -90,7 +90,7 @@ class EcologySightingCommandImplTest {
     void record_unknownZone_isRefusedCountedAndStoresNothing() {
         assertThatThrownBy(() -> command.record(PATRICK,
                 List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)),
-                List.of(), WHEN, ZoneName.of("unobtainium-zone"), null, null))
+                List.of(), WHEN, TestZoneIdentifiers.Zone.NotFound.id, null, null))
                 .isInstanceOf(UnknownZoneException.class);
 
         assertThat(nte.counts().violations("EcologySightingCommandImpl.record.zoneExists")).hasSize(1);
@@ -100,7 +100,7 @@ class EcologySightingCommandImplTest {
     void record_subZoneOutsideItsZone_isRefusedAndCounted() {
         assertThatThrownBy(() -> command.record(PATRICK,
                 List.of(new Participant(EcologyFixtureRefs.HONEY_BEE, null, null)),
-                List.of(), WHEN, ZoneName.of("box-1"), SubZoneName.of("backyard-north"), null))
+                List.of(), WHEN, TestZoneIdentifiers.Zone.Box1.id, SubZoneName.of("backyard-north"), null))
                 .isInstanceOf(UnknownZoneException.class);
 
         assertThat(nte.counts().violations("EcologySightingCommandImpl.record.subZoneInZone")).hasSize(1);

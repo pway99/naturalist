@@ -1,7 +1,7 @@
 package com.naturalist.sensors;
 
 import com.naturalist.data.EntityRepository;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.time.Instant;
 import java.util.List;
@@ -24,7 +24,7 @@ class SensorsRepository {
     protected interface SensorRepository extends EntityRepository<SensorName, Sensor> {
 
         /** The sensors installed in any of the given zones, in one read. */
-        List<Sensor> getByZoneNames(Set<ZoneName> zoneNames);
+        List<Sensor> getByZones(Set<ZoneId> zones);
     }
 
     protected interface ReadingRepository extends EntityRepository<SensorReadingId, SensorReading> {
@@ -33,6 +33,6 @@ class SensorsRepository {
          * The readings of any of the given zones recorded from {@code from} to {@code to}, both ends
          * inclusive, in one read. Input-bounded by the window.
          */
-        List<SensorReading> getByZoneNamesBetween(Set<ZoneName> zoneNames, Instant from, Instant to);
+        List<SensorReading> getByZonesBetween(Set<ZoneId> zones, Instant from, Instant to);
     }
 }

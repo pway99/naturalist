@@ -9,8 +9,10 @@ package com.naturalist.ddd;
  * lifecycle begins in Java and no round-trip to the database is required at
  * insert time.
  *
- * <p>Cross-domain references to {@code Entity} instances are never by value.
- * Other domains reason about them through service interfaces.
+ * <p>An {@link EntityId} is a typed value in {@code domains/identifiers}, and any
+ * domain may hold it, as it may hold an {@link EntityName} (ADR-022, amended
+ * 2026-12-14; first case {@code ZoneId}). An {@code Entity} is never referenced
+ * by a raw {@code UUID}.
  *
  * @param <ID> the concrete {@link EntityId} subtype for this entity
  */

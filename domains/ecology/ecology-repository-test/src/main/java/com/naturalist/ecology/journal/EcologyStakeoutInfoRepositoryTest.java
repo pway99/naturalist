@@ -10,7 +10,7 @@ import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.ForeignKeyConstraintException;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observation.GridCell;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.TestZoneIdentifiers;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -79,7 +79,7 @@ interface EcologyStakeoutInfoRepositoryTest extends EntityRepositoryTest<Stakeou
                 new Participant(EcologyFixtureRefs.WHITE_CLOVER, null, null),
                 Instant.parse("2026-04-21T09:30:00Z"),
                 Duration.ofMinutes(30),
-                ZoneName.of("box-1"),
+                TestZoneIdentifiers.Zone.Box1.id,
                 null,
                 GridCell.of(1092, -2945),
                 "changed");

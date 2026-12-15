@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * The {@link SensorReadingEntityRepositoryTest} behavioral contract re-run against real Postgres: the sensor
  * foreign key, the soft zone references, the nullable measurements and the one-select
- * {@code getByZoneNamesBetween}. Requires the seeded standing DB; each test rolls back.
+ * {@code getByZonesBetween}. Requires the seeded standing DB; each test rolls back.
  */
 class SensorReadingEntityRepositoryRdbmsIT implements SensorReadingEntityRepositoryTest {
 

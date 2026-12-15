@@ -10,7 +10,7 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.util.List;
 import java.util.Objects;
@@ -18,8 +18,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * RDBMS adapter for {@link SoilProfileInfo} — a flat, reference-free {@code NamedEntity} (the two
- * zone slugs are stored flat, no FK). {@code id} is DB-generated; identity at the port is the slug.
+ * RDBMS adapter for {@link SoilProfileInfo} — a flat, reference-free {@code NamedEntity} (the zone's UUID and
+ * the sub-zone slug are stored flat, no FK). {@code id} is DB-generated; identity at the port is the slug.
  * Mirrors the library {@code Concept} adapter directly.
  */
 @DomainService
@@ -47,12 +47,12 @@ class SoilProfileInfoEntityRepositoryRdbms
     }
 
     @Override
-    public List<SoilProfileInfo> getByZoneNames(Set<ZoneName> zoneNames) {
-        observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
+    public List<SoilProfileInfo> getByZones(Set<ZoneId> zones) {
+        observer().arguments("getByZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
-        if (zoneNames.isEmpty()) return List.of();
-        List<String> slugs = zoneNames.stream().map(ZoneName::value).toList();
-        return mapper.selectByZoneNames(slugs).stream().map(SoilProfileInfoDbo::toEntity).toList();
+        if (zones.isEmpty()) return List.of();
+        List<String> ids = zones.stream().map(zone -> NamedValues.value(zone).toString()).toList();
+        return mapper.selectByZoneIds(ids).stream().map(SoilProfileInfoDbo::toEntity).toList();
     }
 
     @Override

@@ -3,7 +3,7 @@ package com.naturalist.sensors;
 import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.util.List;
 import java.util.Set;
@@ -21,11 +21,11 @@ class SensorRepositoryMock
     }
 
     @Override
-    public List<Sensor> getByZoneNames(Set<ZoneName> zoneNames) {
-        observer().arguments("getByZoneNames", i -> i.entityNameCollection(zoneNames, "zoneNames"))
+    public List<Sensor> getByZones(Set<ZoneId> zones) {
+        observer().arguments("getByZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
-                .filter(sensor -> zoneNames.contains(sensor.zoneName()))
+                .filter(sensor -> zones.contains(sensor.zone()))
                 .toList();
     }
 }

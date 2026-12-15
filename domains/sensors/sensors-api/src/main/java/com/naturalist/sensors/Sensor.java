@@ -3,7 +3,7 @@ package com.naturalist.sensors;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.measurements.DepthInches;
 import com.naturalist.observability.Constraints;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -50,7 +50,7 @@ import java.util.function.Consumer;
 public record Sensor(
         SensorName name,
         SensorModel model,
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName,
         DepthInches depthInches,
         LocalDate installedDate,
@@ -107,7 +107,7 @@ public record Sensor(
         return i -> i
                 .entityName(name, "name")
                 .notNull(model, "model")
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .namedValue(depthInches, "depthInches")
                 .notNull(installedDate, "installedDate");

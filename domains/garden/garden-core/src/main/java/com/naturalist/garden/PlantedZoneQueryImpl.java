@@ -2,7 +2,7 @@ package com.naturalist.garden;
 
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Observer;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.util.Objects;
@@ -27,18 +27,18 @@ class PlantedZoneQueryImpl implements PlantedZoneQuery {
     }
 
     @Override
-    public Optional<PlantedZone> getByZoneName(ZoneName zoneName) {
-        observer.arguments("getByZoneName", i -> i.entityName(zoneName, "zoneName"))
+    public Optional<PlantedZone> getByZone(ZoneId zone) {
+        observer.arguments("getByZone", i -> i.entityId(zone, "zone"))
                 .throwWhenInvalid();
-        return factory.buildByZoneName(zoneName);
+        return factory.buildByZoneName(zone);
     }
 
     @Override
-    public Optional<PlantedZone> getBySubZoneName(ZoneName zoneName, SubZoneName subZoneName) {
+    public Optional<PlantedZone> getBySubZoneName(ZoneId zone, SubZoneName subZoneName) {
         observer.arguments("getBySubZoneName", i -> i
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityName(subZoneName, "subZoneName"))
                 .throwWhenInvalid();
-        return factory.buildBySubZoneName(zoneName, subZoneName);
+        return factory.buildBySubZoneName(zone, subZoneName);
     }
 }

@@ -5,7 +5,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.cultivar.CultivarName;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
 
@@ -17,12 +17,14 @@ class PlantingTest {
 
     private static final Observer observer = Observer.forClass(PlantingTest.class);
 
+    private static final ZoneId BACKYARD = ZoneId.create();
+    private static final ZoneId BOX_1 = ZoneId.create();
     private static final LocalDate PLANTED = LocalDate.of(2026, 4, 6);
     private static final LocalDate PULLED = LocalDate.of(2026, 8, 10);
 
     private static Planting tomato(LocalDate removed, SubZoneName subZone, Integer count) {
         return new Planting(PlantingId.create(), PlantSpeciesName.of("solanum-lycopersicum"),
-                CultivarName.of("amish-paste"), ZoneName.of("backyard"), subZone, count,
+                CultivarName.of("amish-paste"), BACKYARD, subZone, count,
                 PLANTED, removed, null);
     }
 
@@ -75,7 +77,7 @@ class PlantingTest {
     void aPlantingRemovedBeforeItWasPlantedIsRejected() {
         MethodObserver methodObserver = observer.forMethod("aPlantingRemovedBeforeItWasPlantedIsRejected");
         Planting backwards = new Planting(PlantingId.create(), PlantSpeciesName.of("solanum-lycopersicum"),
-                null, ZoneName.of("backyard"), null, null, PULLED, PLANTED, null);
+                null, BACKYARD, null, null, PULLED, PLANTED, null);
 
         InvariantObservation result = methodObserver.observable(backwards, "planting");
 
@@ -97,7 +99,7 @@ class PlantingTest {
     @Test
     void anUnrecordedVarietyIsValidButKnowable() {
         Planting anonymous = new Planting(PlantingId.create(), PlantSpeciesName.of("raphanus-sativus"),
-                null, ZoneName.of("box-1"), null, null, PLANTED, null, null);
+                null, BOX_1, null, null, PLANTED, null, null);
 
         assertThat(anonymous.isVarietyKnown()).isFalse();
         assertThat(tomato(null, null, 1).isVarietyKnown()).isTrue();
@@ -110,7 +112,7 @@ class PlantingTest {
     @Test
     void aPlantingNamingNeitherPlantNorVarietyIsRejected() {
         MethodObserver methodObserver = observer.forMethod("aPlantingNamingNeitherPlantNorVarietyIsRejected");
-        Planting nothing = new Planting(PlantingId.create(), null, null, ZoneName.of("box-1"),
+        Planting nothing = new Planting(PlantingId.create(), null, null, BOX_1,
                 null, null, PLANTED, null, null);
 
         InvariantObservation result = methodObserver.observable(nothing, "planting");
@@ -124,7 +126,7 @@ class PlantingTest {
     void aPlantingNamingOnlyTheVarietyIsValid() {
         MethodObserver methodObserver = observer.forMethod("aPlantingNamingOnlyTheVarietyIsValid");
         Planting varietyOnly = new Planting(PlantingId.create(), null,
-                CultivarName.of("amish-paste"), ZoneName.of("backyard"), null, null,
+                CultivarName.of("amish-paste"), BACKYARD, null, null,
                 PLANTED, null, null);
 
         assertThat(methodObserver.observable(varietyOnly, "planting").violations()).isEmpty();

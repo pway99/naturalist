@@ -4,8 +4,11 @@
 @import com.naturalist.soil.observation.AssessmentSource
 @import com.naturalist.soil.observation.NutrientCategory
 @import com.naturalist.soil.observation.RecommendedAmount
+@import com.naturalist.zone.ZoneId
+@import java.util.Map
 
 @param SoilProfile profile
+@param Map<ZoneId, String> zoneTitles = Map.of()
 @param GlossaryLinker glossaryLinker = GlossaryLinker.none()
 @param NutrientChemistryLinks chemistryLinks = NutrientChemistryLinks.none()
 
@@ -15,7 +18,7 @@
     <h1>Soil Profile — ${info.name().value()}</h1>
     <dl class="taxonomy">
         <dt>zone</dt>
-        <dd>${info.zoneName().value()}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
+        <dd>${zoneTitles.getOrDefault(info.zone(), "Unknown zone")}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
     </dl>
 
     @if(profile.labAnalyses().isEmpty())

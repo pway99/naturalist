@@ -3,7 +3,7 @@ package com.naturalist.sensors;
 import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.sensors.SensorsEntityCollections.SensorCollection;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.util.Set;
 
@@ -27,9 +27,9 @@ class SensorQueryImpl
     }
 
     @Override
-    public SensorCollection forZones(Set<ZoneName> zones) {
-        observer().arguments("forZones", i -> i.entityNameCollection(zones, "zones"))
+    public SensorCollection forZones(Set<ZoneId> zones) {
+        observer().arguments("forZones", i -> i.identifierSet(zones, "zones"))
                 .throwWhenInvalid();
-        return SensorCollection.of(repository().getByZoneNames(zones));
+        return SensorCollection.of(repository().getByZones(zones));
     }
 }

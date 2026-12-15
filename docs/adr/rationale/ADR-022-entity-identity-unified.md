@@ -1,6 +1,6 @@
 # ADR-022: Entity Identity — `NamedEntity` (slug) and `Entity` (UUIDv7), Unified `Named<KEY>` Port
 
-**Status:** Accepted
+**Status:** Accepted (amended 2026-12-14, Amendment 1)
 
 **Supersedes:** ADR-005, ADR-021
 
@@ -62,8 +62,9 @@ its own semantic accessor — `name()` for slugs, `id()` for UUIDv7 — and supp
   persisted and survives across deployments. Cross-domain references use this slug
   (ADR-001's dual-key strategy, retained).
 - An `Entity` has no natural key. Its identity is a surrogate UUIDv7 assigned at record
-  construction. Cross-domain references to an `Entity` are never by value — other
-  domains reason about them through service interfaces.
+  construction. Cross-domain references to an `Entity` are by its typed `EntityId`, a
+  value in `domains/identifiers` that any domain may hold, never by a raw `UUID` (see
+  the 2026-12-14 amendment below).
 
 ### UUIDv7, not "a UUID"
 
@@ -179,6 +180,17 @@ the record's identity component. The prohibition remains on `PersistenceId` /
 `Long` surrogate keys: those must never appear on a domain record or in a JSON
 catalog fixture.
 
+## Amendment 1 — an `EntityId` is a typed value any domain may hold (2026-12-14)
+
+An `EntityId` is a typed value in `domains/identifiers`, and any domain may hold it, as it
+may hold an `EntityName` (Pat, 2026-12-14; first case `ZoneId`).
+
+A zone had a slug (`backyard`) that was also its title, so renaming a zone would have meant
+rewriting every record in every domain that placed something in it. The zone is now an
+`Entity<ZoneId>` with a UUIDv7 id and a separate name, and garden, soil, sensors, weather and
+ecology hold its `ZoneId`. Each domain stores the id in a plain `zone_id UUID` column, a soft reference
+with no FK, exactly as a cross-domain `EntityName` is stored.
+
 ## Applicability Signals
 
 Flag an ADR-022 violation in review when any of the following appears:
@@ -188,9 +200,9 @@ Flag an ADR-022 violation in review when any of the following appears:
 - A domain class implements `FactEntity` or `CatalogEntity` (either should be a
   compile error now; flag the import if it appears).
 - A domain class or test calls `UUID.randomUUID()`.
-- A repository or query method accepts or returns an `EntityId` belonging to a
-  different entity (cross-entity references to an `Entity` are through service
-  interfaces, not by value).
+- A repository or query method accepts or returns a raw `UUID` as a reference to an
+  `Entity` instead of its typed `EntityId` (Amendment 1: the typed `EntityId` may
+  cross domains).
 - A `NamedEntity` JSON catalog fixture declares an `id` field (slug entities have
   no surrogate id). An `Entity` fixture's `"id"` field carries its `EntityId`; that
   is expected, not a violation.

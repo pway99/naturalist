@@ -9,7 +9,7 @@ around the site and the timestamped moisture readings they produce.
 
 **A sensor is a stable, named installation.** `Sensor` is a `NamedEntity` keyed
 by a `SensorName` slug. It records the installation context needed to read its
-data correctly: the hardware model, the `ZoneName` (and optional `SubZoneName`)
+data correctly: the hardware model, the `ZoneId` (and optional `SubZoneName`)
 it monitors, the burial depth, install and relocation dates, and its calibration
 mode. Model-specific capability is answered by behavior — `measuresEc()`,
 `isDeepProbeCapable()`, `hasBeenRelocated()` — rather than duplicated as flags.

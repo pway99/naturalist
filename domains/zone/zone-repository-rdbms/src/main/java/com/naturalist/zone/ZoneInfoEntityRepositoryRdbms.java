@@ -17,12 +17,12 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * RDBMS adapter for {@link ZoneInfo} — a flat {@code NamedEntity}; identity at the port is the slug (a unique
- * column; the numeric id is DB-internal). {@code getAll} is one ordered select: a garden has a handful of zones.
+ * RDBMS adapter for {@link ZoneInfo} — a flat {@code Entity}; identity at the port is the zone's UUIDv7 (the unique
+ * {@code zone_id} column; the numeric id is DB-internal). {@code getAll} is one ordered select: a garden has a handful of zones.
  */
 @DomainService
 class ZoneInfoEntityRepositoryRdbms
-        extends AbstractEntityRepository<ZoneName, ZoneInfo>
+        extends AbstractEntityRepository<ZoneId, ZoneInfo>
         implements ZoneRepository.InfoRepository {
 
     private final ZoneInfoMapper mapper;
@@ -33,15 +33,15 @@ class ZoneInfoEntityRepositoryRdbms
     }
 
     @Override
-    protected Optional<ZoneInfo> doGetByName(ZoneName name) {
-        return Optional.ofNullable(mapper.selectByName(NamedValues.value(name))).map(ZoneInfoDbo::toEntity);
+    protected Optional<ZoneInfo> doGetByName(ZoneId id) {
+        return Optional.ofNullable(mapper.selectByZoneId(NamedValues.value(id).toString())).map(ZoneInfoDbo::toEntity);
     }
 
     @Override
-    protected List<ZoneInfo> doGetByNameSet(Set<ZoneName> nameSet) {
-        if (nameSet.isEmpty()) return List.of();
-        List<String> slugs = nameSet.stream().map(ZoneName::value).toList();
-        return mapper.selectByNameSet(slugs).stream().map(ZoneInfoDbo::toEntity).toList();
+    protected List<ZoneInfo> doGetByNameSet(Set<ZoneId> idSet) {
+        if (idSet.isEmpty()) return List.of();
+        List<String> ids = idSet.stream().map(id -> NamedValues.value(id).toString()).toList();
+        return mapper.selectByZoneIds(ids).stream().map(ZoneInfoDbo::toEntity).toList();
     }
 
     @Override
@@ -83,7 +83,7 @@ class ZoneInfoEntityRepositoryRdbms
     @Override
     protected void doUpdate(ZoneInfo entity) {
         ZoneInfoDbo dbo = ZoneInfoDbo.from(entity);
-        Integer updated = mapper.updateByName(dbo);
+        Integer updated = mapper.updateByZoneId(dbo);
         observer()
                 .state("doUpdate", i -> i.atLeast(updated, 1, "rowUpdated"))
                 .throwWhenInvalid(() -> new EntityNotFoundException(entity));
@@ -96,7 +96,7 @@ class ZoneInfoEntityRepositoryRdbms
 
     @Override
     protected ZoneInfo doSave(ZoneInfo entity) {
-        if (mapper.selectByName(NamedValues.value(entity.name())) != null) doUpdate(entity);
+        if (mapper.selectByZoneId(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
         else doInsert(entity);
         return entity;
     }

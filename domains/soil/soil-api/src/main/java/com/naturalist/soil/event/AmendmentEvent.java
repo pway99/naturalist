@@ -3,7 +3,7 @@ package com.naturalist.soil.event;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.Entity;
 import com.naturalist.observability.Constraints;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
@@ -24,7 +24,7 @@ import java.util.function.Consumer;
  * nutrient content, volatilisation risk — without coupling soil-api to chemistry-api
  * at compile time.
  * <p>
- * <b>Spatial targeting:</b> The target is expressed as a {@link ZoneName} (always present)
+ * <b>Spatial targeting:</b> The target is expressed as a {@link ZoneId} (always present)
  * and an optional {@link SubZoneName} (present when the amendment was applied to a specific
  * sub-zone rather than the whole zone). Both types are from the {@code identifiers} module —
  * soil-api carries no compile-time dependency on zone-api. Sub-zone granularity is required
@@ -45,7 +45,7 @@ import java.util.function.Consumer;
  */
 public record AmendmentEvent(
         AmendmentEventId id,
-        ZoneName zoneName,
+        ZoneId zone,
         @Nullable SubZoneName subZoneName,
         CompoundName compoundName,
         AmendmentRate amount,
@@ -58,7 +58,7 @@ public record AmendmentEvent(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityId(id, "id")
-                .entityName(zoneName, "zoneName")
+                .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .entityName(compoundName, "compoundName")
                 .namedValue(amount, "amount")

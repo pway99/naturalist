@@ -20,7 +20,7 @@ interface EcologyStakeoutInfoMapper {
 
     String COLUMNS = """
             id, observed_by, target_domain, target_rank, target_name, target_count, target_stage, started_on,
-            duration_seconds, zone_name, sub_zone_name, area_lat, area_lon, notes
+            duration_seconds, zone_id, sub_zone_name, area_lat, area_lon, notes
             """;
 
     @Select("SELECT " + COLUMNS + " FROM stakeout WHERE id = #{id}::uuid")
@@ -29,7 +29,7 @@ interface EcologyStakeoutInfoMapper {
     @Select("""
             <script>
             SELECT id, observed_by, target_domain, target_rank, target_name, target_count, target_stage, started_on,
-                   duration_seconds, zone_name, sub_zone_name, area_lat, area_lon, notes
+                   duration_seconds, zone_id, sub_zone_name, area_lat, area_lon, notes
             FROM stakeout WHERE id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             </script>
@@ -39,7 +39,7 @@ interface EcologyStakeoutInfoMapper {
     @Select("""
             <script>
             SELECT id, observed_by, target_domain, target_rank, target_name, target_count, target_stage, started_on,
-                   duration_seconds, zone_name, sub_zone_name, area_lat, area_lon, notes
+                   duration_seconds, zone_id, sub_zone_name, area_lat, area_lon, notes
             FROM stakeout WHERE observed_by = #{observedBy} AND id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             ORDER BY started_on DESC, id
@@ -60,7 +60,7 @@ interface EcologyStakeoutInfoMapper {
 
     @Select("""
             SELECT id, observed_by, target_domain, target_rank, target_name, target_count, target_stage, started_on,
-                   duration_seconds, zone_name, sub_zone_name, area_lat, area_lon, notes
+                   duration_seconds, zone_id, sub_zone_name, area_lat, area_lon, notes
             FROM stakeout WHERE observed_by = #{observedBy}
             ORDER BY started_on DESC, id LIMIT #{limit} OFFSET #{offset}
             """)
@@ -70,7 +70,7 @@ interface EcologyStakeoutInfoMapper {
     @Select("""
             <script>
             SELECT id, observed_by, target_domain, target_rank, target_name, target_count, target_stage, started_on,
-                   duration_seconds, zone_name, sub_zone_name, area_lat, area_lon, notes
+                   duration_seconds, zone_id, sub_zone_name, area_lat, area_lon, notes
             FROM stakeout WHERE observed_by = #{owner}
             <if test='at != null'>
                 AND (started_on &lt; #{at} OR (started_on = #{at} AND id &gt; #{tie}::uuid))
@@ -93,7 +93,7 @@ interface EcologyStakeoutInfoMapper {
     @Select("""
             <script>
             SELECT id, observed_by, target_domain, target_rank, target_name, target_count, target_stage, started_on,
-                   duration_seconds, zone_name, sub_zone_name, area_lat, area_lon, notes
+                   duration_seconds, zone_id, sub_zone_name, area_lat, area_lon, notes
             FROM stakeout
             WHERE observed_by = #{observedBy} AND (
                 (target_domain, target_rank, target_name) IN
@@ -111,9 +111,9 @@ interface EcologyStakeoutInfoMapper {
 
     @Insert("""
             INSERT INTO stakeout (id, observed_by, target_domain, target_rank, target_name, target_count, target_stage,
-                started_on, duration_seconds, zone_name, sub_zone_name, area_lat, area_lon, notes)
+                started_on, duration_seconds, zone_id, sub_zone_name, area_lat, area_lon, notes)
             VALUES (#{id}::uuid, #{observedBy}, #{targetDomain}, #{targetRank}, #{targetName}, #{targetCount},
-                #{targetStage}, #{startedOn}, #{durationSeconds}, #{zoneName}, #{subZoneName}, #{areaLat}, #{areaLon},
+                #{targetStage}, #{startedOn}, #{durationSeconds}, #{zoneId}::uuid, #{subZoneName}, #{areaLat}, #{areaLon},
                 #{notes})
             """)
     void insert(EcologyStakeoutInfoDbo dbo);
@@ -122,7 +122,7 @@ interface EcologyStakeoutInfoMapper {
             UPDATE stakeout SET
                 observed_by = #{observedBy}, target_domain = #{targetDomain}, target_rank = #{targetRank},
                 target_name = #{targetName}, target_count = #{targetCount}, target_stage = #{targetStage},
-                started_on = #{startedOn}, duration_seconds = #{durationSeconds}, zone_name = #{zoneName},
+                started_on = #{startedOn}, duration_seconds = #{durationSeconds}, zone_id = #{zoneId}::uuid,
                 sub_zone_name = #{subZoneName}, area_lat = #{areaLat}, area_lon = #{areaLon}, notes = #{notes}
             WHERE id = #{id}::uuid
             """)

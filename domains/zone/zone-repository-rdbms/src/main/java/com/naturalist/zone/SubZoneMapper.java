@@ -11,14 +11,14 @@ import java.util.List;
 
 /**
  * MyBatis mapper for the {@code sub_zone} table. Snake_case columns auto-map to the DBO's camelCase fields;
- * the parent zone is a real foreign key on {@code zone_info(id)}: reads JOIN it to project the zone's name,
- * writes nested-select the id from the name (zero rows when the zone is absent). {@code selectByZoneNames} is one {@code IN} select over every wanted zone.
+ * the parent zone is a real foreign key on {@code zone_info(id)}: reads JOIN it to project the zone's UUID,
+ * writes nested-select the id from the UUID (zero rows when the zone is absent). {@code selectByZoneIds} is one {@code IN} select over every wanted zone.
  */
 @Mapper
 interface SubZoneMapper {
 
     String COLUMNS = """
-            s.id, s.name, z.name AS parent_zone_name, s.position, s.area_sqft, s.surface_habitat_risk,
+            s.id, s.name, z.zone_id AS parent_zone, s.position, s.area_sqft, s.surface_habitat_risk,
             s.soil_profile_name, s.pest_pressure_history
             """;
     String FROM = " FROM sub_zone s JOIN zone_info z ON z.id = s.parent_zone_id ";
@@ -28,7 +28,7 @@ interface SubZoneMapper {
 
     @Select("""
             <script>
-            SELECT s.id, s.name, z.name AS parent_zone_name, s.position, s.area_sqft, s.surface_habitat_risk,
+            SELECT s.id, s.name, z.zone_id AS parent_zone, s.position, s.area_sqft, s.surface_habitat_risk,
                    s.soil_profile_name, s.pest_pressure_history
             FROM sub_zone s JOIN zone_info z ON z.id = s.parent_zone_id
             WHERE s.name IN
@@ -39,15 +39,15 @@ interface SubZoneMapper {
 
     @Select("""
             <script>
-            SELECT s.id, s.name, z.name AS parent_zone_name, s.position, s.area_sqft, s.surface_habitat_risk,
+            SELECT s.id, s.name, z.zone_id AS parent_zone, s.position, s.area_sqft, s.surface_habitat_risk,
                    s.soil_profile_name, s.pest_pressure_history
             FROM sub_zone s JOIN zone_info z ON z.id = s.parent_zone_id
-            WHERE z.name IN
-            <foreach item='z' collection='zoneNames' open='(' separator=',' close=')'>#{z}</foreach>
+            WHERE z.zone_id IN
+            <foreach item='z' collection='zoneIds' open='(' separator=',' close=')'>#{z}::uuid</foreach>
             ORDER BY s.name
             </script>
             """)
-    List<SubZoneDbo> selectByZoneNames(@Param("zoneNames") Collection<String> zoneNames);
+    List<SubZoneDbo> selectByZoneIds(@Param("zoneIds") Collection<String> zoneIds);
 
     @Select("SELECT " + COLUMNS + FROM + "ORDER BY s.name LIMIT #{limit} OFFSET #{offset}")
     List<SubZoneDbo> selectPage(@Param("limit") int limit, @Param("offset") int offset);
@@ -64,13 +64,13 @@ interface SubZoneMapper {
                 soil_profile_name, pest_pressure_history)
             SELECT #{name}, id, #{position}, #{areaSqft}, #{surfaceHabitatRisk},
                 #{soilProfileName}, #{pestPressureHistory}
-            FROM zone_info WHERE name = #{parentZoneName}
+            FROM zone_info WHERE zone_id = #{parentZone}::uuid
             """)
     int insert(SubZoneDbo dbo);
 
     @Update("""
             UPDATE sub_zone SET
-                parent_zone_id = (SELECT id FROM zone_info WHERE name = #{parentZoneName}), position = #{position}, area_sqft = #{areaSqft},
+                parent_zone_id = (SELECT id FROM zone_info WHERE zone_id = #{parentZone}::uuid), position = #{position}, area_sqft = #{areaSqft},
                 surface_habitat_risk = #{surfaceHabitatRisk}, soil_profile_name = #{soilProfileName},
                 pest_pressure_history = #{pestPressureHistory}
             WHERE name = #{name}

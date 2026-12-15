@@ -18,7 +18,7 @@ import java.util.List;
 interface PlantingMapper {
 
     String COLUMNS = """
-            id, plant_rank, plant_name, cultivar_name, zone_name, sub_zone_name,
+            id, plant_rank, plant_name, cultivar_name, zone_id, sub_zone_name,
             plant_count, planted_date, removed_date, notes
             """;
 
@@ -27,7 +27,7 @@ interface PlantingMapper {
 
     @Select("""
             <script>
-            SELECT id, plant_rank, plant_name, cultivar_name, zone_name, sub_zone_name,
+            SELECT id, plant_rank, plant_name, cultivar_name, zone_id, sub_zone_name,
                    plant_count, planted_date, removed_date, notes
             FROM planting WHERE id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
@@ -45,23 +45,23 @@ interface PlantingMapper {
             """)
     int countInWindow(@Param("skip") int skip, @Param("window") int window);
 
-    @Select("SELECT " + COLUMNS + " FROM planting WHERE zone_name = #{zoneName} ORDER BY id")
-    List<PlantingDbo> selectByZoneName(String zoneName);
+    @Select("SELECT " + COLUMNS + " FROM planting WHERE zone_id = #{zoneId}::uuid ORDER BY id")
+    List<PlantingDbo> selectByZoneId(String zoneId);
 
     @Select("SELECT " + COLUMNS + " FROM planting WHERE sub_zone_name = #{subZoneName} ORDER BY id")
     List<PlantingDbo> selectBySubZoneName(String subZoneName);
 
     @Select("""
-            SELECT id, plant_rank, plant_name, cultivar_name, zone_name, sub_zone_name,
+            SELECT id, plant_rank, plant_name, cultivar_name, zone_id, sub_zone_name,
                    plant_count, planted_date, removed_date, notes
             FROM planting WHERE plant_rank = #{rank} AND plant_name = #{name} ORDER BY id
             """)
     List<PlantingDbo> selectByPlantName(@Param("rank") String rank, @Param("name") String name);
 
     @Insert("""
-            INSERT INTO planting (id, plant_rank, plant_name, cultivar_name, zone_name, sub_zone_name,
+            INSERT INTO planting (id, plant_rank, plant_name, cultivar_name, zone_id, sub_zone_name,
                 plant_count, planted_date, removed_date, notes)
-            VALUES (#{id}::uuid, #{plantRank}, #{plantName}, #{cultivarName}, #{zoneName}, #{subZoneName},
+            VALUES (#{id}::uuid, #{plantRank}, #{plantName}, #{cultivarName}, #{zoneId}::uuid, #{subZoneName},
                 #{plantCount}, #{plantedDate}, #{removedDate}, #{notes})
             """)
     void insert(PlantingDbo dbo);
@@ -69,7 +69,7 @@ interface PlantingMapper {
     @Update("""
             UPDATE planting SET
                 plant_rank = #{plantRank}, plant_name = #{plantName}, cultivar_name = #{cultivarName},
-                zone_name = #{zoneName}, sub_zone_name = #{subZoneName}, plant_count = #{plantCount},
+                zone_id = #{zoneId}::uuid, sub_zone_name = #{subZoneName}, plant_count = #{plantCount},
                 planted_date = #{plantedDate}, removed_date = #{removedDate}, notes = #{notes}
             WHERE id = #{id}::uuid
             """)

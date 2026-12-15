@@ -7,8 +7,8 @@
 - Repository interfaces are package-private in `<domain>-api`. Inter-domain interaction
   goes through public query/service classes.
 - Single identity per entity via `Named.key()`: `EntityName` slug (`NamedEntity`,
-  cross-domain references, never null) or UUIDv7 `EntityId` (`Entity`, never crosses a
-  domain boundary by value). No `PersistenceId` (ADR-022, superseding ADR-021).
+  cross-domain references, never null) or UUIDv7 `EntityId` (`Entity`; any domain may hold it as a typed value from
+  `domains/identifiers`, as `ZoneId` is: ADR-022 Amendment 1). No `PersistenceId` (ADR-022, superseding ADR-021).
 - Intra-domain joins permitted. Cross-domain joins prohibited — cross-domain references
   held as `EntityName` and resolved by querying the foreign repository.
 - One monolithic database; domains map to PostgreSQL schemas.

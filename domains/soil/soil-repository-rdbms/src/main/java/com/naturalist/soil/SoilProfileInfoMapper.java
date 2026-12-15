@@ -19,14 +19,14 @@ import java.util.List;
 @Mapper
 interface SoilProfileInfoMapper {
 
-    String COLUMNS = "id, name, zone_name, sub_zone_name";
+    String COLUMNS = "id, name, zone_id, sub_zone_name";
 
     @Select("SELECT " + COLUMNS + " FROM soil_profile_info WHERE name = #{name}")
     SoilProfileInfoDbo selectByName(String name);
 
     @Select("""
             <script>
-            SELECT id, name, zone_name, sub_zone_name
+            SELECT id, name, zone_id, sub_zone_name
             FROM soil_profile_info WHERE name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
             </script>
@@ -35,13 +35,13 @@ interface SoilProfileInfoMapper {
 
     @Select("""
             <script>
-            SELECT id, name, zone_name, sub_zone_name
-            FROM soil_profile_info WHERE zone_name IN
-            <foreach item='z' collection='zoneNames' open='(' separator=',' close=')'>#{z}</foreach>
+            SELECT id, name, zone_id, sub_zone_name
+            FROM soil_profile_info WHERE zone_id IN
+            <foreach item='z' collection='zoneIds' open='(' separator=',' close=')'>#{z}::uuid</foreach>
             ORDER BY name
             </script>
             """)
-    List<SoilProfileInfoDbo> selectByZoneNames(@Param("zoneNames") Collection<String> zoneNames);
+    List<SoilProfileInfoDbo> selectByZoneIds(@Param("zoneIds") Collection<String> zoneIds);
 
     @Select("SELECT " + COLUMNS + " FROM soil_profile_info ORDER BY name LIMIT #{limit} OFFSET #{offset}")
     List<SoilProfileInfoDbo> selectPage(@Param("limit") int limit, @Param("offset") int offset);
@@ -54,14 +54,14 @@ interface SoilProfileInfoMapper {
     int countInWindow(@Param("skip") int skip, @Param("window") int window);
 
     @Insert("""
-            INSERT INTO soil_profile_info (name, zone_name, sub_zone_name)
-            VALUES (#{name}, #{zoneName}, #{subZoneName})
+            INSERT INTO soil_profile_info (name, zone_id, sub_zone_name)
+            VALUES (#{name}, #{zoneId}::uuid, #{subZoneName})
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
     void insert(SoilProfileInfoDbo dbo);
 
     @Update("""
-            UPDATE soil_profile_info SET zone_name = #{zoneName}, sub_zone_name = #{subZoneName}
+            UPDATE soil_profile_info SET zone_id = #{zoneId}::uuid, sub_zone_name = #{subZoneName}
             WHERE name = #{name}
             """)
     int updateByName(SoilProfileInfoDbo dbo);

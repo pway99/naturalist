@@ -5,7 +5,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 /**
  * The {@link SensorEntityRepositoryTest} behavioral contract re-run against real Postgres, including the batched
- * {@code getByZoneNames}. Requires the seeded standing DB; each test rolls back.
+ * {@code getByZones}. Requires the seeded standing DB; each test rolls back.
  */
 class SensorEntityRepositoryRdbmsIT implements SensorEntityRepositoryTest {
 

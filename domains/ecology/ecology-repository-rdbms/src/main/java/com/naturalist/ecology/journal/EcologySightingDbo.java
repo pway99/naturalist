@@ -11,7 +11,7 @@ import com.naturalist.observation.GridCell;
 import com.naturalist.observation.Identification;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.time.Instant;
@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 /**
  * Persistence view of a {@link Sighting}: the parent row only. Its participants, interactions and the
  * identification's runner-up candidates are child tables the adapter loads in one batched select each and hands
- * to {@link #toEntity}. The naturalist, the zone and the sub-zone are cross-domain slugs (no FK); the nullable
+ * to {@link #toEntity}. The naturalist and the sub-zone are cross-domain slugs and the zone a cross-domain UUID (no FK); the nullable
  * owned {@link Identification} flattens to the {@code identification_confidence} / {@code identification_evidence}
  * column group (both null when it is absent), and the nullable {@link GridCell} to a lat/lon pair.
  */
@@ -30,7 +30,7 @@ final class EcologySightingDbo implements Dbo {
     String id;                        // the SightingId's UUID as text; the mapper casts it (::uuid)
     String observedBy;                // naturalist slug (cross-domain, no FK)
     Instant observedOn;
-    String zoneName;                  // nullable
+    String zoneId;                  // nullable; the ZoneId's UUID as text; the mapper casts it (::uuid)
     String subZoneName;               // nullable
     Integer areaLat;                  // nullable pair with areaLon
     Integer areaLon;
@@ -48,7 +48,7 @@ final class EcologySightingDbo implements Dbo {
         d.id = NamedValues.value(sighting.id()).toString();
         d.observedBy = NamedValues.value(sighting.observedBy());
         d.observedOn = sighting.observedOn();
-        d.zoneName = sighting.zone() == null ? null : NamedValues.value(sighting.zone());
+        d.zoneId = sighting.zone() == null ? null : NamedValues.value(sighting.zone()).toString();
         d.subZoneName = sighting.subZone() == null ? null : NamedValues.value(sighting.subZone());
         GridCell area = sighting.area();
         if (area != null) {
@@ -85,7 +85,7 @@ final class EcologySightingDbo implements Dbo {
                 participants,
                 interactions,
                 observedOn,
-                zoneName == null ? null : ZoneName.of(zoneName),
+                zoneId == null ? null : NamedValues.read(ZoneId.class, zoneId),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),
                 areaLat == null || areaLon == null ? null : GridCell.of(areaLat, areaLon),
                 notes,
@@ -99,9 +99,8 @@ final class EcologySightingDbo implements Dbo {
                 .kebabFormat(observedBy, "observedBy")
                 .maxLength(observedBy, NaturalistName.MAX_LENGTH, "observedBy")
                 .notNull(observedOn, "observedOn")
-                .whenNotNull(zoneName, z -> z
-                        .kebabFormat(zoneName, "zoneName")
-                        .maxLength(zoneName, 64, "zoneName"))
+                .whenNotNull(zoneId, z -> z
+                        .isTrue(NamedValues.read(ZoneId.class, zoneId) != null, "zoneId"))
                 .whenNotNull(subZoneName, z -> z
                         .kebabFormat(subZoneName, "subZoneName")
                         .maxLength(subZoneName, 64, "subZoneName"))

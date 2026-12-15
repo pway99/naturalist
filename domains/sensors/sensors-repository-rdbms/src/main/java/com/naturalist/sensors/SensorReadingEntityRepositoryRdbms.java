@@ -10,7 +10,7 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.time.Instant;
 import java.util.List;
@@ -20,7 +20,7 @@ import java.util.Set;
 
 /**
  * RDBMS adapter for {@link SensorReading} — a surrogate-UUID entity owned by a sensor (real FK on the sensor's
- * numeric id). {@code getByZoneNamesBetween} is one select on the {@code (zone_name, recorded_at)} index, never a
+ * numeric id). {@code getByZonesBetween} is one select on the {@code (zone_id, recorded_at)} index, never a
  * select per zone.
  */
 @DomainService
@@ -98,16 +98,16 @@ class SensorReadingEntityRepositoryRdbms
     }
 
     @Override
-    public List<SensorReading> getByZoneNamesBetween(Set<ZoneName> zoneNames, Instant from, Instant to) {
-        observer().arguments("getByZoneNamesBetween", i -> i
-                .entityNameCollection(zoneNames, "zoneNames")
+    public List<SensorReading> getByZonesBetween(Set<ZoneId> zones, Instant from, Instant to) {
+        observer().arguments("getByZonesBetween", i -> i
+                .identifierSet(zones, "zones")
                 .notNull(from, "from")
                 .notNull(to, "to")
                 .isTrue(from == null || to == null || !from.isAfter(to), "fromNotAfterTo"))
                 .throwWhenInvalid();
-        if (zoneNames.isEmpty()) return List.of();
-        List<String> slugs = zoneNames.stream().map(ZoneName::value).toList();
-        return mapper.selectByZoneNamesBetween(slugs, from, to).stream().map(SensorReadingDbo::toEntity).toList();
+        if (zones.isEmpty()) return List.of();
+        List<String> ids = zones.stream().map(zone -> NamedValues.value(zone).toString()).toList();
+        return mapper.selectByZoneIdsBetween(ids, from, to).stream().map(SensorReadingDbo::toEntity).toList();
     }
 
     @Override

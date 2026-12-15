@@ -3,7 +3,7 @@ package com.naturalist.sensors;
 import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.sensors.SensorsEntityCollections.SensorReadingCollection;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 
 import java.time.Instant;
 import java.util.Set;
@@ -28,13 +28,13 @@ class SensorReadingQueryImpl
     }
 
     @Override
-    public SensorReadingCollection forZonesBetween(Set<ZoneName> zones, Instant from, Instant to) {
+    public SensorReadingCollection forZonesBetween(Set<ZoneId> zones, Instant from, Instant to) {
         observer().arguments("forZonesBetween", i -> i
-                .entityNameCollection(zones, "zones")
+                .identifierSet(zones, "zones")
                 .notNull(from, "from")
                 .notNull(to, "to")
                 .isTrue(from == null || to == null || !from.isAfter(to), "fromNotAfterTo"))
                 .throwWhenInvalid();
-        return SensorReadingCollection.of(repository().getByZoneNamesBetween(zones, from, to));
+        return SensorReadingCollection.of(repository().getByZonesBetween(zones, from, to));
     }
 }

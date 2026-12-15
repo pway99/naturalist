@@ -9,7 +9,7 @@ CREATE TABLE planting (
     plant_rank    VARCHAR(16),                 -- nullable (ORDER|FAMILY|GENUS|SPECIES)
     plant_name    VARCHAR(64),                 -- nullable polymorphic plant rank slug, no FK
     cultivar_name VARCHAR(64),                 -- nullable cultivar slug, no FK
-    zone_name     VARCHAR(64) NOT NULL,        -- zone slug, no FK
+    zone_id       UUID        NOT NULL,        -- soft ref to zone_info.zone_id, no FK
     sub_zone_name VARCHAR(64),                 -- nullable zone slug, no FK
     plant_count   INTEGER,                     -- nullable
     planted_date  DATE NOT NULL,

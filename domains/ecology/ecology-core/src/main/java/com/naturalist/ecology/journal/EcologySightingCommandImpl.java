@@ -9,7 +9,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
-import com.naturalist.zone.ZoneName;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
@@ -52,7 +52,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
 
     @Override
     public SightingId record(NaturalistName naturalist, List<Participant> participants,
-                             List<Interaction> interactions, Instant observedOn, @Nullable ZoneName zone,
+                             List<Interaction> interactions, Instant observedOn, @Nullable ZoneId zone,
                              @Nullable SubZoneName subZone, @Nullable String notes) {
         MethodObserver methodObserver = observer.forMethod("record");
         methodObserver.arguments(i -> i
@@ -61,7 +61,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .noNullElements(participants, "participants")
                 .noNullElements(interactions, "interactions")
                 .notNull(observedOn, "observedOn")
-                .entityNameOrNull(zone, "zone")
+                .entityIdOrNull(zone, "zone")
                 .entityNameOrNull(subZone, "subZone")
                 .maxLength(notes, Sighting.MAX_NOTES_LENGTH, "notes"))
                 .throwWhenInvalid();

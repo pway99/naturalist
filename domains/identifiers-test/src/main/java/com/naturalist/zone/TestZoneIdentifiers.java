@@ -2,11 +2,14 @@ package com.naturalist.zone;
 
 import com.naturalist.zone.subzone.SubZoneName;
 
+import java.util.UUID;
+
 /**
- * Hardcoded EntityName constants for deterministic zone repository test authoring. Every entity type
- * defines two known names and a {@code NotFound} scope holding a fictitious name that appears in no
- * catalog. The names match the fixture JSON exactly and the zones the garden and soil fixtures already
- * name: {@code backyard} and {@code box-1}, and the back yard's crop rows.
+ * Hardcoded identifier constants for deterministic zone repository test authoring. Every entity type
+ * defines two known identifiers and a {@code NotFound} scope holding a fictitious one that appears in no
+ * catalog. The zone ids match the fixture JSON exactly and the zones the garden, soil, sensors and ecology
+ * fixtures already hold: the back yard ({@code Backyard}) and the raised {@code Box 1}; the sub-zones are the
+ * back yard's crop rows.
  */
 public final class TestZoneIdentifiers {
 
@@ -20,15 +23,15 @@ public final class TestZoneIdentifiers {
 
         /** Fictitious identifier for the {@code ZoneInfo} scope — guaranteed absent from any catalog. */
         public static final class NotFound {
-            public static final ZoneName name = ZoneName.of("unobtainium-bed");
+            public static final ZoneId id = ZoneId.of(UUID.fromString("019b1beb-d902-7337-8ec9-b5342b8c8941"));
         }
 
         public static final class Backyard {
-            public static final ZoneName name = ZoneName.of("backyard");
+            public static final ZoneId id = ZoneId.of(UUID.fromString("019b1beb-d900-7886-8348-4914a9e51501"));
         }
 
         public static final class Box1 {
-            public static final ZoneName name = ZoneName.of("box-1");
+            public static final ZoneId id = ZoneId.of(UUID.fromString("019b1beb-d901-7ad3-b8dc-75b4353ceaf1"));
         }
     }
 
