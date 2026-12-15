@@ -17,6 +17,7 @@
 
     <modules>
         <module>identification-api</module>
+        <module>identification-core</module>
     </modules>
 
 </project>

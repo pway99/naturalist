@@ -1,0 +1,178 @@
+package com.naturalist.identification;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observable;
+import com.naturalist.observability.Observer;
+import com.naturalist.vision.ToolResult;
+import com.naturalist.vision.ToolSchema;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class IdentificationPromptTest {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private static final ReceiverExtras INSECT = new ReceiverExtras("insect",
+            """
+                    { "beneficial": { "type": "boolean" } }
+                    """,
+            "Fill this when the subject is an insect.");
+    private static final ReceiverExtras ARACHNID = new ReceiverExtras("arachnid",
+            """
+                    { "huntingStrategy": { "type": "string" } }
+                    """,
+            "Fill this when the subject is a spider, harvestman, mite or scorpion.");
+
+    private static final String IDENTIFIED_SPIDER = """
+            {
+              "outcome": "IDENTIFIED",
+              "revealsAddress": false,
+              "kingdom": "Animalia",
+              "class": "Arachnida",
+              "order": "Araneae",
+              "family": "Thomisidae",
+              "genus": "Misumena",
+              "species": "Misumena vatia",
+              "identifiedRank": "SPECIES",
+              "commonName": "goldenrod crab spider",
+              "descriptionPreschool": "p",
+              "descriptionElementary": "e",
+              "descriptionSecondary": "s",
+              "descriptionUniversity": "u",
+              "features": ["crab-like stance", "", "white body"],
+              "confidence": 0.81,
+              "evidence": "Laterigrade front legs and a white body on the flower.",
+              "alternatives": "[{\\"name\\": \\"Misumenoides formosipes\\", \\"commonName\\": \\"whitebanded crab spider\\", \\"confidence\\": 0.1}]",
+              "referenceUrl": "https://eol.org/pages/1185567",
+              "routingNote": "Spiders are arachnids, not insects: eight legs, two body parts",
+              "arachnid": { "huntingStrategy": "AMBUSH" }
+            }
+            """;
+
+    /** The names of every violation the Observer finds walking {@code value}, without the observation prefix. */
+    private static Set<String> violationsOf(Observable value) {
+        MethodObserver methodObserver = Observer.forClass(IdentificationPromptTest.class).forMethod("violationsOf");
+        return methodObserver.observable(value, "value").violationNamesRemovingPrefix(methodObserver.observationPoint());
+    }
+
+    @Test
+    void toolSchema_includesEachReceiversExtrasAsOptionalObject() throws Exception {
+        ToolSchema schema = IdentificationPrompt.toolSchema(List.of(INSECT, ARACHNID));
+
+        assertThat(schema.name()).isEqualTo(IdentificationPrompt.TOOL_NAME).isEqualTo("propose_identification");
+        JsonNode parameters = MAPPER.readTree(schema.parametersJson());
+        List<String> required = new ArrayList<>();
+        parameters.get("required").forEach(r -> required.add(r.asText()));
+        assertThat(required).containsExactlyInAnyOrder("outcome", "revealsAddress", "kingdom", "identifiedRank",
+                "commonName", "descriptionPreschool", "descriptionElementary", "descriptionSecondary",
+                "descriptionUniversity", "features", "confidence", "evidence");
+
+        JsonNode properties = parameters.get("properties");
+        assertThat(properties.has("addressSeen")).isTrue();
+        assertThat(properties.has("class")).isTrue();
+        assertThat(properties.has("routingNote")).isTrue();
+        assertThat(properties.get("insect").get("type").asText()).isEqualTo("object");
+        assertThat(properties.get("insect").get("description").asText()).isEqualTo(INSECT.instruction());
+        assertThat(properties.get("insect").get("properties").get("beneficial").get("type").asText())
+                .isEqualTo("boolean");
+        assertThat(properties.get("arachnid").get("properties").has("huntingStrategy")).isTrue();
+    }
+
+    @Test
+    void systemPrompt_quotesTargetAndAddressRule() {
+        String prompt = IdentificationPrompt.systemPrompt("the spider on the daisy", "Ottawa, Ontario",
+                List.of("entomologist", "arachnologist", "botanist"));
+
+        assertThat(prompt)
+                .contains("naturalist")
+                .contains("\"the spider on the daisy\"")
+                .contains("NOT_FOUND")
+                .contains("TOO_MANY")
+                .contains("revealsAddress")
+                .contains("addressSeen")
+                .contains("mailbox")
+                .contains("licence plate")
+                .contains("an entomologist, an arachnologist and a botanist")
+                .contains("routingNote")
+                .contains("Location context: Ottawa, Ontario");
+    }
+
+    @Test
+    void parse_identified_buildsLineageWithKingdomAndClass() {
+        IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                IDENTIFIED_SPIDER));
+
+        assertThat(reply.outcome()).isEqualTo(IdentificationReply.Outcome.IDENTIFIED);
+        assertThat(reply.revealsAddress()).isFalse();
+        ProposedAnswer answer = reply.answer();
+        assertThat(answer).isNotNull();
+        assertThat(answer.lineage()).isEqualTo(new EolProposedLineage("Animalia", "Arachnida", "Araneae",
+                "Thomisidae", "Misumena", "Misumena vatia"));
+        assertThat(answer.identifiedRank()).isEqualTo("SPECIES");
+        assertThat(answer.features()).containsExactly("crab-like stance", "white body");
+        assertThat(answer.confidence()).isEqualTo(0.81);
+        assertThat(answer.alternatives()).hasSize(1);
+        assertThat(answer.alternatives().getFirst().scientificName()).isEqualTo("Misumenoides formosipes");
+        assertThat(answer.referenceUrl()).isNotNull();
+        assertThat(NamedValues.value(answer.referenceUrl())).isEqualTo("https://eol.org/pages/1185567");
+        assertThat(answer.routingNote()).startsWith("Spiders are arachnids");
+        assertThat(violationsOf(reply)).isEmpty();
+    }
+
+    @Test
+    void parse_notFound_hasNoAnswer() {
+        IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                """
+                        { "outcome": "NOT_FOUND", "revealsAddress": false, "kingdom": "Plantae",
+                          "identifiedRank": "ORDER", "commonName": "", "evidence": "Only leaves are visible." }
+                        """));
+
+        assertThat(reply.outcome()).isEqualTo(IdentificationReply.Outcome.NOT_FOUND);
+        assertThat(reply.answer()).isNull();
+        assertThat(reply.revealsAddress()).isFalse();
+        assertThat(violationsOf(reply)).isEmpty();
+    }
+
+    @Test
+    void parse_revealsAddress_carriesAddressSeen() {
+        IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                IDENTIFIED_SPIDER.replace("\"revealsAddress\": false",
+                        "\"revealsAddress\": true, \"addressSeen\": \"house number on the porch post\"")));
+
+        assertThat(reply.revealsAddress()).isTrue();
+        assertThat(reply.addressSeen()).isEqualTo("house number on the porch post");
+    }
+
+    @Test
+    void parse_missingRevealsAddress_treatedAsRevealing() {
+        IdentificationReply missing = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                IDENTIFIED_SPIDER.replace("\"revealsAddress\": false,", "")));
+        IdentificationReply notBoolean = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                IDENTIFIED_SPIDER.replace("\"revealsAddress\": false", "\"revealsAddress\": \"no\"")));
+
+        assertThat(missing.revealsAddress()).isTrue();
+        assertThat(missing.addressSeen()).isNotBlank();
+        assertThat(notBoolean.revealsAddress()).isTrue();
+        assertThat(notBoolean.addressSeen()).isNotBlank();
+        assertThat(violationsOf(missing)).isEmpty();
+    }
+
+    @Test
+    void parse_extrasBlock_keptAsRawJsonByKey() {
+        IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                IDENTIFIED_SPIDER));
+
+        assertThat(reply.answer()).isNotNull();
+        assertThat(reply.answer().extrasJson()).containsOnlyKeys("arachnid");
+        assertThat(reply.answer().extrasJson().get("arachnid")).isEqualTo("{\"huntingStrategy\":\"AMBUSH\"}");
+    }
+}

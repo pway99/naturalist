@@ -425,6 +425,11 @@
                 <artifactId>identification-api</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>identification-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- ARACHNIDS -->
             <dependency>
                 <groupId>com.naturalist</groupId>
