@@ -281,8 +281,13 @@ class IdentificationCommandImpl implements IdentificationCommand {
         }
         ProposedAnswer answer = reply.answer();
 
-        // PLACE -- null when EOL could not be asked
-        EolPlacement placement = place(answer);
+        // PLACE -- null when EOL could not be asked. A placement that breaks its own rules is counted and set aside,
+        // as if EOL could not be asked: the answer is routed by the model's names, never failed over EOL
+        EolPlacement asPlaced = place(answer);
+        EolPlacement placement = methodObserver.state(s -> s
+                .readModelOrNull(asPlaced, "placement"))
+                .observe(Level.WARN)
+                .isNotValid() ? null : asPlaced;
 
         if (Boolean.TRUE.equals(reply.revealsAddress())) {
             // shown once, with EOL's placement, and never handed to a receiver

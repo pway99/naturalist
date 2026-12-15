@@ -641,6 +641,20 @@ class IdentificationCommandImplTest {
     }
 
     @Test
+    void identify_invalidPlacement_counted_routesByAlias_checkedAgainstEolFalse() {
+        // a taxon placed with no lineage breaks EolPlacement's placedIffLineage rule
+        EolPlacement broken = new EolPlacement(SPIDER_PLACED.placed(), null, List.of(), RELEASE);
+        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), placing(broken)));
+
+        assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
+            assertThat(received.landing().domain().value()).isEqualTo("arachnids");
+            assertThat(received.checkedAgainstEol()).isFalse();
+        });
+        assertThat(arachnids.committed.getFirst().placement()).isNull();
+        assertThat(violations("decide.placement.placedIffLineage", Level.WARN)).isEqualTo(1.0);
+    }
+
+    @Test
     void identify_unplaceableWithRelease_refused_photoDeleted() {
         // EOL places it among the birds, but the model called it an arachnid: they disagree on what it is
         assertThatThrownBy(() -> identify(command(new ScriptedVision(SPIDER), placing(BIRD_PLACED))))
