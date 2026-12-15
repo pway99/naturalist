@@ -10,7 +10,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import org.hamcrest.Matchers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -131,17 +130,15 @@ class InsectsRouteSecurityWebMvcTest {
     }
 
     /**
-     * The identify page's ?error=image notice. App-level, not in the insects-console slice:
-     * identify.jte takes a Spring Security CsrfToken, which only the app classpath carries.
+     * The old insects identify page now redirects to the shared {@code /identify} page, which carries the
+     * ?error=image notice (Task 11 rewrites this test for that page).
      */
     @Test
-    void identifyForm_rendersImageErrorWhenFlagged() throws Exception {
+    void identifyForm_redirectsToTheSharedIdentifyPage() throws Exception {
         mockMvc.perform(get("/insects/identify?error=image")
                 .with(user("naturalist").authorities(
                         new SimpleGrantedAuthority("ROLE_NATURALIST"),
                         new SimpleGrantedAuthority("VISION"))))
-                .andExpect(status().isOk())
-                .andExpect(MockMvcResultMatchers.content()
-                        .string(Matchers.containsString("not a JPEG, PNG or WebP")));
+                .andExpect(MockMvcResultMatchers.redirectedUrl("/identify"));
     }
 }

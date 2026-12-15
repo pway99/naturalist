@@ -54,5 +54,11 @@
             <artifactId>observation-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- The real store, for the strip, decode and write-bulkhead refusals -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>image-store-filesystem</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

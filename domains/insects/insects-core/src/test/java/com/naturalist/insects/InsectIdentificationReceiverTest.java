@@ -224,6 +224,20 @@ class InsectIdentificationReceiverTest {
     }
 
     @Test
+    void identify_aBinomialUnderAnotherGenus_isRefusedAndWritesNothing() {
+        ProposedAnswer misplaced = withRank(SAMPLE, "SPECIES",
+                new EolProposedLineage("Animalia", "Insecta", "Diptera", "Syrphidae", "Testus", "Papilio philenor"));
+        InsectIdentificationReceiver receiver = receiver();
+
+        assertThatThrownBy(() -> receiver.prepare(placed(misplaced), null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("binomialStartsWithGenus");
+
+        assertThat(nte.counts().violations("InsectIdentificationReceiver.prepare.binomialStartsWithGenus")).hasSize(1);
+        assertThat(query.genera().getByName(InsectGenusName.of("testus"))).isEmpty();
+    }
+
+    @Test
     void identify_persistsTheArea_andKeepsTypedLocationSeparate() {
         GridCell portland = GridCell.of(1092, -2945);
 

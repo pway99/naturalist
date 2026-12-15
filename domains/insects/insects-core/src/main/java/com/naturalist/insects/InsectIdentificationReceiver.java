@@ -192,9 +192,11 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .throwWhenInvalid();
         ProposedAnswer proposed = answer.proposed();
 
-        // 1. THE MODEL'S NAMES -- the identified rank and its taxonomy
+        // 1. THE MODEL'S NAMES -- the identified rank and its taxonomy; a binomial under another genus is refused,
+        // so its epithet is never kept under the wrong genus
         TaxonomicClassification taxonomy = taxonomyOf(proposed.lineage());
         methodObserver.state(s -> s
+                .isTrue(binomialStartsWithGenus(proposed.lineage()), "binomialStartsWithGenus")
                 .valueObject(taxonomy, "taxonomy"))
                 .throwWhenInvalid();
         IdentifiedRankEntity identifiedEntity = buildIdentifiedEntity(proposed.identifiedRank(),
@@ -271,6 +273,19 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 lineage.family() != null ? TaxonomicFamily.of(lineage.family()) : null,
                 lineage.genus() != null ? TaxonomicGenus.of(lineage.genus()) : null,
                 lineage.species() != null ? TaxonomicSpecies.of(epithetOf(lineage.species())) : null);
+    }
+
+    /**
+     * Whether the lineage's binomial opens with its genus ({@code "Battus philenor"} under {@code Battus}); vacuously
+     * true when either is missing, which the identified rank's own checks catch.
+     */
+    private static boolean binomialStartsWithGenus(EolProposedLineage lineage) {
+        if (lineage.species() == null || lineage.genus() == null) {
+            return true;
+        }
+        String binomial = lineage.species().strip();
+        int space = binomial.indexOf(' ');
+        return space < 0 || binomial.substring(0, space).equalsIgnoreCase(lineage.genus().strip());
     }
 
     /** The last word of a binomial ({@code "Battus philenor"} → {@code "philenor"}); a lone word as it is. */

@@ -48,10 +48,22 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.naturalist.observation.ImageRefusedException;
+import com.naturalist.observation.OrganismObservation;
+import com.naturalist.observation.filesystem.FilesystemImageStore;
+import com.naturalist.vision.Image;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +72,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -335,6 +348,7 @@ class IdentificationCommandImplTest {
     private static final class CountingBudget implements IdentificationBudget {
         private final AtomicInteger reserved = new AtomicInteger();
         private final AtomicInteger refused = new AtomicInteger();
+        private final List<NaturalistName> refusedWho = new ArrayList<NaturalistName>();
         private boolean exhausted;
 
         @Override
@@ -348,6 +362,7 @@ class IdentificationCommandImplTest {
         @Override
         public void refused(NaturalistName naturalist) {
             refused.incrementAndGet();
+            refusedWho.add(naturalist);
         }
     }
 
@@ -474,7 +489,12 @@ class IdentificationCommandImplTest {
     private final CountingBudget budget = new CountingBudget();
 
     private IdentificationCommand command(Resilience resilience, VisionService vision, EolHierarchyQuery eol) {
-        return new IdentificationCommandImpl(resilience, budget, vision, eol, store,
+        return command(resilience, vision, eol, store);
+    }
+
+    private IdentificationCommand command(Resilience resilience, VisionService vision, EolHierarchyQuery eol,
+                                          ImageStore imageStore) {
+        return new IdentificationCommandImpl(resilience, budget, vision, eol, imageStore,
                 List.of(insects, arachnids, plants));
     }
 
@@ -807,5 +827,263 @@ class IdentificationCommandImplTest {
                 "backyard Photographed within " + portland.describe()
                         + ". Treat this as the observation's location: rule out species whose known range does not include it.");
         assertThat(IdentificationCommandImpl.locationContext(null, portland)).startsWith("Photographed within 45.50");
+    }
+
+    // ----- ported from the old insects identification command: the area, the strip, the store's refusals -----
+
+    /** The cell Portland, Oregon (45.52, -122.68) snaps to. */
+    private static final GridCell PORTLAND_CELL = GridCell.of(1092, -2945);
+
+    private static final String PORTLAND_SENTENCE = "Photographed within 45.50–45.54°N, 122.71–122.67°W. "
+            + "Treat this as the observation's location: rule out species whose known range does not include it.";
+
+    /** A JPEG that walks as segments and carries an Exif fix at Portland and an orientation. */
+    private static ImageUpload portlandUpload() {
+        return ImageUpload.of(ImageFixtures.decodableJpeg(
+                ImageFixtures.app1Exif(ByteOrder.BIG_ENDIAN, 6, 45.52, -122.68)));
+    }
+
+    /** The spider reply, remembering the image vision was handed. */
+    private static final class CapturingVision implements VisionService {
+        private final ScriptedVision scripted = new ScriptedVision(SPIDER);
+        private final AtomicReference<Image> seen = new AtomicReference<Image>();
+
+        @Override
+        public VisionExchange identify(Image image, ToolSchema tool, String systemPrompt) {
+            seen.set(image);
+            return scripted.identify(image, tool, systemPrompt);
+        }
+    }
+
+    private final CapturingVision capturing = new CapturingVision();
+
+    private IdentificationOutcome identifySpider(ImageUpload upload, ImageMetadata metadata, @Nullable String notes,
+                                                 @Nullable GridCell area) {
+        return command(capturing, placing(SPIDER_PLACED)).identify(upload, metadata, PAT, "the spider", notes, area);
+    }
+
+    @Test
+    void identify_sendsTheAreaSentence_andStrippedBytes_toVision() {
+        identifySpider(portlandUpload(), new ImageMetadata("Sacramento Valley, CA", null), null, PORTLAND_CELL);
+
+        assertThat(capturing.seen.get().metadata().location()).isEqualTo("Sacramento Valley, CA " + PORTLAND_SENTENCE);
+        assertThat(ImageUpload.of(capturing.seen.get().bytes()).gps()).isEmpty();
+    }
+
+    @Test
+    void identify_handsTheReceiverTheArea_andKeepsTypedLocationSeparate() {
+        identifySpider(portlandUpload(), new ImageMetadata("Sacramento Valley, CA", null), null, PORTLAND_CELL);
+
+        PlacedAnswer placed = arachnids.prepared.getFirst();
+        assertThat(placed.area()).isEqualTo(PORTLAND_CELL);
+        assertThat(placed.location()).isEqualTo("Sacramento Valley, CA");
+    }
+
+    @Test
+    void identify_claimedAreaWinsOverExif() {
+        GridCell claimed = GridCell.of(1000, -2000);
+
+        identifySpider(portlandUpload(), new ImageMetadata(null, null), null, claimed);
+
+        assertThat(arachnids.prepared.getFirst().area()).isEqualTo(claimed);
+    }
+
+    @Test
+    void identify_nullArea_derivesTheCellFromExif() {
+        identifySpider(portlandUpload(), new ImageMetadata(null, null), null, null);
+
+        assertThat(arachnids.prepared.getFirst().area()).isEqualTo(PORTLAND_CELL);
+        assertThat(capturing.seen.get().metadata().location()).isEqualTo(PORTLAND_SENTENCE);
+    }
+
+    @Test
+    void identify_nullArea_andNoGps_leavesAreaNull_andContextAsTyped() {
+        identifySpider(ImageUpload.of(ImageFixtures.decodableJpeg()), new ImageMetadata("Sacramento Valley, CA", null),
+                null, null);
+
+        PlacedAnswer placed = arachnids.prepared.getFirst();
+        assertThat(placed.area()).isNull();
+        assertThat(placed.location()).isEqualTo("Sacramento Valley, CA");
+        assertThat(capturing.seen.get().metadata().location()).isEqualTo("Sacramento Valley, CA");
+    }
+
+    @Test
+    void identify_storedImageCarriesNoMetadata(@TempDir Path imageRoot) {
+        FilesystemImageStore real = new FilesystemImageStore(imageRoot, Resilience.noOp());
+
+        command(GateResilience.open(), capturing, placing(SPIDER_PLACED), real)
+                .identify(portlandUpload(), new ImageMetadata(null, null), PAT, "the spider", null, null);
+
+        FileName moved = arachnids.prepared.getFirst().storedFile();
+        StoredImage stored = real.read("arachnids", moved, ImageVariant.PHOTO).orElseThrow();
+        assertThat(ImageUpload.of(stored.readAllBytes()).gps()).isEmpty();
+        assertThat(stored.readAllBytes()).isEqualTo(portlandUpload().withoutMetadata().bytes());
+    }
+
+    /**
+     * An upload that sniffs as a JPEG but whose Exif {@code APP1} runs past the end strips to {@code SOI} alone, which
+     * is no image: the identification is refused as an invalid upload before anything is stored or sent to vision.
+     */
+    @Test
+    void identify_refusesAnUploadThatStripsToANonImage() {
+        byte[] full = ImageFixtures.jpeg(ImageFixtures.app1Exif(ByteOrder.BIG_ENDIAN, null, 45.52, -122.68));
+        ImageUpload upload = ImageUpload.of(Arrays.copyOf(full, 20));
+        assertThat(upload.isValid()).isTrue();
+
+        assertThatThrownBy(() -> identifySpider(upload, new ImageMetadata("Sacramento Valley, CA", null), null, null))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(store.calls).as("nothing is stored").isEmpty();
+    }
+
+    @Test
+    void identify_refusesAClaimedAreaOffTheLattice() {
+        assertThatThrownBy(() -> identifySpider(portlandUpload(), new ImageMetadata(null, null), null,
+                GridCell.of(2160, 0)))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(store.calls).as("nothing is stored").isEmpty();
+    }
+
+    @Test
+    void identify_notesOverMaxLength_isRefusedBeforeVisionAndStoresNothing() {
+        String tooLong = "a".repeat(OrganismObservation.MAX_NOTES_LENGTH + 1);
+
+        assertThatThrownBy(() -> identifySpider(ImageUpload.of(ImageFixtures.decodableJpeg()), METADATA, tooLong, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("notes");
+
+        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(store.calls).as("nothing is stored").isEmpty();
+        assertThat(budget.reserved).hasValue(0);
+    }
+
+    @Test
+    void identify_refusesAnUnstorablePhotoBeforeChargingTheBudget(@TempDir Path imageRoot) throws IOException {
+        // a PNG whose header declares 50000x50000: a valid ImageUpload the store cannot use
+        ImageUpload bomb = ImageUpload.of(pngDeclaring(50_000, 50_000));
+        FilesystemImageStore real = new FilesystemImageStore(imageRoot, Resilience.noOp());
+
+        assertThatThrownBy(() -> command(GateResilience.open(), capturing, placing(SPIDER_PLACED), real)
+                .identify(bomb, METADATA, PAT, "the spider", null, null))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(budget.reserved).as("the budget is never charged").hasValue(0);
+        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(filesUnder(imageRoot)).as("nothing is stored").isEmpty();
+    }
+
+    /**
+     * A PNG whose header reads but whose body does not decode passes the header-only {@code requireStorable} and is
+     * refused by the store itself. The store runs before the budget, so the refused photo costs no identification: no
+     * reservation, no usage event, no vision call and no file left behind.
+     */
+    @Test
+    void identify_refusesAPhotoWhoseBodyDoesNotDecodeBeforeChargingTheBudget(@TempDir Path imageRoot) throws IOException {
+        ImageUpload corrupt = ImageUpload.of(ImageFixtures.corruptBodyPng());
+        FilesystemImageStore real = new FilesystemImageStore(imageRoot, Resilience.noOp());
+
+        assertThatThrownBy(() -> command(GateResilience.open(), capturing, placing(SPIDER_PLACED), real)
+                .identify(corrupt, METADATA, PAT, "the spider", null, null))
+                .isInstanceOf(ImageRefusedException.class);
+
+        assertThat(budget.reserved).as("the budget is never charged").hasValue(0);
+        assertThat(budget.refused).as("no usage event is written").hasValue(0);
+        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(filesUnder(imageRoot)).as("nothing is stored").isEmpty();
+    }
+
+    /**
+     * An image store with no write permit free refuses the store; the identification is refused {@code BUSY}, like a
+     * full vision bulkhead, and the budget is never charged, vision never runs and nothing is stored.
+     */
+    @Test
+    void identify_fullStoreWriteBulkhead_refusesBusyBeforeChargingTheBudget(@TempDir Path imageRoot) throws IOException {
+        FilesystemImageStore busy = new FilesystemImageStore(imageRoot, rejectingStoreWrites());
+
+        assertThatThrownBy(() -> command(GateResilience.open(), capturing, placing(SPIDER_PLACED), busy)
+                .identify(ImageUpload.of(ImageFixtures.decodableJpeg()), METADATA, PAT, "the spider", null, null))
+                .isInstanceOfSatisfying(IdentificationRefused.class, refused ->
+                        assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.BUSY));
+
+        assertThat(budget.reserved).as("the budget is never charged").hasValue(0);
+        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(filesUnder(imageRoot)).as("nothing is stored").isEmpty();
+    }
+
+    /**
+     * Every refusal -- rate, bulkhead, budget -- tells the budget seam who was refused (the usage domain keeps one
+     * {@code identification-refused} row for client relations) and is counted at ERROR (J2). A permitted
+     * identification records no refusal.
+     */
+    @Test
+    void identify_eachRefusal_recordsTheNaturalist() {
+        identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)));
+        assertThat(budget.refusedWho).as("a permitted identification records no refusal").isEmpty();
+
+        List<IdentificationCommand> refusing = List.of(
+                command(new GateResilience(REJECTING_LIMITER, Resilience.noOp().bulkhead("x")),
+                        new ScriptedVision(SPIDER), placing(SPIDER_PLACED)),
+                command(new GateResilience(Resilience.noOp().rateLimiter("x"), FULL_BULKHEAD),
+                        new ScriptedVision(SPIDER), placing(SPIDER_PLACED)));
+        for (IdentificationCommand command : refusing) {
+            assertThatThrownBy(() -> identify(command)).isInstanceOf(IdentificationRefused.class);
+        }
+        budget.exhausted = true;
+        assertThatThrownBy(() -> identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED))))
+                .isInstanceOf(IdentificationRefused.class);
+
+        assertThat(budget.refusedWho).containsExactly(PAT, PAT, PAT);
+        for (String check : List.of("withinRate", "notBusy", "withinBudget")) {
+            assertThat(violations("identify." + check, Level.ERROR)).as(check).isEqualTo(1.0);
+        }
+    }
+
+    /** A PNG whose IHDR declares {@code width x height} and whose IDAT is a stub: never decodable. */
+    private static byte[] pngDeclaring(int width, int height) {
+        byte[] ihdr = ByteBuffer.allocate(13).putInt(width).putInt(height).put((byte) 8).put((byte) 2)
+                .put((byte) 0).put((byte) 0).put((byte) 0).array();
+        return ImageFixtures.png(ImageFixtures.chunk("IHDR", ihdr),
+                ImageFixtures.chunk("IDAT", new byte[]{0x78, (byte) 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01}),
+                ImageFixtures.chunk("IEND", new byte[0]));
+    }
+
+    /**
+     * {@link Resilience#noOp()} for every primitive except the store's {@code image.store.write} bulkhead, which always
+     * refuses with {@link BulkheadFullException}: an image store with no write permit free.
+     */
+    private static Resilience rejectingStoreWrites() {
+        Resilience noOp = Resilience.noOp();
+        String strategy = FilesystemImageStore.WRITE_STRATEGY;
+        Bulkhead refusing = new Bulkhead() {
+            @Override
+            public <T> T execute(Supplier<T> supplier) {
+                throw new BulkheadFullException("Bulkhead full for strategy '" + strategy + "'", strategy);
+            }
+
+            @Override
+            public void execute(Runnable runnable) {
+                throw new BulkheadFullException("Bulkhead full for strategy '" + strategy + "'", strategy);
+            }
+        };
+        return (Resilience) Proxy.newProxyInstance(Resilience.class.getClassLoader(), new Class<?>[]{Resilience.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("bulkhead") && strategy.equals(args[0])) {
+                        return refusing;
+                    }
+                    try {
+                        return method.invoke(noOp, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+    }
+
+    private static List<Path> filesUnder(Path root) throws IOException {
+        try (Stream<Path> walk = Files.walk(root)) {
+            return walk.filter(Files::isRegularFile).toList();
+        }
     }
 }

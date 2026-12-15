@@ -10,11 +10,14 @@ import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
 import com.naturalist.vision.ToolResult;
 import com.naturalist.vision.ToolSchema;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,6 +25,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class IdentificationPromptTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final ReceiverExtras INSECT = new ReceiverExtras("insect",
             """
@@ -230,5 +236,34 @@ class IdentificationPromptTest {
         assertThatThrownBy(() -> IdentificationPrompt.systemPrompt("  ", null, List.of("entomologist")))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("target");
+    }
+
+    /** The spider reply with {@code alternatives} replaced by the given JSON string value. */
+    private static ProposedAnswer withAlternatives(String alternativesJson) {
+        String reply = IDENTIFIED_SPIDER.replaceFirst("\"alternatives\": \"[^\n]*\",",
+                Matcher.quoteReplacement("\"alternatives\": " + MAPPER.valueToTree(alternativesJson) + ","));
+        return IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME, reply)).answer();
+    }
+
+    @Test
+    void parse_keepsARunnerUpWithNoConfidence() {
+        ProposedAnswer answer = withAlternatives("[{\"name\": \"Oncopeltus fasciatus\"}]");
+
+        assertThat(answer.alternatives()).singleElement().satisfies(runnerUp -> {
+            assertThat(runnerUp.scientificName()).isEqualTo("Oncopeltus fasciatus");
+            assertThat(runnerUp.confidence()).isNull();
+        });
+        assertThat(counts.violations("IdentificationPrompt.parseAlternatives.confidenceNumeric")).isEmpty();
+    }
+
+    @Test
+    void parse_countsANonNumericRunnerUpConfidenceAndKeepsTheRunnerUp() {
+        ProposedAnswer answer = withAlternatives("[{\"name\": \"Oncopeltus fasciatus\", \"confidence\": \"high\"}]");
+
+        assertThat(counts.violations("IdentificationPrompt.parseAlternatives.confidenceNumeric")).hasSize(1);
+        assertThat(answer.alternatives()).singleElement().satisfies(runnerUp -> {
+            assertThat(runnerUp.scientificName()).isEqualTo("Oncopeltus fasciatus");
+            assertThat(runnerUp.confidence()).isNull();
+        });
     }
 }
