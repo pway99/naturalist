@@ -1,5 +1,7 @@
 package com.naturalist.console.auth;
 
+import com.naturalist.observation.OrganismObservation;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,9 +83,10 @@ class InsectsRouteSecurityWebMvcTest {
                 .with(user("naturalist").authorities(
                         new SimpleGrantedAuthority("ROLE_NATURALIST"),
                         new SimpleGrantedAuthority("VISION"))))
-                // VISION clears the authorization gate; the request reaches the controller,
-                // which redirects because a plain test user is not a NaturalistPrincipal.
-                .andExpect(status().is3xxRedirection());
+                // VISION clears the authorization gate; the controller sends the cached form on to the
+                // shared page as a 307, so the browser posts the same body again.
+                .andExpect(status().isTemporaryRedirect())
+                .andExpect(MockMvcResultMatchers.redirectedUrl("/identify"));
     }
 
     @Test
@@ -129,16 +132,78 @@ class InsectsRouteSecurityWebMvcTest {
                 .andExpect(status().is3xxRedirection());
     }
 
+    /** The old insects identify page is public, as it was, and sends every visitor to the shared page. */
+    @Test
+    void insectsIdentify_redirectsToIdentify() throws Exception {
+        mockMvc.perform(get("/insects/identify"))
+                .andExpect(MockMvcResultMatchers.redirectedUrl("/identify"));
+    }
+
     /**
-     * The old insects identify page now redirects to the shared {@code /identify} page, which carries the
-     * ?error=image notice (Task 11 rewrites this test for that page).
+     * The shared identify page is public, as {@code GET /insects/identify} was: identifying needs VISION, reading the
+     * page does not.
      */
     @Test
-    void identifyForm_redirectsToTheSharedIdentifyPage() throws Exception {
-        mockMvc.perform(get("/insects/identify?error=image")
+    void getIdentify_anonymous_rendersThePage() throws Exception {
+        mockMvc.perform(get("/identify"))
+                .andExpect(status().isOk())
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("name=\"target\"")))
+                // the app's header interceptor publishes the CSRF token the page's form posts back
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("name=\"_csrf\"")));
+    }
+
+    /** The page's example photos load for a visitor who is not signed in. */
+    @Test
+    void identifyExampleImage_anonymous_isServed() throws Exception {
+        mockMvc.perform(get("/identification/examples/works-skipper.jpg"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void postIdentify_anonymous_redirectsToLogin() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
+        mockMvc.perform(multipart("/identify").file(file).param("target", "the insect").with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(result ->
+                        assertThat(result.getResponse().getRedirectedUrl()).contains("/login"));
+    }
+
+    @Test
+    void postIdentify_withoutVision_denied() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
+        mockMvc.perform(multipart("/identify").file(file).param("target", "the insect").with(csrf())
+                .with(user("naturalist").authorities(
+                        new SimpleGrantedAuthority("ROLE_NATURALIST"),
+                        new SimpleGrantedAuthority(NaturalistPrincipal.VERIFIED))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void postIdentify_withVision_passesSecurityGate() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
+        mockMvc.perform(multipart("/identify").file(file).param("target", "the insect").with(csrf())
                 .with(user("naturalist").authorities(
                         new SimpleGrantedAuthority("ROLE_NATURALIST"),
                         new SimpleGrantedAuthority("VISION"))))
+                // VISION clears the gate; the controller redirects a plain test user (no NaturalistPrincipal).
+                .andExpect(status().isFound())
                 .andExpect(MockMvcResultMatchers.redirectedUrl("/identify"));
+    }
+
+    /**
+     * The species upload form shares image-upload.js with the identify page, which now renders a response that is not a
+     * redirect. The species form's answers are still redirects, which the script follows as before: here a note over
+     * the limit, refused before the photo is read, so nothing is stored.
+     */
+    @Test
+    void addImage_speciesUploadForm_stillAnswersWithARedirect() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
+        mockMvc.perform(multipart("/insects/battus-philenor/images").file(file)
+                .param("notes", "x".repeat(OrganismObservation.MAX_NOTES_LENGTH + 1)).with(csrf())
+                .with(user("naturalist").authorities(
+                        new SimpleGrantedAuthority("ROLE_NATURALIST"),
+                        new SimpleGrantedAuthority(NaturalistPrincipal.VERIFIED))))
+                .andExpect(status().isFound())
+                .andExpect(MockMvcResultMatchers.redirectedUrl("/insects/battus-philenor?error=notes"));
     }
 }

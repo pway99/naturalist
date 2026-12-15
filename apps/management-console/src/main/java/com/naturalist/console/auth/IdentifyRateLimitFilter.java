@@ -21,13 +21,14 @@ import java.io.IOException;
 import java.util.Objects;
 
 /**
- * A per-client ceiling on identification, ahead of the controllers: every
- * {@code POST /<domain>/identify} takes one {@code vision.identification.client} permit for the
- * request's {@link ClientKey} -- two a minute per address, shared across the organism domains --
- * and past it is redirected ({@code 303 See Other}) to {@code /<domain>/identify?limit=RATE}
- * without reaching the controller, the budget or the vendor (ADR-028 spend layer 4). A redirect,
- * not a {@code 429}: the upload script submits by {@code fetch}, follows a redirect, and on any
- * other answer silently reloads the form; the identify page already words {@code RATE}.
+ * A per-client ceiling on identification, ahead of the controllers: every {@code POST /identify}
+ * (the one identify page every organism domain shares) takes one {@code vision.identification.client}
+ * permit for the request's {@link ClientKey} -- two a minute per address -- and past it is redirected
+ * ({@code 303 See Other}) to {@code /identify?limit=RATE} without reaching the controller, the budget
+ * or the vendor (ADR-028 spend layer 4). The old {@code POST /insects/identify} takes no permit: it
+ * only redirects ({@code 307}) to {@code /identify}, which takes it, so a cached form is charged once.
+ * A redirect, not a {@code 429}: the upload script submits by {@code fetch} and follows a redirect;
+ * the identify page already words {@code RATE}.
  *
  * <p>The path is matched by Spring Security's {@link PathPatternRequestMatcher}, against the
  * path within the application as both the container and MockMvc present it, never against
@@ -54,7 +55,7 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
     static final String STRATEGY = "vision.identification.client";
 
     private static final RequestMatcher IDENTIFY = PathPatternRequestMatcher.withDefaults()
-            .matcher(HttpMethod.POST, "/{domain:[a-z]+}/identify");
+            .matcher(HttpMethod.POST, "/identify");
 
     private static final Observer observer = Observer.forClass(IdentifyRateLimitFilter.class);
 
@@ -71,8 +72,7 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
-        RequestMatcher.MatchResult identify = IDENTIFY.matcher(request);
-        if (!identify.isMatch()) {
+        if (!IDENTIFY.matches(request)) {
             chain.doFilter(request, response);
             return;
         }
@@ -82,8 +82,7 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
         if (!clientPermitted) {
             currentNaturalist.name().ifPresent(budget::refused);
             response.setStatus(HttpServletResponse.SC_SEE_OTHER);
-            response.setHeader("Location", request.getContextPath()
-                    + "/" + identify.getVariables().get("domain") + "/identify?limit=RATE");
+            response.setHeader("Location", request.getContextPath() + "/identify?limit=RATE");
             return;
         }
         chain.doFilter(request, response);

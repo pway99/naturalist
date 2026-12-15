@@ -42,13 +42,14 @@ class InsectsIdentifyRedirectWebMvcTest {
     }
 
     @Test
-    void identifyPost_redirectsToTheSharedIdentifyPage_andStoresNothing() throws Exception {
+    void identifyPost_redirectsToTheSharedIdentifyPageAs307_andStoresNothing() throws Exception {
         List<Path> before = storedFiles();
 
         mockMvc.perform(multipart("/insects/identify")
                 .file(new MockMultipartFile("image", "photo.jpg", "image/jpeg", ImageFixtures.decodableJpeg()))
                 .requestAttr("naturalist.currentNaturalistName", "pat-way"))
-                .andExpect(status().is3xxRedirection())
+                // 307, not 302: a cached form still posts its photo to /identify rather than turning into a GET
+                .andExpect(status().isTemporaryRedirect())
                 .andExpect(redirectedUrl("/identify"));
 
         assertThat(storedFiles()).isEqualTo(before);

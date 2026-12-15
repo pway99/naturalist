@@ -55,7 +55,7 @@ import java.util.List;
  *       that ceiling exists for. Also carries a {@code RateLimiterConfig}
  *       capping the strategy at three requests per minute with a zero
  *       timeout. The permit is acquired once per identification by
- *       {@code InsectIdentificationCommandImpl} — before the vision call, not
+ *       {@code IdentificationCommandImpl} — before the vision call, not
  *       inside {@code AnthropicVisionService}, and not once per vision turn
  *       — so "3/min" genuinely means three identifications per minute. A
  *       caller over the limit is rejected immediately with the kernel
@@ -67,11 +67,11 @@ import java.util.List;
  *       as {@code IdentificationRefused.Reason.BUSY}) before any budget is
  *       reserved.</li>
  *   <li><b>{@code vision.identification.client}</b> — the per-client ceiling
- *       {@code IdentifyRateLimitFilter} takes on {@code POST /<domain>/identify}, after
+ *       {@code IdentifyRateLimitFilter} takes on {@code POST /identify}, after
  *       authorization: two a minute per client (keyed by the remote address through
  *       {@code RateLimiter.forKey}), shared across the organism domains and deliberately
  *       below the global three, so one address can never hold every shared slot.
- *       Rejections are a {@code 303} to {@code /<domain>/identify?limit=RATE}, observed as
+ *       Rejections are a {@code 303} to {@code /identify?limit=RATE}, observed as
  *       {@code withinClientRate}.</li>
  *   <li><b>{@code auth.login}</b> / <b>{@code auth.login.client}</b> — the pair of
  *       ceilings {@code LoginRateLimitFilter} takes on {@code POST /login} ahead of the

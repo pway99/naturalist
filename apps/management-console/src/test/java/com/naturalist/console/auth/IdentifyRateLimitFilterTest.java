@@ -28,9 +28,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * {@link IdentifyRateLimitFilter} over the real Resilience4j adapter -- no Spring context. Two
- * permits a minute per client address on {@code POST /<domain>/identify}: is the third
- * redirected to the identify page's {@code RATE} notice before it reaches the chain, does each address keep its own budget, do the organism domains
- * share one budget per address, are other requests untouched, and is each refusal observed --
+ * permits a minute per client address on {@code POST /identify}, the one identify page every organism domain
+ * shares: is the third redirected to the identify page's {@code RATE} notice before it reaches the chain, does each
+ * address keep its own budget, are other requests (the old {@code /insects/identify} redirect among them) untouched,
+ * and is each refusal observed --
  * and recorded against the signed-in naturalist, if there is one. The refusal is recorded by the real
  * usage {@code IdentificationBudget} from {@link UsagesTestContext}, and read back from the usage event log.
  */
@@ -66,47 +67,51 @@ class IdentifyRateLimitFilterTest {
     }
 
     @Test
-    void thirdIdentifyFromOneAddress_isRedirectedToTheRateNotice_andNeverReachesTheChain() throws Exception {
-        assertThat(identify("10.0.0.1", "/insects/identify").getStatus()).isEqualTo(200);
-        assertThat(identify("10.0.0.1", "/insects/identify").getStatus()).isEqualTo(200);
+    void postIdentify_overClientLimit_redirectsToIdentifyLimitRate() throws Exception {
+        assertThat(identify("10.0.0.1", "/identify").getStatus()).isEqualTo(200);
+        assertThat(identify("10.0.0.1", "/identify").getStatus()).isEqualTo(200);
 
         MockFilterChain chain = new MockFilterChain();
-        MockHttpServletResponse refused = send("POST", "10.0.0.1", "/insects/identify", chain);
+        MockHttpServletResponse refused = send("POST", "10.0.0.1", "/identify", chain);
 
         assertThat(refused.getStatus()).isEqualTo(303);
-        assertThat(refused.getHeader("Location")).isEqualTo("/insects/identify?limit=RATE");
+        assertThat(refused.getHeader("Location")).isEqualTo("/identify?limit=RATE");
         assertThat(chain.getRequest()).as("the refused request never reaches the chain").isNull();
         assertThat(nte.counts().violations(WITHIN_CLIENT_RATE)).hasSize(1);
     }
 
     @Test
     void anotherAddress_hasItsOwnBudget() throws Exception {
-        identify("10.0.0.1", "/insects/identify");
-        identify("10.0.0.1", "/insects/identify");
-        identify("10.0.0.1", "/insects/identify");
+        identify("10.0.0.1", "/identify");
+        identify("10.0.0.1", "/identify");
+        identify("10.0.0.1", "/identify");
 
-        assertThat(identify("10.0.0.2", "/insects/identify").getStatus()).isEqualTo(200);
+        assertThat(identify("10.0.0.2", "/identify").getStatus()).isEqualTo(200);
     }
 
+    /**
+     * The old per-domain address only redirects (307) to {@code /identify}, which takes the permit; counting it too
+     * would charge a cached form twice for one identification.
+     */
     @Test
-    void plantsIdentify_sharesTheSameClientBudget() throws Exception {
-        identify("10.0.0.1", "/insects/identify");
-        identify("10.0.0.1", "/plants/identify");
+    void oldInsectsIdentifyPost_takesNoPermit() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            assertThat(identify("10.0.0.1", "/insects/identify").getStatus()).isEqualTo(200);
+        }
 
-        MockHttpServletResponse refused = identify("10.0.0.1", "/insects/identify");
-        assertThat(refused.getStatus()).isEqualTo(303);
-        assertThat(refused.getHeader("Location")).isEqualTo("/insects/identify?limit=RATE");
+        assertThat(identify("10.0.0.1", "/identify").getStatus()).isEqualTo(200);
+        assertThat(nte.counts().violations(WITHIN_CLIENT_RATE)).isEmpty();
     }
 
     @Test
     void otherRequests_areNotCounted() throws Exception {
         for (int i = 0; i < 5; i++) {
-            assertThat(send("GET", "10.0.0.1", "/insects/identify", new MockFilterChain()).getStatus()).isEqualTo(200);
+            assertThat(send("GET", "10.0.0.1", "/identify", new MockFilterChain()).getStatus()).isEqualTo(200);
             assertThat(send("POST", "10.0.0.1", "/insects/battus-philenor/images", new MockFilterChain()).getStatus())
                     .isEqualTo(200);
         }
 
-        assertThat(identify("10.0.0.1", "/insects/identify").getStatus()).isEqualTo(200);
+        assertThat(identify("10.0.0.1", "/identify").getStatus()).isEqualTo(200);
         assertThat(nte.counts().violations(WITHIN_CLIENT_RATE)).isEmpty();
     }
 
@@ -119,21 +124,21 @@ class IdentifyRateLimitFilterTest {
     void refusal_isRecordedAgainstTheSignedInNaturalist() throws Exception {
         NaturalistName pat = NaturalistName.of("pat");
         signedIn = Optional.of(pat);
-        identify("10.0.0.1", "/insects/identify");
-        identify("10.0.0.1", "/insects/identify");
+        identify("10.0.0.1", "/identify");
+        identify("10.0.0.1", "/identify");
         assertThat(refusals()).as("permitted requests record no refusal").isEmpty();
 
-        identify("10.0.0.1", "/insects/identify");
+        identify("10.0.0.1", "/identify");
 
         assertThat(refusals()).containsExactly(pat);
     }
 
     @Test
     void refusal_withNoSignedInNaturalist_recordsNothing() throws Exception {
-        identify("10.0.0.1", "/insects/identify");
-        identify("10.0.0.1", "/insects/identify");
+        identify("10.0.0.1", "/identify");
+        identify("10.0.0.1", "/identify");
 
-        assertThat(identify("10.0.0.1", "/insects/identify").getStatus()).isEqualTo(303);
+        assertThat(identify("10.0.0.1", "/identify").getStatus()).isEqualTo(303);
         assertThat(refusals()).isEmpty();
     }
 

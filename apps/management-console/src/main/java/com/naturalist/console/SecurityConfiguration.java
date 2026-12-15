@@ -48,7 +48,7 @@ class SecurityConfiguration {
                 .addFilterBefore(new LoginRateLimitFilter(resilience), UsernamePasswordAuthenticationFilter.class)
                 // The bot challenge, after the limits and before the password check (ADR-027 D7).
                 .addFilterAfter(new LoginChallengeFilter(challengeGate), LoginRateLimitFilter.class)
-                // Per-client ceiling on POST /<domain>/identify (vision.identification.client, two a
+                // Per-client ceiling on POST /identify (vision.identification.client, two a
                 // minute per address). After AuthorizationFilter, so only a request that already
                 // passed authentication, CSRF and the VISION check spends a client permit; a
                 // refusal is recorded against the signed-in naturalist (identification-refused).
@@ -71,6 +71,9 @@ class SecurityConfiguration {
                                 // unverified naturalist gets 403, as BROWSE_ONLY does on identify.
                                 .requestMatchers(HttpMethod.POST, ObservedAccessDeniedHandler.MEMBER_WRITES)
                                 .hasAuthority(NaturalistPrincipal.VERIFIED)
+                                // The shared identify page and its example photos are public, as
+                                // GET /insects/identify was; posting a photo to it needs VISION (above).
+                                .requestMatchers(HttpMethod.GET, "/identify", "/identification/examples/**").permitAll()
                                 // Anonymous browsing of the public catalog: the organism domains, the
                                 // field-guide library, the tree of life and the EOL browser. Operational garden domains stay authenticated
                                 // (they fall through to anyRequest below).

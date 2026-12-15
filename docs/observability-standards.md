@@ -392,7 +392,7 @@ full name (`name="UsageCommandImpl.reserve.withinBudget"`), never on the bare co
 
 Wrong: `UsageCommandImpl.reserve` throws `BudgetExceededException` when
 `cu.used() >= rule.limit()` and observes nothing. Today only its caller,
-`InsectIdentificationCommandImpl`, counts `identify.withinBudget`, so a new caller would refuse
+`IdentificationCommandImpl`, counts `identify.withinBudget`, so a new caller would refuse
 without anything being counted.
 
 #### J3. A caught failure is noticed, with the matching handling
@@ -424,13 +424,13 @@ with `refused` at `ERROR`: that is what `noticeError` is for.
 Right:
 
 ```java
-// InsectIdentificationCommandImpl.reserveStoreAndCatalogue
+// IdentificationCommandImpl.storeReserveAndIdentify
 } catch (RuntimeException e) {
-    observer.noticeError("reserveStoreAndCatalogue", "catalogue", e, Handling.RETHROWN);
+    observer.noticeError("storeReserveAndIdentify", "decide", e, Handling.RETHROWN);
     try {
-        imageStore.delete(SPACE, storedFileName);
+        imageStore.delete(STAGING_SPACE, staged);
     } catch (RuntimeException deleteFailure) {
-        observer.noticeError("reserveStoreAndCatalogue", "fileDelete", deleteFailure,
+        observer.noticeError("storeReserveAndIdentify", "fileDelete", deleteFailure,
                 Handling.SWALLOWED);
         e.addSuppressed(deleteFailure);
     }

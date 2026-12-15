@@ -57,13 +57,24 @@ class AccessDeniedObservabilityWebMvcTest {
     }
 
     @Test
-    void identify_withoutVision_isCountedAsHasVision() throws Exception {
+    void insectsIdentify_withoutVision_isCountedAsHasVision() throws Exception {
         MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
         mockMvc.perform(multipart("/insects/identify").file(file).with(csrf())
                 .with(user("naturalist").authorities(NATURALIST)))
                 .andExpect(status().isForbidden());
 
         assertThat(counts.violations("ObservedAccessDeniedHandler.handle.hasVision")).hasSize(1);
+    }
+
+    @Test
+    void postIdentify_withoutVision_isCountedAsHasVision() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
+        mockMvc.perform(multipart("/identify").file(file).param("target", "the insect").with(csrf())
+                .with(user("naturalist").authorities(NATURALIST)))
+                .andExpect(status().isForbidden());
+
+        assertThat(counts.violations("ObservedAccessDeniedHandler.handle.hasVision")).hasSize(1);
+        assertThat(counts.violations("ObservedAccessDeniedHandler.handle.routeRuleKnown")).isEmpty();
     }
 
     @Test

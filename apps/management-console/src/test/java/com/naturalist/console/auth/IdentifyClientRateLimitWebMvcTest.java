@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * The {@code vision.identification.client} ceiling end to end, through the real security chain
  * rather than a hand-built request: {@link IdentifyRateLimitFilter} must match
- * {@code POST /insects/identify} as MockMvc and the container both present it, and sits after
+ * {@code POST /identify} as MockMvc and the container both present it, and sits after
  * authorization, so a request that is refused sign-in or {@code VISION} spends no permit.
  *
  * <p>The refusal is a redirect to the identify page with {@code ?limit=RATE}, because the
@@ -71,13 +71,13 @@ class IdentifyClientRateLimitWebMvcTest {
     }
 
     @Test
-    void secondIdentifyFromOneClient_isRedirectedToTheRateNotice() throws Exception {
+    void postIdentify_overClientLimit_redirectsToIdentifyLimitRate() throws Exception {
         mockMvc.perform(identify("198.51.100.7").with(vision()))
                 .andExpect(status().is3xxRedirection());
 
         mockMvc.perform(identify("198.51.100.7").with(vision()))
                 .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl("/insects/identify?limit=RATE"));
+                .andExpect(redirectedUrl("/identify?limit=RATE"));
     }
 
     @Test
@@ -94,7 +94,7 @@ class IdentifyClientRateLimitWebMvcTest {
     }
 
     private static MockMultipartHttpServletRequestBuilder identify(String client) {
-        return multipart("/insects/identify")
+        return multipart("/identify")
                 .file(new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG))
                 .with(csrf())
                 .with(request -> {

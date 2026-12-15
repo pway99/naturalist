@@ -49,7 +49,7 @@ tests:
   - name: a caller's budget count alone does not fire
     interval: 1m
     input_series:
-      - series: 'naturalist_invariant_check_total{outcome="violated", name="InsectIdentificationCommandImpl.identify.withinBudget"}'
+      - series: 'naturalist_invariant_check_total{outcome="violated", name="IdentificationCommandImpl.identify.withinBudget"}'
         values: "_x5 1x10 2+1x10"
     alert_rule_test:
       - eval_time: 6m
@@ -62,7 +62,7 @@ tests:
   - name: a restart resets the counter and a new violation still fires
     interval: 1m
     input_series:
-      - series: 'naturalist_invariant_check_total{outcome="violated", name="InsectIdentificationCommandImpl.identify.notBusy"}'
+      - series: 'naturalist_invariant_check_total{outcome="violated", name="IdentificationCommandImpl.identify.notBusy"}'
         values: "5x20 _x2 1x10"
     alert_rule_test:
       - eval_time: 15m
@@ -73,9 +73,9 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: page
-              name: InsectIdentificationCommandImpl.identify.notBusy
+              name: IdentificationCommandImpl.identify.notBusy
             exp_annotations:
-              summary: "Identification refused callers because all its slots were busy (InsectIdentificationCommandImpl.identify.notBusy)."
+              summary: "Identification refused callers because all its slots were busy (IdentificationCommandImpl.identify.notBusy)."
 
   - name: a held check never fires
     interval: 1m

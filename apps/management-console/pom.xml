@@ -218,6 +218,16 @@
             <groupId>com.naturalist</groupId>
             <artifactId>garden-repository-rdbms</artifactId>
         </dependency>
+        <!-- The shared /identify page and the pipeline behind it, which hands each photo to the organism domain whose
+             IdentificationReceiver anchors it. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-console</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-core</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>insects-console</artifactId>
@@ -481,7 +491,7 @@
                     </classpathDependencyExcludes>
                 </configuration>
             </plugin>
-            <!-- Templates live in eleven modules and compile together, because the domain consoles
+            <!-- Templates live in twelve modules and compile together, because the domain consoles
                  share the app's layout. A jar cannot compile them at runtime (no plain classpath, no
                  sources), so the build gathers them, compiles them and puts the classes in the jar.
                  A template that does not compile now fails the build. -->
@@ -501,6 +511,7 @@
                                 <resource><directory>${project.basedir}/../../domains/chemistry/chemistry-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/ecology/ecology-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/garden/garden-console/src/main/jte</directory></resource>
+                                <resource><directory>${project.basedir}/../../domains/identification/identification-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/insects/insects-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/library/library-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/plants/plants-console/src/main/jte</directory></resource>

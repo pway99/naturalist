@@ -522,10 +522,15 @@ public class InsectsController {
         return "redirect:/identify";
     }
 
-    /** An old form or bookmark posting here goes to the shared identify page; the photo is not read. */
+    /**
+     * An old form or bookmark posting here goes to the shared identify page; the photo is not read. A {@code 307}, so a
+     * cached form posts its body again to {@code /identify} rather than arriving as a GET.
+     */
     @PostMapping("/identify")
-    String identify() {
-        return "redirect:/identify";
+    ResponseEntity<Void> identify(HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.TEMPORARY_REDIRECT)
+                .header(HttpHeaders.LOCATION, request.getContextPath() + "/identify")
+                .build();
     }
 
     @GetMapping("/species")

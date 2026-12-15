@@ -104,6 +104,15 @@ class PackagedJarIT {
         assertThat(species.body()).contains("Green Crab Spider").contains("Arachnida");
     }
 
+    /** The shared identify page renders from the jar, for a visitor who is not signed in, as {@code /insects/identify} did. */
+    @Test
+    void packagedJar_rendersIdentify() throws Exception {
+        HttpResponse<String> identify = get("/identify");
+
+        assertThat(identify.statusCode()).as(log()).isEqualTo(200);
+        assertThat(identify.body()).contains("name=\"target\"").contains("/identification/examples/");
+    }
+
     /** The EOL browser renders from the jar against the standing database's EOL schemas. */
     @Test
     void anEolTaxonPage_renders() throws Exception {
