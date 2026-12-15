@@ -334,6 +334,32 @@ class ArachnidIdentificationReceiverTest {
     // ----- the catalogue write -----
 
     @Test
+    void prepare_nameOnly_buildsNoObservationOrImage() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        ArachnidCatalogIdentification prepared = receiver.prepare(placedNameOnly(
+                proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
+                misumenaPlacement("1153", "900000002", "900000003")), null);
+
+        assertThat(prepared.observation()).isNull();
+        assertThat(prepared.image()).isNull();
+        assertThat(prepared.identified()).isEqualTo(ArachnidSpeciesName.of("misumena-vatia"));
+    }
+
+    @Test
+    void commit_nameOnly_newRanks_writtenNoPhoto() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        ArachnidCatalogIdentification prepared = receiver.prepare(placedNameOnly(
+                proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
+                misumenaPlacement("1153", "900000002", "900000003")), null);
+
+        EntityRef landing = receiver.commit(prepared);
+
+        assertThat(landing).isEqualTo(new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("misumena-vatia")));
+        assertThat(query.species().getByName(ArachnidSpeciesName.of("misumena-vatia"))).isPresent();
+        assertThat(query.images().forParentName(ArachnidSpeciesName.of("misumena-vatia")).stream().toList()).isEmpty();
+    }
+
+    @Test
     void commit_returnsSpeciesEntityRef() {
         ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
         ArachnidCatalogIdentification prepared = receiver.prepare(placed(
@@ -422,6 +448,11 @@ class ArachnidIdentificationReceiverTest {
         return new ProposedAnswer(lineage, "SPECIES", "Goldenrod Crab Spider", MODEL_DESCRIPTION, List.of(), 0.9,
                 "White body, red side stripes, crab-like front legs", List.of(), "On a white daisy", null, null,
                 extras);
+    }
+
+    private static PlacedAnswer placedNameOnly(ProposedAnswer proposed, @Nullable EolPlacement placement) {
+        return new PlacedAnswer(proposed, placement, NaturalistName.of("pat"), "the white spider", null, null, null,
+                Instant.parse("2026-12-15T10:00:00Z"), null);
     }
 
     private static PlacedAnswer placed(ProposedAnswer proposed, @Nullable EolPlacement placement) {

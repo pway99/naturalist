@@ -45,7 +45,9 @@ class PlantCatalogIdentificationTransaction extends Transaction<PlantCatalogIden
         if (identification.newSpecies() != null) {
             commands.species().insert(identification.newSpecies());
         }
-        commands.observations().insert(identification.observation());
-        commands.images().insert(identification.image());
+        if (identification.observation() != null && identification.image() != null) {
+            commands.observations().insert(identification.observation());
+            commands.images().insert(identification.image());
+        }
     }
 }

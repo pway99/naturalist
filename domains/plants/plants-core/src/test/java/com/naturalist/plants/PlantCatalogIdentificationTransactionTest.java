@@ -90,6 +90,30 @@ class PlantCatalogIdentificationTransactionTest {
     }
 
     @Test
+    void aggregate_imageWithoutObservation_isInvalid() {
+        MethodObserver methodObserver = observer.forMethod("aggregate_imageWithoutObservation_isInvalid");
+        PlantCatalogIdentification identification = new PlantCatalogIdentification(
+                null, null, null, null, THYMUS, null, image(THYMUS, PlantObservationId.create()));
+
+        InvariantObservation result = methodObserver.observable(identification, "identification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .contains(".identification.observationAndImageTogether");
+    }
+
+    @Test
+    void aggregate_observationWithoutImage_isInvalid() {
+        MethodObserver methodObserver = observer.forMethod("aggregate_observationWithoutImage_isInvalid");
+        PlantCatalogIdentification identification = new PlantCatalogIdentification(
+                null, null, null, null, THYMUS, observation(THYMUS), null);
+
+        InvariantObservation result = methodObserver.observable(identification, "identification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .contains(".identification.observationAndImageTogether");
+    }
+
+    @Test
     void aggregate_imageForOtherObservation_isInvalid() {
         MethodObserver methodObserver = observer.forMethod("aggregate_imageForOtherObservation_isInvalid");
         OrganismObservation<PlantObservationId, PlantRankName> observation = observation(THYMUS);

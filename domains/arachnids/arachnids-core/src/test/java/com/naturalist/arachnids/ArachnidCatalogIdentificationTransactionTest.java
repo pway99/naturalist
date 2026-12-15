@@ -83,6 +83,30 @@ class ArachnidCatalogIdentificationTransactionTest {
     }
 
     @Test
+    void aggregate_imageWithoutObservation_isInvalid() {
+        MethodObserver methodObserver = observer.forMethod("aggregate_imageWithoutObservation_isInvalid");
+        ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
+                null, null, null, null, MISUMESSUS, null, image(MISUMESSUS, ArachnidObservationId.create()));
+
+        InvariantObservation result = methodObserver.observable(identification, "identification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .contains(".identification.observationAndImageTogether");
+    }
+
+    @Test
+    void aggregate_observationWithoutImage_isInvalid() {
+        MethodObserver methodObserver = observer.forMethod("aggregate_observationWithoutImage_isInvalid");
+        ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
+                null, null, null, null, MISUMESSUS, observation(MISUMESSUS), null);
+
+        InvariantObservation result = methodObserver.observable(identification, "identification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .contains(".identification.observationAndImageTogether");
+    }
+
+    @Test
     void aggregate_imageForOtherObservation_isInvalid() {
         MethodObserver methodObserver = observer.forMethod("aggregate_imageForOtherObservation_isInvalid");
         OrganismObservation<ArachnidObservationId, ArachnidRankName> observation = observation(MISUMESSUS);

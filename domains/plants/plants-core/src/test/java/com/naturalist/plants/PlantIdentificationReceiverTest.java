@@ -316,6 +316,32 @@ class PlantIdentificationReceiverTest {
     // ----- the catalogue write -----
 
     @Test
+    void prepare_nameOnly_buildsNoObservationOrImage() {
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
+        PlantCatalogIdentification prepared = receiver.prepare(placedNameOnly(
+                proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("47119566")), null);
+
+        assertThat(prepared.observation()).isNull();
+        assertThat(prepared.image()).isNull();
+        assertThat(prepared.identified()).isEqualTo(PlantSpeciesName.of("quercus-agrifolia"));
+    }
+
+    @Test
+    void commit_nameOnly_newRanks_writtenNoPhoto() {
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
+        PlantCatalogIdentification prepared = receiver.prepare(placedNameOnly(
+                proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("47119566")), null);
+
+        EntityRef landing = receiver.commit(prepared);
+
+        assertThat(landing).isEqualTo(new EntityRef(new PlantsDomain(), PlantSpeciesName.of("quercus-agrifolia")));
+        assertThat(query.species().getByName(PlantSpeciesName.of("quercus-agrifolia"))).isPresent();
+        assertThat(query.images().forParentName(PlantSpeciesName.of("quercus-agrifolia")).stream().toList()).isEmpty();
+        assertThat(query.observations().forNaturalist(NaturalistName.of("pat")).stream()
+                .filter(o -> o.subject().equals(PlantSpeciesName.of("quercus-agrifolia"))).toList()).isEmpty();
+    }
+
+    @Test
     void commit_returnsSpeciesEntityRef() {
         PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
         PlantCatalogIdentification prepared = receiver.prepare(placed(
@@ -412,6 +438,11 @@ class PlantIdentificationReceiverTest {
     private static ProposedAnswer proposing(EolProposedLineage lineage, Map<String, String> extras) {
         return new ProposedAnswer(lineage, "SPECIES", "Coast Live Oak", MODEL_DESCRIPTION, List.of(), 0.9,
                 "Convex, spiny-edged evergreen leaves", List.of(), "On a hillside", null, null, extras);
+    }
+
+    private static PlacedAnswer placedNameOnly(ProposedAnswer proposed, @Nullable EolPlacement placement) {
+        return new PlacedAnswer(proposed, placement, NaturalistName.of("pat"), "the oak tree", null, null, null,
+                Instant.parse("2026-12-15T10:00:00Z"), null);
     }
 
     private static PlacedAnswer placed(ProposedAnswer proposed, @Nullable EolPlacement placement) {

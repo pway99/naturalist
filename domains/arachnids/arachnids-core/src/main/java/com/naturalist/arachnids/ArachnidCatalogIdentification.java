@@ -15,6 +15,10 @@ import java.util.function.Consumer;
  * already catalogued or lies below the identified rank), the rank the photo was identified to, and the
  * observation and photo filed under it.
  *
+ * <p>The observation and the photo are both present when the naturalist keeps the photo, and both absent
+ * when the identification only names the organism: the ranks are written, the photo is not kept. One without
+ * the other is invalid.
+ *
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under
  * a new one cannot exist, so a new rank never sits above a gap.
@@ -25,8 +29,8 @@ record ArachnidCatalogIdentification(
         @Nullable ArachnidGenus newGenus,
         @Nullable ArachnidSpecies newSpecies,
         ArachnidRankName identified,
-        OrganismObservation<ArachnidObservationId, ArachnidRankName> observation,
-        OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> image
+        @Nullable OrganismObservation<ArachnidObservationId, ArachnidRankName> observation,
+        @Nullable OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> image
 ) implements Aggregate {
 
     @Override
@@ -37,8 +41,9 @@ record ArachnidCatalogIdentification(
                 .namedEntityOrNull(newGenus, "newGenus")
                 .namedEntityOrNull(newSpecies, "newSpecies")
                 .observable(identified, "identified")
-                .namedEntity(observation, "observation")
-                .namedEntity(image, "image")
+                .namedEntityOrNull(observation, "observation")
+                .namedEntityOrNull(image, "image")
+                .isTrue(observationAndImageTogether(), "observationAndImageTogether")
                 .isTrue(newFamilyUnderNewOrder(), "newFamilyUnderNewOrder")
                 .isTrue(newGenusUnderNewFamily(), "newGenusUnderNewFamily")
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")
@@ -77,6 +82,10 @@ record ArachnidCatalogIdentification(
                 : newOrder != null ? newOrder.name()
                 : null;
         return deepest == null || Objects.equals(deepest, identified);
+    }
+
+    private boolean observationAndImageTogether() {
+        return (image == null) == (observation == null);
     }
 
     private boolean observationSubjectIsIdentified() {

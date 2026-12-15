@@ -12,6 +12,7 @@ import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
+import com.naturalist.data.FileName;
 import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Enums;
@@ -303,18 +304,22 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             writeCitations(rungs.subList(catalogued + 1, deepest + 1), names);
         }
 
-        // 7. THE CATALOGUE WRITE, PREPARED -- the photo is already in the plants space
-        PlantObservationId observationId = PlantObservationId.create();
-        OrganismObservation<PlantObservationId, PlantRankName> observation =
-                new OrganismObservation<PlantObservationId, PlantRankName>(
-                        observationId, answer.naturalist(), identified, answer.observedOn(),
-                        StringUtils.defaultIfBlank(answer.notes(), null),
-                        answer.location(),
-                        answer.area(),
-                        proposed.toIdentification());
-        OrganismImage<PlantImageId, PlantObservationId, PlantRankName> image =
-                new OrganismImage<PlantImageId, PlantObservationId, PlantRankName>(
-                        PlantImageId.create(), identified, Instant.now(), answer.storedFile(), observationId);
+        // 7. THE CATALOGUE WRITE, PREPARED -- a kept photo is already in the plants space; a name-only
+        // identification keeps no photo, so it builds no observation or image
+        @Nullable FileName storedFile = answer.storedFile();
+        @Nullable OrganismObservation<PlantObservationId, PlantRankName> observation = null;
+        @Nullable OrganismImage<PlantImageId, PlantObservationId, PlantRankName> image = null;
+        if (storedFile != null) {
+            PlantObservationId observationId = PlantObservationId.create();
+            observation = new OrganismObservation<PlantObservationId, PlantRankName>(
+                            observationId, answer.naturalist(), identified, answer.observedOn(),
+                            StringUtils.defaultIfBlank(answer.notes(), null),
+                            answer.location(),
+                            answer.area(),
+                            proposed.toIdentification());
+            image = new OrganismImage<PlantImageId, PlantObservationId, PlantRankName>(
+                            PlantImageId.create(), identified, Instant.now(), storedFile, observationId);
+        }
         return new PlantCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified, observation,
                 image);
     }
