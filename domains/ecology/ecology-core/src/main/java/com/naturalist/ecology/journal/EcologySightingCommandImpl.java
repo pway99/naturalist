@@ -132,7 +132,12 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .valueObject(row, "row"))
                 .throwWhenInvalid();
         Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(id), Sighting::observedBy, viewer);
+        // the change sees the stored sighting first, so a caller that shows its form again needs no second read
         Sighting awaiting = change.apply(stored);
+        // one identification per sighting: a sighting that has one is refused before another is spent
+        methodObserver.state(s -> s
+                .isTrue(stored.identification() == null, "notYetIdentified"))
+                .throwWhenInvalid(AlreadyIdentifiedException::new);
         methodObserver.state(s -> s.notNull(awaiting, "corrected")).throwWhenInvalid();
         methodObserver.state(awaiting.invariantsAwaitingIdentified()).throwWhenInvalid();
         requireCorrectable(methodObserver, stored, awaiting);

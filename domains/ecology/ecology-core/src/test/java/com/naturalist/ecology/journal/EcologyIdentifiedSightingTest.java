@@ -204,6 +204,23 @@ class EcologyIdentifiedSightingTest {
     }
 
     @Test
+    void correctIdentified_alreadyIdentified_refusedWithoutCall() {
+        identification.answer(received(EcologyFixtureRefs.HONEY_BEE, null));
+        SightingId id = ((IdentifiedSighting.Recorded) command.recordIdentified(PATRICK, List.of(), List.of(), WHEN,
+                null, null, null, row(null, null))).id();
+        Sighting before = query.sightings().getByName(id).orElseThrow();
+        int calls = identification.calls();
+        identification.answer(received(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, null));
+
+        assertThatThrownBy(() -> command.correctIdentified(PATRICK, id,
+                stored -> stored.withNotes("A second look."), row(null, null)))
+                .isInstanceOf(AlreadyIdentifiedException.class);
+
+        assertThat(identification.calls()).isEqualTo(calls);
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
     void recordIdentified_photoNotStored_sightingStays() {
         store.storeFailure = new UncheckedIOException(new IOException("The disk is full."));
         identification.answer(received(EcologyFixtureRefs.HONEY_BEE, null));

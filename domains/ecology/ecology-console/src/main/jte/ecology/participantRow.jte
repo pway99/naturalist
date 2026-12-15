@@ -1,3 +1,5 @@
+@import com.naturalist.ecology.journal.IdentifyRow
+
 @param String ref = ""
 @param String label = ""
 @param String count = ""
@@ -24,7 +26,7 @@
     @if(canIdentify)
         <div class="journal-identify" hidden="${!identifying}">
             <input type="file" name="identifyPhoto" accept="image/*" disabled="${!identifying}" aria-label="Photo to identify">
-            <input type="text" name="identifyTarget" maxlength="200" value="${target}" disabled="${!identifying}"
+            <input type="text" name="identifyTarget" maxlength="${IdentifyRow.MAX_TARGET_LENGTH}" value="${target}" disabled="${!identifying}"
                    placeholder="What should we identify?" aria-label="What should we identify?">
         </div>
     @endif

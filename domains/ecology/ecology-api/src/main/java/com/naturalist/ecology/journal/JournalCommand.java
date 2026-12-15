@@ -76,9 +76,11 @@ public interface JournalCommand {
          * Applies {@code change} to the viewer's own sighting, as
          * {@link #correct(NaturalistName, SightingId, UnaryOperator)} does, and adds one participant identified from
          * a photo, in the same order of steps as {@link #recordIdentified}: the corrected sighting is checked before
-         * the identification, and a reply that is not kept changes nothing.
+         * the identification, and a reply that is not kept changes nothing. A sighting carries one identification:
+         * one that already has it is refused before anything is spent.
          *
          * @throws EntryNotFoundException      if no sighting has the id, or it is not the viewer's
+         * @throws AlreadyIdentifiedException  if the sighting already carries an identification
          * @throws UnknownParticipantException if a participant the correction adds is not in the catalogue
          * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
          */

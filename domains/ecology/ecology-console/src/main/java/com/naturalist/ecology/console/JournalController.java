@@ -11,6 +11,7 @@ import com.naturalist.ecology.StoryId;
 import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.journal.ConditionQuery;
 import com.naturalist.ecology.journal.Conditions;
+import com.naturalist.ecology.journal.AlreadyIdentifiedException;
 import com.naturalist.ecology.journal.EntryNotFoundException;
 import com.naturalist.ecology.journal.IdentifiedSighting;
 import com.naturalist.ecology.journal.IdentifyRow;
@@ -146,6 +147,8 @@ public class JournalController {
     private static final String IDENTIFY_PHOTO_UNUSABLE =
             "That file is not a JPEG, PNG or WebP photo under 20 MB.";
     private static final String NO_IDENTIFY_PHOTO = "Choose a photo to identify.";
+    private static final String ALREADY_IDENTIFIED =
+            "This sighting already has an identification from a photo. Search for the other organisms.";
 
     /** What a zone is called when its name cannot be read: never its raw id. */
     private static final String UNKNOWN_ZONE = "Unknown zone";
@@ -521,6 +524,9 @@ public class JournalController {
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
             return notFound(response);
+        } catch (AlreadyIdentifiedException identified) {
+            // counted where it was thrown: the form offered no toggle, so the post was not the form's; nothing changed
+            return again.show(List.of(ALREADY_IDENTIFIED), true, null);
         } catch (IdentificationRefused refused) {
             // counted where it was thrown; nothing was changed
             return refusedAgain(refused, identify == null ? "" : identify.target(), again);

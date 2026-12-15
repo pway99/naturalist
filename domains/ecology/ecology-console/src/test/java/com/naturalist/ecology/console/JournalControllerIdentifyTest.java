@@ -2,11 +2,13 @@ package com.naturalist.ecology.console;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.ecology.journal.EcologyScriptedIdentificationCommand;
 import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.test.ImageFixtures;
 import org.junit.jupiter.api.Test;
@@ -136,6 +138,7 @@ class JournalControllerIdentifyTest {
     void recordSighting_identifyRowWithoutVision_refusedWithoutCall() throws Exception {
         identification.answer(received(JournalControllerTestConfig.HONEY_BEE, null));
         int before = identification.calls();
+        int sightings = sightingCount();
 
         String html = mockMvc.perform(identifyingNewSighting(false)
                         .param("participantMode", "identify").param("participantRef", ""))
@@ -143,6 +146,7 @@ class JournalControllerIdentifyTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(identification.calls()).isEqualTo(before);
+        assertThat(sightingCount()).isEqualTo(sightings);
         assertThat(html).contains("Identifying from a photo needs identification access.");
     }
 
@@ -221,6 +225,42 @@ class JournalControllerIdentifyTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(page).contains("battus philenor").contains("larva").contains("apis mellifera");
+    }
+
+    @Test
+    void editSighting_alreadyIdentified_handMadePost_refusedWithoutCall() throws Exception {
+        identification.answer(received(JournalControllerTestConfig.HONEY_BEE, null));
+        String identified = mockMvc.perform(identifyingNewSighting(true)
+                        .param("participantMode", "identify").param("participantRef", ""))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+        identification.answer(received(JournalControllerTestConfig.PIPEVINE_SWALLOWTAIL, null));
+        int before = identification.calls();
+
+        String html = mockMvc.perform(multipart(identified + "/edit")
+                        .file(identifyPhoto())
+                        .param("identifyTarget", "the caterpillar")
+                        .param("observedOn", "2026-05-03T10:00")
+                        .param("notes", "a second look")
+                        .param("participantMode", "search").param("participantRef", HONEY_BEE)
+                        .param("participantMode", "identify").param("participantRef", "")
+                        .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(identification.calls()).isEqualTo(before);
+        assertThat(html).contains("This sighting already has an identification from a photo.")
+                .doesNotContain(TOGGLE);
+        String page = mockMvc.perform(get(identified).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(page).contains("on the borage, mid-morning").doesNotContain("a second look")
+                .doesNotContain("battus philenor");
+    }
+
+    private int sightingCount() {
+        return JournalControllerTestConfig.ECOLOGY.journalQuery().sightings()
+                .forNaturalist(NaturalistName.of(PATRICK), PageRequest.console(0)).content().size();
     }
 
     private static MockMultipartHttpServletRequestBuilder identifyingNewSighting(boolean vision) {

@@ -59,7 +59,9 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   carries the model's `Identification`, and the row's photo is added showing that participant. The landing is the
   receiver's own write, so it is not checked against the catalogue. The sighting row and the photo are written one
   after the other, not in one transaction: a photo that cannot be kept, for any reason, is counted and left out,
-  and the sighting stays (a save never spends a second identification). A correction asks the catalogue only about
+  and the sighting stays (a save never spends a second identification). A sighting carries one identification:
+  `correctIdentified` refuses one that already has it (`notYetIdentified`, `AlreadyIdentifiedException`) before any
+  identification is spent. A correction asks the catalogue only about
   the participants it adds, so a sighting whose identified rank the catalogue does not know yet stays editable. Tests script the identification with `EcologyScriptedIdentificationCommand`, which
   `EcologyTestContextInternal` provides unscripted and `EcologyTestContext.identificationCommand()` hands out.
 - **The sighting form's toggle.** Each "Who took part" row posts a `participantMode` (`search` | `identify`) aligned
