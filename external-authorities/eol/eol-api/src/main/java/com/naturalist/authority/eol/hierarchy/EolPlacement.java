@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.hierarchy;
 
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -28,10 +29,18 @@ public record EolPlacement(
 
     /** True when a step of the lineage has exactly this canonical name (case-sensitive). */
     public boolean lineageContains(String canonicalName) {
-        observer.arguments("lineageContains", i -> i.notBlank(canonicalName, "canonicalName"))
+        MethodObserver methodObserver = observer.forMethod("lineageContains");
+        methodObserver.arguments(i -> i.notBlank(canonicalName, "canonicalName"))
                 .throwWhenInvalid();
-        return lineage != null && lineage.steps().stream()
-                .anyMatch(step -> step.canonicalName().equals(canonicalName));
+        if (lineage == null) {
+            return false;
+        }
+        methodObserver.state(s -> s
+                .notNull(lineage.steps(), "lineageSteps")
+                .noNullElements(lineage.steps(), "lineageSteps"))
+                .throwWhenInvalid();
+        return lineage.steps().stream()
+                .anyMatch(step -> canonicalName.equals(step.canonicalName()));
     }
 
     /** True unless both are present and the lineage's last step is not the placed taxon. */

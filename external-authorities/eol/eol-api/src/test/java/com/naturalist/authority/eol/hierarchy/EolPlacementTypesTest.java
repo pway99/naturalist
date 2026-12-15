@@ -6,6 +6,7 @@ import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -118,5 +119,19 @@ class EolPlacementTypesTest {
         assertThatThrownBy(() -> placement.lineageContains(" "))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("canonicalName");
+    }
+
+    /** Records allow a lineage with a null step past its invariants; lineageContains refuses rather than guess. */
+    @Test
+    void lineageContains_nullStep_isRefused() {
+        EolTaxon apis = taxon("EOL-000000000003", "Apis");
+        List<EolLineage.Step> steps = new ArrayList<>();
+        steps.add(null);
+        EolPlacement placement = new EolPlacement(apis, new EolLineage(steps), List.of(),
+                EolReleaseName.of("dh-3-2"));
+
+        assertThatThrownBy(() -> placement.lineageContains("Apis"))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("lineageSteps");
     }
 }
