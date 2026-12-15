@@ -66,7 +66,7 @@ interface ZoneInfoRepositoryTest extends EntityRepositoryTest<ZoneId, ZoneInfo> 
     }
 
     @Test
-    default void fixtureZonesCarryTheirTitles() {
+    default void fixtureZonesCarryTheirNames() {
         assertThat(repository().getAll())
                 .extracting(ZoneInfo::name)
                 .containsExactlyInAnyOrder(ZoneName.of("Backyard"), ZoneName.of("Box 1"), ZoneName.of("Pond"));
@@ -119,6 +119,39 @@ interface ZoneInfoRepositoryTest extends EntityRepositoryTest<ZoneId, ZoneInfo> 
     }
 
     @Test
+    default void findByOwnerAndName_findsTheOwnersZone() {
+        assertThat(repository().findByOwnerAndName(PATRICK, ZoneName.of("Backyard")))
+                .extracting(ZoneInfo::id)
+                .isEqualTo(TestZoneIdentifiers.Zone.Backyard.id);
+    }
+
+    @Test
+    default void findByOwnerAndName_ignoresCase() {
+        assertThat(repository().findByOwnerAndName(PATRICK, ZoneName.of("box 1")))
+                .extracting(ZoneInfo::id)
+                .isEqualTo(TestZoneIdentifiers.Zone.Box1.id);
+    }
+
+    @Test
+    default void findByOwnerAndName_anotherOwnersName_isNull() {
+        assertThat(repository().findByOwnerAndName(PATRICK, ZoneName.of("Pond"))).isNull();
+    }
+
+    @Test
+    default void findByOwnerAndName_rejectsNullOwner() {
+        assertThatThrownBy(() -> repository().findByOwnerAndName(null, ZoneName.of("Backyard")))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("owner");
+    }
+
+    @Test
+    default void findByOwnerAndName_rejectsNullName() {
+        assertThatThrownBy(() -> repository().findByOwnerAndName(PATRICK, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("name");
+    }
+
+    @Test
     default void getVisibleTo_rejectsNull() {
         assertThatThrownBy(() -> repository().getVisibleTo(null))
                 .isInstanceOf(InvariantViolationException.class)
@@ -126,7 +159,7 @@ interface ZoneInfoRepositoryTest extends EntityRepositoryTest<ZoneId, ZoneInfo> 
     }
 
     @Test
-    default void insert_sameOwnerSameTitle_isRefused() {
+    default void insert_sameOwnerSameName_isRefused() {
         ZoneInfo clash = new ZoneInfo(ZoneId.create(), ZoneName.of("Backyard"), ZoneType.BORDER, PATRICK, ZoneSharing.PRIVATE);
 
         assertThatThrownBy(() -> repository().insert(clash))
@@ -134,16 +167,24 @@ interface ZoneInfoRepositoryTest extends EntityRepositoryTest<ZoneId, ZoneInfo> 
     }
 
     @Test
-    default void insert_otherOwnerSameTitle_isAccepted() {
-        ZoneInfo sameTitle = new ZoneInfo(ZoneId.create(), ZoneName.of("Backyard"), ZoneType.BORDER, DELIA, ZoneSharing.PRIVATE);
+    default void insert_sameOwnerNameInAnotherCase_isRefused() {
+        ZoneInfo clash = new ZoneInfo(ZoneId.create(), ZoneName.of("BACKYARD"), ZoneType.BORDER, PATRICK, ZoneSharing.PRIVATE);
 
-        repository().insert(sameTitle);
-
-        assertThat(repository().getByName(sameTitle.id())).contains(sameTitle);
+        assertThatThrownBy(() -> repository().insert(clash))
+                .isInstanceOf(UniqueConstraintException.class);
     }
 
     @Test
-    default void update_toATitleTheOwnerUses_isRefused() {
+    default void insert_otherOwnerSameName_isAccepted() {
+        ZoneInfo sameName = new ZoneInfo(ZoneId.create(), ZoneName.of("Backyard"), ZoneType.BORDER, DELIA, ZoneSharing.PRIVATE);
+
+        repository().insert(sameName);
+
+        assertThat(repository().getByName(sameName.id())).contains(sameName);
+    }
+
+    @Test
+    default void update_toANameTheOwnerUses_isRefused() {
         ZoneInfo box = repository().getByName(TestZoneIdentifiers.Zone.Box1.id).orElseThrow();
 
         assertThatThrownBy(() -> repository().update(box.withName(ZoneName.of("Backyard"))))

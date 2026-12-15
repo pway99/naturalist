@@ -90,7 +90,7 @@ public class GardenController {
                         .readModel(zone, "plantedZone")))
                 .toList();
         model.addAttribute("plantedZones", plantedZones);
-        model.addAttribute("zoneTitles", zoneTitles(methodObserver, plantedZones.stream()
+        model.addAttribute("zoneNames", zoneNames(methodObserver, plantedZones.stream()
                 .map(PlantedZone::zone)
                 .collect(Collectors.toSet())));
         model.addAttribute("today", LocalDate.now());
@@ -148,7 +148,7 @@ public class GardenController {
             return notFound(response, model, asked, back);
         }
         model.addAttribute("planted", planted);
-        model.addAttribute("zoneTitles", zoneTitles(methodObserver, Set.of(planted.zone())));
+        model.addAttribute("zoneNames", zoneNames(methodObserver, Set.of(planted.zone())));
         model.addAttribute("today", LocalDate.now());
         return "garden/plantedZone";
     }
@@ -170,27 +170,27 @@ public class GardenController {
     }
 
     /**
-     * The titles of the given zones, one read for the page. A failed read is counted and leaves the page without
-     * titles: the templates then show each zone as an unknown zone, never by its id.
+     * The names of the given zones, one read for the page. A failed read is counted and leaves the page without
+     * names: the templates then show each zone as an unknown zone, never by its id.
      */
-    private Map<ZoneId, String> zoneTitles(MethodObserver methodObserver, Set<ZoneId> zones) {
+    private Map<ZoneId, String> zoneNames(MethodObserver methodObserver, Set<ZoneId> zones) {
         if (zones.isEmpty()) {
             return Map.of();
         }
         try {
-            Map<ZoneId, String> titles = zoneQuery.info().findByNameSet(zones).stream()
+            Map<ZoneId, String> names = zoneQuery.info().findByNameSet(zones).stream()
                     .filter(methodObserver.validState(Level.WARN, (i, info) -> i
                             .namedEntity(info, "zoneInfo")))
                     .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
             // a stored zone the zone domain does not list shows as an unknown zone: count each one
             Predicate<ZoneId> listed = methodObserver.validState(Level.WARN, (i, zone) -> i
-                    .isTrue(titles.containsKey(zone), "zoneListed"));
+                    .isTrue(names.containsKey(zone), "zoneListed"));
             for (ZoneId zone : zones) {
                 listed.test(zone);
             }
-            return titles;
+            return names;
         } catch (RuntimeException unavailable) {
-            methodObserver.noticeError("zoneTitleLookup", unavailable, Handling.SWALLOWED);
+            methodObserver.noticeError("zoneNameLookup", unavailable, Handling.SWALLOWED);
             return Map.of();
         }
     }

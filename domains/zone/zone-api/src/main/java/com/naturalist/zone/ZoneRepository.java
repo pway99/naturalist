@@ -5,6 +5,8 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 import java.util.Set;
 
@@ -29,8 +31,12 @@ class ZoneRepository {
         /** Every zone. Input-bounded: a garden has a handful of zones. */
         List<ZoneInfo> getAll();
 
-        /** The zones the naturalist owns or that are shared with everyone, by title. Input-bounded. */
+        /** The zones the naturalist owns or that are shared with everyone, by name. Input-bounded. */
         List<ZoneInfo> getVisibleTo(NaturalistName naturalist);
+
+        /** The owner's zone with this name in any case, or null when the owner has none: a name is unique per owner, whatever its case. */
+        @Nullable
+        ZoneInfo findByOwnerAndName(NaturalistName owner, ZoneName name);
     }
 
     protected interface SubZoneRepository extends EntityRepository<SubZoneName, SubZone> {

@@ -7,7 +7,7 @@ import com.naturalist.observability.Constraints;
 import java.util.function.Consumer;
 
 /**
- * A zone: its id, title and type, the naturalist who owns it and the level it is shared at. A title is unique per owner.
+ * A zone: its id, name and type, the naturalist who owns it and the level it is shared at. A name is unique per owner.
  */
 public record ZoneInfo(
         ZoneId id,

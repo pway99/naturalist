@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A signed-in naturalist adds a zone (title, type, dated photos) from a new `/zones` console, owns it, renames it,
+**Goal:** A signed-in naturalist adds a zone (name, type, dated photos) from a new `/zones` console, owns it, renames it,
 shares it with everyone or keeps it private, and records sightings in it at once.
 
 **Architecture:** The zone domain gains an owner and a sharing level on `ZoneInfo`, a write port (`ZoneCommand`) and a
@@ -26,7 +26,8 @@ sharing with named naturalists) is **not** in this plan.
 - `visibleTo(n)` is true for the owner, and for anyone when the sharing is `EVERYONE`.
 - A zone a naturalist cannot see answers **404**, never 403, on every page and photo URL; ecology refuses it with the
   existing `UnknownZoneException` and the existing message (`JournalForms.UNKNOWN_ZONE_REFUSAL`).
-- A title is unique per owner (exact text after `ZoneName.of` strips it); two owners may share a title.
+- A name is unique per owner whatever its case ("Meadow" and "meadow" are one name; Pat, 2026-12-15) and is kept as
+  typed; two owners may share a name. Postgres holds it as a unique index on `(owner_name, lower(name))`.
 - Photos: at most **10** per upload (`MAX_PHOTOS`, as journal), stored in image space **`"zone"`**, stripped of metadata,
   file stored before the row and deleted if the row is refused (as `EcologyPhotoCommandImpl`). `takenOn` defaults to
   today in `America/Los_Angeles`; a date after today is refused at the form.
@@ -35,7 +36,7 @@ sharing with named naturalists) is **not** in this plan.
   `anyRequest().authenticated()`.
 - `then` on `/zones/new` accepts only `sighting` or `stakeout`; anything else is ignored (no open redirect).
 - Seed data: `backyard` and `box-1` get owner `patrick-way`, sharing `EVERYONE`. A new fixture zone
-  `TestZoneIdentifiers.Zone.DeliaPond` (id `019b1beb-d903-7c4a-9f21-6b0e3d5a7c12`, title "Pond", type `BORDER`, owner
+  `TestZoneIdentifiers.Zone.DeliaPond` (id `019b1beb-d903-7c4a-9f21-6b0e3d5a7c12`, name "Pond", type `BORDER`, owner
   `delia-durrell`, `PRIVATE`) proves privacy. Adding it changes counts in existing zone tests: update them, do not
   loosen them.
 - No migration tool: the migration is `deploy/migrations/2026-12-15-zone-ownership.sql`, one `DO` block that adds
@@ -50,7 +51,7 @@ sharing with named naturalists) is **not** in this plan.
 2. **A crafted journal post naming a private zone** is refused exactly like an unknown zone (Task 4).
 3. **A share taken back** — Patrick's sighting in a zone Delia made private keeps its zone, shows "A zone no longer
    shared with you", and its edit still saves (Task 4).
-4. **Renaming to a title the owner already uses** is refused with a form error, not a 500, in mock and rdbms alike
+4. **Renaming to a name the owner already uses** is refused with a form error, not a 500, in mock and rdbms alike
    (Tasks 2, 5).
 5. **Adding a zone whose photos all fail** keeps the zone and reports "N of M photos could not be added" (Task 6).
 
@@ -77,17 +78,17 @@ sharing with named naturalists) is **not** in this plan.
   `visibleTo_otherNaturalist_everyone_isTrue`, and `invariants_requireOwnerSharingAndType` (null owner, null sharing,
   null type each a violation; this also settles the open J5 row on `type`). `ZoneInfoRepositoryTest`:
   `getVisibleTo_patrick_returnsBackyardAndBox1_notDeliasPond`, `getVisibleTo_delia_returnsAllThree`,
-  `getVisibleTo_rejectsNull` (observer refusal, per the mock-validation rule), and `insert_sameOwnerSameTitle_isRefused`
-  (unique `(owner, title)`), `insert_otherOwnerSameTitle_isAccepted`.
+  `getVisibleTo_rejectsNull` (observer refusal, per the mock-validation rule), and `insert_sameOwnerSameName_isRefused`
+  (unique `(owner, name)`), `insert_otherOwnerSameName_isAccepted`.
 - [ ] **Step 2: Run** `mvn ... -pl domains/zone/zone-api,domains/zone/zone-repository-test -am test` — expect compile
   failures / FAIL.
 - [ ] **Step 3: Implement.** Components appended after `type` (record arity ripples repo-wide: grep every
   `new ZoneInfo(`). Invariants: `entityName(owner)`, `notNull(sharing)`, `notNull(type)`. The mock filters
   `visibleTo`; `ZoneInfoTestEntitySource.uniqueConstraints()` adds `(owner, name)`. Schema: `owner_name VARCHAR(64) NOT NULL`,
-  `sharing VARCHAR(16) NOT NULL`, `UNIQUE (owner_name, title)`, plus the tables step 2 will use so no second migration is
+  `sharing VARCHAR(16) NOT NULL`, `UNIQUE (owner_name, name)`, plus the tables step 2 will use so no second migration is
   needed: `zone_share (zone_id BIGINT NOT NULL REFERENCES zone_info (id), naturalist_name VARCHAR(64) NOT NULL,
   UNIQUE (zone_id, naturalist_name))`. `selectVisibleTo` is one select: `owner_name = #{n} OR sharing = 'EVERYONE'`
-  (step 2 adds the share join), ordered `title, zone_id`. A unique violation on insert or update becomes the kernel's
+  (step 2 adds the share join), ordered `name, zone_id`. A unique violation on insert or update becomes the kernel's
   unique-constraint exception the mock throws (check `AbstractEntityRepository` for the existing mapping).
 - [ ] **Step 4: Reseed** the standing test DB (zone) and run
   `mvn ... -pl domains/zone/zone-api,domains/zone/zone-core,domains/zone/zone-repository-test,domains/zone/zone-repository-rdbms -amd verify` — PASS.
@@ -96,7 +97,7 @@ sharing with named naturalists) is **not** in this plan.
 ### Task 2: ZoneCommand adds, renames, retypes and shares
 
 **Files:**
-- Create (zone-api): `ZoneCommand.java`, `NotZoneOwnerException.java`, `ZoneTitleTakenException.java`.
+- Create (zone-api): `ZoneCommand.java`, `NotZoneOwnerException.java`, `ZoneNameTakenException.java`.
 - Create (zone-core): `ZoneCommandImpl.java`; test `ZoneCommandImplTest.java`.
 - Modify: `zone-test-context` `ZoneTestContext` (expose `zoneCommand()`), `domains/zone/CLAUDE.md`.
 
@@ -105,25 +106,25 @@ sharing with named naturalists) is **not** in this plan.
 - Produces:
   ```java
   public interface ZoneCommand {
-      ZoneId add(NaturalistName owner, ZoneName title, ZoneType type);
-      void rename(NaturalistName owner, ZoneId zone, ZoneName title);
+      ZoneId add(NaturalistName owner, ZoneName name, ZoneType type);
+      void rename(NaturalistName owner, ZoneId zone, ZoneName name);
       void changeType(NaturalistName owner, ZoneId zone, ZoneType type);
       void share(NaturalistName owner, ZoneId zone, ZoneSharing sharing);
       PhotoCommand photos();            // Task 3
   }
   ```
-  `NotZoneOwnerException` and `ZoneTitleTakenException` extend `InvariantViolationException` (as `UnknownZoneException`).
+  `NotZoneOwnerException` and `ZoneNameTakenException` extend `InvariantViolationException` (as `UnknownZoneException`).
   A zone the caller cannot see, or that does not exist, is `NotZoneOwnerException` too (no probing).
 
 - [ ] **Step 1: Failing tests** in `ZoneCommandImplTest` (built from `ZoneTestContext`):
-  `add_startsPrivate_ownedByCaller_andIsVisibleOnlyToThem`, `add_titleTheOwnerUses_isRefused`
-  (`ZoneTitleTakenException`), `add_titleAnotherOwnerUses_isAccepted`, `rename_byOwner_changesTitleKeepsId`,
-  `rename_toOwnTitle_isRefused`, `rename_toItsOwnCurrentTitle_isANoOp`, `rename_byOtherNaturalist_isRefused`
+  `add_startsPrivate_ownedByCaller_andIsVisibleOnlyToThem`, `add_nameTheOwnerUses_isRefused`
+  (`ZoneNameTakenException`), `add_nameAnotherOwnerUses_isAccepted`, `rename_byOwner_changesNameKeepsId`,
+  `rename_toOwnName_isRefused`, `rename_toItsOwnCurrentName_isANoOp`, `rename_byOtherNaturalist_isRefused`
   (`NotZoneOwnerException`), `changeType_byOwner`, `share_everyone_thenPrivate`, `share_byOther_isRefused`, and
   null-argument refusals counted through the observer.
 - [ ] **Step 2: Run** `mvn ... -pl domains/zone/zone-core -am test` — FAIL.
 - [ ] **Step 3: Implement** `@DomainService class ZoneCommandImpl implements ZoneCommand` over `InfoRepository`.
-  The title check reads `getVisibleTo(owner)` filtered to the owner's zones (one read). `photos()` returns Task 3's
+  The name check reads `getVisibleTo(owner)` filtered to the owner's zones (one read). `photos()` returns Task 3's
   implementation; until then leave `photos()` off the interface and add it in Task 3.
 - [ ] **Step 4: Run** `mvn ... -pl domains/zone/zone-core,domains/zone/zone-test-context -amd verify` — PASS.
 - [ ] **Step 5: Stage.**
@@ -166,7 +167,7 @@ sharing with named naturalists) is **not** in this plan.
 
 **Files:**
 - Modify: `EcologyZones` (+ callers `EcologySightingCommandImpl`, `EcologyStakeoutCommandImpl`) in ecology-core;
-  `JournalController` (`places`, `zoneTitles`, `titledPlace`, the new-sighting and new-stakeout GETs),
+  `JournalController` (`places`, `zoneNames`, `namedPlace`, the new-sighting and new-stakeout GETs),
   `sightingForm.jte`, `stakeoutForm.jte`, their tests.
 - Test: `EcologySightingCommandImplTest`, `EcologyStakeoutCommandImplTest`, `JournalControllerWebMvcTest`.
 
@@ -180,11 +181,11 @@ sharing with named naturalists) is **not** in this plan.
   `update_movingToAPrivateZone_isRefused`. WebMvc (Patrick signed in):
   `newSightingForm_listsOnlyVisibleZones` (no "Pond"), `newSightingForm_preselectsAVisibleZoneFromTheQuery`
   (`?zone=<backyard id>`), `newSightingForm_ignoresAnInvisibleZoneInTheQuery`,
-  `sightingInAZoneNoLongerShared_showsNoTitle` (shows "A zone no longer shared with you", never "Pond"),
+  `sightingInAZoneNoLongerShared_showsNoName` (shows "A zone no longer shared with you", never "Pond"),
   `newSightingForm_linksToAddAZone` (`href="/zones/new?then=sighting"`), and the same three for stakeouts.
 - [ ] **Step 2: Run** `mvn ... -pl domains/ecology/ecology-core,domains/ecology/ecology-console -am test` — FAIL.
 - [ ] **Step 3: Implement.** `places` takes the viewer and reads `visibleTo(me)` (one read); the edit form adds the
-  entry's own zone as a choice labelled "A zone no longer shared with you" when it is not visible. `zoneTitles` keeps
+  entry's own zone as a choice labelled "A zone no longer shared with you" when it is not visible. `zoneNames` keeps
   only zones visible to the viewer; others map to that label (counted as today's `zoneListed`). The new forms read an
   optional `zone` request param and preselect it only when visible.
 - [ ] **Step 4: Run** `mvn ... -pl domains/ecology -amd verify` — PASS.
@@ -212,16 +213,16 @@ sharing with named naturalists) is **not** in this plan.
 - [ ] **Step 1: Failing WebMvc tests** (Patrick signed in, CSRF attrs as journal tests set them):
   `list_showsYourZones_andZonesSharedWithEveryone_neverDeliasPond`, `add_createsAPrivateZone_andRedirectsToIt`,
   `add_thenSighting_redirectsToNewSightingWithTheZone` (`/journal/sightings/new?zone=<id>`),
-  `add_thenSomewhereElse_redirectsToTheZone`, `add_blankTitle_showsFormError_422`,
-  `add_titleYouUse_showsFormError_422`, `zonePage_ofDeliasPond_is404`, `zonePage_malformedId_is404`,
-  `rename_byOwner_redirects_newTitleShows`, `rename_toTitleYouUse_showsFormError`,
+  `add_thenSomewhereElse_redirectsToTheZone`, `add_blankName_showsFormError_422`,
+  `add_nameYouUse_showsFormError_422`, `zonePage_ofDeliasPond_is404`, `zonePage_malformedId_is404`,
+  `rename_byOwner_redirects_newNameShows`, `rename_toNameYouUse_showsFormError`,
   `rename_ofSharedZoneYouDoNotOwn_is404` (Delia first shares her pond with everyone through `ZoneCommand`; Patrick
   then sees it but cannot change it),
-  `sharing_everyone_thenJustMe`, `ownerControls_hiddenFromNonOwner`. Template test: list and zone page render titles,
+  `sharing_everyone_thenJustMe`, `ownerControls_hiddenFromNonOwner`. Template test: list and zone page render names,
   type labels and "Just me" / "Everyone".
 - [ ] **Step 2: Run** `mvn ... -pl domains/zone/zone-console -am test` — FAIL.
 - [ ] **Step 3: Implement** to the design's page sketch. Refusals from `ZoneCommand` become 422 form errors
-  (`ZoneTitleTakenException`) or 404 (`NotZoneOwnerException`); every fallback counted.
+  (`ZoneNameTakenException`) or 404 (`NotZoneOwnerException`); every fallback counted.
 - [ ] **Step 4: Run** `mvn ... -pl domains/zone/zone-console,apps/management-console -amd verify` (includes
   `PackagedJarIT`) — PASS.
 - [ ] **Step 5: Stage.**

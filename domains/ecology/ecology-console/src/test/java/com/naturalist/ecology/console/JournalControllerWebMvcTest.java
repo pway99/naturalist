@@ -124,7 +124,7 @@ class JournalControllerWebMvcTest {
     }
 
     @Test
-    void journal_timelineRowNamesItsZoneByTitle_notBySlug() throws Exception {
+    void journal_timelineRowNamesItsZoneByName_notBySlug() throws Exception {
         sightHoneyBeeOn("2026-04-10T13:30");
         sightHoneyBeeOn("2026-04-11T13:30");
 
@@ -875,7 +875,7 @@ class JournalControllerWebMvcTest {
     }
 
     @Test
-    void sightingInAZoneNoLongerShared_showsNoTitle() throws Exception {
+    void sightingInAZoneNoLongerShared_showsNoName() throws Exception {
         SightingId id = sightingInAPondNoLongerShared();
 
         String page = mockMvc.perform(get("/journal/sightings/" + NamedValues.value(id))
@@ -947,7 +947,7 @@ class JournalControllerWebMvcTest {
     }
 
     @Test
-    void stakeoutInAZoneNoLongerShared_showsNoTitle() throws Exception {
+    void stakeoutInAZoneNoLongerShared_showsNoName() throws Exception {
         StakeoutId id = stakeoutInAPondNoLongerShared();
 
         String page = mockMvc.perform(get("/journal/stakeouts/" + NamedValues.value(id))

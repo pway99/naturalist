@@ -50,20 +50,26 @@ class ZoneCommandImplTest {
     }
 
     @Test
-    void add_titleTheOwnerUses_isRefused() {
+    void add_nameTheOwnerUses_isRefused() {
         assertThatThrownBy(() -> command.add(PATRICK, ZoneName.of("Backyard"), ZoneType.BORDER))
-                .isInstanceOf(ZoneTitleTakenException.class);
+                .isInstanceOf(ZoneNameTakenException.class);
     }
 
     @Test
-    void add_titleAnotherOwnerUses_isAccepted() {
+    void add_nameTheOwnerUsesInAnotherCase_isRefused() {
+        assertThatThrownBy(() -> command.add(PATRICK, ZoneName.of("backyard"), ZoneType.BORDER))
+                .isInstanceOf(ZoneNameTakenException.class);
+    }
+
+    @Test
+    void add_nameAnotherOwnerUses_isAccepted() {
         ZoneId id = command.add(DELIA, ZoneName.of("Backyard"), ZoneType.BORDER);
 
         assertThat(stored(id).owner()).isEqualTo(DELIA);
     }
 
     @Test
-    void rename_byOwner_changesTitleKeepsId() {
+    void rename_byOwner_changesNameKeepsId() {
         command.rename(PATRICK, TestZoneIdentifiers.Zone.Box1.id, ZoneName.of("Box One"));
 
         ZoneInfo renamed = stored(TestZoneIdentifiers.Zone.Box1.id);
@@ -72,13 +78,20 @@ class ZoneCommandImplTest {
     }
 
     @Test
-    void rename_toOwnTitle_isRefused() {
+    void rename_toOwnName_isRefused() {
         assertThatThrownBy(() -> command.rename(PATRICK, TestZoneIdentifiers.Zone.Box1.id, ZoneName.of("Backyard")))
-                .isInstanceOf(ZoneTitleTakenException.class);
+                .isInstanceOf(ZoneNameTakenException.class);
     }
 
     @Test
-    void rename_toItsOwnCurrentTitle_isANoOp() {
+    void rename_changingOnlyTheCase_keepsTheNewCase() {
+        command.rename(PATRICK, TestZoneIdentifiers.Zone.Box1.id, ZoneName.of("BOX 1"));
+
+        assertThat(stored(TestZoneIdentifiers.Zone.Box1.id).name()).isEqualTo(ZoneName.of("BOX 1"));
+    }
+
+    @Test
+    void rename_toItsOwnCurrentName_isANoOp() {
         ZoneInfo before = stored(TestZoneIdentifiers.Zone.Box1.id);
 
         command.rename(PATRICK, TestZoneIdentifiers.Zone.Box1.id, before.name());
@@ -144,7 +157,7 @@ class ZoneCommandImplTest {
         assertThatThrownBy(() -> command.add(null, ZoneName.of("X"), ZoneType.BORDER))
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("owner");
         assertThatThrownBy(() -> command.add(PATRICK, null, ZoneType.BORDER))
-                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("title");
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("name");
         assertThatThrownBy(() -> command.add(PATRICK, ZoneName.of("X"), null))
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("type");
         assertThatThrownBy(() -> command.rename(PATRICK, null, ZoneName.of("X")))

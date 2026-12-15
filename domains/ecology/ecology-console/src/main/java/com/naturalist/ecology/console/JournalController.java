@@ -134,7 +134,7 @@ public class JournalController {
     private static final DateTimeFormatter FIELD = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.ENGLISH);
     private static final String GENERIC_REFUSAL = "That could not be saved. Check the fields and try again.";
 
-    /** What a zone is called when its title cannot be read: never its raw id. */
+    /** What a zone is called when its name cannot be read: never its raw id. */
     private static final String UNKNOWN_ZONE = "Unknown zone";
     /** What an entry shows for a zone that exists but is no longer shared with its viewer: never the title. */
     private static final String ZONE_NOT_SHARED = "A zone no longer shared with you";
@@ -193,12 +193,12 @@ public class JournalController {
             List<JournalEntry> entries = timeline.entries().stream()
                     .filter(methodObserver.validState(Level.WARN, (s, e) -> s.observable(e, "entry")))
                     .toList();
-            Map<ZoneId, String> titles = zoneTitles(methodObserver, me.get(), entries.stream()
+            Map<ZoneId, String> names = zoneNames(methodObserver, me.get(), entries.stream()
                     .map(entry -> entry instanceof JournalEntry.OfSighting of ? of.sighting().zone() : null)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet()));
             rows = entries.stream()
-                    .map(entry -> row(entry, titles))
+                    .map(entry -> row(entry, names))
                     .toList();
             JournalCursor older = timeline.older();
             // an invalid cursor, or one that is not the page's last entry, is counted and leaves out the older link
@@ -342,7 +342,7 @@ public class JournalController {
                 .toList();
         model.addAttribute("sighting", new JournalViews.SightingPage(NamedValues.value(id).toString(), when(sighting.observedOn()),
                 participants, interactions,
-                titledPlace(methodObserver, me.get(), sighting.zone(), sighting.subZone()),
+                namedPlace(methodObserver, me.get(), sighting.zone(), sighting.subZone()),
                 sighting.notes(), conditionsBox(methodObserver, conditionsOf(sighting, null).of(id)), photos, stories,
                 errorText(error, skippedNoteFor(methodObserver, skipped, sent))));
         chrome(model, request);
@@ -687,7 +687,7 @@ public class JournalController {
                 .toList();
         model.addAttribute("stakeout", new JournalViews.StakeoutPage(NamedValues.value(id).toString(), when(stakeout.startedOn()),
                 minutes(stakeout.duration()), participantLine(stakeout.target()), found2,
-                titledPlace(methodObserver, me.get(), stakeout.zone(), stakeout.subZone()),
+                namedPlace(methodObserver, me.get(), stakeout.zone(), stakeout.subZone()),
                 stakeout.notes(), conditionsBox(methodObserver, conditionsOf(null, stakeout).of(id)), stories));
         chrome(model, request);
         return "ecology/stakeout";
@@ -1182,23 +1182,23 @@ public class JournalController {
     }
 
     /**
-     * Where an entry happened, the zone by its title: one read of that zone. A zone the garden no longer lists, or a
+     * Where an entry happened, the zone by its name: one read of that zone. A zone the garden no longer lists, or a
      * failed read, is counted and shows as an unknown zone, so the entry page still shows.
      */
-    private String titledPlace(MethodObserver methodObserver, NaturalistName viewer, @Nullable ZoneId zone,
-                               @Nullable SubZoneName subZone) {
+    private String namedPlace(MethodObserver methodObserver, NaturalistName viewer, @Nullable ZoneId zone,
+                              @Nullable SubZoneName subZone) {
         if (zone == null) {
             return "";
         }
-        String label = zoneTitles(methodObserver, viewer, Set.of(zone)).getOrDefault(zone, UNKNOWN_ZONE);
+        String label = zoneNames(methodObserver, viewer, Set.of(zone)).getOrDefault(zone, UNKNOWN_ZONE);
         return place(label, subZone == null ? null : NamedValues.value(subZone));
     }
 
     /**
-     * The titles of the given zones, one read for the page. A failed read is counted and leaves the page without
-     * titles: each zone then shows as an unknown zone.
+     * The names of the given zones, one read for the page. A failed read is counted and leaves the page without
+     * names: each zone then shows as an unknown zone.
      */
-    private Map<ZoneId, String> zoneTitles(MethodObserver methodObserver, NaturalistName viewer, Set<ZoneId> zones) {
+    private Map<ZoneId, String> zoneNames(MethodObserver methodObserver, NaturalistName viewer, Set<ZoneId> zones) {
         if (zones.isEmpty()) {
             return Map.of();
         }
@@ -1207,23 +1207,23 @@ public class JournalController {
                     .filter(methodObserver.validState(Level.WARN, (i, info) -> i
                             .namedEntity(info, "zoneInfo")))
                     .toList();
-            // a title is shown only for a zone the viewer can see
-            Map<ZoneId, String> titles = found.stream()
+            // a name is shown only for a zone the viewer can see
+            Map<ZoneId, String> names = found.stream()
                     .filter(info -> info.visibleTo(viewer))
                     .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
             // a stored zone the viewer cannot be shown shows as an unknown zone, or as one no longer shared: count each one
             Predicate<ZoneId> listed = methodObserver.validState(Level.WARN, (i, zone) -> i
-                    .isTrue(titles.containsKey(zone), "zoneListed"));
+                    .isTrue(names.containsKey(zone), "zoneListed"));
             for (ZoneId zone : zones) {
                 listed.test(zone);
             }
-            Map<ZoneId, String> shown = new HashMap<>(titles);
+            Map<ZoneId, String> shown = new HashMap<>(names);
             found.stream()
-                    .filter(info -> !titles.containsKey(info.id()))
+                    .filter(info -> !names.containsKey(info.id()))
                     .forEach(info -> shown.put(info.id(), ZONE_NOT_SHARED));
             return shown;
         } catch (RuntimeException unavailable) {
-            methodObserver.noticeError("zoneTitleLookup", unavailable, Handling.SWALLOWED);
+            methodObserver.noticeError("zoneNameLookup", unavailable, Handling.SWALLOWED);
             return Map.of();
         }
     }
@@ -1288,9 +1288,9 @@ public class JournalController {
 
     // ---- rows ----------------------------------------------------------------------------------------------
 
-    private JournalViews.Row row(JournalEntry entry, Map<ZoneId, String> zoneTitles) {
+    private JournalViews.Row row(JournalEntry entry, Map<ZoneId, String> zoneNames) {
         return switch (entry) {
-            case JournalEntry.OfSighting of -> row(of.sighting(), zoneTitles);
+            case JournalEntry.OfSighting of -> row(of.sighting(), zoneNames);
             case JournalEntry.OfStakeout of -> row(of.stakeout());
             case JournalEntry.OfStory of -> row(of.story());
         };
@@ -1308,10 +1308,10 @@ public class JournalController {
         };
     }
 
-    private JournalViews.Row row(Sighting sighting, Map<ZoneId, String> zoneTitles) {
+    private JournalViews.Row row(Sighting sighting, Map<ZoneId, String> zoneNames) {
         String detail = sighting.interactions().isEmpty() ? place(
                 sighting.zone() == null ? null
-                        : zoneTitles.getOrDefault(sighting.zone(), UNKNOWN_ZONE),
+                        : zoneNames.getOrDefault(sighting.zone(), UNKNOWN_ZONE),
                 sighting.subZone() == null ? null : NamedValues.value(sighting.subZone()))
                 : sighting.interactions().stream().map(this::sentence).findFirst().orElse("");
         return new JournalViews.Row("Sighting", when(sighting.observedOn()), sightingTitle(sighting), detail,
@@ -1631,15 +1631,15 @@ public class JournalController {
             zones = List.of();
             subZones = List.of();
         }
-        Map<ZoneId, String> titles = new HashMap<>();
-        zones.forEach(each -> titles.put(each.id(), NamedValues.value(each.name())));
+        Map<ZoneId, String> names = new HashMap<>();
+        zones.forEach(each -> names.put(each.id(), NamedValues.value(each.name())));
         List<JournalViews.Choice> zoneChoices = new ArrayList<>(zones.stream()
                 .map(each -> new JournalViews.Choice(zoneText(each.id()), NamedValues.value(each.name())))
                 .sorted(Comparator.comparing(JournalViews.Choice::label))
                 .toList());
         List<JournalViews.SubZoneChoice> subZoneChoices = new ArrayList<>(subZones.stream()
                 .map(each -> new JournalViews.SubZoneChoice(NamedValues.value(each.name()),
-                        pretty(NamedValues.value(each.name())), titles.getOrDefault(each.parentZone(), UNKNOWN_ZONE)))
+                        pretty(NamedValues.value(each.name())), names.getOrDefault(each.parentZone(), UNKNOWN_ZONE)))
                 .sorted(Comparator.comparing(JournalViews.SubZoneChoice::zone)
                         .thenComparing(JournalViews.SubZoneChoice::label))
                 .toList());

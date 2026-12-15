@@ -6,6 +6,7 @@ import com.naturalist.data.UniqueConstraint;
 import com.naturalist.ddd.NamedValues;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 /**
@@ -19,18 +20,18 @@ public class ZoneInfoTestEntitySource extends TestEntitySource<ZoneId, ZoneInfo>
         loadFile("zone/zone-info.json");
     }
 
-    /** A title is unique per owner, as the rdbms {@code UNIQUE (owner_name, title)} holds it. */
+    /** A name is unique per owner whatever its case, as the rdbms unique index on {@code (owner_name, lower(name))} holds it. */
     @Override
     protected List<UniqueConstraint<ZoneInfo>> uniqueConstraints() {
         return List.of(new UniqueConstraint<>() {
             @Override
             public String name() {
-                return "owner+title";
+                return "owner+name";
             }
 
             @Override
             public Function<ZoneInfo, ?> valueFunction() {
-                return zone -> NamedValues.value(zone.owner()) + ":" + NamedValues.value(zone.name());
+                return zone -> NamedValues.value(zone.owner()) + ":" + NamedValues.value(zone.name()).toLowerCase(Locale.ROOT);
             }
         });
     }

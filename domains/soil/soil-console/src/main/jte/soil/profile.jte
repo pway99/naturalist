@@ -8,7 +8,7 @@
 @import java.util.Map
 
 @param SoilProfile profile
-@param Map<ZoneId, String> zoneTitles = Map.of()
+@param Map<ZoneId, String> zoneNames = Map.of()
 @param GlossaryLinker glossaryLinker = GlossaryLinker.none()
 @param NutrientChemistryLinks chemistryLinks = NutrientChemistryLinks.none()
 
@@ -18,7 +18,7 @@
     <h1>Soil Profile — ${info.name().value()}</h1>
     <dl class="taxonomy">
         <dt>zone</dt>
-        <dd>${zoneTitles.getOrDefault(info.zone(), "Unknown zone")}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
+        <dd>${zoneNames.getOrDefault(info.zone(), "Unknown zone")}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
     </dl>
 
     @if(profile.labAnalyses().isEmpty())

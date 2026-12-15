@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * The zone bounded context's write port: a naturalist adds a zone and changes the ones they own. A title is unique
+ * The zone bounded context's write port: a naturalist adds a zone and changes the ones they own. A name is unique
  * per owner. A zone that does not exist and a zone another naturalist owns are refused alike.
  */
 public interface ZoneCommand {
@@ -15,17 +15,17 @@ public interface ZoneCommand {
     /**
      * Adds a zone the owner holds, {@link ZoneSharing#PRIVATE} until they share it.
      *
-     * @throws ZoneTitleTakenException when the owner already has a zone with that title
+     * @throws ZoneNameTakenException when the owner already has a zone with that name
      */
-    ZoneId add(NaturalistName owner, ZoneName title, ZoneType type);
+    ZoneId add(NaturalistName owner, ZoneName name, ZoneType type);
 
     /**
-     * Gives the zone a new title; the same title it has is a no-op.
+     * Gives the zone a new name; the same name it has is a no-op.
      *
      * @throws NotZoneOwnerException    when the zone is missing or not the owner's
-     * @throws ZoneTitleTakenException  when the owner already has another zone with that title
+     * @throws ZoneNameTakenException  when the owner already has another zone with that name
      */
-    void rename(NaturalistName owner, ZoneId zone, ZoneName title);
+    void rename(NaturalistName owner, ZoneId zone, ZoneName name);
 
     /** @throws NotZoneOwnerException when the zone is missing or not the owner's */
     void changeType(NaturalistName owner, ZoneId zone, ZoneType type);

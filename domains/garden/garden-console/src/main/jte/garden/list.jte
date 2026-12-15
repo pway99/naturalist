@@ -6,7 +6,7 @@
 
 @param List<PlantedZone> plantedZones
 @param LocalDate today
-@param Map<ZoneId, String> zoneTitles = Map.of()
+@param Map<ZoneId, String> zoneNames = Map.of()
 
 @template.layout.page(title = "Garden", content = @`
     <h1>Garden</h1>
@@ -19,7 +19,7 @@
             <article>
                 <header>
                     <a href="/garden/planted-zones/${planted.zone().value().toString()}">
-                        <strong>${zoneTitles.getOrDefault(planted.zone(), "Unknown zone")}</strong>
+                        <strong>${zoneNames.getOrDefault(planted.zone(), "Unknown zone")}</strong>
                     </a>
                 </header>
                 <dl class="taxonomy">

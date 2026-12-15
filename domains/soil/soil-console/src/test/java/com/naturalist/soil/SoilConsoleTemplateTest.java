@@ -55,8 +55,8 @@ class SoilConsoleTemplateTest {
         return SoilTestContext.create(nte);
     }
 
-    /** The titles the controller looks up in one read: the fixture zones' own. */
-    private Map<ZoneId, String> titles() {
+    /** The names the controller looks up in one read: the fixture zones' own. */
+    private Map<ZoneId, String> names() {
         return ZoneTestContext.create(nte).zoneQuery().info()
                 .findByNameSet(Set.of(TestZoneIdentifiers.Zone.Box1.id, TestZoneIdentifiers.Zone.Backyard.id)).stream()
                 .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
@@ -71,7 +71,7 @@ class SoilConsoleTemplateTest {
                 .toList();
         StringOutput output = new StringOutput();
 
-        ConsoleSliceTemplates.create().render("soil/list.jte", Map.of("profiles", profiles, "zoneTitles", titles()), output);
+        ConsoleSliceTemplates.create().render("soil/list.jte", Map.of("profiles", profiles, "zoneNames", names()), output);
 
         String html = output.toString();
         assertThat(html).contains("box1");
@@ -90,7 +90,7 @@ class SoilConsoleTemplateTest {
         StringOutput output = new StringOutput();
 
         ConsoleSliceTemplates.create().render("soil/profile.jte",
-                Map.of("profile", box1, "glossaryLinker", glossaryLinker, "zoneTitles", titles()), output);
+                Map.of("profile", box1, "glossaryLinker", glossaryLinker, "zoneNames", names()), output);
 
         String html = output.toString();
         assertThat(html).contains("<dd>Box 1");

@@ -12,12 +12,14 @@ DROP TABLE IF EXISTS zone_info;
 CREATE TABLE zone_info (
     id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     zone_id UUID        NOT NULL UNIQUE,
-    title   VARCHAR(64) NOT NULL,
+    name   VARCHAR(64) NOT NULL,
     type    VARCHAR(16) NOT NULL,
     owner_name VARCHAR(64) NOT NULL,
-    sharing    VARCHAR(16) NOT NULL,
-    CONSTRAINT zone_info_owner_title_key UNIQUE (owner_name, title)
+    sharing    VARCHAR(16) NOT NULL
 );
+
+-- A name is unique per owner whatever its case: "Meadow" and "meadow" are one name.
+CREATE UNIQUE INDEX zone_info_owner_name_key ON zone_info (owner_name, lower(name));
 
 -- Who a zone is shared with by name, beyond its owner and EVERYONE. Step 2 of the zone ownership work reads it.
 CREATE TABLE zone_share (

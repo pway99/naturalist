@@ -7,22 +7,21 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
-import java.util.List;
 import java.util.Objects;
 
 /**
- * Adds a zone and lets its owner rename, retype and share it. The title check is one read of what the owner can see,
+ * Adds a zone and lets its owner rename, retype and share it. The name check is one read of what the owner can see,
  * narrowed to their own zones; the repository's unique constraint stays the backstop for a race.
  */
 @DomainService
 class ZoneCommandImpl implements ZoneCommand {
 
     private static final Observer observer = Observer.forClass(ZoneCommandImpl.class);
-    private final ZoneRepository.InfoRepository infos;
+    private final ZoneRepository.InfoRepository repository;
     private final PhotoCommand photoCommand;
 
-    ZoneCommandImpl(ZoneRepository.InfoRepository infos, PhotoCommand photoCommand) {
-        this.infos = Objects.requireNonNull(infos, "infos");
+    ZoneCommandImpl(ZoneRepository.InfoRepository repository, PhotoCommand photoCommand) {
+        this.repository = Objects.requireNonNull(repository, "repository");
         this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
     }
 
@@ -32,36 +31,36 @@ class ZoneCommandImpl implements ZoneCommand {
     }
 
     @Override
-    public ZoneId add(NaturalistName owner, ZoneName title, ZoneType type) {
+    public ZoneId add(NaturalistName owner, ZoneName name, ZoneType type) {
         MethodObserver methodObserver = observer.forMethod("add");
         methodObserver.arguments(i -> i
                 .entityName(owner, "owner")
-                .namedValue(title, "title")
+                .namedValue(name, "name")
                 .notNull(type, "type"))
                 .throwWhenInvalid();
-        requireTitleFree(methodObserver, owner, title, null);
-        ZoneInfo added = new ZoneInfo(ZoneId.create(), title, type, owner, ZoneSharing.PRIVATE);
+        requireNameFree(methodObserver, owner, name, null);
+        ZoneInfo added = new ZoneInfo(ZoneId.create(), name, type, owner, ZoneSharing.PRIVATE);
         methodObserver.state(s -> s
                 .namedEntity(added, "added"))
                 .throwWhenInvalid();
-        write(methodObserver, () -> infos.insert(added));
+        write(methodObserver, () -> repository.insert(added));
         return added.id();
     }
 
     @Override
-    public void rename(NaturalistName owner, ZoneId zone, ZoneName title) {
+    public void rename(NaturalistName owner, ZoneId zone, ZoneName name) {
         MethodObserver methodObserver = observer.forMethod("rename");
         methodObserver.arguments(i -> i
                 .entityName(owner, "owner")
                 .entityId(zone, "zone")
-                .namedValue(title, "title"))
+                .namedValue(name, "name"))
                 .throwWhenInvalid();
         ZoneInfo stored = owned(methodObserver, owner, zone);
-        if (stored.name().equals(title)) {
+        if (stored.name().equals(name)) {
             return;
         }
-        requireTitleFree(methodObserver, owner, title, zone);
-        write(methodObserver, () -> infos.update(stored.withName(title)));
+        requireNameFree(methodObserver, owner, name, zone);
+        write(methodObserver, () -> repository.update(stored.withName(name)));
     }
 
     @Override
@@ -72,7 +71,7 @@ class ZoneCommandImpl implements ZoneCommand {
                 .entityId(zone, "zone")
                 .notNull(type, "type"))
                 .throwWhenInvalid();
-        infos.update(owned(methodObserver, owner, zone).withType(type));
+        repository.update(owned(methodObserver, owner, zone).withType(type));
     }
 
     @Override
@@ -83,35 +82,31 @@ class ZoneCommandImpl implements ZoneCommand {
                 .entityId(zone, "zone")
                 .notNull(sharing, "sharing"))
                 .throwWhenInvalid();
-        infos.update(owned(methodObserver, owner, zone).withSharing(sharing));
+        repository.update(owned(methodObserver, owner, zone).withSharing(sharing));
     }
 
     /** The zone, once it is known to exist and to be the owner's: one refusal for a stranger's zone and a missing one. */
     private ZoneInfo owned(MethodObserver methodObserver, NaturalistName owner, ZoneId zone) {
-        return ZoneOwnership.owned(methodObserver, infos.getByName(zone), owner);
+        return ZoneOwnership.owned(methodObserver, repository.getByName(zone), owner);
     }
 
-    /** Refuses a title the owner already gives to a zone other than {@code except}. */
-    private void requireTitleFree(MethodObserver methodObserver, NaturalistName owner, ZoneName title,
-                                  ZoneId except) {
-        List<ZoneInfo> visible = infos.getVisibleTo(owner);
-        boolean taken = visible.stream()
-                .filter(each -> owner.equals(each.owner()))
-                .filter(each -> !each.id().equals(except))
-                .anyMatch(each -> each.name().equals(title));
+    /** Refuses a name the owner already gives to a zone other than {@code except}. */
+    private void requireNameFree(MethodObserver methodObserver, NaturalistName owner, ZoneName name,
+                                 ZoneId except) {
+        ZoneInfo existingZone = repository.findByOwnerAndName(owner, name);
         methodObserver
-                .state(s -> s.isFalse(taken, "titleFreeForOwner"))
-                .throwWhenInvalid(ZoneTitleTakenException::new);
+                .state(s -> s.isTrue(existingZone == null || existingZone.id().equals(except), "zoneExists"))
+                .throwWhenInvalid(ZoneNameTakenException::new);
     }
 
-    /** A write that loses a race on the title is the same refusal as the pre-check's. */
+    /** A write that loses a race on the name is the same refusal as the pre-check's. */
     private void write(MethodObserver methodObserver, Runnable write) {
         try {
             write.run();
         } catch (UniqueConstraintException e) {
-            methodObserver.noticeError("zoneTitleRace", e, Handling.WRAPPED);
-            methodObserver.refused("titleFreeForOwner")
-                    .throwWhenInvalid(ZoneTitleTakenException::new);
+            methodObserver.noticeError("zoneNameRace", e, Handling.WRAPPED);
+            methodObserver.refused("nameFreeForOwner")
+                    .throwWhenInvalid(ZoneNameTakenException::new);
             throw e;
         }
     }

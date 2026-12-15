@@ -4,7 +4,7 @@
 @import java.util.Map
 
 @param List<SoilProfile> profiles
-@param Map<ZoneId, String> zoneTitles = Map.of()
+@param Map<ZoneId, String> zoneNames = Map.of()
 
 @template.layout.page(title = "Soil Profiles", content = @`
     <h1>Soil Profiles</h1>
@@ -21,7 +21,7 @@
                 </header>
                 <dl class="taxonomy">
                     <dt>zone</dt>
-                    <dd>${zoneTitles.getOrDefault(info.zone(), "Unknown zone")}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
+                    <dd>${zoneNames.getOrDefault(info.zone(), "Unknown zone")}@if(info.isSubZoneScoped()) · ${info.subZoneName().value()}@endif</dd>
                     @if(profile.latestLabAnalysis().isPresent())
                         !{var latest = profile.latestLabAnalysis().get();}
                         <dt>crop</dt>

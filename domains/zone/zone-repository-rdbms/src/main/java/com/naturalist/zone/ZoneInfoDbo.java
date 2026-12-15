@@ -14,14 +14,14 @@ import java.util.function.Consumer;
 /**
  * Flat persistence view of {@link ZoneInfo} — an {@code Entity} keyed by its UUIDv7 {@code zone_id}, the unique
  * domain key other domains hold; the numeric {@code id} is the FK anchor {@code sub_zone} points at and never
- * surfaces in the domain. The zone's name (its title) is stored in the {@code title} column. Fields are camelCase;
+ * surfaces in the domain. The zone's name is stored in the {@code name} column. Fields are camelCase;
  * MyBatis translates the snake_case columns across on read.
  */
 @DboSchema(table = "zone_info", primaryKey = "id", unique = {"zone_id"}, entity = ZoneInfo.class)
 final class ZoneInfoDbo implements Dbo {
     Long id;      // numeric identity anchor (BIGINT IDENTITY); never surfaces in the domain
     String zoneId;  // the ZoneId's UUID as text; the mapper casts it (::uuid)
-    String title;   // the zone's name
+    String name;
     String type;
     String ownerName;  // the owning naturalist's slug
     String sharing;
@@ -34,7 +34,7 @@ final class ZoneInfoDbo implements Dbo {
                 .throwWhenInvalid();
         ZoneInfoDbo d = new ZoneInfoDbo();
         d.zoneId = NamedValues.value(zoneInfo.id()).toString();
-        d.title = NamedValues.value(zoneInfo.name());
+        d.name = NamedValues.value(zoneInfo.name());
         d.type = zoneInfo.type().name();
         d.ownerName = NamedValues.value(zoneInfo.owner());
         d.sharing = zoneInfo.sharing().name();
@@ -43,7 +43,7 @@ final class ZoneInfoDbo implements Dbo {
 
     ZoneInfo toEntity() {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
-        return new ZoneInfo(NamedValues.read(ZoneId.class, zoneId), ZoneName.of(title), Enums.named(ZoneType.class, type),
+        return new ZoneInfo(NamedValues.read(ZoneId.class, zoneId), ZoneName.of(name), Enums.named(ZoneType.class, type),
                 NaturalistName.of(ownerName), Enums.named(ZoneSharing.class, sharing));
     }
 
@@ -51,8 +51,8 @@ final class ZoneInfoDbo implements Dbo {
     public Consumer<? extends Constraints> invariants() {
         return c -> c
                 .isTrue(NamedValues.read(ZoneId.class, zoneId) != null, "zoneId")
-                .notBlank(title, "title")
-                .maxLength(title, 64, "title")
+                .notBlank(name, "name")
+                .maxLength(name, 64, "name")
                 .notBlank(type, "type")
                 .enumValue(type, ZoneType.class, "type")
                 .maxLength(type, 16, "type")

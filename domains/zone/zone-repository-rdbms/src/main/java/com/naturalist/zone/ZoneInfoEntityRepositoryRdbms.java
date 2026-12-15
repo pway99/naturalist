@@ -13,6 +13,8 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -27,8 +29,8 @@ class ZoneInfoEntityRepositoryRdbms
         extends AbstractEntityRepository<ZoneId, ZoneInfo>
         implements ZoneRepository.InfoRepository {
 
-    /** The constraint {@code UNIQUE (owner_name, title)} in {@code schema/zone.sql}. */
-    private static final String OWNER_TITLE = "zone_info_owner_title_key";
+    /** The constraint {@code UNIQUE (owner_name, name)} in {@code schema/zone.sql}. */
+    private static final String OWNER_NAME = "zone_info_owner_name_key";
 
     private final ZoneInfoMapper mapper;
 
@@ -76,9 +78,9 @@ class ZoneInfoEntityRepositoryRdbms
         try {
             mapper.insert(dbo);
         } catch (RuntimeException e) {
-            if (RdbmsExceptions.isUniqueViolation(e, OWNER_TITLE)) {
+            if (RdbmsExceptions.isUniqueViolation(e, OWNER_NAME)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
-                throw new UniqueConstraintException(entity, "owner+title", entity.owner() + ":" + entity.name());
+                throw new UniqueConstraintException(entity, "owner+name", entity.owner() + ":" + entity.name());
             }
             if (RdbmsExceptions.isUniqueViolation(e)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
@@ -97,9 +99,9 @@ class ZoneInfoEntityRepositoryRdbms
             updated = mapper.updateByZoneId(dbo);
         } catch (RuntimeException e) {
             MethodObserver methodObserver = observer().forMethod("doUpdate");
-            if (RdbmsExceptions.isUniqueViolation(e, OWNER_TITLE)) {
+            if (RdbmsExceptions.isUniqueViolation(e, OWNER_NAME)) {
                 methodObserver.noticeError("sqlUpdate", e, Handling.WRAPPED);
-                throw new UniqueConstraintException(entity, "owner+title", entity.owner() + ":" + entity.name());
+                throw new UniqueConstraintException(entity, "owner+name", entity.owner() + ":" + entity.name());
             }
             methodObserver.noticeError("sqlUpdate", e, Handling.RETHROWN);
             throw e;
@@ -119,6 +121,16 @@ class ZoneInfoEntityRepositoryRdbms
         observer().arguments("getVisibleTo", i -> i.entityName(naturalist, "naturalist"))
                 .throwWhenInvalid();
         return mapper.selectVisibleTo(NamedValues.value(naturalist)).stream().map(ZoneInfoDbo::toEntity).toList();
+    }
+
+    @Override
+    public @Nullable ZoneInfo findByOwnerAndName(NaturalistName owner, ZoneName name) {
+        observer().arguments("findByOwnerAndName", i -> i
+                .entityName(owner, "owner")
+                .namedValue(name, "name"))
+                .throwWhenInvalid();
+        ZoneInfoDbo found = mapper.selectByOwnerAndName(NamedValues.value(owner), NamedValues.value(name));
+        return found == null ? null : found.toEntity();
     }
 
     @Override
