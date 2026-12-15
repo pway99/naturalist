@@ -33,6 +33,45 @@ public final class TestZoneIdentifiers {
         public static final class Box1 {
             public static final ZoneId id = ZoneId.of(UUID.fromString("019b1beb-d901-7ad3-b8dc-75b4353ceaf1"));
         }
+
+        /** Delia's private pond. */
+        public static final class DeliaPond {
+            public static final ZoneId id = ZoneId.of(UUID.fromString("019b1beb-d903-7c4a-9f21-6b0e3d5a7c12"));
+        }
+    }
+
+    /**
+     * The gallery fixtures: three photos of the back yard (two taken the same day, the second added later) and one of
+     * Box 1.
+     */
+    public static final class Photo {
+
+        private Photo() {
+        }
+
+        /** Fictitious identifier for the {@code ZonePhoto} scope — guaranteed absent from any catalog. */
+        public static final class NotFound {
+            public static final ZonePhotoId id = ZonePhotoId.of(UUID.fromString("019b1bec-0009-7000-8000-000000000009"));
+        }
+
+        /** The back yard in early April. */
+        public static final class BackyardApril {
+            public static final ZonePhotoId id = ZonePhotoId.of(UUID.fromString("019b1bec-0001-7000-8000-000000000001"));
+        }
+
+        /** The back yard in mid May, added first. */
+        public static final class BackyardMayMorning {
+            public static final ZonePhotoId id = ZonePhotoId.of(UUID.fromString("019b1bec-0002-7000-8000-000000000002"));
+        }
+
+        /** The back yard the same day in mid May, added later. */
+        public static final class BackyardMayEvening {
+            public static final ZonePhotoId id = ZonePhotoId.of(UUID.fromString("019b1bec-0003-7000-8000-000000000003"));
+        }
+
+        public static final class Box1May {
+            public static final ZonePhotoId id = ZonePhotoId.of(UUID.fromString("019b1bec-0004-7000-8000-000000000004"));
+        }
     }
 
     public static final class SubZone {

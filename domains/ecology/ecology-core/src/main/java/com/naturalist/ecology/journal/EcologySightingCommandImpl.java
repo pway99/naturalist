@@ -68,7 +68,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         Sighting sighting = new Sighting(SightingId.create(), naturalist, participants, interactions, observedOn,
                 zone, subZone, null, StringUtils.defaultIfBlank(notes, null), null);
         methodObserver.state(s -> s.namedEntity(sighting, "sighting")).throwWhenInvalid();
-        requireKnown(methodObserver, sighting);
+        requireKnown(methodObserver, naturalist, sighting, null);
         sightings.insert(sighting);
         return sighting.id();
     }
@@ -107,7 +107,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                         .isTrue(stored.id().equals(corrected.id()), "idUnchanged")
                         .isTrue(stored.observedBy().equals(corrected.observedBy()), "ownerUnchanged"))
                 .throwWhenInvalid(EntryNotFoundException::new);
-        requireKnown(methodObserver, corrected);
+        requireKnown(methodObserver, stored.observedBy(), corrected, stored.zone());
         // a photo stops showing a participant the correction takes away; one that showed nothing stays untagged.
         // A stored photo that fails its own rules is left as it is and counted: it does not stop the correction.
         Set<EntityRef> kept = EcologyEntries.participantSubjects(corrected);
@@ -145,11 +145,12 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         }
     }
 
-    private void requireKnown(MethodObserver methodObserver, Sighting sighting) {
+    private void requireKnown(MethodObserver methodObserver, NaturalistName viewer, Sighting sighting,
+                              @Nullable ZoneId keptZone) {
         Set<EntityRef> unknown = participants.unknown(EcologyEntries.participantSubjects(sighting));
         methodObserver
                 .state(s -> s.isTrue(unknown.isEmpty(), "participantsCatalogued"))
                 .throwWhenInvalid(UnknownParticipantException::new);
-        zones.require(methodObserver, sighting.zone(), sighting.subZone());
+        zones.require(methodObserver, viewer, sighting.zone(), sighting.subZone(), keptZone);
     }
 }

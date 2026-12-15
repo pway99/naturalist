@@ -28,8 +28,23 @@ and substrate characteristics. Exists independently of its occupants.
 **SubZone** — Entity within Zone aggregate. A named spatial subdivision with distinct
 management characteristics. Emerged from April 7 2026 TSWV outbreak management.
 
-**ZoneInfo** — `Entity<ZoneId>`. The zone's UUIDv7 id, its name (a `ZoneName` title such as "Box 1") and its type.
+**ZoneInfo** — `Entity<ZoneId>`. The zone's UUIDv7 id, its name (a `ZoneName` such as "Box 1"), its type, its `owner` (a `NaturalistName`) and its
+`ZoneSharing` (`PRIVATE` or `EVERYONE`). `visibleTo(naturalist)` is true for the owner and, when shared with everyone, for anyone.
+A name is unique per owner whatever its case (a unique index on `(owner_name, lower(name))`); it is kept as typed.
+`ZoneCommand` is the write port: `add` (a new zone starts `PRIVATE`), `rename`, `changeType`, `share`. A zone that does not exist and one
+another naturalist owns are both `NotZoneOwnerException`; a name the owner already uses is `ZoneNameTakenException`
+(a pre-check, with the repository's unique constraint as the backstop for a race).
 `ZoneId` lives in `domains/identifiers`, so other domains hold it by value (ADR-022, Amendment 1).
+
+**ZonePhoto** — `Entity<ZonePhotoId>`. A dated photo in a zone's gallery: its zone, `takenOn` (the day the owner says
+it shows), `dateAdded` and the `resourceName` of its bytes in the image store, under `ZoneSettings.IMAGE_SPACE`
+(`"zone"`). `ZoneCommand.photos()` is the gallery's write port (`PhotoCommand`): `addAll` checks the owner before any
+file is stored, strips metadata, stores the file, then writes the row; an upload that is refused or fails is skipped
+and counted, and the rest still go in. `remove` deletes the row, then the file. Only the owner changes a gallery.
+
+**Visibility outside the zone domain.** Garden and soil read zone names without a viewer check
+(`GardenController.zoneNames`, `SoilsController.zoneNames`): nothing there can yet attach to a private zone. The first
+write path that attaches a planting or a soil profile to a zone must filter with `ZoneInfo.visibleTo`.
 
 **Boundary** — ValueObject. `areaSqft()` and spatial coordinates.
 
@@ -94,3 +109,11 @@ These are behavior methods — not record components. Do not confuse with record
 
 Populate ZoneRepository with real property zones. Each zone needs:
 substrate type, sun exposure, aspect, area, summer thermal risk.
+
+## zone-console
+
+`/zones` (`ZonesController`): the viewer's own zones and those other naturalists share with everyone; `/zones/new`
+adds one (with optional photos, and `then=sighting|stakeout` to go on to a journal form); `/zones/{zone}` is a zone's
+page, with the owner's controls (`POST .../name`, `.../type`, `.../sharing`) and its gallery (`POST .../photos`,
+`GET .../photos/{photo}` and `.../tile`, `POST .../photos/{photo}/delete`). A malformed id, a missing zone, a zone
+the viewer cannot see and a change by someone who is not the owner are all the same `404`.

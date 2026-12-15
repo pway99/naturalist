@@ -134,8 +134,14 @@ public class JournalController {
     private static final DateTimeFormatter FIELD = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.ENGLISH);
     private static final String GENERIC_REFUSAL = "That could not be saved. Check the fields and try again.";
 
-    /** What a zone is called when its title cannot be read: never its raw id. */
+    /** What a zone is called when its name cannot be read: never its raw id. */
     private static final String UNKNOWN_ZONE = "Unknown zone";
+    /** What an entry shows for a zone that exists but is no longer shared with its viewer: never the name. */
+    private static final String ZONE_NOT_SHARED = "A zone no longer shared with you";
+    /** What a sub-zone of such a zone adds to its own name, in the zone's wording. */
+    private static final String SUB_ZONE_NOT_SHARED = " (in a zone no longer shared with you)";
+    /** The new stakeout form's action: the only stakeout form that offers to add a zone. */
+    private static final String NEW_STAKEOUT = "/journal/stakeouts/new";
 
     private final JournalQuery journalQuery;
     private final JournalCommand journalCommand;
@@ -191,12 +197,12 @@ public class JournalController {
             List<JournalEntry> entries = timeline.entries().stream()
                     .filter(methodObserver.validState(Level.WARN, (s, e) -> s.observable(e, "entry")))
                     .toList();
-            Map<ZoneId, String> titles = zoneTitles(methodObserver, entries.stream()
+            Map<ZoneId, String> names = zoneNames(methodObserver, me.get(), entries.stream()
                     .map(entry -> entry instanceof JournalEntry.OfSighting of ? of.sighting().zone() : null)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet()));
             rows = entries.stream()
-                    .map(entry -> row(entry, titles))
+                    .map(entry -> row(entry, names))
                     .toList();
             JournalCursor older = timeline.older();
             // an invalid cursor, or one that is not the page's last entry, is counted and leaves out the older link
@@ -216,14 +222,17 @@ public class JournalController {
     // ---- sightings -----------------------------------------------------------------------------------------
 
     @GetMapping("/sightings/new")
-    String newSighting(HttpServletRequest request, Model model) {
-        Optional<NaturalistName> me = currentNaturalist(request);
-        if (observer.state("newSighting", i -> i.isPresent(me, "signedIn")).observe(Level.INFO).isNotValid()) {
+    String newSighting(@RequestParam(name = "zone", required = false) @Nullable String zone,
+                       HttpServletRequest request, Model model) {
+        MethodObserver methodObserver = observer.forMethod("newSighting");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
             return LOGIN;
         }
         model.addAttribute("form", new JournalViews.SightingForm("/journal/sightings/new", "Record a sighting",
                 "/journal", FIELD.format(ZonedDateTime.now(JournalSettings.GARDEN)), List.of(), List.of(),
-                places("", ""), "", kinds(), List.of(), true));
+                places(me.get(), preselected(methodObserver, me.get(), zone), "", null, true), "", kinds(), List.of(),
+                true));
         chrome(model, request);
         return "ecology/sightingForm";
     }
@@ -248,7 +257,7 @@ public class JournalController {
         }
         if (formRefused(methodObserver, errors)) {
             return sightingFormAgain(form, withPhotoHint(errors, chosen), "/journal/sightings/new", "Record a sighting",
-                    "/journal", true, request, response, model);
+                    "/journal", true, request, response, model, null, me.get());
         }
         JournalForms.SightingInput input = parsed.value();
         SightingId id;
@@ -258,14 +267,14 @@ public class JournalController {
         } catch (UnknownParticipantException unknown) {
             // counted where it was thrown; the naturalist is told in words, never by constraint name
             return sightingFormAgain(form, withPhotoHint(List.of("An organism in the sighting is not in the catalogue."), chosen),
-                    "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model);
+                    "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model, null, me.get());
         } catch (UnknownZoneException unknown) {
             return sightingFormAgain(form, withPhotoHint(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), chosen),
-                    "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model);
+                    "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model, null, me.get());
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
             return sightingFormAgain(form, withPhotoHint(List.of(GENERIC_REFUSAL), chosen), "/journal/sightings/new",
-                    "Record a sighting", "/journal", true, request, response, model);
+                    "Record a sighting", "/journal", true, request, response, model, null, me.get());
         }
         // the sighting is kept whatever happens to its photos: each is read only now, after the form was accepted
         List<ImageUpload> usable = new ArrayList<>();
@@ -339,7 +348,7 @@ public class JournalController {
                 .toList();
         model.addAttribute("sighting", new JournalViews.SightingPage(NamedValues.value(id).toString(), when(sighting.observedOn()),
                 participants, interactions,
-                titledPlace(methodObserver, sighting.zone(), sighting.subZone()),
+                namedPlace(methodObserver, me.get(), sighting.zone(), sighting.subZone()),
                 sighting.notes(), conditionsBox(methodObserver, conditionsOf(sighting, null).of(id)), photos, stories,
                 errorText(error, skippedNoteFor(methodObserver, skipped, sent))));
         chrome(model, request);
@@ -378,8 +387,9 @@ public class JournalController {
         model.addAttribute("form", new JournalViews.SightingForm("/journal/sightings/" + NamedValues.value(id) + "/edit",
                 "Edit this sighting", "/journal/sightings/" + NamedValues.value(id),
                 FIELD.format(sighting.observedOn().atZone(JournalSettings.GARDEN)), participants, interactions,
-                places(zoneText(sighting.zone()),
-                        sighting.subZone() == null ? "" : NamedValues.value(sighting.subZone())),
+                places(me.get(), zoneText(sighting.zone()),
+                        sighting.subZone() == null ? "" : NamedValues.value(sighting.subZone()), sighting.zone(),
+                        false),
                 sighting.notes() == null ? "" : sighting.notes(), kinds(), List.of(), false));
         chrome(model, request);
         return "ecology/sightingForm";
@@ -401,7 +411,7 @@ public class JournalController {
         JournalForms.Parsed<JournalForms.SightingInput> parsed = JournalForms.sighting(form, this::refOf);
         if (formRefused(methodObserver, parsed.errors())) {
             return sightingFormAgain(form, parsed.errors(), action, "Edit this sighting", cancel, false, request, response,
-                    model);
+                    model, storedSightingZone(me.get(), id), me.get());
         }
         JournalForms.SightingInput input = parsed.value();
         try {
@@ -419,13 +429,13 @@ public class JournalController {
             return notFound(response);
         } catch (UnknownParticipantException unknown) {
             return sightingFormAgain(form, List.of("An organism in the sighting is not in the catalogue."), action,
-                    "Edit this sighting", cancel, false, request, response, model);
+                    "Edit this sighting", cancel, false, request, response, model, storedSightingZone(me.get(), id), me.get());
         } catch (UnknownZoneException unknown) {
             return sightingFormAgain(form, List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), action,
-                    "Edit this sighting", cancel, false, request, response, model);
+                    "Edit this sighting", cancel, false, request, response, model, storedSightingZone(me.get(), id), me.get());
         } catch (InvariantViolationException refused) {
             return sightingFormAgain(form, List.of(GENERIC_REFUSAL), action, "Edit this sighting", cancel, false, request,
-                    response, model);
+                    response, model, storedSightingZone(me.get(), id), me.get());
         }
     }
 
@@ -612,14 +622,17 @@ public class JournalController {
     // ---- stakeouts -------------------------------------------------------------------------------------------
 
     @GetMapping("/stakeouts/new")
-    String newStakeout(HttpServletRequest request, Model model) {
-        Optional<NaturalistName> me = currentNaturalist(request);
-        if (observer.state("newStakeout", i -> i.isPresent(me, "signedIn")).observe(Level.INFO).isNotValid()) {
+    String newStakeout(@RequestParam(name = "zone", required = false) @Nullable String zone,
+                       HttpServletRequest request, Model model) {
+        MethodObserver methodObserver = observer.forMethod("newStakeout");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
             return LOGIN;
         }
-        model.addAttribute("form", new JournalViews.StakeoutForm("/journal/stakeouts/new", "Record a stakeout", "/journal",
+        model.addAttribute("form", new JournalViews.StakeoutForm(NEW_STAKEOUT, "Record a stakeout", "/journal",
                 FIELD.format(ZonedDateTime.now(JournalSettings.GARDEN)), "10", new JournalViews.ParticipantRow("", "", "", ""),
-                List.of(), places("", ""), "", kinds(), List.of()));
+                List.of(), places(me.get(), preselected(methodObserver, me.get(), zone), "", null, true), "", kinds(),
+                List.of()));
         chrome(model, request);
         return "ecology/stakeoutForm";
     }
@@ -634,8 +647,8 @@ public class JournalController {
         }
         JournalForms.Parsed<JournalForms.StakeoutInput> parsed = JournalForms.stakeout(form, this::refOf);
         if (formRefused(methodObserver, parsed.errors())) {
-            return stakeoutFormAgain(form, parsed.errors(), "/journal/stakeouts/new", "Record a stakeout", "/journal", request, response,
-                    model);
+            return stakeoutFormAgain(form, parsed.errors(), NEW_STAKEOUT, "Record a stakeout", "/journal", request, response,
+                    model, null, me.get());
         }
         JournalForms.StakeoutInput input = parsed.value();
         try {
@@ -645,13 +658,13 @@ public class JournalController {
             return "redirect:/journal/stakeouts/" + NamedValues.value(id);
         } catch (UnknownParticipantException unknown) {
             return stakeoutFormAgain(form, List.of("An organism in the stakeout is not in the catalogue."),
-                    "/journal/stakeouts/new", "Record a stakeout", "/journal", request, response, model);
+                    NEW_STAKEOUT, "Record a stakeout", "/journal", request, response, model, null, me.get());
         } catch (UnknownZoneException unknown) {
             return stakeoutFormAgain(form, List.of(JournalForms.UNKNOWN_ZONE_REFUSAL),
-                    "/journal/stakeouts/new", "Record a stakeout", "/journal", request, response, model);
+                    NEW_STAKEOUT, "Record a stakeout", "/journal", request, response, model, null, me.get());
         } catch (InvariantViolationException refused) {
-            return stakeoutFormAgain(form, List.of(GENERIC_REFUSAL), "/journal/stakeouts/new", "Record a stakeout", "/journal", request,
-                    response, model);
+            return stakeoutFormAgain(form, List.of(GENERIC_REFUSAL), NEW_STAKEOUT, "Record a stakeout", "/journal", request,
+                    response, model, null, me.get());
         }
     }
 
@@ -683,7 +696,7 @@ public class JournalController {
                 .toList();
         model.addAttribute("stakeout", new JournalViews.StakeoutPage(NamedValues.value(id).toString(), when(stakeout.startedOn()),
                 minutes(stakeout.duration()), participantLine(stakeout.target()), found2,
-                titledPlace(methodObserver, stakeout.zone(), stakeout.subZone()),
+                namedPlace(methodObserver, me.get(), stakeout.zone(), stakeout.subZone()),
                 stakeout.notes(), conditionsBox(methodObserver, conditionsOf(null, stakeout).of(id)), stories));
         chrome(model, request);
         return "ecology/stakeout";
@@ -716,8 +729,8 @@ public class JournalController {
                 "Edit this stakeout", "/journal/stakeouts/" + NamedValues.value(id),
                 FIELD.format(stakeout.startedOn().atZone(JournalSettings.GARDEN)), Long.toString(stakeout.duration().toMinutes()),
                 new JournalViews.ParticipantRow(encode(stakeout.target().subject()), pretty(stakeout.target().subject()), "", ""),
-                foundRows, places(zoneText(stakeout.zone()),
-                stakeout.subZone() == null ? "" : NamedValues.value(stakeout.subZone())),
+                foundRows, places(me.get(), zoneText(stakeout.zone()),
+                stakeout.subZone() == null ? "" : NamedValues.value(stakeout.subZone()), stakeout.zone(), false),
                 stakeout.notes() == null ? "" : stakeout.notes(), kinds(), List.of()));
         chrome(model, request);
         return "ecology/stakeoutForm";
@@ -738,7 +751,7 @@ public class JournalController {
         String cancel = "/journal/stakeouts/" + NamedValues.value(id);
         JournalForms.Parsed<JournalForms.StakeoutInput> parsed = JournalForms.stakeout(form, this::refOf);
         if (formRefused(methodObserver, parsed.errors())) {
-            return stakeoutFormAgain(form, parsed.errors(), action, "Edit this stakeout", cancel, request, response, model);
+            return stakeoutFormAgain(form, parsed.errors(), action, "Edit this stakeout", cancel, request, response, model, storedStakeoutZone(me.get(), id), me.get());
         }
         JournalForms.StakeoutInput input = parsed.value();
         try {
@@ -756,13 +769,13 @@ public class JournalController {
             return notFound(response);
         } catch (UnknownParticipantException unknown) {
             return stakeoutFormAgain(form, List.of("An organism in the stakeout is not in the catalogue."), action,
-                    "Edit this stakeout", cancel, request, response, model);
+                    "Edit this stakeout", cancel, request, response, model, storedStakeoutZone(me.get(), id), me.get());
         } catch (UnknownZoneException unknown) {
             return stakeoutFormAgain(form, List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), action,
-                    "Edit this stakeout", cancel, request, response, model);
+                    "Edit this stakeout", cancel, request, response, model, storedStakeoutZone(me.get(), id), me.get());
         } catch (InvariantViolationException refused) {
             return stakeoutFormAgain(form, List.of(GENERIC_REFUSAL), action, "Edit this stakeout", cancel, request,
-                    response, model);
+                    response, model, storedStakeoutZone(me.get(), id), me.get());
         }
     }
 
@@ -1178,39 +1191,54 @@ public class JournalController {
     }
 
     /**
-     * Where an entry happened, the zone by its title: one read of that zone. A zone the garden no longer lists, or a
+     * Where an entry happened, the zone by its name: one read of that zone. A zone the garden no longer lists, or a
      * failed read, is counted and shows as an unknown zone, so the entry page still shows.
      */
-    private String titledPlace(MethodObserver methodObserver, @Nullable ZoneId zone, @Nullable SubZoneName subZone) {
+    private String namedPlace(MethodObserver methodObserver, NaturalistName viewer, @Nullable ZoneId zone,
+                              @Nullable SubZoneName subZone) {
         if (zone == null) {
             return "";
         }
-        String label = zoneTitles(methodObserver, Set.of(zone)).getOrDefault(zone, UNKNOWN_ZONE);
+        String label = zoneNames(methodObserver, viewer, Set.of(zone)).getOrDefault(zone, UNKNOWN_ZONE);
         return place(label, subZone == null ? null : NamedValues.value(subZone));
     }
 
     /**
-     * The titles of the given zones, one read for the page. A failed read is counted and leaves the page without
-     * titles: each zone then shows as an unknown zone.
+     * The names of the given zones, one read for the page. A failed read is counted and leaves the page without
+     * names: each zone then shows as an unknown zone.
      */
-    private Map<ZoneId, String> zoneTitles(MethodObserver methodObserver, Set<ZoneId> zones) {
+    private Map<ZoneId, String> zoneNames(MethodObserver methodObserver, NaturalistName viewer, Set<ZoneId> zones) {
         if (zones.isEmpty()) {
             return Map.of();
         }
         try {
-            Map<ZoneId, String> titles = zoneQuery.info().findByNameSet(zones).stream()
+            List<ZoneInfo> found = zoneQuery.info().findByNameSet(zones).stream()
                     .filter(methodObserver.validState(Level.WARN, (i, info) -> i
                             .namedEntity(info, "zoneInfo")))
+                    .toList();
+            // a name is shown only for a zone the viewer can see
+            Map<ZoneId, String> names = found.stream()
+                    .filter(info -> info.visibleTo(viewer))
                     .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
-            // a stored zone the zone domain does not list shows as an unknown zone: count each one
+            // a zone the zone domain does not return shows as an unknown zone, a data defect counted at WARN; one it
+            // returns that the viewer can no longer see (a share taken back) shows as one no longer shared, at INFO
+            Set<ZoneId> returned = found.stream().map(ZoneInfo::id).collect(Collectors.toSet());
             Predicate<ZoneId> listed = methodObserver.validState(Level.WARN, (i, zone) -> i
-                    .isTrue(titles.containsKey(zone), "zoneListed"));
+                    .isTrue(returned.contains(zone), "zoneListed"));
+            Predicate<ZoneId> shared = methodObserver.validState(Level.INFO, (i, zone) -> i
+                    .isTrue(names.containsKey(zone), "zoneShared"));
             for (ZoneId zone : zones) {
-                listed.test(zone);
+                if (listed.test(zone)) {
+                    shared.test(zone);
+                }
             }
-            return titles;
+            Map<ZoneId, String> shown = new HashMap<>(names);
+            found.stream()
+                    .filter(info -> !names.containsKey(info.id()))
+                    .forEach(info -> shown.put(info.id(), ZONE_NOT_SHARED));
+            return shown;
         } catch (RuntimeException unavailable) {
-            methodObserver.noticeError("zoneTitleLookup", unavailable, Handling.SWALLOWED);
+            methodObserver.noticeError("zoneNameLookup", unavailable, Handling.SWALLOWED);
             return Map.of();
         }
     }
@@ -1275,9 +1303,9 @@ public class JournalController {
 
     // ---- rows ----------------------------------------------------------------------------------------------
 
-    private JournalViews.Row row(JournalEntry entry, Map<ZoneId, String> zoneTitles) {
+    private JournalViews.Row row(JournalEntry entry, Map<ZoneId, String> zoneNames) {
         return switch (entry) {
-            case JournalEntry.OfSighting of -> row(of.sighting(), zoneTitles);
+            case JournalEntry.OfSighting of -> row(of.sighting(), zoneNames);
             case JournalEntry.OfStakeout of -> row(of.stakeout());
             case JournalEntry.OfStory of -> row(of.story());
         };
@@ -1295,10 +1323,10 @@ public class JournalController {
         };
     }
 
-    private JournalViews.Row row(Sighting sighting, Map<ZoneId, String> zoneTitles) {
+    private JournalViews.Row row(Sighting sighting, Map<ZoneId, String> zoneNames) {
         String detail = sighting.interactions().isEmpty() ? place(
                 sighting.zone() == null ? null
-                        : zoneTitles.getOrDefault(sighting.zone(), UNKNOWN_ZONE),
+                        : zoneNames.getOrDefault(sighting.zone(), UNKNOWN_ZONE),
                 sighting.subZone() == null ? null : NamedValues.value(sighting.subZone()))
                 : sighting.interactions().stream().map(this::sentence).findFirst().orElse("");
         return new JournalViews.Row("Sighting", when(sighting.observedOn()), sightingTitle(sighting), detail,
@@ -1487,7 +1515,8 @@ public class JournalController {
 
     private String sightingFormAgain(MultiValueMap<String, String> form, List<String> errors, String action,
                                      String heading, String cancel, boolean photos, HttpServletRequest request,
-                                     HttpServletResponse response, Model model) {
+                                     HttpServletResponse response, Model model, @Nullable ZoneId storedZone,
+                                     NaturalistName viewer) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         List<String> refs = JournalForms.all(form, "participantRef");
         List<String> counts = JournalForms.all(form, "participantCount");
@@ -1508,7 +1537,8 @@ public class JournalController {
         }
         model.addAttribute("form", new JournalViews.SightingForm(action, heading, cancel,
                 JournalForms.first(form, "observedOn"), participants, interactions,
-                places(JournalForms.first(form, "zone"), JournalForms.first(form, "subZone")),
+                places(viewer, JournalForms.first(form, "zone"),
+                        JournalForms.first(form, "subZone"), storedZone, photos),
                 JournalForms.first(form, "notes"), kinds(), errors, photos));
         chrome(model, request);
         return "ecology/sightingForm";
@@ -1516,7 +1546,8 @@ public class JournalController {
 
     private String stakeoutFormAgain(MultiValueMap<String, String> form, List<String> errors, String action,
                                      String heading, String cancel, HttpServletRequest request,
-                                     HttpServletResponse response, Model model) {
+                                     HttpServletResponse response, Model model, @Nullable ZoneId storedZone,
+                                     NaturalistName viewer) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         String target = JournalForms.first(form, "targetRef");
         List<String> refs = JournalForms.all(form, "foundRef");
@@ -1532,7 +1563,8 @@ public class JournalController {
         model.addAttribute("form", new JournalViews.StakeoutForm(action, heading, cancel, JournalForms.first(form, "startedOn"),
                 JournalForms.first(form, "minutes"),
                 new JournalViews.ParticipantRow(target, JournalForms.labelOf(target).replace('-', ' '), "", ""), found,
-                places(JournalForms.first(form, "zone"), JournalForms.first(form, "subZone")),
+                places(viewer, JournalForms.first(form, "zone"),
+                        JournalForms.first(form, "subZone"), storedZone, NEW_STAKEOUT.equals(action)),
                 JournalForms.first(form, "notes"), kinds(), errors));
         chrome(model, request);
         return "ecology/stakeoutForm";
@@ -1592,14 +1624,16 @@ public class JournalController {
     /**
      * The garden's zones and sub-zones for the form's two selects, read in one select each, with the chosen values
      * kept even when the garden no longer lists them. A failed read is counted and leaves the garden without
-     * zones: the form still shows, and says so.
+     * zones: the form still shows, and says so. {@code newEntry} offers the way to add a zone, which only a new
+     * entry's form does: it leads to a new form, so it would drop an edit.
      */
-    private JournalViews.PlaceChoices places(String zone, String subZone) {
+    private JournalViews.PlaceChoices places(NaturalistName viewer, String zone, String subZone,
+                                             @Nullable ZoneId storedZone, boolean newEntry) {
         MethodObserver methodObserver = observer.forMethod("places");
         List<ZoneInfo> zones;
         List<SubZone> subZones;
         try {
-            zones = zoneQuery.info().all().stream()
+            zones = zoneQuery.info().visibleTo(viewer).stream()
                     .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "zone")))
                     .toList();
             Set<ZoneId> ids = new HashSet<>();
@@ -1613,25 +1647,83 @@ public class JournalController {
             zones = List.of();
             subZones = List.of();
         }
-        Map<ZoneId, String> titles = new HashMap<>();
-        zones.forEach(each -> titles.put(each.id(), NamedValues.value(each.name())));
+        Map<ZoneId, String> names = new HashMap<>();
+        zones.forEach(each -> names.put(each.id(), NamedValues.value(each.name())));
         List<JournalViews.Choice> zoneChoices = new ArrayList<>(zones.stream()
                 .map(each -> new JournalViews.Choice(zoneText(each.id()), NamedValues.value(each.name())))
                 .sorted(Comparator.comparing(JournalViews.Choice::label))
                 .toList());
         List<JournalViews.SubZoneChoice> subZoneChoices = new ArrayList<>(subZones.stream()
                 .map(each -> new JournalViews.SubZoneChoice(NamedValues.value(each.name()),
-                        pretty(NamedValues.value(each.name())), titles.getOrDefault(each.parentZone(), UNKNOWN_ZONE)))
+                        pretty(NamedValues.value(each.name())), names.getOrDefault(each.parentZone(), UNKNOWN_ZONE)))
                 .sorted(Comparator.comparing(JournalViews.SubZoneChoice::zone)
                         .thenComparing(JournalViews.SubZoneChoice::label))
                 .toList());
+        boolean zoneNotShared = false;
         if (!zone.isEmpty() && zoneChoices.stream().noneMatch(each -> each.value().equals(zone))) {
-            zoneChoices.add(new JournalViews.Choice(zone, UNKNOWN_ZONE + " (not in your garden)"));
+            zoneNotShared = storedZone != null && zone.equals(zoneText(storedZone))
+                    && zoneExists(methodObserver, storedZone);
+            zoneChoices.add(new JournalViews.Choice(zone, zoneNotShared ? ZONE_NOT_SHARED
+                    : UNKNOWN_ZONE + " (not in your garden)"));
         }
         if (!subZone.isEmpty() && subZoneChoices.stream().noneMatch(each -> each.value().equals(subZone))) {
-            subZoneChoices.add(new JournalViews.SubZoneChoice(subZone, pretty(subZone) + " (not in your garden)", ""));
+            // a sub-zone of a zone no longer shared is worded as its zone is
+            String why = zoneNotShared ? SUB_ZONE_NOT_SHARED : " (not in your garden)";
+            subZoneChoices.add(new JournalViews.SubZoneChoice(subZone, pretty(subZone) + why, ""));
         }
-        return new JournalViews.PlaceChoices(!zoneChoices.isEmpty(), zone, subZone, zoneChoices, subZoneChoices);
+        return new JournalViews.PlaceChoices(!zoneChoices.isEmpty(), zone, subZone, zoneChoices, subZoneChoices,
+                newEntry);
+    }
+
+    /** The zone the naturalist's own sighting stores, for the form shown again after a refusal; none when unreadable. */
+    private @Nullable ZoneId storedSightingZone(NaturalistName viewer, SightingId id) {
+        return journalQuery.sightings().forNaturalistAndId(viewer, id).map(Sighting::zone).orElse(null);
+    }
+
+    /** The zone the naturalist's own stakeout stores, as {@link #storedSightingZone} does for a sighting. */
+    private @Nullable ZoneId storedStakeoutZone(NaturalistName viewer, StakeoutId id) {
+        return journalQuery.stakeouts().forNaturalistAndId(viewer, id).map(Stakeout::zone).orElse(null);
+    }
+
+    /**
+     * Whether the entry's own stored zone still exists, which the form asks only when the viewer cannot see it: a
+     * missing zone and one no longer shared are worded differently on the edit form, never on a posted value.
+     */
+    private boolean zoneExists(MethodObserver methodObserver, ZoneId zone) {
+        return zoneInfo(methodObserver, zone).isPresent();
+    }
+
+    /** One zone's info; a failed read is counted and answers as a missing zone, so a form still shows. */
+    private Optional<ZoneInfo> zoneInfo(MethodObserver methodObserver, ZoneId zone) {
+        try {
+            return zoneQuery.info().getByName(zone);
+        } catch (RuntimeException unavailable) {
+            methodObserver.noticeError("zoneLookup", unavailable, Handling.SWALLOWED);
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * The zone a new form opens on, from {@code ?zone=}: only a zone the viewer can see. An absent, unreadable,
+     * unknown or invisible value is ignored without a word on the form, counted at INFO.
+     */
+    private String preselected(MethodObserver methodObserver, NaturalistName viewer, @Nullable String zone) {
+        if (zone == null || zone.isBlank()) {
+            return "";
+        }
+        Optional<ZoneId> parsed = JournalForms.zoneId(zone);
+        boolean readable = parsed.isPresent();
+        methodObserver.state(i -> i.isTrue(readable, "zoneParamReadable")).observe(Level.INFO);
+        if (!readable) {
+            return "";
+        }
+        // a stored zone that is not well formed is counted at WARN and treated as not visible
+        boolean visible = zoneInfo(methodObserver, parsed.get())
+                .filter(methodObserver.validState(Level.WARN, (s, info) -> s.namedEntity(info, "zoneInfo")))
+                .filter(info -> info.visibleTo(viewer))
+                .isPresent();
+        methodObserver.state(i -> i.isTrue(visible, "zoneParamVisible")).observe(Level.INFO);
+        return visible ? zoneText(parsed.get()) : "";
     }
 
     /** A zone as a form value: its id's text, or empty for none. */

@@ -32,8 +32,8 @@ class GardenConsoleTemplateTest {
         return GardenTestContext.create(nte);
     }
 
-    /** The titles the controller looks up in one read: the fixture zones' own. */
-    private Map<ZoneId, String> titles(Set<ZoneId> zones) {
+    /** The names the controller looks up in one read: the fixture zones' own. */
+    private Map<ZoneId, String> names(Set<ZoneId> zones) {
         return ZoneTestContext.create(nte).zoneQuery().info().findByNameSet(zones).stream()
                 .collect(Collectors.toMap(ZoneInfo::id, info -> NamedValues.value(info.name())));
     }
@@ -55,7 +55,7 @@ class GardenConsoleTemplateTest {
                 .toList();
 
         String html = render("garden/list.jte", Map.of("plantedZones", plantedZones, "today", TODAY,
-                "zoneTitles", titles(Set.of(TestZoneIdentifiers.Zone.Backyard.id, TestZoneIdentifiers.Zone.Box1.id))));
+                "zoneNames", names(Set.of(TestZoneIdentifiers.Zone.Backyard.id, TestZoneIdentifiers.Zone.Box1.id))));
 
         assertThat(html).contains("<strong>Backyard</strong>");
         assertThat(html).contains("<strong>Box 1</strong>");
@@ -70,7 +70,7 @@ class GardenConsoleTemplateTest {
                 .getByZone(com.naturalist.zone.TestZoneIdentifiers.Zone.Backyard.id).orElseThrow();
 
         String html = render("garden/plantedZone.jte", Map.of("planted", backyard, "today", TODAY,
-                "zoneTitles", titles(Set.of(TestZoneIdentifiers.Zone.Backyard.id))));
+                "zoneNames", names(Set.of(TestZoneIdentifiers.Zone.Backyard.id))));
 
         assertThat(html).contains("<h1>Backyard</h1>");
         assertThat(html).contains("solanum-lycopersicum");

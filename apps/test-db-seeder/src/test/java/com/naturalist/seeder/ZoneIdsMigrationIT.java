@@ -26,8 +26,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * The one-off script that gives zones ids ({@code deploy/migrations/2026-12-14-zone-ids.sql}), run in a scratch schema
  * built from the zone, ecology, garden, soil and sensors DDL as it was before ids ({@code zone-ids-before.sql}), holding
- * a few rows. Everything runs in the extension's rolled-back transaction, so the schema, the rows and the script's
- * changes never outlive the test.
+ * a few rows, followed by the ownership script ({@code 2026-12-15-zone-ownership.sql}) for the drift check. Everything
+ * runs in the extension's rolled-back transaction, so the schema, the rows and the script's changes never outlive the
+ * test.
  */
 class ZoneIdsMigrationIT {
 
@@ -41,6 +42,8 @@ class ZoneIdsMigrationIT {
     private static final List<String> SCHEMA_FILES = List.of("zone", "ecology", "garden", "soil", "sensors");
 
     private static final Path SCRIPT = Path.of("../../deploy/migrations/2026-12-14-zone-ids.sql");
+
+    private static final Path OWNER_SCRIPT = Path.of("../../deploy/migrations/2026-12-15-zone-ownership.sql");
 
     private static final String BACKYARD_ID = "019b1beb-d900-7886-8348-4914a9e51501";
 
@@ -119,9 +122,17 @@ class ZoneIdsMigrationIT {
     void passesTheDriftCheck() throws Exception {
         runTheScript();
         try (Statement statement = connection.createStatement()) {
+            for (String ddl : withoutDrops(resource("schema/naturalists.sql"))) {
+                statement.execute(ddl);
+            }
+            statement.execute("INSERT INTO naturalist (name, account_name, public_handle, given_name, role, stage)"
+                    + " VALUES ('test-owner', 'test-account', 'test-handle', 'Test', 'ADMIN', 'EXPERIENCED')");
+            statement.execute(Files.readString(OWNER_SCRIPT, StandardCharsets.UTF_8).replace(":'owner'", "'test-owner'"));
+        }
+        try (Statement statement = connection.createStatement()) {
             statement.execute("CREATE SCHEMA " + AFTER);
             statement.execute("SET LOCAL search_path TO " + AFTER);
-            for (String file : SCHEMA_FILES) {
+            for (String file : List.of("zone", "ecology", "garden", "soil", "sensors", "naturalists")) {
                 for (String ddl : withoutDrops(resource("schema/" + file + ".sql"))) {
                     statement.execute(ddl);
                 }

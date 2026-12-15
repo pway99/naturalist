@@ -44,7 +44,7 @@
             <button type="button" class="secondary" data-add="interaction-row" data-into="interactions">Add an interaction</button>
         </fieldset>
 
-        @template.ecology.placeFields(places = form.places())
+        @template.ecology.placeFields(places = form.places(), then = "sighting")
         <label>Notes (optional)
             <textarea name="notes" rows="4" maxlength="2000">${form.notes()}</textarea>
         </label>

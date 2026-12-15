@@ -103,10 +103,11 @@ public interface JournalViews {
 
     /**
      * What the zone and sub-zone selects offer, with the values chosen. {@code available} is false when the garden
-     * has no zones, and the form says so instead of offering the selects.
+     * has no zones, and the form says so instead of offering the selects. {@code addZone} is true on a new entry's
+     * form only: the way to add a zone leads to a new form, so an edit form does not offer it.
      */
     record PlaceChoices(boolean available, String zone, String subZone, List<Choice> zones,
-                        List<SubZoneChoice> subZones) {
+                        List<SubZoneChoice> subZones, boolean addZone) {
     }
 
     /** The sighting form, blank or as posted; {@code photos} is true on the new form only, which takes photos. */

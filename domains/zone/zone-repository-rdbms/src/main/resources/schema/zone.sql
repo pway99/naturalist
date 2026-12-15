@@ -4,14 +4,28 @@
 -- pressure history is a value-object list that is only ever read and written with its sub-zone, so it is
 -- stored with it as a JSON array in a TEXT column.
 
+DROP TABLE IF EXISTS zone_photo;
+DROP TABLE IF EXISTS zone_share;
 DROP TABLE IF EXISTS sub_zone;
 DROP TABLE IF EXISTS zone_info;
 
 CREATE TABLE zone_info (
     id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     zone_id UUID        NOT NULL UNIQUE,
-    title   VARCHAR(64) NOT NULL,
-    type    VARCHAR(16) NOT NULL
+    name   VARCHAR(64) NOT NULL,
+    type    VARCHAR(16) NOT NULL,
+    owner_name VARCHAR(64) NOT NULL,
+    sharing    VARCHAR(16) NOT NULL
+);
+
+-- A name is unique per owner whatever its case: "Meadow" and "meadow" are one name.
+CREATE UNIQUE INDEX zone_info_owner_name_key ON zone_info (owner_name, lower(name));
+
+-- Who a zone is shared with by name, beyond its owner and EVERYONE. Step 2 of the zone ownership work reads it.
+CREATE TABLE zone_share (
+    zone_id         BIGINT      NOT NULL REFERENCES zone_info (id),
+    naturalist_name VARCHAR(64) NOT NULL,
+    UNIQUE (zone_id, naturalist_name)
 );
 
 CREATE TABLE sub_zone (
@@ -26,3 +40,15 @@ CREATE TABLE sub_zone (
 );
 
 CREATE INDEX sub_zone_parent_zone_id_idx ON sub_zone (parent_zone_id);
+
+-- The dated photo gallery of a zone. The row is keyed by its own UUID, and the bytes live in the image store, in the zone
+-- space, under resource_name. taken_on is the day the photo shows the zone, date_added when it was uploaded.
+CREATE TABLE zone_photo (
+    id            UUID         PRIMARY KEY,
+    zone_id       BIGINT       NOT NULL REFERENCES zone_info (id),
+    taken_on      DATE         NOT NULL,
+    date_added    TIMESTAMPTZ  NOT NULL,
+    resource_name VARCHAR(255) NOT NULL
+);
+
+CREATE INDEX zone_photo_zone_idx ON zone_photo (zone_id);

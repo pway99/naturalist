@@ -1,6 +1,7 @@
 package com.naturalist.zone;
 
 import com.naturalist.measurements.AreaSquareFeet;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.test.observability.ObserverCount;
 import com.naturalist.test.observability.ObserverCounts;
@@ -228,7 +229,7 @@ class ZoneTest {
         SubZoneName malformed = SubZoneName.of("North End");
         SubZone stored = new SubZone(malformed, ZONE, RelativePosition.NORTH_END,
                 AreaSquareFeet.of(new BigDecimal("20")), ThripsHabitatRisk.LOW, null, List.of(thrips()));
-        Zone zone = new Zone(new ZoneInfo(ZONE, ZoneName.of("Backyard"), ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
+        Zone zone = new Zone(new ZoneInfo(ZONE, ZoneName.of("Backyard"), ZoneType.IN_GROUND_BED, NaturalistName.of("patrick-way"), ZoneSharing.PRIVATE), null, null, null, null, null, null,
                 List.of(stored));
 
         Optional<SubZone> found = zone.subZone(malformed);
@@ -310,7 +311,7 @@ class ZoneTest {
     }
 
     private static Zone zone() {
-        return new Zone(new ZoneInfo(ZONE, ZoneName.of("Backyard"), ZoneType.IN_GROUND_BED), null, null, null, null, null, null,
+        return new Zone(new ZoneInfo(ZONE, ZoneName.of("Backyard"), ZoneType.IN_GROUND_BED, NaturalistName.of("patrick-way"), ZoneSharing.PRIVATE), null, null, null, null, null, null,
                 List.of(north(List.of())));
     }
 

@@ -488,6 +488,54 @@ the new version:
 docker compose up --build -d
 ```
 
+## Giving zones an owner (one-off)
+
+A database initialized before zones had owners has no `zone_info.owner_name` or `zone_info.sharing`, no `zone_share` or
+`zone_photo` table, and a `zone_info.title` column the new version calls `name`; the first start of a version that
+reads them refuses: `db-init` reports those columns and tables as missing. Run the migration once, before that start,
+from the checkout of the new version, after the zone ids migration above. It is one transaction. It renames
+`zone_info.title` to `name`, adds `owner_name` and `sharing`, makes a zone's name unique per owner whatever its case, and
+creates `zone_share` and `zone_photo` with its index. Every existing zone is given to the naturalist you name and shared
+with `EVERYONE`. It refuses, changing nothing, when the owner is empty (`-v owner=`), when the owner is not a naturalist, or when
+`zone_info.owner_name` already exists (a second run fails with `zone_info.owner_name already exists`). Leaving `-v owner` out entirely fails at the first statement under `ON_ERROR_STOP`; either way nothing changes.
+
+Unlike the additive migrations above, this one renames a column the old version reads, so stop a running app first;
+left running, it fails on every zone read the moment the migration commits.
+
+```bash
+docker compose stop app
+```
+
+```bash
+docker compose up -d db
+```
+
+Take a dump first, so the migration can be undone:
+
+```bash
+docker compose exec -T db pg_dump -U naturalist -d naturalist > temp/before-zone-ownership.sql
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -v owner=<your naturalist name> -f - < deploy/migrations/2026-12-15-zone-ownership.sql
+```
+
+A successful run prints `NOTICE: gave N zones an owner` (N is the number of zones) and ends with `DO`. Then start the
+new version:
+
+```bash
+docker compose up --build -d
+```
+
+If the new version fails to start, put the database back as the dump holds it and start the previous version again.
+Drop and re-create the database from the `postgres` database, since you cannot drop the one you are connected to:
+
+```bash
+docker compose stop app
+docker compose exec -T db psql -U naturalist -d postgres -c 'DROP DATABASE naturalist' -c 'CREATE DATABASE naturalist'
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < temp/before-zone-ownership.sql
+```
+
 ## Adding the sensors (one-off)
 
 A database initialized before the sensors have no `sensor` or `sensor_reading` table, and the first

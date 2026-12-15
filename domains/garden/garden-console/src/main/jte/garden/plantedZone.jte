@@ -5,16 +5,16 @@
 
 @param PlantedZone planted
 @param LocalDate today
-@param Map<ZoneId, String> zoneTitles = Map.of()
+@param Map<ZoneId, String> zoneNames = Map.of()
 
-!{var zoneTitle = zoneTitles.getOrDefault(planted.zone(), "Unknown zone");}
-!{var title = planted.coversWholeZone() ? zoneTitle : planted.subZoneName().value();}
+!{var zoneName = zoneNames.getOrDefault(planted.zone(), "Unknown zone");}
+!{var title = planted.coversWholeZone() ? zoneName : planted.subZoneName().value();}
 
 @template.layout.page(title = title, content = @`
     <h1>${title}</h1>
     <dl class="taxonomy">
         <dt>zone</dt>
-        <dd><a href="/garden/planted-zones/${planted.zone().value().toString()}">${zoneTitle}</a>@if(!planted.coversWholeZone()) · row ${planted.subZoneName().value()}@endif</dd>
+        <dd><a href="/garden/planted-zones/${planted.zone().value().toString()}">${zoneName}</a>@if(!planted.coversWholeZone()) · row ${planted.subZoneName().value()}@endif</dd>
         <dt>growing now</dt>
         <dd>${planted.activeOn(today).size()} of ${planted.plantings().size()} planting(s)</dd>
     </dl>

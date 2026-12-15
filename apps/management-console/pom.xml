@@ -185,7 +185,7 @@
         </dependency>
         <!-- The naturalist's private log: sightings, stakeouts and stories. Its conditions read the zone's
              sub-zones, the sensors' readings and the soil profiles, so those domains' cores and rdbms adapters
-             ride along; zones and sensors have no console of their own. -->
+             ride along; sensors have no console of their own. -->
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>ecology-console</artifactId>
@@ -209,6 +209,10 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>zone-repository-rdbms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>zone-console</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
@@ -517,6 +521,7 @@
                                 <resource><directory>${project.basedir}/../../domains/plants/plants-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/soil/soil-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../domains/usage/usage-console/src/main/jte</directory></resource>
+                                <resource><directory>${project.basedir}/../../domains/zone/zone-console/src/main/jte</directory></resource>
                                 <resource><directory>${project.basedir}/../../external-authorities/eol/eol-console/src/main/jte</directory></resource>
                             </resources>
                         </configuration>

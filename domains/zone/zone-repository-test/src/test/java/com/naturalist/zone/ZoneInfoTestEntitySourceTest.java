@@ -5,9 +5,9 @@ import com.naturalist.data.TestEntitySourceTest;
 class ZoneInfoTestEntitySourceTest
         extends TestEntitySourceTest<ZoneId, ZoneInfo, ZoneInfoTestEntitySource> {
 
-    /** The garden has two zones, Box 1 and the back yard; padding the catalog to four would invent beds. */
+    /** Box 1, the back yard and Delia's pond; padding the catalog would invent beds. */
     @Override
     protected int minimumEntities() {
-        return 2;
+        return 3;
     }
 }

@@ -19,6 +19,16 @@
         <!-- TEST DEPENDENCIES -->
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>image-store-filesystem</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>observation-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>zone-repository-test</artifactId>
             <scope>test</scope>
         </dependency>

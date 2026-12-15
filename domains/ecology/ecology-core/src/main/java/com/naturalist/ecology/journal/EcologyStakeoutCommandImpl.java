@@ -6,7 +6,9 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.zone.ZoneId;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -59,7 +61,7 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
         methodObserver.state(s -> s
                 .aggregate(recorded, "recorded"))
                 .throwWhenInvalid();
-        requireKnown(methodObserver, recorded);
+        requireKnown(methodObserver, naturalist, recorded, null);
         recordTransaction.execute(recorded);
         return recorded.id();
     }
@@ -99,7 +101,7 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
                         .isTrue(stored.id().equals(corrected.id()), "idUnchanged")
                         .isTrue(stored.observedBy().equals(corrected.observedBy()), "ownerUnchanged"))
                 .throwWhenInvalid(EntryNotFoundException::new);
-        requireKnown(methodObserver, corrected);
+        requireKnown(methodObserver, stored.observedBy(), corrected, stored.zone());
         reviseTransaction.execute(corrected);
     }
 
@@ -121,7 +123,8 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
         deleteTransaction.execute(removal);
     }
 
-    private void requireKnown(MethodObserver methodObserver, Stakeout stakeout) {
+    private void requireKnown(MethodObserver methodObserver, NaturalistName viewer, Stakeout stakeout,
+                              @Nullable ZoneId keptZone) {
         Set<EntityRef> subjects = new LinkedHashSet<>();
         subjects.add(stakeout.target().subject());
         stakeout.finds().forEach(each -> subjects.add(each.subject()));
@@ -129,6 +132,6 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
         methodObserver
                 .state(s -> s.isTrue(unknown.isEmpty(), "participantsCatalogued"))
                 .throwWhenInvalid(UnknownParticipantException::new);
-        zones.require(methodObserver, stakeout.zone(), stakeout.subZone());
+        zones.require(methodObserver, viewer, stakeout.zone(), stakeout.subZone(), keptZone);
     }
 }

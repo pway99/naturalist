@@ -159,7 +159,7 @@ Rules:
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
    `taxonomy` in arachnids, insects, library, microbes, plants and worms; `observation` in arachnids, ecology,
-   identification, insects and plants; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
+   identification, insects, plants and zone; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
    sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology, identification, insects, library
    and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades, identification and
    library; `vision` and `identification` in identification.

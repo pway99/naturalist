@@ -1,6 +1,7 @@
 @import com.naturalist.ecology.console.JournalViews
 
 @param JournalViews.PlaceChoices places
+@param String then
 
 @if(!places.available())
     <p class="journal-thin" role="status">Your garden has no zones yet, so conditions can't be looked up.</p>
@@ -21,4 +22,7 @@
             @endfor
         </select>
     </label>
+@endif
+@if(places.addZone())
+    <p><a href="/zones/new?then=${then}">Add a zone</a></p>
 @endif

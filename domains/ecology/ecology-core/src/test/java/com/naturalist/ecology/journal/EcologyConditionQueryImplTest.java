@@ -279,6 +279,11 @@ class EcologyConditionQueryImplTest {
                     public SubZoneQuery subZones() {
                         return countedSubZones;
                     }
+
+                    @Override
+                    public PhotoQuery photos() {
+                        return zoneQuery.photos();
+                    }
                 },
                 new SensorsQuery() {
                     @Override
