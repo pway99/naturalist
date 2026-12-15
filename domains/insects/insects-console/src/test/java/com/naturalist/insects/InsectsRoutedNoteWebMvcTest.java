@@ -14,8 +14,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The identify page lands a naturalist on the identified rank's page with the model's routing note as
- * {@code ?routed=}; every insects rank page shows it once, labelled as model-written and escaped.
+ * The identify page lands a naturalist on the identified rank's page with the model's routing note, and the mark that
+ * EOL could not check the answer, as flash attributes; every insects rank page shows them once, the note labelled as
+ * model-written and escaped. A {@code ?routed=} in a link is never shown.
  */
 @WebMvcTest
 class InsectsRoutedNoteWebMvcTest {
@@ -51,7 +52,7 @@ class InsectsRoutedNoteWebMvcTest {
     }
 
     private void assertShowsTheNote(String page) throws Exception {
-        mockMvc.perform(get(page).param("routed", NOTE))
+        mockMvc.perform(get(page).flashAttr("routed", NOTE))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("From the identifier (model-written):")))
                 .andExpect(content().string(containsString(ESCAPED)));
@@ -65,9 +66,25 @@ class InsectsRoutedNoteWebMvcTest {
     }
 
     @Test
-    void rankPage_cutsAnOverLongNote() throws Exception {
-        mockMvc.perform(get("/insects/battus-philenor").param("routed", "x".repeat(600)))
+    void rankPage_craftedRoutedLink_showsNothing() throws Exception {
+        mockMvc.perform(get("/insects/families/papilionidae").param("routed", NOTE))
                 .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("x".repeat(501)))));
+                .andExpect(content().string(not(containsString("From the identifier"))))
+                .andExpect(content().string(not(containsString(ESCAPED))));
+    }
+
+    @Test
+    void rankPage_notCheckedAgainstEol_saysTheModelPlacedIt() throws Exception {
+        mockMvc.perform(get("/insects/families/papilionidae").flashAttr("routedNotCheckedAgainstEol", true))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "EOL could not check this answer, so it was placed by the model's own names.")));
+    }
+
+    @Test
+    void rankPage_checkedAgainstEol_showsNoMark() throws Exception {
+        mockMvc.perform(get("/insects/families/papilionidae"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("EOL could not check this answer"))));
     }
 }

@@ -22,6 +22,7 @@
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
 @param String routed = null
+@param Boolean routedNotCheckedAgainstEol = null
 
 !{var insect = page.insect();}
 !{var species = insect.species().info();}
@@ -63,7 +64,7 @@
     @endif
 
     <h1>${commonName}</h1>
-    @template.insects.routed(note = routed)
+    @template.insects.routed(note = routed, notCheckedAgainstEol = routedNotCheckedAgainstEol)
     @if(!binomial.isBlank())
         @template.components.eolFacts(name = binomial, rank = "species")
     @endif

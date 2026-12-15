@@ -111,6 +111,7 @@ class IdentificationPromptTest {
                 .contains("licence plate")
                 .contains("an entomologist, an arachnologist and a botanist")
                 .contains("routingNote")
+                .contains("replyNote")
                 .contains("Location context: Ottawa, Ontario");
     }
 
@@ -148,6 +149,49 @@ class IdentificationPromptTest {
         assertThat(reply.answer()).isNull();
         assertThat(reply.revealsAddress()).isFalse();
         assertThat(violationsOf(reply)).isEmpty();
+    }
+
+    @Test
+    void parse_notFound_carriesTheModelsNote() {
+        IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                """
+                        { "outcome": "NOT_FOUND", "revealsAddress": false,
+                          "replyNote": "  I see a daisy and a leaf, but no spider.  " }
+                        """));
+
+        assertThat(reply.modelNote()).isEqualTo("I see a daisy and a leaf, but no spider.");
+        assertThat(violationsOf(reply)).isEmpty();
+    }
+
+    @Test
+    void parse_tooMany_carriesTheModelsNote() {
+        IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                """
+                        { "outcome": "TOO_MANY", "revealsAddress": false,
+                          "replyNote": "There are three bees on the flower." }
+                        """));
+
+        assertThat(reply.modelNote()).isEqualTo("There are three bees on the flower.");
+    }
+
+    @Test
+    void parse_identified_keepsNoNote() {
+        IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                IDENTIFIED_SPIDER.replace("\"revealsAddress\": false",
+                        "\"revealsAddress\": false, \"replyNote\": \"stray words\"")));
+
+        assertThat(reply.modelNote()).isNull();
+    }
+
+    @Test
+    void parse_overLongNote_isCutAndCounted() {
+        String longNote = "a".repeat(IdentificationOutcome.NotKept.MAX_MODEL_NOTE_LENGTH + 50);
+        IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                "{ \"outcome\": \"NOT_FOUND\", \"revealsAddress\": false, \"replyNote\": \"" + longNote + "\" }"));
+
+        assertThat(reply.modelNote()).hasSize(IdentificationOutcome.NotKept.MAX_MODEL_NOTE_LENGTH);
+        assertThat(violationsOf(reply)).isEmpty();
+        assertThat(counts.violations("IdentificationPrompt.parse.replyNoteLength")).hasSize(1);
     }
 
     @Test

@@ -44,10 +44,15 @@ public sealed interface IdentificationOutcome extends ValueObject {
 
     /**
      * Not kept: the photo was deleted and the reply is shown. {@code addressSeen} says what address the
-     * model saw, and is required when that is the reason.
+     * model saw, and is required when that is the reason. {@code answer} is required when no receiver keeps
+     * it, so the page can name what it was. {@code modelNote} is the model's own words to the naturalist when it
+     * did not identify the target (what it does see), at most {@link #MAX_MODEL_NOTE_LENGTH} characters.
      */
     record NotKept(Reason reason, @Nullable ProposedAnswer answer, @Nullable EolPlacement placement,
-                   @Nullable String addressSeen) implements IdentificationOutcome {
+                   @Nullable String addressSeen, @Nullable String modelNote) implements IdentificationOutcome {
+
+        /** The longest model note a reply that was not kept carries. */
+        public static final int MAX_MODEL_NOTE_LENGTH = 1000;
 
         @Override
         public Consumer<? extends Constraints> invariants() {
@@ -55,7 +60,9 @@ public sealed interface IdentificationOutcome extends ValueObject {
                     .notNull(reason, "reason")
                     .valueObjectOrNull(answer, "answer")
                     .readModelOrNull(placement, "placement")
-                    .when(reason == Reason.REVEALS_ADDRESS, c -> c.notBlank(addressSeen, "addressSeen"));
+                    .when(reason == Reason.REVEALS_ADDRESS, c -> c.notBlank(addressSeen, "addressSeen"))
+                    .when(reason == Reason.NO_RECEIVER, c -> c.notNull(answer, "answer"))
+                    .maxLength(modelNote, MAX_MODEL_NOTE_LENGTH, "modelNote");
         }
     }
 }

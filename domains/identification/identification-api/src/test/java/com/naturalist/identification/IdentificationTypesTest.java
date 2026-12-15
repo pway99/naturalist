@@ -71,7 +71,7 @@ class IdentificationTypesTest {
     @Test
     void notKept_revealsAddress_carriesWhatWasSeen() {
         IdentificationOutcome outcome = new IdentificationOutcome.NotKept(
-                IdentificationOutcome.Reason.REVEALS_ADDRESS, proposed(), null, "a house number, 1412");
+                IdentificationOutcome.Reason.REVEALS_ADDRESS, proposed(), null, "a house number, 1412", null);
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.NotKept.class, notKept -> {
             assertThat(notKept.reason()).isEqualTo(IdentificationOutcome.Reason.REVEALS_ADDRESS);
@@ -79,8 +79,27 @@ class IdentificationTypesTest {
         });
         assertThat(violationsOf(outcome)).isEmpty();
         assertThat(violationsOf(new IdentificationOutcome.NotKept(
-                IdentificationOutcome.Reason.REVEALS_ADDRESS, proposed(), null, null)))
+                IdentificationOutcome.Reason.REVEALS_ADDRESS, proposed(), null, null, null)))
                 .contains(".value.addressSeen");
+    }
+
+    @Test
+    void notKept_noReceiver_requiresTheAnswer() {
+        assertThat(violationsOf(new IdentificationOutcome.NotKept(
+                IdentificationOutcome.Reason.NO_RECEIVER, proposed(), null, null, null))).isEmpty();
+        assertThat(violationsOf(new IdentificationOutcome.NotKept(
+                IdentificationOutcome.Reason.NO_RECEIVER, null, null, null, null)))
+                .contains(".value.answer");
+    }
+
+    @Test
+    void notKept_modelNote_isBounded() {
+        String longest = "a".repeat(IdentificationOutcome.NotKept.MAX_MODEL_NOTE_LENGTH);
+        assertThat(violationsOf(new IdentificationOutcome.NotKept(
+                IdentificationOutcome.Reason.NOT_FOUND, null, null, null, longest))).isEmpty();
+        assertThat(violationsOf(new IdentificationOutcome.NotKept(
+                IdentificationOutcome.Reason.NOT_FOUND, null, null, null, longest + "a")))
+                .contains(".value.modelNote");
     }
 
     @Test

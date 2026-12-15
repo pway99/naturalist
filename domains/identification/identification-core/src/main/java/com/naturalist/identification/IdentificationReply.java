@@ -12,12 +12,14 @@ import java.util.function.Consumer;
  *
  * @param addressSeen what address the model saw; set whenever {@code revealsAddress} is
  * @param answer      the proposal, present only when the outcome is {@link Outcome#IDENTIFIED}
+ * @param modelNote   the model's words to the naturalist when it did not identify the target, if any
  */
 record IdentificationReply(
         Outcome outcome,
         boolean revealsAddress,
         @Nullable String addressSeen,
-        @Nullable ProposedAnswer answer
+        @Nullable ProposedAnswer answer,
+        @Nullable String modelNote
 ) implements ValueObject {
 
     /** What the model made of the target words. */
@@ -36,6 +38,7 @@ record IdentificationReply(
                 .notNull(outcome, "outcome")
                 .isTrue((outcome == Outcome.IDENTIFIED) == (answer != null), "answerOnlyWhenIdentified")
                 .valueObjectOrNull(answer, "answer")
-                .when(revealsAddress, c -> c.notBlank(addressSeen, "addressSeen"));
+                .when(revealsAddress, c -> c.notBlank(addressSeen, "addressSeen"))
+                .maxLength(modelNote, IdentificationOutcome.NotKept.MAX_MODEL_NOTE_LENGTH, "modelNote");
     }
 }

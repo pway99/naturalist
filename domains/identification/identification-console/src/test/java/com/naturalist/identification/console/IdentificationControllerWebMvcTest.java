@@ -31,7 +31,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 import java.io.IOException;
-import java.net.URLEncoder;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -47,9 +46,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -118,14 +119,35 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
-    void post_receivedWithRoutingNote_addsTheOneTimeRoutedLine() throws Exception {
+    void post_receivedWithRoutingNote_flashesTheOneTimeRoutedLine() throws Exception {
         String note = "This is a spider, not an insect: eight legs & two body parts.";
         COMMAND.answers(new IdentificationOutcome.Received(LANDING, note, true));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/linked/vanessa-cardui?routed="
-                        + URLEncoder.encode(note, StandardCharsets.UTF_8)));
+                .andExpect(redirectedUrl("/linked/vanessa-cardui"))
+                .andExpect(flash().attribute(IdentificationController.ROUTED_ATTRIBUTE, note))
+                .andExpect(flash().attribute(IdentificationController.NOT_CHECKED_ATTRIBUTE, nullValue()));
+    }
+
+    @Test
+    void post_receivedWithoutRoutingNote_flashesNothing() throws Exception {
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, true));
+
+        mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(redirectedUrl("/linked/vanessa-cardui"))
+                .andExpect(flash().attributeCount(0));
+    }
+
+    @Test
+    void post_receivedNotCheckedAgainstEol_flashesTheMark() throws Exception {
+        COMMAND.answers(new IdentificationOutcome.Received(LANDING, null, false));
+
+        mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/linked/vanessa-cardui"))
+                .andExpect(flash().attribute(IdentificationController.NOT_CHECKED_ATTRIBUTE, true))
+                .andExpect(flash().attribute(IdentificationController.ROUTED_ATTRIBUTE, nullValue()));
     }
 
     @Test
@@ -250,7 +272,7 @@ class IdentificationControllerWebMvcTest {
     @Test
     void post_revealsAddress_rendersNotKeptCopy() throws Exception {
         COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.REVEALS_ADDRESS,
-                paintedLady(), placement(), "a house number on the porch post"));
+                paintedLady(), placement(), "a house number on the porch post", null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
@@ -265,7 +287,7 @@ class IdentificationControllerWebMvcTest {
     @Test
     void post_noReceiver_rendersCantKeepYet() throws Exception {
         COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
-                paintedLady(), placement(), null));
+                paintedLady(), placement(), null, null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
@@ -277,7 +299,7 @@ class IdentificationControllerWebMvcTest {
     @Test
     void post_noReceiverUnplaced_saysEolCouldNotPlaceIt() throws Exception {
         COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
-                paintedLady(), null, null));
+                paintedLady(), null, null, null));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
@@ -285,24 +307,39 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
-    void post_notFound_rendersTheTargetAndATryAgainLink() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NOT_FOUND, null, null, null));
+    void post_notFound_rendersTheTargetTheModelsReplyAndATryAgainLink() throws Exception {
+        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NOT_FOUND, null, null, null,
+                "I see a daisy & a <leaf>, but no spider."));
 
         mockMvc.perform(identify().param("target", "the <spider>"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("We couldn't find the &lt;spider&gt; in this photo.")))
+                .andExpect(content().string(containsString("The identifier's reply (model-written):")))
+                .andExpect(content().string(containsString("I see a daisy &amp; a &lt;leaf&gt;, but no spider.")))
                 .andExpect(content().string(containsString("try different words")))
                 .andExpect(content().string(not(containsString("<spider>"))));
     }
 
     @Test
-    void post_tooMany_rendersGetCloser() throws Exception {
-        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.TOO_MANY, null, null, null));
+    void post_notFoundWithoutReply_showsNoReplyLine() throws Exception {
+        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NOT_FOUND, null, null, null,
+                null));
+
+        mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("The identifier's reply"))));
+    }
+
+    @Test
+    void post_tooMany_rendersGetCloserAndTheModelsReply() throws Exception {
+        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.TOO_MANY, null, null, null,
+                "There are three bees on the flower."));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(
-                        "Too much in this photo to pick one organism: get closer to the one you mean.")));
+                        "Too much in this photo to pick one organism: get closer to the one you mean.")))
+                .andExpect(content().string(containsString("There are three bees on the flower.")));
     }
 
     @Test
@@ -312,7 +349,8 @@ class IdentificationControllerWebMvcTest {
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("could not be placed in a part of the tree of life")))
-                .andExpect(content().string(containsString("The identification was still used up.")));
+                .andExpect(content().string(not(containsString("still used up"))))
+                .andExpect(content().string(containsString("This identification counts toward your allowance.")));
     }
 
     // -- the moved image-refused, over-budget, rate-limited and busy cases

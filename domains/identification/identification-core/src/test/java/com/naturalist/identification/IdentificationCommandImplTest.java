@@ -120,7 +120,7 @@ class IdentificationCommandImplTest {
     private static final String BIRD = identified("Animalia", "Aves", "Passeriformes", false);
     private static final String SPIDER_AT_HOUSE = identified("Animalia", "Arachnida", "Araneae", true);
     private static final String NOT_FOUND = """
-            { "outcome": "NOT_FOUND", "revealsAddress": false }
+            { "outcome": "NOT_FOUND", "revealsAddress": false, "replyNote": "I see a daisy, but no spider." }
             """;
 
     // ----- placements -----
@@ -583,6 +583,7 @@ class IdentificationCommandImplTest {
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.NotKept.class, notKept -> {
             assertThat(notKept.reason()).isEqualTo(IdentificationOutcome.Reason.NOT_FOUND);
             assertThat(notKept.answer()).isNull();
+            assertThat(notKept.modelNote()).isEqualTo("I see a daisy, but no spider.");
         });
         assertThat(store.in("identification")).isEmpty();
         assertThat(budget.reserved).hasValue(1);

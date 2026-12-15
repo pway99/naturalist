@@ -34,7 +34,7 @@ final class IdentificationPrompt {
     static final String TOOL_NAME = "propose_identification";
 
     /** Bumped whenever the prompt or the tool's wording changes; stored beside a model's answer. */
-    static final String PROMPT_VERSION = "2026-12-15.1";
+    static final String PROMPT_VERSION = "2026-12-15.2";
 
     /** What a reply says the photo shows when it flags an address without naming it. */
     static final String ADDRESS_NOT_NAMED = "something that may show an address (the reply did not say what)";
@@ -53,6 +53,7 @@ final class IdentificationPrompt {
                 "outcome":                 { "type": "string", "enum": ["IDENTIFIED", "NOT_FOUND", "TOO_MANY"], "description": "IDENTIFIED when you found the target and identified it; NOT_FOUND when the target is not in the photo; TOO_MANY when no single organism matches the target" },
                 "revealsAddress":          { "type": "boolean", "description": "True when any street name, house or address number (mailbox numbers included) or licence plate number on a car is readable in the photo" },
                 "addressSeen":             { "type": ["string", "null"], "description": "What address you could read and where, e.g. house number on the porch post. Required when revealsAddress is true." },
+                "replyNote":               { "type": ["string", "null"], "description": "When outcome is NOT_FOUND or TOO_MANY: one or two plain sentences to the naturalist on what you do see, so they can try again with different words. Null when IDENTIFIED." },
                 "kingdom":                 { "type": "string", "description": "Kingdom, e.g. Animalia or Plantae" },
                 "class":                   { "type": ["string", "null"], "description": "Class, e.g. Insecta, Arachnida or Magnoliopsida" },
                 "order":                   { "type": ["string", "null"], "description": "Order, e.g. Lepidoptera. Required for ORDER, FAMILY, GENUS and SPECIES ranks." },
@@ -147,6 +148,8 @@ final class IdentificationPrompt {
                    - IDENTIFIED: you found it and identified it;
                    - NOT_FOUND: the target is not in the photo;
                    - TOO_MANY: no single organism in the photo matches the target.
+                   When NOT_FOUND or TOO_MANY, say in replyNote what you do see, in one or two
+                   plain sentences, so the naturalist can try again with different words.
                 2. Check the whole photo for an address. Set revealsAddress to true when any
                    street name, house or address number (mailbox numbers included) or
                    licence plate number on a car is readable, and say what you saw and where in
@@ -226,7 +229,15 @@ final class IdentificationPrompt {
         String addressSeen = revealsAddress && StringUtils.isBlank(named) ? ADDRESS_NOT_NAMED : named;
 
         ProposedAnswer answer = outcome == IdentificationReply.Outcome.IDENTIFIED ? answerOf(node) : null;
-        return new IdentificationReply(outcome, revealsAddress, addressSeen, answer);
+        // the model's words when it did not identify the target: shown to the naturalist, cut to the length kept
+        String note = outcome == IdentificationReply.Outcome.IDENTIFIED ? null
+                : StringUtils.defaultIfBlank(text(node, "replyNote"), null);
+        methodObserver.state(s -> s
+                .maxLength(note, IdentificationOutcome.NotKept.MAX_MODEL_NOTE_LENGTH, "replyNoteLength"))
+                .observe(Level.WARN);
+        String modelNote = note == null ? null
+                : StringUtils.abbreviate(note.strip(), IdentificationOutcome.NotKept.MAX_MODEL_NOTE_LENGTH);
+        return new IdentificationReply(outcome, revealsAddress, addressSeen, answer, modelNote);
     }
 
     private static IdentificationReply.@Nullable Outcome outcomeOf(JsonNode node) {

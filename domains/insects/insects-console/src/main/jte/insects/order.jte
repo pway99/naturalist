@@ -20,6 +20,7 @@
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
 @param String routed = null
+@param Boolean routedNotCheckedAgainstEol = null
 
 !{var insect = page.insect();}
 !{var children = insect.children();}
@@ -42,7 +43,7 @@
     @template.insects.ancestorIntros(intros = ancestorIntros)
 
     <h1>${commonName}</h1>
-    @template.insects.routed(note = routed)
+    @template.insects.routed(note = routed, notCheckedAgainstEol = routedNotCheckedAgainstEol)
 
     @if(!page.viewer().isAnswered())
         <p class="viewer-unanswered">Your collection could not be checked just now.</p>

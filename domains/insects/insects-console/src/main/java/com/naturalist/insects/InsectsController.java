@@ -42,7 +42,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -81,19 +80,6 @@ public class InsectsController {
         return slug instanceof String s && !s.isBlank()
                 ? java.util.Optional.of(NaturalistName.of(s))
                 : java.util.Optional.empty();
-    }
-
-    /** The longest routing line a rank page shows; the identify page's note is a sentence or two. */
-    private static final int ROUTED_MAX_LENGTH = 500;
-
-    /**
-     * The identify page's one-time routing line ({@code ?routed=}), for whichever rank page an identification landed
-     * on; null when there is none. It is the model's note, shown labelled as model-written and never stored.
-     */
-    @ModelAttribute("routed")
-    @Nullable
-    String routed(@RequestParam(name = "routed", required = false) @Nullable String routed) {
-        return StringUtils.isBlank(routed) ? null : StringUtils.abbreviate(routed.strip(), ROUTED_MAX_LENGTH);
     }
 
     // The longest slug any insect rank name holds (InsectOrderName through InsectSpeciesName): a slug bound before its

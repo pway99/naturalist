@@ -276,7 +276,8 @@ class IdentificationCommandImpl implements IdentificationCommand {
             IdentificationOutcome.Reason reason = reply.revealsAddress() ? IdentificationOutcome.Reason.REVEALS_ADDRESS
                     : reply.outcome() == IdentificationReply.Outcome.NOT_FOUND ? IdentificationOutcome.Reason.NOT_FOUND
                     : IdentificationOutcome.Reason.TOO_MANY;
-            return new Decision.Discard(new IdentificationOutcome.NotKept(reason, null, null, reply.addressSeen()));
+            return new Decision.Discard(new IdentificationOutcome.NotKept(reason, null, null, reply.addressSeen(),
+                    reply.modelNote()));
         }
         ProposedAnswer answer = reply.answer();
 
@@ -286,7 +287,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
         if (reply.revealsAddress()) {
             // shown once, with EOL's placement, and never handed to a receiver
             return new Decision.Discard(new IdentificationOutcome.NotKept(
-                    IdentificationOutcome.Reason.REVEALS_ADDRESS, answer, placement, reply.addressSeen()));
+                    IdentificationOutcome.Reason.REVEALS_ADDRESS, answer, placement, reply.addressSeen(), null));
         }
 
         // EOL could not decide: nothing placed (every name unknown or ambiguous), so no lineage to read an anchor in
@@ -302,7 +303,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
                 return new Decision.Unplaceable();
             }
             return new Decision.Discard(new IdentificationOutcome.NotKept(
-                    IdentificationOutcome.Reason.NO_RECEIVER, answer, placement, null));
+                    IdentificationOutcome.Reason.NO_RECEIVER, answer, placement, null, null));
         }
         return new Decision.Route(receiver.get(), answer, placed ? placement : null, exchange);
     }

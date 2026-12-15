@@ -33,10 +33,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -63,7 +62,13 @@ public class IdentificationController {
     private static final String NOT_KEPT = "identification/not-kept";
 
     /** The not-kept page's reason for an answer EOL placed outside every part of the tree the site keeps. */
-    private static final String UNPLACEABLE = "UNPLACEABLE";
+    private static final String UNPLACEABLE_REASON = "UNPLACEABLE";
+
+    /** Flash attribute: the model's routing note, shown once on the landing rank page. */
+    static final String ROUTED_ATTRIBUTE = "routed";
+
+    /** Flash attribute: true when EOL could not check the answer, so the model's own names placed it. */
+    static final String NOT_CHECKED_ATTRIBUTE = "routedNotCheckedAgainstEol";
 
     private final IdentificationCommand identificationCommand;
     private final EntityRefLinker linker;
@@ -102,7 +107,8 @@ public class IdentificationController {
                     @RequestParam(name = "notes", required = false) String notes,
                     @RequestParam(name = "areaLat", required = false) String areaLat,
                     @RequestParam(name = "areaLon", required = false) String areaLon,
-                    HttpServletRequest request, HttpServletResponse response, Model model) {
+                    HttpServletRequest request, HttpServletResponse response, Model model,
+                    RedirectAttributes redirectAttributes) {
         MethodObserver methodObserver = observer.forMethod("identify");
         Optional<NaturalistName> me = currentNaturalist(request);
         if (methodObserver.state(i -> i
@@ -184,7 +190,7 @@ public class IdentificationController {
                 case BUDGET_EXHAUSTED -> "redirect:/identify?limit=" + refused.detail();
                 case BUSY -> "redirect:/identify?limit=BUSY";
                 // after the vision call: the model and EOL disagree on what it is, and the identification is spent
-                case UNPLACEABLE -> notKept(UNPLACEABLE, target.strip(), null, null, null, model);
+                case UNPLACEABLE -> notKept(UNPLACEABLE_REASON, target.strip(), null, null, null, null, model);
             };
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there), before any budget was reserved -- nothing is stored
@@ -196,17 +202,20 @@ public class IdentificationController {
         }
 
         return switch (outcome) {
-            case IdentificationOutcome.Received received -> landing(methodObserver, received);
+            case IdentificationOutcome.Received received -> landing(methodObserver, received, redirectAttributes);
             case IdentificationOutcome.NotKept notKept -> notKept(notKept.reason().name(), target.strip(),
-                    notKept.answer(), notKept.placement(), notKept.addressSeen(), model);
+                    notKept.answer(), notKept.placement(), notKept.addressSeen(), notKept.modelNote(), model);
         };
     }
 
     /**
-     * The identified rank's page, with the model's routing note as a one-time {@code routed} line when the pipeline
-     * says it applies. A rank no console links (none should) lands on the home page: the photo is kept either way.
+     * The identified rank's page. The model's routing note, when the pipeline says it applies, and the mark that EOL
+     * could not check the answer travel as flash attributes, so the rank page shows them once and no link can carry
+     * text of its own into the banner. A rank no console links (none should) lands on the home page: the photo is
+     * kept either way.
      */
-    private String landing(MethodObserver methodObserver, IdentificationOutcome.Received received) {
+    private String landing(MethodObserver methodObserver, IdentificationOutcome.Received received,
+                           RedirectAttributes redirectAttributes) {
         String page = linker.linkFor(received.landing());
         if (methodObserver.state(i -> i
                 .notNull(page, "landingLinked"))
@@ -214,19 +223,23 @@ public class IdentificationController {
                 .isNotValid()) {
             return "redirect:/";
         }
-        if (StringUtils.isBlank(received.routingNote())) {
-            return "redirect:" + page;
+        if (StringUtils.isNotBlank(received.routingNote())) {
+            redirectAttributes.addFlashAttribute(ROUTED_ATTRIBUTE, received.routingNote());
         }
-        return "redirect:" + page + (page.contains("?") ? "&" : "?") + "routed="
-                + URLEncoder.encode(received.routingNote(), StandardCharsets.UTF_8);
+        if (!received.checkedAgainstEol()) {
+            redirectAttributes.addFlashAttribute(NOT_CHECKED_ATTRIBUTE, true);
+        }
+        return "redirect:" + page;
     }
 
     /** The reply that was not kept: why, the model's answer and EOL's placement when there are any. */
     private static String notKept(String reason, String target, @Nullable ProposedAnswer answer,
-                                  @Nullable EolPlacement placement, @Nullable String addressSeen, Model model) {
+                                  @Nullable EolPlacement placement, @Nullable String addressSeen,
+                                  @Nullable String modelNote, Model model) {
         model.addAttribute("reason", reason);
         model.addAttribute("target", target);
         model.addAttribute("addressSeen", addressSeen);
+        model.addAttribute("modelNote", modelNote);
         if (answer != null) {
             model.addAttribute("commonName", answer.commonName());
             model.addAttribute("scientificName", scientificName(answer));
