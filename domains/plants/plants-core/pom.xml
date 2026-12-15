@@ -30,10 +30,37 @@
             <artifactId>framework</artifactId>
         </dependency>
         <!-- PlantsEntityRefResolver implements library's EntityRefResolver port, so plant taxa
-             can be citation subjects. DAG rule 2: a core may import another domain's api. -->
+             can be citation subjects; the identification receiver attributes EOL citations
+             (LibraryCommand) and places a new order (TreeOfLifeQuery). DAG rule 2: a core may
+             import another domain's api. -->
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>library-api</artifactId>
+        </dependency>
+        <!-- OnlineSource and CitationName: the EOL citation each new rank gets. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>authority</artifactId>
+        </dependency>
+        <!-- The placement's lineage, page ids and EOL's citation helper (rule 2: core may import an api). -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>eol-api</artifactId>
+        </dependency>
+        <!-- The receiver port the shared identification pipeline hands plants' answers to (rule 2). -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-api</artifactId>
+        </dependency>
+        <!-- RankDescriptionWriter: a new parent rank's Durrell descriptions, a new species' growth habit and
+             life cycle. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>text-generation</artifactId>
         </dependency>
 
         <!-- TEST DEPENDENCIES -->
