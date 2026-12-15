@@ -80,10 +80,12 @@ parent's `placedIn` (a new order, the `insecta` floor), counted at WARN as `line
 `parentPlaced` at the floor), until identification places ranks from their EOL lineage (EOL
 identification design, step 3).
 
-**InsectIdentificationCommandImpl** — in `insects-core`. Orchestrates vision
-identification → aggregate construction → transactional persistence. Takes
-`VisionService` and `InsectCatalogIdentificationTransaction`. Returns
-`InsectSpeciesName` (pragmatic CQS exception for controller redirect).
+**InsectIdentificationReceiver** — in `insects-core`. The `IdentificationReceiver` the shared
+identification pipeline (`domains/identification`) hands an answer placed under Insecta to: anchor
+`Insecta`, space `insects`, extras block `insect` (`guilds`, `beneficial`). Its follow-up turn is the
+feature reuse; `prepare` does the authority enrichment, parent-rank descriptions (`RankDescriptionWriter`),
+feature resolution and citations; `commit` runs `InsectCatalogIdentificationTransaction` and returns the
+identified rank's `EntityRef`. `/insects/identify` redirects to `/identify`.
 
 **Current naturalist in insects-console** — `InsectsController` resolves the signed-in
 naturalist by reading the `"naturalist.currentNaturalistName"` request attribute
@@ -156,11 +158,11 @@ the same.
 
 **Known gaps** (surfaced by this slice, not fixed by it):
 
-- `detail.jte` and `identify.jte` still import `CsrfToken` directly; neither is
+- `detail.jte` still imports `CsrfToken` directly; it is not
   rendered by any test, so the missing-dependency risk above is latent rather than
   broken.
 - `safeReturn` and `safeReturnPath` are two near-identical untrusted-redirect
   validators on `InsectsController`; `safeReturnPath` has no CRLF guard.
-- Feature dedup by value is unimplemented — `InsectIdentificationCommandImpl` creates a
+- Feature dedup by value is unimplemented — `InsectIdentificationReceiver` creates a
   fresh `InsectFeature` per value per identification, so the catalog holds
   near-duplicates.

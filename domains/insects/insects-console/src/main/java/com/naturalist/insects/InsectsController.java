@@ -49,8 +49,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -68,12 +66,10 @@ import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.ImageVariant;
 import com.naturalist.observation.StoredImage;
 import com.naturalist.observation.OrganismObservation;
-import com.naturalist.vision.UnreadableImageException;
 
 @Controller
 @RequestMapping("/insects")
 public class InsectsController {
-    private static final String CSRF_REQUEST_ATTRIBUTE = "org.springframework.security.web.csrf.CsrfToken";
 
     // Written by the app's NaturalistHeaderInterceptor (same literal, by convention).
     private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
@@ -520,140 +516,16 @@ public class InsectsController {
         return "redirect:/insects/orders";
     }
 
+    /** Identification is the shared pipeline's now: the insects form moved to {@code /identify}. */
     @GetMapping("/identify")
-    String identifyForm(@RequestParam(name = "limit", required = false) String limit,
-                        @RequestParam(name = "error", required = false) String error,
-                        HttpServletRequest request, Model model) {
-        Object csrf = request.getAttribute(CSRF_REQUEST_ATTRIBUTE);
-        if (csrf != null) {
-            model.addAttribute("_csrf", csrf);
-        }
-        if (StringUtils.isNotBlank(limit)) {
-            model.addAttribute("limit", limit);
-        }
-        if ("image".equals(error)) {
-            model.addAttribute("imageError", true);
-        }
-        if ("area".equals(error)) {
-            model.addAttribute("areaError", true);
-        }
-        if ("notes".equals(error)) {
-            model.addAttribute("notesError", true);
-        }
-        return "insects/identify";
+    String identifyForm() {
+        return "redirect:/identify";
     }
 
+    /** An old form or bookmark posting here goes to the shared identify page; the photo is not read. */
     @PostMapping("/identify")
-    String identify(@RequestParam("image") MultipartFile imageFile,
-                    @RequestParam(name = "location", required = false) String location,
-                    @RequestParam(name = "capturedAt", required = false) String capturedAt,
-                    @RequestParam(name = "notes", required = false) String notes,
-                    @RequestParam(name = "areaLat", required = false) String areaLat,
-                    @RequestParam(name = "areaLon", required = false) String areaLon,
-                    HttpServletRequest request, HttpServletResponse response, Model model) {
-        MethodObserver methodObserver = observer.forMethod("identify");
-        Optional<NaturalistName> me = currentNaturalist(request);
-        if (methodObserver.state(i -> i
-                .isPresent(me, "signedIn"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return "redirect:/insects/identify";
-        }
-        if (notesTooLong(methodObserver, notes)) {
-            return "redirect:/insects/identify?error=notes";
-        }
-
-        Instant capturedInstant = null;
-        if (StringUtils.isNotBlank(capturedAt)) {
-            try {
-                capturedInstant = Instant.parse(capturedAt);
-            } catch (DateTimeParseException unparsable) {
-                // an unreadable capture time is caller input we carry on without: counted, identified with none
-                methodObserver.arguments(i -> i
-                        .isTrue(false, "capturedAt"))
-                        .observe(Level.INFO);
-            }
-        }
-
-        GridCell area = GridCell.of(areaLat, areaLon);
-        if (areaOffTheLattice(methodObserver, area)) {
-            // A claimed cell that is unreadable or off the lattice -- the image is not read, nothing is stored.
-            return "redirect:/insects/identify?error=area";
-        }
-
-        byte[] bytes;
-        try {
-            bytes = imageFile.getBytes();
-        } catch (IOException unreadable) {
-            // the multipart body could not be read -- nothing is stored, the naturalist tries again
-            methodObserver.noticeError("multipartRead", unreadable, Handling.SWALLOWED);
-            return "redirect:/insects/identify?error=image";
-        }
-        ImageUpload upload = ImageUpload.of(bytes);
-        if (methodObserver.state(i -> i
-                .valueObject(upload, "upload"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            // The upload is not a JPEG/PNG/WebP (or is oversize) -- nothing is stored.
-            return identifyImageRefused(request, response, model);
-        }
-
-        try {
-            imageStore.requireStorable(upload);
-        } catch (InvariantViolationException unstorable) {
-            // A valid JPEG/PNG/WebP the store cannot use (undecodable, or a declared pixel bomb) -- nothing is stored.
-            return identifyImageRefused(request, response, model);
-        }
-
-        try {
-            InsectRankName rankName = insectCommand.identification().identify(
-                    upload,
-                    new com.naturalist.vision.ImageMetadata(location, capturedInstant),
-                    me.get(), notes, area);
-            // the command promises the name it stored the identification under; without one there is no page to show,
-            // so the naturalist lands on the species list, where the stored identification is listed
-            if (methodObserver.state(i -> i
-                    .identifier(rankName, "rankName"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
-                return "redirect:/insects/species";
-            }
-            return "redirect:" + identifiedPage(rankName);
-        } catch (com.naturalist.identification.IdentificationRefused refused) {
-            // The rate gate, the bulkheads and the budget all live behind insectCommand.identification()
-            // (InsectIdentificationCommandImpl), ahead of any vision call; a full store-write bulkhead is BUSY.
-            // "RATE" is a UI-only query-param string, not a usage.LimitKind; a budget refusal's
-            // detail is the exhausted LimitKind's name (DAILY / MONTHLY ...).
-            return switch (refused.reason()) {
-                case RATE_LIMITED -> "redirect:/insects/identify?limit=RATE";
-                case BUDGET_EXHAUSTED -> "redirect:/insects/identify?limit=" + refused.detail();
-                case BUSY -> "redirect:/insects/identify?limit=BUSY";
-                // raised only by the shared identification pipeline, never by the insects command
-                case UNPLACEABLE -> "redirect:/insects/identify";
-            };
-        } catch (ImageRefusedException unstorable) {
-            // the store refused the photo's body (counted there), before any budget was reserved -- nothing is stored
-            return identifyImageRefused(request, response, model);
-        } catch (UnreadableImageException unreadable) {
-            // vision could not read the photo (counted there, as readerAvailable, pixels or imageDecode); the reservation
-            // stays spent and the command deleted the stored upload -- the same answer as a photo the store refuses
-            return identifyImageRefused(request, response, model);
-        }
-    }
-
-    /**
-     * The page of the rank an identification was stored under: an identification lands at the most specific rank the
-     * photo supports, often a family or an order, and each rank has its own page. A subspecies has no page of its own,
-     * so it lands on the species list, where the stored identification is listed.
-     */
-    private static String identifiedPage(InsectRankName rankName) {
-        return switch (rankName) {
-            case InsectSpeciesName n -> "/insects/" + NamedValues.value(n);
-            case InsectGenusName n -> "/insects/genera/" + NamedValues.value(n);
-            case InsectFamilyName n -> "/insects/families/" + NamedValues.value(n);
-            case InsectOrderName n -> "/insects/orders/" + NamedValues.value(n);
-            case InsectSubspeciesName n -> "/insects/species";
-        };
+    String identify() {
+        return "redirect:/identify";
     }
 
     @GetMapping("/species")
@@ -1222,18 +1094,8 @@ public class InsectsController {
     }
 
     /**
-     * Answers an image the identify edge refused (not a JPEG/PNG/WebP, oversize, a header or body that does not decode,
-     * or a photo vision cannot read) with the identify form and {@code 422}, not a redirect, so the request metric's
-     * {@code uri} and {@code status} show which edge a bad image came through (J2, Pat 2026-12-10).
-     */
-    private String identifyImageRefused(HttpServletRequest request, HttpServletResponse response, Model model) {
-        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        return identifyForm(null, "image", request, model);
-    }
-
-    /**
      * Answers an image the add-photo edge refused with a small page and {@code 422}, not a redirect, for the same reason
-     * as {@link #identifyImageRefused}. It tells the naturalist the photo was not added and links back to the insect.
+     * as the identify edge's refusal. It tells the naturalist the photo was not added and links back to the insect.
      * It is not the species page: a body the store refuses is found inside the command, after it read the species, and
      * re-rendering the page would read it again (Pat, 2026-12-10).
      */

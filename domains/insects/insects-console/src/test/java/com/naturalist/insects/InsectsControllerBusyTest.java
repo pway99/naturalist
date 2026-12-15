@@ -29,24 +29,18 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@link InsectsController#identify} must turn an
- * {@link com.naturalist.identification.IdentificationRefused} with reason {@code BUSY} --
- * raised by {@link InsectIdentificationCommandImpl#identify} when the
- * {@code vision.identification} bulkhead has no free permit -- into a friendly redirect,
- * the same way {@link InsectsControllerRateLimitedTest} handles {@code RATE_LIMITED}:
- * {@code ?limit=BUSY} is a UI-only copy branch on {@code identify.jte}.
+ * The insects pages answer a full bulkhead as a busy refusal, never a 500: serving a photo or a tile answers an
+ * uncached 503, and adding a photo redirects with {@code ?error=busy}.
  *
  * <p>The {@link Resilience} here rejects on {@code bulkhead} with the kernel
  * {@link BulkheadFullException} -- the type the production Resilience4j bridge translates
- * its vendor rejection into -- and passes the rate gate through, so the refusal can only
- * come from the bulkhead. {@link NoOpVisionService} is never reached.
+ * its vendor rejection into -- so the refusal can only come from the bulkhead.
  */
 class InsectsControllerBusyTest {
 
@@ -138,33 +132,6 @@ class InsectsControllerBusyTest {
         }
     }
 
-    private InsectsController controller() {
-        FilesystemImageStore imageStore = new FilesystemImageStore(imageRoot, Resilience.noOp());
-        InsectsTestContext context = InsectsTestContext.create(nte, imageStore,
-                new RejectingBulkheadResilience(),
-                IdentificationBudget.noOp(),
-                new NoOpVisionService(),      // never called; the bulkhead throws first
-                InsectsTestContext.noOpAuthority()); // never called; the bulkhead throws first
-        return new InsectsController(
-                context.insectQuery(),
-                context.insectViewQuery(),
-                context.insectCommand(),
-                cladesContext.treeOfLifeQuery(),
-                libraryContext.glossaryTermQuery(),
-                imageStore);
-    }
-
-    @Test
-    void identify_redirectsWithLimitBusy_whenTheBulkheadRejects() throws IOException {
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        request.setAttribute("naturalist.currentNaturalistName", "pat-way");
-        MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
-
-        assertThat(controller().identify(image, null, null, null, null, null, request, response, new ExtendedModelMap()))
-                .isEqualTo("redirect:/insects/identify?limit=BUSY");
-    }
-
     /**
      * {@link InsectsController#image} answers a full {@code image.store} bulkhead with an uncached 503
      * and {@code Retry-After}, never a 500 or a cached failure (PL-16).
@@ -228,28 +195,5 @@ class InsectsControllerBusyTest {
         try (Stream<Path> files = Files.walk(imageRoot)) {
             assertThat(files.filter(Files::isRegularFile).toList()).as("nothing is stored").isEmpty();
         }
-    }
-
-    /**
-     * A full {@code image.store.write} bulkhead on identify is the same busy refusal as a full vision bulkhead:
-     * {@code ?limit=BUSY}, and the budget is never charged.
-     */
-    @Test
-    void identify_redirectsWithLimitBusy_whenTheStoreHasNoWritePermit() throws IOException {
-        FilesystemImageStore busyStore = new FilesystemImageStore(imageRoot, new RejectingBulkheadResilience());
-        AtomicInteger reservations = new AtomicInteger();
-        IdentificationBudget counting = naturalist -> reservations.incrementAndGet();
-        InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), counting,
-                new NoOpVisionService(), InsectsTestContext.noOpAuthority());
-        InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        request.setAttribute("naturalist.currentNaturalistName", "pat-way");
-        MockMultipartFile image = new MockMultipartFile("image", "test.jpg", "image/jpeg", JPEG_BYTES);
-
-        assertThat(controller.identify(image, null, null, null, null, null, request, response, new ExtendedModelMap()))
-                .isEqualTo("redirect:/insects/identify?limit=BUSY");
-        assertThat(reservations.get()).as("the budget is never charged").isZero();
     }
 }

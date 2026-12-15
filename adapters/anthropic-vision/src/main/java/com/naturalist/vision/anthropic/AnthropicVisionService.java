@@ -66,7 +66,7 @@ import org.apache.commons.lang3.StringUtils;
  * thread, so the adapter's worker-thread hop covers the network call and nothing else.
  *
  * <p>The {@value #STRATEGY} rate limit is enforced by the caller
- * ({@code InsectIdentificationCommandImpl}, behind {@code InsectCommand.identification()}), one permit per identification, before this
+ * (the shared identification pipeline, {@code IdentificationCommandImpl}), one permit per identification, before this
  * service is ever invoked — not here, and not per vision turn. This adapter no longer
  * wraps the call in a rate limiter.
  */

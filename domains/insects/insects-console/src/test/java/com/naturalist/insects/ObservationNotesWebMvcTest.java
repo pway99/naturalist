@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * The notes limit belongs to {@link OrganismObservation}. Each form's endpoint (photo, sighting, notes
- * edit, identify) stops an over-long note itself: it counts the refusal under its own name and answers
+ * edit) stops an over-long note itself: it counts the refusal under its own name and answers
  * {@code ?error=notes} without calling the command, so the command's own notes check never counts it and
  * nothing is written. The photo endpoints check a claimed area the same way, before the image bytes are
  * read: {@code ?error=area}, counted once at the edge, the upload never read and the command never called.
@@ -144,23 +144,6 @@ class ObservationNotesWebMvcTest {
     }
 
     @Test
-    void identify_notesOverMaxLength_redirectsWithNotesError_andStoresNothing() throws Exception {
-        Set<Path> filesBefore = storedFiles();
-
-        mockMvc.perform(multipart("/insects/identify")
-                .file(photo())
-                .param("notes", TOO_LONG)
-                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/identify?error=notes"));
-
-        assertThat(database.counts().violations("InsectsController.identify.notes")).as("edge count").hasSize(1);
-        assertThat(database.counts().violations("InsectIdentificationCommandImpl.identify.notes"))
-                .as("the command was never called").isEmpty();
-        assertThat(storedFiles()).isEqualTo(filesBefore);
-    }
-
-    @Test
     void addImage_areaOffTheLattice_redirectsWithAreaError_beforeReadingTheImage() throws Exception {
         Set<Path> filesBefore = storedFiles();
         int observationsBefore = observationsOfSpecies();
@@ -177,23 +160,6 @@ class ObservationNotesWebMvcTest {
         assertAreaStoppedAtEdge("addImage", "InsectPhotoCommandImpl.add", upload);
         assertThat(storedFiles()).isEqualTo(filesBefore);
         assertThat(observationsOfSpecies()).isEqualTo(observationsBefore);
-    }
-
-    @Test
-    void identify_areaOffTheLattice_redirectsWithAreaError_beforeReadingTheImage() throws Exception {
-        Set<Path> filesBefore = storedFiles();
-        ObservationNotesWebMvcTest.CountingPhoto upload = new CountingPhoto();
-
-        mockMvc.perform(multipart("/insects/identify")
-                .file(upload)
-                .param("areaLat", "not-a-cell")
-                .param("areaLon", "0")
-                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/identify?error=area"));
-
-        assertAreaStoppedAtEdge("identify", "InsectIdentificationCommandImpl.identify", upload);
-        assertThat(storedFiles()).isEqualTo(filesBefore);
     }
 
     /** The endpoint counted the area refusal once, never read the upload, and the command never checked anything. */

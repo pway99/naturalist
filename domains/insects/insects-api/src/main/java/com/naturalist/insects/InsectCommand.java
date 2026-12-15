@@ -7,7 +7,6 @@ import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
-import com.naturalist.vision.ImageMetadata;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -55,8 +54,6 @@ public interface InsectCommand {
     SightingCommand sightings();
 
     PhotoCommand photos();
-
-    IdentificationCommand identification();
 
     /**
      * Use-case command: a naturalist's field sightings of an insect.
@@ -147,26 +144,5 @@ public interface InsectCommand {
          */
         void add(InsectRankName subject, ImageUpload upload, @Nullable NaturalistName naturalist, @Nullable String notes,
                  @Nullable String location, @Nullable GridCell area);
-    }
-
-    /**
-     * Use-case command: identifying an insect from a photograph.
-     */
-    interface IdentificationCommand {
-        /**
-         * Rate gate → budget → store upload → vision → enrichment → features → citations →
-         * transactional catalog write. Returns the identified rank.
-         *
-         * <p>{@code area} is the cell the client already derived on the device; when null, the command
-         * derives it from the upload's EXIF GPS before stripping, and an upload with neither leaves the
-         * observation's area null.
-         *
-         * @throws com.naturalist.identification.IdentificationRefused RATE_LIMITED or BUDGET_EXHAUSTED (nothing stored)
-         * @throws com.naturalist.exception.InvariantViolationException for an invalid upload (nothing stored)
-         * @throws com.naturalist.vision.UnreadableImageException when vision cannot decode the photo (the budget
-         *         reservation stays spent; the stored upload is deleted)
-         */
-        InsectRankName identify(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist,
-                                @Nullable String notes, @Nullable GridCell area);
     }
 }

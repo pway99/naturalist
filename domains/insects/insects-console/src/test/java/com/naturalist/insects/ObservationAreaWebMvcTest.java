@@ -1,6 +1,5 @@
 package com.naturalist.insects;
 
-import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
@@ -8,9 +7,6 @@ import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.observation.test.ImageFixtures;
-import com.naturalist.library.LibraryTestContext;
-import com.naturalist.vision.ImageMetadata;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,14 +14,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.io.IOException;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.lang.reflect.Proxy;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -135,69 +128,6 @@ class ObservationAreaWebMvcTest {
     }
 
     @Test
-    void identify_passesThePostedCellToTheCommand() throws Exception {
-        ObservationAreaWebMvcTest.RecordingIdentification identification = new RecordingIdentification();
-
-        standalone(commandOver(identification)).perform(multipart("/insects/identify")
-                .file(photo(PLAIN_JPEG))
-                .param("areaLat", "1092")
-                .param("areaLon", "-2945")
-                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/battus-philenor"));
-
-        assertThat(identification.areas).containsExactly(PORTLAND_CELL);
-    }
-
-    @Test
-    void identify_aboveSpecies_redirectsToThatRanksPage() throws Exception {
-        assertIdentifyRedirect(InsectGenusName.of("empoasca"), "/insects/genera/empoasca");
-        assertIdentifyRedirect(InsectFamilyName.of("dermestidae"), "/insects/families/dermestidae");
-        assertIdentifyRedirect(InsectOrderName.of("coleoptera"), "/insects/orders/coleoptera");
-    }
-
-    private void assertIdentifyRedirect(InsectRankName answer, String expected) throws Exception {
-        ObservationAreaWebMvcTest.RecordingIdentification identification = new RecordingIdentification();
-        identification.answer = answer;
-
-        standalone(commandOver(identification)).perform(multipart("/insects/identify")
-                .file(photo(PLAIN_JPEG))
-                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(expected));
-    }
-
-    @Test
-    void identify_noCellPosted_handsTheCommandNull() throws Exception {
-        ObservationAreaWebMvcTest.RecordingIdentification identification = new RecordingIdentification();
-
-        standalone(commandOver(identification)).perform(multipart("/insects/identify")
-                .file(photo(PORTLAND_JPEG))
-                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
-                .andExpect(status().is3xxRedirection());
-
-        // The controller never reads the photo's EXIF: with nothing posted it claims no area, and the
-        // command derives one.
-        assertThat(identification.calls).isEqualTo(1);
-        assertThat(identification.areas).containsExactly((GridCell) null);
-    }
-
-    @Test
-    void identify_unreadableCell_redirectsWithAreaError_andNeverReachesTheCommand() throws Exception {
-        ObservationAreaWebMvcTest.RecordingIdentification identification = new RecordingIdentification();
-
-        standalone(commandOver(identification)).perform(multipart("/insects/identify")
-                .file(photo(PLAIN_JPEG))
-                .param("areaLat", "0")
-                .param("areaLon", "4320")
-                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/insects/identify?error=area"));
-
-        assertThat(identification.calls).isZero();
-    }
-
-    @Test
     void detail_rendersAreaError() throws Exception {
         mockMvc.perform(get("/insects/battus-philenor?error=area").requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
@@ -227,54 +157,6 @@ class ObservationAreaWebMvcTest {
 
     private static MockMultipartFile photo(byte[] bytes) {
         return new MockMultipartFile("image", "photo.jpg", "image/jpeg", bytes);
-    }
-
-    /** Records the area each identification was handed, and identifies the same species every time. */
-    private static final class RecordingIdentification implements InsectCommand.IdentificationCommand {
-        int calls;
-        final List<GridCell> areas = new ArrayList<>();
-        InsectRankName answer = SPECIES;
-
-        @Override
-        public InsectRankName identify(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist,
-                                       @Nullable String notes, @Nullable GridCell area) {
-            calls++;
-            areas.add(area);
-            return answer;
-        }
-    }
-
-    /** An {@link InsectCommand} whose only live port is identification; any other port is a test bug. */
-    private static InsectCommand commandOver(InsectCommand.IdentificationCommand identification) {
-        return (InsectCommand) Proxy.newProxyInstance(
-                InsectCommand.class.getClassLoader(), new Class<?>[]{InsectCommand.class},
-                (proxy, method, args) -> {
-                    if (method.getName().equals("identification")) {
-                        return identification;
-                    }
-                    if (method.getDeclaringClass() == Object.class) {
-                        return switch (method.getName()) {
-                            case "hashCode" -> System.identityHashCode(proxy);
-                            case "equals" -> proxy == args[0];
-                            default -> "commandOver(identification)";
-                        };
-                    }
-                    throw new UnsupportedOperationException(method.getName());
-                });
-    }
-
-    /** A controller over the slice's real queries and the given command, for the cases that inspect the command. */
-    private static MockMvc standalone(InsectCommand command) {
-        LibraryTestContext library = LibraryTestContext.create(InsectsControllerTestConfig.DATABASE);
-        CladesTestContext clades = CladesTestContext.create(InsectsControllerTestConfig.DATABASE);
-        return MockMvcBuilders.standaloneSetup(new InsectsController(
-                InsectsControllerTestConfig.INSECTS.insectQuery(),
-                InsectsControllerTestConfig.INSECTS.insectViewQuery(),
-                command,
-                clades.treeOfLifeQuery(),
-                library.glossaryTermQuery(),
-                InsectsControllerTestConfig.IMAGE_STORE))
-                .build();
     }
 
     private static List<OrganismObservation<InsectObservationId, InsectRankName>> observationsOfSpecies() {

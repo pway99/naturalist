@@ -13,18 +13,13 @@ class InsectCommandImpl implements InsectCommand {
 
     private final PhotoCommand photos;
 
-    private final IdentificationCommand identification;
-
-    InsectCommandImpl(InsectEntityCommands commands, SightingCommand sightings, PhotoCommand photos,
-                      IdentificationCommand identification) {
+    InsectCommandImpl(InsectEntityCommands commands, SightingCommand sightings, PhotoCommand photos) {
         Objects.requireNonNull(commands, "commands");
         Objects.requireNonNull(sightings, "sightings");
         Objects.requireNonNull(photos, "photos");
-        Objects.requireNonNull(identification, "identification");
         this.commands = commands;
         this.sightings = sightings;
         this.photos = photos;
-        this.identification = identification;
     }
 
     @Override
@@ -75,10 +70,5 @@ class InsectCommandImpl implements InsectCommand {
     @Override
     public FeatureAssignmentCommand featureAssignments() {
         return commands.featureAssignments();
-    }
-
-    @Override
-    public IdentificationCommand identification() {
-        return identification;
     }
 }

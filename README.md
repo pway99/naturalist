@@ -34,11 +34,12 @@ A working personal project, not a product.
 2. **Two ADRs:** [ADR-004, Modular monolith](docs/adr/ADR-004-modular-monolith.md)
    and [ADR-002, Repository behavioral contract](docs/adr/ADR-002-repository-behavioral-contract.md).
 3. **The identification pipeline**, from upload to filed record:
-   - [`InsectsController`](domains/insects/insects-console/src/main/java/com/naturalist/insects/InsectsController.java):
-     `POST /insects/identify` takes the photo.
-   - [`InsectIdentificationCommandImpl`](domains/insects/insects-core/src/main/java/com/naturalist/insects/InsectIdentificationCommandImpl.java):
-     the orchestrator. Rate gate, budget reservation, vision, authority and
-     parent-rank enrichment, feature resolution, citations, then one
+   - `POST /identify` takes the photo (the shared identification console; `/insects/identify` redirects there).
+   - [`IdentificationCommandImpl`](domains/identification/identification-core/src/main/java/com/naturalist/identification/IdentificationCommandImpl.java):
+     the orchestrator. Rate gate, staging, budget reservation, one vision call, EOL placement, then the
+     hand-off to the receiving domain.
+   - [`InsectIdentificationReceiver`](domains/insects/insects-core/src/main/java/com/naturalist/insects/InsectIdentificationReceiver.java):
+     insects' receiver. Authority and parent-rank enrichment, feature resolution, citations, then one
      transactional write.
    - [`VisionService`](kernels/vision/src/main/java/com/naturalist/vision/VisionService.java)
      is the port;

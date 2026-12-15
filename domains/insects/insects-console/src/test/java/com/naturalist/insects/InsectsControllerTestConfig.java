@@ -26,9 +26,7 @@ import java.nio.file.Path;
  * <p>The controller reads the signed-in naturalist from the
  * {@code "naturalist.currentNaturalistName"} request attribute (see
  * {@link InsectsController}), so slice tests set that attribute directly rather
- * than standing up a security filter chain. The identification collaborators
- * ({@code VisionService}, {@code ExternalAuthority}, rate gate, budget) live behind
- * {@code insectCommand().identification()} and take the test context's no-op defaults.
+ * than standing up a security filter chain.
  *
  * <p>This is a {@code @SpringBootConfiguration} so {@code @WebMvcTest} discovers
  * it as the context anchor.

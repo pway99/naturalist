@@ -18,7 +18,7 @@ class CitationAssociationRepositoryMockTest implements CitationAssociationEntity
 
     /**
      * {@code CitationAssociation}'s key is a freshly-minted {@code CitationAssociationId}
-     * on every call site that builds one (see {@code InsectIdentificationCommandImpl}), so
+     * on every call site that builds one (see {@code InsectIdentificationReceiver}), so
      * its real identity for dedup purposes is the {@code citationName+subject} unique
      * constraint declared by {@link CitationAssociationTestEntitySource}, not the id.
      * {@link com.naturalist.data.EntityRepository#save} must resolve that: a second save colliding only on

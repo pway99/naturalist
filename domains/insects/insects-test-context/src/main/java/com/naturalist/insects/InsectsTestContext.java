@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.test.context.TestGraph;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
@@ -58,9 +59,9 @@ public class InsectsTestContext {
     }
 
     /**
-     * Full overload: the identification port ({@code insectCommand().identification()}) runs
-     * behind the given rate-limiting {@link Resilience}, {@link IdentificationBudget},
-     * {@link VisionService} and {@link ExternalAuthority}.
+     * Full overload: the graph runs over the given {@link Resilience}, {@link IdentificationBudget},
+     * {@link VisionService} and {@link ExternalAuthority}; the identification receiver enriches through
+     * {@code authority}.
      */
     public static InsectsTestContext create(NaturalistDatabase db, ImageStore imageStore, Resilience resilience,
                                             IdentificationBudget budget, VisionService visionService,
@@ -106,6 +107,11 @@ public class InsectsTestContext {
 
     public InsectLifeStageQuery insectLifeStageQuery() {
         return graph.get(InsectLifeStageQuery.class);
+    }
+
+    /** The receiver the shared identification pipeline hands insects' answers to. */
+    public IdentificationReceiver<CatalogIdentification> identificationReceiver() {
+        return graph.get(InsectIdentificationReceiver.class);
     }
 
     public InsectCatalogIdentificationTransaction catalogIdentificationTransaction() {

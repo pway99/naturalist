@@ -41,6 +41,16 @@
             <groupId>com.naturalist</groupId>
             <artifactId>feature-search</artifactId>
         </dependency>
+        <!-- The receiver port the shared identification pipeline hands insects' answers to (rule 2). -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-api</artifactId>
+        </dependency>
+        <!-- RankDescriptionWriter: a new parent rank's Durrell descriptions and features. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>library-api</artifactId>

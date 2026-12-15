@@ -1,0 +1,444 @@
+package com.naturalist.insects;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.naturalist.authority.AuthorityContent;
+import com.naturalist.authority.AuthorityReference;
+import com.naturalist.authority.AuthoritySource;
+import com.naturalist.authority.CitationName;
+import com.naturalist.authority.ExternalAuthority;
+import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.data.FileName;
+import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.ddd.WebAddress;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.FollowUpTurn;
+import com.naturalist.identification.IdentificationReceiver;
+import com.naturalist.identification.PlacedAnswer;
+import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.ReceiverExtras;
+import com.naturalist.library.CitationAssociationCollection;
+import com.naturalist.library.CitationAssociationQuery;
+import com.naturalist.library.LibraryCommand;
+import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.GridCell;
+import com.naturalist.observation.OrganismImage;
+import com.naturalist.observation.OrganismObservation;
+import com.naturalist.taxonomy.OrganismFeatureAssignment;
+import com.naturalist.test.context.Wired;
+import com.naturalist.textgeneration.TextGenerationService;
+import com.naturalist.vision.ToolResult;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * The insects receiver: the catalogue, enrichment, feature and citation cases moved from the old insects
+ * identification command. The gates, the vision call, the alternatives and the location prompt are the shared
+ * pipeline's, tested in identification-core.
+ */
+class InsectIdentificationReceiverTest {
+
+    private static final String SAMPLE_EXTRAS = "{\"guilds\":[\"POLLINATOR\"],\"beneficial\":true}";
+
+    /** The sample answer: a fabricated hover fly, identified to species. */
+    private static final ProposedAnswer SAMPLE = new ProposedAnswer(
+            new EolProposedLineage("Animalia", "Insecta", "Diptera", "Syrphidae", "Testus", "Testus fabricatus"),
+            "SPECIES",
+            "Fabricated Hover Fly",
+            new Description(
+                    "A tiny fly that hovers in the air like a helicopter.",
+                    "The Fabricated Hover Fly is an imaginary species used for testing.",
+                    "Testus fabricatus is a fictitious Syrphid fly created for test purposes.",
+                    "T. fabricatus does not exist outside of unit tests."),
+            List.of("hovering flight", "yellow-black banding", "large compound eyes"),
+            0.85,
+            "Distinctive test coloration with unmistakable fabricated wing venation",
+            List.of(),
+            "Hovering near test fixture",
+            WebAddress.of("https://eol.org/pages/test-fabricatus"),
+            null,
+            Map.of("insect", SAMPLE_EXTRAS));
+
+    @RegisterExtension
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    @Wired
+    InsectQuery query;
+
+    /**
+     * Stub authority that confirms any entity name it is asked about.
+     */
+    private static final ExternalAuthority STUB_AUTHORITY = new ExternalAuthority() {
+        private static final AuthoritySource SOURCE =
+                new AuthoritySource("test", "Test Authority");
+
+        @Override
+        public AuthoritySource source() {
+            return SOURCE;
+        }
+
+        @Override
+        public Set<AuthorityReference> lookup(EntityName subject) {
+            return Set.of(new AuthorityReference(SOURCE,
+                    WebAddress.of("https://test.example.com/" + NamedValues.value(subject))));
+        }
+
+        @Override
+        public AuthorityContent fetchContent(AuthorityReference ref) {
+            return new AuthorityContent(ref, "Stub content for " + NamedValues.value(ref.url()));
+        }
+    };
+
+    /** The graph's receiver, after handing this test's stub authority to the insects context. */
+    private InsectIdentificationReceiver receiver() {
+        nte.context(InsectsTestContextInternal.class).fake(ExternalAuthority.class, STUB_AUTHORITY);
+        return nte.get(InsectIdentificationReceiver.class);
+    }
+
+    private static PlacedAnswer placed(ProposedAnswer proposed) {
+        return placed(proposed, "Sacramento Valley, CA", null);
+    }
+
+    private static PlacedAnswer placed(ProposedAnswer proposed, @Nullable String location, @Nullable GridCell area) {
+        return new PlacedAnswer(proposed, null, NaturalistName.of("pat"), "the hover fly", null, location, area,
+                Instant.parse("2026-12-15T10:00:00Z"), FileName.of("photo-1.jpg"));
+    }
+
+    /**
+     * What the pipeline does with a receiver: the follow-up turn when it asks for one (answered by
+     * {@code followUpReply}), then prepare and commit.
+     */
+    private static EntityRef keep(InsectIdentificationReceiver receiver, PlacedAnswer answer,
+                                  @Nullable String followUpReply) {
+        Optional<FollowUpTurn> turn = receiver.followUp(answer);
+        String reply = turn.isPresent() ? followUpReply : null;
+        return receiver.commit(receiver.prepare(answer, reply));
+    }
+
+    private static EntityRef keep(InsectIdentificationReceiver receiver, PlacedAnswer answer) {
+        Optional<FollowUpTurn> turn = receiver.followUp(answer);
+        assertThat(turn).as("no follow-up turn expected in this test").isEmpty();
+        return receiver.commit(receiver.prepare(answer, null));
+    }
+
+    private static ProposedAnswer withRank(ProposedAnswer answer, String rank, EolProposedLineage lineage) {
+        return new ProposedAnswer(lineage, rank, answer.commonName(), answer.description(), answer.features(),
+                answer.confidence(), answer.evidence(), answer.alternatives(), answer.sightingNotes(),
+                answer.referenceUrl(), answer.routingNote(), answer.extrasJson());
+    }
+
+    // ----- the receiver's configuration -----
+
+    @Test
+    void declaresTheInsectsDomainAnchorSpaceAndExpert() {
+        IdentificationReceiver<CatalogIdentification> receiver = receiver();
+
+        assertThat(receiver.domain()).isEqualTo(new InsectsDomain());
+        assertThat(receiver.anchor()).isEqualTo("Insecta");
+        assertThat(receiver.anchorAliases()).containsExactly("Insecta");
+        assertThat(receiver.expertWord()).isEqualTo("entomologist");
+        assertThat(receiver.space()).isEqualTo("insects");
+        assertThat(receiver.alwaysExplainRouting()).isFalse();
+    }
+
+    @Test
+    void extras_isTheInsectBlockOfGuildsAndBeneficial() throws Exception {
+        ReceiverExtras extras = receiver().extras().orElseThrow();
+
+        assertThat(extras.key()).isEqualTo("insect");
+        assertThat(extras.schemaJson()).contains("\"guilds\"", "\"beneficial\"", "POLLINATOR", "KEYSTONE");
+        assertThat(new ObjectMapper().readTree(extras.schemaJson()).isObject()).as("the block's properties, as an object").isTrue();
+    }
+
+    // ----- the catalogue -----
+
+    @Test
+    void identify_returnsRankNameAndPersistsEntities() {
+        EntityRef landing = keep(receiver(), placed(SAMPLE));
+
+        assertThat(landing).isEqualTo(new EntityRef(new InsectsDomain(), InsectSpeciesName.of("testus-fabricatus")));
+
+        // Species persisted with parsed description
+        InsectSpeciesName speciesName = InsectSpeciesName.of("testus-fabricatus");
+        Optional<InsectSpeciesInfo> species = query.species().getByName(speciesName);
+        assertThat(species).isPresent();
+        assertThat(species.get().description().preschool()).contains("hovers in the air");
+
+        // Parent ranks created
+        assertThat(query.orders().getByName(InsectOrderName.of("diptera"))).isPresent();
+        assertThat(query.families().getByName(InsectFamilyName.of("syrphidae"))).isPresent();
+        assertThat(query.genera().getByName(InsectGenusName.of("testus"))).isPresent();
+
+        // Image persisted, under the file the pipeline moved into the insects space
+        InsectEntityCollections.ImageCollection images = query.images().forParentName(speciesName);
+        assertThat(images.stream().toList()).hasSize(1);
+        assertThat(images.stream().toList().getFirst().resourceName()).isEqualTo(FileName.of("photo-1.jpg"));
+    }
+
+    @Test
+    void identify_namesTheSpeciesFromItsTaxonomy() {
+        EntityRef landing = keep(receiver(), placed(SAMPLE));
+
+        assertThat(landing.name()).isEqualTo(InsectSpeciesName.of("testus-fabricatus"));
+        assertThat(query.species().getByName(InsectSpeciesName.of("testus-fabricatus"))).isPresent();
+        assertThat(query.species().getByName(InsectSpeciesName.of("testus-testus-fabricatus"))).isEmpty();
+    }
+
+    @Test
+    void identify_namesAGenusFromItsTaxonomy() {
+        ProposedAnswer genusAnswer = withRank(SAMPLE, "GENUS",
+                new EolProposedLineage("Animalia", "Insecta", "Diptera", "Syrphidae", "Testus", null));
+
+        EntityRef landing = keep(receiver(), placed(genusAnswer));
+
+        assertThat(landing.name()).isEqualTo(InsectGenusName.of("testus"));
+        assertThat(query.genera().getByName(InsectGenusName.of("testus"))).isPresent();
+    }
+
+    @Test
+    void identify_aSpeciesAnswerMissingItsEpithet_isRefusedAndWritesNothing() {
+        ProposedAnswer noEpithet = withRank(SAMPLE, "SPECIES",
+                new EolProposedLineage("Animalia", "Insecta", "Diptera", "Syrphidae", "Testus", null));
+        InsectIdentificationReceiver receiver = receiver();
+
+        assertThatThrownBy(() -> receiver.prepare(placed(noEpithet), null))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(query.genera().getByName(InsectGenusName.of("testus"))).isEmpty();
+    }
+
+    @Test
+    void identify_persistsTheArea_andKeepsTypedLocationSeparate() {
+        GridCell portland = GridCell.of(1092, -2945);
+
+        EntityRef landing = keep(receiver(), placed(SAMPLE, "Sacramento Valley, CA", portland));
+
+        InsectRankName rankName = (InsectRankName) landing.name();
+        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image =
+                query.images().forParentName(rankName).stream().toList().getFirst();
+        OrganismObservation<InsectObservationId, InsectRankName> observation =
+                query.observations().getByName(image.observationId()).orElseThrow();
+        assertThat(observation.area()).isEqualTo(portland);
+        assertThat(observation.location()).isEqualTo("Sacramento Valley, CA");
+        assertThat(observation.identification().confidence()).isEqualTo(0.85);
+    }
+
+    /**
+     * Before {@code InsectCatalogIdentificationTransaction} switched feature
+     * persistence to {@code save()}, a re-identification of the same rank threw
+     * {@code UniqueConstraintException} the instant vision reported a feature
+     * string already in the catalog -- {@code InsectFeature.value} is
+     * uniquely constrained and the command minted a fresh id and called
+     * {@code insert()} unconditionally, every time, for every value. That threw
+     * inside the (single) insect transaction, failing the whole identification,
+     * not just the repeated feature. This test re-identifies the same species
+     * from the same answer -- so the model reports the exact same three feature
+     * strings both times -- and asserts: it does not throw, the feature catalog
+     * does not grow (exact-string match reuses the existing rows; this is not
+     * semantic dedup -- different phrasings of "the same" feature remain
+     * separate rows), the assignment catalog does not grow either (the
+     * (featureId, rankName) pair from the second call collides with the
+     * first), and -- the sharp edge -- every persisted assignment's
+     * {@code featureId} resolves to a real, persisted {@code InsectFeature}
+     * row rather than the fresh id {@code resolveFeatures()} originally minted
+     * and {@code save()} then discarded in favour of the existing one.
+     */
+    @Test
+    void identify_reIdentifyingSameRankWithSameFeatures_doesNotGrowCatalogOrDangleFeatureIds() {
+        // The FIRST keep mints the sample's three feature values, so the SECOND finds them as exact-match
+        // candidates and (correctly) asks for the follow-up turn. The scripted reply is an EMPTY resolution --
+        // the model reuses nothing -- so every value falls through to mint + save(), exactly the exact-string
+        // save()-reconciliation path this test documents.
+        InsectIdentificationReceiver receiver = receiver();
+
+        keep(receiver, placed(SAMPLE), "{\"resolutions\":[]}");
+
+        InsectFeatureTestEntitySource featureSource = nte.getNamed(InsectFeatureTestEntitySource.class);
+        InsectFeatureAssignmentTestEntitySource assignmentSource = nte.getNamed(InsectFeatureAssignmentTestEntitySource.class);
+        long featureCountAfterFirst = featureSource.entityStream().count();
+        long assignmentCountAfterFirst = assignmentSource.entityStream().count();
+        assertThat(featureCountAfterFirst).isGreaterThanOrEqualTo(3);
+
+        // Same answer -> the exact same three feature strings again.
+        keep(receiver, placed(SAMPLE), "{\"resolutions\":[]}");
+
+        assertThat(featureSource.entityStream().count()).isEqualTo(featureCountAfterFirst);
+        assertThat(assignmentSource.entityStream().count()).isEqualTo(assignmentCountAfterFirst);
+
+        Set<InsectFeatureId> persistedFeatureIds = featureSource.entityStream()
+                .map(InsectFeature::id)
+                .collect(Collectors.toSet());
+        assertThat(assignmentSource.entityStream().map(OrganismFeatureAssignment::featureId))
+                .as("every assignment's featureId must resolve to a persisted InsectFeature -- "
+                        + "no dangling FK left over from save()'s id reconciliation")
+                .allMatch(persistedFeatureIds::contains);
+    }
+
+    // ----- reuse-aware feature resolution (search + optional follow-up turn) -----
+
+    /**
+     * (a) No proposed feature resembles any existing feature, so there is no follow-up turn. All three sample
+     * feature values are minted fresh.
+     */
+    @Test
+    void identify_noSimilarCandidates_mintsAllFeaturesNew_noFollowUp() {
+        InsectFeatureTestEntitySource featureSource = nte.getNamed(InsectFeatureTestEntitySource.class);
+        long before = featureSource.entityStream().count();
+
+        keep(receiver(), placed(SAMPLE));
+
+        assertThat(featureSource.entityStream().count()).isEqualTo(before + 3);
+        assertThat(featureSource.entityStream().map(InsectFeature::value).toList())
+                .contains("hovering flight", "yellow-black banding", "large compound eyes");
+    }
+
+    /**
+     * The follow-up turn hands the model each proposed value that has similar existing features, with those
+     * candidates, and asks it to resolve them with the {@code resolve_features} tool.
+     */
+    @Test
+    void followUp_offersTheCandidatesOfEachSimilarValue() {
+        nte.getNamed(InsectFeatureTestEntitySource.class)
+                .insert(InsectFeature.of(InsectFeatureId.create(), "hovering flight pattern"));
+
+        FollowUpTurn turn = receiver().followUp(placed(SAMPLE)).orElseThrow();
+
+        assertThat(turn.toolResultJson())
+                .contains("\"proposed\":\"hovering flight\"")
+                .contains("hovering flight pattern");
+        assertThat(turn.nextTool().name()).isEqualTo("resolve_features");
+        assertThat(turn.nextTool().parametersJson()).contains("\"resolutions\"");
+    }
+
+    /**
+     * (b) The model resolves a proposed value to an existing (near-variant) feature: the
+     * assignment for that value links to the EXISTING feature id and NO new feature row is
+     * minted for it. The seeded {@code "hovering flight pattern"} is a Jaccard near-variant
+     * of the sample's {@code "hovering flight"}, so the search surfaces it and the follow-up turn runs;
+     * the scripted resolution reuses it. The other two sample values (no candidates) still
+     * mint, so the catalog grows by exactly two, not three.
+     */
+    @Test
+    void identify_resolvedToExisting_reusesIdWithoutMintingNewRow() {
+        InsectFeatureTestEntitySource featureSource = nte.getNamed(InsectFeatureTestEntitySource.class);
+        InsectFeatureId existingId = InsectFeatureId.create();
+        featureSource.insert(InsectFeature.of(existingId, "hovering flight pattern"));
+        long before = featureSource.entityStream().count();
+
+        String turn2 = """
+                {"resolutions":[
+                  {"proposed":"hovering flight","decision":"reuse","existingValue":"hovering flight pattern"}
+                ]}
+                """;
+        keep(receiver(), placed(SAMPLE), turn2);
+
+        // Only the two non-reused sample values were minted; "hovering flight" reused the seed.
+        assertThat(featureSource.entityStream().count()).isEqualTo(before + 2);
+        assertThat(featureSource.entityStream().map(InsectFeature::value).toList())
+                .doesNotContain("hovering flight")
+                .contains("hovering flight pattern");
+
+        // The persisted assignment for the reused value points at the EXISTING seeded id.
+        InsectFeatureAssignmentTestEntitySource assignmentSource = nte.getNamed(InsectFeatureAssignmentTestEntitySource.class);
+        InsectSpeciesName speciesRank = InsectSpeciesName.of("testus-fabricatus");
+        assertThat(assignmentSource.entityStream()
+                .filter(a -> a.rankName().equals(speciesRank))
+                .map(OrganismFeatureAssignment::featureId)
+                .toList())
+                .contains(existingId);
+    }
+
+    /**
+     * (c) Candidates exist (the follow-up turn runs) but the model marks the proposed value {@code new};
+     * it is minted fresh and the seeded near-variant is left untouched.
+     */
+    @Test
+    void identify_resolvedNew_mintsFreshFeature() {
+        InsectFeatureTestEntitySource featureSource = nte.getNamed(InsectFeatureTestEntitySource.class);
+        featureSource.insert(InsectFeature.of(InsectFeatureId.create(), "hovering flight pattern"));
+        long before = featureSource.entityStream().count();
+
+        String turn2 = """
+                {"resolutions":[
+                  {"proposed":"hovering flight","decision":"new","existingValue":null}
+                ]}
+                """;
+        keep(receiver(), placed(SAMPLE), turn2);
+
+        // All three sample values minted fresh; the seeded near-variant untouched.
+        assertThat(featureSource.entityStream().count()).isEqualTo(before + 3);
+        assertThat(featureSource.entityStream().map(InsectFeature::value).toList())
+                .contains("hovering flight", "hovering flight pattern");
+    }
+
+    // ----- citations -----
+
+    @Test
+    void identify_persistsCitationAssociationWhenCitationAlreadyExists() {
+        InsectIdentificationReceiver receiver = receiver();
+
+        // Pre-seed the deterministic citation slug the receiver derives for the
+        // identified species rank ("test-testus-fabricatus" = source id "test" +
+        // rank slug) with no matching association yet -- this is the state a
+        // second identification of an already-cited rank produces: the citation
+        // already exists, but this call must still attribute (create the
+        // association for) the rank it identifies.
+        CitationName citationName = CitationName.of("test-testus-fabricatus");
+        OnlineSource preExisting = new OnlineSource(
+                citationName,
+                new AuthorityReference(new AuthoritySource("test", "Test Authority"),
+                        WebAddress.of("https://test.example.com/testus-fabricatus")),
+                "Pre-existing citation", null, null, null);
+        nte.get(LibraryCommand.class).citations().insert(preExisting);
+
+        keep(receiver, placed(SAMPLE));
+
+        CitationAssociationCollection associations = nte.get(CitationAssociationQuery.class).findByCitationName(citationName);
+        assertThat(associations.size()).isEqualTo(1);
+    }
+
+    // ----- parent rank enrichment -----
+
+    @Test
+    void identify_newParentRanks_takeTheirDescriptionsFromTheWriter_groundedInTheAuthority() {
+        List<String> userPrompts = new ArrayList<String>();
+        List<String> systemPrompts = new ArrayList<String>();
+        TextGenerationService describing = (tool, systemPrompt, userPrompt) -> {
+            systemPrompts.add(systemPrompt);
+            userPrompts.add(userPrompt);
+            return new ToolResult("describe_taxon", """
+                    {"descriptionPreschool": "A written genus.", "descriptionElementary": "e",
+                     "descriptionSecondary": "s", "descriptionUniversity": "u", "features": ["written feature"]}
+                    """);
+        };
+        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, describing);
+
+        keep(receiver(), placed(SAMPLE));
+
+        assertThat(query.genera().getByName(InsectGenusName.of("testus")).orElseThrow().description().preschool())
+                .isEqualTo("A written genus.");
+        assertThat(userPrompts).as("only the genus is new: Diptera and Syrphidae are in the catalogue").hasSize(1)
+                .singleElement().satisfies(prompt -> assertThat(prompt)
+                .startsWith("Taxon: Testus")
+                .contains("Stub content for https://test.example.com/testus"));
+        assertThat(systemPrompts).allSatisfy(prompt -> assertThat(prompt).contains("expert entomologist"));
+        assertThat(nte.getNamed(InsectFeatureTestEntitySource.class).entityStream().map(InsectFeature::value).toList())
+                .contains("written feature");
+    }
+}
