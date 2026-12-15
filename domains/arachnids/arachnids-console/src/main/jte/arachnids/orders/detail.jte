@@ -20,12 +20,15 @@
 @param String descriptionElementary = ""
 @param String descriptionSecondary = ""
 @param String descriptionUniversity = ""
+@param String routed = null
+@param Boolean routedNotCheckedAgainstEol = null
 
 !{var commonName = order.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(order.order().value());}
 
 @template.layout.page(title = order.order().value(), content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>${commonName}</h1>
+    @template.arachnids.routed(note = routed, notCheckedAgainstEol = routedNotCheckedAgainstEol)
     <p><em>${order.order().value()}</em></p>
 
     @template.arachnids.ancestorIntros(intros = ancestorIntros)

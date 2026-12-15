@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.tuple;
 /**
  * The shared identification pipeline is wired into the console: the one {@link IdentificationCommand} is the core's
  * {@code IdentificationCommandImpl}, and Spring hands it every {@link IdentificationReceiver} on the classpath -- the
- * insects receiver today, anchored at Insecta.
+ * insects receiver, anchored at Insecta, and the arachnids receiver, anchored at Arachnida.
  */
 @SpringBootTest
 class IdentificationWiringTest {
@@ -27,13 +27,13 @@ class IdentificationWiringTest {
     List<IdentificationReceiver<?>> receivers;
 
     @Test
-    void theCommandIsTheSharedPipeline_holdingTheInsectsReceiver() {
+    void theCommandIsTheSharedPipeline_holdingTheInsectsAndArachnidsReceivers() {
         Object pipeline = AopTestUtils.getUltimateTargetObject(command);
         assertThat(pipeline.getClass().getSimpleName()).isEqualTo("IdentificationCommandImpl");
 
         assertThat(receivers)
                 .as("the context holds every receiver on the classpath, which Spring hands the pipeline")
                 .extracting(IdentificationReceiver::anchor, IdentificationReceiver::space)
-                .contains(tuple("Insecta", "insects"));
+                .contains(tuple("Insecta", "insects"), tuple("Arachnida", "arachnids"));
     }
 }

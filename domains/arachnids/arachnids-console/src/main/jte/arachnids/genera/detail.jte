@@ -22,12 +22,15 @@
 @param String descriptionElementary = ""
 @param String descriptionSecondary = ""
 @param String descriptionUniversity = ""
+@param String routed = null
+@param Boolean routedNotCheckedAgainstEol = null
 
 !{var commonName = genus.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(genus.genus().value());}
 
 @template.layout.page(title = genus.genus().value(), content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>${commonName}</h1>
+    @template.arachnids.routed(note = routed, notCheckedAgainstEol = routedNotCheckedAgainstEol)
     @template.components.eolFacts(name = genus.genus().value(), rank = "genus")
     <p>
         <a href="/arachnids/families/${genus.familyName().value()}">${genus.family().value()}</a>

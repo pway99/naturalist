@@ -22,12 +22,15 @@
 @param String descriptionElementary = ""
 @param String descriptionSecondary = ""
 @param String descriptionUniversity = ""
+@param String routed = null
+@param Boolean routedNotCheckedAgainstEol = null
 
 !{var commonName = family.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(family.family().value());}
 
 @template.layout.page(title = family.family().value(), content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>${commonName}</h1>
+    @template.arachnids.routed(note = routed, notCheckedAgainstEol = routedNotCheckedAgainstEol)
     <p><a href="/arachnids/orders/${family.orderName().value()}">${family.orderName().value()}</a>
         &middot; <em>${family.family().value()}</em></p>
     @template.arachnids.huntingStrategy(strategy = huntingStrategy)
