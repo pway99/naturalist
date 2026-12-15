@@ -16,6 +16,7 @@ import java.util.Set;
  * <ul>
  *   <li>{@link InfoRepository} — {@link ZoneInfo} entities.</li>
  *   <li>{@link SubZoneRepository} — {@link SubZone} entities.</li>
+ *   <li>{@link PhotoRepository} — {@link ZonePhoto} entities.</li>
  * </ul>
  */
 class ZoneRepository {
@@ -36,5 +37,17 @@ class ZoneRepository {
 
         /** The sub-zones of any of the given zones, in one read. */
         List<SubZone> getByZones(Set<ZoneId> zones);
+    }
+
+    protected interface PhotoRepository extends EntityRepository<ZonePhotoId, ZonePhoto> {
+
+        /**
+         * The zone's photos, newest {@code takenOn} first, then newest {@code dateAdded}, in one read. Input-bounded
+         * by the one zone.
+         */
+        List<ZonePhoto> getByZone(ZoneId zone);
+
+        /** Removes the photo row; an unknown id is a no-op. */
+        void delete(ZonePhotoId id);
     }
 }

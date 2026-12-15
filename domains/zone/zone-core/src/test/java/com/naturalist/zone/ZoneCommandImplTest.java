@@ -4,6 +4,8 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.ImageStore;
+import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -21,6 +23,9 @@ class ZoneCommandImplTest {
 
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    @Fake
+    ImageStore imageStore = new ZoneRecordingImageStore("zone-command");
 
     @Wired
     ZoneCommand command;

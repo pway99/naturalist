@@ -4,6 +4,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.zone.ZoneEntityCollections.SubZoneCollection;
 import com.naturalist.zone.ZoneEntityCollections.ZoneInfoCollection;
+import com.naturalist.zone.ZoneEntityCollections.ZonePhotoCollection;
 import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
 
@@ -16,6 +17,7 @@ import java.util.Set;
  * <pre>{@code
  * zoneQuery.info().all();                          // every zone
  * zoneQuery.subZones().forZones(Set.of(zone));     // their sub-zones, in one read
+ * zoneQuery.photos().forZone(zone);               // the zone's gallery, newest first
  * }</pre>
  */
 public interface ZoneQuery {
@@ -23,6 +25,8 @@ public interface ZoneQuery {
     InfoQuery info();
 
     SubZoneQuery subZones();
+
+    PhotoQuery photos();
 
     interface InfoQuery extends EntityQuery<ZoneId, ZoneInfo, ZoneInfoCollection> {
 
@@ -37,5 +41,14 @@ public interface ZoneQuery {
 
         /** The sub-zones of any of the given zones, in one repository read. */
         SubZoneCollection forZones(Set<ZoneId> zones);
+    }
+
+    interface PhotoQuery extends EntityQuery<ZonePhotoId, ZonePhoto, ZonePhotoCollection> {
+
+        /**
+         * The zone's photos, newest {@code takenOn} first and, for one day, newest {@code dateAdded} first, in one
+         * repository read. Input-bounded by the one zone: a zone's gallery is its owner's few photos.
+         */
+        ZonePhotoCollection forZone(ZoneId zone);
     }
 }

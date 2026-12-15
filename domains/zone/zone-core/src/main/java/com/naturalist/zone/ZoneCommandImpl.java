@@ -9,7 +9,6 @@ import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * Adds a zone and lets its owner rename, retype and share it. The title check is one read of what the owner can see,
@@ -20,9 +19,16 @@ class ZoneCommandImpl implements ZoneCommand {
 
     private static final Observer observer = Observer.forClass(ZoneCommandImpl.class);
     private final ZoneRepository.InfoRepository infos;
+    private final PhotoCommand photoCommand;
 
-    ZoneCommandImpl(ZoneRepository.InfoRepository infos) {
+    ZoneCommandImpl(ZoneRepository.InfoRepository infos, PhotoCommand photoCommand) {
         this.infos = Objects.requireNonNull(infos, "infos");
+        this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
+    }
+
+    @Override
+    public PhotoCommand photos() {
+        return photoCommand;
     }
 
     @Override
@@ -82,15 +88,7 @@ class ZoneCommandImpl implements ZoneCommand {
 
     /** The zone, once it is known to exist and to be the owner's: one refusal for a stranger's zone and a missing one. */
     private ZoneInfo owned(MethodObserver methodObserver, NaturalistName owner, ZoneId zone) {
-        Optional<ZoneInfo> found = infos.getByName(zone);
-        methodObserver
-                .state(s -> s.isPresent(found, "zoneFound"))
-                .throwWhenInvalid(NotZoneOwnerException::new);
-        ZoneInfo stored = found.get();
-        methodObserver
-                .state(s -> s.isTrue(owner.equals(stored.owner()), "ownedByCaller"))
-                .throwWhenInvalid(NotZoneOwnerException::new);
-        return stored;
+        return ZoneOwnership.owned(methodObserver, infos.getByName(zone), owner);
     }
 
     /** Refuses a title the owner already gives to a zone other than {@code except}. */

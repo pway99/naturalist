@@ -22,3 +22,13 @@ CREATE TABLE zone_share (
     naturalist_name VARCHAR(64) NOT NULL,
     UNIQUE (zone_id, naturalist_name)
 );
+
+CREATE TABLE zone_photo (
+    id            UUID         PRIMARY KEY,
+    zone_id       BIGINT       NOT NULL REFERENCES zone_info (id),
+    taken_on      DATE         NOT NULL,
+    date_added    TIMESTAMPTZ  NOT NULL,
+    resource_name VARCHAR(255) NOT NULL
+);
+
+CREATE INDEX zone_photo_zone_idx ON zone_photo (zone_id);

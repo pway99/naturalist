@@ -12,6 +12,7 @@ import java.util.List;
  * <ul>
  *   <li>{@link ZoneInfoCollection} — multi-result return type for {@link ZoneInfo}.</li>
  *   <li>{@link SubZoneCollection} — multi-result return type for {@link SubZone}.</li>
+ *   <li>{@link ZonePhotoCollection} — multi-result return type for {@link ZonePhoto}.</li>
  * </ul>
  */
 public interface ZoneEntityCollections {
@@ -43,6 +44,21 @@ public interface ZoneEntityCollections {
 
         public static SubZoneCollection empty() {
             return new SubZoneCollection(List.of());
+        }
+    }
+
+    final class ZonePhotoCollection extends BehavioralCollection<ZonePhoto> {
+
+        ZonePhotoCollection(Collection<ZonePhoto> photos) {
+            super(photos);
+        }
+
+        public static ZonePhotoCollection of(Collection<ZonePhoto> photos) {
+            return new ZonePhotoCollection(photos);
+        }
+
+        public static ZonePhotoCollection empty() {
+            return new ZonePhotoCollection(List.of());
         }
     }
 }
