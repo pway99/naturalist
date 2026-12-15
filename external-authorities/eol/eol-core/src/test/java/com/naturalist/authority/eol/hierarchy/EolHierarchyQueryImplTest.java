@@ -1,6 +1,7 @@
 package com.naturalist.authority.eol.hierarchy;
 
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.hierarchy.EolFinding.Kind;
 import com.naturalist.authority.eol.hierarchy.EolNameMatch.Via;
 import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.PageIds;
 import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.Releases;
@@ -21,6 +22,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 class EolHierarchyQueryImplTest {
 
@@ -271,6 +273,99 @@ class EolHierarchyQueryImplTest {
     @Test
     void current_isDh32() {
         assertThat(query.releases().current()).map(EolHierarchyRelease::name).contains(Releases.Dh32.name);
+    }
+
+    @Test
+    void place_apisMellifera_allAccepted() {
+        EolPlacement placement = query.taxa().place(new EolProposedLineage(
+                "Animalia", "Insecta", "Hymenoptera", "Apidae", "Apis", "Apis mellifera"));
+
+        assertThat(placement.placed()).extracting(EolTaxon::name).isEqualTo(Taxa.ApisMellifera.name);
+        assertThat(placement.release()).isEqualTo(Releases.Dh32.name);
+        assertThat(placement.lineageContains("Insecta")).isTrue();
+        assertThat(placement.findings()).extracting(EolFinding::rank, EolFinding::kind).containsExactly(
+                tuple(EolRank.of("kingdom"), Kind.SYNONYM),
+                tuple(EolRank.of("class"), Kind.ACCEPTED),
+                tuple(EolRank.of("order"), Kind.ACCEPTED),
+                tuple(EolRank.of("family"), Kind.ACCEPTED),
+                tuple(EolRank.of("genus"), Kind.ACCEPTED),
+                tuple(EolRank.of("species"), Kind.ACCEPTED));
+        assertThat(placement.findings().getFirst().resolved()).isEqualTo(Taxa.Metazoa.name);
+        assertThat(placement.findings().getLast().resolved()).isEqualTo(Taxa.ApisMellifera.name);
+    }
+
+    /** The gate armed by {@link NaturalistTestExtension} fails this test if one place call repeats any select. */
+    @Test
+    void place_apisMellifera_selectsBounded() {
+        EolPlacement placement = query.taxa().place(new EolProposedLineage(
+                "Animalia", "Insecta", "Hymenoptera", "Apidae", "Apis", "Apis mellifera"));
+
+        assertThat(placement.isPlaced()).isTrue();
+    }
+
+    @Test
+    void place_spiderCalledInsect_placesInArachnida() {
+        EolPlacement placement = query.taxa().place(new EolProposedLineage(
+                null, "Insecta", "Araneae", "Thomisidae", null, "Misumena vatia"));
+
+        assertThat(placement.placed()).extracting(EolTaxon::name).isEqualTo(Taxa.MisumenaVatia.name);
+        assertThat(placement.findings()).filteredOn(finding -> finding.rank().equals(EolRank.of("class")))
+                .singleElement()
+                .extracting(EolFinding::kind).isEqualTo(Kind.DISAGREES);
+        assertThat(placement.lineageContains("Arachnida")).isTrue();
+        assertThat(placement.lineageContains("Insecta")).isFalse();
+    }
+
+    @Test
+    void place_morusUnderPlantae_isMulberry() {
+        EolPlacement placement = query.taxa().place(new EolProposedLineage(
+                "Plantae", null, null, null, "Morus", null));
+
+        assertThat(placement.placed()).extracting(EolTaxon::name).isEqualTo(Taxa.HomonymPlant.name);
+    }
+
+    @Test
+    void place_morusUnderAves_isGannet() {
+        EolPlacement placement = query.taxa().place(new EolProposedLineage(
+                "Animalia", "Aves", null, null, "Morus", null));
+
+        assertThat(placement.placed()).extracting(EolTaxon::name).isEqualTo(Taxa.HomonymAnimal.name);
+    }
+
+    @Test
+    void place_unknownSpecies_placesGenus() {
+        EolPlacement placement = query.taxa().place(new EolProposedLineage(
+                null, null, null, null, "Danaus", "Danaus imaginarius"));
+
+        assertThat(placement.placed()).extracting(EolTaxon::name).isEqualTo(Taxa.Danaus.name);
+        assertThat(placement.findings()).filteredOn(finding -> finding.rank().equals(EolRank.of("species")))
+                .singleElement()
+                .extracting(EolFinding::kind).isEqualTo(Kind.UNKNOWN);
+    }
+
+    @Test
+    void place_nothingKnown_isUnplaced() {
+        EolPlacement placement = query.taxa().place(new EolProposedLineage(
+                null, null, null, null, null, "Nonexistus nullus"));
+
+        assertThat(placement.isPlaced()).isFalse();
+        assertThat(placement.lineage()).isNull();
+        assertThat(placement.findings()).extracting(EolFinding::kind).containsExactly(Kind.UNKNOWN);
+    }
+
+    @Test
+    void place_rejectsNull() {
+        assertThatThrownBy(() -> query.taxa().place(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("proposed");
+    }
+
+    /** Routing finds a receiver's anchor in a placed lineage by page id; each anchor must carry one. */
+    @Test
+    void place_anchorsCarryPageIds() {
+        assertThat(query.taxa().byPageId(PageIds.Insecta)).map(EolTaxon::canonicalName).contains("Insecta");
+        assertThat(query.taxa().byPageId(PageIds.Arachnida)).map(EolTaxon::canonicalName).contains("Arachnida");
+        assertThat(query.taxa().byPageId(PageIds.Archaeplastida)).map(EolTaxon::name).contains(Taxa.Archaeplastida.name);
     }
 
     private List<EolNameMatch> matches(EolSearchName name, EolRank rank) {

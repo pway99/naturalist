@@ -37,12 +37,30 @@ class EolHierarchyRepository {
 
         /** Taxa whose canonical name matches {@code name}; a non-null {@code rank} must also equal the taxon's. */
         List<EolTaxon> getBySearchName(EolSearchName name, @Nullable EolRank rank);
+
+        /**
+         * Batched sibling of {@link #getBySearchName}, at any rank: taxa whose canonical name matches one of
+         * {@code names}. The caller filters by rank, since each name in a batch may be proposed at its own.
+         */
+        List<EolTaxon> getBySearchNames(Set<EolSearchName> names);
+
+        /**
+         * Batched sibling of {@link #getLineage}: each named taxon that is found maps to its lineage, root first;
+         * names with no taxon are absent from the map. One parent cycle refuses the whole call.
+         */
+        Map<EolTaxonName, List<EolTaxon>> getLineages(Set<EolTaxonName> names);
     }
 
     protected interface SynonymRepository extends EntityRepository<EolSynonymName, EolSynonym> {
 
         /** Synonyms whose canonical name matches {@code name}; a non-null {@code rank} must also equal the synonym's. */
         List<EolSynonym> getBySearchName(EolSearchName name, @Nullable EolRank rank);
+
+        /**
+         * Batched sibling of {@link #getBySearchName}, at any rank: synonyms whose canonical name matches one of
+         * {@code names}.
+         */
+        List<EolSynonym> getBySearchNames(Set<EolSearchName> names);
 
         /** The synonyms of one accepted taxon, by canonical name and then name. */
         Page<EolSynonym> getByAcceptedTaxon(EolTaxonName accepted, PageRequest request);

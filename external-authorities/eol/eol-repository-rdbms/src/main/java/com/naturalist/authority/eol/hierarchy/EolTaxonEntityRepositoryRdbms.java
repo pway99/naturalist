@@ -199,6 +199,47 @@ class EolTaxonEntityRepositoryRdbms
                 .map(EolTaxonDbo::toEntity).toList();
     }
 
+    @Override
+    public List<EolTaxon> getBySearchNames(Set<EolSearchName> names) {
+        MethodObserver methodObserver = observer().forMethod("getBySearchNames");
+        methodObserver.arguments(i -> i
+                .notNull(names, "names")
+                .noNullElements(names, "names"))
+                .throwWhenInvalid();
+        for (EolSearchName name : names) {
+            methodObserver.arguments(i -> i.namedValue(name, "names"))
+                    .throwWhenInvalid();
+        }
+        if (names.isEmpty()) return List.of();
+        Set<String> keys = names.stream().map(EolSearchName::matchKey).collect(Collectors.toSet());
+        return mapper.selectBySearchNames(keys).stream().map(EolTaxonDbo::toEntity).toList();
+    }
+
+    @Override
+    public Map<EolTaxonName, List<EolTaxon>> getLineages(Set<EolTaxonName> names) {
+        MethodObserver methodObserver = observer().forMethod("getLineages");
+        methodObserver.arguments(i -> i
+                .notNull(names, "names")
+                .noNullElements(names, "names"))
+                .throwWhenInvalid();
+        for (EolTaxonName name : names) {
+            methodObserver.arguments(i -> i.entityName(name, "names"))
+                    .throwWhenInvalid();
+        }
+        Map<EolTaxonName, List<EolTaxon>> lineages = new LinkedHashMap<>();
+        if (names.isEmpty()) return lineages;
+        Set<String> slugs = names.stream().map(EolTaxonName::value).collect(Collectors.toSet());
+        Map<String, List<EolTaxonDbo>> grouped = new LinkedHashMap<>();
+        for (EolTaxonDbo row : mapper.selectLineagesByNames(slugs)) {
+            grouped.computeIfAbsent(row.startTaxonId, key -> new ArrayList<>()).add(row);
+        }
+        Observer lineageObserver = observer();
+        for (Map.Entry<String, List<EolTaxonDbo>> group : grouped.entrySet()) {
+            lineages.put(EolTaxonName.of(group.getKey()), Lineages.lineageOf(lineageObserver, group.getValue()));
+        }
+        return lineages;
+    }
+
     private List<EolTaxon> lineageOf(List<EolTaxonDbo> rootFirst) {
         return Lineages.lineageOf(observer(), rootFirst);
     }

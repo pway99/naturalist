@@ -9,6 +9,7 @@ import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -137,5 +138,29 @@ interface EolSynonymRepositoryTest extends EntityRepositoryTest<EolSynonymName, 
     default void getByAcceptedTaxon_unknown_isEmpty() {
         assertThat(repository().getByAcceptedTaxon(
                 TestEolHierarchyIdentifiers.Taxa.NotFound.name, PageRequest.of(0, 5)).content()).isEmpty();
+    }
+
+    @Test
+    default void getBySearchNames_rejectsNull() {
+        assertThatThrownBy(() -> repository().getBySearchNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("names");
+    }
+
+    @Test
+    default void getBySearchNames_empty_isEmpty() {
+        assertThat(repository().getBySearchNames(Set.of())).isEmpty();
+    }
+
+    @Test
+    default void getBySearchNames_matchesEachName() {
+        assertThat(repository().getBySearchNames(Set.of(
+                EolSearchName.of("Animalia"),
+                EolSearchName.of("plantae"),
+                EolSearchName.of("Nonexistus nothing"))))
+                .extracting(EolSynonym::name)
+                .contains(
+                        TestEolHierarchyIdentifiers.Synonyms.Animalia.name,
+                        TestEolHierarchyIdentifiers.Synonyms.Plantae.name);
     }
 }

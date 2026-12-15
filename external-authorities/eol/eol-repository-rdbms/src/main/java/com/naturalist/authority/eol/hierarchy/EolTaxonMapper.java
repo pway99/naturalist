@@ -131,6 +131,35 @@ interface EolTaxonMapper {
             + " AND (CAST(#{rank} AS VARCHAR) IS NULL OR t.rank = #{rank}) ORDER BY t.taxon_id")
     List<EolTaxonDbo> selectBySearchName(@Param("matchKey") String matchKey, @Param("rank") String rank);
 
+    @Select("<script>SELECT " + COLUMNS + FROM
+            + "WHERE t.match_key IN <foreach item='k' collection='matchKeys' open='(' separator=',' close=')'>#{k}</foreach>"
+            + " ORDER BY t.taxon_id</script>")
+    List<EolTaxonDbo> selectBySearchNames(@Param("matchKeys") Collection<String> matchKeys);
+
+    /**
+     * As {@link #selectLineagesByPageIds}, started from taxon names: the starting name is carried through the
+     * recursion as {@code start_taxon_id}, so taxa without a page id are reached too.
+     */
+    @Select("""
+            <script>
+            WITH RECURSIVE up(start_taxon_id, id, parent_id, depth) AS (
+                SELECT taxon_id, id, parent_id, 0 FROM eol_hierarchy.taxon
+                WHERE taxon_id IN <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
+              UNION ALL
+                SELECT up.start_taxon_id, t.id, t.parent_id, up.depth + 1
+                FROM eol_hierarchy.taxon t JOIN up ON t.id = up.parent_id
+                WHERE up.depth &lt; 200
+            )
+            SELECT up.start_taxon_id, t.taxon_id, p.taxon_id AS parent_taxon_id, t.scientific_name, t.canonical_name,
+                   t.authorship, t.rank, t.page_id, t.landmark, t.dataset_id, t.source, t.further_information,
+                   t.match_key
+            FROM up JOIN eol_hierarchy.taxon t ON t.id = up.id
+            LEFT JOIN eol_hierarchy.taxon p ON p.id = t.parent_id
+            ORDER BY up.start_taxon_id, up.depth DESC
+            </script>
+            """)
+    List<EolTaxonDbo> selectLineagesByNames(@Param("names") Collection<String> names);
+
     // ── writes ───────────────────────────────────────────────────────────────
     @Insert("""
             INSERT INTO eol_hierarchy.taxon (taxon_id, parent_id, scientific_name, canonical_name, authorship, rank,

@@ -74,6 +74,17 @@ public interface EolHierarchyQuery {
          * gannet), since the name alone cannot say which page is meant.
          */
         Optional<EolPageId> pageFor(EolSearchName name);
+
+        /**
+         * Where a proposed lineage lands in the current release. Names are tried deepest first; a name that
+         * matches several taxa keeps only those whose lineage holds each higher proposed name it has a step of
+         * that rank for (so "Plantae" picks the mulberry Morus and "Aves" the gannet). The first name left with
+         * one taxon places the proposal, and each higher name is then found in, or disagreeing with, its lineage.
+         * Reads in a fixed number of batched selects; writes nothing.
+         *
+         * @throws IllegalStateException when no release is imported
+         */
+        EolPlacement place(EolProposedLineage proposed);
     }
 
     interface SynonymQuery extends EntityQuery<EolSynonymName, EolSynonym, SynonymCollection> {

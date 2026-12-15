@@ -128,6 +128,9 @@ public class TestEolHierarchyIdentifiers {
         public static final EolPageId Metazoa = EolPageId.of("1");
         public static final EolPageId StagmomantisCalifornica = EolPageId.of("396549");
         public static final EolPageId DanausPlexippus = EolPageId.of("2682739");
+        public static final EolPageId Insecta = EolPageId.of("344");
+        public static final EolPageId Arachnida = EolPageId.of("165");
+        public static final EolPageId Archaeplastida = EolPageId.of("42430800");
         public static final EolPageId Araneae = EolPageId.of("166");
         public static final EolPageId Thomisidae = EolPageId.of("7955");
         public static final EolPageId Misumena = EolPageId.of("61349");

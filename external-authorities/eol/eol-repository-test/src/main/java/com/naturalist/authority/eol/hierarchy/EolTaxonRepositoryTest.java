@@ -291,4 +291,59 @@ interface EolTaxonRepositoryTest extends EntityRepositoryTest<EolTaxonName, EolT
     default void getBySearchName_unknownName_isEmpty() {
         assertThat(repository().getBySearchName(EolSearchName.of("Nonexistus nothing"), null)).isEmpty();
     }
+
+    @Test
+    default void getLineages_rejectsNull() {
+        assertThatThrownBy(() -> repository().getLineages(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("names");
+    }
+
+    @Test
+    default void getLineages_empty_isEmpty() {
+        assertThat(repository().getLineages(Set.of())).isEmpty();
+    }
+
+    /** Page-less taxa included: the batched read by name is how their lineages are read together. */
+    @Test
+    default void getLineages_skipsUnknown_andMatchesSingleLineage() {
+        Map<EolTaxonName, List<EolTaxon>> lineages = repository().getLineages(Set.of(
+                TestEolHierarchyIdentifiers.Taxa.ApisMellifera.name,
+                TestEolHierarchyIdentifiers.Taxa.AlsoWithoutPageId.name,
+                TestEolHierarchyIdentifiers.Taxa.NotFound.name));
+
+        assertThat(lineages).containsOnlyKeys(
+                TestEolHierarchyIdentifiers.Taxa.ApisMellifera.name,
+                TestEolHierarchyIdentifiers.Taxa.AlsoWithoutPageId.name);
+        assertThat(lineages.get(TestEolHierarchyIdentifiers.Taxa.ApisMellifera.name))
+                .isEqualTo(repository().getLineage(TestEolHierarchyIdentifiers.Taxa.ApisMellifera.name));
+        assertThat(lineages.get(TestEolHierarchyIdentifiers.Taxa.AlsoWithoutPageId.name))
+                .isEqualTo(repository().getLineage(TestEolHierarchyIdentifiers.Taxa.AlsoWithoutPageId.name));
+    }
+
+    @Test
+    default void getBySearchNames_rejectsNull() {
+        assertThatThrownBy(() -> repository().getBySearchNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("names");
+    }
+
+    @Test
+    default void getBySearchNames_empty_isEmpty() {
+        assertThat(repository().getBySearchNames(Set.of())).isEmpty();
+    }
+
+    /** Every rank: the caller filters by rank, since each name in the batch may carry its own. */
+    @Test
+    default void getBySearchNames_matchesEachName() {
+        assertThat(repository().getBySearchNames(Set.of(
+                EolSearchName.of("Morus"),
+                EolSearchName.of("Danaus  plexippus"),
+                EolSearchName.of("Nonexistus nothing"))))
+                .extracting(EolTaxon::name)
+                .containsExactlyInAnyOrder(
+                        TestEolHierarchyIdentifiers.Taxa.HomonymPlant.name,
+                        TestEolHierarchyIdentifiers.Taxa.HomonymAnimal.name,
+                        TestEolHierarchyIdentifiers.Taxa.DanausPlexippus.name);
+    }
 }

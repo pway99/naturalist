@@ -107,6 +107,22 @@ class EolSynonymEntityRepositoryRdbms
     }
 
     @Override
+    public List<EolSynonym> getBySearchNames(Set<EolSearchName> names) {
+        MethodObserver methodObserver = observer().forMethod("getBySearchNames");
+        methodObserver.arguments(i -> i
+                .notNull(names, "names")
+                .noNullElements(names, "names"))
+                .throwWhenInvalid();
+        for (EolSearchName name : names) {
+            methodObserver.arguments(i -> i.namedValue(name, "names"))
+                    .throwWhenInvalid();
+        }
+        if (names.isEmpty()) return List.of();
+        Set<String> keys = names.stream().map(EolSearchName::matchKey).collect(Collectors.toSet());
+        return mapper.selectBySearchNames(keys).stream().map(EolSynonymDbo::toEntity).toList();
+    }
+
+    @Override
     public Page<EolSynonym> getByAcceptedTaxon(EolTaxonName accepted, PageRequest request) {
         observer().arguments("getByAcceptedTaxon", i -> i
                 .entityName(accepted, "accepted")

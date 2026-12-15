@@ -48,6 +48,11 @@ interface EolSynonymMapper {
             + " AND (CAST(#{rank} AS VARCHAR) IS NULL OR s.rank = #{rank}) ORDER BY s.synonym_id")
     List<EolSynonymDbo> selectBySearchName(@Param("matchKey") String matchKey, @Param("rank") String rank);
 
+    @Select("<script>SELECT " + COLUMNS + FROM
+            + "WHERE s.match_key IN <foreach item='k' collection='matchKeys' open='(' separator=',' close=')'>#{k}</foreach>"
+            + " ORDER BY s.synonym_id</script>")
+    List<EolSynonymDbo> selectBySearchNames(@Param("matchKeys") Collection<String> matchKeys);
+
     @Select("SELECT " + COLUMNS + FROM + " WHERE t.taxon_id = #{accepted}"
             + " ORDER BY s.canonical_name COLLATE \"C\", s.synonym_id LIMIT #{limit} OFFSET #{offset}")
     List<EolSynonymDbo> selectByAcceptedTaxon(@Param("accepted") String accepted, @Param("limit") int limit,

@@ -35,6 +35,7 @@ final class EolTaxonDbo implements Dbo {
     String furtherInformation;
     String matchKey;
     Long startPageId;          // batched lineage select only: the page id whose lineage the row belongs to; not a column.
+    String startTaxonId;       // batched lineage select by name only: the taxon whose lineage the row belongs to; not a column.
 
     private static final Observer observer = Observer.forClass(EolTaxonDbo.class);
 

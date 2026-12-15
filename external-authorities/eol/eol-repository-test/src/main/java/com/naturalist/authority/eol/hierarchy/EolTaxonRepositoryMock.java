@@ -123,6 +123,51 @@ class EolTaxonRepositoryMock
                 .toList();
     }
 
+    @Override
+    public List<EolTaxon> getBySearchNames(Set<EolSearchName> names) {
+        MethodObserver methodObserver = observer().forMethod("getBySearchNames");
+        methodObserver.arguments(i -> i
+                .notNull(names, "names")
+                .noNullElements(names, "names"))
+                .throwWhenInvalid();
+        for (EolSearchName name : names) {
+            methodObserver.arguments(i -> i.namedValue(name, "names"))
+                    .throwWhenInvalid();
+        }
+        if (names.isEmpty()) {
+            return List.of();
+        }
+        Set<String> keys = names.stream().map(EolSearchName::matchKey).collect(Collectors.toSet());
+        return testEntitySource().entityStream()
+                .filter(taxon -> keys.contains(EolSearchName.of(taxon.canonicalName()).matchKey()))
+                .toList();
+    }
+
+    @Override
+    public Map<EolTaxonName, List<EolTaxon>> getLineages(Set<EolTaxonName> names) {
+        MethodObserver methodObserver = observer().forMethod("getLineages");
+        methodObserver.arguments(i -> i
+                .notNull(names, "names")
+                .noNullElements(names, "names"))
+                .throwWhenInvalid();
+        for (EolTaxonName name : names) {
+            methodObserver.arguments(i -> i.entityName(name, "names"))
+                    .throwWhenInvalid();
+        }
+        Map<EolTaxonName, List<EolTaxon>> lineages = new LinkedHashMap<>();
+        if (names.isEmpty()) {
+            return lineages;
+        }
+        Observer lineageObserver = observer();
+        Map<EolTaxonName, EolTaxon> taxa = byName();
+        for (EolTaxonName name : names) {
+            if (taxa.containsKey(name)) {
+                lineages.put(name, Lineages.lineageOf(lineageObserver, taxa, name));
+            }
+        }
+        return lineages;
+    }
+
     private Map<EolTaxonName, EolTaxon> byName() {
         return testEntitySource().entityStream()
                 .collect(Collectors.toMap(EolTaxon::name, Function.identity()));
