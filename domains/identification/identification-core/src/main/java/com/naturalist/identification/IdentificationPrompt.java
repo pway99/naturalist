@@ -198,8 +198,9 @@ final class IdentificationPrompt {
     }
 
     /**
-     * The model's reply. A reply that is not JSON, or names no known outcome, throws: the identification failed
-     * after the call was spent. A missing or non-boolean {@code revealsAddress} counts as revealing one.
+     * The model's reply. A reply that is not JSON throws: the identification failed after the call was spent. A
+     * reply that names no known outcome is handed on with a null outcome, for the pipeline to refuse when it
+     * observes the reply. A missing or non-boolean {@code revealsAddress} counts as revealing one.
      */
     static IdentificationReply parse(ToolResult result) {
         MethodObserver methodObserver = observer.forMethod("parse");
@@ -212,10 +213,6 @@ final class IdentificationPrompt {
             throw new IllegalStateException("The identification reply is not JSON", e);
         }
         IdentificationReply.Outcome outcome = outcomeOf(node);
-        methodObserver.state(s -> s
-                .isTrue(node.isObject(), "replyIsObject")
-                .notNull(outcome, "outcomeKnown"))
-                .throwWhenInvalid();
 
         JsonNode reveals = node.get("revealsAddress");
         boolean answered = reveals != null && reveals.isBoolean();
@@ -237,7 +234,7 @@ final class IdentificationPrompt {
                 .observe(Level.WARN);
         String modelNote = note == null ? null
                 : StringUtils.abbreviate(note.strip(), IdentificationOutcome.NotKept.MAX_MODEL_NOTE_LENGTH);
-        return new IdentificationReply(outcome, revealsAddress, addressSeen, answer, modelNote);
+        return new IdentificationReply(outcome, Boolean.valueOf(revealsAddress), addressSeen, answer, modelNote);
     }
 
     private static IdentificationReply.@Nullable Outcome outcomeOf(JsonNode node) {

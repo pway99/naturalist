@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -63,6 +64,16 @@ public class IdentificationController {
 
     /** The not-kept page's reason for an answer EOL placed outside every part of the tree the site keeps. */
     private static final String UNPLACEABLE_REASON = "UNPLACEABLE";
+
+    /**
+     * The {@code limit} values this page has copy for: the ones {@link #identify} and the app's rate filter redirect
+     * with ({@code RATE}, {@code BUSY}) and the budget's limit kinds ({@code usage.LimitKind}'s names, which a budget
+     * refusal carries as its detail).
+     */
+    private static final Set<String> KNOWN_LIMITS = Set.of("RATE", "BUSY", "PER_USER", "DAILY", "MONTHLY", "CREDITS");
+
+    /** The {@code error} values {@link #identify} redirects with. */
+    private static final Set<String> KNOWN_ERRORS = Set.of("target", "notes", "area", "image");
 
     /** Flash attribute: the model's routing note, shown once on the landing rank page. */
     static final String ROUTED_ATTRIBUTE = "routed";
@@ -90,10 +101,18 @@ public class IdentificationController {
     String identifyForm(@RequestParam(name = "limit", required = false) String limit,
                         @RequestParam(name = "error", required = false) String error,
                         Model model) {
-        if (StringUtils.isNotBlank(limit)) {
+        MethodObserver methodObserver = observer.forMethod("identifyForm");
+        // an unknown value is a hand-edited or stale link: counted, and left out so the page shows no message for it
+        if (limit != null && !methodObserver.arguments(i -> i
+                .isTrue(KNOWN_LIMITS.contains(limit), "limit"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             model.addAttribute("limit", limit);
         }
-        if (StringUtils.isNotBlank(error)) {
+        if (error != null && !methodObserver.arguments(i -> i
+                .isTrue(KNOWN_ERRORS.contains(error), "error"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             model.addAttribute("error", error);
         }
         return FORM;
@@ -139,9 +158,7 @@ public class IdentificationController {
                 capturedInstant = Instant.parse(capturedAt);
             } catch (DateTimeParseException unparsable) {
                 // an unreadable capture time is caller input we carry on without: counted, identified with none
-                methodObserver.arguments(i -> i
-                        .isTrue(false, "capturedAt"))
-                        .observe(Level.INFO);
+                methodObserver.refused("capturedAt").observe(Level.INFO);
             }
         }
 
@@ -190,7 +207,8 @@ public class IdentificationController {
                 case BUDGET_EXHAUSTED -> "redirect:/identify?limit=" + refused.detail();
                 case BUSY -> "redirect:/identify?limit=BUSY";
                 // after the vision call: the model and EOL disagree on what it is, and the identification is spent
-                case UNPLACEABLE -> notKept(UNPLACEABLE_REASON, target.strip(), null, null, null, null, model);
+                case UNPLACEABLE -> notKept(methodObserver, UNPLACEABLE_REASON, target.strip(), null, null, null, null,
+                        model);
             };
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there), before any budget was reserved -- nothing is stored
@@ -201,10 +219,21 @@ public class IdentificationController {
             return imageRefused(response, model);
         }
 
+        if (methodObserver.state(i -> i
+                .valueObject(outcome, "outcome"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            // an outcome our own command built that breaks its rules: shown as not kept, without the answer and
+            // placement lines, rather than failing the page
+            String reason = outcome instanceof IdentificationOutcome.NotKept notKept && notKept.reason() != null
+                    ? notKept.reason().name() : "";
+            return notKept(methodObserver, reason, target.strip(), null, null, null, null, model);
+        }
         return switch (outcome) {
             case IdentificationOutcome.Received received -> landing(methodObserver, received, redirectAttributes);
-            case IdentificationOutcome.NotKept notKept -> notKept(notKept.reason().name(), target.strip(),
-                    notKept.answer(), notKept.placement(), notKept.addressSeen(), notKept.modelNote(), model);
+            case IdentificationOutcome.NotKept notKept -> notKept(methodObserver, notKept.reason().name(),
+                    target.strip(), notKept.answer(), notKept.placement(), notKept.addressSeen(), notKept.modelNote(),
+                    model);
         };
     }
 
@@ -226,14 +255,15 @@ public class IdentificationController {
         if (StringUtils.isNotBlank(received.routingNote())) {
             redirectAttributes.addFlashAttribute(ROUTED_ATTRIBUTE, received.routingNote());
         }
-        if (!received.checkedAgainstEol()) {
+        if (Boolean.FALSE.equals(received.checkedAgainstEol())) {
             redirectAttributes.addFlashAttribute(NOT_CHECKED_ATTRIBUTE, true);
         }
         return "redirect:" + page;
     }
 
     /** The reply that was not kept: why, the model's answer and EOL's placement when there are any. */
-    private static String notKept(String reason, String target, @Nullable ProposedAnswer answer,
+    private static String notKept(MethodObserver methodObserver, String reason, String target,
+                                  @Nullable ProposedAnswer answer,
                                   @Nullable EolPlacement placement, @Nullable String addressSeen,
                                   @Nullable String modelNote, Model model) {
         model.addAttribute("reason", reason);
@@ -242,25 +272,42 @@ public class IdentificationController {
         model.addAttribute("modelNote", modelNote);
         if (answer != null) {
             model.addAttribute("commonName", answer.commonName());
-            model.addAttribute("scientificName", scientificName(answer));
+            model.addAttribute("scientificName", scientificName(methodObserver, answer));
             model.addAttribute("evidence", answer.evidence());
-            model.addAttribute("placementLine", placementLine(placement));
+            model.addAttribute("placementLine", placementLine(methodObserver, placement));
         }
         return NOT_KEPT;
     }
 
-    /** The deepest name the model proposed, or null when it proposed none. */
-    private static @Nullable String scientificName(ProposedAnswer answer) {
-        if (answer.lineage() == null) {
+    /**
+     * The deepest name the model proposed, or null when it proposed none. The answer was observed with its kind by
+     * the caller, so only the part read here is checked (M14), through the caller's {@code methodObserver}.
+     */
+    private static @Nullable String scientificName(MethodObserver methodObserver, ProposedAnswer answer) {
+        if (methodObserver.state(i -> i
+                .notNull(answer.lineage(), "answerLineage"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return null;
         }
         List<Map.Entry<EolRank, String>> names = answer.lineage().deepestFirst();
         return names.isEmpty() ? null : names.getFirst().getValue();
     }
 
-    /** EOL's lineage for the placed taxon, root first, or null when EOL placed nothing. */
-    private static @Nullable String placementLine(@Nullable EolPlacement placement) {
-        if (placement == null || placement.lineage() == null || placement.lineage().steps() == null) {
+    /**
+     * EOL's lineage for the placed taxon, root first, or null when EOL placed nothing ({@code placement} is null when
+     * EOL could not be asked, and an unplaced one has no lineage). A placed taxon without a lineage or its steps is
+     * counted through the caller's {@code methodObserver} and shown as not placed.
+     */
+    private static @Nullable String placementLine(MethodObserver methodObserver, @Nullable EolPlacement placement) {
+        if (placement == null || !placement.isPlaced()) {
+            return null;
+        }
+        if (methodObserver.state(i -> i
+                .notNull(placement.lineage(), "placementLineage")
+                .whenNotNull(placement.lineage(), c -> c.notNull(placement.lineage().steps(), "placementSteps")))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return null;
         }
         return placement.lineage().steps().stream()

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.util.AopTestUtils;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -24,17 +23,16 @@ class IdentificationWiringTest {
     @Autowired
     IdentificationCommand command;
 
+    @Autowired
+    List<IdentificationReceiver<?>> receivers;
+
     @Test
     void theCommandIsTheSharedPipeline_holdingTheInsectsReceiver() {
         Object pipeline = AopTestUtils.getUltimateTargetObject(command);
         assertThat(pipeline.getClass().getSimpleName()).isEqualTo("IdentificationCommandImpl");
 
-        @SuppressWarnings("unchecked")
-        List<IdentificationReceiver<?>> receivers =
-                (List<IdentificationReceiver<?>>) ReflectionTestUtils.getField(pipeline, "receivers");
-
         assertThat(receivers)
-                .as("every receiver on the classpath reaches the pipeline")
+                .as("the context holds every receiver on the classpath, which Spring hands the pipeline")
                 .extracting(IdentificationReceiver::anchor, IdentificationReceiver::space)
                 .contains(tuple("Insecta", "insects"));
     }

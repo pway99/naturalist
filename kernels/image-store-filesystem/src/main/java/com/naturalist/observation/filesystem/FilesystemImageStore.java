@@ -294,34 +294,55 @@ public final class FilesystemImageStore implements ImageStore {
             resilience.timeout(STRATEGY).execute(() -> {
                 try {
                     Files.createDirectories(to.resolve(TILES));
-                    // the tile lands first, as in store, so the target never lists a photo without its tile
-                    boolean tileMoved = false;
-                    if (Files.isRegularFile(tile)) {
-                        Files.move(tile, toTile, StandardCopyOption.ATOMIC_MOVE);
-                        tileMoved = true;
-                    }
-                    try {
-                        Files.move(photo, toPhoto, StandardCopyOption.ATOMIC_MOVE);
-                    } catch (IOException | RuntimeException failed) {
-                        if (tileMoved) {
-                            // put the tile back so the source stays whole; the failure being propagated is the one that matters
-                            try {
-                                Files.move(toTile, tile, StandardCopyOption.ATOMIC_MOVE);
-                            } catch (IOException | RuntimeException restore) {
-                                methodObserver.noticeError("fileMove", restore, Handling.SWALLOWED);
-                            }
-                        }
-                        throw failed;
-                    }
                 } catch (IOException e) {
-                    methodObserver.noticeError("fileMove", e, Handling.WRAPPED);
+                    methodObserver.noticeError("directoryCreate", e, Handling.WRAPPED);
                     throw new UncheckedIOException(e);
+                }
+                // the tile lands first, as in store, so the target never lists a photo without its tile
+                boolean tileMoved = false;
+                if (Files.isRegularFile(tile)) {
+                    try {
+                        Files.move(tile, toTile, StandardCopyOption.ATOMIC_MOVE);
+                    } catch (IOException e) {
+                        methodObserver.noticeError("fileMoveTile", e, Handling.WRAPPED);
+                        throw new UncheckedIOException(e);
+                    }
+                    tileMoved = true;
+                }
+                try {
+                    Files.move(photo, toPhoto, StandardCopyOption.ATOMIC_MOVE);
+                } catch (IOException failed) {
+                    methodObserver.noticeError("fileMovePhoto", failed, Handling.WRAPPED);
+                    restoreTile(methodObserver, tileMoved, toTile, tile, failed);
+                    throw new UncheckedIOException(failed);
+                } catch (RuntimeException failed) {
+                    methodObserver.noticeError("fileMovePhoto", failed, Handling.RETHROWN);
+                    restoreTile(methodObserver, tileMoved, toTile, tile, failed);
+                    throw failed;
                 }
             });
         } catch (RuntimeException e) {
-            // a failed move was counted where it was thrown too (fileMove)
+            // a failed move was also counted inside, under the call that failed (directoryCreate, fileMoveTile,
+            // fileMovePhoto); this counts what the timeout handed on, its own timeout included
             methodObserver.noticeError("timeoutExecute", e, Handling.RETHROWN);
             throw e;
+        }
+    }
+
+    /**
+     * Puts a tile that {@code move} already moved back into the source space after the photo's move failed, so the
+     * source stays whole. A restore that fails is counted and attached to {@code failed}, the failure that propagates.
+     */
+    private static void restoreTile(MethodObserver methodObserver, boolean tileMoved, Path movedTile, Path tile,
+                                    Exception failed) {
+        if (!tileMoved) {
+            return;
+        }
+        try {
+            Files.move(movedTile, tile, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | RuntimeException restore) {
+            methodObserver.noticeError("fileMoveTileBack", restore, Handling.SWALLOWED);
+            failed.addSuppressed(restore);
         }
     }
 

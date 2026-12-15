@@ -247,11 +247,13 @@ class IdentificationPromptTest {
     }
 
     @Test
-    void parse_unknownOutcome_throws() {
-        assertThatThrownBy(() -> IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
-                IDENTIFIED_SPIDER.replace("\"outcome\": \"IDENTIFIED\"", "\"outcome\": \"MAYBE\""))))
-                .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContaining("outcomeKnown");
+    void parse_unknownOutcome_handedOnInvalid() {
+        IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
+                IDENTIFIED_SPIDER.replace("\"outcome\": \"IDENTIFIED\"", "\"outcome\": \"MAYBE\"")));
+
+        // the consumer refuses it when it observes the reply; the parse only hands it on
+        assertThat(reply.outcome()).isNull();
+        assertThat(violationsOf(reply)).anySatisfy(name -> assertThat(name).endsWith("outcome"));
     }
 
     @Test

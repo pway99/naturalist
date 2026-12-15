@@ -75,7 +75,7 @@ public record ProposedAnswer(
                 .whenNotNull(features, c -> c.noNullElements(features, "features"))
                 .inRange(confidence, 0.0, 1.0, "confidence")
                 .notBlank(evidence, "evidence")
-                .valueObjectCollection(this, ProposedAnswer::alternatives, "alternatives")
+                .valueObjectCollection(alternatives, "alternatives")
                 .namedValueOrNull(referenceUrl, "referenceUrl")
                 .notNull(extrasJson, "extrasJson");
     }

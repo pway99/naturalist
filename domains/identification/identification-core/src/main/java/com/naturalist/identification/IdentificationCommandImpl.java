@@ -208,7 +208,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
                 discardStored(methodObserver, STAGING_SPACE, staged, null);
                 throw unplaceable(identifyObserver);
             }
-            case Decision.Route route -> handOff(identifyObserver, route.receiver(), route, request, staged);
+            case Decision.Route route -> handOff(route.receiver(), route, request, staged);
         };
     }
 
@@ -273,7 +273,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
 
         if (reply.outcome() != IdentificationReply.Outcome.IDENTIFIED) {
             // an address in the photo is the reason shown, whatever else the reply says
-            IdentificationOutcome.Reason reason = reply.revealsAddress() ? IdentificationOutcome.Reason.REVEALS_ADDRESS
+            IdentificationOutcome.Reason reason = Boolean.TRUE.equals(reply.revealsAddress()) ? IdentificationOutcome.Reason.REVEALS_ADDRESS
                     : reply.outcome() == IdentificationReply.Outcome.NOT_FOUND ? IdentificationOutcome.Reason.NOT_FOUND
                     : IdentificationOutcome.Reason.TOO_MANY;
             return new Decision.Discard(new IdentificationOutcome.NotKept(reason, null, null, reply.addressSeen(),
@@ -284,7 +284,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
         // PLACE -- null when EOL could not be asked
         EolPlacement placement = place(answer);
 
-        if (reply.revealsAddress()) {
+        if (Boolean.TRUE.equals(reply.revealsAddress())) {
             // shown once, with EOL's placement, and never handed to a receiver
             return new Decision.Discard(new IdentificationOutcome.NotKept(
                     IdentificationOutcome.Reason.REVEALS_ADDRESS, answer, placement, reply.addressSeen(), null));
@@ -293,7 +293,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
         // EOL could not decide: nothing placed (every name unknown or ambiguous), so no lineage to read an anchor in
         boolean placed = placement != null && placement.isPlaced();
         if (placement != null) {
-            methodObserver.state(s -> s.isTrue(placed, "eolPlaced")).observe(Level.WARN);
+            methodObserver.state(s -> s.isTrue(placed, "eolPlaced")).observe(Level.INFO);
         }
 
         // ROUTE
@@ -333,8 +333,8 @@ class IdentificationCommandImpl implements IdentificationCommand {
      * Moves the staged photo into the receiver's space, runs its follow-up turn, {@code prepare} and {@code commit}.
      * A failure after the move deletes the photo from the receiver's space and propagates.
      */
-    private <P> IdentificationOutcome handOff(MethodObserver identifyObserver, IdentificationReceiver<P> receiver,
-                                              Decision.Route route, Request request, FileName staged) {
+    private <P> IdentificationOutcome handOff(IdentificationReceiver<P> receiver, Decision.Route route, Request request,
+                                              FileName staged) {
         MethodObserver methodObserver = observer.forMethod("handOff");
         String space = receiver.space();
         try {
@@ -363,13 +363,9 @@ class IdentificationCommandImpl implements IdentificationCommand {
         }
 
         boolean disagrees = ReceiverRouting.classDisagrees(route.placement());
-        if (disagrees) {
-            identifyObserver.refused("classDisagrees").observe(Level.INFO);
-        }
-        identifyObserver.refused("identified." + receiver.domain().value()).observe(Level.INFO);
         String routingNote = disagrees || receiver.alwaysExplainRouting()
                 ? route.answer().routingNote() : null;
-        return new IdentificationOutcome.Received(landing, routingNote, route.placement() != null);
+        return new IdentificationOutcome.Received(landing, routingNote, Boolean.valueOf(route.placement() != null));
     }
 
     /** The receiver's second turn on the open exchange, if it asks for one: the model's reply, or null. */

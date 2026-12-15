@@ -18,7 +18,7 @@ public record RankDescription(
         Description description,
         List<String> features,
         @Nullable String extrasJson,
-        boolean fallback
+        Boolean fallback
 ) implements ValueObject {
 
     @Override
@@ -27,6 +27,7 @@ public record RankDescription(
                 .valueObject(description, "description")
                 .notNull(features, "features")
                 .whenNotNull(features, c -> c.noNullElements(features, "features"))
-                .whenNotNull(extrasJson, c -> c.notBlank(extrasJson, "extrasJson"));
+                .whenNotNull(extrasJson, c -> c.notBlank(extrasJson, "extrasJson"))
+                .notNull(fallback, "fallback");
     }
 }

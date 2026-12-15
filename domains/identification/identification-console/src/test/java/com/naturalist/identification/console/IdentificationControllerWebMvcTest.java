@@ -12,6 +12,7 @@ import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.ProposedAnswer;
@@ -270,6 +271,32 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
+    void get_identify_unknownLimitAndError_renderNoMessage_andAreCounted() throws Exception {
+        mockMvc.perform(get("/identify").param("limit", "FOREVER").param("error", "sky"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("role=\"alert\""))))
+                .andExpect(content().string(not(containsString("class=\"error\""))));
+
+        assertThat(database.counts().violations("IdentificationController.identifyForm.limit")).hasSize(1);
+        assertThat(database.counts().violations("IdentificationController.identifyForm.error")).hasSize(1);
+    }
+
+    @Test
+    void post_invalidOutcome_rendersNotKeptWithoutTheAnswer_andIsCounted() throws Exception {
+        // an address reason with no address seen breaks NotKept's rules: the page degrades rather than failing
+        COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.REVEALS_ADDRESS,
+                paintedLady(), placement(), null, null));
+
+        mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Not kept")))
+                .andExpect(content().string(not(containsString("painted lady"))))
+                .andExpect(content().string(not(containsString("Animalia › Arthropoda › Insecta"))));
+
+        assertThat(database.counts().violationsUnder("IdentificationController.identify.outcome")).isNotEmpty();
+    }
+
+    @Test
     void post_revealsAddress_rendersNotKeptCopy() throws Exception {
         COMMAND.answers(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.REVEALS_ADDRESS,
                 paintedLady(), placement(), "a house number on the porch post", null));
@@ -472,7 +499,10 @@ class IdentificationControllerWebMvcTest {
         return new ProposedAnswer(
                 new EolProposedLineage("Animalia", "Insecta", "Lepidoptera", "Nymphalidae", "Vanessa",
                         "Vanessa cardui"),
-                "SPECIES", "painted lady", null, List.of(), 0.9, "orange wings with black and white tips",
+                "SPECIES", "painted lady",
+                new Description("A butterfly.", "An orange butterfly.", "A migratory nymphalid.",
+                        "Vanessa cardui, a cosmopolitan nymphalid."),
+                List.of(), 0.9, "orange wings with black and white tips",
                 List.of(), null, null, null, Map.of());
     }
 

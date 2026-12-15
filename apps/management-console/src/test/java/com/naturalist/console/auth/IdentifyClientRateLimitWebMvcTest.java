@@ -36,8 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * authorization, so a request that is refused sign-in or {@code VISION} spends no permit.
  *
  * <p>The refusal is a redirect to the identify page with {@code ?limit=RATE}, because the
- * upload script submits by {@code fetch} and follows a redirect but silently reloads on any
- * other answer. Only the {@link Resilience} bean is replaced ({@code @Primary}), with the
+ * upload script submits by {@code fetch} and follows a redirect. Only the {@link Resilience} bean is replaced ({@code @Primary}), with the
  * per-client ceiling lowered to one permit, so {@code ResilienceNameValidator} still finds every
  * declared name. Each test uses its own documentation-range address, because the permits are
  * held by the shared context.
@@ -89,7 +88,7 @@ class IdentifyClientRateLimitWebMvcTest {
                 .andExpect(status().isForbidden());
 
         // The one permit is still unspent, so this reaches the controller (not the notice).
-        mockMvc.perform(identify("198.51.100.8").with(vision()))
+        mockMvc.perform(identify("198.51.100.8").with(vision()).param("target", "the spider"))
                 .andExpect(status().isFound());
     }
 

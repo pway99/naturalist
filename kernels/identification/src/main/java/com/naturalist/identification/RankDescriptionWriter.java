@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.textgeneration.TextGenerationService;
 import com.naturalist.vision.ToolResult;
@@ -75,7 +76,8 @@ public final class RankDescriptionWriter {
      */
     public RankDescription describe(String taxonName, String expertWord, @Nullable String sourceText,
                                     @Nullable ReceiverExtrasSchema extras) {
-        observer.arguments("describe", i -> i
+        MethodObserver methodObserver = observer.forMethod("describe");
+        methodObserver.arguments(i -> i
                 .notBlank(taxonName, "taxonName")
                 .notBlank(expertWord, "expertWord")
                 .valueObjectOrNull(extras, "extras"))
@@ -90,14 +92,14 @@ public final class RankDescriptionWriter {
                     schemaWith(extrasProperties));
         } catch (Exception e) {
             // a receiver's malformed extras block: the rank keeps the placeholder rather than failing the hand-off
-            observer.noticeError("describe", "extrasSchemaParse", e, Handling.SWALLOWED);
+            methodObserver.noticeError("extrasSchemaParse", e, Handling.SWALLOWED);
             return fallback();
         }
         // a receiver's extras field named like a base field would overwrite it: a wiring defect, so the
         // rank keeps the placeholder, as for an unparseable extras block
-        if (observer.state("describe", s -> s
+        if (methodObserver.state(s -> s
                 .isFalse(namesABaseField(extrasProperties), "extrasNameABaseField"))
-                .observe(Level.ERROR)
+                .observe(Level.WARN)
                 .isNotValid()) {
             return fallback();
         }
@@ -107,7 +109,7 @@ public final class RankDescriptionWriter {
             result = textGeneration.generate(tool, systemPrompt(expertWord, sourceText != null, extras != null),
                     userPrompt(taxonName, sourceText));
         } catch (Exception e) {
-            observer.noticeError("describe", "generate", e, Handling.SWALLOWED);
+            methodObserver.noticeError("generate", e, Handling.SWALLOWED);
             return fallback();
         }
 
@@ -126,15 +128,15 @@ public final class RankDescriptionWriter {
                     }
                 }
             }
-            return new RankDescription(description, List.copyOf(features), extrasOf(node, extrasProperties), false);
+            return new RankDescription(description, List.copyOf(features), extrasOf(node, extrasProperties), Boolean.FALSE);
         } catch (Exception e) {
-            observer.noticeError("describe", "jsonParse", e, Handling.SWALLOWED);
+            methodObserver.noticeError("jsonParse", e, Handling.SWALLOWED);
             return fallback();
         }
     }
 
     private static RankDescription fallback() {
-        return new RankDescription(FALLBACK_DESCRIPTION, List.of(), null, true);
+        return new RankDescription(FALLBACK_DESCRIPTION, List.of(), null, Boolean.TRUE);
     }
 
     /** True when an extras property has the name of one of the base schema's properties. */

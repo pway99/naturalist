@@ -53,6 +53,7 @@ final class ReceiverRouting {
 
     /** True when EOL found the model's class or kingdom wrong for the lineage it placed the photo in. */
     static boolean classDisagrees(@Nullable EolPlacement placement) {
+        observer.arguments("classDisagrees", i -> i.readModelOrNull(placement, "placement")).throwWhenInvalid();
         if (placement == null) {
             return false;
         }

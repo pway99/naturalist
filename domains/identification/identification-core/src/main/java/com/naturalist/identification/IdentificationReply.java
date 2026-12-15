@@ -16,7 +16,7 @@ import java.util.function.Consumer;
  */
 record IdentificationReply(
         Outcome outcome,
-        boolean revealsAddress,
+        Boolean revealsAddress,
         @Nullable String addressSeen,
         @Nullable ProposedAnswer answer,
         @Nullable String modelNote
@@ -38,7 +38,8 @@ record IdentificationReply(
                 .notNull(outcome, "outcome")
                 .isTrue((outcome == Outcome.IDENTIFIED) == (answer != null), "answerOnlyWhenIdentified")
                 .valueObjectOrNull(answer, "answer")
-                .when(revealsAddress, c -> c.notBlank(addressSeen, "addressSeen"))
+                .notNull(revealsAddress, "revealsAddress")
+                .when(Boolean.TRUE.equals(revealsAddress), c -> c.notBlank(addressSeen, "addressSeen"))
                 .maxLength(modelNote, IdentificationOutcome.NotKept.MAX_MODEL_NOTE_LENGTH, "modelNote");
     }
 }

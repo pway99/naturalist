@@ -32,13 +32,14 @@ public sealed interface IdentificationOutcome extends ValueObject {
      * @param routingNote       the model's note when EOL routed it somewhere unexpected, if any
      * @param checkedAgainstEol false when it was routed by the model's own names
      */
-    record Received(EntityRef landing, @Nullable String routingNote, boolean checkedAgainstEol)
+    record Received(EntityRef landing, @Nullable String routingNote, Boolean checkedAgainstEol)
             implements IdentificationOutcome {
 
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
-                    .valueObject(landing, "landing");
+                    .valueObject(landing, "landing")
+                    .notNull(checkedAgainstEol, "checkedAgainstEol");
         }
     }
 

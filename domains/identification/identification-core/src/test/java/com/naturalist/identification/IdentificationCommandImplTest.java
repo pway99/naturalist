@@ -531,7 +531,6 @@ class IdentificationCommandImplTest {
         assertThat(store.calls).containsExactly("requireStorable", "store identification",
                 "move identification arachnids");
         assertThat(budget.reserved).hasValue(1);
-        assertThat(violations("identify.identified.arachnids", Level.INFO)).isEqualTo(1.0);
     }
 
     @Test
@@ -638,7 +637,7 @@ class IdentificationCommandImplTest {
             assertThat(received.checkedAgainstEol()).isFalse();
         });
         assertThat(arachnids.committed.getFirst().placement()).isNull();
-        assertThat(violations("decide.eolPlaced", Level.WARN)).isEqualTo(1.0);
+        assertThat(violations("decide.eolPlaced", Level.INFO)).isEqualTo(1.0);
     }
 
     @Test
@@ -751,6 +750,19 @@ class IdentificationCommandImplTest {
                 .hasMessage("model unavailable");
 
         assertThat(store.in("identification")).isEmpty();
+    }
+
+    @Test
+    void identify_replyWithUnknownOutcome_refused_stagedPhotoDeleted() {
+        String unknownOutcome = SPIDER.replace("\"outcome\": \"IDENTIFIED\"", "\"outcome\": \"MAYBE\"");
+
+        assertThatThrownBy(() -> identify(command(new ScriptedVision(unknownOutcome), placing(SPIDER_PLACED))))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("outcome");
+
+        assertThat(violations("decide.reply.outcome", Level.ERROR)).isEqualTo(1.0);
+        assertThat(store.in("identification")).isEmpty();
+        assertThat(arachnids.prepared).isEmpty();
     }
 
     @Test

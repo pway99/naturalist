@@ -514,7 +514,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     /** The placeholder description and no features, for a new rank no authority has content for. */
     private static RankDescription placeholder() {
-        return new RankDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION, List.of(), null, true);
+        return new RankDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION, List.of(), null, Boolean.TRUE);
     }
 
     // ----- feature resolution -----
