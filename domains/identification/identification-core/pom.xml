@@ -20,6 +20,11 @@
             <groupId>com.naturalist</groupId>
             <artifactId>vision</artifactId>
         </dependency>
+        <!-- TaxonQuery.place: where EOL puts the model's lineage -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>eol-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>usage-api</artifactId>
@@ -42,6 +47,11 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>framework-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>observation-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

@@ -628,6 +628,8 @@ public class InsectsController {
                 case RATE_LIMITED -> "redirect:/insects/identify?limit=RATE";
                 case BUDGET_EXHAUSTED -> "redirect:/insects/identify?limit=" + refused.detail();
                 case BUSY -> "redirect:/insects/identify?limit=BUSY";
+                // raised only by the shared identification pipeline, never by the insects command
+                case UNPLACEABLE -> "redirect:/insects/identify";
             };
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there), before any budget was reserved -- nothing is stored

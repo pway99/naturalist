@@ -25,7 +25,13 @@ public final class IdentificationRefused extends RuntimeException {
          * Too many identifications are already in flight; the caller may retry in a few seconds.
          * Raised by the {@code vision.identification} bulkhead, before any budget is reserved.
          */
-        BUSY
+        BUSY,
+        /**
+         * EOL placed the answer under no receiver's anchor, though the model named one of them: the model and
+         * EOL disagree on what the organism is, so nothing is kept. Raised after the vision call, so it costs
+         * one identification.
+         */
+        UNPLACEABLE
     }
 
     private final Reason reason;
