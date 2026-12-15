@@ -208,7 +208,7 @@ docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f
 A successful run ends with `COMMIT`. Then start the new version:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
 `docker compose logs db-init` must say the database matches the schema. If it reports drift, stop and
@@ -240,7 +240,7 @@ docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f
 A successful run ends with `COMMIT`. Then start the new version:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
 `docker compose logs db-init` must say the database matches the schema. If it reports drift, stop and
@@ -327,7 +327,7 @@ A successful run prints `NOTICE: added 32 clades, 17 lower boundaries, 10 refere
 `DO`. Then start the new version:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
 `docker compose logs db-init` must say the database matches the schema. If it reports drift, stop and
@@ -356,7 +356,7 @@ A successful run prints `NOTICE: added 8 life-stage compounds` and ends with `DO
 version:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
 `docker compose logs db-init` must say the database matches the schema. If it reports drift, stop and
@@ -447,7 +447,7 @@ A successful run prints `NOTICE: added the zone catalogue tables` and ends with 
 version:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
 ## Giving zones ids (one-off)
@@ -485,7 +485,7 @@ A successful run prints `NOTICE: gave N zones ids` (N is the number of zones) an
 the new version:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
 ## Adding the sensors (one-off)
@@ -509,7 +509,7 @@ A successful run prints `NOTICE: added the sensors tables` and ends with `DO`. T
 version:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
 ## Adding the ecology log (one-off)
@@ -534,7 +534,7 @@ A successful run prints `NOTICE: added the ecology log tables` and ends with `DO
 version:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
 ## Watches become stakeouts (one-off)
@@ -560,5 +560,5 @@ A successful run prints `NOTICE: replaced the watch tables with the stakeout tab
 the new version:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
