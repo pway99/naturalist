@@ -125,6 +125,8 @@ public class JournalController {
     private static final String HAS_VISION_ATTRIBUTE = "naturalist.hasVision";
     /** The flash attribute that carries an identification's routing note to the sighting page, never the URL. */
     static final String ROUTED_ATTRIBUTE = "routed";
+    /** The flash attribute that marks an identification EOL could not check, so the model's own names placed it. */
+    static final String NOT_CHECKED_ATTRIBUTE = "routedNotCheckedAgainstEol";
     private static final String CSRF_PARAM_ATTRIBUTE = "naturalistCsrfParam";
     private static final String CSRF_TOKEN_ATTRIBUTE = "naturalistCsrfToken";
 
@@ -627,7 +629,7 @@ public class JournalController {
         if (readied.upload() == null) {
             return null;
         }
-        return new IdentifyRow(readied.upload(), identify.target(), identify.count(), identify.stage());
+        return IdentifyRow.of(readied.upload(), identify.target(), identify.count(), identify.stage());
     }
 
     /**
@@ -641,10 +643,16 @@ public class JournalController {
                 .isNotValid();
     }
 
-    /** The model's routing note, when it gave one, for the sighting page to show once (never in the URL). */
+    /**
+     * The model's routing note, when it gave one, and the mark that EOL could not check the answer, for the sighting
+     * page to show once (never in the URL).
+     */
     private static void routed(IdentifiedSighting.Recorded recorded, RedirectAttributes redirectAttributes) {
         if (recorded.routingNote() != null && !recorded.routingNote().isBlank()) {
             redirectAttributes.addFlashAttribute(ROUTED_ATTRIBUTE, recorded.routingNote());
+        }
+        if (Boolean.FALSE.equals(recorded.checkedAgainstEol())) {
+            redirectAttributes.addFlashAttribute(NOT_CHECKED_ATTRIBUTE, true);
         }
     }
 

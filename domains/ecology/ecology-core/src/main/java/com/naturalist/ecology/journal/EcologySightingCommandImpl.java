@@ -109,7 +109,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         Sighting awaiting = new Sighting(SightingId.create(), naturalist, searched, interactions, observedOn, zone,
                 subZone, null, StringUtils.defaultIfBlank(notes, null), null);
         requireRecordable(methodObserver, awaiting, awaiting.invariantsAwaitingIdentified());
-        return switch (identify(methodObserver, naturalist, row)) {
+        return switch (identify(methodObserver, naturalist, observedOn, row)) {
             case Identified.NotKept notKept -> notKept.answer();
             case Identified.Kept kept -> {
                 Sighting sighting = withIdentified(awaiting, kept, row);
@@ -141,7 +141,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         methodObserver.state(s -> s.notNull(awaiting, "corrected")).throwWhenInvalid();
         methodObserver.state(awaiting.invariantsAwaitingIdentified()).throwWhenInvalid();
         requireCorrectable(methodObserver, stored, awaiting);
-        return switch (identify(methodObserver, viewer, row)) {
+        return switch (identify(methodObserver, viewer, awaiting.observedOn(), row)) {
             case Identified.NotKept notKept -> notKept.answer();
             case Identified.Kept kept -> {
                 Sighting corrected = withIdentified(awaiting, kept, row);
@@ -164,11 +164,14 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
 
     /**
      * The one identification a save may spend, keeping only the name: its own refusals propagate as thrown, and a
-     * reply that is not kept is an outcome, counted at INFO.
+     * reply that is not kept is an outcome, counted at INFO. The row's location and area, and when the sighting was
+     * observed, are context for the model only: none of them is written by the identification.
      */
-    private Identified identify(MethodObserver methodObserver, NaturalistName naturalist, IdentifyRow row) {
-        IdentificationOutcome outcome = identificationCommand.identify(row.photo(), new ImageMetadata(null, null),
-                naturalist, row.target().strip(), null, null, IdentificationCommand.Keep.NAME_ONLY);
+    private Identified identify(MethodObserver methodObserver, NaturalistName naturalist, Instant observedOn,
+                                IdentifyRow row) {
+        IdentificationOutcome outcome = identificationCommand.identify(row.photo(),
+                new ImageMetadata(row.location(), observedOn), naturalist, row.target().strip(), null, row.area(),
+                IdentificationCommand.Keep.NAME_ONLY);
         methodObserver.state(s -> s.valueObject(outcome, "outcome")).throwWhenInvalid();
         return switch (outcome) {
             case IdentificationOutcome.Received received -> new Identified.Kept(received);
@@ -177,9 +180,33 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 ProposedAnswer answer = notKept.answer();
                 yield new Identified.NotKept(new IdentifiedSighting.NotKept(notKept.reason().name(),
                         answer == null ? null : deepestName(answer), answer == null ? null : answer.commonName(),
-                        notKept.modelNote(), notKept.addressSeen()));
+                        notKept.modelNote(), notKept.addressSeen(), answer == null ? null : answer.evidence(),
+                        eolLineage(methodObserver, notKept)));
             }
         };
+    }
+
+    /**
+     * EOL's lineage for the answer it placed, root first, or null when EOL placed nothing (its placement is null when
+     * EOL could not be asked, and an unplaced one has no lineage). A placed taxon without a lineage or its steps is
+     * counted and handed on as not placed.
+     */
+    private static @Nullable List<String> eolLineage(MethodObserver methodObserver,
+                                                     IdentificationOutcome.NotKept notKept) {
+        if (notKept.placement() == null || !notKept.placement().isPlaced()) {
+            return null;
+        }
+        if (methodObserver.state(s -> s
+                .notNull(notKept.placement().lineage(), "placementLineage")
+                .whenNotNull(notKept.placement().lineage(), c -> c
+                        .notNull(notKept.placement().lineage().steps(), "placementSteps")))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        return notKept.placement().lineage().steps().stream()
+                .map(step -> step.canonicalName())
+                .toList();
     }
 
     /** The deepest name the model proposed, or null when it proposed none. */
@@ -234,7 +261,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
 
     private static IdentifiedSighting recorded(Sighting sighting, Identified.Kept kept) {
         return new IdentifiedSighting.Recorded(sighting.id(), kept.received().landing(),
-                kept.received().routingNote());
+                kept.received().routingNote(), kept.received().checkedAgainstEol());
     }
 
     @Override

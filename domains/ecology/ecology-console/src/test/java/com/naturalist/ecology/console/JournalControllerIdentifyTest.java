@@ -23,8 +23,10 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -108,7 +110,27 @@ class JournalControllerIdentifyTest {
                         .flashAttr("routed", "Routed by its class."))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(page).contains("apis mellifera").contains("borago officinalis").contains("Routed by its class.");
+        assertThat(page).contains("apis mellifera").contains("borago officinalis").contains("Routed by its class.")
+                .doesNotContain("EOL could not check this answer");
+    }
+
+    @Test
+    void recordSighting_identifyRowNotCheckedAgainstEol_sightingPageSaysTheModelPlacedIt() throws Exception {
+        identification.answer(new IdentificationOutcome.Received(JournalControllerTestConfig.HONEY_BEE, null,
+                Boolean.FALSE, IDENTIFICATION));
+
+        MvcResult result = mockMvc.perform(identifyingNewSighting(true)
+                        .param("participantMode", "identify").param("participantRef", "")
+                        .param("participantCount", "").param("participantStage", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("routedNotCheckedAgainstEol", true))
+                .andReturn();
+
+        mockMvc.perform(get(result.getResponse().getRedirectedUrl()).requestAttr(CURRENT_NATURALIST, PATRICK)
+                        .flashAttrs(result.getFlashMap()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "EOL could not check this answer, so it was placed by the model's own names.")));
     }
 
     @Test

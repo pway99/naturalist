@@ -4,6 +4,7 @@
 @param String csrfParam = ""
 @param String csrfToken = ""
 @param String routed = null
+@param Boolean routedNotCheckedAgainstEol = null
 
 @template.layout.page(title = "Sighting", content = @`
     <h1>Sighting</h1>
@@ -11,6 +12,9 @@
     @if(routed != null)
         <%-- an identification's routing note, a flash attribute from the form's save: shown once, never from the URL --%>
         <p class="routed-note" role="status"><strong>From the identifier (model-written):</strong> ${routed}</p>
+    @endif
+    @if(Boolean.TRUE.equals(routedNotCheckedAgainstEol))
+        <p class="routed-note" role="status">EOL could not check this answer, so it was placed by the model's own names.</p>
     @endif
     @if(!sighting.error().isEmpty())
         <p class="error" role="alert">${sighting.error()}</p>

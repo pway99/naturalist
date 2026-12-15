@@ -75,7 +75,11 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   attribute `routed`. `GET /journal/sightings/new?organism=<domain|rank|name>` starts with that organism's Search row.
 - **`/identify` records here.** identification-console reads ecology-api (a console reading another domain's api):
   `POST /identify` is `recordIdentified` with no searched participants, and a kept one lands on the new sighting
-  with the same `routed` flash. The journal is the intake; nothing it records reaches a public page.
+  with the same `routed` and `routedNotCheckedAgainstEol` flashes (the latter from `Recorded.checkedAgainstEol`).
+  `IdentifyRow`'s `location` and `area` (the identify page's; the sighting form passes none, `IdentifyRow.of`) and the
+  sighting's `observedOn` are context for the model only, never stored. `NotKept` carries the model's evidence and
+  EOL's lineage (root first, null when unplaced) for the identify page's not-kept page. The journal is the intake;
+  nothing it records reaches a public page.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
   finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only
   stakeouts that targeted X give rates ("visitors per 10 minutes"). `Between` counts only stakeouts of the object.

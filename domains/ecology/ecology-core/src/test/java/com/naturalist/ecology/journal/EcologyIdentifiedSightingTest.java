@@ -1,5 +1,13 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.hierarchy.EolLineage;
+import com.naturalist.authority.eol.hierarchy.EolPlacement;
+import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
+import com.naturalist.authority.eol.hierarchy.EolProvenance;
+import com.naturalist.authority.eol.hierarchy.EolReleaseName;
+import com.naturalist.authority.eol.hierarchy.EolTaxon;
+import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
@@ -7,10 +15,13 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
+import com.naturalist.identification.ProposedAnswer;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.GridCell;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
@@ -20,6 +31,7 @@ import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
+import com.naturalist.vision.ImageMetadata;
 import com.naturalist.zone.TestZoneIdentifiers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -29,6 +41,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -94,9 +107,52 @@ class EcologyIdentifiedSightingTest {
                 row(null, null));
 
         assertThat(answer).isEqualTo(new IdentifiedSighting.NotKept("NOT_FOUND", null, null, "I see only a leaf.",
-                null));
+                null, null, null));
         assertThat(sightingCount()).isEqualTo(before);
         assertThat(store.stored).isEmpty();
+    }
+
+    @Test
+    void recordIdentified_locationAreaAndWhen_reachTheModelOnly() {
+        identification.answer(new IdentificationOutcome.Received(EcologyFixtureRefs.HONEY_BEE, null, Boolean.FALSE,
+                IDENTIFICATION));
+        GridCell area = GridCell.of(1092, -2945);
+
+        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null,
+                new IdentifyRow(ImageUpload.of(ImageFixtures.decodableJpeg()), "the bee", null, null,
+                        "backyard, Redding CA", area));
+
+        assertThat(identification.lastMetadata()).isEqualTo(new ImageMetadata("backyard, Redding CA", WHEN));
+        assertThat(identification.lastArea()).isEqualTo(area);
+        IdentifiedSighting.Recorded recorded = (IdentifiedSighting.Recorded) answer;
+        assertThat(recorded.checkedAgainstEol()).as("EOL could not check the answer").isFalse();
+        assertThat(query.sightings().getByName(recorded.id()).orElseThrow().area())
+                .as("the area is context for the model, never stored on the sighting").isNull();
+    }
+
+    @Test
+    void recordIdentified_notKept_carriesTheAnswersEvidenceAndEolLineage() {
+        identification.answer(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
+                paintedLady(), placement(), null, null));
+
+        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null,
+                row(null, null));
+
+        assertThat(answer).isEqualTo(new IdentifiedSighting.NotKept("NO_RECEIVER", "Vanessa cardui",
+                "painted lady", null, null, "orange wings with black and white tips",
+                List.of("Animalia", "Arthropoda", "Insecta")));
+    }
+
+    @Test
+    void recordIdentified_notKeptUnplaced_hasNoEolLineage() {
+        identification.answer(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
+                paintedLady(), null, null, null));
+
+        IdentifiedSighting.NotKept answer = (IdentifiedSighting.NotKept) command.recordIdentified(PATRICK, List.of(),
+                List.of(), WHEN, null, null, null, row(null, null));
+
+        assertThat(answer.eolLineage()).isNull();
+        assertThat(answer.evidence()).isEqualTo("orange wings with black and white tips");
     }
 
     @Test
@@ -187,7 +243,7 @@ class EcologyIdentifiedSightingTest {
                 stored -> stored.withNotes("A swallowtail came too."), row(1, null));
 
         assertThat(answer).isEqualTo(new IdentifiedSighting.Recorded(id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
-                null));
+                null, Boolean.TRUE));
         Sighting stored = query.sightings().getByName(id).orElseThrow();
         assertThat(stored.notes()).isEqualTo("A swallowtail came too.");
         assertThat(stored.participants())
@@ -266,8 +322,31 @@ class EcologyIdentifiedSightingTest {
         return new IdentificationOutcome.Received(landing, routingNote, Boolean.TRUE, IDENTIFICATION);
     }
 
+    /** The model's answer: only what a reply not kept hands on is filled. */
+    private static ProposedAnswer paintedLady() {
+        return new ProposedAnswer(
+                new EolProposedLineage("Animalia", "Insecta", "Lepidoptera", "Nymphalidae", "Vanessa",
+                        "Vanessa cardui"),
+                "SPECIES", "painted lady",
+                new Description("A butterfly.", "An orange butterfly.", "A migratory nymphalid.",
+                        "Vanessa cardui, a cosmopolitan nymphalid."),
+                List.of(), 0.9, "orange wings with black and white tips",
+                List.of(), null, null, null, Map.of());
+    }
+
+    /** EOL placed it in Insecta, through Animalia and Arthropoda. */
+    private static EolPlacement placement() {
+        List<EolTaxon> taxa = List.of(taxon(1, "Animalia"), taxon(2, "Arthropoda"), taxon(3, "Insecta"));
+        return new EolPlacement(taxa.getLast(), EolLineage.of(taxa), List.of(), EolReleaseName.of("dh-3-2"));
+    }
+
+    private static EolTaxon taxon(int id, String canonicalName) {
+        return new EolTaxon(EolTaxonName.fromTaxonId("EOL-%012d".formatted(id)), null, canonicalName,
+                canonicalName, null, null, EolPageId.of("1"), null, new EolProvenance("dh", "test", null));
+    }
+
     private static IdentifyRow row(Integer count, String stage) {
-        return new IdentifyRow(ImageUpload.of(ImageFixtures.decodableJpeg()), "the insect on the flower", count,
+        return IdentifyRow.of(ImageUpload.of(ImageFixtures.decodableJpeg()), "the insect on the flower", count,
                 stage);
     }
 

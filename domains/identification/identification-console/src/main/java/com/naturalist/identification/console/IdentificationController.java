@@ -73,6 +73,12 @@ public class IdentificationController {
     /** Flash attribute: the model's routing note, shown once on the new sighting's page (the journal's name). */
     static final String ROUTED_ATTRIBUTE = "routed";
 
+    /** Flash attribute: true when EOL could not check the answer, so the model's own names placed it. */
+    static final String NOT_CHECKED_ATTRIBUTE = "routedNotCheckedAgainstEol";
+
+    /** The not-kept page's name for an answer with neither a common nor a scientific name. */
+    private static final String UNNAMED = "this organism";
+
     private final JournalCommand journalCommand;
     private final ImageStore imageStore;
 
@@ -110,6 +116,7 @@ public class IdentificationController {
     @PostMapping
     String identify(@RequestParam("image") MultipartFile imageFile,
                     @RequestParam(name = "target", required = false) String target,
+                    @RequestParam(name = "location", required = false) String location,
                     @RequestParam(name = "capturedAt", required = false) String capturedAt,
                     @RequestParam(name = "notes", required = false) String notes,
                     @RequestParam(name = "areaLat", required = false) String areaLat,
@@ -151,7 +158,7 @@ public class IdentificationController {
             }
         }
 
-        // the journal's identified sighting takes no area yet: a claimed cell is still checked, then not carried
+        // the claimed cell and the naturalist's words for where are context for the model only, never stored
         GridCell area = GridCell.of(areaLat, areaLon);
         if (methodObserver.state(i -> i
                 .valueObjectOrNull(area, "area"))
@@ -188,7 +195,8 @@ public class IdentificationController {
         IdentifiedSighting outcome;
         try {
             outcome = journalCommand.sightings().recordIdentified(me.get(), List.of(), List.of(), observedOn, null,
-                    null, notes, new IdentifyRow(upload, target, null, null));
+                    null, notes, new IdentifyRow(upload, target, null, null, StringUtils.defaultIfBlank(location, null),
+                            area));
         } catch (IdentificationRefused refused) {
             // The rate gate, the bulkheads and the budget refuse before any vision call; "RATE" is a UI-only
             // query-param string, and a budget refusal's detail is the exhausted limit kind's name (DAILY, MONTHLY...).
@@ -197,7 +205,7 @@ public class IdentificationController {
                 case BUDGET_EXHAUSTED -> "redirect:/identify?limit=" + refused.detail();
                 case BUSY -> "redirect:/identify?limit=BUSY";
                 // after the vision call: the model and EOL disagree on what it is, and the identification is spent
-                case UNPLACEABLE -> notKept(UNPLACEABLE_REASON, target.strip(), null, null, null, null, model);
+                case UNPLACEABLE -> notKept(UNPLACEABLE_REASON, target.strip(), null, model);
             };
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there), before any budget was reserved -- nothing is stored
@@ -220,12 +228,13 @@ public class IdentificationController {
             }
             String reason = outcome instanceof IdentifiedSighting.NotKept notKept && notKept.reason() != null
                     ? notKept.reason().strip() : "";
-            return notKept(reason, target.strip(), null, null, null, null, model);
+            model.addAttribute("reason", reason);
+            model.addAttribute("target", target.strip());
+            return NOT_KEPT;
         }
         return switch (outcome) {
             case IdentifiedSighting.Recorded recorded -> sighting(recorded, redirectAttributes);
-            case IdentifiedSighting.NotKept notKept -> notKept(notKept.reason(), target.strip(),
-                    notKept.commonName(), notKept.scientificName(), notKept.addressSeen(), notKept.modelNote(), model);
+            case IdentifiedSighting.NotKept notKept -> notKept(notKept.reason(), target.strip(), notKept, model);
         };
     }
 
@@ -238,24 +247,38 @@ public class IdentificationController {
         if (StringUtils.isNotBlank(recorded.routingNote())) {
             redirectAttributes.addFlashAttribute(ROUTED_ATTRIBUTE, recorded.routingNote());
         }
+        if (Boolean.FALSE.equals(recorded.checkedAgainstEol())) {
+            redirectAttributes.addFlashAttribute(NOT_CHECKED_ATTRIBUTE, true);
+        }
         return "redirect:/journal/sightings/" + NamedValues.value(recorded.id());
     }
 
     /**
-     * The reply that was not kept: why, and the model's names when it gave any. A blank common name is a valid
-     * reply: the page names the organism by its scientific name instead.
+     * The reply that was not kept: why, the model's answer and EOL's placement when there are any ({@code answer} is
+     * null for an unplaceable refusal, which carries none). An answer is shown when the model gave one: a blank
+     * common name is a valid reply, so the page names the organism by its scientific name instead, or as
+     * {@value #UNNAMED} when it has neither.
      */
-    private static String notKept(String reason, String target, @Nullable String commonName,
-                                  @Nullable String scientificName, @Nullable String addressSeen,
-                                  @Nullable String modelNote, Model model) {
+    private static String notKept(String reason, String target, IdentifiedSighting.@Nullable NotKept answer,
+                                  Model model) {
         model.addAttribute("reason", reason);
         model.addAttribute("target", target);
-        model.addAttribute("addressSeen", addressSeen);
-        model.addAttribute("modelNote", modelNote);
-        boolean named = StringUtils.isNotBlank(commonName);
-        if (named || StringUtils.isNotBlank(scientificName)) {
-            model.addAttribute("commonName", named ? commonName : scientificName);
-            model.addAttribute("scientificName", named ? StringUtils.defaultIfBlank(scientificName, null) : null);
+        if (answer == null) {
+            return NOT_KEPT;
+        }
+        model.addAttribute("addressSeen", answer.addressSeen());
+        model.addAttribute("modelNote", answer.modelNote());
+        boolean named = StringUtils.isNotBlank(answer.commonName());
+        boolean answered = named || StringUtils.isNotBlank(answer.scientificName())
+                || StringUtils.isNotBlank(answer.evidence()) || answer.eolLineage() != null;
+        if (answered) {
+            String scientificName = StringUtils.defaultIfBlank(answer.scientificName(), null);
+            model.addAttribute("commonName", named ? answer.commonName()
+                    : Objects.requireNonNullElse(scientificName, UNNAMED));
+            model.addAttribute("scientificName", named ? scientificName : null);
+            model.addAttribute("evidence", StringUtils.defaultIfBlank(answer.evidence(), null));
+            model.addAttribute("placementLine", answer.eolLineage() == null ? null
+                    : String.join(" › ", answer.eolLineage()));
         }
         return NOT_KEPT;
     }
