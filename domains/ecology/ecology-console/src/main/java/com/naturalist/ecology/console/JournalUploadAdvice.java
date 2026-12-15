@@ -3,6 +3,7 @@ package com.naturalist.ecology.console;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,12 +22,13 @@ public class JournalUploadAdvice {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     String tooLarge(MaxUploadSizeExceededException tooLarge, HttpServletRequest request, HttpServletResponse response) {
+        MethodObserver methodObserver = observer.forMethod("tooLarge");
         String path = request.getRequestURI();
-        if (path == null || !(path.equals("/journal") || path.startsWith("/journal/"))) {
-            /*~~(throws with nothing counted first: precede it with a throwWhenInvalid() check, a decision observed at WARN, or noticeError in its catch (J1))~~>*/throw tooLarge;
-        }
+        boolean journalPath = path != null && (path.equals("/journal") || path.startsWith("/journal/"));
+        // outside the journal, Spring's own answer stands: the refusal is counted, then rethrown to it
+        methodObserver.state(i -> i.isTrue(journalPath, "journalPath")).throwWhenInvalid(Level.INFO, () -> tooLarge);
         // the caller's request was over the cap: the naturalist is told to send fewer photos
-        observer.arguments("tooLarge", i -> i.isTrue(false, "requestWithinCap")).observe(Level.INFO);
+        methodObserver.refused("requestWithinCap").observe(Level.INFO);
         response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
         return "ecology/too-large";
     }

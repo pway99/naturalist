@@ -298,13 +298,6 @@ class JournalControllerWebMvcTest {
     }
 
     @Test
-    void skippedNote_isShownOnlyWhenThereAreSkippedPhotos() {
-        assertThat(JournalController.skippedNote(1, 2)).isEqualTo("1 of 2 photos could not be added.");
-        assertThat(JournalController.skippedNote(0, 2)).isEmpty();
-        assertThat(JournalController.skippedNote(null, 2)).isEmpty();
-    }
-
-    @Test
     void recordSighting_withElevenPhotos_isRefusedAndStoresNothing() throws Exception {
         MockMultipartHttpServletRequestBuilder request = multipart("/journal/sightings/new")
                 .param("observedOn", "2026-02-05T10:00").param("participantRef", HONEY_BEE)
@@ -315,6 +308,7 @@ class JournalControllerWebMvcTest {
         mockMvc.perform(request)
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("Choose at most 10 photos.")));
+        assertThat(counts.violations("JournalController.recordSighting.photosWithinCap")).hasSize(1);
 
         String list = mockMvc.perform(get("/journal").requestAttr(CURRENT_NATURALIST, PATRICK)).andReturn()
                 .getResponse().getContentAsString();

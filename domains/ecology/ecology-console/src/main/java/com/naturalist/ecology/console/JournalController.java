@@ -229,7 +229,9 @@ public class JournalController {
         List<MultipartFile> chosen = photos == null ? List.of() : photos.stream().filter(part -> !part.isEmpty()).toList();
         JournalForms.Parsed<JournalForms.SightingInput> parsed = JournalForms.sighting(form, this::refOf);
         List<String> errors = new ArrayList<>(parsed.errors());
-        if (chosen.size() > MAX_PHOTOS) {
+        if (methodObserver.state(i -> i.atMost(chosen.size(), MAX_PHOTOS, "photosWithinCap"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             errors.add("Choose at most " + MAX_PHOTOS + " photos.");
         }
         if (formRefused(methodObserver, errors)) {
@@ -1191,39 +1193,36 @@ public class JournalController {
      */
     private static String skippedNoteFor(MethodObserver methodObserver, @Nullable String skipped,
                                          @Nullable String sent) {
-        Integer skippedCount = count(skipped);
-        Integer sentCount = count(sent);
-        boolean refused = methodObserver.arguments(i -> i
-                .isTrue(skipped == null || skippedCount != null, "skippedNumber")
-                .isTrue(sent == null || sentCount != null, "sentNumber")
-                .whenNotNull(skippedCount, c -> c
-                        .atLeast(skippedCount, 1, "skipped")
-                        .notNull(sentCount, "sent")
-                        .whenNotNull(sentCount, d -> d.atMost(skippedCount, sentCount, "skipped"))))
+        boolean unreadable = methodObserver.arguments(i -> i
+                .isTrue(skipped == null || isCount(skipped), "skippedNumber")
+                .isTrue(sent == null || isCount(sent), "sentNumber"))
                 .observe(Level.INFO)
                 .isNotValid();
-        return refused ? "" : skippedNote(skippedCount, sentCount);
-    }
-
-    /** The note for photos skipped while recording; none unless there are skipped photos. */
-    static String skippedNote(@Nullable Integer skipped, @Nullable Integer sent) {
-        if (skipped == null || sent == null || skipped <= 0 || skipped > sent) {
+        if (unreadable || skipped == null) {
             return "";
         }
-        return skipped + " of " + sent + " photos could not be added.";
+        int skippedCount = Integer.parseInt(skipped);
+        @Nullable Integer sentCount = sent == null ? null : Integer.valueOf(sent);
+        boolean outOfRange = methodObserver.state(i -> i
+                .atLeast(skippedCount, 1, "skipped")
+                .notNull(sentCount, "sent")
+                .whenNotNull(sentCount, c -> c.atMost(skippedCount, sentCount, "skipped")))
+                .observe(Level.INFO)
+                .isNotValid();
+        return outOfRange ? "" : skippedCount + " of " + sentCount + " photos could not be added.";
     }
 
-    /** The value as a non-negative int, or null for anything else (absent, not a number, negative, too large). */
-    private static @Nullable Integer count(@Nullable String text) {
-        if (text == null || text.isEmpty() || text.length() > 9) {
-            return null;
+    /** Whether the text is a plain non-negative int: digits only, short enough to parse. */
+    private static boolean isCount(String text) {
+        if (text.isEmpty() || text.length() > 9) {
+            return false;
         }
         for (int at = 0; at < text.length(); at++) {
             if (text.charAt(at) < '0' || text.charAt(at) > '9') {
-                return null;
+                return false;
             }
         }
-        return Integer.valueOf(text);
+        return true;
     }
 
     // ---- rows ----------------------------------------------------------------------------------------------
