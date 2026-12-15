@@ -19,8 +19,8 @@ import java.util.function.Consumer;
  * rank it identified to, and its description of the subject.
  *
  * <p>{@code extrasJson} is keyed by {@link ReceiverExtras#key()} and holds each block the model filled as
- * raw JSON object text. {@code confidence} is a wrapper: it is read from the model's JSON and may be
- * missing.
+ * raw JSON object text. {@code confidence} is a wrapper so a reply parsed without one arrives as
+ * null; a missing confidence is refused by {@link #invariants()}, as {@link Identification} requires one.
  */
 public record ProposedAnswer(
         EolProposedLineage lineage,

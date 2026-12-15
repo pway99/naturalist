@@ -114,13 +114,16 @@ import com.naturalist.fieldnotes.Description;
 
 ### identification  (`com.naturalist.identification`)
 
-Shared identification vocabulary, framework-only. Today that is `IdentificationRefused`
+Shared identification vocabulary (framework, field-notes, text-generation, vision). `IdentificationRefused`
 (`Reason` = `RATE_LIMITED` | `BUDGET_EXHAUSTED` | `BUSY`, plus a `detail` string carrying the budget's
 limit-kind name and an optional `resetAt`): the port-level refusal any adapter can catch
-without depending on `usage-api` or the resilience kernel. The identification *pipeline*
-joins this kernel later, when plants identification is built. It is not part of `vision`:
-`vision` is the driven-side vendor port, whereas the pipeline orchestrates it alongside
-usage, authority, text-generation and feature-search.
+without depending on `usage-api` or the resilience kernel. `RankDescriptionWriter` writes a new
+rank's four Durrell descriptions and features with one text-generation call, worded for the receiving
+domain's expert and filling its extras (`ReceiverExtrasSchema`); a failed call answers the placeholder
+description, noticed as swallowed. The identification *pipeline* itself lives in
+`domains/identification` (identification-api, -core). It is not part of `vision`: `vision` is the
+driven-side vendor port, whereas the pipeline orchestrates it alongside usage, authority,
+text-generation and feature-search.
 
 ### taxonomy  (`com.naturalist.taxonomy`)
 

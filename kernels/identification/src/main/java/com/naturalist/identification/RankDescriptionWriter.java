@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.textgeneration.TextGenerationService;
 import com.naturalist.vision.ToolResult;
@@ -14,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Writes a rank's four Durrell descriptions and its diagnostic features with one text-generation call,
@@ -49,6 +51,10 @@ public final class RankDescriptionWriter {
               }
             }
             """;
+
+    /** The base schema's property names, which an extras block may not reuse. */
+    private static final Set<String> BASE_FIELDS = Set.of("descriptionPreschool", "descriptionElementary",
+            "descriptionSecondary", "descriptionUniversity", "features");
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -87,6 +93,14 @@ public final class RankDescriptionWriter {
             observer.noticeError("describe", "extrasSchemaParse", e, Handling.SWALLOWED);
             return fallback();
         }
+        // a receiver's extras field named like a base field would overwrite it: a wiring defect, so the
+        // rank keeps the placeholder, as for an unparseable extras block
+        if (observer.state("describe", s -> s
+                .isFalse(namesABaseField(extrasProperties), "extrasNameABaseField"))
+                .observe(Level.ERROR)
+                .isNotValid()) {
+            return fallback();
+        }
 
         ToolResult result;
         try {
@@ -121,6 +135,19 @@ public final class RankDescriptionWriter {
 
     private static RankDescription fallback() {
         return new RankDescription(FALLBACK_DESCRIPTION, List.of(), null, true);
+    }
+
+    /** True when an extras property has the name of one of the base schema's properties. */
+    private static boolean namesABaseField(@Nullable ObjectNode extrasProperties) {
+        if (extrasProperties == null) {
+            return false;
+        }
+        for (Map.Entry<String, JsonNode> property : extrasProperties.properties()) {
+            if (BASE_FIELDS.contains(property.getKey())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The base schema, with the extras' properties merged into its {@code properties} when given. */

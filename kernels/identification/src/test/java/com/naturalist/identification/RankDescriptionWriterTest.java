@@ -86,4 +86,41 @@ class RankDescriptionWriterTest {
         assertThat(described.features()).isEmpty();
         assertThat(described.extrasJson()).isNull();
     }
+
+    @Test
+    void describe_extrasNameABaseField_returnsFallbackWithoutCallingTheModel() {
+        CannedTextGeneration generation = new CannedTextGeneration(DESCRIBED);
+        ReceiverExtrasSchema extras = new ReceiverExtrasSchema("{\"features\": {\"type\": \"string\"}}");
+
+        RankDescription described = new RankDescriptionWriter(generation)
+                .describe("Araneae", "arachnologist", "Spiders.", extras);
+
+        assertThat(described.fallback()).isTrue();
+        assertThat(described.description()).isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        assertThat(generation.tools).isEmpty();
+    }
+
+    @Test
+    void describe_malformedExtrasSchema_returnsFallbackWithoutCallingTheModel() {
+        CannedTextGeneration generation = new CannedTextGeneration(DESCRIBED);
+
+        RankDescription described = new RankDescriptionWriter(generation)
+                .describe("Araneae", "arachnologist", "Spiders.", new ReceiverExtrasSchema("{not json"));
+
+        assertThat(described.fallback()).isTrue();
+        assertThat(described.description()).isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        assertThat(generation.tools).isEmpty();
+    }
+
+    @Test
+    void describe_unparseableReply_returnsFallback() {
+        CannedTextGeneration generation = new CannedTextGeneration("{\"descriptionPreschool\": \"only one\"}");
+
+        RankDescription described = new RankDescriptionWriter(generation)
+                .describe("Araneae", "arachnologist", "Spiders.", null);
+
+        assertThat(described.fallback()).isTrue();
+        assertThat(described.description()).isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        assertThat(described.features()).isEmpty();
+    }
 }
