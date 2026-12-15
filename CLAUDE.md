@@ -117,7 +117,9 @@ bootstrap                   →  application
 <domain>-api                →  framework, identifiers, field-notes, and any kernel on
                                the rule-1 allow-list below
 <organism>-api              →  the same, plus taxonomy
-<organism>-core             →  <organism>-api, identification-api
+<organism>-core             →  <organism>-api, identification-api; a core that receives identifications
+                               (insects, arachnids, plants) also identification, text-generation,
+                               authority and library-api, and arachnids and plants declare eol-api
 identifiers                 →  framework
 field-notes                 →  framework
 taxonomy                    →  framework

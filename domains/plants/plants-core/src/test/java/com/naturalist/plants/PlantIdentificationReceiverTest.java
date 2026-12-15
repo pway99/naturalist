@@ -227,7 +227,7 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newSpecies().lifeCycle()).isEqualTo(LifeCycle.PERENNIAL);
         assertThat(prepared.newSpecies().description()).as("the call fills the fields, not the description")
                 .isEqualTo(MODEL_DESCRIPTION);
-        assertThat(prompts).as("one call for the species, after its three new parents").hasSize(4)
+        assertThat(prompts).as("one call for the species, besides its three new parents' descriptions").hasSize(4)
                 .anySatisfy(prompt -> assertThat(prompt).startsWith("Taxon: Quercus agrifolia"));
         assertThat(violations("prepare.growthHabitNamed", Level.WARN)).isZero();
         assertThat(violations("prepare.lifeCycleNamed", Level.WARN)).isZero();

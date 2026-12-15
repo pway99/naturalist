@@ -238,11 +238,10 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             @Nullable JsonNode modelBlock = blockOf(proposed.extrasJson().get(EXTRAS.key()), methodObserver);
             habit = constantIn(modelBlock, GROWTH_HABIT, GrowthHabit.class, methodObserver);
             cycle = constantIn(modelBlock, LIFE_CYCLE, LifeCycle.class, methodObserver);
-            if (habit == null || cycle == null || !modelRankReached) {
+            // the chain reaches the species only when the model identified to it, so the species keeps the model's
+            // description and its own call fills only the fields
+            if (habit == null || cycle == null) {
                 RankDescription species = describe(rungs.get(SPECIES), lineage);
-                if (!modelRankReached) {
-                    written.put(SPECIES, species);
-                }
                 @Nullable JsonNode describedBlock = blockOf(species.extrasJson(), methodObserver);
                 if (habit == null) {
                     habit = constantIn(describedBlock, GROWTH_HABIT, GrowthHabit.class, methodObserver);
