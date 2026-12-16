@@ -35,9 +35,11 @@ import java.util.Set;
  * pair they have seen interact there, the catalogue's links between those nodes, and the catalogue's neighbours not
  * seen here yet. An edge-only view record, built by {@link #of} with no I/O: every read happens in the controller.
  *
- * @param plants         the plant column, by sightings then label, at most {@value #BOARD_LIMIT} unless showing all
- * @param visitors       the visitor column, ordered and capped the same way
- * @param lines          the viewer's lines first, then the catalogue's
+ * @param plants         every plant seen here, by sightings then label; the first {@value #BOARD_LIMIT} (all when
+ *                       showing all) are {@code onBoard}
+ * @param visitors       every visitor seen here, ordered and marked the same way
+ * @param lines          every pair seen here between plants and visitors, {@code drawn} when both ends are on the
+ *                       board, then the catalogue's drawn lines
  * @param notSeenHereYet catalogue neighbours of board nodes not seen in this zone, at most {@value #PER_NODE} per
  *                       board node and {@value #TOTAL} in all, those with a why first
  * @param alsoSuggested  the catalogue neighbours beyond those caps
@@ -65,9 +67,16 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
      * @param sightings the viewer's sightings in the zone it took part in; 0 for one not seen here yet
      * @param known     whether some domain describes the entry; an unknown one is drawn dashed, labelled from its ref
      * @param url       its detail page, or null when unknown
+     * @param side      the column its domain draws in
+     * @param onBoard   drawn on the board: a plant or visitor within the cap, or a neighbour not seen here yet; false
+     *                  for one hidden by the cap and for a further suggestion
      */
     public record Node(String id, String label, @Nullable String scientificName, Integer sightings, boolean known,
-                       @Nullable String url) {
+                       @Nullable String url, NetworkSide side, boolean onBoard) {
+
+        private Node placed(boolean onBoard) {
+            return new Node(id, label, scientificName, sightings, known, url, side, onBoard);
+        }
     }
 
     /** Where a line comes from: the viewer's sightings, the catalogue, or the catalogue by way of a genus or family. */
@@ -82,16 +91,19 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
      * @param why       the catalogue's why, when it gives one
      * @param inherited the label of the genus or family an INHERITED line comes from
      * @param arc       both ends in the same column
+     * @param drawn     both ends on the board; a seen pair with an end hidden by the cap is listed, not drawn
+     * @param label     the catalogue relation's label; null for a SEEN line
      */
     public record Line(String from, String to, Source source, Integer sightings, Map<String, Integer> kinds,
-                       @Nullable Description why, @Nullable String inherited, boolean arc) {
+                       @Nullable Description why, @Nullable String inherited, boolean arc, boolean drawn,
+                       @Nullable String label) {
     }
 
     /**
      * Assembles the network. A broken participant, pair, node or relation is counted at WARN and left out, so the rest
      * still draws; only what the network cannot be built without throws.
      *
-     * @param summaries the board nodes' summaries, described in one call by the controller
+     * @param summaries the participants' summaries, described in one call by the controller
      * @param showAll   every plant and visitor seen, not only the top {@value #BOARD_LIMIT} of each
      */
     public static ZoneNetwork of(ZoneSightings seen, Surroundings catalogue, Map<EntityRef, NodeSummary> summaries,
@@ -126,23 +138,25 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
         seen.participants().stream()
                 .filter(methodObserver.validArguments(Level.WARN, (s, p) -> s.valueObject(p, "participant")))
                 .forEach((ParticipantSeen participant) -> {
-                    Node node = nodeOf(participant.ref(), participant.sightings(), described, linker);
+                    NetworkSide side = NetworkSides.sideOf(participant.ref().domain());
+                    Node node = nodeOf(participant.ref(), participant.sightings(), side, false, described, linker);
                     seenIds.add(node.id());
-                    switch (NetworkSides.sideOf(participant.ref().domain())) {
+                    switch (side) {
                         case PLANT -> plants.add(node);
                         case VISITOR -> visitors.add(node);
                         case ALSO_RECORDED -> alsoRecorded.add(node);
                     }
                 });
-        plants.sort(NODE_ORDER);
-        visitors.sort(NODE_ORDER);
         alsoRecorded.sort(NODE_ORDER);
-        List<Node> boardPlants = showAll ? plants : plants.subList(0, Math.min(BOARD_LIMIT, plants.size()));
-        List<Node> boardVisitors = showAll ? visitors : visitors.subList(0, Math.min(BOARD_LIMIT, visitors.size()));
+        List<Node> placedPlants = placed(plants, showAll);
+        List<Node> placedVisitors = placed(visitors, showAll);
 
+        Map<String, NetworkSide> sideOfSeen = new HashMap<>();
         Map<String, NetworkSide> board = new LinkedHashMap<>();
-        boardPlants.forEach(node -> board.put(node.id(), NetworkSide.PLANT));
-        boardVisitors.forEach(node -> board.put(node.id(), NetworkSide.VISITOR));
+        for (Node node : concat(placedPlants, placedVisitors)) {
+            sideOfSeen.put(node.id(), node.side());
+            if (node.onBoard()) board.put(node.id(), node.side());
+        }
 
         List<Line> lines = new ArrayList<>();
         seen.pairs().stream()
@@ -150,9 +164,10 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
                 .forEach((PairSeen pair) -> {
                     String first = idOf(pair.first());
                     String second = idOf(pair.second());
-                    if (board.containsKey(first) && board.containsKey(second)) {
+                    if (sideOfSeen.containsKey(first) && sideOfSeen.containsKey(second)) {
                         lines.add(new Line(first, second, Source.SEEN, pair.sightings(), kindsOf(pair.kinds()), null,
-                                null, board.get(first) == board.get(second)));
+                                null, sideOfSeen.get(first) == sideOfSeen.get(second),
+                                board.containsKey(first) && board.containsKey(second), null));
                     }
                 });
 
@@ -190,13 +205,33 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
         }
         Comparator<EntityRef> suggestionOrder = suggestionOrder(withWhy, described);
         List<Node> notSeenHereYet = chosen.stream().sorted(suggestionOrder)
-                .map(ref -> nodeOf(ref, 0, described, linker)).toList();
+                .map(ref -> nodeOf(ref, 0, NetworkSides.sideOf(ref.domain()), true, described, linker)).toList();
         List<Node> alsoSuggested = withWhy.keySet().stream().filter(ref -> !chosen.contains(ref))
-                .sorted(suggestionOrder).map(ref -> nodeOf(ref, 0, described, linker)).toList();
+                .sorted(suggestionOrder)
+                .map(ref -> nodeOf(ref, 0, NetworkSides.sideOf(ref.domain()), false, described, linker)).toList();
 
-        return new ZoneNetwork(List.copyOf(boardPlants), List.copyOf(boardVisitors), List.copyOf(lines),
-                notSeenHereYet, alsoSuggested, List.copyOf(alsoRecorded), plants.size() - boardPlants.size(),
-                visitors.size() - boardVisitors.size());
+        return new ZoneNetwork(placedPlants, placedVisitors, List.copyOf(lines), notSeenHereYet, alsoSuggested,
+                List.copyOf(alsoRecorded), hidden(placedPlants), hidden(placedVisitors));
+    }
+
+    /** One side sorted, its first {@value #BOARD_LIMIT} (or all of them) on the board. */
+    private static List<Node> placed(List<Node> side, boolean showAll) {
+        side.sort(NODE_ORDER);
+        List<Node> placed = new ArrayList<>();
+        for (int n = 0; n < side.size(); n++) {
+            placed.add(side.get(n).placed(showAll || n < BOARD_LIMIT));
+        }
+        return List.copyOf(placed);
+    }
+
+    private static Integer hidden(List<Node> side) {
+        return (int) side.stream().filter(node -> !node.onBoard()).count();
+    }
+
+    private static List<Node> concat(List<Node> first, List<Node> second) {
+        List<Node> both = new ArrayList<>(first);
+        both.addAll(second);
+        return both;
     }
 
     /**
@@ -240,7 +275,8 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
     private static Line catalogueLine(Relation relation, boolean arc, Map<EntityRef, NodeSummary> described) {
         EntityRef owner = relation.inheritedFrom();
         return new Line(idOf(relation.from()), idOf(relation.to()), owner == null ? Source.CATALOGUE : Source.INHERITED,
-                0, Map.of(), relation.why(), owner == null ? null : labelOf(owner, described), arc);
+                0, Map.of(), relation.why(), owner == null ? null : labelOf(owner, described), arc, true,
+                relation.label());
     }
 
     /** Each kind's phrase with its sightings, most first, then in the kinds' own order. */
@@ -253,13 +289,14 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
         return Collections.unmodifiableMap(phrased);
     }
 
-    private static Node nodeOf(EntityRef ref, Integer sightings, Map<EntityRef, NodeSummary> described,
-                               EntityRefLinker linker) {
+    private static Node nodeOf(EntityRef ref, Integer sightings, NetworkSide side, boolean onBoard,
+                               Map<EntityRef, NodeSummary> described, EntityRefLinker linker) {
         NodeSummary summary = described.get(ref);
         if (summary == null) {
-            return new Node(idOf(ref), readable(ref.displayLabel()), null, sightings, false, null);
+            return new Node(idOf(ref), readable(ref.displayLabel()), null, sightings, false, null, side, onBoard);
         }
-        return new Node(idOf(ref), summary.label(), summary.scientificName(), sightings, true, linker.linkFor(ref));
+        return new Node(idOf(ref), summary.label(), summary.scientificName(), sightings, true, linker.linkFor(ref),
+                side, onBoard);
     }
 
     private static String labelOf(EntityRef ref, Map<EntityRef, NodeSummary> described) {

@@ -121,6 +121,9 @@ class ZoneNetworkTest {
         assertThat(ids(network.visitors())).containsExactly("insects/honey-bee", "arachnids/crab-spider");
         assertThat(ids(network.alsoRecorded())).containsExactly("soil/loam");
         assertThat(network.lines()).isEmpty();
+        assertThat(network.plants()).extracting(Node::side).containsExactly(NetworkSide.PLANT);
+        assertThat(network.visitors()).extracting(Node::side).containsOnly(NetworkSide.VISITOR);
+        assertThat(network.alsoRecorded()).extracting(Node::side).containsOnly(NetworkSide.ALSO_RECORDED);
     }
 
     @Test
@@ -161,12 +164,36 @@ class ZoneNetworkTest {
         ZoneNetwork board = ZoneNetwork.of(seen, NO_CATALOGUE, Map.of(), LINKER, false);
         ZoneNetwork all = ZoneNetwork.of(seen, NO_CATALOGUE, Map.of(), LINKER, true);
 
-        assertThat(board.plants()).hasSize(20);
-        assertThat(board.plants().get(19).id()).isEqualTo("plants/plant-120");
+        assertThat(board.plants()).as("every plant is listed").hasSize(25);
+        assertThat(board.plants().stream().filter(Node::onBoard).map(Node::id).toList())
+                .hasSize(20).endsWith("plants/plant-120");
         assertThat(board.hiddenPlants()).isEqualTo(5);
         assertThat(board.hiddenVisitors()).isZero();
-        assertThat(all.plants()).hasSize(25);
+        assertThat(all.plants()).hasSize(25).allSatisfy(node -> assertThat(node.onBoard()).isTrue());
         assertThat(all.hiddenPlants()).isZero();
+    }
+
+    @Test
+    void seenPairWithAnEndHiddenByTheCap_isListedNotDrawn() {
+        List<ParticipantSeen> participants = new ArrayList<>();
+        for (int n = 1; n <= 20; n++) {
+            participants.add(new ParticipantSeen(plant("plant-" + (100 + n)), 2));
+        }
+        EntityRef rare = plant("rare-orchid");
+        participants.add(new ParticipantSeen(rare, 1));
+        participants.add(new ParticipantSeen(BEE, 1));
+        ZoneSightings seen = seen(participants,
+                List.of(new PairSeen(BEE, rare, Map.of(InteractionKind.VISITS, 1), 1)));
+
+        ZoneNetwork network = ZoneNetwork.of(seen, NO_CATALOGUE, Map.of(), LINKER, false);
+
+        assertThat(network.lines()).containsExactly(new Line("insects/honey-bee", "plants/rare-orchid", Source.SEEN,
+                1, Map.of("visiting", 1), null, null, false, false, null));
+        assertThat(network.plants()).contains(
+                new Node("plants/rare-orchid", "Rare orchid", null, 1, false, null, NetworkSide.PLANT, false));
+        assertThat(network.visitors()).containsExactly(
+                new Node("insects/honey-bee", "Honey bee", null, 1, false, null, NetworkSide.VISITOR, true));
+        assertThat(network.hiddenPlants()).isEqualTo(1);
     }
 
     @Test
@@ -178,7 +205,7 @@ class ZoneNetworkTest {
         ZoneNetwork network = ZoneNetwork.of(seen, NO_CATALOGUE, Map.of(), LINKER, false);
 
         assertThat(network.lines()).containsExactly(new Line("insects/honey-bee", "plants/borage", Source.SEEN, 3,
-                Map.of("collecting nectar from", 2, "collecting pollen from", 1), null, null, false));
+                Map.of("collecting nectar from", 2, "collecting pollen from", 1), null, null, false, true, null));
         assertThat(network.lines().get(0).kinds().keySet())
                 .as("most-recorded kind first")
                 .containsExactly("collecting nectar from", "collecting pollen from");
@@ -205,7 +232,7 @@ class ZoneNetworkTest {
         ZoneNetwork network = ZoneNetwork.of(seen, catalogue, summaries(BORAGE, BEE), LINKER, false);
 
         assertThat(network.lines()).containsExactly(new Line("insects/honey-bee", "plants/borage", Source.CATALOGUE,
-                0, Map.of(), WHY, null, false));
+                0, Map.of(), WHY, null, false, true, "visits"));
         assertThat(network.notSeenHereYet()).isEmpty();
     }
 
@@ -222,6 +249,7 @@ class ZoneNetworkTest {
         assertThat(network.lines()).singleElement().satisfies(line -> {
             assertThat(line.source()).isEqualTo(Source.INHERITED);
             assertThat(line.inherited()).isEqualTo("Syrphidae");
+            assertThat(line.label()).isEqualTo("visits");
         });
     }
 
@@ -239,7 +267,12 @@ class ZoneNetworkTest {
         assertThat(ids(network.notSeenHereYet()))
                 .as("three per board node, those with a why first")
                 .containsExactly("insects/visitor-4", "insects/visitor-5", "insects/visitor-1");
-        assertThat(network.notSeenHereYet()).allSatisfy(node -> assertThat(node.sightings()).isZero());
+        assertThat(network.notSeenHereYet()).allSatisfy(node -> {
+            assertThat(node.sightings()).isZero();
+            assertThat(node.side()).isEqualTo(NetworkSide.VISITOR);
+            assertThat(node.onBoard()).isTrue();
+        });
+        assertThat(network.alsoSuggested()).allSatisfy(node -> assertThat(node.onBoard()).isFalse());
         assertThat(ids(network.alsoSuggested())).containsExactly("insects/visitor-2", "insects/visitor-3");
         assertThat(network.lines()).extracting(Line::from)
                 .as("a line only to a neighbour that made the cap")
@@ -283,8 +316,9 @@ class ZoneNetworkTest {
         ZoneNetwork network = ZoneNetwork.of(seen, NO_CATALOGUE, summaries(BEE), LINKER, false);
 
         assertThat(network.visitors()).containsExactly(
-                new Node("insects/apoidea", "Apoidea", null, 2, false, null),
-                new Node("insects/honey-bee", "honey-bee", null, 1, true, "/insects/honey-bee"));
+                new Node("insects/apoidea", "Apoidea", null, 2, false, null, NetworkSide.VISITOR, true),
+                new Node("insects/honey-bee", "honey-bee", null, 1, true, "/insects/honey-bee", NetworkSide.VISITOR,
+                        true));
     }
 
     @Test
