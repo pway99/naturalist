@@ -81,6 +81,10 @@ class SecurityConfiguration {
                                         "/insects/**", "/plants/**", "/arachnids/**",
                                         "/citations/**", "/concepts/**", "/glossary/**", "/clades", "/clades/**",
                                         "/eol", "/eol/**").permitAll()
+                                // Every stored photo: open here, because the photo decides. A public one is served to
+                                // anyone; a private one only to its owner, and anyone else gets the 404 a missing photo
+                                // gets (PhotosController), so the route never reveals that a private photo exists.
+                                .requestMatchers(HttpMethod.GET, "/photos/**").permitAll()
                                 // Admin console (GET and POST).
                                 .requestMatchers(ObservedAccessDeniedHandler.ADMIN).hasRole("ADMIN")
                                 // A naturalist's own profile / handle management.

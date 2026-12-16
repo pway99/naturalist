@@ -91,6 +91,10 @@ domains/
                         between its rungs; clades-core also implements library's
                         TreeOfLifeQuery port over EOL's tree (Pat's ruling C, 2026-12-08),
                         and clades-test-context serves it to other domains' tests
+  photos/             — the one photo store: every stored photo once (Photo, PhotoId), referenced by id from
+                        the journal, zones and organism pages, served at /photos/{id} and its tile to
+                        whoever may see it (photos-api, -core, -repository-test, -repository-rdbms,
+                        -test-context, -console)
   identification/     — identifying any photo and routing it to the organism domain that keeps it
                         (identification-api: IdentificationCommand, IdentificationReceiver;
                         identification-console: the shared /identify page; the aggregator's
@@ -150,6 +154,9 @@ identification-core         →  identification-api, vision, usage-api
 identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification,
                                observation, vision, identifiers, framework, spring-web, spring-webmvc,
                                spring-context
+photos-api                  →  framework, identifiers, observation
+photos-core                 →  photos-api
+photos-console              →  photos-api, spring-web, spring-webmvc, spring-context
 vision                      →  framework
 image-store-filesystem      →  framework, observation
 insects-console, plants-console, arachnids-console
@@ -167,7 +174,7 @@ Rules:
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
    `taxonomy` in arachnids, insects, library, microbes, plants and worms; `observation` in arachnids, ecology,
-   identification, insects, plants and zone; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
+   identification, insects, photos, plants and zone; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
    sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology, identification, insects, library
    and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades, identification and
    library; `vision` and `identification` in identification.

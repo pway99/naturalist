@@ -183,7 +183,7 @@ Design: [`docs/plans/2026-11-07-dynamic-test-context-design.md`](../docs/plans/2
 - Every object the graph hands out is traced for the N+1 gate (see
   `kernels/framework-test/.../nofanout/CLAUDE.md`).
 - Every domain whose `<domain>-core` has code is converted: insects, library, plants, usage, chemistry, soil,
-  garden, accounts and naturalists (the other cores, apiary to zone, are still empty shells). Accounts and naturalists have contexts but no `-test-context` facade, since no
+  garden, accounts, naturalists and photos (the other cores, apiary to zone, are still empty shells). Accounts and naturalists have contexts but no `-test-context` facade, since no
   test outside their cores builds their objects. What is left is surveyed in
   [`docs/notes/2026-11-07-hand-built-test-graphs.md`](../docs/notes/2026-11-07-hand-built-test-graphs.md).
 
