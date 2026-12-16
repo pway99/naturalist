@@ -71,7 +71,9 @@ class MyCollectionWebMvcTest {
                 .requestAttr(CURRENT_NATURALIST, "journal-keeper"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("In your collection")))
-                .andExpect(content().string(not(containsString("start your collection"))));
+                .andExpect(content().string(not(containsString("start your collection"))))
+                .andExpect(content().string(containsString(
+                        "No photos of yours here yet — share one from your journal.")));
     }
 
     @Test

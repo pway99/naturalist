@@ -114,7 +114,7 @@
         notesNotSavedError = notesNotSavedError)
 
     @if(lens && images.isEmpty())
-        <p class="collection-empty">No photos of yours here yet@if(!collected) — record a sighting in your journal to start your collection@endif.</p>
+        <p class="collection-empty">No photos of yours here yet@if(collected) — share one from your journal@else — record a sighting in your journal to start your collection@endif.</p>
     @endif
 
     @if(notesError)

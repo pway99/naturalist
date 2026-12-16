@@ -3296,6 +3296,8 @@ ul.graph-links a {
 .your-journal > h2 { display: block; margin: 0 0 0.75rem; }
 .your-journal-empty { display: block; margin: 0; }
 .your-journal .journal-subject-photos img { width: 5rem; height: 5rem; }
+.journal-share { display: block; margin: 0 0 0.25rem; }
+.journal-share-status { display: block; margin: 0 0 0.25rem; font-size: 0.875rem; }
 .journal-tags { display: block; margin: 0 0 0.5rem; padding: 0; border: 0; }
 .journal-tags-summary { display: block; margin: 0; padding: 0; font-size: 0.875rem; cursor: pointer; }
 .journal-text { display: block; margin: 0 0 1rem; white-space: pre-wrap; }

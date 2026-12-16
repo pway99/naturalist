@@ -50,9 +50,17 @@ public interface JournalViews {
     record TagChoice(String value, String label, boolean checked) {
     }
 
-    /** A photo of a sighting, with the form that says which participants it shows. */
+    /** One organism a photo may be shared for: the posted {@code domain|rank|name} and the organism's label. */
+    record ShareChoice(String value, String label) {
+    }
+
+    /**
+     * A photo of a sighting, with the form that says which participants it shows, where its share stands
+     * ({@code shareStatus}, empty while private) and the organisms it may be shared for now (empty while it is under
+     * review or shared).
+     */
     record PhotoTile(String photoHref, String tileHref, String removeAction, String tagAction,
-                     List<TagChoice> tags) {
+                     List<TagChoice> tags, String shareAction, String shareStatus, List<ShareChoice> shareChoices) {
     }
 
     /** A participant of a sighting with the photos that show it. */

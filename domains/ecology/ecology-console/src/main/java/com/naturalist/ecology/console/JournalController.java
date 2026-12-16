@@ -31,6 +31,9 @@ import com.naturalist.ecology.journal.ParticipantRefCodec;
 import com.naturalist.ecology.journal.Pattern;
 import com.naturalist.ecology.journal.PatternQuery;
 import com.naturalist.ecology.journal.PatternSubject;
+import com.naturalist.ecology.journal.PhotoShare;
+import com.naturalist.ecology.journal.ShareStatus;
+import com.naturalist.ecology.journal.ShareSubjectRemovedException;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.ecology.journal.Story;
@@ -145,6 +148,14 @@ public class JournalController {
     private static final String NO_IDENTIFY_PHOTO = "Choose a photo to identify.";
     private static final String ALREADY_IDENTIFIED =
             "This sighting already has an identification from a photo. Search for the other organisms.";
+
+    /** The sighting page's error for a retag refused because it drops the organism a photo is shared for. */
+    private static final String SHARE_KEPT_ERROR = "shareKept";
+    /** The longest page a share form may send the naturalist back to. */
+    private static final int MAX_BACK_LENGTH = 512;
+    /** A path on this site: one leading slash (never two, which a browser reads as another host), then path characters. */
+    private static final java.util.regex.Pattern LOCAL_PATH =
+            java.util.regex.Pattern.compile("/(?!/)[A-Za-z0-9/_.~%-]*(\\?[A-Za-z0-9=&_.~%-]*)?");
 
     /** What a zone is called when its name cannot be read: never its raw id. */
     private static final String UNKNOWN_ZONE = "Unknown zone";
@@ -376,6 +387,7 @@ public class JournalController {
     String sighting(@PathVariable(required = false) SightingId id, @RequestParam(name = "error", required = false) String error,
                     @RequestParam(name = "skipped", required = false) @Nullable String skipped,
                     @RequestParam(name = "sent", required = false) @Nullable String sent,
+                    @RequestParam(name = "photo", required = false) @Nullable String keptPhoto,
                     HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("sighting");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -415,7 +427,8 @@ public class JournalController {
                 participants, interactions,
                 namedPlace(methodObserver, me.get(), sighting.zone(), sighting.subZone()),
                 sighting.notes(), conditionsBox(methodObserver, conditionsOf(sighting, null).of(id)), photos, stories,
-                errorText(error, skippedNoteFor(methodObserver, skipped, sent))));
+                SHARE_KEPT_ERROR.equals(error) ? shareKeptText(sightingPhotos, keptPhoto)
+                        : errorText(error, skippedNoteFor(methodObserver, skipped, sent))));
         chrome(model, request);
         return "ecology/sighting";
     }
@@ -533,9 +546,28 @@ public class JournalController {
             return again.show(List.of("An organism in the sighting is not in the catalogue."), false, null);
         } catch (UnknownZoneException unknown) {
             return again.show(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), false, null);
+        } catch (ShareSubjectRemovedException kept) {
+            // counted where it was thrown: the correction drops an organism a photo is submitted or shared for
+            return again.show(List.of(shareKeptByCorrection(stored, input.participants())), false, null);
         } catch (InvariantViolationException refused) {
             return again.show(List.of(GENERIC_REFUSAL), false, null);
         }
+    }
+
+    /**
+     * Why a correction was refused for dropping an organism a photo is submitted or shared for. The command's own read of
+     * the sighting says which participants the form removed; one removed is named, and nothing more is read.
+     */
+    private static String shareKeptByCorrection(StoredSighting stored, List<Participant> kept) {
+        Set<EntityRef> keptSubjects = kept.stream().map(Participant::subject).collect(Collectors.toSet());
+        List<EntityRef> removed = stored.read().map(Sighting::participants).orElse(List.of()).stream()
+                .map(Participant::subject)
+                .filter(subject -> !keptSubjects.contains(subject))
+                .toList();
+        return removed.size() == 1
+                ? "A photo of this sighting is submitted or shared for " + pretty(removed.getFirst())
+                + ", so the sighting keeps it."
+                : "A photo of this sighting is submitted or shared for an organism you removed, so the sighting keeps it.";
     }
 
     // ---- identifying a participant from a photo ------------------------------------------------------------
@@ -836,10 +868,68 @@ public class JournalController {
             return back;
         } catch (EntryNotFoundException none) {
             return notFound(response);
+        } catch (ShareSubjectRemovedException kept) {
+            // counted where it was thrown: the tags would drop the organism the photo is submitted or shared for
+            return back + "?error=" + SHARE_KEPT_ERROR + "&photo=" + NamedValues.value(photoId);
         } catch (InvariantViolationException notParticipants) {
             // counted where it was thrown: a tag that is not a participant of the sighting
             return back + "?error=tags";
         }
+    }
+
+    /**
+     * Submits the viewer's photo for review, to appear on the public page of {@code subject} (a posted
+     * {@code domain|rank|name}), an organism the photo shows; then back to {@code back}, the page the form was on. A
+     * missing photo and another naturalist's are the same 404. A refusal (the photo does not show the organism, or is
+     * already under review or shared) is counted where it was thrown, and the sighting page says it could not be shared.
+     * Nothing is published until a reviewer approves it. A {@code back} that is not a path on this site, or a subject
+     * that names no organism, is the caller's input: counted at INFO.
+     */
+    @PostMapping("/photos/{id}/share")
+    String sharePhoto(@PathVariable(required = false) SightingPhotoId id,
+                      @RequestParam(name = "subject", required = false) @Nullable String subject,
+                      @RequestParam(name = "back", required = false) @Nullable String back,
+                      HttpServletRequest request, HttpServletResponse response) {
+        MethodObserver methodObserver = observer.forMethod("sharePhoto");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
+            return LOGIN;
+        }
+        if (unreadable(methodObserver, id, "id")) {
+            return notFound(response);
+        }
+        // the form posts the page it was on; anything that is not a path here goes to the journal instead
+        String home = back == null || methodObserver.arguments(i -> i
+                .isTrue(isLocalPath(back), "backIsLocal"))
+                .observe(Level.INFO)
+                .isNotValid() ? "/journal" : back;
+        EntityRef ref = subject == null ? null : refOf(subject);
+        if (methodObserver.arguments(i -> i
+                .valueObject(ref, "subject"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return "redirect:" + withShareError(home);
+        }
+        try {
+            journalCommand.photos().submit(me.get(), id, ref);
+            return "redirect:" + home;
+        } catch (EntryNotFoundException none) {
+            // counted where it was thrown; a missing id and another's id are one answer
+            return notFound(response);
+        } catch (InvariantViolationException refused) {
+            // counted where it was thrown: the photo does not show the organism, or is under review or shared already
+            return "redirect:" + withShareError(home);
+        }
+    }
+
+    /** Whether {@code path} is a plain path on this site: one leading slash, and only URL-safe path and query characters. */
+    private static boolean isLocalPath(String path) {
+        return path.length() <= MAX_BACK_LENGTH && LOCAL_PATH.matcher(path).matches();
+    }
+
+    /** The sighting page a share was refused from, with the share error; any other page as it is. */
+    private static String withShareError(String home) {
+        return home.startsWith("/journal/sightings/") && home.indexOf('?') < 0 ? home + "?error=share" : home;
     }
 
     // ---- stakeouts -------------------------------------------------------------------------------------------
@@ -1478,6 +1568,21 @@ public class JournalController {
         return subZone == null ? zone : zone + ", " + subZone;
     }
 
+    /**
+     * Why a retag was refused for dropping the organism a photo is submitted or shared for, naming it when {@code photo}
+     * (the redirect's id) is one of this sighting's photos with such a share; else without the name.
+     */
+    private static String shareKeptText(List<SightingPhoto> photos, @Nullable String photo) {
+        return photos.stream()
+                .filter(shown -> NamedValues.value(shown.id()).toString().equals(photo))
+                .map(SightingPhoto::share)
+                .filter(share -> share != null && share.holdsSubject())
+                .findFirst()
+                .map(share -> "This photo is " + shareWord(share) + " for " + pretty(share.subject())
+                        + "; it keeps that tag.")
+                .orElse("This photo is shared for an organism it shows; it keeps that tag.");
+    }
+
     private static String errorText(@Nullable String error, String skippedNote) {
         if (!skippedNote.isEmpty()) {
             return skippedNote;
@@ -1486,6 +1591,7 @@ public class JournalController {
             case "image" -> "That photo could not be read, so it was not added.";
             case "busy" -> "The photo store is busy. Wait a moment and try again.";
             case "tags" -> "Those tags could not be saved: an organism is no longer in this sighting.";
+            case "share" -> "That photo could not be shared for that organism.";
             default -> "";
         };
     }
@@ -1635,7 +1741,36 @@ public class JournalController {
                         photo.shows().contains(participant.subject())));
             }
         }
-        return new JournalViews.PhotoTile(stored, stored + "/tile", base + "/delete", base + "/tags", tags);
+        PhotoShare share = photo.share();
+        List<JournalViews.ShareChoice> shareChoices = new ArrayList<>();
+        if (share == null || share.status() == ShareStatus.RETURNED) {
+            // a private or returned photo may be shared for any organism it shows
+            for (EntityRef shown : photo.shows()) {
+                String encoded = encode(shown);
+                if (encoded != null) {
+                    shareChoices.add(new JournalViews.ShareChoice(encoded, pretty(shown)));
+                }
+            }
+        }
+        return new JournalViews.PhotoTile(stored, stored + "/tile", base + "/delete", base + "/tags", tags,
+                "/journal/photos/" + NamedValues.value(photo.id()) + "/share", shareStatus(share), shareChoices);
+    }
+
+    /** Where a photo's share stands, in the words the page shows; empty while the photo is private. */
+    private static String shareStatus(@Nullable PhotoShare share) {
+        if (share == null) {
+            return "";
+        }
+        return switch (share.status()) {
+            case SUBMITTED -> "Submitted for review · " + pretty(share.subject());
+            case SHARED -> "Shared · " + pretty(share.subject());
+            case RETURNED -> "Returned: " + share.note();
+        };
+    }
+
+    /** "submitted" or "shared": how the refusal to drop a share's organism names the share. */
+    private static String shareWord(PhotoShare share) {
+        return share.status() == ShareStatus.SHARED ? "shared" : "submitted";
     }
 
     /** The tiles of the photos that show the participant; {@code tiles} is {@code photos} in the same order. */

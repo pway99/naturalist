@@ -75,7 +75,7 @@ class JournalControllerDegradeTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         ConcurrentModel model = new ConcurrentModel();
 
-        String view = controller.sighting(TestEcologyIdentifiers.Sightings.BeeOnBorage.id, null, null, null, request, response,
+        String view = controller.sighting(TestEcologyIdentifiers.Sightings.BeeOnBorage.id, null, null, null, null, request, response,
                 model);
 
         assertThat(view).isEqualTo("ecology/sighting");

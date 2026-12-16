@@ -76,6 +76,17 @@
                             </form>
                         </details>
                     @endif
+                    @if(!photo.shareStatus().isEmpty())
+                        <p class="journal-share-status" role="status">${photo.shareStatus()}</p>
+                    @endif
+                    @for(JournalViews.ShareChoice choice : photo.shareChoices())
+                        <form method="post" action="${photo.shareAction()}" class="journal-share">
+                            @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
+                            <input type="hidden" name="subject" value="${choice.value()}">
+                            <input type="hidden" name="back" value="/journal/sightings/${sighting.id()}">
+                            <button type="submit" class="secondary journal-small">Share on the ${choice.label()} page</button>
+                        </form>
+                    @endfor
                 </li>
             @endfor
         </ul>
