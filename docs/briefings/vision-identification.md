@@ -279,16 +279,17 @@ Resolves a filename to a filesystem path. Validates against path traversal
 
 ### Image serving
 
-Images are served by `GET /insects/images/{filename}` through the kernel
-`ImageStore` (`FilesystemImageStore`): uploads are read from the image root
-(`naturalist.images.root`, `<root>/insects/`), and so are seed photos, which
-the seeder copies there from the `insects/images/<name>` resources. The store
-has no classpath fallback. The served media type is sniffed
+Every photo is served by the photos domain's `GET /photos/{id}` through the
+kernel `ImageStore` (`FilesystemImageStore`), with an owner check: an organism
+image holds a `PhotoId`, and its file is read from the image root
+(`naturalist.images.root`, `<root>/photos/`). Seed catalogue photos (no owner,
+public) are copied there by the seeder from the `<space>/images/<name>`
+resources. The store has no classpath fallback. The served media type is sniffed
 from the leading bytes, the photo streams to the client without being buffered
 whole, and the store refuses any filename that is not a plain name.
 
 Every stored photo has a tile, its 640 px JPEG (the photo itself is at most
-1024 px), served by `GET /{space}/images/tile/{filename}` (`insects`, `plants`).
+1024 px), served by `GET /photos/{id}/tile`.
 A missing tile is an uncached (`no-store`) 404, never the full photo; a full
 `image.store` bulkhead is an uncached 503 with `Retry-After: 1`, as for photos.
 The templates show tiles in every photo position and fall back to

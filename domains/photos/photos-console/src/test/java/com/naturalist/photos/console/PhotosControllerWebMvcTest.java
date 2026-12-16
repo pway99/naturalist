@@ -118,15 +118,15 @@ class PhotosControllerWebMvcTest {
     }
 
     @Test
-    void photo_ownerlessCataloguePhoto_isCachedPubliclyForAnHour() throws Exception {
+    void photo_ownerlessCataloguePhoto_isCachedPubliclyForAYear_immutable() throws Exception {
         String photo = path(PhotosControllerTestConfig.PHOTOS.photoCommand()
                 .store(null, ImageUpload.of(ImageFixtures.decodableJpeg()), Visibility.PUBLIC));
 
         String full = fetch(get(photo)).getHeader("Cache-Control");
         String tile = fetch(get(photo + "/tile")).getHeader("Cache-Control");
 
-        assertThat(full).contains("public").contains("max-age=3600").doesNotContain("no-cache");
-        assertThat(tile).contains("public").contains("max-age=3600").doesNotContain("no-cache");
+        assertThat(full).contains("public").contains("max-age=31536000").contains("immutable").doesNotContain("no-cache");
+        assertThat(tile).contains("public").contains("max-age=31536000").contains("immutable").doesNotContain("no-cache");
     }
 
     @Test

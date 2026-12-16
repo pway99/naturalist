@@ -38,12 +38,15 @@ is the same photo, `PUBLIC`.
 
 `PhotosController` serves `GET /photos/{id}` and `GET /photos/{id}/tile`. The viewer comes from the
 `naturalist.currentNaturalistName` request attribute (none: anonymous). A public photo is served to anyone: an ownerless
-catalogue photo cached publicly for an hour (`public, max-age=3600`), a naturalist's public photo `public, no-cache`
+catalogue photo cached for a year, immutable (`max-age=31536000, public, immutable`, as the organism consoles' old
+`/images` routes did: an ownerless photo can never be made private, since `setVisibility` leaves it public, and nothing
+releases one), a naturalist's public photo `public, no-cache`
 (revalidated every time, since unsharing its zone makes it private again and no cached copy may outlive that); a
 private one only to its owner, `private, no-cache`. Anyone else asking for a private photo gets the same
 uncached `404` as a malformed id, a missing photo or a missing file, **never a 403**, so a private photo's existence is
 not revealed (counted at INFO as `visibleToViewer`). The app's security opens `GET /photos/**` (permitAll): the check is
-here. The module has no templates, so it has no `gather-templates` line in management-console.
+here. A full `image.store` bulkhead is an uncached `503` with `Retry-After: 1`, for the photo and the tile alike
+(`PhotosControllerBusyTest`). The module has no templates, so it has no `gather-templates` line in management-console.
 
 ## Persistence
 
@@ -65,5 +68,9 @@ ship as `<space>/images/<file>` on the organism repository-test classpath; the s
 them into the store's `photos` space under that name, and `conformPhotos` tiles them. A deployment's `db-init` loads
 those rows alone (`PhotoCatalogueSeeder.seedCatalogue`: the ownerless rows). Who uses the store: the journal's sighting
 photos and the zone galleries (since Task 15), and the insects, plants and arachnids catalogue images (since Task 16).
+Only the seeders write organism images (the identification receivers write names only), and deleting an organism
+image does not release its photo: the catalogue photo stays, unreferenced. **Reseed `photos` together with `insects`,
+`plants` and `arachnids`** (`TestDbSeeder insects plants arachnids photos`): the images refer to photo rows by id, and
+seeding one side alone leaves the image links broken.
 `PhotosTestContext.create(db, imageStore)` (photos-test-context) serves `PhotoQuery` and `PhotoCommand` to other
 domains' tests.

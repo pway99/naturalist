@@ -26,7 +26,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * The one-off script that gives zones ids ({@code deploy/migrations/2026-12-14-zone-ids.sql}), run in a scratch schema
  * built from the zone, ecology, garden, soil and sensors DDL as it was before ids ({@code zone-ids-before.sql}), holding
- * a few rows, followed by the ownership script ({@code 2026-12-15-zone-ownership.sql}) for the drift check. Everything
+ * a few rows, followed by the ownership script ({@code 2026-12-15-zone-ownership.sql}) for the drift check, which compares
+ * with the schemas as they stood right after both ({@code zone-ids-after.sql}, pinned to that date, so a later column is
+ * checked by its own migration rather than here). Everything
  * runs in the extension's rolled-back transaction, so the schema, the rows and the script's changes never outlive the
  * test.
  */
@@ -132,8 +134,10 @@ class ZoneIdsMigrationIT {
         try (Statement statement = connection.createStatement()) {
             statement.execute("CREATE SCHEMA " + AFTER);
             statement.execute("SET LOCAL search_path TO " + AFTER);
-            for (String file : List.of("zone", "ecology", "garden", "soil", "sensors", "naturalists")) {
-                for (String ddl : withoutDrops(resource("schema/" + file + ".sql"))) {
+            // the schemas right after these migrations, pinned (zone-ids-after.sql), not today's: a later column is
+            // checked by its own migration's test; naturalists is today's on both sides
+            for (String file : List.of("zone-ids-after.sql", "schema/naturalists.sql")) {
+                for (String ddl : withoutDrops(resource(file))) {
                     statement.execute(ddl);
                 }
             }

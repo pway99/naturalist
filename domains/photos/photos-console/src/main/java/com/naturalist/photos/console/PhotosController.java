@@ -52,10 +52,12 @@ public class PhotosController {
     private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
 
     /**
-     * How long a shared cache may keep an ownerless catalogue photo: a released one can linger this long, and no
-     * longer. Only those: a naturalist's public photo can be made private again, so it is never kept unchecked.
+     * How long any cache may keep an ownerless catalogue photo, unchecked: a year, immutable, as the organism consoles'
+     * image routes served them. Only those: an ownerless photo can never be made private ({@code setVisibility} leaves
+     * it public) and nothing releases one, while a naturalist's public photo can be made private again, so it is never
+     * kept unchecked.
      */
-    private static final long PUBLIC_MAX_AGE_HOURS = 1;
+    private static final long CATALOGUE_MAX_AGE_DAYS = 365;
 
     private final PhotoQuery photoQuery;
     private final ImageStore imageStore;
@@ -144,7 +146,7 @@ public class PhotosController {
     }
 
     /**
-     * An ownerless catalogue photo is public for good, so a shared cache may keep it for a while. A naturalist's public
+     * An ownerless catalogue photo is public for good, so any cache may keep it for a year, immutable. A naturalist's public
      * photo may be kept by any cache but is revalidated every time, since unsharing its zone makes it private again
      * and a cached copy must not outlive that. A private one is kept only by its owner's browser, and revalidated, so
      * a released photo goes at once.
@@ -154,7 +156,7 @@ public class PhotosController {
             return CacheControl.noCache().cachePrivate();
         }
         return photo.owner() == null
-                ? CacheControl.maxAge(PUBLIC_MAX_AGE_HOURS, TimeUnit.HOURS).cachePublic()
+                ? CacheControl.maxAge(CATALOGUE_MAX_AGE_DAYS, TimeUnit.DAYS).cachePublic().immutable()
                 : CacheControl.noCache().cachePublic();
     }
 

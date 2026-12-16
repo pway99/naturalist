@@ -251,14 +251,19 @@ class MoveSpidersMigrationIT {
         assertDescription("arachnid_family", "thomisidae", seed("arachnid-families.json", "thomisidae").get("description"));
     }
 
-    /** What db-init's drift check needs: the tables and views the script creates are the ones arachnids.sql declares. */
+    /**
+     * What db-init's drift check needed on 2026-12-06: the tables and views the script creates are the ones arachnids.sql
+     * declared then. The expected schema is the frozen {@code move-spiders/arachnids-after-the-move.sql}, which pins the
+     * 2026-12-06 schema, not today's {@code schema/arachnids.sql}: a column added or changed later (arachnid_image's
+     * photo_id, 2026-12-16) is checked by its own migration's test, not by this one.
+     */
     @Test
     void createsWhatTheArachnidsSchemaDeclares() throws SQLException {
         assertThat(runTheScript().failureMessage()).isNull();
         try (Statement statement = connection.createStatement()) {
             statement.execute("CREATE SCHEMA " + EXPECTED);
             statement.execute("SET LOCAL search_path TO " + EXPECTED);
-            statement.execute(resource("schema/arachnids.sql"));
+            statement.execute(resource("move-spiders/arachnids-after-the-move.sql"));
             statement.execute("SET LOCAL search_path TO " + SCRATCH);
         }
         assertThat(arachnidColumns(SCRATCH)).isNotEmpty().isEqualTo(arachnidColumns(EXPECTED));

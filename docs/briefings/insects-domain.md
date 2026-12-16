@@ -322,7 +322,7 @@ public record InsectImage(
     InsectImageId id,
     InsectRankName parentName,
     Instant dateAdded,
-    FileName resourceName,
+    PhotoId photo,
     @Nullable FieldObservationId observationId
 ) implements Entity<InsectImageId>
 ```
@@ -333,9 +333,11 @@ accessor `id()`, invariant `.entityId(id, "id")`. `parentName` is
 naturalist's confidence allows. Rank transitions ("we now know this is
 *Empoasca fabae*, not just an Empoasca") become a single-field update.
 
-`resourceName` is a `FileName` (kernel `NamedValue<String>`), not a path.
-The path prefix `insects/images/` is a stable convention — compose with
-`resourceName.path("insects/images/")` at the use site.
+`photo` is a `PhotoId`: the photo itself is stored once in the photos domain
+(`domains/photos`), and the pages link `/photos/{id}` and its tile
+`/photos/{id}/tile` from the id alone. A catalogue image's photo has no owner
+and is public; the seed bytes ship as `insects/images/<file>` resources and
+the seeder copies them into the photo store's `photos` space.
 
 `observationId` is a nullable `FieldObservationId` link from the photo
 to the `FieldObservation` it was captured under. `null` means a shared

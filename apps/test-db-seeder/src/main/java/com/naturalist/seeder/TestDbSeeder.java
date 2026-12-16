@@ -13,8 +13,10 @@ import java.util.Set;
  * tables before reseeding.
  *
  * <p>With no arguments, seeds every domain. Pass domain names ({@code naturalists}, {@code accounts},
- * {@code chemistry}, {@code library}, {@code clades}, {@code plants}, {@code insects}, {@code arachnids}, {@code zone}, {@code sensors}, {@code ecology}, {@code eol}: the EOL hierarchy and traits) to seed only those —
- * e.g. {@code -Dexec.args="insects"}.
+ * {@code chemistry}, {@code library}, {@code clades}, {@code plants}, {@code insects}, {@code arachnids}, {@code zone}, {@code photos}, {@code sensors}, {@code ecology}, {@code eol}: the EOL hierarchy and traits) to seed only those —
+ * e.g. {@code -Dexec.args="insects photos"}. Reseed {@code photos} together with {@code insects}, {@code plants} and
+ * {@code arachnids}: their catalogue images refer to photo rows by id, and the photos seed recreates those rows, so
+ * seeding one side alone leaves the image links broken.
  */
 public final class TestDbSeeder {
 

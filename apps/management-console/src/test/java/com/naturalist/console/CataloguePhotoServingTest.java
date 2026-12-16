@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * An organism catalogue image lives in the one photo store, end to end through the app: the insect species page links
  * its photo at {@code /photos/{id}} and its tile at {@code /photos/{id}/tile}, built from the image's {@code PhotoId},
- * and that route serves the ownerless public catalogue photo to someone not signed in, cached publicly for an hour.
+ * and that route serves the ownerless public catalogue photo to someone not signed in, cached publicly and immutably for
+ * a year.
  * The seed file is put where the seeder puts it, in the store's {@code photos} space under the name its photo row
  * records, and tiled as the seeder's conform does. The catalogue is the in-memory mock data, never the standing
  * database.
@@ -75,7 +76,8 @@ class CataloguePhotoServingTest {
         mockMvc.perform(get(photo))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", containsString("image/")))
-                .andExpect(header().string("Cache-Control", containsString("max-age=3600")))
+                .andExpect(header().string("Cache-Control", containsString("max-age=31536000")))
+                .andExpect(header().string("Cache-Control", containsString("immutable")))
                 .andExpect(header().string("Cache-Control", containsString("public")));
         mockMvc.perform(get(photo + "/tile"))
                 .andExpect(status().isOk())
