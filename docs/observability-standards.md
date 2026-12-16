@@ -72,6 +72,12 @@ relationship-graph providers (`InsectsRelations.resolve`, `PlantsRelations.resol
 already shape-checked through `GraphFocus`, so their `kebabFormat` and `entityName` refusals are `WARN`.
 Pat, 2026-12-13.
 
+A caller observes what it passes on, even when the callee also checks it, so the error surfaces where it
+starts: a rank page that hands the signed-in naturalist's name to the journal checks that name itself and
+throws when it is invalid (`throwWhenInvalid()`), so a defect in the page points at the page, and a new rank
+page that forgets to observe before requesting fails at once. The callee still checks as the backstop for a
+caller that forgets. Double counting is accepted. Pat, 2026-12-15.
+
 ## Principles
 
 - **P1. Resilient by default.** No 500s, and the maintainer never needs a log. Every rule below

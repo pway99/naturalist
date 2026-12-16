@@ -910,6 +910,10 @@ public class InsectsController {
      * counted at WARN and left out.
      */
     private Set<InsectSpeciesName> journalledSpecies(NaturalistName me) {
+        // the caller observes what it passes on, though the journal read checks it too (Pat, 2026-12-15)
+        observer.state("journalledSpecies", c -> c
+                .entityName(me, "naturalist"))
+                .throwWhenInvalid();
         return journalQuery.sightings().participantsOf(me, INSECTS).stream()
                 .filter(observer.validState("journalledSpecies", Level.WARN, (c, ref) -> c.valueObject(ref, "participant")))
                 .map(EntityRef::name)
@@ -931,6 +935,10 @@ public class InsectsController {
             return;
         }
         MethodObserver methodObserver = observer.forMethod("addYourJournal");
+        // the caller observes what it passes on, though the journal read checks it too (Pat, 2026-12-15)
+        methodObserver.state(c -> c
+                .entityName(me.get(), "naturalist"))
+                .throwWhenInvalid();
         EntityRef subject = new EntityRef(INSECTS, rank);
         PageRequest pageRequest = PageRequest.console(methodObserver.arguments(i -> i
                 .atLeast(journalPage, 0, "journalPage")

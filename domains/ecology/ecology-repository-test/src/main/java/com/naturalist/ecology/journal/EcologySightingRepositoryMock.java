@@ -105,7 +105,8 @@ class EcologySightingRepositoryMock
                 .filter(sighting -> observedBy.equals(sighting.observedBy()))
                 .flatMap(sighting -> sighting.participants().stream())
                 .map(Participant::subject)
-                .filter(subject -> domain.value().equals(subject.domain().value()))
+                .filter(subject -> subject != null && subject.domain() != null
+                        && domain.value().equals(subject.domain().value()))
                 .collect(Collectors.toSet());
     }
 

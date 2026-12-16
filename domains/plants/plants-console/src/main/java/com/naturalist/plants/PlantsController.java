@@ -729,6 +729,10 @@ public class PlantsController {
             return;
         }
         MethodObserver methodObserver = observer.forMethod("addYourJournal");
+        // the caller observes what it passes on, though the journal read checks it too (Pat, 2026-12-15)
+        methodObserver.state(c -> c
+                .entityName(me.get(), "naturalist"))
+                .throwWhenInvalid();
         EntityRef subject = new EntityRef(PLANTS, rank);
         PageRequest pageRequest = PageRequest.console(methodObserver.arguments(i -> i
                 .atLeast(journalPage, 0, "journalPage")
