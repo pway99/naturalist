@@ -158,7 +158,7 @@ class PhotoCommandImpl implements PhotoCommand {
                 .isTrue(found.size() == ids.size(), "photosFound"))
                 .observe(Level.INFO);
         for (Photo photo : found) {
-            photos.delete(photo.id());
+            /*~~(N+1 fan-out: repository or query select invoked inside an iteration construct; call the batched sibling once instead)~~>*/photos.delete(photo.id());
         }
         for (Photo photo : found) {
             try {

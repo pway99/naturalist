@@ -151,7 +151,7 @@ class InsectsFamiliesTemplateTest {
                 output);
 
         assertThat(output.toString()).contains("Photo Gallery");
-        assertThat(output.toString()).contains("/photos/" + photo.value() + "/tile");
+        assertThat(output.toString()).contains("/photos/" + NamedValues.value(photo) + "/tile");
         assertThat(output.toString()).contains("obs-confidence-value\">72%");
         assertThat(output.toString()).contains("Why this ID?");
         assertThat(output.toString()).contains("name=\"returnPath\"");

@@ -76,7 +76,7 @@ import java.util.stream.Collectors;
  */
 public final class PhotoMigration {
 
-    private static final Observer OBSERVER = Observer.forClass(PhotoMigration.class);
+    private static final Observer observer = Observer.forClass(PhotoMigration.class);
 
     private static final String PRIVATE = "'" + Visibility.PRIVATE.name() + "'";
 
@@ -116,12 +116,12 @@ public final class PhotoMigration {
                 report = migrate(connection, root);
                 connection.commit();
             } catch (SQLException | RuntimeException e) {
-                OBSERVER.noticeError("main", "migrate", e, Handling.RETHROWN);
+                observer.noticeError("main", "migrate", e, Handling.RETHROWN);
                 try {
                     connection.rollback();
                 } catch (SQLException rollbackFailure) {
                     // the first failure is the one to report: the failed rollback rides along with it, never in its place
-                    OBSERVER.noticeError("main", "rollback", rollbackFailure, Handling.SWALLOWED);
+                    observer.noticeError("main", "rollback", rollbackFailure, Handling.SWALLOWED);
                     e.addSuppressed(rollbackFailure);
                 }
                 throw e;
@@ -145,10 +145,10 @@ public final class PhotoMigration {
      * mode. Refuses, changing nothing, as the class comment says.
      */
     static Report migrate(Connection connection, Path imagesRoot) throws SQLException {
-        MethodObserver methodObserver = OBSERVER.forMethod("migrate");
+        MethodObserver methodObserver = observer.forMethod("migrate");
         methodObserver.arguments(i -> i
-                        .notNull(connection, "connection")
-                        .notNull(imagesRoot, "imagesRoot"))
+                .notNull(connection, "connection")
+                .notNull(imagesRoot, "imagesRoot"))
                 .throwWhenInvalid();
 
         Path store = imagesRoot.resolve(PhotoSettings.IMAGE_SPACE);
@@ -214,7 +214,7 @@ public final class PhotoMigration {
         int reused = 0;
         Map<String, List<Reference>> byTable = new LinkedHashMap<>();
         try (PreparedStatement insert = connection.prepareStatement(
-                "INSERT INTO photo (id, owner_name, added_on, file_name, visibility) VALUES (?, ?, ?, ?, ?)")) {
+                     "INSERT INTO photo (id, owner_name, added_on, file_name, visibility) VALUES (?, ?, ?, ?, ?)")) {
             for (Planned plan : plans) {
                 if (plan.reused()) {
                     reused++;
@@ -237,7 +237,7 @@ public final class PhotoMigration {
         int filled = 0;
         for (Map.Entry<String, List<Reference>> table : byTable.entrySet()) {
             try (PreparedStatement update = connection.prepareStatement(
-                    "UPDATE " + table.getKey() + " SET photo_id = ? WHERE id = ?")) {
+                         "UPDATE " + table.getKey() + " SET photo_id = ? WHERE id = ?")) {
                 for (Reference reference : table.getValue()) {
                     update.setObject(1, NamedValues.value(reference.photo()));
                     update.setObject(2, reference.row());
@@ -424,10 +424,10 @@ public final class PhotoMigration {
         tables.add("photo");
         Map<String, Set<String>> columns = new HashMap<>();
         try (PreparedStatement select = connection.prepareStatement(
-                "SELECT t.table_name, c.column_name FROM information_schema.tables t"
-                        + " LEFT JOIN information_schema.columns c ON c.table_schema = t.table_schema"
-                        + " AND c.table_name = t.table_name AND c.column_name IN ('resource_name', 'photo_id')"
-                        + " WHERE t.table_schema = current_schema() AND t.table_name = ANY (?)")) {
+                     "SELECT t.table_name, c.column_name FROM information_schema.tables t"
+                             + " LEFT JOIN information_schema.columns c ON c.table_schema = t.table_schema"
+                             + " AND c.table_name = t.table_name AND c.column_name IN ('resource_name', 'photo_id')"
+                             + " WHERE t.table_schema = current_schema() AND t.table_name = ANY (?)")) {
             select.setArray(1, connection.createArrayOf("varchar", tables.toArray()));
             try (ResultSet rows = select.executeQuery()) {
                 while (rows.next()) {
@@ -462,7 +462,7 @@ public final class PhotoMigration {
             throws SQLException {
         Map<String, List<ExistingPhoto>> existing = new HashMap<>();
         try (PreparedStatement select = connection.prepareStatement(
-                "SELECT id, owner_name, added_on, file_name, visibility FROM photo WHERE file_name = ANY (?)")) {
+                     "SELECT id, owner_name, added_on, file_name, visibility FROM photo WHERE file_name = ANY (?)")) {
             Array names = connection.createArrayOf("varchar", fileNames.toArray());
             select.setArray(1, names);
             try (ResultSet rows = select.executeQuery()) {
@@ -479,7 +479,7 @@ public final class PhotoMigration {
     /** Per pending table with any row lacking a photo, or naming one that does not exist: {@code table count}, in one read. */
     private static List<String> unresolvedReferences(Connection connection, List<Source> pending) throws SQLException {
         String sql = pending.stream().map(source -> "SELECT '" + source.table() + "', count(*) FROM " + source.table()
-                        + " t WHERE t.photo_id IS NULL OR NOT EXISTS (SELECT 1 FROM photo p WHERE p.id = t.photo_id)")
+                + " t WHERE t.photo_id IS NULL OR NOT EXISTS (SELECT 1 FROM photo p WHERE p.id = t.photo_id)")
                 .collect(Collectors.joining(" UNION ALL "));
         List<String> unresolved = new ArrayList<>();
         try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(sql)) {
