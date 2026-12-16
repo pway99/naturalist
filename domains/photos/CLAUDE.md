@@ -52,7 +52,12 @@ here. A full `image.store` bulkhead is an uncached `503` with `Retry-After: 1`, 
 
 `photos.sql`: table `photo` (`id` UUID PK, `owner_name` nullable with no FK — a soft cross-domain reference to the
 naturalists domain — `added_on`, `file_name`, `visibility`). Migration for a database built before it:
-`deploy/migrations/2026-12-16-photos.sql`. `PhotosSchemaDriftIT` and `PhotoEntityRepositoryRdbmsIT` need the standing
+`deploy/migrations/2026-12-16-photos.sql`. The files and rows that existed before the photo store (journal, zone gallery and
+catalogue images, each a file of its own in the `ecology`, `zone`, `insects`, `plants` or `arachnids` space) are moved
+in by the one-off `PhotoMigration` main in apps/test-db-seeder, after the two 2026-12-16 photo-ids scripts: it copies
+each file into `photos`, writes its row (a sighting's observer's and private; a zone owner's, public when the zone is
+shared with everyone; a catalogue image's ownerless and public), fills `photo_id`, then drops `resource_name`. It
+leaves the old files in place. Runbook: `docs/runbooks/local-stack.md`, "Moving to the photo store (2026-12-16)". `PhotosSchemaDriftIT` and `PhotoEntityRepositoryRdbmsIT` need the standing
 test database reseeded with the photos schema (`TestDbSeeder`, `photos`).
 
 ## Test fixtures

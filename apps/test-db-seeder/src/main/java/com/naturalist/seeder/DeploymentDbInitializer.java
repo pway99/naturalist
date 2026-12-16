@@ -71,13 +71,8 @@ public final class DeploymentDbInitializer {
     }
 
     public static void main(String[] args) throws SQLException {
-        HikariConfig config = new HikariConfig();
-        config.setJdbcUrl(requiredProperty("naturalist.db.url"));
-        config.setUsername(requiredProperty("naturalist.db.username"));
-        config.setPassword(new FileSecretProvider(Path.of(requiredProperty("naturalist.secrets.directory")))
-                .require(SecretName.of(CREDENTIAL)).value());
+        HikariConfig config = deploymentDatabase("naturalist-init");
         config.setMaximumPoolSize(4);
-        config.setPoolName("naturalist-init");
 
         try (HikariDataSource dataSource = new HikariDataSource(config)) {
             switch (stateOf(dataSource)) {
@@ -291,7 +286,21 @@ public final class DeploymentDbInitializer {
         }
     }
 
-    private static String requiredProperty(String name) {
+    /**
+     * The deployment database's connection settings, from the system properties this class's comment names, under
+     * {@code poolName}. Shared with the one-off {@link PhotoMigration}.
+     */
+    static HikariConfig deploymentDatabase(String poolName) {
+        HikariConfig config = new HikariConfig();
+        config.setJdbcUrl(requiredProperty("naturalist.db.url"));
+        config.setUsername(requiredProperty("naturalist.db.username"));
+        config.setPassword(new FileSecretProvider(Path.of(requiredProperty("naturalist.secrets.directory")))
+                .require(SecretName.of(CREDENTIAL)).value());
+        config.setPoolName(poolName);
+        return config;
+    }
+
+    static String requiredProperty(String name) {
         String value = System.getProperty(name);
         if (StringUtils.isBlank(value)) {
             throw new IllegalStateException("System property " + name + " must be set");

@@ -610,3 +610,201 @@ the new version:
 ```bash
 docker compose up --build -d
 ```
+
+## Moving to the photo store (2026-12-16)
+
+A database built before the photo store keeps each photo as a file of its own: a sighting photo in the `ecology`
+image space, a zone gallery photo in `zone`, a catalogue image in `insects`, `plants` or `arachnids`, each row naming
+its file in `resource_name`. The version with the photo store stores every photo once, in the `photos` space, with a
+row in the new `photo` table, and the five tables (`sighting_photo`, `zone_photo`, `insect_image`, `plant_image`,
+`arachnid_image`) refer to it by `photo_id`. Its first start refuses until this move is done: `db-init` reports the
+`photo` columns and every `photo_id` as missing and every `resource_name` as unexpected.
+
+The move is three SQL scripts and then `PhotoMigration`, a one-off main in the `db-init` image:
+
+1. `2026-12-16-photos.sql` creates the empty `photo` table.
+2. `2026-12-16-journal-zone-photo-ids.sql` gives `sighting_photo` and `zone_photo` a `photo_id`.
+3. `2026-12-16-organism-image-photo-ids.sql` does the same for `insect_image`, `plant_image` and `arachnid_image`.
+4. `PhotoMigration` moves the files, writes the photo rows and fills `photo_id`. Then it drops `resource_name` and sets
+   `photo_id NOT NULL`, so the tables match the schema files.
+5. The app starts.
+
+Scripts 2 and 3 change each table on its own. On an empty table, they drop `resource_name` and add `photo_id` as
+`NOT NULL` at once, and `PhotoMigration` has nothing to do there. On a table with rows, they keep `resource_name` and
+add `photo_id` as nullable. Each script is one transaction and refuses when it has already run, changing nothing.
+
+`PhotoMigration` decides each photo's owner and visibility as follows:
+
+- **Sighting photo:** owned by the sighting's observer, and private.
+- **Zone photo:** owned by the zone's owner. It is public when the zone is shared with `EVERYONE`, and private otherwise.
+- **Catalogue image:** no owner, and public.
+
+Rows that name the same file share one photo, as the insects pipevine images do. A photo row that already names the
+file with the same owner and visibility is reused.
+
+`PhotoMigration` checks everything before it changes anything. It refuses the whole run, changing nothing, and names
+each reason when:
+
+- a file is missing;
+- the `photos` space already holds a different file of the same name;
+- one file is wanted by two owners, or with two visibilities;
+- a `resource_name` is not a plain file name;
+- the scripts have not run.
+
+It copies each file, and its tile when it has one, from `<space>/<name>` to `photos/<name>` (and `photos/tiles/<name>`).
+Each copy goes to a temporary file first and is then moved into place in one step, so a file is either whole or absent.
+All its database writes and the schema change are one transaction:
+
+- **Interrupted:** the database is left as it was. The files it had already copied stay, and a rerun finds them
+  identical and reuses them.
+- **Second run after success:** it finds nothing to move and changes nothing.
+
+**It deletes no file.** The old files stay where they were, and the log names each one on a `left in place:` line. You
+remove them yourself, after checking (step 7).
+
+Run every command from the checkout of the new version. On the Docker stack, use the commands as written. On a
+deployment, add the same `-f` files you start the stack with (`-f compose.yaml -f compose.production.yaml`) to every
+`docker compose` command. The commands are otherwise the same. The local Docker database holds one zone photo and no
+sighting photos, so there the move is that one photo plus the catalogue images.
+
+1. Stop the app, start the database alone, and build the new `db-init` image, which holds `PhotoMigration`:
+
+   ```bash
+   docker compose stop app
+   ```
+
+   ```bash
+   docker compose up -d db
+   ```
+
+   ```bash
+   docker compose build db-init
+   ```
+
+2. Back up the database and the photo volume into `temp/`:
+
+   ```bash
+   docker compose exec -T db pg_dump -U naturalist -d naturalist > temp/before-photo-store.sql
+   ```
+
+   ```bash
+   docker compose run --rm --no-deps --user root -v "$PWD/temp:/backup" --entrypoint tar db-init czf /backup/images-before-photo-store.tgz -C /data/images .
+   ```
+
+   Check that `temp/before-photo-store.sql` ends with `PostgreSQL database dump complete`, and that
+   `tar tzf temp/images-before-photo-store.tgz | head` lists files.
+
+3. Add the photos table:
+
+   ```bash
+   docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-16-photos.sql
+   ```
+
+   A successful run prints `NOTICE: added the photos table` and ends with `DO`.
+
+4. Give the journal and zone photos a `photo_id`:
+
+   ```bash
+   docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-16-journal-zone-photo-ids.sql
+   ```
+
+   It prints one `NOTICE` per table and ends with `DO`. On the local Docker stack, the notices are
+   `sighting_photo was empty: ...` and `zone_photo has rows: photo_id added, nullable, and resource_name kept ...`.
+
+5. Give the organism images a `photo_id`:
+
+   ```bash
+   docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-16-organism-image-photo-ids.sql
+   ```
+
+   It prints one `NOTICE` per table and ends with `DO`. Check where the five tables now stand:
+
+   ```bash
+   docker compose exec -T db psql -U naturalist -d naturalist -c "SELECT table_name, column_name, is_nullable FROM information_schema.columns WHERE table_schema = 'public' AND table_name IN ('sighting_photo', 'zone_photo', 'insect_image', 'plant_image', 'arachnid_image') AND column_name IN ('resource_name', 'photo_id') ORDER BY 1, 2"
+   ```
+
+   - **Table with rows:** shows `photo_id YES` and `resource_name NO`.
+   - **Table that was empty:** shows `photo_id NO` alone.
+
+   An `ERROR` from step 3, 4 or 5 means that script changed nothing. Settle the reason it names, and run that step
+   again.
+
+6. Move the photos, keeping the output:
+
+   ```bash
+   docker compose run --rm --no-deps --entrypoint sh db-init -c 'exec java $JAVA_OPTS -cp /opt/naturalist/db-init.jar com.naturalist.seeder.PhotoMigration' > temp/photo-migration.log 2>&1
+   ```
+
+   Read `temp/photo-migration.log`. A successful run prints:
+
+   - one `moved <space>/<name> -> photos/<name> (photo <id>, <owner> <visibility>, <n> references)` line per photo
+     (`present` instead of `moved` for a file already in `photos/`);
+   - a `left in place: <path>` line per old file;
+   - a `Photo migration committed: ...` line, with the counts and the tables it finished.
+
+   A run with nothing left to move prints `Nothing to move: ...` and changes nothing.
+
+   **If it refuses:** it prints `Refusing to move the photos. Nothing was changed:` and lists every reason. Settle each
+   one, then run this step again:
+
+   - **A missing file:** restore it from the images backup.
+   - **A different file of the same name already in `photos/`:** move that file aside.
+
+   **If it fails midway** (a copy or database error): the database is unchanged, and some files may already be in
+   `photos/`. Fix the cause and run the step again. It reuses those files.
+
+   Check that every reference now resolves to a photo. This must print `0` for each table:
+
+   ```bash
+   docker compose exec -T db psql -U naturalist -d naturalist -c "SELECT 'sighting_photo', count(*) FROM sighting_photo t LEFT JOIN photo p ON p.id = t.photo_id WHERE p.id IS NULL UNION ALL SELECT 'zone_photo', count(*) FROM zone_photo t LEFT JOIN photo p ON p.id = t.photo_id WHERE p.id IS NULL UNION ALL SELECT 'insect_image', count(*) FROM insect_image t LEFT JOIN photo p ON p.id = t.photo_id WHERE p.id IS NULL UNION ALL SELECT 'plant_image', count(*) FROM plant_image t LEFT JOIN photo p ON p.id = t.photo_id WHERE p.id IS NULL UNION ALL SELECT 'arachnid_image', count(*) FROM arachnid_image t LEFT JOIN photo p ON p.id = t.photo_id WHERE p.id IS NULL"
+   ```
+
+   Then check the owners and visibility. On the local stack, the zone photo is the zone owner's, and `PUBLIC` when the
+   zone is shared with everyone:
+
+   ```bash
+   docker compose exec -T db psql -U naturalist -d naturalist -c "SELECT coalesce(owner_name, '(catalogue)') AS owner, visibility, count(*) FROM photo GROUP BY 1, 2 ORDER BY 1, 2"
+   ```
+
+   Rerun the column check from step 5. Every table must now show `photo_id NO` alone.
+
+7. Start the new version:
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+   `docker compose logs db-init` must say `Database already initialized and matches the schema`, followed by a
+   `Photos conformed (photos): ...` line. That line writes any tile an old photo lacked. If it reports drift, stop and
+   investigate.
+
+   Then check the photos are served:
+
+   - a zone gallery and a sighting with photos show them, as their owner;
+   - a species page shows its catalogue images, signed out;
+   - each image links `/photos/<id>`.
+
+   Only then remove the old files. The log names them. In a shell from `docker compose run --rm --no-deps -T
+   --entrypoint sh db-init`, or in one command:
+
+   ```bash
+   grep '^left in place: ' temp/photo-migration.log | sed 's/^left in place: //' | docker compose run --rm --no-deps -T --entrypoint xargs db-init -d '\n' rm -f --
+   ```
+
+To undo after step 3 has run, stop the stack and put the database back as the dump holds it, as in "Giving zones an
+owner" above:
+
+```bash
+docker compose stop app
+docker compose exec -T db psql -U naturalist -d postgres -c 'DROP DATABASE naturalist' -c 'CREATE DATABASE naturalist'
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < temp/before-photo-store.sql
+```
+
+Then restore the photo volume from the backup:
+
+```bash
+docker compose run --rm --no-deps --user root -v "$PWD/temp:/backup" --entrypoint sh db-init -c 'rm -rf /data/images/* && tar xzf /backup/images-before-photo-store.tgz -C /data/images'
+```
+
+Then start the previous version again. Until step 7, the move deleted no file, so restoring the volume only removes
+the copies in `photos/`.
