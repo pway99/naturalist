@@ -61,6 +61,11 @@ interface PlantImageMapper {
             """)
     int updateById(PlantImageDbo dbo);
 
-    @Delete("DELETE FROM plant_image WHERE id = #{id}::uuid")
-    int deleteById(String id);
+    @Delete("""
+            <script>
+            DELETE FROM plant_image WHERE id IN
+            <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
+            </script>
+            """)
+    int deleteByIdSet(@Param("ids") Collection<String> ids);
 }

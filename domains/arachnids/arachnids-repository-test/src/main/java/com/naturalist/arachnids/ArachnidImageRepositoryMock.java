@@ -37,10 +37,10 @@ class ArachnidImageRepositoryMock
     }
 
     @Override
-    public void delete(ArachnidImageId id) {
-        observer().arguments("delete", i -> i
-                .entityId(id, "id"))
+    public void deleteAll(Set<ArachnidImageId> ids) {
+        observer().arguments("deleteAll", i -> i
+                .identifierSet(ids, "ids"))
                 .throwWhenInvalid();
-        testEntitySource().delete(Set.of(id));
+        testEntitySource().delete(Set.copyOf(ids));
     }
 }

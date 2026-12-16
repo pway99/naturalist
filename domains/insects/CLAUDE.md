@@ -30,10 +30,12 @@ insects console serves no image of its own. A catalogue image's photo is a `phot
 shared photo arrives through `InsectCommand.photos().share(subject, photo, naturalist, observedOn)`, which inserts an
 observation (that date; notes, location, area and identification null) and then an image under it with the same
 `PhotoId`, in one `InsectSharePhotoTransaction` over the kernel aggregate `ObservedPhoto`. A subject the catalogue does
-not hold at its rank is refused, counted (`subjectCatalogued`), before anything is written. Sharing is idempotent on the `PhotoId`: when an image of that rank already references the photo (one read of the rank's images before the transaction), `share` returns, counted at INFO (`photoNotYetShared`). `withdraw(subject, photo)` takes it off that rank when its naturalist corrects the
-identification: one read of the rank's images, then one `InsectWithdrawPhotoTransaction` (over the kernel aggregate
-`WithdrawnPhoto`) deletes the images referencing the photo, then each observation no other image at the rank references
-(an image sits at its observation's subject rank). The photo itself stays stored. Nothing to remove returns, counted at
+not hold at its rank is refused, counted (`subjectCatalogued`), before anything is written. Sharing is idempotent on the `PhotoId`: when an image of that rank already references the photo (one read of the rank's images before the transaction), `share` returns, counted at INFO (`photoNotYetShared`). `withdraw(subject, photo, naturalist)` takes it off that rank when its naturalist corrects
+the identification: one read of the rank's images and one batched read of the observations they sit under, then one
+`InsectWithdrawPhotoTransaction` (over the kernel aggregate `WithdrawnPhoto`, `imagesOfTheNaturalist`) deletes, with one
+`deleteAll` each, the images of the photo under the naturalist's own observations, then those observations no other
+image at the rank references (an image sits at its observation's subject rank). A catalogue image of the same photo
+(no observation) and another naturalist's are never touched. The photo itself stays stored. Nothing to remove returns, counted at
 INFO (`photoShared`). Insects never reads ecology:
 the app's `InsectSharedPhotoReceiver` (ecology-api's `SharedPhotoReceiver`) is the only bridge. Parent reference is an
 `InsectRankName parentName` (slug) — no `insectSpeciesId`, no `withId`, no nullable

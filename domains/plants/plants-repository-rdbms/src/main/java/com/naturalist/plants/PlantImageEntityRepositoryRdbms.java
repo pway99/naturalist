@@ -112,10 +112,11 @@ class PlantImageEntityRepositoryRdbms
     }
 
     @Override
-    public void delete(PlantImageId id) {
-        observer().arguments("delete", i -> i
-                .entityId(id, "id"))
+    public void deleteAll(Set<PlantImageId> ids) {
+        observer().arguments("deleteAll", i -> i
+                .identifierSet(ids, "ids"))
                 .throwWhenInvalid();
-        mapper.deleteById(NamedValues.value(id).toString());
+        if (ids.isEmpty()) return;
+        mapper.deleteByIdSet(ids.stream().map(id -> NamedValues.value(id).toString()).toList());
     }
 }

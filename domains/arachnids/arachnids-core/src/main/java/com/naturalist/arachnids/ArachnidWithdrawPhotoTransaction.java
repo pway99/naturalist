@@ -6,6 +6,7 @@ import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.WithdrawnPhoto;
 
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Takes a shared photo off one rank atomically: the images that reference it first, then the observations they sat
@@ -22,18 +23,16 @@ class ArachnidWithdrawPhotoTransaction
     private final ArachnidRepository.ObservationRepository observations;
 
     ArachnidWithdrawPhotoTransaction(ArachnidRepository.ImageRepository images,
-                                   ArachnidRepository.ObservationRepository observations) {
+                                     ArachnidRepository.ObservationRepository observations) {
         this.images = Objects.requireNonNull(images, "images");
         this.observations = Objects.requireNonNull(observations, "observations");
     }
 
     @Override
     protected void doExecute(WithdrawnPhoto<ArachnidImageId, ArachnidObservationId, ArachnidRankName> withdrawn) {
-        for (OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> image : withdrawn.images()) {
-            images.delete(image.id());
-        }
-        for (ArachnidObservationId observation : withdrawn.observations()) {
-            observations.delete(observation);
-        }
+        images.deleteAll(withdrawn.images().stream()
+                .map(OrganismImage::id)
+                .collect(Collectors.toSet()));
+        observations.deleteAll(withdrawn.observations());
     }
 }

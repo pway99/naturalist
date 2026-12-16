@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -107,31 +108,35 @@ interface ArachnidObservationRepositoryTest
     }
 
     // =========================================================================
-    // delete
+    // deleteAll
     // =========================================================================
 
     @Test
-    default void delete_rejectsNull() {
-        assertThatThrownBy(() -> repository().delete(null))
+    default void deleteAll_rejectsNull() {
+        assertThatThrownBy(() -> repository().deleteAll(null))
                 .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContaining("id");
+                .hasMessageContaining("ids");
     }
 
     @Test
-    default void delete_unknownId_isANoOp() {
-        repository().delete(notFoundName());
+    default void deleteAll_emptyOrUnknownSet_isANoOp() {
+        repository().deleteAll(Set.of());
+        repository().deleteAll(Set.of(notFoundName()));
 
         assertThat(repository().getByName(knownEntityNames().getFirst())).isPresent();
     }
 
     @Test
-    default void delete_removesOnlyThatObservation() {
-        OrganismObservation<ArachnidObservationId, ArachnidRankName> added = newEntity();
-        repository().insert(added);
+    default void deleteAll_removesOnlyThoseObservations() {
+        OrganismObservation<ArachnidObservationId, ArachnidRankName> first = newEntity();
+        OrganismObservation<ArachnidObservationId, ArachnidRankName> second = newEntity();
+        repository().insert(first);
+        repository().insert(second);
 
-        repository().delete(added.id());
+        repository().deleteAll(Set.of(first.id(), second.id(), notFoundName()));
 
-        assertThat(repository().getByName(added.id())).isEmpty();
+        assertThat(repository().getByName(first.id())).isEmpty();
+        assertThat(repository().getByName(second.id())).isEmpty();
         assertThat(repository().getByName(knownEntityNames().getFirst())).isPresent();
     }
 }

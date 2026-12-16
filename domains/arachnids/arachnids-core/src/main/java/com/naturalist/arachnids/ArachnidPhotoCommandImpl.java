@@ -33,12 +33,13 @@ class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
     private final ArachnidQuery.FamilyQuery familyQuery;
     private final ArachnidQuery.OrderQuery orderQuery;
     private final ArachnidQuery.ImageQuery imageQuery;
+    private final ArachnidQuery.ObservationQuery observationQuery;
     private final ArachnidSharePhotoTransaction transaction;
     private final ArachnidWithdrawPhotoTransaction withdrawTransaction;
 
     ArachnidPhotoCommandImpl(ArachnidQuery.SpeciesQuery speciesQuery, ArachnidQuery.GenusQuery genusQuery,
                              ArachnidQuery.FamilyQuery familyQuery, ArachnidQuery.OrderQuery orderQuery,
-                             ArachnidQuery.ImageQuery imageQuery,
+                             ArachnidQuery.ImageQuery imageQuery, ArachnidQuery.ObservationQuery observationQuery,
                              ArachnidSharePhotoTransaction transaction,
                              ArachnidWithdrawPhotoTransaction withdrawTransaction) {
         Objects.requireNonNull(speciesQuery, "speciesQuery");
@@ -54,6 +55,7 @@ class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
         this.imageQuery = imageQuery;
         this.transaction = transaction;
         this.withdrawTransaction = Objects.requireNonNull(withdrawTransaction, "withdrawTransaction");
+        this.observationQuery = Objects.requireNonNull(observationQuery, "observationQuery");
     }
 
     @Override
@@ -95,20 +97,39 @@ class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
     }
 
     @Override
-    public void withdraw(ArachnidRankName subject, PhotoId photo) {
+    public void withdraw(ArachnidRankName subject, PhotoId photo, NaturalistName naturalist) {
         MethodObserver methodObserver = observer.forMethod("withdraw");
         methodObserver.arguments(i -> i
                 .identifier(subject, "subject")
-                .entityId(photo, "photo"))
+                .entityId(photo, "photo")
+                .entityName(naturalist, "naturalist"))
                 .throwWhenInvalid();
         // One read of the rank's images. An image sits at its observation's subject, so every image that could still
         // reference an observation of this rank is among them.
         List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> atRank =
                 imageQuery.forParentName(subject).stream().toList();
+        // A catalogue image of the photo has no observation, and is never the naturalist's to withdraw.
+        Set<ArachnidObservationId> underPhoto = atRank.stream()
+                .filter(image -> image != null && photo.equals(image.photo()))
+                .map(OrganismImage::observationId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        // One batched read of the observations those images sit under, keeping only the naturalist's own.
+        List<OrganismObservation<ArachnidObservationId, ArachnidRankName>> theirs = underPhoto.isEmpty()
+                ? List.of()
+                : observationQuery.findByNameSet(underPhoto).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, observation) -> s.namedEntity(observation, "observation")))
+                .filter(observation -> naturalist.equals(observation.observedBy()))
+                .toList();
+        Set<ArachnidObservationId> theirIds = theirs.stream()
+                .map(OrganismObservation::id)
+                .collect(Collectors.toSet());
         List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> ofPhoto = atRank.stream()
                 .filter(image -> image != null && photo.equals(image.photo()))
+                .filter(image -> image.observationId() != null && theirIds.contains(image.observationId()))
                 .toList();
-        // Idempotent: nothing of the photo on this rank (never shared here, or withdrawn already) is an outcome.
+        // Idempotent: nothing of the naturalist's photo on this rank (never shared here, or withdrawn already) is an
+        // outcome.
         if (methodObserver.state(s -> s
                 .isTrue(!ofPhoto.isEmpty(), "photoShared"))
                 .observe(Level.INFO)
@@ -116,17 +137,16 @@ class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
             return;
         }
         Set<ArachnidObservationId> stillReferenced = atRank.stream()
-                .filter(image -> image != null && !photo.equals(image.photo()))
+                .filter(image -> image != null && !ofPhoto.contains(image))
                 .map(OrganismImage::observationId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         Set<ArachnidObservationId> observations = ofPhoto.stream()
                 .map(OrganismImage::observationId)
-                .filter(Objects::nonNull)
                 .filter(observation -> !stillReferenced.contains(observation))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         WithdrawnPhoto<ArachnidImageId, ArachnidObservationId, ArachnidRankName> withdrawn =
-                new WithdrawnPhoto<>(subject, photo, ofPhoto, observations);
+                new WithdrawnPhoto<>(subject, photo, naturalist, ofPhoto, theirs, observations);
         methodObserver.state(s -> s
                 .aggregate(withdrawn, "withdrawn"))
                 .throwWhenInvalid();

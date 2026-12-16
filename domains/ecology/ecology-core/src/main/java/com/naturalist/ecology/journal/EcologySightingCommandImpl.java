@@ -392,9 +392,38 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         try {
             correctTransaction.execute(correction);
         } catch (RuntimeException e) {
-            // a moved listing is already on the new organism's page: the same correction again finishes the move
             methodObserver.noticeError("correctionWrite", e, Handling.RETHROWN);
+            if (!listed.isEmpty()) {
+                moveListingsBack(methodObserver, stored, from, to, listed);
+            }
             throw e;
+        }
+    }
+
+    /**
+     * Best effort, after the journal write failed with the listings already moved: each photo is shared with
+     * {@code from}'s domain again and, only once that holds, withdrawn from {@code to}'s, so the pages match the journal,
+     * which still says {@code from}. A failure here is noticed as swallowed, and the caller rethrows the journal's own.
+     * When the share back fails the photo stays listed on {@code to}, as the correction planned, and the same correction
+     * again finishes the move; when only the withdraw fails it is listed on both until then. Either way the photo is never
+     * left off every page.
+     */
+    private void moveListingsBack(MethodObserver methodObserver, Sighting stored, EntityRef from, EntityRef to,
+                                  List<PhotoId> listed) {
+        SharedPhotoReceiver toReceiver = receivers.forDomain(to.domain());
+        SharedPhotoReceiver fromReceiver = receivers.forDomain(from.domain());
+        for (PhotoId photo : listed) {
+            try {
+                fromReceiver.share(from, photo, stored.observedBy(), stored.observedOn());
+            } catch (RuntimeException e) {
+                methodObserver.noticeError("photoShareBack", e, Handling.SWALLOWED);
+                continue;
+            }
+            try {
+                toReceiver.withdraw(to, photo, stored.observedBy());
+            } catch (RuntimeException e) {
+                methodObserver.noticeError("photoWithdrawBack", e, Handling.SWALLOWED);
+            }
         }
     }
 
@@ -402,7 +431,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
      * Moves each shared photo's public listing from {@code from}'s page to {@code to}'s, before the journal is written:
      * shared with the new organism's domain first, then withdrawn from the old one's, so the photo is never off every
      * page. Both are idempotent, so a failure, noticed and rethrown with the journal unchanged, is finished by the same
-     * correction again. Photos shared for one organism of one sighting are few: one share and one withdraw each.
+     * correction again; a journal write that fails after them moves the listings back ({@link #moveListingsBack}). Photos shared for one organism of one sighting are few: one share and one withdraw each.
      */
     private void moveListings(MethodObserver methodObserver, Sighting stored, EntityRef from, EntityRef to,
                               List<PhotoId> listed) {
@@ -422,7 +451,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 throw e;
             }
             try {
-                fromReceiver.withdraw(from, photo);
+                fromReceiver.withdraw(from, photo, stored.observedBy());
             } catch (RuntimeException e) {
                 methodObserver.noticeError("photoWithdraw", e, Handling.RETHROWN);
                 throw e;

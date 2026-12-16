@@ -33,12 +33,13 @@ class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
     private final PlantQuery.FamilyQuery familyQuery;
     private final PlantQuery.OrderQuery orderQuery;
     private final PlantQuery.ImageQuery imageQuery;
+    private final PlantQuery.ObservationQuery observationQuery;
     private final PlantSharePhotoTransaction transaction;
     private final PlantWithdrawPhotoTransaction withdrawTransaction;
 
     PlantPhotoCommandImpl(PlantQuery.SpeciesQuery speciesQuery, PlantQuery.GenusQuery genusQuery,
                           PlantQuery.FamilyQuery familyQuery, PlantQuery.OrderQuery orderQuery,
-                          PlantQuery.ImageQuery imageQuery,
+                          PlantQuery.ImageQuery imageQuery, PlantQuery.ObservationQuery observationQuery,
                           PlantSharePhotoTransaction transaction,
                           PlantWithdrawPhotoTransaction withdrawTransaction) {
         Objects.requireNonNull(speciesQuery, "speciesQuery");
@@ -54,6 +55,7 @@ class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
         this.imageQuery = imageQuery;
         this.transaction = transaction;
         this.withdrawTransaction = Objects.requireNonNull(withdrawTransaction, "withdrawTransaction");
+        this.observationQuery = Objects.requireNonNull(observationQuery, "observationQuery");
     }
 
     @Override
@@ -95,20 +97,39 @@ class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
     }
 
     @Override
-    public void withdraw(PlantRankName subject, PhotoId photo) {
+    public void withdraw(PlantRankName subject, PhotoId photo, NaturalistName naturalist) {
         MethodObserver methodObserver = observer.forMethod("withdraw");
         methodObserver.arguments(i -> i
                 .identifier(subject, "subject")
-                .entityId(photo, "photo"))
+                .entityId(photo, "photo")
+                .entityName(naturalist, "naturalist"))
                 .throwWhenInvalid();
         // One read of the rank's images. An image sits at its observation's subject, so every image that could still
         // reference an observation of this rank is among them.
         List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> atRank =
                 imageQuery.forParentName(subject).stream().toList();
+        // A catalogue image of the photo has no observation, and is never the naturalist's to withdraw.
+        Set<PlantObservationId> underPhoto = atRank.stream()
+                .filter(image -> image != null && photo.equals(image.photo()))
+                .map(OrganismImage::observationId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        // One batched read of the observations those images sit under, keeping only the naturalist's own.
+        List<OrganismObservation<PlantObservationId, PlantRankName>> theirs = underPhoto.isEmpty()
+                ? List.of()
+                : observationQuery.findByNameSet(underPhoto).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, observation) -> s.namedEntity(observation, "observation")))
+                .filter(observation -> naturalist.equals(observation.observedBy()))
+                .toList();
+        Set<PlantObservationId> theirIds = theirs.stream()
+                .map(OrganismObservation::id)
+                .collect(Collectors.toSet());
         List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> ofPhoto = atRank.stream()
                 .filter(image -> image != null && photo.equals(image.photo()))
+                .filter(image -> image.observationId() != null && theirIds.contains(image.observationId()))
                 .toList();
-        // Idempotent: nothing of the photo on this rank (never shared here, or withdrawn already) is an outcome.
+        // Idempotent: nothing of the naturalist's photo on this rank (never shared here, or withdrawn already) is an
+        // outcome.
         if (methodObserver.state(s -> s
                 .isTrue(!ofPhoto.isEmpty(), "photoShared"))
                 .observe(Level.INFO)
@@ -116,17 +137,16 @@ class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
             return;
         }
         Set<PlantObservationId> stillReferenced = atRank.stream()
-                .filter(image -> image != null && !photo.equals(image.photo()))
+                .filter(image -> image != null && !ofPhoto.contains(image))
                 .map(OrganismImage::observationId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         Set<PlantObservationId> observations = ofPhoto.stream()
                 .map(OrganismImage::observationId)
-                .filter(Objects::nonNull)
                 .filter(observation -> !stillReferenced.contains(observation))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         WithdrawnPhoto<PlantImageId, PlantObservationId, PlantRankName> withdrawn =
-                new WithdrawnPhoto<>(subject, photo, ofPhoto, observations);
+                new WithdrawnPhoto<>(subject, photo, naturalist, ofPhoto, theirs, observations);
         methodObserver.state(s -> s
                 .aggregate(withdrawn, "withdrawn"))
                 .throwWhenInvalid();

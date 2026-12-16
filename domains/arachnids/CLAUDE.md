@@ -47,10 +47,12 @@ A naturalist's shared journal photo, once approved, arrives through `ArachnidCom
 naturalist, observedOn)`: one transaction (`ArachnidSharePhotoTransaction` over the kernel aggregate `ObservedPhoto`) inserts
 an observation (that date; notes, location, area and identification null), then an image under it referencing the
 same `PhotoId`, never a copy. A subject the catalogue does not hold at its rank is refused before anything is written
-(`subjectCatalogued`). Sharing is idempotent on the `PhotoId`: when an image of that rank already references the photo, one read of the rank's images before the transaction finds it and `share` returns, counted at INFO (`photoNotYetShared`). `withdraw(subject, photo)` takes it off that rank when its naturalist corrects the
-identification: one read of the rank's images, then one `ArachnidWithdrawPhotoTransaction` (over the kernel aggregate
-`WithdrawnPhoto`) deletes the images referencing the photo, then each observation no other image at the rank references
-(an image sits at its observation's subject rank). The photo itself stays stored. Nothing to remove returns, counted at
+(`subjectCatalogued`). Sharing is idempotent on the `PhotoId`: when an image of that rank already references the photo, one read of the rank's images before the transaction finds it and `share` returns, counted at INFO (`photoNotYetShared`). `withdraw(subject, photo, naturalist)` takes it off that rank when its naturalist corrects
+the identification: one read of the rank's images and one batched read of the observations they sit under, then one
+`ArachnidWithdrawPhotoTransaction` (over the kernel aggregate `WithdrawnPhoto`, `imagesOfTheNaturalist`) deletes, with one
+`deleteAll` each, the images of the photo under the naturalist's own observations, then those observations no other
+image at the rank references (an image sits at its observation's subject rank). A catalogue image of the same photo
+(no observation) and another naturalist's are never touched. The photo itself stays stored. Nothing to remove returns, counted at
 INFO (`photoShared`). Arachnids never reads ecology: the app's `ArachnidSharedPhotoReceiver` (ecology-api's `SharedPhotoReceiver`)
 is the only bridge.
 

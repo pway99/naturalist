@@ -100,6 +100,19 @@ interface PlantObservationMapper {
     @Delete("DELETE FROM plant_observation_candidate WHERE observation_id = #{id}::uuid")
     void deleteCandidates(String id);
 
-    @Delete("DELETE FROM plant_observation WHERE id = #{id}::uuid")
-    int deleteById(String id);
+    @Delete("""
+            <script>
+            DELETE FROM plant_observation_candidate WHERE observation_id IN
+            <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
+            </script>
+            """)
+    void deleteCandidatesByIdSet(@Param("ids") Collection<String> ids);
+
+    @Delete("""
+            <script>
+            DELETE FROM plant_observation WHERE id IN
+            <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
+            </script>
+            """)
+    int deleteByIdSet(@Param("ids") Collection<String> ids);
 }

@@ -6,6 +6,7 @@ import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.WithdrawnPhoto;
 
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Takes a shared photo off one rank atomically: the images that reference it first, then the observations they sat
@@ -22,18 +23,16 @@ class PlantWithdrawPhotoTransaction
     private final PlantRepository.ObservationRepository observations;
 
     PlantWithdrawPhotoTransaction(PlantRepository.ImageRepository images,
-                                   PlantRepository.ObservationRepository observations) {
+                                  PlantRepository.ObservationRepository observations) {
         this.images = Objects.requireNonNull(images, "images");
         this.observations = Objects.requireNonNull(observations, "observations");
     }
 
     @Override
     protected void doExecute(WithdrawnPhoto<PlantImageId, PlantObservationId, PlantRankName> withdrawn) {
-        for (OrganismImage<PlantImageId, PlantObservationId, PlantRankName> image : withdrawn.images()) {
-            images.delete(image.id());
-        }
-        for (PlantObservationId observation : withdrawn.observations()) {
-            observations.delete(observation);
-        }
+        images.deleteAll(withdrawn.images().stream()
+                .map(OrganismImage::id)
+                .collect(Collectors.toSet()));
+        observations.deleteAll(withdrawn.observations());
     }
 }

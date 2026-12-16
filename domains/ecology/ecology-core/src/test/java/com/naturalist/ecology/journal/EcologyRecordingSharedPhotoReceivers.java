@@ -39,6 +39,7 @@ public final class EcologyRecordingSharedPhotoReceivers {
     private final Map<EntityRef, List<EntityRef>> ancestors = new LinkedHashMap<>();
     private int ancestorReads;
     private boolean failNextWithdraw;
+    private EntityRef failNextShareOf;
     private final List<SharedPhotoReceiver> receivers = List.of(
             new Recording(new InsectsDomain()), new Recording(new PlantsDomain()), new Recording(new ArachnidsDomain()));
 
@@ -82,6 +83,11 @@ public final class EcologyRecordingSharedPhotoReceivers {
         failNextWithdraw = true;
     }
 
+    /** The next share for {@code subject} throws, as an organism domain that could not be written would. */
+    public void failNextShareOf(EntityRef subject) {
+        failNextShareOf = subject;
+    }
+
     private final class Recording implements SharedPhotoReceiver {
 
         private final DomainId domain;
@@ -97,13 +103,17 @@ public final class EcologyRecordingSharedPhotoReceivers {
 
         @Override
         public void share(EntityRef subject, PhotoId photo, NaturalistName naturalist, Instant observedOn) {
+            if (subject.equals(failNextShareOf)) {
+                failNextShareOf = null;
+                throw new IllegalStateException("The organism domain could not be written.");
+            }
             shared.add(new Shared(subject, photo, naturalist, observedOn));
             calls.add("share " + subject.displayLabel());
             listed.add(new Listing(subject, photo));
         }
 
         @Override
-        public void withdraw(EntityRef subject, PhotoId photo) {
+        public void withdraw(EntityRef subject, PhotoId photo, NaturalistName naturalist) {
             if (failNextWithdraw) {
                 failNextWithdraw = false;
                 throw new IllegalStateException("The organism domain could not be written.");

@@ -37,21 +37,23 @@ public interface SharedPhotoReceiver {
     void share(EntityRef subject, PhotoId photo, NaturalistName naturalist, Instant observedOn);
 
     /**
-     * Takes {@code photo} off {@code subject}'s page: the image of that rank that references it goes, and the
-     * observation the share recorded for it, unless another image still references that observation. The photo itself
-     * stays stored. Idempotent: nothing to remove (never shared there, or withdrawn already) returns quietly, counted
-     * at INFO by the domain, so a retried correction finishes.
+     * Takes {@code naturalist}'s {@code photo} off {@code subject}'s page: the images of that rank that reference it and
+     * sit under the naturalist's own observations go, with those observations, unless another image still references
+     * one. A catalogue image of the same photo and another naturalist's are never touched, and the photo itself stays
+     * stored. Idempotent: nothing to remove (never shared there, or withdrawn already) returns quietly, counted at INFO
+     * by the domain, so a retried correction finishes.
      *
      * @throws com.naturalist.exception.InvariantViolationException when {@code subject} belongs to another domain;
      *         nothing is removed
      */
-    void withdraw(EntityRef subject, PhotoId photo);
+    void withdraw(EntityRef subject, PhotoId photo, NaturalistName naturalist);
 
     /**
      * The catalogued ancestors of each of {@code subjects} that belongs to this domain, nearest first (a species' genus,
-     * family and order; a genus' family and order; a family's order), as far as the catalogue lists them: a rank whose
-     * parent the catalogue does not hold offers none above it. A subject of another domain, or one the catalogue does not
-     * hold, is absent from the answer. One batched read per rank level, never one per subject.
+     * family and order; a genus' family and order; a family's order), as far as the catalogue lists them: the walk stops
+     * at the first rank the catalogue does not hold. Every subject of this domain is in the answer, with an empty list
+     * when the catalogue does not hold it or lists no parent for it; a subject of another domain is absent. One batched
+     * read per rank level, never one per subject.
      */
     Map<EntityRef, List<EntityRef>> ancestors(Set<EntityRef> subjects);
 }

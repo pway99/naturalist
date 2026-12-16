@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PlantPhotoCommandImplTest {
 
     private static final NaturalistName SHARER = NaturalistName.of("photo-sharer");
+    private static final NaturalistName OTHER = NaturalistName.of("another-sharer");
     private static final Instant OBSERVED_ON = Instant.parse("2026-07-20T09:00:00Z");
 
     @RegisterExtension
@@ -86,7 +87,7 @@ class PlantPhotoCommandImplTest {
         command.photos().share(species, photo, SHARER, OBSERVED_ON);
         PlantObservationId observation = imagesOf(species, photo).getFirst().observationId();
 
-        command.photos().withdraw(species, photo);
+        command.photos().withdraw(species, photo, SHARER);
 
         assertThat(imagesOf(species, photo)).isEmpty();
         assertThat(query.observations().getByName(observation)).isEmpty();
@@ -98,8 +99,8 @@ class PlantPhotoCommandImplTest {
         PhotoId photo = PhotoId.create();
         command.photos().share(species, photo, SHARER, OBSERVED_ON);
 
-        command.photos().withdraw(species, photo);
-        command.photos().withdraw(species, photo);
+        command.photos().withdraw(species, photo, SHARER);
+        command.photos().withdraw(species, photo, SHARER);
 
         assertThat(imagesOf(species, photo)).isEmpty();
         assertThat(nte.counts().violations("PlantPhotoCommandImpl.withdraw.photoShared")).hasSize(1);
@@ -114,11 +115,32 @@ class PlantPhotoCommandImplTest {
         PhotoId other = PhotoId.create();
         command.images().insert(new OrganismImage<>(PlantImageId.create(), species, Instant.now(), other, observation));
 
-        command.photos().withdraw(species, photo);
+        command.photos().withdraw(species, photo, SHARER);
 
         assertThat(imagesOf(species, photo)).isEmpty();
         assertThat(imagesOf(species, other)).hasSize(1);
         assertThat(query.observations().getByName(observation)).isPresent();
+    }
+
+    @Test
+    void withdraw_leavesACatalogueImageAndAnotherNaturalistsImageOfThePhoto() {
+        PlantSpeciesName species = TestPlantsIdentifiers.Plants.CaliforniaPipevine.name;
+        PhotoId photo = PhotoId.create();
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+        PlantObservationId sharers = imagesOf(species, photo).getFirst().observationId();
+        PhotoId theirs = PhotoId.create();
+        command.photos().share(species, theirs, OTHER, OBSERVED_ON);
+        PlantObservationId others = imagesOf(species, theirs).getFirst().observationId();
+        command.images().insert(new OrganismImage<>(PlantImageId.create(), species, Instant.now(), photo, null));
+        command.images().insert(new OrganismImage<>(PlantImageId.create(), species, Instant.now(), photo, others));
+
+        command.photos().withdraw(species, photo, SHARER);
+
+        assertThat(imagesOf(species, photo))
+                .extracting(OrganismImage::observationId)
+                .containsExactlyInAnyOrder(null, others);
+        assertThat(query.observations().getByName(sharers)).isEmpty();
+        assertThat(query.observations().getByName(others)).isPresent();
     }
 
     private List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> imagesOf(PlantRankName rank, PhotoId photo) {

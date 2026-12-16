@@ -68,14 +68,15 @@ class InsectSharedPhotoReceiver implements SharedPhotoReceiver {
     }
 
     @Override
-    public void withdraw(EntityRef subject, PhotoId photo) {
+    public void withdraw(EntityRef subject, PhotoId photo, NaturalistName naturalist) {
         observer.arguments("withdraw", i -> i
                 .valueObject(subject, "subject")
                 .isTrue(isInsects(subject), "insectDomain")
                 .isTrue(namesInsectRank(subject), "insectRankName")
-                .entityId(photo, "photo"))
+                .entityId(photo, "photo")
+                .entityName(naturalist, "naturalist"))
                 .throwWhenInvalid();
-        insectCommand.photos().withdraw((InsectRankName) subject.name(), photo);
+        insectCommand.photos().withdraw((InsectRankName) subject.name(), photo, naturalist);
     }
 
     /**

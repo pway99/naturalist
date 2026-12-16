@@ -37,6 +37,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -608,6 +609,86 @@ class EcologySightingCommandImplTest {
                 .isEqualTo(EcologyFixtureRefs.BATTUS);
         assertThat(receivers.listed()).containsExactly(
                 new EcologyRecordingSharedPhotoReceivers.Listing(EcologyFixtureRefs.BATTUS, before.photo()));
+    }
+
+    @Test
+    void correctIdentification_journalWriteFails_movesTheListingBack_andARetryMovesIt() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhoto before = sharedLarvaePhoto();
+        Sighting stored = query.sightings().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> failingJournalWriteOnce().correctIdentification(PATRICK, id,
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.BATTUS))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("The journal could not be written.");
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.correctionWrite"))
+                .hasSize(1);
+        assertThat(receivers.calls()).containsExactly(
+                "share battus", "withdraw battus-philenor", "share battus-philenor", "withdraw battus");
+        assertThat(receivers.listed()).containsExactly(new EcologyRecordingSharedPhotoReceivers.Listing(
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, before.photo()));
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(stored);
+        assertThat(query.photos().getByName(before.id()).orElseThrow()).isEqualTo(before);
+
+        command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.BATTUS);
+
+        assertThat(query.photos().getByName(before.id()).orElseThrow().share().subject())
+                .isEqualTo(EcologyFixtureRefs.BATTUS);
+        assertThat(receivers.listed()).containsExactly(
+                new EcologyRecordingSharedPhotoReceivers.Listing(EcologyFixtureRefs.BATTUS, before.photo()));
+    }
+
+    @Test
+    void correctIdentification_journalWriteAndShareBackFail_leavesTheListingOnTheNewRank_andARetryFinishes() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhoto before = sharedLarvaePhoto();
+        Sighting stored = query.sightings().getByName(id).orElseThrow();
+        receivers.failNextShareOf(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL);
+
+        assertThatThrownBy(() -> failingJournalWriteOnce().correctIdentification(PATRICK, id,
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.BATTUS))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("The journal could not be written.");
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.photoShareBack"))
+                .hasSize(1);
+        assertThat(receivers.calls()).containsExactly("share battus", "withdraw battus-philenor");
+        assertThat(receivers.listed()).containsExactly(
+                new EcologyRecordingSharedPhotoReceivers.Listing(EcologyFixtureRefs.BATTUS, before.photo()));
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(stored);
+
+        command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.BATTUS);
+
+        assertThat(query.photos().getByName(before.id()).orElseThrow().share().subject())
+                .isEqualTo(EcologyFixtureRefs.BATTUS);
+        assertThat(query.sightings().getByName(id).orElseThrow().participants()).extracting(Participant::subject)
+                .contains(EcologyFixtureRefs.BATTUS)
+                .doesNotContain(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL);
+        assertThat(receivers.listed()).containsExactly(
+                new EcologyRecordingSharedPhotoReceivers.Listing(EcologyFixtureRefs.BATTUS, before.photo()));
+    }
+
+    /** The sighting command over a correction transaction whose first write fails, as a database that refused would. */
+    private EcologySightingCommandImpl failingJournalWriteOnce() {
+        AtomicBoolean failed = new AtomicBoolean();
+        EcologyCorrectSightingTransaction failing = new EcologyCorrectSightingTransaction(
+                nte.get(JournalRepository.SightingRepository.class),
+                nte.get(JournalRepository.SightingPhotoRepository.class)) {
+            @Override
+            protected void doExecute(SightingCorrection correction) {
+                if (failed.compareAndSet(false, true)) {
+                    throw new IllegalStateException("The journal could not be written.");
+                }
+                super.doExecute(correction);
+            }
+        };
+        return new EcologySightingCommandImpl(
+                nte.get(JournalRepository.SightingRepository.class),
+                nte.get(JournalRepository.SightingPhotoRepository.class), failing,
+                nte.get(EcologyDeleteSightingTransaction.class), nte.get(EcologyParticipants.class),
+                nte.get(EcologyZones.class), photoStore, nte.get(IdentificationCommand.class),
+                nte.get(EcologyPhotoCommandImpl.class), nte.get(EcologySharedPhotoReceivers.class));
     }
 
     @Test

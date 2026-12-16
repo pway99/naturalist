@@ -68,14 +68,15 @@ class ArachnidSharedPhotoReceiver implements SharedPhotoReceiver {
     }
 
     @Override
-    public void withdraw(EntityRef subject, PhotoId photo) {
+    public void withdraw(EntityRef subject, PhotoId photo, NaturalistName naturalist) {
         observer.arguments("withdraw", i -> i
                 .valueObject(subject, "subject")
                 .isTrue(isArachnids(subject), "arachnidDomain")
                 .isTrue(namesArachnidRank(subject), "arachnidRankName")
-                .entityId(photo, "photo"))
+                .entityId(photo, "photo")
+                .entityName(naturalist, "naturalist"))
                 .throwWhenInvalid();
-        arachnidCommand.photos().withdraw((ArachnidRankName) subject.name(), photo);
+        arachnidCommand.photos().withdraw((ArachnidRankName) subject.name(), photo, naturalist);
     }
 
     /**

@@ -69,7 +69,7 @@ class EcologyParticipantQueryImpl implements ParticipantQuery {
      * without a receiver, or one that fails, lists none, counted; the page still offers the organism picker.
      */
     private Map<EntityRef, List<EntityRef>> ancestorsFrom(MethodObserver methodObserver, DomainId domain,
-                                                         Set<EntityRef> subjects) {
+                                                          Set<EntityRef> subjects) {
         SharedPhotoReceiver receiver = receivers.forDomain(domain);
         if (methodObserver.state(s -> s
                 .notNull(receiver, "receiverForDomain"))

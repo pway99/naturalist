@@ -123,10 +123,11 @@ class InsectImageEntityRepositoryRdbms
     }
 
     @Override
-    public void delete(InsectImageId id) {
-        observer().arguments("delete", i -> i
-                .entityId(id, "id"))
+    public void deleteAll(Set<InsectImageId> ids) {
+        observer().arguments("deleteAll", i -> i
+                .identifierSet(ids, "ids"))
                 .throwWhenInvalid();
-        mapper.deleteById(NamedValues.value(id).toString());
+        if (ids.isEmpty()) return;
+        mapper.deleteByIdSet(ids.stream().map(id -> NamedValues.value(id).toString()).toList());
     }
 }

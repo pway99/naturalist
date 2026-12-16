@@ -20,12 +20,12 @@ class ArachnidObservationRepositoryMock
     }
 
     @Override
-    public void delete(ArachnidObservationId id) {
-        observer().arguments("delete", i -> i
-                .entityId(id, "id"))
+    public void deleteAll(Set<ArachnidObservationId> ids) {
+        observer().arguments("deleteAll", i -> i
+                .identifierSet(ids, "ids"))
                 .throwWhenInvalid();
-        // load the image source first, so its rows still under this observation are seen, as the database's own key would
+        // load the image source first, so its rows still under these observations are seen, as the database's own key would
         database.getNamed(ArachnidImageTestEntitySource.class);
-        testEntitySource().delete(Set.of(id));
+        testEntitySource().delete(Set.copyOf(ids));
     }
 }

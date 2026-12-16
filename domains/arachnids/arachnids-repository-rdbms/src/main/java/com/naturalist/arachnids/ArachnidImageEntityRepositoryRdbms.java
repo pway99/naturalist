@@ -124,10 +124,11 @@ class ArachnidImageEntityRepositoryRdbms
     }
 
     @Override
-    public void delete(ArachnidImageId id) {
-        observer().arguments("delete", i -> i
-                .entityId(id, "id"))
+    public void deleteAll(Set<ArachnidImageId> ids) {
+        observer().arguments("deleteAll", i -> i
+                .identifierSet(ids, "ids"))
                 .throwWhenInvalid();
-        mapper.deleteById(NamedValues.value(id).toString());
+        if (ids.isEmpty()) return;
+        mapper.deleteByIdSet(ids.stream().map(id -> NamedValues.value(id).toString()).toList());
     }
 }

@@ -118,11 +118,11 @@ class PlantObservationEntityRepositoryRdbms
 
     /** Assemble observations from parent rows + one batched candidate load, grouped/ordered by ordinal. */
     @Override
-    public void delete(PlantObservationId id) {
-        observer().arguments("delete", i -> i
-                .entityId(id, "id"))
+    public void deleteAll(Set<PlantObservationId> ids) {
+        observer().arguments("deleteAll", i -> i
+                .identifierSet(ids, "ids"))
                 .throwWhenInvalid();
-        transaction.delete(NamedValues.value(id).toString());
+        transaction.deleteAll(ids.stream().map(id -> NamedValues.value(id).toString()).toList());
     }
 
     private List<OrganismObservation<PlantObservationId, PlantRankName>> assemble(List<PlantObservationDbo> parents) {

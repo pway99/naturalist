@@ -106,9 +106,13 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   repeating another, goes), every photo's `shows`, and the subject of every share for `from` (status, instants and note
   unchanged: no second review). `from` must take part (`fromIsParticipant`) and differ from `to` (`toDiffers`); `to`
   may be in another domain and at any rank, and only it is asked of the catalogue. A photo SHARED for `from` moves
-  before the journal is written: `SharedPhotoReceiver.share(to, ...)`, then `withdraw(from, photo)` (both idempotent,
-  same `PhotoId`), so a failure, noticed and rethrown with the journal unchanged, is finished by the same correction
-  again. Removing a shared or submitted organism stays refused; the refusals say `Use "Correct the identification" to
+  before the journal is written: `SharedPhotoReceiver.share(to, ...)`, then `withdraw(from, photo, naturalist)` (both
+  idempotent, same `PhotoId`; withdraw touches only the naturalist's own images, never a catalogue image or another
+  naturalist's), so a failure, noticed and rethrown with the journal unchanged, is finished by the same correction
+  again. When the journal write itself fails after the moves, each photo is moved back, best effort: shared with
+  `from` again and, only once that holds, withdrawn from `to` (each failure noticed as swallowed, the write's failure
+  rethrown). A failed share back leaves the photo listed on `to`, the correction's planned state, and a retry finishes
+  it; a failed withdraw back leaves it on both. The photo is never left off every page. Removing a shared or submitted organism stays refused; the refusals say `Use "Correct the identification" to
   move it to another organism.` The sighting page offers "Correct the identification" per participant (`POST
   /journal/sightings/{id}/correct`, `from` and `to` as `domain|rank|name`): the participant's catalogued ancestors
   first, from one `ParticipantQuery.ancestors(participants)` per page (one `SharedPhotoReceiver.ancestors` per domain,

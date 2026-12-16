@@ -116,11 +116,11 @@ class InsectObservationEntityRepositoryRdbms
     }
 
     @Override
-    public void delete(InsectObservationId id) {
-        observer().arguments("delete", i -> i
-                .entityId(id, "id"))
+    public void deleteAll(Set<InsectObservationId> ids) {
+        observer().arguments("deleteAll", i -> i
+                .identifierSet(ids, "ids"))
                 .throwWhenInvalid();
-        transaction.delete(NamedValues.value(id).toString());
+        transaction.deleteAll(ids.stream().map(id -> NamedValues.value(id).toString()).toList());
     }
 
     private List<OrganismObservation<InsectObservationId, InsectRankName>> assemble(List<InsectObservationDbo> parents) {

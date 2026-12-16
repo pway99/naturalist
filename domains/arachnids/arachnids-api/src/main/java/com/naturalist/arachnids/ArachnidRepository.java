@@ -43,8 +43,8 @@ class ArachnidRepository {
             extends EntityRepository<ArachnidImageId,
             OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> {
 
-        /** Removes the image with {@code id}; an id no image has is a no-op. */
-        void delete(ArachnidImageId id);
+        /** Removes the images with {@code ids}, in one statement; an id no image has is skipped. */
+        void deleteAll(Set<ArachnidImageId> ids);
 
         List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> getByParentName(
                 ArachnidRankName parentName);
@@ -58,7 +58,10 @@ class ArachnidRepository {
             extends EntityRepository<ArachnidObservationId,
             OrganismObservation<ArachnidObservationId, ArachnidRankName>> {
 
-        /** Removes the observation with {@code id}; an id no observation has is a no-op. */
-        void delete(ArachnidObservationId id);
+        /**
+         * Removes the observations with {@code ids} and what hangs off them (candidates), in one transaction; an id no
+         * observation has is skipped.
+         */
+        void deleteAll(Set<ArachnidObservationId> ids);
     }
 }

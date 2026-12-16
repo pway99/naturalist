@@ -45,8 +45,8 @@ class PlantRepository {
     protected interface ImageRepository
             extends EntityRepository<PlantImageId, OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> {
 
-        /** Removes the image with {@code id}; an id no image has is a no-op. */
-        void delete(PlantImageId id);
+        /** Removes the images with {@code ids}, in one statement; an id no image has is skipped. */
+        void deleteAll(Set<PlantImageId> ids);
 
         List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> getByParentName(PlantRankName parentName);
     }
@@ -54,8 +54,11 @@ class PlantRepository {
     protected interface ObservationRepository
             extends EntityRepository<PlantObservationId, OrganismObservation<PlantObservationId, PlantRankName>> {
 
-        /** Removes the observation with {@code id}; an id no observation has is a no-op. */
-        void delete(PlantObservationId id);
+        /**
+         * Removes the observations with {@code ids} and what hangs off them (candidates), in one transaction; an id no
+         * observation has is skipped.
+         */
+        void deleteAll(Set<PlantObservationId> ids);
 
         List<OrganismObservation<PlantObservationId, PlantRankName>> getByNaturalist(NaturalistName observedBy);
 
