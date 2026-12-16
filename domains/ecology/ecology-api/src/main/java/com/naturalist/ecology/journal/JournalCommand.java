@@ -83,37 +83,44 @@ public interface JournalCommand {
          * {@link #correct(NaturalistName, SightingId, UnaryOperator)} does, and adds one participant identified from
          * a photo, in the same order of steps as {@link #recordIdentified}: the corrected sighting is checked before
          * the identification, and a reply that is not kept changes nothing. A sighting carries one identification:
-         * one that already has it is refused before anything is spent.
+         * one that already has it is refused before anything is spent, and so is one that would take away a
+         * participant a photo is submitted or shared for.
          *
-         * @throws EntryNotFoundException      if no sighting has the id, or it is not the viewer's
-         * @throws AlreadyIdentifiedException  if the sighting already carries an identification
-         * @throws UnknownParticipantException if a participant the correction adds is not in the catalogue
-         * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
+         * @throws EntryNotFoundException       if no sighting has the id, or it is not the viewer's
+         * @throws AlreadyIdentifiedException   if the sighting already carries an identification
+         * @throws ShareSubjectRemovedException if it takes away the participant a photo is submitted or shared for
+         * @throws UnknownParticipantException  if a participant the correction adds is not in the catalogue
+         * @throws UnknownZoneException         if the zone is unknown, or the sub-zone is not in the zone
          */
         IdentifiedSighting correctIdentified(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change,
                                              IdentifyRow row);
 
         /**
-         * Replaces a stored sighting with the corrected one: same id, same owner.
+         * Replaces a stored sighting with the corrected one: same id, same owner. A participant it takes away goes from
+         * its photos' tags, and a returned share for it is cleared; one a photo is submitted or shared for may not be
+         * taken away ({@code shareSubjectKept}), and nothing is written.
          *
-         * @throws EntryNotFoundException if no sighting has the id, or it is not the viewer's
+         * @throws EntryNotFoundException       if no sighting has the id, or it is not the viewer's
+         * @throws ShareSubjectRemovedException if it takes away the participant a photo is submitted or shared for
          */
         void correct(NaturalistName viewer, Sighting corrected);
 
         /**
          * Loads the viewer's own sighting once, applies {@code change} to it and stores the result: the way a
          * caller that has not read the sighting corrects it, without a second read of its own. The change may
-         * not move the sighting to another owner.
+         * not move the sighting to another owner. Photo tags and shares follow the correction as in
+         * {@link #correct(NaturalistName, Sighting)}.
          *
-         * @throws EntryNotFoundException      if no sighting has the id, or it is not the viewer's
-         * @throws UnknownParticipantException if a participant the correction adds is not in the catalogue
-         * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
+         * @throws EntryNotFoundException       if no sighting has the id, or it is not the viewer's
+         * @throws ShareSubjectRemovedException if it takes away the participant a photo is submitted or shared for
+         * @throws UnknownParticipantException  if a participant the correction adds is not in the catalogue
+         * @throws UnknownZoneException         if the zone is unknown, or the sub-zone is not in the zone
          */
         void correct(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change);
 
         /**
-         * Deletes the sighting and its photo rows, then releases its photos from the photo store. A story that linked it
-         * loses the link.
+         * Deletes the sighting and its photo rows, then releases its photos from the photo store, but a shared one, which
+         * stays stored and public for its organism's page. A story that linked it loses the link.
          *
          * @throws EntryNotFoundException if no sighting has the id, or it is not the viewer's
          */
@@ -204,20 +211,35 @@ public interface JournalCommand {
         List<SightingPhotoId> addAll(NaturalistName viewer, SightingId sighting, List<ImageUpload> uploads);
 
         /**
-         * Removes the photo row, then releases the photo from the photo store.
+         * Removes the photo row, then releases the photo from the photo store, unless it is shared: a shared photo stays
+         * stored and public for its organism's page.
          *
          * @throws EntryNotFoundException if no photo has the id, or its sighting is not the viewer's
          */
         void remove(NaturalistName viewer, SightingPhotoId photo);
 
         /**
-         * Replaces which of its sighting's participants the photo shows.
+         * Replaces which of its sighting's participants the photo shows. A returned share whose organism it no longer
+         * shows is cleared; the organism a photo is submitted or shared for may not be dropped
+         * ({@code shareSubjectKept}).
          *
          * @param sighting the sighting the photo is addressed through
-         * @throws EntryNotFoundException      if no photo has the id, the photo is not a photo of {@code sighting}, or
-         *                                     its sighting is not the viewer's
-         * @throws InvariantViolationException if a tag is not a participant of the photo's sighting
+         * @throws EntryNotFoundException       if no photo has the id, the photo is not a photo of {@code sighting}, or
+         *                                      its sighting is not the viewer's
+         * @throws ShareSubjectRemovedException if it drops the organism the photo is submitted or shared for
+         * @throws InvariantViolationException  if a tag is not a participant of the photo's sighting
          */
         void tag(NaturalistName viewer, SightingId sighting, SightingPhotoId photo, List<EntityRef> shows);
+
+        /**
+         * Submits the photo for review, to appear on the public page of {@code subject}, which the photo must show
+         * ({@code subjectShown}). A photo not yet submitted, or one the reviewer returned, may be submitted; one under
+         * review or already shared may not ({@code notAlreadySubmitted}). Nothing is published until a reviewer
+         * approves it.
+         *
+         * @throws EntryNotFoundException      if no photo has the id, or its sighting is not the viewer's
+         * @throws InvariantViolationException if the photo does not show {@code subject}, or is submitted or shared
+         */
+        void submit(NaturalistName viewer, SightingPhotoId photo, EntityRef subject);
     }
 }

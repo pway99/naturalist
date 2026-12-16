@@ -39,8 +39,6 @@ class ZoneOwnershipMigrationIT {
 
     private static final String AFTER = "zone_ownership_after";
 
-    private static final List<String> SCHEMA_FILES = List.of("zone", "naturalists");
-
     private static final Path SCRIPT = Path.of("../../deploy/migrations/2026-12-15-zone-ownership.sql");
 
     private static final String OWNER = "test-owner";
@@ -107,8 +105,10 @@ class ZoneOwnershipMigrationIT {
         try (Statement statement = connection.createStatement()) {
             statement.execute("CREATE SCHEMA " + AFTER);
             statement.execute("SET LOCAL search_path TO " + AFTER);
-            for (String file : SCHEMA_FILES) {
-                for (String ddl : withoutDrops(resource("schema/" + file + ".sql"))) {
+            // the zone schema right after this migration, pinned (zone-ownership-after.sql), not today's: a later column
+            // is checked by its own migration's test; naturalists is today's on both sides
+            for (String file : List.of("zone-ownership-after.sql", "schema/naturalists.sql")) {
+                for (String ddl : withoutDrops(resource(file))) {
                     statement.execute(ddl);
                 }
             }

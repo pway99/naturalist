@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Stores each photo once, in the {@value PhotoSettings#IMAGE_SPACE} image space. An upload's metadata is stripped, it
@@ -135,6 +136,13 @@ class PhotoCommandImpl implements PhotoCommand {
             return;
         }
         photos.delete(id);
+        // a stored row that is not valid is counted and its file left alone: the row is gone either way
+        if (methodObserver.state(s -> s
+                .namedEntity(found.get(), "photo"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return;
+        }
         try {
             imageStore.delete(PhotoSettings.IMAGE_SPACE, found.get().file());
         } catch (RuntimeException deleteFailure) {
@@ -157,10 +165,12 @@ class PhotoCommandImpl implements PhotoCommand {
         methodObserver.state(s -> s
                 .isTrue(found.size() == ids.size(), "photosFound"))
                 .observe(Level.INFO);
-        for (Photo photo : found) {
-            photos.delete(photo.id());
-        }
-        for (Photo photo : found) {
+        photos.deleteAll(found.stream().map(Photo::id).collect(Collectors.toSet()));
+        // a stored row that is not valid is counted and its file left alone: its row went with the others
+        List<Photo> valid = found.stream()
+                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "photo")))
+                .toList();
+        for (Photo photo : valid) {
             try {
                 imageStore.delete(PhotoSettings.IMAGE_SPACE, photo.file());
             } catch (RuntimeException deleteFailure) {

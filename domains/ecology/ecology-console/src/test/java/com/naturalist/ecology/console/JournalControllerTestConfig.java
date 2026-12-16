@@ -35,7 +35,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * Spring Boot test composition for {@link JournalController} slice tests ({@code @WebMvcTest}): the controller wired
+ * Spring Boot test composition for {@link JournalController} and {@link PhotoReviewController} slice tests ({@code @WebMvcTest}): the controller wired
  * from the in-memory ecology test context, no scan, no database, no Spring Security. The signed-in naturalist is
  * the {@code naturalist.currentNaturalistName} request attribute the app's header interceptor writes.
  */
@@ -148,6 +148,12 @@ class JournalControllerTestConfig {
     @Bean
     ZoneNetworkController zoneNetworkController() {
         return new ZoneNetworkController(ECOLOGY.journalQuery(), ECOLOGY.zoneQuery(), GRAPH, LINKER);
+    }
+
+    @Bean
+    PhotoReviewController photoReviewController() {
+        return new PhotoReviewController(ECOLOGY.photoReviewQuery(), ECOLOGY.photoReviewCommand(),
+                ECOLOGY.photoQuery(), IMAGE_STORE);
     }
 
     @Bean

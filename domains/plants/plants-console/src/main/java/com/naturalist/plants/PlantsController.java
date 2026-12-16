@@ -726,7 +726,7 @@ public class PlantsController {
                 .filter(methodObserver.validState(Level.WARN, (c, photo) -> c.namedEntity(photo, "sightingPhoto")))
                 .filter(photo -> photo.shows().contains(subject))
                 .toList();
-        model.addAttribute("yourJournal", new PlantJournalSection(sightings, photos, pageUrl));
+        model.addAttribute("yourJournal", new PlantJournalSection(sightings, photos, pageUrl, subject));
     }
 
     // ── Cultivars ─────────────────────────────────────────────────────────

@@ -1891,6 +1891,74 @@ main > section.metrics .metrics-tree details[open] > summary {
     font-size: 0.85rem;
 }
 
+/* /admin/photo-reviews — one card per submitted photo: the photo beside
+   its details and the two forms. The searches are a plain inline list, so
+   Pico's nav and list defaults are declared away; a bare <button> is
+   full-width under Pico, so its width and margin are declared. */
+.photo-reviews-notice {
+    border-left: 3px solid var(--sepia-rule);
+    padding-left: 0.75rem;
+}
+
+.photo-reviews-list {
+    display: block;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.photo-review {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 0 0 1.5rem 0;
+    padding: 0 0 1.5rem 0;
+    list-style: none;
+    border-bottom: 1px solid var(--sepia-rule);
+}
+
+.photo-review-image {
+    display: block;
+    max-width: 320px;
+    height: auto;
+}
+
+.photo-review-detail {
+    flex: 1 1 280px;
+}
+
+.photo-review-detail h2 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1.2rem;
+}
+
+.photo-review-searches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0 0 0.75rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.photo-review-searches li {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.photo-review-action {
+    display: block;
+    margin: 0 0 0.75rem 0;
+}
+
+.photo-review-action button {
+    width: auto;
+    margin: 0;
+    padding: 0.2rem 0.8rem;
+}
+
 /* /admin/usage gauges — deferred from C1, shipped in C3. Three states
    (state name = the class suffix AdminUsageController computes) so the
    dashboard reads at a glance: green = comfortably under the warning
@@ -3254,6 +3322,8 @@ ul.graph-links a {
 .your-journal > h2 { display: block; margin: 0 0 0.75rem; }
 .your-journal-empty { display: block; margin: 0; }
 .your-journal .journal-subject-photos img { width: 5rem; height: 5rem; }
+.journal-share { display: block; margin: 0 0 0.25rem; }
+.journal-share-status { display: block; margin: 0 0 0.25rem; font-size: 0.875rem; }
 .journal-tags { display: block; margin: 0 0 0.5rem; padding: 0; border: 0; }
 .journal-tags-summary { display: block; margin: 0; padding: 0; font-size: 0.875rem; cursor: pointer; }
 .journal-text { display: block; margin: 0 0 1rem; white-space: pre-wrap; }

@@ -15,6 +15,7 @@ import com.naturalist.photos.Photo;
 import com.naturalist.photos.PhotoCommand;
 import com.naturalist.photos.PhotoId;
 import com.naturalist.photos.PhotoQuery;
+import com.naturalist.photos.Visibility;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
@@ -65,6 +66,8 @@ class EcologySightingCommandImplTest {
     PhotoQuery photoQuery;
     @Wired
     PhotoCommand photoStore;
+    @Wired
+    PhotoReviewCommand reviewCommand;
 
     @Test
     void record_storesTheSightingForTheNaturalist() {
@@ -206,6 +209,27 @@ class EcologySightingCommandImplTest {
         assertThat(store.deleted).containsExactlyInAnyOrderElementsOf(files);
     }
 
+    /**
+     * A shared photo is on its organism's public page, which refers to the same stored photo: deleting its sighting
+     * removes the journal rows but keeps that photo stored and public. The sighting's private photo is released.
+     */
+    @Test
+    void deleteSighting_sharedPhotoStaysPublic() {
+        SightingId id = TestEcologyIdentifiers.Sightings.EggLaying.id;
+        SightingPhoto submitted = query.photos()
+                .getByName(TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id).orElseThrow();
+        SightingPhoto privately = query.photos()
+                .getByName(TestEcologyIdentifiers.Sightings.EggLaying.Photos.Fourth.id).orElseThrow();
+        reviewCommand.approve(submitted.id());
+
+        command.delete(PATRICK, id);
+
+        assertThat(query.photos().forSightings(Set.of(id)).size()).isZero();
+        assertThat(photoQuery.byId(submitted.photo())).get().extracting(Photo::visibility)
+                .isEqualTo(Visibility.PUBLIC);
+        assertThat(photoQuery.byId(privately.photo())).isEmpty();
+    }
+
     @Test
     void delete_linkedByAStory_leavesTheStoryWithThatLinkRemoved() {
         SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
@@ -234,6 +258,62 @@ class EcologySightingCommandImplTest {
     }
 
     @Test
+    void correct_droppingTheSubjectOfASubmittedShare_isRefusedAndWritesNothing() {
+        SightingId id = TestEcologyIdentifiers.Sightings.EggLaying.id;
+        Sighting before = query.sightings().getByName(id).orElseThrow();
+        SightingPhoto photo = query.photos().getByName(TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id)
+                .orElseThrow();
+
+        assertThatThrownBy(() -> command.correct(PATRICK, id, stored -> stored
+                .withInteractions(List.of())
+                .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null)))))
+                .isInstanceOf(ShareSubjectRemovedException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correct.shareSubjectKept")).hasSize(1);
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(before);
+        assertThat(query.photos().getByName(photo.id()).orElseThrow()).isEqualTo(photo);
+    }
+
+    @Test
+    void correct_droppingTheSubjectOfASharedShare_isRefused() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhotoId photoId = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        JournalRepository.SightingPhotoRepository photos = nte.get(JournalRepository.SightingPhotoRepository.class);
+        photos.update(photos.getByName(photoId).orElseThrow().withShare(new PhotoShare(
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, ShareStatus.SHARED, Instant.parse("2026-04-05T09:00:00Z"),
+                Instant.parse("2026-04-06T09:00:00Z"), null)));
+        Sighting before = query.sightings().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.correct(PATRICK, id, stored -> stored
+                .withInteractions(List.of())
+                .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null)))))
+                .isInstanceOf(ShareSubjectRemovedException.class);
+
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(before);
+        assertThat(query.photos().getByName(photoId).orElseThrow().shows())
+                .containsExactly(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL);
+    }
+
+    @Test
+    void correct_droppingTheSubjectOfAReturnedShare_clearsTheShareWithTheTag() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhotoId photoId = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        JournalRepository.SightingPhotoRepository photos = nte.get(JournalRepository.SightingPhotoRepository.class);
+        photos.update(photos.getByName(photoId).orElseThrow().withShare(new PhotoShare(
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, ShareStatus.RETURNED, Instant.parse("2026-04-05T09:00:00Z"),
+                Instant.parse("2026-04-06T09:00:00Z"), "Out of focus.")));
+
+        command.correct(PATRICK, id, stored -> stored
+                .withInteractions(List.of())
+                .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null))));
+
+        SightingPhoto pruned = query.photos().getByName(photoId).orElseThrow();
+        assertThat(pruned.shows()).isEmpty();
+        assertThat(pruned.share()).isNull();
+        assertThat(query.sightings().getByName(id).orElseThrow().participants()).hasSize(1);
+    }
+
+    @Test
     void correct_toOneParticipant_doesNotTagUntaggedPhotos() {
         SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
         SightingPhotoId untagged = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.Second.id;
@@ -249,7 +329,7 @@ class EcologySightingCommandImplTest {
     void correct_withAnInvalidStoredPhoto_leavesItCountsItAndStillCorrects() {
         SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
         SightingPhoto broken = new SightingPhoto(SightingPhotoId.create(), id, WHEN, PhotoId.create(),
-                List.of(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL));
+                List.of(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL), null);
         JournalRepository.SightingPhotoRepository stored = nte.get(JournalRepository.SightingPhotoRepository.class);
         EcologySightingCommandImpl withBroken = new EcologySightingCommandImpl(
                 nte.get(JournalRepository.SightingRepository.class), alsoReading(stored, broken),

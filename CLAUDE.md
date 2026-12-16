@@ -85,8 +85,9 @@ domains/
   identifiers/        — typed names (EntityName subclasses) and typed ids
                         (EntityId subclasses) only
   <domain>/<domain>-api, <domain>-core, <domain>-repository-test
-  ecology/            — a naturalist's private journal: sightings, stakeouts and stories (ecology-api,
-                        -core, -repository-test, -repository-rdbms, -test-context, -console)
+  ecology/            — a naturalist's private journal: sightings, stakeouts and stories, and the admin's
+                        review queue through which a shared journal photo reaches an organism page
+                        (ecology-api, -core, -repository-test, -repository-rdbms, -test-context, -console)
   clades/             — the clades domain: curated clades bookmarked on EOL's tree, or placed
                         between its rungs; clades-core also implements library's
                         TreeOfLifeQuery port over EOL's tree (Pat's ruling C, 2026-12-08),
@@ -95,10 +96,10 @@ domains/
                         the journal, zones and organism pages, served at /photos/{id} and its tile to
                         whoever may see it (photos-api, -core, -repository-test, -repository-rdbms,
                         -test-context, -console)
-  identification/     — identifying any photo and routing it to the organism domain that keeps it
+  identification/     — identifying any photo and routing its name to the organism domain that keeps it
                         (identification-api: IdentificationCommand, IdentificationReceiver;
-                        identification-console: the shared /identify page; the aggregator's
-                        artifactId is identification-domain)
+                        identification-console: the shared /identify page, which records into the
+                        journal; the aggregator's artifactId is identification-domain)
 external-authorities/
   eol/                — EOL: eol-api (EolPageId, the Dynamic Hierarchy model and EolHierarchyQuery),
                         eol-core, eol-repository-test, eol-repository-rdbms, eol-client,
@@ -107,7 +108,8 @@ external-authorities/
 adapters/
   resilience-resilience4j/ — bridges kernel Resilience facade to Resilience4j
 apps/
-  management-console/ — composition-root deployment artifact (Spring Boot)
+  management-console/ — composition-root deployment artifact (Spring Boot); also the SharedPhotoReceiver
+                        adapters that hand an approved journal photo to its organism domain
   eol-importer/       — plain main(): loads an EOL Dynamic Hierarchy release into Postgres
 ```
 
@@ -132,12 +134,15 @@ measurements                →  framework
 authority                   →  framework
 ecology-api                 →  framework, identifiers, catalog, observation, measurements, taxonomy (a zone
                                summary orders references by rank)
+ecology-repository-test     →  ecology-api, insects-api, plants-api, arachnids-api (its fixtures' and codec
+                               mock's participant names), framework-test, identifiers-test
 ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog, taxonomy,
                                identification-api (a sighting's identify row), photos-api (PhotoCommand: a
                                sighting photo is stored once in the photo store)
 ecology-console             →  ecology-api, ecology-core, catalog, zone-api, observation, taxonomy,
-                               identification and vision (an identify row's refusals), spring-web,
-                               spring-webmvc (the routing note's flash attribute), spring-context
+                               identification and vision (an identify row's refusals), photos-api (PhotoQuery:
+                               the review queue's admin image route), spring-web, spring-webmvc (the routing
+                               note's flash attribute), spring-context
 clades-api                  →  framework, identifiers, field-notes, authority, eol-api
 clades-core                 →  clades-api, library-api, eol-api
 eol-core                    →  eol-api
@@ -152,7 +157,7 @@ observation                 →  framework, identifiers, taxonomy
 identification              →  framework, field-notes, text-generation, vision
 identification-api          →  framework, identifiers, field-notes, observation, catalog, identification,
                                eol-api, vision
-identification-core         →  identification-api, vision, usage-api
+identification-core         →  identification-api, vision, usage-api, eol-api, observation, catalog, framework
 identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification,
                                observation, vision, identifiers, framework, spring-web, spring-webmvc,
                                spring-context

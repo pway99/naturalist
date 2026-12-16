@@ -56,4 +56,13 @@ interface PhotoMapper {
 
     @Delete("DELETE FROM photo WHERE id = #{id}::uuid")
     void deleteById(String id);
+
+    @Delete("""
+            <script>
+            DELETE FROM photo
+            WHERE id IN
+            <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
+            </script>
+            """)
+    void deleteByIdSet(@Param("ids") Collection<String> ids);
 }

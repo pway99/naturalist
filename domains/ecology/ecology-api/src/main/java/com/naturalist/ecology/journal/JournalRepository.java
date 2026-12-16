@@ -138,6 +138,12 @@ class JournalRepository {
         /** The photos of any of the given sightings, in one read. */
         List<SightingPhoto> getBySightings(Set<SightingId> sightings);
 
+        /**
+         * One page of the photos whose share has {@code status}, across every naturalist's sightings, oldest submitted
+         * first, then by id: the review queue's read. A photo with no share is never among them.
+         */
+        Page<SightingPhoto> getByShareStatus(ShareStatus status, PageRequest request);
+
         /** Removes the photo row; an unknown id is a no-op. */
         void delete(SightingPhotoId id);
 

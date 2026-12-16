@@ -52,6 +52,7 @@ class EcologyPhotoCommandImplTest {
     private static final SightingId BEE_ON_BORAGE = TestEcologyIdentifiers.Sightings.BeeOnBorage.id;
 
     private static final SightingId PIPEVINE = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+    private static final SightingId EGG_LAYING = TestEcologyIdentifiers.Sightings.EggLaying.id;
 
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
@@ -74,6 +75,8 @@ class EcologyPhotoCommandImplTest {
     PhotoQuery photoQuery;
     @Wired
     PhotoCommand photoStore;
+    @Wired
+    PhotoReviewCommand reviewCommand;
 
     @Test
     void add_storesOnePrivatePhotoOfTheNaturalist_andTheRowReferringToIt() {
@@ -210,6 +213,152 @@ class EcologyPhotoCommandImplTest {
     }
 
     @Test
+    void submit_taggedPhoto_isSubmitted() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.Second.id;
+        command.tag(PATRICK, PIPEVINE, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE));
+        Instant before = Instant.now();
+
+        command.submit(PATRICK, id, EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
+
+        PhotoShare share = query.photos().getByName(id).orElseThrow().share();
+        assertThat(share).isNotNull();
+        assertThat(share.subject()).isEqualTo(EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
+        assertThat(share.status()).isEqualTo(ShareStatus.SUBMITTED);
+        assertThat(share.submittedOn()).isBetween(before, Instant.now());
+        assertThat(share.reviewedOn()).isNull();
+        assertThat(share.note()).isNull();
+    }
+
+    @Test
+    void submit_untaggedSubject_refused() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.Second.id;
+        SightingPhoto before = query.photos().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.submit(PATRICK, id, EcologyFixtureRefs.CALIFORNIA_PIPEVINE))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.submit.subjectShown")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
+    void submit_alreadySubmitted_refused() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id;
+        SightingPhoto before = query.photos().getByName(id).orElseThrow();
+        assertThat(before.share()).extracting(PhotoShare::status).isEqualTo(ShareStatus.SUBMITTED);
+
+        assertThatThrownBy(() -> command.submit(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.submit.notAlreadySubmitted")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
+    void submit_shared_refused() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        SightingPhoto stored = query.photos().getByName(id).orElseThrow();
+        photoRepository.update(stored.withShare(new PhotoShare(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                ShareStatus.SHARED, Instant.parse("2026-04-05T09:00:00Z"), Instant.parse("2026-04-06T09:00:00Z"),
+                null)));
+
+        assertThatThrownBy(() -> command.submit(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.submit.notAlreadySubmitted")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow().share()).extracting(PhotoShare::status)
+                .isEqualTo(ShareStatus.SHARED);
+    }
+
+    @Test
+    void submit_returned_canResubmit() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        SightingPhoto stored = query.photos().getByName(id).orElseThrow();
+        photoRepository.update(stored.withShare(new PhotoShare(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                ShareStatus.RETURNED, Instant.parse("2026-04-05T09:00:00Z"), Instant.parse("2026-04-06T09:00:00Z"),
+                "Too dark to see the tubercles.")));
+
+        command.submit(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL);
+
+        PhotoShare share = query.photos().getByName(id).orElseThrow().share();
+        assertThat(share).isNotNull();
+        assertThat(share.status()).isEqualTo(ShareStatus.SUBMITTED);
+        assertThat(share.submittedOn()).isAfter(Instant.parse("2026-04-06T09:00:00Z"));
+        assertThat(share.reviewedOn()).isNull();
+        assertThat(share.note()).isNull();
+    }
+
+    @Test
+    void submit_otherNaturalistsPhoto_notFound() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.Second.id;
+        command.tag(PATRICK, PIPEVINE, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE));
+        SightingPhoto before = query.photos().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.submit(DELIA, id, EcologyFixtureRefs.CALIFORNIA_PIPEVINE))
+                .isInstanceOf(EntryNotFoundException.class);
+        assertThatThrownBy(() -> command.submit(PATRICK, TestEcologyIdentifiers.NotFound.photo,
+                EcologyFixtureRefs.CALIFORNIA_PIPEVINE))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.submit.ownedByViewer")).hasSize(1);
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.submit.entryFound")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
+    void tag_droppingTheSubjectOfASubmittedShare_isRefusedAndChangesNothing() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id;
+        SightingPhoto before = query.photos().getByName(id).orElseThrow();
+        assertThat(before.share()).extracting(PhotoShare::status).isEqualTo(ShareStatus.SUBMITTED);
+
+        assertThatThrownBy(() -> command.tag(PATRICK, EGG_LAYING, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE)))
+                .isInstanceOf(ShareSubjectRemovedException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.tag.shareSubjectKept")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
+    void tag_droppingTheSubjectOfASharedShare_isRefusedAndChangesNothing() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        SightingPhoto shared = query.photos().getByName(id).orElseThrow().withShare(new PhotoShare(
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, ShareStatus.SHARED, Instant.parse("2026-04-05T09:00:00Z"),
+                Instant.parse("2026-04-06T09:00:00Z"), null));
+        photoRepository.update(shared);
+
+        assertThatThrownBy(() -> command.tag(PATRICK, PIPEVINE, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE)))
+                .isInstanceOf(ShareSubjectRemovedException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.tag.shareSubjectKept")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(shared);
+    }
+
+    @Test
+    void tag_droppingTheSubjectOfAReturnedShare_clearsTheShare() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        photoRepository.update(query.photos().getByName(id).orElseThrow().withShare(new PhotoShare(
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, ShareStatus.RETURNED, Instant.parse("2026-04-05T09:00:00Z"),
+                Instant.parse("2026-04-06T09:00:00Z"), "Too dark to see the tubercles.")));
+
+        command.tag(PATRICK, PIPEVINE, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE));
+
+        SightingPhoto retagged = query.photos().getByName(id).orElseThrow();
+        assertThat(retagged.shows()).containsExactly(EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
+        assertThat(retagged.share()).isNull();
+    }
+
+    @Test
+    void tag_keepingTheSharedSubject_keepsTheShare() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id;
+        PhotoShare share = query.photos().getByName(id).orElseThrow().share();
+
+        command.tag(PATRICK, EGG_LAYING, id,
+                List.of(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.CALIFORNIA_PIPEVINE));
+
+        assertThat(query.photos().getByName(id).orElseThrow().share()).isEqualTo(share);
+    }
+
+    @Test
     void add_toAnotherNaturalistsSighting_isRefusedCountedAndStoresNothing() throws IOException {
         assertThatThrownBy(() -> command.add(DELIA, BEE_ON_BORAGE, ImageUpload.of(JPEG)))
                 .isInstanceOf(EntryNotFoundException.class);
@@ -252,6 +401,19 @@ class EcologyPhotoCommandImplTest {
         assertThat(query.photos().forSightings(Set.of(BEE_ON_BORAGE)).size()).isZero();
         assertThat(nte.counts().violations("EcologyPhotoCommandImpl.add.photoInsert")).hasSize(1);
         assertThat(nte.counts().violations("PhotoCommandImpl.release.photoFound")).isEmpty();
+    }
+
+    /** A shared photo is on its organism's public page, which refers to the same stored photo: only the row goes. */
+    @Test
+    void remove_sharedPhoto_staysPublic() {
+        SightingPhotoId shared = TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id;
+        PhotoId stored = query.photos().getByName(shared).orElseThrow().photo();
+        reviewCommand.approve(shared);
+
+        command.remove(PATRICK, shared);
+
+        assertThat(query.photos().getByName(shared)).isEmpty();
+        assertThat(photoQuery.byId(stored)).get().extracting(Photo::visibility).isEqualTo(Visibility.PUBLIC);
     }
 
     @Test
@@ -307,6 +469,11 @@ class EcologyPhotoCommandImplTest {
         @Override
         public List<SightingPhoto> getBySightings(Set<SightingId> sightings) {
             return inner.getBySightings(sightings);
+        }
+
+        @Override
+        public Page<SightingPhoto> getByShareStatus(ShareStatus status, PageRequest request) {
+            return inner.getByShareStatus(status, request);
         }
 
         @Override

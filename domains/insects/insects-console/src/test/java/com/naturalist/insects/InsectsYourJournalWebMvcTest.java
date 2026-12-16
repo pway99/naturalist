@@ -8,6 +8,8 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.journal.Participant;
+import com.naturalist.ecology.journal.PhotoShare;
+import com.naturalist.ecology.journal.ShareStatus;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.naturalist.NaturalistName;
@@ -151,13 +153,91 @@ class InsectsYourJournalWebMvcTest {
                 .andExpect(content().string(containsString(href(mine))));
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("rankPages")
+    void rankPage_privatePhoto_offersShareOnThisPage(String url, EntityName name) throws Exception {
+        EntityRef rank = new EntityRef(new InsectsDomain(), name);
+        Sighting mine = sighting(ME, rank, Instant.parse("2026-12-14T17:00:00Z"));
+        SightingPhoto tagged = photo(mine, List.of(rank));
+        JOURNAL.add(mine, tagged);
+
+        mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME))
+                .requestAttr("naturalistCsrfParam", "_csrf").requestAttr("naturalistCsrfToken", "token-123"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"" + shareAction(tagged) + "\"")))
+                .andExpect(content().string(containsString(
+                        "name=\"subject\" value=\"" + encoded(rank) + "\"")))
+                .andExpect(content().string(containsString("name=\"back\" value=\"" + url + "\"")))
+                .andExpect(content().string(containsString("name=\"_csrf\" value=\"token-123\"")))
+                .andExpect(content().string(containsString("Share on this page")));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("rankPages")
+    void rankPage_submittedPhoto_showsSubmittedForReview_andNoButton(String url, EntityName name) throws Exception {
+        EntityRef rank = new EntityRef(new InsectsDomain(), name);
+        Sighting mine = sighting(ME, rank, Instant.parse("2026-12-14T17:00:00Z"));
+        SightingPhoto submitted = photo(mine, List.of(rank), PhotoShare.submitted(rank, Instant.now()));
+        JOURNAL.add(mine, submitted);
+
+        mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Submitted for review")))
+                .andExpect(content().string(not(containsString(shareAction(submitted)))));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("rankPages")
+    void rankPage_sharedPhoto_showsShared_andNoButton(String url, EntityName name) throws Exception {
+        EntityRef rank = new EntityRef(new InsectsDomain(), name);
+        Sighting mine = sighting(ME, rank, Instant.parse("2026-12-14T17:00:00Z"));
+        Instant submittedOn = Instant.parse("2026-12-14T18:00:00Z");
+        SightingPhoto shared = photo(mine, List.of(rank),
+                new PhotoShare(rank, ShareStatus.SHARED, submittedOn, submittedOn.plusSeconds(60), null));
+        JOURNAL.add(mine, shared);
+
+        mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">Shared</p>")))
+                .andExpect(content().string(not(containsString(shareAction(shared)))));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("rankPages")
+    void rankPage_returnedPhoto_showsTheNoteAndTheButtonAgain(String url, EntityName name) throws Exception {
+        EntityRef rank = new EntityRef(new InsectsDomain(), name);
+        Sighting mine = sighting(ME, rank, Instant.parse("2026-12-14T17:00:00Z"));
+        Instant submittedOn = Instant.parse("2026-12-14T18:00:00Z");
+        SightingPhoto returned = photo(mine, List.of(rank),
+                new PhotoShare(rank, ShareStatus.RETURNED, submittedOn, submittedOn.plusSeconds(60), "Out of focus."));
+        JOURNAL.add(mine, returned);
+
+        mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Returned: Out of focus.")))
+                .andExpect(content().string(containsString("action=\"" + shareAction(returned) + "\"")));
+    }
+
+    private static SightingPhoto photo(Sighting of, List<EntityRef> shows, PhotoShare share) {
+        return new SightingPhoto(SightingPhotoId.create(), of.id(), Instant.now(), PhotoId.create(), shows, share);
+    }
+
+    private static String shareAction(SightingPhoto photo) {
+        return "/journal/photos/" + NamedValues.value(photo.id()) + "/share";
+    }
+
+    /** The journal's posted form of a reference, {@code domain|RANK|name}. */
+    private static String encoded(EntityRef ref) {
+        return ref.domain().value() + "|" + ((InsectRankName) ref.name()).rank().name() + "|" + NamedValues.value(ref.name());
+    }
+
     private static Sighting sighting(NaturalistName observedBy, EntityRef subject, Instant observedOn) {
         return new Sighting(SightingId.create(), observedBy, List.of(new Participant(subject, null, null)), List.of(),
                 observedOn, null, null, null, null, null);
     }
 
     private static SightingPhoto photo(Sighting of, List<EntityRef> shows) {
-        return new SightingPhoto(SightingPhotoId.create(), of.id(), Instant.now(), PhotoId.create(), shows);
+        return new SightingPhoto(SightingPhotoId.create(), of.id(), Instant.now(), PhotoId.create(), shows, null);
     }
 
     private static String href(Sighting sighting) {

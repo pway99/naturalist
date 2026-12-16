@@ -299,6 +299,24 @@ class EcologyIdentifiedSightingTest {
     }
 
     @Test
+    void correctIdentified_droppingTheSubjectOfASubmittedShare_refusedWithoutCall() {
+        SightingId id = TestEcologyIdentifiers.Sightings.EggLaying.id;
+        Sighting before = query.sightings().getByName(id).orElseThrow();
+        identification.answer(received(EcologyFixtureRefs.HONEY_BEE, null));
+
+        assertThatThrownBy(() -> command.correctIdentified(PATRICK, id, stored -> stored
+                        .withInteractions(List.of())
+                        .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null))),
+                row(null, null)))
+                .isInstanceOf(ShareSubjectRemovedException.class);
+
+        assertThat(identification.calls()).isZero();
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentified.shareSubjectKept"))
+                .hasSize(1);
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
     void recordIdentified_photoNotStored_sightingStays() {
         store.storeFailure = new UncheckedIOException(new IOException("The disk is full."));
         identification.answer(received(EcologyFixtureRefs.HONEY_BEE, null));

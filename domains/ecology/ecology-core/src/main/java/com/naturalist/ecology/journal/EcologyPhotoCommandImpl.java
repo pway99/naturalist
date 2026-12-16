@@ -25,7 +25,8 @@ import java.util.Objects;
  * Attaches photographs to a naturalist's own sightings, tags which participants each shows, and removes them. An upload
  * is stored once, in the photos domain ({@link PhotoCommand}: metadata stripped, private to the naturalist), and only
  * then is the row referring to it written; if the row is refused or its insert fails the stored photo is released. A
- * removed photo is released after its row is gone.
+ * removed photo is released after its row is gone. A photo showing an organism may be submitted for review, to appear on
+ * that organism's public page; nothing here publishes it.
  */
 @DomainService
 class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
@@ -106,7 +107,8 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
                 .notNull(shows, "shows")).throwWhenInvalid();
         // the naturalist's own photo, private to them; the photos domain strips it and refuses one that is no image
         PhotoId stored = photoStore.store(owning.observedBy(), upload, Visibility.PRIVATE);
-        SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), owning.id(), Instant.now(), stored, shows);
+        SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), owning.id(), Instant.now(), stored, shows,
+                null);
         try {
             methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();
         } catch (InvariantViolationException refused) {
@@ -135,10 +137,14 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         EcologyEntries.ownedBy(methodObserver, sightings.getByName(photo.sightingId()), Sighting::observedBy,
                 viewer);
         photos.delete(photoId);
+        // a shared photo stays stored and public: its organism's public page refers to the same photo
+        if (photo.share() != null && photo.share().status() == ShareStatus.SHARED) {
+            return;
+        }
         try {
             photoStore.release(photo.photo());
         } catch (RuntimeException releaseFailure) {
-            // the row is gone, so no page shows the photo: the stored photo is left, counted
+            // the row is gone, so no journal page shows the photo: the stored photo is left, counted
             methodObserver.noticeError("photoRelease", releaseFailure, Handling.SWALLOWED);
         }
     }
@@ -162,13 +168,42 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         Sighting sighting = EcologyEntries.ownedBy(methodObserver, sightings.getByName(photo.sightingId()),
                 Sighting::observedBy, viewer);
         methodObserver.state(s -> s.namedEntity(sighting, "sighting")).throwWhenInvalid(EntryNotFoundException::new);
-        SightingPhoto retagged = photo.withShows(List.copyOf(shows));
+        // the organism the photo is submitted or shared for stays shown; a returned share for a dropped one goes
+        methodObserver
+                .state(s -> s.isTrue(photo.keepsShareSubject(shows), "shareSubjectKept"))
+                .throwWhenInvalid(ShareSubjectRemovedException::new);
+        SightingPhoto retagged = photo.retag(List.copyOf(shows));
         methodObserver
                 .state(s -> s
                         .isTrue(EcologyEntries.participantSubjects(sighting).containsAll(shows), "tagsAreParticipants")
                         .namedEntity(retagged, "retagged"))
                 .throwWhenInvalid();
         photos.update(retagged);
+    }
+
+    @Override
+    public void submit(NaturalistName viewer, SightingPhotoId photoId, EntityRef subject) {
+        MethodObserver methodObserver = observer.forMethod("submit");
+        methodObserver.arguments(i -> i
+                .identifier(viewer, "viewer")
+                .entityId(photoId, "photo")
+                .valueObject(subject, "subject"))
+                .throwWhenInvalid();
+        // a photo is its sighting's: it is the viewer's when its sighting is, and a missing one is the same answer
+        SightingPhoto photo = EcologyEntries.found(methodObserver, photos.getByName(photoId));
+        methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid(EntryNotFoundException::new);
+        EcologyEntries.ownedBy(methodObserver, sightings.getByName(photo.sightingId()), Sighting::observedBy,
+                viewer);
+        // a share under review or already shared stays as it is; a returned one may go in again
+        PhotoShare current = photo.share();
+        SightingPhoto submitted = photo.withShare(PhotoShare.submitted(subject, Instant.now()));
+        methodObserver
+                .state(s -> s
+                        .isTrue(photo.shows().contains(subject), "subjectShown")
+                        .isTrue(current == null || current.status() == ShareStatus.RETURNED, "notAlreadySubmitted")
+                        .namedEntity(submitted, "submitted"))
+                .throwWhenInvalid();
+        photos.update(submitted);
     }
 
     /**

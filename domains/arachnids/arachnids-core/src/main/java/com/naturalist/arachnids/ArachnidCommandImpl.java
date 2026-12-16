@@ -9,9 +9,13 @@ class ArachnidCommandImpl implements ArachnidCommand {
 
     private final ArachnidEntityCommands commands;
 
-    ArachnidCommandImpl(ArachnidEntityCommands commands) {
+    private final PhotoCommand photos;
+
+    ArachnidCommandImpl(ArachnidEntityCommands commands, PhotoCommand photos) {
         Objects.requireNonNull(commands, "commands");
+        Objects.requireNonNull(photos, "photos");
         this.commands = commands;
+        this.photos = photos;
     }
 
     @Override
@@ -42,5 +46,10 @@ class ArachnidCommandImpl implements ArachnidCommand {
     @Override
     public ObservationCommand observations() {
         return commands.observations();
+    }
+
+    @Override
+    public PhotoCommand photos() {
+        return photos;
     }
 }

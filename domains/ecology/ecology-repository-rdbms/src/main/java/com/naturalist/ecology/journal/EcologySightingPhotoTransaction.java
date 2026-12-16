@@ -47,7 +47,7 @@ class EcologySightingPhotoTransaction {
     void insert(SightingPhoto entity) {
         MethodObserver methodObserver = observer.forMethod("insert");
         methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
-        EcologySightingPhotoDbo dbo = EcologySightingPhotoDbo.from(entity);   // validates + throws
+        EcologySightingPhotoDbo dbo = EcologySightingPhotoDbo.from(entity, codec);   // validates + throws
         requireSighting(entity, dbo);
         try {
             mapper.insert(dbo);
@@ -67,7 +67,7 @@ class EcologySightingPhotoTransaction {
     void update(SightingPhoto entity) {
         MethodObserver methodObserver = observer.forMethod("update");
         methodObserver.arguments(i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
-        EcologySightingPhotoDbo dbo = EcologySightingPhotoDbo.from(entity);
+        EcologySightingPhotoDbo dbo = EcologySightingPhotoDbo.from(entity, codec);
         requireSighting(entity, dbo);
         Integer updated = mapper.updateById(dbo);
         methodObserver

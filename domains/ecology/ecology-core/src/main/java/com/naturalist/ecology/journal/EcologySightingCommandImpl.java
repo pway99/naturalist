@@ -142,13 +142,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .throwWhenInvalid(AlreadyIdentifiedException::new);
         methodObserver.state(s -> s.notNull(awaiting, "corrected")).throwWhenInvalid();
         methodObserver.state(awaiting.invariantsAwaitingIdentified()).throwWhenInvalid();
-        requireCorrectable(methodObserver, stored, awaiting);
+        List<SightingPhoto> attached = requireCorrectable(methodObserver, stored, awaiting);
         return switch (identify(methodObserver, viewer, awaiting.observedOn(), row)) {
             case Identified.NotKept notKept -> notKept.answer();
             case Identified.Kept kept -> {
                 Sighting corrected = withIdentified(awaiting, kept, row);
                 methodObserver.state(s -> s.namedEntity(corrected, "corrected")).throwWhenInvalid();
-                commitCorrection(methodObserver, corrected);
+                commitCorrection(methodObserver, corrected, attached);
                 addPhoto(methodObserver, corrected, row, kept.received().landing());
                 yield recorded(corrected, kept);
             }
@@ -289,11 +289,16 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     }
 
     private void store(MethodObserver methodObserver, Sighting stored, Sighting corrected) {
-        requireCorrectable(methodObserver, stored, corrected);
-        commitCorrection(methodObserver, corrected);
+        List<SightingPhoto> attached = requireCorrectable(methodObserver, stored, corrected);
+        commitCorrection(methodObserver, corrected, attached);
     }
 
-    private void requireCorrectable(MethodObserver methodObserver, Sighting stored, Sighting corrected) {
+    /**
+     * Every check a correction runs before anything is written or spent. Returns the sighting's well-formed photos,
+     * read once here for the share check and handed to {@link #commitCorrection}.
+     */
+    private List<SightingPhoto> requireCorrectable(MethodObserver methodObserver, Sighting stored,
+                                                   Sighting corrected) {
         // the entry keeps its id: a change that moves it is refused with the same answer as a stranger's id
         // and so does the owner, which is not the corrected entry's to change
         methodObserver
@@ -314,16 +319,26 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                     .forEach(storedParticipant -> added.remove(storedParticipant.subject()));
         }
         requireKnown(methodObserver, stored.observedBy(), corrected, added, stored.zone());
+        // A stored photo that fails its own rules is left as it is and counted: it does not stop the correction.
+        List<SightingPhoto> attached = photos.getBySightings(Set.of(corrected.id())).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "photo")))
+                .toList();
+        // the organism a photo is submitted or shared for stays a participant
+        List<EntityRef> kept = List.copyOf(EcologyEntries.participantSubjects(corrected));
+        methodObserver
+                .state(s -> s.isTrue(attached.stream().allMatch(photo -> photo.keepsShareSubject(kept)),
+                        "shareSubjectKept"))
+                .throwWhenInvalid(ShareSubjectRemovedException::new);
+        return attached;
     }
 
-    private void commitCorrection(MethodObserver methodObserver, Sighting corrected) {
-        // a photo stops showing a participant the correction takes away; one that showed nothing stays untagged.
-        // A stored photo that fails its own rules is left as it is and counted: it does not stop the correction.
+    private void commitCorrection(MethodObserver methodObserver, Sighting corrected, List<SightingPhoto> attached) {
+        // a photo stops showing a participant the correction takes away, and a returned share for it goes; one that
+        // showed nothing stays untagged
         Set<EntityRef> kept = EcologyEntries.participantSubjects(corrected);
-        List<SightingPhoto> retagged = photos.getBySightings(Set.of(corrected.id())).stream()
-                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "photo")))
+        List<SightingPhoto> retagged = attached.stream()
                 .filter(photo -> !kept.containsAll(photo.shows()))
-                .map(photo -> photo.withShows(photo.shows().stream().filter(kept::contains).toList()))
+                .map(photo -> photo.retag(photo.shows().stream().filter(kept::contains).toList()))
                 .toList();
         SightingCorrection correction = new SightingCorrection(corrected, retagged);
         methodObserver.state(s -> s.aggregate(correction, "correction")).throwWhenInvalid();
@@ -344,10 +359,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         methodObserver.state(s -> s.aggregate(removal, "removal")).throwWhenInvalid();
         deleteTransaction.execute(removal);
         // The rows are gone and committed: the stored photos are best-effort now, released from one read. A failed
-        // release leaves them stored, so it is counted, not thrown.
+        // release leaves them stored, so it is counted, not thrown. A shared photo stays: its organism's public page
+        // refers to the same stored photo.
         Set<PhotoId> stored = new LinkedHashSet<>();
         for (SightingPhoto photo : attached) {
-            stored.add(photo.photo());
+            if (photo.share() == null || photo.share().status() != ShareStatus.SHARED) {
+                stored.add(photo.photo());
+            }
         }
         try {
             photoStore.releaseAll(stored);

@@ -1,6 +1,6 @@
 # Identification Domain
 
-One pipeline identifies any photo and hands it to the organism domain that keeps it. Nothing here names a domain:
+One pipeline identifies any photo and hands its name to the organism domain that keeps it. Nothing here names a domain:
 each receiver brings its anchor and its writes. Design:
 [`docs/plans/2026-12-15-identification-across-domains-design.md`](../../docs/plans/2026-12-15-identification-across-domains-design.md).
 
@@ -11,7 +11,7 @@ each receiver brings its anchor and its writes. Design:
   port `IdentificationReceiver` and what it is handed (`ProposedAnswer`, `PlacedAnswer`, `FollowUpTurn`).
 - `identification-core`: `IdentificationCommandImpl`, the pipeline; `IdentificationPrompt`; `ReceiverRouting`.
 - `identification-console`: `IdentificationController`, `GET`/`POST /identify` and the not-kept page. The old
-  `POST /insects/identify` only redirects here with a `307`. The page goes through the journal (ecology-api's
+  `POST /insects/identify` (insects-console) only redirects here with a `307`. The page goes through the journal (ecology-api's
   `JournalCommand`, a console reading another domain's api): it never calls `IdentificationCommand` itself.
 
 ## The pipeline, in order
@@ -58,8 +58,10 @@ The journal is the intake; public organism pages are the curated set. `POST /ide
 IdentifyRow(photo, target, null, null, location, area))`, `observedOn` the posted capture time, else now. The grid
 area (typed, else read from the photo's EXIF) is saved in the private sighting's `area`; the free-text location and the
 claimed area as a hint reach the model as context only, and the location is never stored. A kept identification records a private sighting of the identified
-organism, the photo tagged with it (the receiver writes ranks and no public image), and redirects to `/journal/sightings/{id}`. The model's routing note (when EOL's class disagrees,
+organism, the photo tagged with it (the receiver writes ranks and no public image), and redirects to `/journal/sightings/{id}`. The photo stays private: it reaches a public organism page
+only when its naturalist shares it and the admin approves it at `/admin/photo-reviews` (ecology), and the page then
+refers to the same `PhotoId`. The model's routing note (when EOL's class disagrees,
 or the receiver always explains its routing) travels as the flash attribute `routed`, and an answer EOL could not check as
 `routedNotCheckedAgainstEol`, never in the URL; the sighting page shows them once. A reply not kept renders the
-not-kept page with the model's names (or "this organism"), its evidence and EOL's lineage; a refusal is answered as
-before.
+not-kept page with the model's names (or "this organism"), its evidence and EOL's lineage; a gate or budget refusal
+redirects to `/identify?limit=<RATE|BUSY|limit kind>`, and `UNPLACEABLE` renders the not-kept page.

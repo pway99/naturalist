@@ -4,8 +4,11 @@ import com.naturalist.data.EntityCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
 
 /**
  * Namespace command for the insects bounded context — the single discoverable entry
@@ -50,6 +53,26 @@ public interface InsectCommand {
     FeatureAssignmentCommand featureAssignments();
 
     SightingCommand sightings();
+
+    PhotoCommand photos();
+
+    /**
+     * Use-case command: a naturalist's journal photo, approved for a public insect page, kept as an observation and
+     * an image under it.
+     */
+    interface PhotoCommand {
+
+        /**
+         * Records {@code photo} as {@code naturalist}'s observation of {@code subject} on {@code observedOn}, with the
+         * image under it: one transaction, the observation first. The image references the same {@link PhotoId}; no
+         * photo is copied. The observation carries no notes, location, area or identification.
+         *
+         * @throws com.naturalist.exception.InvariantViolationException when an argument is missing, or the
+         *         catalogue holds no {@code subject} at its rank (counted as {@code subjectCatalogued}); nothing
+         *         is written
+         */
+        void share(InsectRankName subject, PhotoId photo, NaturalistName naturalist, Instant observedOn);
+    }
 
     /**
      * Use-case command: the notes on a naturalist's own field sightings of an insect.

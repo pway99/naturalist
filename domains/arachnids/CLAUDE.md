@@ -43,6 +43,12 @@ Names and ids (`ArachnidOrderName` … `ArachnidSpeciesName`, sealed `ArachnidRa
 one photo store (`domains/photos`): the pages link `/photos/{id}` and `/photos/{id}/tile` from the id alone, and the
 arachnids console serves no image of its own. A catalogue image's photo is a `photos.json` row with no owner, public;
 `arachnid_image.photo_id` is a soft reference, no FK (migration `deploy/migrations/2026-12-16-organism-image-photo-ids.sql`).
+A naturalist's shared journal photo, once approved, arrives through `ArachnidCommand.photos().share(subject, photo,
+naturalist, observedOn)`: one transaction (`ArachnidSharePhotoTransaction` over the kernel aggregate `ObservedPhoto`) inserts
+an observation (that date; notes, location, area and identification null), then an image under it referencing the
+same `PhotoId`, never a copy. A subject the catalogue does not hold at its rank is refused before anything is written
+(`subjectCatalogued`). Sharing is idempotent on the `PhotoId`: when an image of that rank already references the photo, one read of the rank's images before the transaction finds it and `share` returns, counted at INFO (`photoNotYetShared`). Arachnids never reads ecology: the app's `ArachnidSharedPhotoReceiver` (ecology-api's `SharedPhotoReceiver`)
+is the only bridge.
 
 ## Test data
 

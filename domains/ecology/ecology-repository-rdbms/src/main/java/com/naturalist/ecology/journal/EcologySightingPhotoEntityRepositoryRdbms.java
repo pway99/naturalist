@@ -92,6 +92,19 @@ class EcologySightingPhotoEntityRepositoryRdbms
     }
 
     @Override
+    public Page<SightingPhoto> getByShareStatus(ShareStatus status, PageRequest request) {
+        observer().arguments("getByShareStatus", i -> i
+                .notNull(status, "status")
+                .valueObject(request, "request"))
+                .throwWhenInvalid();
+        String stored = status.name();
+        return EcologyPages.page(request,
+                (limit, offset) -> mapper.selectPageByShareStatus(stored, limit, offset),
+                (skip, window) -> mapper.countByShareStatusInWindow(stored, skip, window),
+                this::assemble);
+    }
+
+    @Override
     public void delete(SightingPhotoId id) {
         observer().arguments("delete", i -> i
                 .entityId(id, "id"))
@@ -114,6 +127,6 @@ class EcologySightingPhotoEntityRepositoryRdbms
         Map<String, List<EntityRef>> shows = mapper.selectSubjects(ids).stream()
                 .collect(Collectors.groupingBy(s -> s.photoId,
                         Collectors.mapping(s -> s.toSubject(codec), Collectors.toList())));
-        return parents.stream().map(p -> p.toEntity(shows.getOrDefault(p.id, List.of()))).toList();
+        return parents.stream().map(p -> p.toEntity(shows.getOrDefault(p.id, List.of()), codec)).toList();
     }
 }

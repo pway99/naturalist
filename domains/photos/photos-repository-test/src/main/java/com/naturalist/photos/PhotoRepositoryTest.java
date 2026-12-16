@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -122,6 +123,39 @@ interface PhotoRepositoryTest extends EntityRepositoryTest<PhotoId, Photo> {
         repository().delete(TestPhotosIdentifiers.Photo.PatricksSwallowtail.id);
 
         assertThat(repository().getByName(TestPhotosIdentifiers.Photo.PatricksSwallowtail.id)).isEmpty();
+        assertThat(repository().getByName(TestPhotosIdentifiers.Photo.DeliasPond.id)).isPresent();
+    }
+
+    // =========================================================================
+    // deleteAll
+    // =========================================================================
+
+    @Test
+    default void deleteAll_nullIds() {
+        assertThatThrownBy(() -> repository().deleteAll(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("ids");
+    }
+
+    @Test
+    default void deleteAll_emptyOrUnknownSet_isANoOp() {
+        long before = source().entityStream().count();
+
+        assertThatCode(() -> repository().deleteAll(Set.of())).doesNotThrowAnyException();
+        assertThatCode(() -> repository().deleteAll(Set.of(notFoundName()))).doesNotThrowAnyException();
+
+        assertThat(source().entityStream().count()).isEqualTo(before);
+    }
+
+    @Test
+    default void deleteAll_removesTheKnownPhotosOnly() {
+        repository().deleteAll(Set.of(
+                TestPhotosIdentifiers.Photo.PatricksSwallowtail.id,
+                TestPhotosIdentifiers.Photo.CataloguePipevine.id,
+                notFoundName()));
+
+        assertThat(repository().getByName(TestPhotosIdentifiers.Photo.PatricksSwallowtail.id)).isEmpty();
+        assertThat(repository().getByName(TestPhotosIdentifiers.Photo.CataloguePipevine.id)).isEmpty();
         assertThat(repository().getByName(TestPhotosIdentifiers.Photo.DeliasPond.id)).isPresent();
     }
 }

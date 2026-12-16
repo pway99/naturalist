@@ -9,9 +9,11 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -58,6 +60,22 @@ class AdminSecurityWebMvcTest {
     void nonAdminAuthenticated_eolHierarchy_isForbidden() throws Exception {
         mockMvc.perform(get("/admin/eol-hierarchy").with(user("alice").roles("USER")))
                 .andExpect(status().isForbidden());
+    }
+
+    /** The review queue, its decisions and its image route are the admin's alone. */
+    @Test
+    void photoReviews_nonAdmin_forbidden() throws Exception {
+        String photo = "/admin/photo-reviews/026ec000-0003-7000-8000-ec0400000003";
+        mockMvc.perform(get("/admin/photo-reviews").with(user("alice").roles("USER")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(photo + "/image").with(user("alice").roles("USER")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(photo + "/approve").with(user("alice").roles("USER")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(photo + "/return").param("note", "No.").with(user("alice").roles("USER")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/photo-reviews").with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isOk());
     }
 
     @Test

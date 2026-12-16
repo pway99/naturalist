@@ -48,6 +48,11 @@
             <groupId>com.naturalist</groupId>
             <artifactId>observation</artifactId>
         </dependency>
+        <!-- PhotoQuery: the review queue's admin image route reads a submitted photo from the photo store -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>photos-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>taxonomy</artifactId>

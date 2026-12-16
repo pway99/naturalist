@@ -4,6 +4,7 @@ import com.naturalist.exception.UniqueConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.photos.PhotoId;
@@ -98,8 +99,10 @@ class ZoneCommandImpl implements ZoneCommand {
                 .notNull(sharing, "sharing"))
                 .throwWhenInvalid();
         ZoneInfo stored = owned(methodObserver, owner, zone);
-        // the gallery's photos, from one read: input-bounded by the one zone
+        // the gallery's photos, from one read: input-bounded by the one zone. A stored row that is not valid is
+        // counted and left out: sharing only carries the gallery along, so it still goes through
         Set<PhotoId> photos = gallery.getByZone(zone).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.observable(photo, "photo")))
                 .map(ZonePhoto::photo)
                 .collect(Collectors.toSet());
         if (sharing == ZoneSharing.PRIVATE) {
