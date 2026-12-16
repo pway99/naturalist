@@ -245,7 +245,7 @@ class EolImporterIT {
             assertThat(command("promote", schemas)).isZero();
 
             String it = schemas.live();
-            assertThat(count("SELECT count(*) FROM " + it + ".taxon")).isEqualTo(164);
+            assertThat(count("SELECT count(*) FROM " + it + ".taxon")).isEqualTo(167);
             assertThat(difference(taxa(it), taxa("eol_hierarchy"))).isZero();
             assertThat(difference(taxa("eol_hierarchy"), taxa(it))).isZero();
             assertThat(count("SELECT count(*) FROM " + it + ".synonym")).isEqualTo(7);
@@ -253,7 +253,7 @@ class EolImporterIT {
             assertThat(difference(synonyms("eol_hierarchy"), synonyms(it))).isZero();
             assertThat(single("SELECT version || ' ' || zenodo_record || ' ' || name FROM " + it + ".release"))
                     .isEqualTo("3.2 18341714 dh-3-2");
-            assertThat(count("SELECT taxon_count FROM " + it + ".release")).isEqualTo(164);
+            assertThat(count("SELECT taxon_count FROM " + it + ".release")).isEqualTo(167);
             assertThat(count("SELECT synonym_count FROM " + it + ".release")).isEqualTo(7);
             assertThat(schemaExists(schemas.next())).isFalse();
         });
@@ -273,7 +273,7 @@ class EolImporterIT {
             long accepted = statusCount(report, "accepted");
             long synonym = statusCount(report, "synonym");
             long rejected = statusCount(report, "rejected");
-            assertThat(accepted).isEqualTo(164);
+            assertThat(accepted).isEqualTo(167);
             assertThat(synonym).isEqualTo(7);
             assertThat(accepted + synonym + rejected).isEqualTo(fixture.size() - 1);
             assertThat(report).contains("| HYBRID_SIGN | 1 |").contains("| PARENTHESISED_AUTHOR | 1 |");
