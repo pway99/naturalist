@@ -20,7 +20,8 @@ import java.util.function.Consumer;
 @DboSchema(table = "photo", primaryKey = "id", entity = Photo.class)
 final class PhotoDbo implements Dbo {
     String id;                    // the PhotoId's UUID as text; the mapper casts it (::uuid)
-    @Nullable String ownerName;   // the owner's NaturalistName slug, or null
+    @Nullable
+    String ownerName;   // the owner's NaturalistName slug, or null
     Instant addedOn;
     String fileName;              // the image-store file name
     String visibility;            // the Visibility constant's name
