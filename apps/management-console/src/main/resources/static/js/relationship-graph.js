@@ -19,6 +19,8 @@
         'garden-program': {color: '#5b6b7a', name: 'Garden program'}
     };
     var OTHER = {color: '#8b7d6b', name: 'Entry'};
+    // The zone overlay: the viewer's own sightings in one zone, drawn in the teal of the zone network page.
+    var SEEN = '#1f8a83';
     // Like sits with like around the ring, in this order.
     var RING_ORDER = ['plant', 'compound', 'garden-program', 'insect'];
 
@@ -36,6 +38,8 @@
     var cache = {};
     cache[graph.focus] = graph;
     var state = {depth: storedDepth(), selected: null};
+    // Set only when the page was scoped to one of the viewer's zones; without it nothing below changes.
+    var zoneId = container.dataset.zone || null;
 
     var switchEl = document.getElementById('depth-switch');
     var panel = document.getElementById('graph-panel');
@@ -51,8 +55,27 @@
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    function focusHref(id) {
-        return '/?focus=' + id.split('/').map(encodeURIComponent).join('/');
+    function focusHref(id, scoped) {
+        var href = '/?focus=' + id.split('/').map(encodeURIComponent).join('/');
+        return scoped && zoneId ? href + '&zone=' + encodeURIComponent(zoneId) : href;
+    }
+
+    // A line's width grows with the sightings of its pair: min(2 + 2 x (sightings - 1), 8) px.
+    function seenWidth(count) {
+        return Math.min(2 + 2 * (count - 1), 8);
+    }
+
+    function seenNote(count) {
+        if (!(count > 0)) return '';
+        return '<p class="graph-seen">Seen here ' + count + (count === 1 ? ' time' : ' times') + '.</p>';
+    }
+
+    // The chip names the zone; its link leaves the zone and keeps the focus.
+    function renderChip() {
+        var chip = document.querySelector('.graph-zone');
+        if (!chip || !zoneId || !graph.zone) return;
+        chip.innerHTML = 'Your sightings in <strong>' + esc(graph.zone.name) + '</strong> ' +
+            '<a href="' + esc(focusHref(graph.focus, false)) + '" data-clear-zone aria-label="Show all sightings, not only this zone">×</a>';
     }
 
     function nodeById(id) {
@@ -123,6 +146,7 @@
                     html += '<p class="graph-gap">A whole genus or family: its links pass down to each species.</p>';
                 }
             }
+            html += seenNote(n.seenHere);
             if (n.url) html += '<a href="' + esc(n.url) + '">Open the full page →</a>';
             panel.innerHTML = html;
         } else {
@@ -132,7 +156,7 @@
                 '<h2>' + esc(a ? a.label : e.from) + ' <span class="graph-rel">' + esc(e.label) + '</span> ' +
                 esc(b ? b.label : e.to) + '</h2>' +
                 (e.inherited ? '<p class="graph-gap">Inherited from ' + esc(e.inherited) + '.</p>' : '') +
-                text(e.why);
+                seenNote(e.seen) + text(e.why);
         }
     }
 
@@ -148,7 +172,7 @@
         if (!n) return '<span>' + esc(id) + '</span>';
         if (id === graph.focus) return '<b>' + esc(n.label) + '</b>';
         if (n.known && n.focusable) {
-            return '<a href="' + esc(focusHref(id)) + '" data-focus="' + esc(id) + '">' + esc(n.label) + '</a>';
+            return '<a href="' + esc(focusHref(id, true)) + '" data-focus="' + esc(id) + '">' + esc(n.label) + '</a>';
         }
         return '<span class="' + (n.known ? 'graph-end-rank' : 'graph-end-unknown') + '">' + esc(n.label) + '</span>';
     }
@@ -199,6 +223,14 @@
                     'text-rotation': 'autorotate'
                 }
             },
+            // the zone overlay: a pair you saw is teal and as wide as its sightings; a stranger fades, not hides
+            {
+                selector: 'edge[seen > 0]', style: {
+                    'line-color': SEEN, 'target-arrow-color': SEEN,
+                    'width': function (e) { return seenWidth(e.data('seen')); }
+                }
+            },
+            {selector: 'node[seenHere = 0]', style: {'opacity': 0.35}},
             {selector: ':selected', style: {'overlay-color': '#3a2a18', 'overlay-opacity': 0.12, 'overlay-padding': 6}}
         ]
     });
@@ -224,12 +256,15 @@
                     });
                 }
                 cy.getElementById(n.id).data('focus', n.id === focus);
+                // absent (no overlay) leaves the selectors above unmatched
+                cy.getElementById(n.id).data('seenHere', n.seenHere);
             });
             graph.links.forEach(function (e) {
                 var id = edgeId(e);
                 if (cy.getElementById(id).empty()) {
                     cy.add({group: 'edges', data: {id: id, source: e.from, target: e.to, label: e.label}});
                 }
+                cy.getElementById(id).data('seen', e.seen);
             });
         });
         place(true);
@@ -265,12 +300,13 @@
         graph = next;
         draw();
         renderList();
+        renderChip();
         select('node', nodeById(graph.focus));
     }
 
     function load(id) {
         if (cache[id]) return Promise.resolve(cache[id]);
-        return fetch('/graph?focus=' + encodeURIComponent(id), {headers: {'Accept': 'application/json'}})
+        return fetch('/graph?focus=' + encodeURIComponent(id) + (zoneId ? '&zone=' + encodeURIComponent(zoneId) : ''), {headers: {'Accept': 'application/json'}})
             .then(function (response) {
                 if (!response.ok) throw new Error('graph ' + response.status);
                 return response.json();
@@ -291,7 +327,7 @@
             // the server's "that link names nothing" note spoke of the page's first graph, not this one
             var note = document.querySelector('.graph-note');
             if (note) note.remove();
-            if (remember) history.pushState({focus: id}, '', focusHref(id));
+            if (remember) history.pushState({focus: id}, '', focusHref(id, true));
         }, function () {
             // not focusable after all (or the network failed): stay put and just show it
             var n = nodeById(id);
