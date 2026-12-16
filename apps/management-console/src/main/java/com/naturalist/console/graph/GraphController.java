@@ -6,6 +6,9 @@ import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.zone.ZoneId;
+import jakarta.servlet.http.HttpServletRequest;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -14,7 +17,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Objects;
 import java.util.Optional;
 
-/** The public relationship graph: the one-hop neighbourhood of an insect, plant or compound as JSON. */
+/**
+ * The public relationship graph: the one-hop neighbourhood of an insect, plant or compound as JSON, scoped to one of
+ * the viewer's zones by {@code ?zone=} ({@link ZoneScopedGraphQuery}).
+ */
 @RestController
 public class GraphController {
 
@@ -22,15 +28,22 @@ public class GraphController {
 
     private final RelationshipGraph graph;
     private final EntityRefLinker linker;
+    private final ZoneScopedGraphQuery zoneScope;
 
-    GraphController(RelationshipGraph graph, EntityRefLinker linker) {
+    GraphController(RelationshipGraph graph, EntityRefLinker linker, ZoneScopedGraphQuery zoneScope) {
         this.graph = Objects.requireNonNull(graph, "graph");
         this.linker = Objects.requireNonNull(linker, "linker");
+        this.zoneScope = Objects.requireNonNull(zoneScope, "zoneScope");
     }
 
-    /** {@code focus} is {@code <domain>/<slug>}; anything that does not resolve to a focusable entry is a 404. */
+    /**
+     * {@code focus} is {@code <domain>/<slug>}; anything that does not resolve to a focusable entry is a 404. A
+     * {@code zone} that does not apply to the viewer is ignored, and the answer is the public graph.
+     */
     @GetMapping("/graph")
-    ResponseEntity<GraphView> graph(@RequestParam(value = "focus", required = false) String focus) {
+    ResponseEntity<GraphView> graph(@RequestParam(value = "focus", required = false) String focus,
+                                    @RequestParam(value = "zone", required = false) @Nullable ZoneId zone,
+                                    HttpServletRequest request) {
         MethodObserver methodObserver = observer.forMethod("graph");
         // a caller's bad or stale link: an expected refusal of outside input, not a defect of ours
         if (methodObserver.arguments(i -> i
@@ -54,6 +67,6 @@ public class GraphController {
                 .isNotValid()) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(GraphView.of(graph.around(centre), linker));
+        return ResponseEntity.ok(zoneScope.scoped(GraphView.of(graph.around(centre), linker), zone, request));
     }
 }

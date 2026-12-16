@@ -26,9 +26,13 @@
             <p class="graph-note" role="status">That link names nothing the graph can start from, so it starts
                 at the ${_focusNode.label()}.</p>
         @endif
+        @if(graphView.zone() != null)
+            <%-- Scoped to one of the viewer's zones; relationship-graph.js offers to clear it. --%>
+            <p class="graph-zone" role="status">Your sightings in <strong>${graphView.zone().name()}</strong></p>
+        @endif
         <div class="graph-stage">
             <div class="graph-main">
-                <div id="graph" class="graph-canvas" role="img"
+                <div id="graph" class="graph-canvas" role="img" data-zone="${graphView.zone() == null ? null : graphView.zone().id()}"
                      aria-label="A drawing of the links below: click a circle to move there, or a line to read why.">
                     <noscript><p class="graph-noscript">The drawing needs JavaScript. The same links are listed
                         below.</p></noscript>

@@ -1,15 +1,19 @@
 package com.naturalist.console;
 
+import com.naturalist.console.auth.NaturalistPrincipal;
 import com.naturalist.console.graph.GraphFocus;
+import com.naturalist.naturalist.NaturalistName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -94,6 +98,28 @@ class HomeGraphWebMvcTest {
         assertThat(HomeController.scriptSafe("{\"d\":\"</script><b>&\"}"))
                 .isEqualTo("{\"d\":\"\\u003c/script\\u003e\\u003cb\\u003e\\u0026\"}")
                 .doesNotContain("</script>");
+    }
+
+    @Test
+    void home_validZone_passesZoneToScript() throws Exception {
+        String backyard = "019b1beb-d900-7886-8348-4914a9e51501";
+        String uri = "/?focus=insects/battus-philenor&zone=" + backyard;
+        NaturalistPrincipal principal = new NaturalistPrincipal(NaturalistName.of("patrick-way"), "Patrick",
+                "patrick-way@naturalist.example", "{bcrypt}x", false, true, true);
+        String page = mockMvc.perform(get(uri).with(authentication(
+                new UsernamePasswordAuthenticationToken(principal, "n/a", principal.getAuthorities()))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(page).contains("data-zone=\"" + backyard + "\"").contains("class=\"graph-zone\"")
+                .contains("Backyard");
+        assertThat(dataBlock(page)).contains("\"seenHere\":2").contains("\"zone\":{\"id\":\"" + backyard);
+
+        // a visitor's page is today's: no zone handed to the script, no chip, no counts
+        String visitor = home(uri);
+        assertThat(visitor).doesNotContain("data-zone").doesNotContain("class=\"graph-zone\"");
+        assertThat(dataBlock(visitor)).doesNotContain("seenHere");
+        assertThat(dataBlock(visitor)).isEqualTo(dataBlock(home("/?focus=insects/battus-philenor")));
     }
 
     private String home(String uri) throws Exception {
