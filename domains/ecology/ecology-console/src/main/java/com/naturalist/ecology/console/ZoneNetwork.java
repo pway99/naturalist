@@ -28,6 +28,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -41,7 +42,8 @@ import java.util.Set;
  * @param lines          every pair seen here between plants and visitors, {@code drawn} when both ends are on the
  *                       board, then the catalogue's drawn lines
  * @param notSeenHereYet catalogue neighbours of board nodes not seen in this zone, at most {@value #PER_NODE} per
- *                       board node and {@value #TOTAL} in all, those with a why first
+ *                       board node and {@value #TOTAL} in all, those with a why first; only organisms the catalogue
+ *                       describes as a plant or a visitor, never a garden program or a compound
  * @param alsoSuggested  the catalogue neighbours beyond those caps
  * @param alsoRecorded   participants that are neither plants nor visitors (a compound, a soil), never on the board
  * @param hiddenPlants   plants seen here but left off the board by the cap
@@ -70,12 +72,13 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
      * @param side      the column its domain draws in
      * @param onBoard   drawn on the board: a plant or visitor within the cap, or a neighbour not seen here yet; false
      *                  for one hidden by the cap and for a further suggestion
+     * @param focusable the home graph can centre on it, as its domain says; false for an entry no domain describes
      */
     public record Node(String id, String label, @Nullable String scientificName, Integer sightings, boolean known,
-                       @Nullable String url, NetworkSide side, boolean onBoard) {
+                       @Nullable String url, NetworkSide side, boolean onBoard, boolean focusable) {
 
         private Node placed(boolean onBoard) {
-            return new Node(id, label, scientificName, sightings, known, url, side, onBoard);
+            return new Node(id, label, scientificName, sightings, known, url, side, onBoard, focusable);
         }
     }
 
@@ -127,9 +130,11 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
                 .filter(methodObserver.validArguments(Level.WARN, (s, node) -> s.valueObject(node, "node")))
                 .filter(node -> node.summary() != null)
                 .forEach((GraphNode node) -> described.put(node.ref(), node.summary()));
-        summaries.forEach((ref, summary) -> {
-            if (ref != null && summary != null) described.put(ref, summary);
-        });
+        summaries.entrySet().stream()
+                .filter(methodObserver.validArguments(Level.WARN, (s, entry) -> s
+                        .valueObject(entry.getKey(), "summaryRef")
+                        .valueObject(entry.getValue(), "summary")))
+                .forEach(entry -> described.put(entry.getKey(), entry.getValue()));
 
         List<Node> plants = new ArrayList<>();
         List<Node> visitors = new ArrayList<>();
@@ -174,7 +179,10 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
         Map<String, Map<EntityRef, Boolean>> neighboursOf = new LinkedHashMap<>();
         board.keySet().forEach(id -> neighboursOf.put(id, new LinkedHashMap<>()));
         Map<EntityRef, Boolean> withWhy = new LinkedHashMap<>();
-        List<Relation> offBoard = new ArrayList<>();
+        Map<EntityRef, NetworkSide> suggestedSides = new HashMap<>();
+        record OffBoard(Relation relation, EntityRef other, boolean arc) {
+        }
+        List<OffBoard> offBoard = new ArrayList<>();
         catalogue.relations().stream()
                 .filter(methodObserver.validArguments(Level.WARN, (s, r) -> s.valueObject(r, "relation")))
                 .forEach((Relation relation) -> {
@@ -189,29 +197,43 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
                     if (!fromOn && !toOn) return;
                     EntityRef other = fromOn ? relation.to() : relation.from();
                     if (seenIds.contains(idOf(other))) return;
-                    if (NetworkSides.sideOf(other.domain()) == NetworkSide.ALSO_RECORDED) return;
+                    // only an organism the catalogue describes is one to watch for: not a garden program, a compound,
+                    // or an entry no domain describes; its line to the board node goes with it
+                    Optional<NetworkSide> side = suggestedSide(described.get(other));
+                    if (side.isEmpty()) return;
+                    String onBoard = fromOn ? from : to;
                     boolean why = relation.why() != null;
-                    neighboursOf.get(fromOn ? from : to).merge(other, why, Boolean::logicalOr);
+                    neighboursOf.get(onBoard).merge(other, why, Boolean::logicalOr);
                     withWhy.merge(other, why, Boolean::logicalOr);
-                    offBoard.add(relation);
+                    suggestedSides.put(other, side.get());
+                    offBoard.add(new OffBoard(relation, other, board.get(onBoard) == side.get()));
                 });
 
         Set<EntityRef> chosen = chosen(neighboursOf, withWhy, described);
-        for (Relation relation : offBoard) {
-            if (chosen.contains(relation.from()) || chosen.contains(relation.to())) {
-                lines.add(catalogueLine(relation, NetworkSides.sideOf(relation.from().domain())
-                        == NetworkSides.sideOf(relation.to().domain()), described));
+        for (OffBoard line : offBoard) {
+            if (chosen.contains(line.other())) {
+                lines.add(catalogueLine(line.relation(), line.arc(), described));
             }
         }
         Comparator<EntityRef> suggestionOrder = suggestionOrder(withWhy, described);
         List<Node> notSeenHereYet = chosen.stream().sorted(suggestionOrder)
-                .map(ref -> nodeOf(ref, 0, NetworkSides.sideOf(ref.domain()), true, described, linker)).toList();
+                .map(ref -> nodeOf(ref, 0, suggestedSides.get(ref), true, described, linker)).toList();
         List<Node> alsoSuggested = withWhy.keySet().stream().filter(ref -> !chosen.contains(ref))
                 .sorted(suggestionOrder)
-                .map(ref -> nodeOf(ref, 0, NetworkSides.sideOf(ref.domain()), false, described, linker)).toList();
+                .map(ref -> nodeOf(ref, 0, suggestedSides.get(ref), false, described, linker)).toList();
 
         return new ZoneNetwork(placedPlants, placedVisitors, List.copyOf(lines), notSeenHereYet, alsoSuggested,
                 List.copyOf(alsoRecorded), hidden(placedPlants), hidden(placedVisitors));
+    }
+
+    /** Whether the board draws anything: at least one plant or visitor on it. Nothing else is drawn without one. */
+    public boolean drawable() {
+        return concat(plants, visitors).stream().anyMatch(Node::onBoard);
+    }
+
+    /** The column of a catalogue neighbour offered to watch for; empty when it is not a described plant or visitor. */
+    private static Optional<NetworkSide> suggestedSide(@Nullable NodeSummary summary) {
+        return summary == null ? Optional.empty() : NetworkSides.organismSideOf(summary.kind());
     }
 
     /** One side sorted, its first {@value #BOARD_LIMIT} (or all of them) on the board. */
@@ -293,10 +315,11 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
                                Map<EntityRef, NodeSummary> described, EntityRefLinker linker) {
         NodeSummary summary = described.get(ref);
         if (summary == null) {
-            return new Node(idOf(ref), readable(ref.displayLabel()), null, sightings, false, null, side, onBoard);
+            return new Node(idOf(ref), readable(ref.displayLabel()), null, sightings, false, null, side, onBoard,
+                    false);
         }
         return new Node(idOf(ref), summary.label(), summary.scientificName(), sightings, true, linker.linkFor(ref),
-                side, onBoard);
+                side, onBoard, Boolean.TRUE.equals(summary.focusable()));
     }
 
     private static String labelOf(EntityRef ref, Map<EntityRef, NodeSummary> described) {
@@ -304,8 +327,11 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
         return summary == null ? readable(ref.displayLabel()) : summary.label();
     }
 
-    /** {@code domain/slug}, as the home graph's node ids and {@code ?focus=} spell it. */
-    private static String idOf(EntityRef ref) {
+    /**
+     * {@code domain/slug}, as the home graph's node ids and {@code ?focus=} spell it: the one id the board, the text
+     * list and the why panel match references by.
+     */
+    static String idOf(EntityRef ref) {
         return ref.domain().value() + "/" + NamedValues.value(ref.name());
     }
 

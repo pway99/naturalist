@@ -109,7 +109,7 @@ public class ZoneNetworkController {
 
     @GetMapping("/{zone}/network")
     String network(@PathVariable(required = false) ZoneId zone,
-                   @RequestParam(name = "all", required = false) @Nullable String all, HttpServletRequest request,
+                   @RequestParam(name = "all", required = false) @Nullable Boolean all, HttpServletRequest request,
                    HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("network");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -120,7 +120,7 @@ public class ZoneNetworkController {
         if (found.isEmpty()) {
             return notFound(response);
         }
-        boolean showAll = "true".equals(all);
+        boolean showAll = Boolean.TRUE.equals(all);
         ZoneSightings seen = seen(methodObserver, me.get(), zone);
         Set<EntityRef> refs = participantRefs(methodObserver, seen);
         Map<EntityRef, NodeSummary> summaries = graph.describe(refs);
@@ -135,11 +135,10 @@ public class ZoneNetworkController {
                 .toList();
         int total = network.plants().size() + network.visitors().size();
         boolean truncated = network.hiddenPlants() + network.hiddenVisitors() > 0;
-        boolean nothingSeen = network.plants().isEmpty() && network.visitors().isEmpty()
-                && network.alsoRecorded().isEmpty();
         model.addAttribute("network", new ZoneNetworkViews.NetworkPage(zoneText,
                 NamedValues.value(found.get().name()), "/zones/" + zoneText,
-                nothingSeen ? "" : drawing(methodObserver, zoneText, network, networkHref), pairs, network.plants(),
+                network.drawable() ? drawing(methodObserver, zoneText, network, networkHref) : "", pairs,
+                network.plants(),
                 network.visitors(), network.notSeenHereYet(), network.alsoSuggested(), network.alsoRecorded(), total,
                 truncated ? networkHref + "?all=true" : "", "/journal/sightings/new?zone=" + zoneText));
         return "ecology/zoneNetwork";
@@ -179,9 +178,18 @@ public class ZoneNetworkController {
         ZoneSightings seen = seen(methodObserver, me.get(), zone);
         Set<EntityRef> refs = participantRefs(methodObserver, seen);
         Surroundings catalogue = graph.touching(refs);
-        List<Relation> relations = catalogue.relations().stream()
+        // the catalogue is our own read: one that is missing its parts is counted and read as saying nothing
+        boolean catalogueUsable = !methodObserver.state(i -> i
+                .notNull(catalogue, "catalogue")
+                .whenNotNull(catalogue, c -> c
+                        .notNull(catalogue.relations(), "relations")
+                        .notNull(catalogue.nodes(), "nodes")))
+                .observe(Level.WARN)
+                .isNotValid();
+        List<Relation> relations = catalogueUsable ? catalogue.relations().stream()
                 .filter(methodObserver.validState(Level.WARN, (s, relation) -> s.valueObject(relation, "relation")))
-                .toList();
+                .toList() : List.of();
+        List<GraphNode> catalogueNodes = catalogueUsable ? catalogue.nodes() : List.of();
         // the pair's ends are what the page draws: a participant seen here, or the catalogue's neighbour of one
         Map<String, EntityRef> known = new HashMap<>();
         refs.forEach(ref -> known.put(idOf(ref), ref));
@@ -201,7 +209,7 @@ public class ZoneNetworkController {
         }
 
         Map<EntityRef, NodeSummary> summaries = new HashMap<>();
-        catalogue.nodes().stream()
+        catalogueNodes.stream()
                 .filter(methodObserver.validState(Level.WARN, (s, node) -> s.valueObject(node, "node")))
                 .filter(node -> node.summary() != null)
                 .forEach((GraphNode node) -> summaries.put(node.ref(), node.summary()));
@@ -287,9 +295,8 @@ public class ZoneNetworkController {
     /** Every participant's reference, for the one describe and the one catalogue read; a broken one is left out. */
     private static Set<EntityRef> participantRefs(MethodObserver methodObserver, ZoneSightings seen) {
         return seen.participants().stream()
-                .filter(Objects::nonNull)
+                .filter(methodObserver.validState(Level.WARN, (s, p) -> s.valueObject(p, "participant")))
                 .map(ParticipantSeen::ref)
-                .filter(methodObserver.validState(Level.WARN, (s, ref) -> s.valueObject(ref, "participantRef")))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
@@ -356,7 +363,7 @@ public class ZoneNetworkController {
         try {
             return scriptSafe(JSON.writeValueAsString(data));
         } catch (JsonProcessingException e) {
-            methodObserver.noticeError("networkJson", e, Handling.SWALLOWED);
+            methodObserver.noticeError("jsonSerializeNetwork", e, Handling.SWALLOWED);
             return "";
         }
     }
@@ -368,12 +375,13 @@ public class ZoneNetworkController {
         drawn.put("side", node.side().name());
         drawn.put("sightings", node.sightings());
         drawn.put("known", node.known());
+        drawn.put("focusable", node.focusable());
         drawn.put("seenHere", seenHere);
         return drawn;
     }
 
     /** {@code min(2 + 2 × (sightings − 1), 8)} px for a seen line; the narrowest for a catalogue line. */
-    static int widthOf(ZoneNetwork.Line line) {
+    private static int widthOf(ZoneNetwork.Line line) {
         if (line.source() != ZoneNetwork.Source.SEEN || line.sightings() < 1) {
             return MIN_WIDTH;
         }
@@ -417,9 +425,16 @@ public class ZoneNetworkController {
 
     // ---- helpers ----------------------------------------------------------------------------------------------
 
-    /** Whether {@code x} and {@code y} are {@code a} and {@code b}, in either order. */
+    /**
+     * Whether {@code x} and {@code y} are {@code a} and {@code b}, in either order, matched by {@link ZoneNetwork#idOf}
+     * as the board matches them, so a line the board draws is the line the why panel explains.
+     */
     private static boolean samePair(EntityRef x, EntityRef y, EntityRef a, EntityRef b) {
-        return (a.equals(x) && b.equals(y)) || (a.equals(y) && b.equals(x));
+        String xId = idOf(x);
+        String yId = idOf(y);
+        String aId = idOf(a);
+        String bId = idOf(b);
+        return (aId.equals(xId) && bId.equals(yId)) || (aId.equals(yId) && bId.equals(xId));
     }
 
     private static String pairHref(String networkHref, String first, String second) {
@@ -441,9 +456,9 @@ public class ZoneNetworkController {
         return summary == null ? readable(ref.displayLabel()) : summary.label();
     }
 
-    /** {@code domain/slug}, as the network's node ids spell it. */
+    /** {@code domain/slug}: the network's one node id. */
     private static String idOf(EntityRef ref) {
-        return ref.domain().value() + "/" + ref.displayLabel();
+        return ZoneNetwork.idOf(ref);
     }
 
     /** A slug read as words, as the network labels an entry no domain describes. */
@@ -459,6 +474,10 @@ public class ZoneNetworkController {
         methodObserver.state(i -> i
                 .isPresent(me, "signedIn"))
                 .observe(Level.INFO);
+        // the principal's name is our own code's value: one that breaks its rules is a fault, never read with
+        me.ifPresent(name -> methodObserver.state(i -> i
+                .entityName(name, "viewer"))
+                .throwWhenInvalid());
         return me;
     }
 

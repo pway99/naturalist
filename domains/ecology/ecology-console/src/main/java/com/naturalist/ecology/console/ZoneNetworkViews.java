@@ -12,7 +12,8 @@ public interface ZoneNetworkViews {
      * A zone's network page.
      *
      * @param json          the drawing's data for {@code zone-network.js}, safe inside a script element; empty when
-     *                      there is nothing to draw or it could not be written
+     *                      the board has no plant or visitor on it ({@link ZoneNetwork#drawable()}) or it could not be
+     *                      written
      * @param pairs         every pair the network knows, as text links: seen pairs first, then the catalogue's
      * @param total         the plants and visitors seen here
      * @param showAllHref   the link that draws every plant and visitor; empty when the board already shows them all
@@ -23,6 +24,14 @@ public interface ZoneNetworkViews {
                        List<ZoneNetwork.Node> notSeenHereYet, List<ZoneNetwork.Node> alsoSuggested,
                        List<ZoneNetwork.Node> alsoRecorded, Integer total, String showAllHref,
                        String newSightingHref) {
+
+        /**
+         * The page draws the board, with its toggle and legend: there is data to draw. Otherwise it shows the text
+         * lists alone (only "also recorded" participants, say).
+         */
+        public boolean drawn() {
+            return !json.isEmpty();
+        }
 
         /** Nothing recorded here by the viewer: the page invites a first sighting instead. */
         public boolean empty() {

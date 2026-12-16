@@ -2,8 +2,8 @@
  * A zone's plant–visitor network (/journal/zones/{zone}/network): plants in the left column, visitors in the right,
  * a line for each pair the naturalist has seen together there, wider for more sightings. The catalogue's lines are
  * grey (dotted when inherited from a genus or family) and its neighbours not seen here yet are dashed; one toggle
- * hides that layer. Clicking a line loads the pair's why panel with htmx; clicking a circle opens the home graph
- * centred on it, scoped to this zone.
+ * hides that layer (a pressed button: its label stays the same). Clicking a line loads the pair's why panel with
+ * htmx; clicking a circle the home graph can centre on opens it there, scoped to this zone.
  *
  * The server lays the board out and lists the same pairs as text, so with no script (or no Cytoscape) the page
  * still reads. This script only draws.
@@ -47,7 +47,8 @@
     network.nodes.forEach(function (n) {
         elements.push({
             group: 'nodes', position: positions[n.id],
-            data: {id: n.id, label: n.label, side: n.side, known: n.known, seenHere: n.seenHere}
+            data: {id: n.id, label: n.label, side: n.side, known: n.known, seenHere: n.seenHere,
+                focusable: n.focusable}
         });
     });
     network.lines.forEach(function (l, i) {
@@ -122,7 +123,6 @@
                 cy.nodes('[!seenHere]').toggleClass('hidden-layer', showing);
             });
             toggle.setAttribute('aria-pressed', String(!showing));
-            toggle.textContent = showing ? "Show the catalogue's lines" : "Hide the catalogue's lines";
         });
     }
 
@@ -137,7 +137,8 @@
             window.location.href = href;
         }
     });
-    cy.on('tap', 'node', function (ev) {
+    // only an entry the home graph can centre on links there; the others are listed with their summaries below
+    cy.on('tap', 'node[?focusable]', function (ev) {
         window.location.href = '/?focus=' + ev.target.id().split('/').map(encodeURIComponent).join('/') +
             '&zone=' + encodeURIComponent(network.zone);
     });

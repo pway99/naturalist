@@ -17,24 +17,28 @@
             <p class="graph-note" role="status">The drawing shows the 20 plants and 20 visitors seen most often here.
                 <a href="${network.showAllHref()}">Show all ${network.total()}</a></p>
         @endif
-        <%-- Shown by zone-network.js: with no script the button would do nothing. --%>
-        <div class="zone-network-controls" hidden>
-            <button type="button" id="zone-network-catalogue" class="secondary outline" aria-pressed="true">Hide the
-                catalogue's lines</button>
-        </div>
+        @if(network.drawn())
+            <%-- Shown by zone-network.js: with no script the button would do nothing. --%>
+            <div class="zone-network-controls" hidden>
+                <button type="button" id="zone-network-catalogue" class="secondary outline" aria-pressed="true">The
+                    catalogue's lines</button>
+            </div>
+        @endif
         <div class="graph-stage">
             <div class="graph-main">
-                <div id="zone-network" class="graph-canvas zone-network-canvas" role="img"
-                     aria-label="Plants on the left, visitors on the right, a line for each pair seen together. The same pairs are listed below.">
-                    <noscript><p class="graph-noscript">The drawing needs JavaScript. The same pairs are listed
-                        below.</p></noscript>
-                </div>
-                <div class="graph-legend zone-network-legend" aria-hidden="true">
-                    <span class="zone-network-legend-seen">Seen here</span>
-                    <span class="zone-network-legend-catalogue">The catalogue</span>
-                    <span class="zone-network-legend-inherited">The catalogue, from a genus or family</span>
-                    <span class="zone-network-legend-not-yet">Not seen here yet</span>
-                </div>
+                @if(network.drawn())
+                    <div id="zone-network" class="graph-canvas zone-network-canvas" role="img"
+                         aria-label="Plants on the left, visitors on the right, a line for each pair seen together. The same pairs are listed below.">
+                        <noscript><p class="graph-noscript">The drawing needs JavaScript. The same pairs are listed
+                            below.</p></noscript>
+                    </div>
+                    <div class="graph-legend zone-network-legend" aria-hidden="true">
+                        <span class="zone-network-legend-seen">Seen here</span>
+                        <span class="zone-network-legend-catalogue">The catalogue</span>
+                        <span class="zone-network-legend-inherited">The catalogue, from a genus or family</span>
+                        <span class="zone-network-legend-not-yet">Not seen here yet</span>
+                    </div>
+                @endif
                 <h2 class="graph-links-head">The same pairs, as a list</h2>
                 @if(network.pairs().isEmpty())
                     <p>No plant and visitor seen together here yet.</p>
@@ -106,7 +110,7 @@
             </ul>
         @endif
 
-        @if(!network.json().isEmpty())
+        @if(network.drawn())
             <script type="application/json" id="zone-network-data">$unsafe{network.json()}</script>
             <script src="/js/vendor/cytoscape/cytoscape.min.js" defer></script>
             <script src="/js/zone-network.js" defer></script>

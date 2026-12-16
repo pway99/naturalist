@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 class ZoneNetworkTest {
 
@@ -76,7 +77,17 @@ class ZoneNetworkTest {
     }
 
     private static NodeSummary summary(EntityRef ref, String label) {
-        return new NodeSummary(ref, "plant", label, null, null, true);
+        return new NodeSummary(ref, kindOf(ref), label, null, null, true);
+    }
+
+    /** The node kind each test domain's provider gives an organism. */
+    private static String kindOf(EntityRef ref) {
+        return switch (ref.domain().value()) {
+            case "plants" -> "plant";
+            case "insects" -> "insect";
+            case "arachnids" -> "arachnid";
+            default -> "entry";
+        };
     }
 
     private static Map<EntityRef, NodeSummary> summaries(EntityRef... refs) {
@@ -101,13 +112,22 @@ class ZoneNetworkTest {
 
     /** Surroundings over these relations, every end a node with no summary. */
     private static Surroundings catalogue(List<Relation> relations) {
+        return new Surroundings(ends(relations).stream().map(ref -> new GraphNode(ref, null)).toList(), relations);
+    }
+
+    /** Surroundings over these relations, every end a node its domain describes as an organism of its kind. */
+    private static Surroundings describedCatalogue(List<Relation> relations) {
+        return new Surroundings(ends(relations).stream()
+                .map(ref -> new GraphNode(ref, summary(ref, ref.displayLabel()))).toList(), relations);
+    }
+
+    private static Set<EntityRef> ends(List<Relation> relations) {
         Set<EntityRef> refs = new LinkedHashSet<>();
         for (Relation relation : relations) {
             refs.add(relation.from());
             refs.add(relation.to());
         }
-        List<GraphNode> nodes = refs.stream().map(ref -> new GraphNode(ref, null)).toList();
-        return new Surroundings(nodes, relations);
+        return refs;
     }
 
     @Test
@@ -190,9 +210,9 @@ class ZoneNetworkTest {
         assertThat(network.lines()).containsExactly(new Line("insects/honey-bee", "plants/rare-orchid", Source.SEEN,
                 1, Map.of("visiting", 1), null, null, false, false, null));
         assertThat(network.plants()).contains(
-                new Node("plants/rare-orchid", "Rare orchid", null, 1, false, null, NetworkSide.PLANT, false));
+                new Node("plants/rare-orchid", "Rare orchid", null, 1, false, null, NetworkSide.PLANT, false, false));
         assertThat(network.visitors()).containsExactly(
-                new Node("insects/honey-bee", "Honey bee", null, 1, false, null, NetworkSide.VISITOR, true));
+                new Node("insects/honey-bee", "Honey bee", null, 1, false, null, NetworkSide.VISITOR, true, false));
         assertThat(network.hiddenPlants()).isEqualTo(1);
     }
 
@@ -262,7 +282,7 @@ class ZoneNetworkTest {
         }
         ZoneSightings seen = seen(List.of(new ParticipantSeen(dill, 1)), List.of());
 
-        ZoneNetwork network = ZoneNetwork.of(seen, catalogue(relations), Map.of(), LINKER, false);
+        ZoneNetwork network = ZoneNetwork.of(seen, describedCatalogue(relations), Map.of(), LINKER, false);
 
         assertThat(ids(network.notSeenHereYet()))
                 .as("three per board node, those with a why first")
@@ -288,12 +308,67 @@ class ZoneNetworkTest {
                 thirtyNeighbours.add(relation(insect("visitor-" + p + "-" + n), plant, null));
             }
         }
-        ZoneNetwork crowded = ZoneNetwork.of(seen(sixPlants, List.of()), catalogue(thirtyNeighbours), Map.of(),
-                LINKER, false);
+        ZoneNetwork crowded = ZoneNetwork.of(seen(sixPlants, List.of()), describedCatalogue(thirtyNeighbours),
+                Map.of(), LINKER, false);
 
         assertThat(crowded.notSeenHereYet()).hasSize(12);
         assertThat(crowded.alsoSuggested()).hasSize(18);
         assertThat(crowded.lines()).hasSize(12);
+    }
+
+    /**
+     * The plants domain links a plant to its garden program ("protected by"); the program is a plants-domain entry but
+     * no plant, so it is never one to watch for, and an entry no domain describes is not either. Neither takes a place
+     * in the caps from a real organism, and neither gets a line.
+     */
+    @Test
+    void onlyDescribedOrganisms_areNotSeenHereYet() {
+        EntityRef program = plant("borage-volunteer-thinning");
+        EntityRef undescribed = insect("mystery-visitor");
+        EntityRef swallowtail = insect("pipevine-swallowtail");
+        List<Relation> relations = List.of(
+                new Relation(BORAGE, "protected by", program, WHY, null),
+                relation(undescribed, BORAGE, WHY),
+                relation(swallowtail, BORAGE, null));
+        List<GraphNode> nodes = List.of(new GraphNode(BORAGE, summary(BORAGE, "Borage")),
+                new GraphNode(program, new NodeSummary(program, "garden-program", "Borage volunteer thinning", null,
+                        WHY, false)),
+                new GraphNode(undescribed, null),
+                new GraphNode(swallowtail, summary(swallowtail, "Pipevine swallowtail")));
+        ZoneSightings seen = seen(List.of(new ParticipantSeen(BORAGE, 1)), List.of());
+
+        ZoneNetwork network = ZoneNetwork.of(seen, new Surroundings(nodes, relations), Map.of(), LINKER, false);
+
+        assertThat(ids(network.notSeenHereYet())).containsExactly("insects/pipevine-swallowtail");
+        assertThat(network.notSeenHereYet()).singleElement().satisfies(node -> {
+            assertThat(node.side()).isEqualTo(NetworkSide.VISITOR);
+            assertThat(node.focusable()).isTrue();
+        });
+        assertThat(network.alsoSuggested()).isEmpty();
+        assertThat(network.lines()).extracting(Line::from, Line::to)
+                .containsExactly(tuple("insects/pipevine-swallowtail", "plants/borage"));
+    }
+
+    @Test
+    void organismSideOf_onlyPlantsAndVisitors() {
+        assertThat(NetworkSides.organismSideOf("plant")).contains(NetworkSide.PLANT);
+        assertThat(NetworkSides.organismSideOf("insect")).contains(NetworkSide.VISITOR);
+        assertThat(NetworkSides.organismSideOf("arachnid")).contains(NetworkSide.VISITOR);
+        assertThat(NetworkSides.organismSideOf("garden-program")).isEmpty();
+        assertThat(NetworkSides.organismSideOf("compound")).isEmpty();
+    }
+
+    /** Only "also recorded" participants: the network lists them, and the board has nothing on it to draw. */
+    @Test
+    void onlyAlsoRecorded_isNotDrawable() {
+        ZoneNetwork soilOnly = ZoneNetwork.of(seen(List.of(new ParticipantSeen(LOAM, 2)), List.of()), NO_CATALOGUE,
+                Map.of(), LINKER, false);
+        ZoneNetwork withPlant = ZoneNetwork.of(seen(List.of(new ParticipantSeen(LOAM, 2),
+                new ParticipantSeen(BORAGE, 1)), List.of()), NO_CATALOGUE, Map.of(), LINKER, false);
+
+        assertThat(ids(soilOnly.alsoRecorded())).containsExactly("soil/loam");
+        assertThat(soilOnly.drawable()).isFalse();
+        assertThat(withPlant.drawable()).isTrue();
     }
 
     @Test
@@ -316,9 +391,9 @@ class ZoneNetworkTest {
         ZoneNetwork network = ZoneNetwork.of(seen, NO_CATALOGUE, summaries(BEE), LINKER, false);
 
         assertThat(network.visitors()).containsExactly(
-                new Node("insects/apoidea", "Apoidea", null, 2, false, null, NetworkSide.VISITOR, true),
+                new Node("insects/apoidea", "Apoidea", null, 2, false, null, NetworkSide.VISITOR, true, false),
                 new Node("insects/honey-bee", "honey-bee", null, 1, true, "/insects/honey-bee", NetworkSide.VISITOR,
-                        true));
+                        true, true));
     }
 
     @Test

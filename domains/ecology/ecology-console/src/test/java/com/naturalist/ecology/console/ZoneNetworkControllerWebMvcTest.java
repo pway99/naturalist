@@ -1,16 +1,20 @@
 package com.naturalist.ecology.console;
 
+import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.journal.EcologySightingTestEntitySource;
 import com.naturalist.ecology.journal.Participant;
 import com.naturalist.ecology.journal.Sighting;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.zone.TestZoneIdentifiers;
+import com.naturalist.zone.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -48,6 +53,22 @@ class ZoneNetworkControllerWebMvcTest {
     private static final String PATRICKS_FIRST = "026ec000-0005-7000-8000-ec0100000005";
     private static final String PATRICKS_SECOND = "026ec000-0006-7000-8000-ec0100000006";
     private static final String DELIAS_IN_BOX_1 = "026ec000-0008-7000-8000-ec0100000008";
+
+    /** A domain the network draws in "also recorded" only. */
+    private record Soil(String value) implements DomainId {
+    }
+
+    private static final class SoilName extends EntityName {
+
+        SoilName(String value) {
+            super(value);
+        }
+
+        @Override
+        protected int maxLength() {
+            return 100;
+        }
+    }
 
     @Autowired
     MockMvc mockMvc;
@@ -164,6 +185,64 @@ class ZoneNetworkControllerWebMvcTest {
 
         assertThat(capped).contains("Show all 24").contains(NETWORK + "?all=true");
         assertThat(all).doesNotContain("Show all");
+    }
+
+    /** Only "also recorded" participants: their list shows, and the page ships no drawing and no toggle for it. */
+    @Test
+    void onlyAlsoRecorded_listsThem_drawsNothing() throws Exception {
+        record(DELIA, TestZoneIdentifiers.Zone.Backyard.id,
+                List.of(new Participant(new EntityRef(new Soil("soil"), new SoilName("sandy-loam")), null, null)));
+
+        String html = page("/journal/zones/" + BACKYARD + "/network", DELIA, 200);
+
+        assertThat(html).contains("Also recorded").contains("Sandy loam")
+                .doesNotContain("You have not recorded a sighting")
+                .doesNotContain("id=\"zone-network-data\"")
+                .doesNotContain("id=\"zone-network\"")
+                .doesNotContain("zone-network-catalogue")
+                .doesNotContain("/js/zone-network.js");
+    }
+
+    /** The catalogue toggle is a pressed button whose label never changes, so it is not announced "Show… pressed". */
+    @Test
+    void catalogueToggle_pressedWithOneLabel() throws Exception {
+        String html = page(NETWORK, PATRICK, 200);
+
+        assertThat(html).contains("id=\"zone-network-catalogue\"").contains("aria-pressed=\"true\"")
+                .contains("catalogue's lines</button>")
+                .doesNotContain("Hide the").doesNotContain("Show the catalogue");
+    }
+
+    /** Only an entry the home graph can centre on links there; one no domain describes is listed without a link. */
+    @Test
+    void onlyFocusableEntries_linkToTheGraph() throws Exception {
+        record(PATRICK, TestZoneIdentifiers.Zone.Box1.id, List.of(new Participant(
+                new EntityRef(new PlantsDomain(), PlantSpeciesName.of("uncatalogued-sedge")), null, null)));
+
+        String html = page(NETWORK, PATRICK, 200);
+
+        assertThat(html).contains("/?focus=plants/borago-officinalis&zone=" + BOX_1)
+                .contains("Uncatalogued sedge")
+                .doesNotContain("/?focus=plants/uncatalogued-sedge")
+                .contains("\"focusable\":true").contains("\"focusable\":false");
+    }
+
+    @Test
+    void showAll_notABoolean_400() throws Exception {
+        page(NETWORK + "?all=banana", PATRICK, 400);
+    }
+
+    /** The viewer's name is the app's own value: one that breaks its rules is a fault, never read with. */
+    @Test
+    void viewerNameInvalid_refused() {
+        assertThatThrownBy(() -> mockMvc.perform(get(NETWORK).requestAttr(CURRENT_NATURALIST, "Not A Name!")))
+                .hasRootCauseInstanceOf(InvariantViolationException.class);
+    }
+
+    private void record(String naturalist, ZoneId zone, List<Participant> participants) {
+        database.getNamed(EcologySightingTestEntitySource.class).insert(new Sighting(SightingId.create(),
+                NaturalistName.of(naturalist), participants, List.of(), Instant.parse("2026-05-01T17:00:00Z"),
+                zone, null, null, null, null));
     }
 
     private String page(String url, String viewer, int status) throws Exception {
