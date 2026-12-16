@@ -364,6 +364,11 @@ class EcologyPhotoCommandImplTest {
         }
 
         @Override
+        public void setVisibility(Set<PhotoId> ids, Visibility visibility) {
+            inner.setVisibility(ids, visibility);
+        }
+
+        @Override
         public void release(PhotoId id) {
             throw new IllegalStateException("boom");
         }

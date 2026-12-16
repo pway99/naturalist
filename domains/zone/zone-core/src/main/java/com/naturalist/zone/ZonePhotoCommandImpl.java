@@ -22,9 +22,10 @@ import java.util.Optional;
 
 /**
  * Adds photos to a naturalist's own zone and removes them. The owner is checked before any photo is stored. An upload
- * is stored once, in the photos domain ({@link PhotoCommand}: metadata stripped, private to the owner), and only then
- * is the row referring to it written; if the row is refused or its insert fails the stored photo is released. A
- * removed photo is released after its row is gone.
+ * is stored once, in the photos domain ({@link PhotoCommand}: metadata stripped, owned by the zone's owner, public
+ * while the zone is shared with everyone and private otherwise), and only then is the row referring to it written;
+ * if the row is refused or its insert fails the stored photo is released. A removed photo is released after its row
+ * is gone.
  */
 @DomainService
 class ZonePhotoCommandImpl implements ZoneCommand.PhotoCommand {
@@ -50,11 +51,13 @@ class ZonePhotoCommandImpl implements ZoneCommand.PhotoCommand {
                 .notNull(takenOn, "takenOn")
                 .valueObjectCollection(uploads, "uploads"))
                 .throwWhenInvalid();
-        ZoneOwnership.owned(methodObserver, infos.getByName(zone), owner);
+        ZoneInfo owned = ZoneOwnership.owned(methodObserver, infos.getByName(zone), owner);
+        // a photo of a zone shared with everyone is as visible as the zone
+        Visibility visibility = owned.sharing() == ZoneSharing.EVERYONE ? Visibility.PUBLIC : Visibility.PRIVATE;
         List<ZonePhotoId> stored = new ArrayList<>();
         for (ImageUpload upload : uploads) {
             try {
-                stored.add(store(methodObserver, owner, zone, takenOn, upload));
+                stored.add(store(methodObserver, owner, zone, takenOn, upload, visibility));
             } catch (BulkheadFullException busy) {
                 // the store's write cap is full: this photo is skipped, the naturalist is told
                 methodObserver.refused("notBusy")
@@ -70,9 +73,9 @@ class ZonePhotoCommandImpl implements ZoneCommand.PhotoCommand {
     }
 
     private ZonePhotoId store(MethodObserver methodObserver, NaturalistName owner, ZoneId zone, LocalDate takenOn,
-                              ImageUpload upload) {
-        // the owner's own photo, private to them; the photos domain strips it and refuses one that is no image
-        PhotoId stored = photoStore.store(owner, upload, Visibility.PRIVATE);
+                              ImageUpload upload, Visibility visibility) {
+        // the owner's own photo, as visible as the zone; the photos domain strips it and refuses one that is no image
+        PhotoId stored = photoStore.store(owner, upload, visibility);
         ZonePhoto photo = new ZonePhoto(ZonePhotoId.create(), zone, takenOn, Instant.now(), stored);
         try {
             methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();

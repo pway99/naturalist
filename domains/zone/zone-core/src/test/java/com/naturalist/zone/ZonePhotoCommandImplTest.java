@@ -62,6 +62,16 @@ class ZonePhotoCommandImplTest {
     PhotoCommand photoStore;
 
     @Test
+    void addAll_toAPrivateZone_storesThePhotosPrivate() {
+        nte.get(ZoneCommand.class).share(PATRICK, BACKYARD, ZoneSharing.PRIVATE);
+
+        List<ZonePhotoId> ids = command.addAll(PATRICK, BACKYARD, TAKEN_ON, List.of(ImageUpload.of(JPEG)));
+
+        ZonePhoto added = query.photos().getByName(ids.get(0)).orElseThrow();
+        assertThat(photoQuery.byId(added.photo()).orElseThrow().visibility()).isEqualTo(Visibility.PRIVATE);
+    }
+
+    @Test
     void addAll_byOwner_storesEachAndReturnsIds() {
         List<ZonePhotoId> ids = command.addAll(PATRICK, BACKYARD, TAKEN_ON,
                 List.of(ImageUpload.of(JPEG), ImageUpload.of(JPEG)));
@@ -73,7 +83,7 @@ class ZonePhotoCommandImplTest {
         assertThat(query.photos().getByName(ids.get(1))).isPresent();
         Photo stored = photoQuery.byId(first.photo()).orElseThrow();
         assertThat(stored.owner()).isEqualTo(PATRICK);
-        assertThat(stored.visibility()).isEqualTo(Visibility.PRIVATE);
+        assertThat(stored.visibility()).as("Backyard is shared with everyone").isEqualTo(Visibility.PUBLIC);
         assertThat(store.read(PhotoSettings.IMAGE_SPACE, stored.file())).isPresent();
         assertThat(store.stored).hasSize(2);
         assertThat(query.photos().forZone(BACKYARD).stream()).extracting(ZonePhoto::id).contains(ids.get(0), ids.get(1));
@@ -357,6 +367,11 @@ class ZonePhotoCommandImplTest {
         @Override
         public void publish(PhotoId id) {
             inner.publish(id);
+        }
+
+        @Override
+        public void setVisibility(Set<PhotoId> ids, Visibility visibility) {
+            inner.setVisibility(ids, visibility);
         }
 
         @Override

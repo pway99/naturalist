@@ -60,27 +60,27 @@
     "owner": "patrick-way",
     "addedOn": "2026-04-03T17:00:00Z",
     "file": "backyard-april.jpg",
-    "visibility": "PRIVATE"
+    "visibility": "PUBLIC"
   },
   {
     "id": "019b2a00-0022-7000-8000-000000000022",
     "owner": "patrick-way",
     "addedOn": "2026-05-14T15:00:00Z",
     "file": "backyard-may-morning.jpg",
-    "visibility": "PRIVATE"
+    "visibility": "PUBLIC"
   },
   {
     "id": "019b2a00-0023-7000-8000-000000000023",
     "owner": "patrick-way",
     "addedOn": "2026-05-15T02:30:00Z",
     "file": "backyard-may-evening.jpg",
-    "visibility": "PRIVATE"
+    "visibility": "PUBLIC"
   },
   {
     "id": "019b2a00-0024-7000-8000-000000000024",
     "owner": "patrick-way",
     "addedOn": "2026-05-20T18:10:00Z",
     "file": "box-1-may.jpg",
-    "visibility": "PRIVATE"
+    "visibility": "PUBLIC"
   }
 ]

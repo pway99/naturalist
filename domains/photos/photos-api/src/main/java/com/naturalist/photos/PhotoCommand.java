@@ -26,6 +26,14 @@ public interface PhotoCommand {
     void publish(PhotoId id);
 
     /**
+     * Sets every photo of {@code ids} to {@code visibility}, from one read: a zone's gallery when its sharing changes.
+     * A photo already so is left; a missing one is skipped (counted at INFO), and so is one the change would break,
+     * an ownerless catalogue photo made private (counted at WARN). A failed row update is rethrown, so the caller
+     * decides; the photos before it are already changed. Input-bounded by the ids: the photos of one zone.
+     */
+    void setVisibility(Set<PhotoId> ids, Visibility visibility);
+
+    /**
      * Deletes the photo row, then its file. The caller says when nothing refers to it any more: there is no reference
      * counting. A missing photo is a no-op.
      */

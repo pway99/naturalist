@@ -272,6 +272,68 @@ class PhotoCommandImplTest {
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("ids");
     }
 
+    // =========================================================================
+    // setVisibility
+    // =========================================================================
+
+    @Test
+    void setVisibility_public_publishesEveryPhoto() {
+        PhotoId swallowtail = TestPhotosIdentifiers.Photo.PatricksSwallowtail.id;
+        PhotoId april = TestPhotosIdentifiers.Photo.PipevineLarvaeFirst.id;
+
+        command.setVisibility(Set.of(swallowtail, april), Visibility.PUBLIC);
+
+        assertThat(query.byIds(Set.of(swallowtail, april)).stream())
+                .extracting(Photo::visibility).containsOnly(Visibility.PUBLIC).hasSize(2);
+    }
+
+    @Test
+    void setVisibility_private_makesEveryPhotoPrivateAgain_andLeavesThoseAlreadyPrivate() {
+        PhotoId bee = TestPhotosIdentifiers.Photo.PatricksSharedBee.id;
+        PhotoId april = TestPhotosIdentifiers.Photo.BackyardApril.id;
+
+        command.setVisibility(Set.of(bee, april), Visibility.PRIVATE);
+
+        assertThat(query.byIds(Set.of(bee, april)).stream())
+                .extracting(Photo::visibility).containsOnly(Visibility.PRIVATE).hasSize(2);
+    }
+
+    @Test
+    void setVisibility_withAMissingPhoto_changesTheRest_andCountsTheMissingOneAtInfo() {
+        command.setVisibility(Set.of(TestPhotosIdentifiers.Photo.PipevineLarvaeFirst.id,
+                TestPhotosIdentifiers.Photo.NotFound.id), Visibility.PUBLIC);
+
+        assertThat(query.byId(TestPhotosIdentifiers.Photo.PipevineLarvaeFirst.id).orElseThrow().visibility())
+                .isEqualTo(Visibility.PUBLIC);
+        assertThat(nte.counts().violations("PhotoCommandImpl.setVisibility.photosFound")).hasSize(1);
+    }
+
+    @Test
+    void setVisibility_private_onAnOwnerlessCataloguePhoto_leavesItPublic_andCountsIt() {
+        Photo pipevine = query.byId(TestPhotosIdentifiers.Photo.CataloguePipevine.id).orElseThrow();
+
+        command.setVisibility(Set.of(pipevine.id(), TestPhotosIdentifiers.Photo.BackyardMayMorning.id),
+                Visibility.PRIVATE);
+
+        assertThat(query.byId(pipevine.id())).contains(pipevine);
+        assertThat(nte.counts().violationsUnder("PhotoCommandImpl.setVisibility")).isNotEmpty();
+    }
+
+    @Test
+    void setVisibility_nothing_isANoOp() {
+        command.setVisibility(Set.of(), Visibility.PUBLIC);
+
+        assertThat(nte.counts().violationsUnder("PhotoCommandImpl.setVisibility")).isEmpty();
+    }
+
+    @Test
+    void setVisibility_nullArguments_areRefused() {
+        assertThatThrownBy(() -> command.setVisibility(null, Visibility.PUBLIC))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("ids");
+        assertThatThrownBy(() -> command.setVisibility(Set.of(TestPhotosIdentifiers.Photo.BackyardApril.id), null))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("visibility");
+    }
+
     private long rowCount() {
         return photoRepository.getPage(PageRequest.of(0, 100)).content().size();
     }

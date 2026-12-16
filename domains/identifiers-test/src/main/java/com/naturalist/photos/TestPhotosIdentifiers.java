@@ -6,7 +6,8 @@ import java.util.UUID;
  * Hardcoded identifier constants for deterministic photos repository test authoring. The ids match
  * {@code photos/photos.json} exactly: Patrick's private photo, Delia's private photo, a public catalogue photo with no
  * owner and Patrick's shared (public) photo, then the photos the ecology journal's sighting photos and the zone
- * galleries refer to ({@code sighting-photos.json}, {@code zone-photos.json}), all Patrick's and private;
+ * galleries refer to ({@code sighting-photos.json}, {@code zone-photos.json}), all Patrick's: the journal's private,
+ * the shared zones' public;
  * {@code NotFound} appears in no catalog.
  */
 public final class TestPhotosIdentifiers {
@@ -64,22 +65,22 @@ public final class TestPhotosIdentifiers {
             public static final PhotoId id = PhotoId.of(UUID.fromString("019b2a00-0014-7000-8000-000000000014"));
         }
 
-        /** Patrick's April photo in his Backyard zone's gallery, private. */
+        /** Patrick's April photo in his Backyard zone's gallery, public (the zone is shared with everyone). */
         public static final class BackyardApril {
             public static final PhotoId id = PhotoId.of(UUID.fromString("019b2a00-0021-7000-8000-000000000021"));
         }
 
-        /** Patrick's May morning photo in his Backyard zone's gallery, private. */
+        /** Patrick's May morning photo in his Backyard zone's gallery, public (the zone is shared with everyone). */
         public static final class BackyardMayMorning {
             public static final PhotoId id = PhotoId.of(UUID.fromString("019b2a00-0022-7000-8000-000000000022"));
         }
 
-        /** Patrick's May evening photo in his Backyard zone's gallery, private. */
+        /** Patrick's May evening photo in his Backyard zone's gallery, public (the zone is shared with everyone). */
         public static final class BackyardMayEvening {
             public static final PhotoId id = PhotoId.of(UUID.fromString("019b2a00-0023-7000-8000-000000000023"));
         }
 
-        /** Patrick's May photo in his Box 1 zone's gallery, private. */
+        /** Patrick's May photo in his Box 1 zone's gallery, public (the zone is shared with everyone). */
         public static final class BoxOneMay {
             public static final PhotoId id = PhotoId.of(UUID.fromString("019b2a00-0024-7000-8000-000000000024"));
         }

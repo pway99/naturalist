@@ -33,7 +33,12 @@ public record Photo(
 
     /** The same photo, seen by anyone. */
     public Photo published() {
-        return new Photo(id, owner, addedOn, file, Visibility.PUBLIC);
+        return withVisibility(Visibility.PUBLIC);
+    }
+
+    /** The same photo, seen by {@code changed}: an ownerless photo made private breaks {@code ownedOrPublic}. */
+    public Photo withVisibility(Visibility changed) {
+        return new Photo(id, owner, addedOn, file, changed);
     }
 
     @Override

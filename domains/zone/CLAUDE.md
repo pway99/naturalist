@@ -39,12 +39,20 @@ another naturalist owns are both `NotZoneOwnerException`; a name the owner alrea
 **ZonePhoto** — `Entity<ZonePhotoId>`. A dated photo in a zone's gallery: its zone, `takenOn` (the day the owner says
 it shows), `dateAdded` and `photo`, the `PhotoId` of the photo stored once in the photos domain (`zone-core →
 photos-api`). `ZoneCommand.photos()` is the gallery's write port (`PhotoCommand`): `addAll` checks the owner before any
-photo is stored, stores it through the photos domain's `PhotoCommand` (private, owned by the zone's owner), then writes
-the row (a refused or failed row releases the photo); an upload that is refused or fails is skipped and counted, and
-the rest still go in. `remove` deletes the row, then releases the photo (a failed release is counted, `photoRelease`,
-not thrown). Only the owner changes a gallery. The gallery's tiles are `/photos/{photo}/tile`, which the photos domain
-serves to the photo's owner alone: a naturalist visiting a zone shared with everyone sees the gallery's tiles but is
-served none of them (Pat to rule: see the 2026-12-15 identify-while-adding-a-sighting plan, Task 15).
+photo is stored, stores it through the photos domain's `PhotoCommand` (owned by the zone's owner, and as visible as the
+zone: public while it is shared with everyone, private otherwise), then writes the row (a refused or failed row releases
+the photo); an upload that is refused or fails is skipped and counted, and the rest still go in. `remove` deletes the
+row, then releases the photo (a failed release is counted, `photoRelease`, not thrown). Only the owner changes a
+gallery. The gallery's tiles are `/photos/{photo}/tile`, served by the photos domain to whoever may see the photo.
+
+**A gallery is as visible as its zone.** `ZoneCommand.share` sets every gallery photo's visibility in one batched
+`PhotoCommand.setVisibility` call (one read of the gallery, `getByZone`): `EVERYONE` publishes them, `PRIVATE` makes
+them private again. The order means a private zone never has public photos. Going private, the photos change first;
+a failure is rethrown (`photoVisibility`, RETHROWN) and the zone stays shared, so the owner can try again. Going
+public, the zone changes first; a failure after that is counted (`photoVisibility`, SWALLOWED), not thrown, and
+visitors see the zone without its tiles until it is shared again. Both directions set the photos even when the zone
+already had that sharing, so sharing again repairs a change that failed. The fixture's shared zones (Backyard, Box 1)
+have public photos in `photos.json`.
 
 **Visibility outside the zone domain.** Garden and soil read zone names without a viewer check
 (`GardenController.zoneNames`, `SoilsController.zoneNames`): nothing there can yet attach to a private zone. The first

@@ -7,6 +7,12 @@ import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.ImageUpload;
+import com.naturalist.photos.Photo;
+import com.naturalist.photos.PhotoCommand;
+import com.naturalist.photos.PhotoId;
+import com.naturalist.photos.PhotoQuery;
+import com.naturalist.photos.Visibility;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
 import org.jspecify.annotations.Nullable;
@@ -16,6 +22,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -40,6 +47,15 @@ class ZoneCommandImplTest {
 
     @Wired
     ZoneRepository.InfoRepository infoRepository;
+
+    @Wired
+    ZoneRepository.PhotoRepository photoRepository;
+
+    @Wired
+    PhotoQuery photoQuery;
+
+    @Wired
+    PhotoCommand photoStore;
 
     private ZoneInfo stored(ZoneId id) {
         return query.info().findByNameSet(Set.of(id)).stream().findFirst().orElseThrow();
@@ -155,6 +171,55 @@ class ZoneCommandImplTest {
     }
 
     @Test
+    void share_private_makesTheGalleryPrivate_andEveryone_publishesItAgain() {
+        ZoneId backyard = TestZoneIdentifiers.Zone.Backyard.id;
+        assertThat(galleryVisibility(backyard)).as("Backyard is shared with everyone")
+                .containsOnly(Visibility.PUBLIC).hasSize(3);
+
+        command.share(PATRICK, backyard, ZoneSharing.PRIVATE);
+        assertThat(galleryVisibility(backyard)).containsOnly(Visibility.PRIVATE).hasSize(3);
+        assertThat(galleryVisibility(TestZoneIdentifiers.Zone.Box1.id))
+                .as("another zone's gallery is untouched").containsOnly(Visibility.PUBLIC);
+
+        command.share(PATRICK, backyard, ZoneSharing.EVERYONE);
+        assertThat(galleryVisibility(backyard)).containsOnly(Visibility.PUBLIC).hasSize(3);
+    }
+
+    @Test
+    void share_everyone_whenPublishingFails_theZoneIsShared_andTheFailureIsCountedNotThrown() {
+        ZoneId backyard = TestZoneIdentifiers.Zone.Backyard.id;
+        command.share(PATRICK, backyard, ZoneSharing.PRIVATE);
+        ZoneCommand failing = new ZoneCommandImpl(infoRepository, photoRepository,
+                nte.get(ZoneCommand.PhotoCommand.class), new FailingVisibility(photoStore));
+
+        failing.share(PATRICK, backyard, ZoneSharing.EVERYONE);
+
+        assertThat(stored(backyard).sharing()).isEqualTo(ZoneSharing.EVERYONE);
+        assertThat(galleryVisibility(backyard)).containsOnly(Visibility.PRIVATE);
+        assertThat(nte.counts().violations("ZoneCommandImpl.share.photoVisibility")).hasSize(1);
+    }
+
+    @Test
+    void share_private_whenThePhotosCannotBeMadePrivate_leavesTheZoneShared_andRethrows() {
+        ZoneId backyard = TestZoneIdentifiers.Zone.Backyard.id;
+        ZoneCommand failing = new ZoneCommandImpl(infoRepository, photoRepository,
+                nte.get(ZoneCommand.PhotoCommand.class), new FailingVisibility(photoStore));
+
+        assertThatThrownBy(() -> failing.share(PATRICK, backyard, ZoneSharing.PRIVATE))
+                .isInstanceOf(IllegalStateException.class);
+
+        // never a private zone whose photos are public: the zone stays shared, the owner can try again
+        assertThat(stored(backyard).sharing()).isEqualTo(ZoneSharing.EVERYONE);
+        assertThat(galleryVisibility(backyard)).containsOnly(Visibility.PUBLIC);
+        assertThat(nte.counts().violations("ZoneCommandImpl.share.photoVisibility")).hasSize(1);
+    }
+
+    private List<Visibility> galleryVisibility(ZoneId zone) {
+        Set<PhotoId> ids = query.photos().forZone(zone).stream().map(ZonePhoto::photo).collect(Collectors.toSet());
+        return photoQuery.byIds(ids).stream().map(Photo::visibility).toList();
+    }
+
+    @Test
     void share_byOther_isRefused() {
         assertThatThrownBy(() -> command.share(PATRICK, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.EVERYONE))
                 .isInstanceOf(NotZoneOwnerException.class);
@@ -182,8 +247,8 @@ class ZoneCommandImplTest {
 
     @Test
     void add_losingTheRaceForAName_isTheSameRefusalAsThePreCheck() {
-        ZoneCommand racing = new ZoneCommandImpl(new MissesTheNameOnce(infoRepository),
-                nte.get(ZoneCommand.PhotoCommand.class));
+        ZoneCommand racing = new ZoneCommandImpl(new MissesTheNameOnce(infoRepository), photoRepository,
+                nte.get(ZoneCommand.PhotoCommand.class), photoStore);
 
         assertThatThrownBy(() -> racing.add(PATRICK, ZoneName.of("backyard"), ZoneType.BORDER))
                 .isInstanceOf(ZoneNameTakenException.class);
@@ -194,8 +259,8 @@ class ZoneCommandImplTest {
 
     @Test
     void rename_losingTheRaceForAName_isTheSameRefusalAsThePreCheck() {
-        ZoneCommand racing = new ZoneCommandImpl(new MissesTheNameOnce(infoRepository),
-                nte.get(ZoneCommand.PhotoCommand.class));
+        ZoneCommand racing = new ZoneCommandImpl(new MissesTheNameOnce(infoRepository), photoRepository,
+                nte.get(ZoneCommand.PhotoCommand.class), photoStore);
 
         assertThatThrownBy(() -> racing.rename(PATRICK, TestZoneIdentifiers.Zone.Box1.id, ZoneName.of("Backyard")))
                 .isInstanceOf(ZoneNameTakenException.class);
@@ -264,6 +329,35 @@ class ZoneCommandImplTest {
         @Override
         public ZoneInfo save(ZoneInfo entity) {
             return inner.save(entity);
+        }
+    }
+
+    /** The photo store, whose visibility change fails: as if the photos' table could not be written. */
+    private record FailingVisibility(PhotoCommand inner) implements PhotoCommand {
+
+        @Override
+        public PhotoId store(@Nullable NaturalistName owner, ImageUpload upload, Visibility visibility) {
+            return inner.store(owner, upload, visibility);
+        }
+
+        @Override
+        public void publish(PhotoId id) {
+            inner.publish(id);
+        }
+
+        @Override
+        public void setVisibility(Set<PhotoId> ids, Visibility visibility) {
+            throw new IllegalStateException("boom");
+        }
+
+        @Override
+        public void release(PhotoId id) {
+            inner.release(id);
+        }
+
+        @Override
+        public void releaseAll(Set<PhotoId> ids) {
+            inner.releaseAll(ids);
         }
     }
 }

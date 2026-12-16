@@ -3,25 +3,41 @@ package com.naturalist.zone;
 import com.naturalist.exception.UniqueConstraintException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.photos.PhotoId;
+import com.naturalist.photos.Visibility;
 
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Adds a zone and lets its owner rename, retype and share it. The name check is one read of what the owner can see,
  * narrowed to their own zones; the repository's unique constraint stays the backstop for a race.
+ *
+ * <p>A zone's gallery photos are as visible as the zone: sharing it with everyone publishes them, making it private
+ * makes them private again, each in one photos call. The order keeps a private zone's photos from ever being public:
+ * going private, the photos change first and a failure leaves the zone shared (rethrown, the owner tries again);
+ * going public, the zone changes first and a failure only leaves its tiles unserved to visitors (counted, not thrown).
+ * Either way the photos are set even when the zone already had that sharing, so sharing again repairs a failed change.
  */
 @DomainService
 class ZoneCommandImpl implements ZoneCommand {
 
     private static final Observer observer = Observer.forClass(ZoneCommandImpl.class);
     private final ZoneRepository.InfoRepository repository;
+    private final ZoneRepository.PhotoRepository gallery;
     private final PhotoCommand photoCommand;
+    private final com.naturalist.photos.PhotoCommand photoStore;
 
-    ZoneCommandImpl(ZoneRepository.InfoRepository repository, PhotoCommand photoCommand) {
+    ZoneCommandImpl(ZoneRepository.InfoRepository repository, ZoneRepository.PhotoRepository gallery,
+                    PhotoCommand photoCommand, com.naturalist.photos.PhotoCommand photoStore) {
         this.repository = Objects.requireNonNull(repository, "repository");
+        this.gallery = Objects.requireNonNull(gallery, "gallery");
         this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
+        this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
     }
 
     @Override
@@ -81,7 +97,30 @@ class ZoneCommandImpl implements ZoneCommand {
                 .entityId(zone, "zone")
                 .notNull(sharing, "sharing"))
                 .throwWhenInvalid();
-        repository.update(owned(methodObserver, owner, zone).withSharing(sharing));
+        ZoneInfo stored = owned(methodObserver, owner, zone);
+        // the gallery's photos, from one read: input-bounded by the one zone
+        Set<PhotoId> photos = gallery.getByZone(zone).stream()
+                .map(ZonePhoto::photo)
+                .collect(Collectors.toSet());
+        if (sharing == ZoneSharing.PRIVATE) {
+            // photos first: a failure here leaves the zone shared, never a private zone with public photos
+            try {
+                photoStore.setVisibility(photos, Visibility.PRIVATE);
+            } catch (RuntimeException e) {
+                methodObserver.noticeError("photoVisibility", e, Handling.RETHROWN);
+                throw e;
+            }
+            repository.update(stored.withSharing(sharing));
+            return;
+        }
+        repository.update(stored.withSharing(sharing));
+        try {
+            photoStore.setVisibility(photos, Visibility.PUBLIC);
+        } catch (RuntimeException e) {
+            // the zone is shared, its photos are still private: visitors see the zone without its tiles, and sharing
+            // it again publishes them
+            methodObserver.noticeError("photoVisibility", e, Handling.SWALLOWED);
+        }
     }
 
     /** The zone, once it is known to exist and to be the owner's: one refusal for a stranger's zone and a missing one. */

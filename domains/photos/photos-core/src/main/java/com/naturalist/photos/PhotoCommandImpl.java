@@ -89,6 +89,38 @@ class PhotoCommandImpl implements PhotoCommand {
     }
 
     @Override
+    public void setVisibility(Set<PhotoId> ids, Visibility visibility) {
+        MethodObserver methodObserver = observer.forMethod("setVisibility");
+        methodObserver.arguments(i -> i
+                .identifierSet(ids, "ids")
+                .notNull(visibility, "visibility"))
+                .throwWhenInvalid();
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<Photo> found = photos.getByEntityNameSet(ids);
+        // a photo released since the caller read its id has nothing to change: counted at INFO, the rest still change
+        methodObserver.state(s -> s
+                .isTrue(found.size() == ids.size(), "photosFound"))
+                .observe(Level.INFO);
+        List<Photo> changed = found.stream()
+                .filter(photo -> photo.visibility() != visibility)
+                .map(photo -> photo.withVisibility(visibility))
+                // an ownerless catalogue photo cannot be private: left as it is, counted at WARN
+                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s
+                        .namedEntity(photo, "photo")))
+                .toList();
+        for (Photo photo : changed) {
+            try {
+                photos.update(photo);
+            } catch (RuntimeException e) {
+                methodObserver.noticeError("photoUpdate", e, Handling.RETHROWN);
+                throw e;
+            }
+        }
+    }
+
+    @Override
     public void release(PhotoId id) {
         MethodObserver methodObserver = observer.forMethod("release");
         methodObserver.arguments(i -> i
