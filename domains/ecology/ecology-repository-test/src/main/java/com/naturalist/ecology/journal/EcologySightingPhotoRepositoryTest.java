@@ -2,6 +2,8 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.EntityRepositoryTest;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Behavioral contract for {@link JournalRepository.SightingPhotoRepository}: the inherited
  * {@link EntityRepositoryTest} cases (ADR-002), the share round trip, the foreign key to the sighting, the batched
- * {@code getBySightings} and the delete.
+ * {@code getBySightings}, the review queue's {@code getByShareStatus} and the delete.
  */
 interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<SightingPhotoId, SightingPhoto> {
 
@@ -160,6 +162,62 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 .get().extracting(SightingPhoto::share)
                 .isEqualTo(PhotoShare.submitted(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
                         Instant.parse("2026-04-10T09:00:00Z")));
+    }
+
+    // =========================================================================
+    // getByShareStatus
+    // =========================================================================
+
+    @Test
+    default void getByShareStatus_nullArguments() {
+        assertThatThrownBy(() -> repository().getByShareStatus(null, PageRequest.console(0)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("status");
+        assertThatThrownBy(() -> repository().getByShareStatus(ShareStatus.SUBMITTED, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("request");
+    }
+
+    /** Only the photos with that status, across sightings and naturalists, oldest submitted first, then by id. */
+    @Test
+    default void getByShareStatus_oldestSubmittedFirst() {
+        SightingPhoto later = newEntity().withShows(List.of(EcologyFixtureRefs.HONEY_BEE))
+                .withShare(PhotoShare.submitted(EcologyFixtureRefs.HONEY_BEE, Instant.parse("2026-05-01T08:00:00Z")));
+        SightingPhoto earliest = ghostEntity().withShows(List.of(EcologyFixtureRefs.HONEY_BEE))
+                .withShare(PhotoShare.submitted(EcologyFixtureRefs.HONEY_BEE, Instant.parse("2026-03-01T08:00:00Z")));
+        SightingPhoto returned = new SightingPhoto(SightingPhotoId.create(),
+                TestEcologyIdentifiers.Sightings.SchoolVisitBee.id, Instant.parse("2026-05-02T18:10:00Z"),
+                PhotoId.create(), List.of(EcologyFixtureRefs.HONEY_BEE),
+                new PhotoShare(EcologyFixtureRefs.HONEY_BEE, ShareStatus.RETURNED, Instant.parse("2026-05-03T08:00:00Z"),
+                        Instant.parse("2026-05-04T08:00:00Z"), "Blurred."));
+        repository().insert(later);
+        repository().insert(earliest);
+        repository().insert(returned);
+
+        Page<SightingPhoto> submitted = repository().getByShareStatus(ShareStatus.SUBMITTED, PageRequest.console(0));
+
+        assertThat(submitted.content()).extracting(SightingPhoto::id).containsExactly(
+                earliest.id(), TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id, later.id());
+        assertThat(repository().getByShareStatus(ShareStatus.RETURNED, PageRequest.console(0)).content())
+                .extracting(SightingPhoto::id).containsExactly(returned.id());
+        assertThat(repository().getByShareStatus(ShareStatus.SHARED, PageRequest.console(0)).content()).isEmpty();
+    }
+
+    /** A page holds at most its size and says another page follows. */
+    @Test
+    default void getByShareStatus_pages() {
+        SightingPhoto later = newEntity().withShows(List.of(EcologyFixtureRefs.HONEY_BEE))
+                .withShare(PhotoShare.submitted(EcologyFixtureRefs.HONEY_BEE, Instant.parse("2026-05-01T08:00:00Z")));
+        repository().insert(later);
+
+        Page<SightingPhoto> first = repository().getByShareStatus(ShareStatus.SUBMITTED, PageRequest.of(0, 1));
+        Page<SightingPhoto> second = repository().getByShareStatus(ShareStatus.SUBMITTED, PageRequest.of(1, 1));
+
+        assertThat(first.content()).extracting(SightingPhoto::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id);
+        assertThat(first.hasNext()).isTrue();
+        assertThat(second.content()).extracting(SightingPhoto::id).containsExactly(later.id());
+        assertThat(second.hasNext()).isFalse();
     }
 
     // =========================================================================

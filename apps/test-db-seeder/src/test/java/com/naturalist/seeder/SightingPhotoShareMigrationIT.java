@@ -91,6 +91,16 @@ class SightingPhotoShareMigrationIT {
     }
 
     @Test
+    void addsTheShareStatusIndex_asEcologySqlDefinesIt() throws Exception {
+        runTheScript();
+
+        assertThat(strings("SELECT indexdef FROM pg_indexes WHERE schemaname = '" + BEFORE + "'"
+                + " AND indexname = 'sighting_photo_share_status_idx'"))
+                .singleElement().asString()
+                .endsWith("USING btree (share_status, share_submitted_on)");
+    }
+
+    @Test
     void leavesEveryPhotoPrivate() throws Exception {
         runTheScript();
 

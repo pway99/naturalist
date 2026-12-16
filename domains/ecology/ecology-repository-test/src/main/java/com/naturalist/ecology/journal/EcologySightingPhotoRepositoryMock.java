@@ -3,9 +3,12 @@ package com.naturalist.ecology.journal;
 import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -30,6 +33,20 @@ class EcologySightingPhotoRepositoryMock
         return testEntitySource().entityStream()
                 .filter(photo -> sightings.contains(photo.sightingId()))
                 .toList();
+    }
+
+    @Override
+    public Page<SightingPhoto> getByShareStatus(ShareStatus status, PageRequest request) {
+        observer().arguments("getByShareStatus", i -> i
+                .notNull(status, "status")
+                .valueObject(request, "request"))
+                .throwWhenInvalid();
+        List<SightingPhoto> oldestFirst = testEntitySource().entityStream()
+                .filter(photo -> photo.share() != null && status == photo.share().status())
+                .sorted(Comparator.comparing((SightingPhoto photo) -> photo.share().submittedOn())
+                        .thenComparing(photo -> photo.id().toString()))
+                .toList();
+        return EcologyPaging.page(oldestFirst, request);
     }
 
     @Override

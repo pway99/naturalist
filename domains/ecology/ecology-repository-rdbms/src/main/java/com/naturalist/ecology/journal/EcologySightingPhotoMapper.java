@@ -54,6 +54,20 @@ interface EcologySightingPhotoMapper {
             """)
     List<EcologySightingPhotoDbo> selectBySightings(@Param("ids") Collection<String> ids);
 
+    @Select("SELECT " + COLUMNS + " FROM sighting_photo WHERE share_status = #{status}"
+            + " ORDER BY share_submitted_on, id LIMIT #{limit} OFFSET #{offset}")
+    List<EcologySightingPhotoDbo> selectPageByShareStatus(@Param("status") String status, @Param("limit") int limit,
+                                                          @Param("offset") int offset);
+
+    @Select("""
+            SELECT count(*) FROM (
+                SELECT 1 FROM sighting_photo WHERE share_status = #{status}
+                ORDER BY share_submitted_on, id OFFSET #{skip} LIMIT #{window}
+            ) t
+            """)
+    int countByShareStatusInWindow(@Param("status") String status, @Param("skip") int skip,
+                                   @Param("window") int window);
+
     @Select("SELECT count(*) FROM sighting WHERE id = #{id}::uuid")
     int countSighting(String id);
 

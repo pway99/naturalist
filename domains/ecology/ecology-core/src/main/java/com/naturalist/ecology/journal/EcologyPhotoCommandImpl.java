@@ -137,10 +137,14 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         EcologyEntries.ownedBy(methodObserver, sightings.getByName(photo.sightingId()), Sighting::observedBy,
                 viewer);
         photos.delete(photoId);
+        // a shared photo stays stored and public: its organism's public page refers to the same photo
+        if (photo.share() != null && photo.share().status() == ShareStatus.SHARED) {
+            return;
+        }
         try {
             photoStore.release(photo.photo());
         } catch (RuntimeException releaseFailure) {
-            // the row is gone, so no page shows the photo: the stored photo is left, counted
+            // the row is gone, so no journal page shows the photo: the stored photo is left, counted
             methodObserver.noticeError("photoRelease", releaseFailure, Handling.SWALLOWED);
         }
     }

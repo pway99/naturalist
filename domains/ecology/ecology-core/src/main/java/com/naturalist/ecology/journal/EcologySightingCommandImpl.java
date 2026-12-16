@@ -359,10 +359,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         methodObserver.state(s -> s.aggregate(removal, "removal")).throwWhenInvalid();
         deleteTransaction.execute(removal);
         // The rows are gone and committed: the stored photos are best-effort now, released from one read. A failed
-        // release leaves them stored, so it is counted, not thrown.
+        // release leaves them stored, so it is counted, not thrown. A shared photo stays: its organism's public page
+        // refers to the same stored photo.
         Set<PhotoId> stored = new LinkedHashSet<>();
         for (SightingPhoto photo : attached) {
-            stored.add(photo.photo());
+            if (photo.share() == null || photo.share().status() != ShareStatus.SHARED) {
+                stored.add(photo.photo());
+            }
         }
         try {
             photoStore.releaseAll(stored);

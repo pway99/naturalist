@@ -15,6 +15,7 @@ import com.naturalist.photos.Photo;
 import com.naturalist.photos.PhotoCommand;
 import com.naturalist.photos.PhotoId;
 import com.naturalist.photos.PhotoQuery;
+import com.naturalist.photos.Visibility;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
@@ -65,6 +66,8 @@ class EcologySightingCommandImplTest {
     PhotoQuery photoQuery;
     @Wired
     PhotoCommand photoStore;
+    @Wired
+    PhotoReviewCommand reviewCommand;
 
     @Test
     void record_storesTheSightingForTheNaturalist() {
@@ -204,6 +207,27 @@ class EcologySightingCommandImplTest {
         assertThat(query.photos().forSightings(Set.of(id)).size()).isZero();
         assertThat(photoQuery.byIds(stored).size()).isZero();
         assertThat(store.deleted).containsExactlyInAnyOrderElementsOf(files);
+    }
+
+    /**
+     * A shared photo is on its organism's public page, which refers to the same stored photo: deleting its sighting
+     * removes the journal rows but keeps that photo stored and public. The sighting's private photo is released.
+     */
+    @Test
+    void deleteSighting_sharedPhotoStaysPublic() {
+        SightingId id = TestEcologyIdentifiers.Sightings.EggLaying.id;
+        SightingPhoto submitted = query.photos()
+                .getByName(TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id).orElseThrow();
+        SightingPhoto privately = query.photos()
+                .getByName(TestEcologyIdentifiers.Sightings.EggLaying.Photos.Fourth.id).orElseThrow();
+        reviewCommand.approve(submitted.id());
+
+        command.delete(PATRICK, id);
+
+        assertThat(query.photos().forSightings(Set.of(id)).size()).isZero();
+        assertThat(photoQuery.byId(submitted.photo())).get().extracting(Photo::visibility)
+                .isEqualTo(Visibility.PUBLIC);
+        assertThat(photoQuery.byId(privately.photo())).isEmpty();
     }
 
     @Test

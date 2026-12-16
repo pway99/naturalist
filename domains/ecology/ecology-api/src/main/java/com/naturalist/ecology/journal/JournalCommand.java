@@ -119,8 +119,8 @@ public interface JournalCommand {
         void correct(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change);
 
         /**
-         * Deletes the sighting and its photo rows, then releases its photos from the photo store. A story that linked it
-         * loses the link.
+         * Deletes the sighting and its photo rows, then releases its photos from the photo store, but a shared one, which
+         * stays stored and public for its organism's page. A story that linked it loses the link.
          *
          * @throws EntryNotFoundException if no sighting has the id, or it is not the viewer's
          */
@@ -211,7 +211,8 @@ public interface JournalCommand {
         List<SightingPhotoId> addAll(NaturalistName viewer, SightingId sighting, List<ImageUpload> uploads);
 
         /**
-         * Removes the photo row, then releases the photo from the photo store.
+         * Removes the photo row, then releases the photo from the photo store, unless it is shared: a shared photo stays
+         * stored and public for its organism's page.
          *
          * @throws EntryNotFoundException if no photo has the id, or its sighting is not the viewer's
          */

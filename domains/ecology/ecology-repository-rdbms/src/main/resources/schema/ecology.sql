@@ -90,6 +90,8 @@ CREATE TABLE sighting_photo (
     share_note           TEXT                                        -- the reviewer's note; set when RETURNED
 );
 CREATE INDEX sighting_photo_sighting_idx ON sighting_photo (sighting_id);
+-- the review queue: the photos with one share status, oldest submitted first
+CREATE INDEX sighting_photo_share_status_idx ON sighting_photo (share_status, share_submitted_on);
 
 CREATE TABLE sighting_photo_subject (
     photo_id       UUID         NOT NULL REFERENCES sighting_photo (id),   -- no cascade: tags go first

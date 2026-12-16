@@ -75,6 +75,8 @@ class EcologyPhotoCommandImplTest {
     PhotoQuery photoQuery;
     @Wired
     PhotoCommand photoStore;
+    @Wired
+    PhotoReviewCommand reviewCommand;
 
     @Test
     void add_storesOnePrivatePhotoOfTheNaturalist_andTheRowReferringToIt() {
@@ -401,6 +403,19 @@ class EcologyPhotoCommandImplTest {
         assertThat(nte.counts().violations("PhotoCommandImpl.release.photoFound")).isEmpty();
     }
 
+    /** A shared photo is on its organism's public page, which refers to the same stored photo: only the row goes. */
+    @Test
+    void remove_sharedPhoto_staysPublic() {
+        SightingPhotoId shared = TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id;
+        PhotoId stored = query.photos().getByName(shared).orElseThrow().photo();
+        reviewCommand.approve(shared);
+
+        command.remove(PATRICK, shared);
+
+        assertThat(query.photos().getByName(shared)).isEmpty();
+        assertThat(photoQuery.byId(stored)).get().extracting(Photo::visibility).isEqualTo(Visibility.PUBLIC);
+    }
+
     @Test
     void remove_deletesTheRow_thenReleasesItsPhoto() {
         SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
@@ -454,6 +469,11 @@ class EcologyPhotoCommandImplTest {
         @Override
         public List<SightingPhoto> getBySightings(Set<SightingId> sightings) {
             return inner.getBySightings(sightings);
+        }
+
+        @Override
+        public Page<SightingPhoto> getByShareStatus(ShareStatus status, PageRequest request) {
+            return inner.getByShareStatus(status, request);
         }
 
         @Override
