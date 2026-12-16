@@ -5,6 +5,7 @@ import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.journal.Participant;
@@ -78,15 +79,15 @@ class PlantsYourJournalWebMvcTest {
         JOURNAL.add(older);
         JOURNAL.add(newer, tagged, untagged);
 
-        String html = mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, ME.value()))
+        String html = mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(HEADING)))
                 .andExpect(content().string(containsString("href=\"" + href(newer) + "\"")))
                 .andExpect(content().string(containsString("href=\"" + href(older) + "\"")))
                 .andExpect(content().string(containsString(">14 Dec 2026</a>")))
                 .andExpect(content().string(containsString(
-                        "src=\"" + href(newer) + "/photos/" + tagged.id().value() + "/tile\"")))
-                .andExpect(content().string(not(containsString(untagged.id().value().toString()))))
+                        "src=\"" + href(newer) + "/photos/" + NamedValues.value(tagged.id()) + "/tile\"")))
+                .andExpect(content().string(not(containsString(NamedValues.value(untagged.id()).toString()))))
                 .andReturn().getResponse().getContentAsString();
         assertThat(html.indexOf(href(newer))).as("newest first on %s", url)
                 .isLessThan(html.indexOf(href(older)));
@@ -110,10 +111,10 @@ class PlantsYourJournalWebMvcTest {
         Sighting theirs = sighting(SOMEONE_ELSE, rank, Instant.now());
         JOURNAL.add(theirs, photo(theirs, List.of(rank)));
 
-        mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, ME.value()))
+        mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(HEADING)))
-                .andExpect(content().string(not(containsString(theirs.id().value().toString()))));
+                .andExpect(content().string(not(containsString(NamedValues.value(theirs.id()).toString()))));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -127,11 +128,11 @@ class PlantsYourJournalWebMvcTest {
         Sighting oldest = sighting(ME, rank, Instant.parse("2025-01-01T17:00:00Z"));
         JOURNAL.add(oldest);
 
-        mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, ME.value()))
+        mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"" + url + "?journalPage=1\"")))
                 .andExpect(content().string(not(containsString(href(oldest)))));
-        mockMvc.perform(get(url).param("journalPage", "1").requestAttr(CURRENT_NATURALIST, ME.value()))
+        mockMvc.perform(get(url).param("journalPage", "1").requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(href(oldest))))
                 .andExpect(content().string(containsString("href=\"" + url + "?journalPage=0\"")));
@@ -147,6 +148,6 @@ class PlantsYourJournalWebMvcTest {
     }
 
     private static String href(Sighting sighting) {
-        return "/journal/sightings/" + sighting.id().value();
+        return "/journal/sightings/" + NamedValues.value(sighting.id());
     }
 }
