@@ -483,7 +483,7 @@ public class JournalController {
         String action = "/journal/sightings/" + NamedValues.value(id) + "/edit";
         String cancel = "/journal/sightings/" + NamedValues.value(id);
         boolean vision = hasVision(request);
-        StoredSighting stored = new StoredSighting(me.get(), id);
+        StoredSighting stored = new StoredSighting(methodObserver, me.get(), id);
         SightingFormAgain again = (errors, searchAgain, answer) -> sightingFormAgain(form, errors, action,
                 "Edit this sighting", cancel, false, request, response, model, stored.zone(), me.get(),
                 vision && stored.unidentified(), searchAgain, answer);
@@ -564,12 +564,15 @@ public class JournalController {
      */
     private final class StoredSighting {
 
+        private final MethodObserver methodObserver;
         private final NaturalistName viewer;
         private final SightingId id;
         private @Nullable Sighting sighting;
         private boolean read;
+        private boolean invalid;
 
-        StoredSighting(NaturalistName viewer, SightingId id) {
+        StoredSighting(MethodObserver methodObserver, NaturalistName viewer, SightingId id) {
+            this.methodObserver = methodObserver;
             this.viewer = viewer;
             this.id = id;
         }
@@ -584,6 +587,9 @@ public class JournalController {
             if (!read) {
                 sighting = journalQuery.sightings().forNaturalistAndId(viewer, id).orElse(null);
                 read = true;
+                if (sighting != null && unusable(methodObserver, sighting, "storedSighting")) {
+                    invalid = true;
+                }
             }
             return Optional.ofNullable(sighting);
         }
@@ -595,7 +601,7 @@ public class JournalController {
 
         /** Whether the sighting carries no identification yet, so a row may still identify from a photo. */
         boolean unidentified() {
-            return read().map(stored -> stored.identification() == null).orElse(false);
+            return read().map(stored -> !invalid && stored.identification() == null).orElse(false);
         }
     }
 

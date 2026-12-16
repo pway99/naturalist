@@ -96,9 +96,8 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         MethodObserver methodObserver = observer.forMethod("recordIdentified");
         methodObserver.arguments(i -> i
                 .identifier(naturalist, "naturalist")
-                .notNull(searched, "searched")
-                .noNullElements(searched, "searched")
-                .noNullElements(interactions, "interactions")
+                .valueObjectCollection(searched, "searched")
+                .valueObjectCollection(interactions, "interactions")
                 .notNull(observedOn, "observedOn")
                 .entityIdOrNull(zone, "zone")
                 .entityNameOrNull(subZone, "subZone")
