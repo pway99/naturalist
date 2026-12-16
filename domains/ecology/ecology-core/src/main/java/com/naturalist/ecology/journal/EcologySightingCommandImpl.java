@@ -355,16 +355,17 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .identifier(viewer, "viewer")
                 .entityId(id, "id")
                 .valueObject(from, "from")
-                .valueObject(to, "to")
-                .isTrue(from == null || !from.equals(to), "toDiffers"))
+                .valueObject(to, "to"))
                 .throwWhenInvalid();
         Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(id), Sighting::observedBy, viewer);
         methodObserver.state(s -> s
                 .namedEntity(stored, "stored"))
                 .throwWhenInvalid();
         Set<EntityRef> storedSubjects = EcologyEntries.participantSubjects(stored);
+        // both rules are the correction's own, checked together so a correction that breaks both reports both
         methodObserver.state(s -> s
-                .isTrue(storedSubjects.contains(from), "fromIsParticipant"))
+                .isTrue(storedSubjects.contains(from), "fromIsParticipant")
+                .isTrue(!from.equals(to), "toDiffers"))
                 .throwWhenInvalid();
         Sighting corrected = replaced(stored, from, to);
         methodObserver.state(s -> s.namedEntity(corrected, "corrected")).throwWhenInvalid();
@@ -402,11 +403,11 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
 
     /**
      * Best effort, after the journal write failed with the listings already moved: each photo is shared with
-     * {@code from}'s domain again and, only once that holds, withdrawn from {@code to}'s, so the pages match the journal,
-     * which still says {@code from}. A failure here is noticed as swallowed, and the caller rethrows the journal's own.
-     * When the share back fails the photo stays listed on {@code to}, as the correction planned, and the same correction
-     * again finishes the move; when only the withdraw fails it is listed on both until then. Either way the photo is never
-     * left off every page.
+     * {@code from}'s domain again and, only once that holds, withdrawn from {@code to}'s, so the pages match the
+     * journal, which still says {@code from}. A failure here is noticed as swallowed, and the caller rethrows the
+     * journal's own. When the share back fails the photo stays listed on {@code to}, as the correction planned, and the
+     * same correction again finishes the move; when only the withdraw fails it is listed on both until then. Either
+     * way the photo is never left off every page.
      */
     private void moveListingsBack(MethodObserver methodObserver, Sighting stored, EntityRef from, EntityRef to,
                                   List<PhotoId> listed) {
@@ -431,7 +432,8 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
      * Moves each shared photo's public listing from {@code from}'s page to {@code to}'s, before the journal is written:
      * shared with the new organism's domain first, then withdrawn from the old one's, so the photo is never off every
      * page. Both are idempotent, so a failure, noticed and rethrown with the journal unchanged, is finished by the same
-     * correction again; a journal write that fails after them moves the listings back ({@link #moveListingsBack}). Photos shared for one organism of one sighting are few: one share and one withdraw each.
+     * correction again; a journal write that fails after them moves the listings back ({@link #moveListingsBack}).
+     * Photos shared for one organism of one sighting are few: one share and one withdraw each.
      */
     private void moveListings(MethodObserver methodObserver, Sighting stored, EntityRef from, EntityRef to,
                               List<PhotoId> listed) {

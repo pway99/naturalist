@@ -157,4 +157,11 @@ class EcologyParticipantQueryImplTest {
             }
         };
     }
+
+    @Test
+    void sharedPhotoReceivers_forNoDomain_answersNoneAndCountsIt() {
+        assertThat(nte.get(EcologySharedPhotoReceivers.class).forDomain(null)).isNull();
+
+        assertThat(nte.counts().violations("EcologySharedPhotoReceivers.forDomain.domain")).hasSize(1);
+    }
 }

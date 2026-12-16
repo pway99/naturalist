@@ -2,6 +2,7 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.DomainId;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -38,6 +39,12 @@ class EcologySharedPhotoReceivers {
     /** The receiver of {@code domain}, or null when no organism domain answers for it. */
     @Nullable
     SharedPhotoReceiver forDomain(DomainId domain) {
+        if (observer.arguments("forDomain", i -> i
+                .valueObject(domain, "domain"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
         return byDomain.get(domain.value());
     }
 

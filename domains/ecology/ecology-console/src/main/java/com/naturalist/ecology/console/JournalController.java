@@ -742,7 +742,7 @@ public class JournalController {
         EntityRef fromRef = from == null ? null : refOf(from);
         EntityRef toRef = to == null || to.isBlank() ? null : refOf(to);
         // the page posts only organisms it wrote; nothing chosen in the picker posts an empty one
-        if (methodObserver.arguments(i -> i
+        if (methodObserver.state(s -> s
                 .valueObject(fromRef, "from")
                 .valueObject(toRef, "to"))
                 .observe(Level.INFO)

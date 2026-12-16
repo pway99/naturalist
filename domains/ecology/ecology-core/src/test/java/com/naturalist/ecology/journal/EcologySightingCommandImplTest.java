@@ -718,6 +718,21 @@ class EcologySightingCommandImplTest {
     }
 
     @Test
+    void correctIdentification_breakingBothRules_reportsBoth() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        Sighting stored = query.sightings().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.correctIdentification(PATRICK, id, EcologyFixtureRefs.HONEY_BEE,
+                EcologyFixtureRefs.HONEY_BEE))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.fromIsParticipant"))
+                .hasSize(1);
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.toDiffers")).hasSize(1);
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(stored);
+    }
+
+    @Test
     void correctIdentification_toTheSameOrganism_isRefused() {
         assertThatThrownBy(() -> command.correctIdentification(PATRICK,
                 TestEcologyIdentifiers.Sightings.PipevineLarvae.id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,

@@ -92,7 +92,7 @@ class ArachnidSharedPhotoReceiver implements SharedPhotoReceiver {
                 .throwWhenInvalid();
         // another domain's subjects are not this receiver's to answer; the caller groups by domain, so none is expected
         Set<EntityRef> ours = subjects.stream()
-                .filter(methodObserver.validArguments(Level.INFO, (a, subject) -> a
+                .filter(methodObserver.validArguments(Level.WARN, (a, subject) -> a
                         .isTrue(isArachnids(subject), "arachnidDomain")
                         .isTrue(namesArachnidRank(subject), "arachnidRankName")))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
@@ -102,31 +102,39 @@ class ArachnidSharedPhotoReceiver implements SharedPhotoReceiver {
         Set<ArachnidSpeciesName> speciesNames = namesOf(ours, ArachnidSpeciesName.class);
         Map<EntityName, EntityName> parents = new LinkedHashMap<>();
         if (!speciesNames.isEmpty()) {
-            arachnidQuery.species().findByNameSet(speciesNames).stream().forEach(species -> {
-                parents.put(species.name(), species.genusName());
-                genusNames.add(species.genusName());
-            });
+            arachnidQuery.species().findByNameSet(speciesNames).stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, x) -> s.namedEntity(x, "species")))
+                    .forEach(species -> {
+                        parents.put(species.name(), species.genusName());
+                        genusNames.add(species.genusName());
+                    });
         }
         Set<EntityName> catalogued = new HashSet<>();
         genusNames.remove(null);
         if (!genusNames.isEmpty()) {
-            arachnidQuery.genera().findByNameSet(genusNames).stream().forEach(genus -> {
-                catalogued.add(genus.name());
-                parents.put(genus.name(), genus.familyName());
-                familyNames.add(genus.familyName());
-            });
+            arachnidQuery.genera().findByNameSet(genusNames).stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, x) -> s.namedEntity(x, "genus")))
+                    .forEach(genus -> {
+                        catalogued.add(genus.name());
+                        parents.put(genus.name(), genus.familyName());
+                        familyNames.add(genus.familyName());
+                    });
         }
         familyNames.remove(null);
         if (!familyNames.isEmpty()) {
-            arachnidQuery.families().findByNameSet(familyNames).stream().forEach(family -> {
-                catalogued.add(family.name());
-                parents.put(family.name(), family.orderName());
-                orderNames.add(family.orderName());
-            });
+            arachnidQuery.families().findByNameSet(familyNames).stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, x) -> s.namedEntity(x, "family")))
+                    .forEach(family -> {
+                        catalogued.add(family.name());
+                        parents.put(family.name(), family.orderName());
+                        orderNames.add(family.orderName());
+                    });
         }
         orderNames.remove(null);
         if (!orderNames.isEmpty()) {
-            arachnidQuery.orders().findByNameSet(orderNames).stream().forEach(order -> catalogued.add(order.name()));
+            arachnidQuery.orders().findByNameSet(orderNames).stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, x) -> s.namedEntity(x, "order")))
+                    .forEach(order -> catalogued.add(order.name()));
         }
         ReceiverAncestors ladder = new ReceiverAncestors(catalogued);
         parents.forEach(ladder::parent);

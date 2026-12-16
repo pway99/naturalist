@@ -63,12 +63,12 @@ public record WithdrawnPhoto<IMG_ID extends EntityId, OBS_ID extends EntityId, R
         if (images == null || observations == null) {
             return true;
         }
-        Set<OBS_ID> under = images.stream()
+        Set<OBS_ID> underImages = images.stream()
                 .filter(Objects::nonNull)
                 .map(OrganismImage::observationId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        return under.containsAll(observations);
+        return underImages.containsAll(observations);
     }
 
     /**

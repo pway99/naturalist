@@ -112,8 +112,9 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   again. When the journal write itself fails after the moves, each photo is moved back, best effort: shared with
   `from` again and, only once that holds, withdrawn from `to` (each failure noticed as swallowed, the write's failure
   rethrown). A failed share back leaves the photo listed on `to`, the correction's planned state, and a retry finishes
-  it; a failed withdraw back leaves it on both. The photo is never left off every page. Removing a shared or submitted organism stays refused; the refusals say `Use "Correct the identification" to
-  move it to another organism.` The sighting page offers "Correct the identification" per participant (`POST
+  it; a failed withdraw back leaves it on both. The photo is never left off every page. Removing a shared or
+  submitted organism stays refused; the refusals say `Use "Correct the identification" to move it to another
+  organism.` The sighting page offers "Correct the identification" per participant (`POST
   /journal/sightings/{id}/correct`, `from` and `to` as `domain|rank|name`): the participant's catalogued ancestors
   first, from one `ParticipantQuery.ancestors(participants)` per page (one `SharedPhotoReceiver.ancestors` per domain,
   at most four batched reads each in the app adapters), then the organism picker.

@@ -51,7 +51,7 @@ class EcologyParticipantQueryImpl implements ParticipantQuery {
         Map<String, Set<EntityRef>> byDomain = new LinkedHashMap<>();
         Map<String, DomainId> domains = new LinkedHashMap<>();
         participants.stream()
-                .filter(methodObserver.validArguments(Level.INFO, (i, p) -> i.valueObject(p, "participant")))
+                .filter(methodObserver.validArguments(Level.WARN, (i, p) -> i.valueObject(p, "participant")))
                 .forEach(participant -> {
                     answer.put(participant, List.of());
                     String domain = participant.domain().value();
@@ -92,7 +92,10 @@ class EcologyParticipantQueryImpl implements ParticipantQuery {
         }
         Map<EntityRef, List<EntityRef>> kept = new LinkedHashMap<>();
         listed.forEach((subject, ancestors) -> {
-            if (subjects.contains(subject) && ancestors != null) {
+            if (subjects.contains(subject) && !methodObserver.state(s -> s
+                    .notNull(ancestors, "ancestors"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
                 kept.put(subject, ancestors.stream()
                         .filter(methodObserver.validState(Level.WARN, (s, a) -> s.valueObject(a, "ancestor")))
                         .toList());

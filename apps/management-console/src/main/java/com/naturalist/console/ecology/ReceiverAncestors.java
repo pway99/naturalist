@@ -3,13 +3,14 @@ package com.naturalist.console.ecology;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -20,22 +21,39 @@ import java.util.Set;
  */
 final class ReceiverAncestors {
 
+    private static final Observer observer = Observer.forClass(ReceiverAncestors.class);
+
     private final Map<EntityName, EntityName> parents = new HashMap<>();
     private final Set<EntityName> catalogued;
 
     ReceiverAncestors(Set<EntityName> catalogued) {
-        this.catalogued = Objects.requireNonNull(catalogued, "catalogued");
+        observer.arguments("constructor", i -> i
+                .notNull(catalogued, "catalogued"))
+                .throwWhenInvalid();
+        this.catalogued = catalogued;
     }
 
-    /** Records that {@code child}'s parent is {@code parent}; a null parent records nothing. */
+    /** Records that {@code child}'s parent is {@code parent}; a missing child is counted, and records nothing. */
     void parent(EntityName child, EntityName parent) {
-        if (child != null && parent != null) {
+        // a parent is optional (a rank the catalogue lists no parent for); a child never is
+        if (observer.arguments("parent", i -> i
+                .entityName(child, "child"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return;
+        }
+        if (parent != null) {
             parents.put(child, parent);
         }
     }
 
     /** Each subject's catalogued ancestors, nearest first, as references in {@code domain}. */
     Map<EntityRef, List<EntityRef>> of(DomainId domain, Set<EntityRef> subjects) {
+        observer.arguments("of", i -> i
+                .valueObject(domain, "domain")
+                .notNull(subjects, "subjects")
+                .noNullElements(subjects, "subjects"))
+                .throwWhenInvalid();
         Map<EntityRef, List<EntityRef>> answer = new LinkedHashMap<>();
         for (EntityRef subject : subjects) {
             List<EntityRef> ancestors = new ArrayList<>();
