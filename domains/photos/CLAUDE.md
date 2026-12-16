@@ -1,6 +1,6 @@
 # Photos Domain
 
-The one photo store (Pat's ruling, 2026-12-15): every photo a naturalist takes is stored once, here, and every page that
+The one photo store: every photo a naturalist takes is stored once, here, and every page that
 shows it (the journal, a zone's gallery, a public organism page) refers to it by its `PhotoId`. Bytes are never copied
 between domains. This is the seam for compression and an external image host. Design:
 `docs/plans/2026-12-15-identify-while-adding-a-sighting-design.md`, "Rulings settled before PR 3".
@@ -77,9 +77,9 @@ arachnids, plus the pipevine `…0003`, which the insects pipevine image reuses)
 ship as `<space>/images/<file>` on the organism repository-test classpath; the seeder's `Seeding.copySeedPhotos` copies
 them into the store's `photos` space under that name, and `conformPhotos` tiles them. A deployment's `db-init` loads
 those rows alone (`PhotoCatalogueSeeder.seedCatalogue`: the ownerless rows). Who uses the store: the journal's sighting
-photos and the zone galleries (since Task 15), and the insects, plants and arachnids catalogue images (since Task 16).
-Only the seeders write organism images (the identification receivers write names only), and deleting an organism
-image does not release its photo: the catalogue photo stays, unreferenced. **Reseed `photos` together with `insects`,
+photos, the zone galleries, and the insects, plants and arachnids catalogue images. Organism images are written by the
+seeders and by an approved journal share, whose image refers to the journal's own photo (the identification receivers
+write names only). Deleting an organism image does not release its photo: the photo stays, unreferenced. **Reseed `photos` together with `insects`,
 `plants` and `arachnids`** (`TestDbSeeder insects plants arachnids photos`): the images refer to photo rows by id, and
 seeding one side alone leaves the image links broken.
 `PhotosTestContext.create(db, imageStore)` (photos-test-context) serves `PhotoQuery` and `PhotoCommand` to other

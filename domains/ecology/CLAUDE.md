@@ -68,6 +68,14 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   `PhotoCommand.submit(viewer, photo, subject)` is owner-only (another's photo is not found), needs `subject` among
   `shows` (`subjectShown`), and takes a photo with no share or a returned one (`notAlreadySubmitted`). Submitting
   publishes nothing; review and approval reference the same `PhotoId`, never a copy.
+- **Sharing from the console.** `POST /journal/photos/{id}/share` (ecology-console) takes `subject`, the posted
+  `domain|rank|name` of an organism the photo shows, and `back`, the page the form was on (anything that is not a
+  local path goes to `/journal`). It calls `PhotoCommand.submit` and redirects back; a missing photo and another
+  naturalist's are the same 404, and a refused share comes back to the sighting page as `?error=share`. The sighting
+  page offers a "Share on the <organism> page" form per tagged organism, and each rank page's journal section offers
+  "Share on this page" for that rank, while the photo has no share or a returned one. Both show the status:
+  `Submitted for review` or `Shared` (the sighting page adds the organism; a rank page shows them only for its own
+  rank) and `Returned: <note>`.
 - **An approved photo reaches its organism domain through `SharedPhotoReceiver`.** The port (ecology-api) has one
   implementation per organism domain, answering for its `domain()`; `share(subject, photo, naturalist, observedOn)` has
   that domain record an observation and an image under it with the same `PhotoId`. The organism domains never read
@@ -126,13 +134,13 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   rest of the sighting): `/identify` passes the typed cell, else the one read from the photo's EXIF
   (`GridCell.resolve`); the sighting form has no area input and passes null (`IdentifyRow.of`). `NotKept` carries the model's evidence and
   EOL's lineage (root first, null when unplaced) for the identify page's not-kept page. The journal is the intake;
-  nothing it records reaches a public page.
+  nothing it records reaches a public page until its naturalist shares a photo and the admin approves it.
 - **Rank pages read the journal.** insects-console, plants-console and arachnids-console read ecology-api (a console
   reading another domain's api): every order, family, genus and species page shows the signed-in naturalist a section,
   "Your journal (only you see this)", from `SightingQuery.forNaturalistAndParticipant(owner, ref, page)` (their own
   sightings with exactly that rank as a participant, no roll-up, newest first, paged by `?journalPage=`) and one
   `photos().forSightings(ids)` read, keeping the photos tagged with that rank. Signed out, nothing is read. Photos link
-  to `/photos/{photo}` and its tile, which the photos domain serves to their owner alone.
+  to `/photos/{photo}` and its tile, which the photos domain serves to their owner alone while the photo is private.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
   finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only
   stakeouts that targeted X give rates ("visitors per 10 minutes"). `Between` counts only stakeouts of the object.
