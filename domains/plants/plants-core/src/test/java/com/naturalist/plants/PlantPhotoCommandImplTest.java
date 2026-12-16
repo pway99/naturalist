@@ -78,4 +78,50 @@ class PlantPhotoCommandImplTest {
         assertThat(query.images().forParentName(unknown).stream()).isEmpty();
         assertThat(query.observations().forNaturalist(SHARER).stream()).isEmpty();
     }
+
+    @Test
+    void withdraw_removesTheImageAndItsObservation_photoOnlyFromThatRank() {
+        PlantSpeciesName species = TestPlantsIdentifiers.Plants.CaliforniaPipevine.name;
+        PhotoId photo = PhotoId.create();
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+        PlantObservationId observation = imagesOf(species, photo).getFirst().observationId();
+
+        command.photos().withdraw(species, photo);
+
+        assertThat(imagesOf(species, photo)).isEmpty();
+        assertThat(query.observations().getByName(observation)).isEmpty();
+    }
+
+    @Test
+    void withdraw_twice_noError() {
+        PlantSpeciesName species = TestPlantsIdentifiers.Plants.CaliforniaPipevine.name;
+        PhotoId photo = PhotoId.create();
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+
+        command.photos().withdraw(species, photo);
+        command.photos().withdraw(species, photo);
+
+        assertThat(imagesOf(species, photo)).isEmpty();
+        assertThat(nte.counts().violations("PlantPhotoCommandImpl.withdraw.photoShared")).hasSize(1);
+    }
+
+    @Test
+    void withdraw_keepsAnObservationAnotherImageReferences() {
+        PlantSpeciesName species = TestPlantsIdentifiers.Plants.CaliforniaPipevine.name;
+        PhotoId photo = PhotoId.create();
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+        PlantObservationId observation = imagesOf(species, photo).getFirst().observationId();
+        PhotoId other = PhotoId.create();
+        command.images().insert(new OrganismImage<>(PlantImageId.create(), species, Instant.now(), other, observation));
+
+        command.photos().withdraw(species, photo);
+
+        assertThat(imagesOf(species, photo)).isEmpty();
+        assertThat(imagesOf(species, other)).hasSize(1);
+        assertThat(query.observations().getByName(observation)).isPresent();
+    }
+
+    private List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> imagesOf(PlantRankName rank, PhotoId photo) {
+        return query.images().forParentName(rank).stream().filter(image -> photo.equals(image.photo())).toList();
+    }
 }

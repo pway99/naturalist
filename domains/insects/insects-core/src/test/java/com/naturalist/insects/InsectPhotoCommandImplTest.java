@@ -78,4 +78,50 @@ class InsectPhotoCommandImplTest {
         assertThat(query.images().forParentName(unknown).stream()).isEmpty();
         assertThat(query.observations().forNaturalist(SHARER).stream()).isEmpty();
     }
+
+    @Test
+    void withdraw_removesTheImageAndItsObservation_photoOnlyFromThatRank() {
+        InsectSpeciesName species = TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name;
+        PhotoId photo = PhotoId.create();
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+        InsectObservationId observation = imagesOf(species, photo).getFirst().observationId();
+
+        command.photos().withdraw(species, photo);
+
+        assertThat(imagesOf(species, photo)).isEmpty();
+        assertThat(query.observations().getByName(observation)).isEmpty();
+    }
+
+    @Test
+    void withdraw_twice_noError() {
+        InsectSpeciesName species = TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name;
+        PhotoId photo = PhotoId.create();
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+
+        command.photos().withdraw(species, photo);
+        command.photos().withdraw(species, photo);
+
+        assertThat(imagesOf(species, photo)).isEmpty();
+        assertThat(nte.counts().violations("InsectPhotoCommandImpl.withdraw.photoShared")).hasSize(1);
+    }
+
+    @Test
+    void withdraw_keepsAnObservationAnotherImageReferences() {
+        InsectSpeciesName species = TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name;
+        PhotoId photo = PhotoId.create();
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+        InsectObservationId observation = imagesOf(species, photo).getFirst().observationId();
+        PhotoId other = PhotoId.create();
+        command.images().insert(new OrganismImage<>(InsectImageId.create(), species, Instant.now(), other, observation));
+
+        command.photos().withdraw(species, photo);
+
+        assertThat(imagesOf(species, photo)).isEmpty();
+        assertThat(imagesOf(species, other)).hasSize(1);
+        assertThat(query.observations().getByName(observation)).isPresent();
+    }
+
+    private List<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> imagesOf(InsectRankName rank, PhotoId photo) {
+        return query.images().forParentName(rank).stream().filter(image -> photo.equals(image.photo())).toList();
+    }
 }

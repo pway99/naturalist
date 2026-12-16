@@ -99,4 +99,7 @@ interface PlantObservationMapper {
 
     @Delete("DELETE FROM plant_observation_candidate WHERE observation_id = #{id}::uuid")
     void deleteCandidates(String id);
+
+    @Delete("DELETE FROM plant_observation WHERE id = #{id}::uuid")
+    int deleteById(String id);
 }

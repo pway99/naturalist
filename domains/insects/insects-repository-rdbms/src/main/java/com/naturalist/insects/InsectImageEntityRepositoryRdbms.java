@@ -121,4 +121,12 @@ class InsectImageEntityRepositoryRdbms
                 .toList();
         return mapper.selectByParentNames(keys).stream().map(InsectImageDbo::toEntity).toList();
     }
+
+    @Override
+    public void delete(InsectImageId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        mapper.deleteById(NamedValues.value(id).toString());
+    }
 }

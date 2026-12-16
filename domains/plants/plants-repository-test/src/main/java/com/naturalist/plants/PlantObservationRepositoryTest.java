@@ -138,4 +138,33 @@ interface PlantObservationRepositoryTest
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("observedBy");
     }
+
+    // =========================================================================
+    // delete
+    // =========================================================================
+
+    @Test
+    default void delete_rejectsNull() {
+        assertThatThrownBy(() -> repository().delete(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("id");
+    }
+
+    @Test
+    default void delete_unknownId_isANoOp() {
+        repository().delete(notFoundName());
+
+        assertThat(repository().getByName(knownEntityNames().getFirst())).isPresent();
+    }
+
+    @Test
+    default void delete_removesOnlyThatObservation() {
+        OrganismObservation<PlantObservationId, PlantRankName> added = newEntity();
+        repository().insert(added);
+
+        repository().delete(added.id());
+
+        assertThat(repository().getByName(added.id())).isEmpty();
+        assertThat(repository().getByName(knownEntityNames().getFirst())).isPresent();
+    }
 }

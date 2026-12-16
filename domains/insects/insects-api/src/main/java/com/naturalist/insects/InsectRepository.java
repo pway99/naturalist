@@ -46,6 +46,9 @@ class InsectRepository {
     protected interface ImageRepository
             extends EntityRepository<InsectImageId, OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> {
 
+        /** Removes the image with {@code id}; an id no image has is a no-op. */
+        void delete(InsectImageId id);
+
         List<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> getByParentName(InsectRankName parentName);
 
         List<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> getByParentNames(Set<InsectRankName> parentNames);
@@ -53,6 +56,9 @@ class InsectRepository {
 
     protected interface ObservationRepository
             extends EntityRepository<InsectObservationId, OrganismObservation<InsectObservationId, InsectRankName>> {
+
+        /** Removes the observation with {@code id}; an id no observation has is a no-op. */
+        void delete(InsectObservationId id);
 
         java.util.List<OrganismObservation<InsectObservationId, InsectRankName>> getByNaturalist(
                 com.naturalist.naturalist.NaturalistName observedBy);

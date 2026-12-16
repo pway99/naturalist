@@ -1,5 +1,6 @@
 package com.naturalist.arachnids;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -69,4 +70,7 @@ interface ArachnidImageMapper {
             WHERE id = #{id}::uuid
             """)
     int updateById(ArachnidImageDbo dbo);
+
+    @Delete("DELETE FROM arachnid_image WHERE id = #{id}::uuid")
+    int deleteById(String id);
 }

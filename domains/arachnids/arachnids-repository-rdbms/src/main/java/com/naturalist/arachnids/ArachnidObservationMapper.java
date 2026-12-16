@@ -83,4 +83,7 @@ interface ArachnidObservationMapper {
 
     @Delete("DELETE FROM arachnid_observation_candidate WHERE observation_id = #{id}::uuid")
     void deleteCandidates(String id);
+
+    @Delete("DELETE FROM arachnid_observation WHERE id = #{id}::uuid")
+    int deleteById(String id);
 }

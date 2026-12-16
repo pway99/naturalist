@@ -8,15 +8,21 @@ import com.naturalist.observability.Observer;
 import com.naturalist.observation.ObservedPhoto;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.observation.WithdrawnPhoto;
 import com.naturalist.photos.PhotoId;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Keeps an approved journal photo on a plant page: checks that the catalogue holds the subject at its rank (one
  * select), then, unless an image of that rank already references the photo, builds the observation and the image under it and hands both to {@link PlantSharePhotoTransaction}.
- * The image references the journal's {@link PhotoId}; nothing is copied or stored here.
+ * The image references the journal's {@link PhotoId}; nothing is copied or stored here. A correction that moves the
+ * photo to another rank withdraws it from this one through {@link PlantWithdrawPhotoTransaction}.
  */
 @DomainService
 class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
@@ -28,11 +34,13 @@ class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
     private final PlantQuery.OrderQuery orderQuery;
     private final PlantQuery.ImageQuery imageQuery;
     private final PlantSharePhotoTransaction transaction;
+    private final PlantWithdrawPhotoTransaction withdrawTransaction;
 
     PlantPhotoCommandImpl(PlantQuery.SpeciesQuery speciesQuery, PlantQuery.GenusQuery genusQuery,
                           PlantQuery.FamilyQuery familyQuery, PlantQuery.OrderQuery orderQuery,
                           PlantQuery.ImageQuery imageQuery,
-                          PlantSharePhotoTransaction transaction) {
+                          PlantSharePhotoTransaction transaction,
+                          PlantWithdrawPhotoTransaction withdrawTransaction) {
         Objects.requireNonNull(speciesQuery, "speciesQuery");
         Objects.requireNonNull(genusQuery, "genusQuery");
         Objects.requireNonNull(familyQuery, "familyQuery");
@@ -45,6 +53,7 @@ class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
         this.orderQuery = orderQuery;
         this.imageQuery = imageQuery;
         this.transaction = transaction;
+        this.withdrawTransaction = Objects.requireNonNull(withdrawTransaction, "withdrawTransaction");
     }
 
     @Override
@@ -83,6 +92,45 @@ class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
                 .aggregate(shared, "shared"))
                 .throwWhenInvalid();
         transaction.execute(shared);
+    }
+
+    @Override
+    public void withdraw(PlantRankName subject, PhotoId photo) {
+        MethodObserver methodObserver = observer.forMethod("withdraw");
+        methodObserver.arguments(i -> i
+                .identifier(subject, "subject")
+                .entityId(photo, "photo"))
+                .throwWhenInvalid();
+        // One read of the rank's images. An image sits at its observation's subject, so every image that could still
+        // reference an observation of this rank is among them.
+        List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> atRank =
+                imageQuery.forParentName(subject).stream().toList();
+        List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> ofPhoto = atRank.stream()
+                .filter(image -> image != null && photo.equals(image.photo()))
+                .toList();
+        // Idempotent: nothing of the photo on this rank (never shared here, or withdrawn already) is an outcome.
+        if (methodObserver.state(s -> s
+                .isTrue(!ofPhoto.isEmpty(), "photoShared"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return;
+        }
+        Set<PlantObservationId> stillReferenced = atRank.stream()
+                .filter(image -> image != null && !photo.equals(image.photo()))
+                .map(OrganismImage::observationId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<PlantObservationId> observations = ofPhoto.stream()
+                .map(OrganismImage::observationId)
+                .filter(Objects::nonNull)
+                .filter(observation -> !stillReferenced.contains(observation))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        WithdrawnPhoto<PlantImageId, PlantObservationId, PlantRankName> withdrawn =
+                new WithdrawnPhoto<>(subject, photo, ofPhoto, observations);
+        methodObserver.state(s -> s
+                .aggregate(withdrawn, "withdrawn"))
+                .throwWhenInvalid();
+        withdrawTransaction.execute(withdrawn);
     }
 
     /** Whether the catalogue holds a record for {@code subject} at its own rank. */

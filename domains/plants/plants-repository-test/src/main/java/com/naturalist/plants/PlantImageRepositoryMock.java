@@ -6,6 +6,7 @@ import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.observation.OrganismImage;
 
 import java.util.List;
+import java.util.Set;
 
 @MockDomainService
 class PlantImageRepositoryMock
@@ -23,5 +24,13 @@ class PlantImageRepositoryMock
         return testEntitySource().entityStream()
                 .filter(image -> parentName.equals(image.parentName()))
                 .toList();
+    }
+
+    @Override
+    public void delete(PlantImageId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        testEntitySource().delete(Set.of(id));
     }
 }

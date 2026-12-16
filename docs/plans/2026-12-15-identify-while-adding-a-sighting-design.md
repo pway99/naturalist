@@ -146,3 +146,19 @@ double-checks with EOL, iNaturalist, BugGuide and his own Claude Code and chat s
 - **Reviewer:** Pat, under the admin login, for now. A curator role for approved naturalists may come later.
 - **One stored file.** Approving a share does not copy the bytes: the public page references the same stored photo
   through one shared photo store with an access check (Pat: all photo handling in one place, the seam for compression and an external image host).
+- **Correcting an identification moves the photo** (Pat, later on 2026-12-15, replacing the build's lock rule).
+  Replacing organism A with B on a sighting moves everything with it: the sighting (in its zone) names B, the photos'
+  tags name B, and a shared photo's public listing moves from A's page to B's page, the same stored photo, staying
+  public without a second review. B may be in another domain and at any rank; moving up the tree (species to genus or
+  family) is the expected "less sure" correction. An organism is never left without one: removing it outright while a
+  photo is shared for it is refused.
+- **A wrong tag** (Pat, 2026-12-15): if some organism is in the photo, the naturalist corrects it to whatever rank fits,
+  as coarse as "an insect" or "an arachnid". If the photo shows no organism, it is just a zone photo: it leaves the
+  organism pages and joins its sighting's zone gallery. Class level (Pat: "we should be able to assign a 'class'"): a class rank above
+  order, Insecta for insects and Arachnida for arachnids, assignable as a correction target. Visibility (Pat: "if a photo is public then its public lets not revoke
+  permissions"): a public photo stays public when it becomes a zone photo, even in an unshared zone, and unsharing
+  that zone later does not make it private; a private one stays private. No zone (Pat: "its still a sighting that
+  gets updated"): the photo stays on its sighting, the organism tag is dropped, and its visibility is unchanged.
+  Plants get their real classes (Pat: "Real classes"), not one Plantae
+  level. Gap: "just a plant" with no class has no rank to name; the Plantae clade the plants receiver falls back to is a
+  clade, not a rank, so it does not cover it.

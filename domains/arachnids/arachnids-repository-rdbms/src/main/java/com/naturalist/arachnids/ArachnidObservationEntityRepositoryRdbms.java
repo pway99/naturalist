@@ -95,6 +95,14 @@ class ArachnidObservationEntityRepositoryRdbms
     }
 
     /** Assemble observations from parent rows + one batched candidate load, grouped/ordered by ordinal. */
+    @Override
+    public void delete(ArachnidObservationId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        transaction.delete(NamedValues.value(id).toString());
+    }
+
     private List<OrganismObservation<ArachnidObservationId, ArachnidRankName>> assemble(List<ArachnidObservationDbo> parents) {
         if (parents.isEmpty()) return List.of();
         Set<String> ids = parents.stream().map(p -> p.id).collect(Collectors.toSet());

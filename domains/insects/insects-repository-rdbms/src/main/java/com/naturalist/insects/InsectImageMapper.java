@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -70,4 +71,7 @@ interface InsectImageMapper {
             WHERE id = #{id}::uuid
             """)
     int updateById(InsectImageDbo dbo);
+
+    @Delete("DELETE FROM insect_image WHERE id = #{id}::uuid")
+    int deleteById(String id);
 }

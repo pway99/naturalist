@@ -14,8 +14,11 @@ class PlantObservationRepositoryMock
         extends AbstractTestEntityRepository<PlantObservationId, OrganismObservation<PlantObservationId, PlantRankName>, PlantObservationTestEntitySource>
         implements PlantRepository.ObservationRepository {
 
+    private final NaturalistDatabase database;
+
     PlantObservationRepositoryMock(NaturalistDatabase naturalistDatabase) {
         super(naturalistDatabase);
+        this.database = naturalistDatabase;
     }
 
     @Override
@@ -36,5 +39,15 @@ class PlantObservationRepositoryMock
         return testEntitySource().entityStream()
                 .filter(o -> observedBy.equals(o.observedBy()) && subjects.contains(o.subject()))
                 .toList();
+    }
+
+    @Override
+    public void delete(PlantObservationId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        // load the image source first, so its rows still under this observation are seen, as the database's own key would
+        database.getNamed(PlantImageTestEntitySource.class);
+        testEntitySource().delete(Set.of(id));
     }
 }

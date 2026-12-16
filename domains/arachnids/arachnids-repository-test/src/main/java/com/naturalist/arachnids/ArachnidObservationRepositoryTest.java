@@ -2,6 +2,7 @@ package com.naturalist.arachnids;
 
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.GridCell;
@@ -12,6 +13,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Behavioral contract for {@link ArachnidRepository.ObservationRepository}.
@@ -102,5 +104,34 @@ interface ArachnidObservationRepositoryTest
         OrganismObservation<ArachnidObservationId, ArachnidRankName> persisted = repository().getByName(entity.key()).orElseThrow();
         assertThat(persisted.area()).isEqualTo(cell);
         assertEntityEquals(persisted, entity);
+    }
+
+    // =========================================================================
+    // delete
+    // =========================================================================
+
+    @Test
+    default void delete_rejectsNull() {
+        assertThatThrownBy(() -> repository().delete(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("id");
+    }
+
+    @Test
+    default void delete_unknownId_isANoOp() {
+        repository().delete(notFoundName());
+
+        assertThat(repository().getByName(knownEntityNames().getFirst())).isPresent();
+    }
+
+    @Test
+    default void delete_removesOnlyThatObservation() {
+        OrganismObservation<ArachnidObservationId, ArachnidRankName> added = newEntity();
+        repository().insert(added);
+
+        repository().delete(added.id());
+
+        assertThat(repository().getByName(added.id())).isEmpty();
+        assertThat(repository().getByName(knownEntityNames().getFirst())).isPresent();
     }
 }

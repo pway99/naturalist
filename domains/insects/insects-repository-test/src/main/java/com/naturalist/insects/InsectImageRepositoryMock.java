@@ -35,4 +35,12 @@ class InsectImageRepositoryMock
                 .filter(image -> image.parentName() != null && parentNames.contains(image.parentName()))
                 .toList();
     }
+
+    @Override
+    public void delete(InsectImageId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        testEntitySource().delete(Set.of(id));
+    }
 }

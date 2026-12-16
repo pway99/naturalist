@@ -424,8 +424,77 @@ module layout and DAG.
 - [ ] **Step 1:** Write both tests; FAIL. **Step 2:** Wire what is missing. **Step 3:** PASS. **Step 4:** PR 5 gate.
   **Step 5:** Commit.
 
+### Task 23: Correcting an identification moves the photo with it
+
+Pat, 2026-12-15, replacing the lock rule of Task 18's fixes (edf7a726). In his words: "it should move to the rank to
+which it was corrected to. If the image is also a sighting within a zone then that sighting should reflect the change.
+The photo is an organism that has been associated with a place or rank its references should still use the photo",
+"it moves straight there and stays public", and "an edit would move an organism to a rank and not leave it with out a
+rank at all. Perhaps the rank moves up the linnean tree from species to genera or family."
+
+**Files:** `ecology-api`: `SightingCommand.correctIdentification(NaturalistName viewer, SightingId id, EntityRef from,
+EntityRef to)`; `SharedPhotoReceiver.withdraw(EntityRef subject, PhotoId photo)` (removes the observation and image
+that reference the photo from that rank; idempotent). Each organism domain's share command gains the matching
+`withdraw`, one transaction (image, then observation); the three app adapters delegate. ecology-console: a "Correct
+the identification" action per participant on the sighting page (organism picker; the participant's own ancestors —
+genus, family, order — offered first when the catalogue can list them), `POST /journal/sightings/{id}/correct`.
+
+**Behaviour:** one correction replaces `from` with `to` everywhere in the sighting, in one journal transaction:
+- the participant (merged into `to` if `to` is already a participant: count and stage of the existing one win), every
+  interaction end, every photo's `shows`;
+- every photo shared for `from`: SUBMITTED and RETURNED → subject becomes `to`, status unchanged; SHARED → the
+  public listing moves, before the journal writes, in this order: `receiverFor(to).share(to, photo, naturalist,
+  observedOn)` (idempotent, Task 19 follow-up), then `receiverFor(from).withdraw(from, photo)`; it stays public, with
+  no second review; the same `PhotoId` throughout (no copy). `to` may be in another domain (insects → arachnids) and at
+  any rank (species → genus or family is the expected "less sure" case).
+- A failure after the share is noticed and rethrown; a retry finishes the move (share and withdraw are idempotent).
+- The general edit form and re-tagging still refuse to drop a subject a submitted or shared photo is shared for; the
+  refusal now says `Use "Correct the identification" to move it to another organism.` An organism is never left
+  without one: removing it outright stays refused.
+
+- [ ] **Step 1:** Tests: `correctIdentification_sharedPhoto_movesToTheNewRankSamePhoto`,
+  `correctIdentification_toGenus_movesUpTheTree`, `correctIdentification_acrossDomains_insectToArachnid`,
+  `correctIdentification_submitted_subjectFollows`, `correctIdentification_toExistingParticipant_merges`,
+  `correctIdentification_retryAfterWithdrawFails_finishesTheMove`, `correctIdentification_otherNaturalists_notFound`,
+  `withdraw_twice_noError` per domain; console `correct_showsAncestorsFirst`, `editForm_dropSharedSubject_pointsToCorrect`.
+- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS. **Step 5:** Commit with the plan and design updates;
+  rerun PR 5's gate for the modules it touches.
+
+### Task 24: A wrong tag is corrected to a coarse rank, or the photo becomes a zone photo
+
+**Follow-on work, not built on this branch** (Pat, 2026-12-15: "after the branch merges"). This branch ends with
+Task 23; Task 24 is planned and built separately once the branch is on main.
+
+Pat, 2026-12-15: "but an organism is still in the photo, we should be able to assign that to a rank, perhaps its just
+an insect or arachnid. If the image does not have any organisms then its just a zone image".
+
+- A wrong tag with some organism in the photo is a Task 23 correction to whatever rank fits, as coarse as "an insect"
+  or "an arachnid" (class level).
+- A photo showing no organism stops being an organism photo: its tags are cleared, a shared listing is withdrawn from
+  the organism page, and, when its sighting is in a zone, it joins that zone's gallery as a zone photo referencing the
+  same `PhotoId`.
+
+Class level (Pat): a class rank above order in each organism domain, assignable as a correction target: Insecta for
+insects, Arachnida for arachnids, and for plants their real classes (Magnoliopsida, Liliopsida, Pinopsida,
+Polypodiopsida, ...; Pat: "Real classes"), not one Plantae level. This reverses `domains/plants/CLAUDE.md`'s "deliberately
+no `PlantClass` rank"; update that file and the organism blueprint with the ruling.
+
+Gap, not built: "just a plant" with no class. The existing Plantae fallback does not cover it: `PLANTAE` in
+`PlantIdentificationReceiver` is a `CladeName`, the clade a new order is placed in when EOL's lineage meets no clade.
+It is not a rank, and sightings, photo tags and shares attach to a `PlantRankName` (order, family, genus, species, and
+now class), so nothing can be tagged "Plantae". A plant correction names a class or below until Pat decides otherwise.
+
+Visibility (Pat): a public photo stays public when it becomes a zone photo, even in an unshared zone, and unsharing
+that zone later leaves it public (this narrows Task 15's rule: unsharing makes private only the zone photos that were
+made public by sharing the zone); a private photo stays private. No zone: the photo stays on its sighting with the
+organism tag dropped, visibility unchanged.
+
+**Specified at a design level; files, interfaces and tests to be written before it is built.** It is the largest
+change on the branch: a new rank entity per organism domain, with its identifier, `<Domain>RankName` permit, JSON,
+repository, rdbms table, receivers placing orders under a class, and rank pages.
+
 ## Later (not in this plan)
 
 - Compression and an external image host (e.g. Cloudinary) behind the photos domain's `ImageStore`.
 - My collection on plants and arachnids pages (the lens exists on insects only today).
-- Un-share; a curator role for approved naturalists.
+- Un-share (withdrawing a shared photo for no reason); a curator role for approved naturalists.

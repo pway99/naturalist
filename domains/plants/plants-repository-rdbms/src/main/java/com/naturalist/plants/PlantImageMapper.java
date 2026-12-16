@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -59,4 +60,7 @@ interface PlantImageMapper {
             WHERE id = #{id}::uuid
             """)
     int updateById(PlantImageDbo dbo);
+
+    @Delete("DELETE FROM plant_image WHERE id = #{id}::uuid")
+    int deleteById(String id);
 }

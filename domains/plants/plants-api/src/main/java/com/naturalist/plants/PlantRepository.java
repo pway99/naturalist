@@ -45,11 +45,17 @@ class PlantRepository {
     protected interface ImageRepository
             extends EntityRepository<PlantImageId, OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> {
 
+        /** Removes the image with {@code id}; an id no image has is a no-op. */
+        void delete(PlantImageId id);
+
         List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> getByParentName(PlantRankName parentName);
     }
 
     protected interface ObservationRepository
             extends EntityRepository<PlantObservationId, OrganismObservation<PlantObservationId, PlantRankName>> {
+
+        /** Removes the observation with {@code id}; an id no observation has is a no-op. */
+        void delete(PlantObservationId id);
 
         List<OrganismObservation<PlantObservationId, PlantRankName>> getByNaturalist(NaturalistName observedBy);
 

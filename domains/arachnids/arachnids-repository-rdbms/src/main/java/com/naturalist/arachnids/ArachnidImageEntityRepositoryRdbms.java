@@ -122,4 +122,12 @@ class ArachnidImageEntityRepositoryRdbms
                 .toList();
         return mapper.selectByParentNames(keys).stream().map(ArachnidImageDbo::toEntity).toList();
     }
+
+    @Override
+    public void delete(ArachnidImageId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        mapper.deleteById(NamedValues.value(id).toString());
+    }
 }

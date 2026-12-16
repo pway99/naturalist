@@ -137,4 +137,33 @@ interface InsectImageRepositoryTest
                         TestInsectsIdentifiers.InsectGenus.Empoasca.name,
                         TestInsectsIdentifiers.InsectSpecies.ColiasEurytheme.name));
     }
+
+    // =========================================================================
+    // delete
+    // =========================================================================
+
+    @Test
+    default void delete_rejectsNull() {
+        assertThatThrownBy(() -> repository().delete(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("id");
+    }
+
+    @Test
+    default void delete_unknownId_isANoOp() {
+        repository().delete(notFoundName());
+
+        assertThat(repository().getByName(knownEntityNames().getFirst())).isPresent();
+    }
+
+    @Test
+    default void delete_removesOnlyThatImage() {
+        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> added = newEntity();
+        repository().insert(added);
+
+        repository().delete(added.id());
+
+        assertThat(repository().getByName(added.id())).isEmpty();
+        assertThat(repository().getByName(knownEntityNames().getFirst())).isPresent();
+    }
 }

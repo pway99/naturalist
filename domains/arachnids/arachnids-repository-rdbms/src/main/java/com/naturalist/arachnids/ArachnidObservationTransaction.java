@@ -82,6 +82,14 @@ class ArachnidObservationTransaction {
         else insert(entity);
     }
 
+    /** The child rows, then the parent row; an id no row has removes nothing. */
+    @Transactional
+    void delete(String id) {
+        observer.arguments("delete", i -> i.notBlank(id, "id")).throwWhenInvalid();
+        mapper.deleteCandidates(id);
+        mapper.deleteById(id);
+    }
+
     private void insertCandidates(OrganismObservation<ArachnidObservationId, ArachnidRankName> entity) {
         Identification identification = entity.identification();
         if (identification == null) return;

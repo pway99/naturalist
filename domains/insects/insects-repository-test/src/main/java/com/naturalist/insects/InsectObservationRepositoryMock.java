@@ -14,8 +14,11 @@ class InsectObservationRepositoryMock
         extends AbstractTestEntityRepository<InsectObservationId, OrganismObservation<InsectObservationId, InsectRankName>, InsectObservationTestEntitySource>
         implements InsectRepository.ObservationRepository {
 
+    private final NaturalistDatabase database;
+
     InsectObservationRepositoryMock(NaturalistDatabase naturalistDatabase) {
         super(naturalistDatabase);
+        this.database = naturalistDatabase;
     }
 
     @Override
@@ -36,5 +39,15 @@ class InsectObservationRepositoryMock
         return testEntitySource().entityStream()
                 .filter(o -> observedBy.equals(o.observedBy()) && o.subject() != null && subjects.contains(o.subject()))
                 .toList();
+    }
+
+    @Override
+    public void delete(InsectObservationId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        // load the image source first, so its rows still under this observation are seen, as the database's own key would
+        database.getNamed(InsectImageTestEntitySource.class);
+        testEntitySource().delete(Set.of(id));
     }
 }

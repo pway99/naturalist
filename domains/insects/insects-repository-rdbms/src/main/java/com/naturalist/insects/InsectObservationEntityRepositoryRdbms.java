@@ -115,6 +115,14 @@ class InsectObservationEntityRepositoryRdbms
         return assemble(mapper.selectByNaturalistAndSubjects(NamedValues.value(observedBy), keys));
     }
 
+    @Override
+    public void delete(InsectObservationId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        transaction.delete(NamedValues.value(id).toString());
+    }
+
     private List<OrganismObservation<InsectObservationId, InsectRankName>> assemble(List<InsectObservationDbo> parents) {
         if (parents.isEmpty()) return List.of();
         Set<String> ids = parents.stream().map(p -> p.id).collect(Collectors.toSet());

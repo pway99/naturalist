@@ -43,6 +43,9 @@ class ArachnidRepository {
             extends EntityRepository<ArachnidImageId,
             OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> {
 
+        /** Removes the image with {@code id}; an id no image has is a no-op. */
+        void delete(ArachnidImageId id);
+
         List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> getByParentName(
                 ArachnidRankName parentName);
 
@@ -54,5 +57,8 @@ class ArachnidRepository {
     protected interface ObservationRepository
             extends EntityRepository<ArachnidObservationId,
             OrganismObservation<ArachnidObservationId, ArachnidRankName>> {
+
+        /** Removes the observation with {@code id}; an id no observation has is a no-op. */
+        void delete(ArachnidObservationId id);
     }
 }

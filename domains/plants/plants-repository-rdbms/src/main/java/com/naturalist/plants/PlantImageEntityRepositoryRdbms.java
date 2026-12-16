@@ -110,4 +110,12 @@ class PlantImageEntityRepositoryRdbms
         return mapper.selectByParentName(parentName.rank().name(), parentName.value()).stream()
                 .map(PlantImageDbo::toEntity).toList();
     }
+
+    @Override
+    public void delete(PlantImageId id) {
+        observer().arguments("delete", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        mapper.deleteById(NamedValues.value(id).toString());
+    }
 }

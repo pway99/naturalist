@@ -52,6 +52,17 @@ public interface PlantCommand {
          *         is written
          */
         void share(PlantRankName subject, PhotoId photo, NaturalistName naturalist, Instant observedOn);
+
+        /**
+         * Takes {@code photo} off {@code subject}'s page: removes the images of that rank that reference it, then
+         * the observations they sat under that no other image of the rank references, one transaction, the images
+         * first. The photo itself stays stored. Idempotent: a rank with no image of the photo is left as it is,
+         * counted at INFO ({@code photoShared}), so a retried correction finishes without an error.
+         *
+         * @throws com.naturalist.exception.InvariantViolationException when an argument is missing; nothing is
+         *         removed
+         */
+        void withdraw(PlantRankName subject, PhotoId photo);
     }
 
     /** Entity-level command surface for {@link PlantOrder}. */
