@@ -35,6 +35,27 @@
                         @endfor
                     </ul>
                 @endif
+                @if(participant.from() != null)
+                    <%-- moves this organism, its tags and any photo shared for it to another organism: its own
+                         catalogued ancestors first ("less sure"), then any organism from the picker --%>
+                    <details class="journal-correct">
+                        <summary class="journal-tags-summary">Correct the identification</summary>
+                        @for(JournalViews.CorrectChoice choice : participant.ancestors())
+                            <form method="post" action="/journal/sightings/${sighting.id()}/correct" class="journal-inline">
+                                @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
+                                <input type="hidden" name="from" value="${participant.from()}">
+                                <input type="hidden" name="to" value="${choice.value()}">
+                                <button type="submit" class="secondary journal-small">${choice.label()}</button>
+                            </form>
+                        @endfor
+                        <form method="post" action="/journal/sightings/${sighting.id()}/correct" class="journal-form">
+                            @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
+                            <input type="hidden" name="from" value="${participant.from()}">
+                            @template.ecology.organism(name = "to", placeholder = "Search for the organism it is")
+                            <button type="submit" class="secondary journal-small">Correct</button>
+                        </form>
+                    </details>
+                @endif
             </li>
         @endfor
     </ul>
@@ -113,4 +134,5 @@
         </form>
         <a href="/journal">Back to my journal</a>
     </div>
+    @template.ecology.pickerScript()
 `)

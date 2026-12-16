@@ -64,7 +64,15 @@ public interface JournalViews {
     }
 
     /** A participant of a sighting with the photos that show it. */
-    record SightingParticipant(ParticipantLine line, List<PhotoTile> photos) {
+    record SightingParticipant(ParticipantLine line, List<PhotoTile> photos, @Nullable String from,
+                               List<CorrectChoice> ancestors) {
+    }
+
+    /**
+     * An organism a participant's identification may be corrected to, offered as one button: {@code value} is the posted
+     * {@code domain|rank|name}, {@code label} its name and rank ("apis (genus)").
+     */
+    record CorrectChoice(String value, String label) {
     }
 
     /** A link from an entry to a story or to an entry a story draws on. */

@@ -91,15 +91,28 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   `observedOn` (`receiverForSubject` when none), `PhotoCommand.publish`, and the share SHARED. A failure after the
   receiver is noticed (`photoPublish`, `photoUpdate`) and rethrown and leaves the share SUBMITTED, so **a retry
   repairs itself: the organism domain's share is idempotent on the PhotoId**. `returnWithNote(id,
-  note)` sets RETURNED with the note (the owner sees it on the photo) and publishes nothing. The command takes the
-  `List<SharedPhotoReceiver>` the app gathers (one per domain, `oneReceiverPerDomain`), so the test graph builds it by
-  hand: `EcologyTestContextInternal` provides it over `EcologyRecordingSharedPhotoReceivers`, which
-  `EcologyTestContext.sharedPhotoReceivers()` hands out. ecology-console's `PhotoReviewController` serves
+  note)` sets RETURNED with the note (the owner sees it on the photo) and publishes nothing. The command reads the
+  receivers through `EcologySharedPhotoReceivers` (core, package-private), over the `List<SharedPhotoReceiver>` the app
+  gathers (one per domain, `oneReceiverPerDomain`), which the test graph builds by hand: `EcologyTestContextInternal`
+  provides it over `EcologyRecordingSharedPhotoReceivers`, which `EcologyTestContext.sharedPhotoReceivers()` hands out. ecology-console's `PhotoReviewController` serves
   `/admin/photo-reviews` (`ecology/photoReviews.jte`: the photo, the identification, EOL and iNaturalist search links,
   BugGuide for insects and arachnids, approve and return forms with the request-attribute CSRF), its POSTs `/{id}/approve`
   and `/{id}/return`, and `/{id}/image`, which streams a photo while it waits for review (`private, no-store`, else an
   uncached 404) from the photo store through photos-api (`ecology-console → photos-api`) and never makes it public. The
   console checks no role: the app's `/admin/**` rule admits the admin alone.
+- **Correcting an identification moves the photo with it.** `SightingCommand.correctIdentification(viewer, id, from,
+  to)` replaces `from` with `to` everywhere in one `Transaction<SightingCorrection>`: the participant (merged into `to`
+  when it already takes part, whose count and stage win), every interaction end (one naming `to` at both ends, or
+  repeating another, goes), every photo's `shows`, and the subject of every share for `from` (status, instants and note
+  unchanged: no second review). `from` must take part (`fromIsParticipant`) and differ from `to` (`toDiffers`); `to`
+  may be in another domain and at any rank, and only it is asked of the catalogue. A photo SHARED for `from` moves
+  before the journal is written: `SharedPhotoReceiver.share(to, ...)`, then `withdraw(from, photo)` (both idempotent,
+  same `PhotoId`), so a failure, noticed and rethrown with the journal unchanged, is finished by the same correction
+  again. Removing a shared or submitted organism stays refused; the refusals say `Use "Correct the identification" to
+  move it to another organism.` The sighting page offers "Correct the identification" per participant (`POST
+  /journal/sightings/{id}/correct`, `from` and `to` as `domain|rank|name`): the participant's catalogued ancestors
+  first, from one `ParticipantQuery.ancestors(participants)` per page (one `SharedPhotoReceiver.ancestors` per domain,
+  at most four batched reads each in the app adapters), then the organism picker.
 - **A participant can be identified from a photo.** `SightingCommand.recordIdentified` and `correctIdentified` take
   the form's searched participants plus one `IdentifyRow` (photo, target, count, stage), through the one cross-domain
   edge `ecology-core → identification-api`. Every check `record` (or `correct`) runs comes first, but

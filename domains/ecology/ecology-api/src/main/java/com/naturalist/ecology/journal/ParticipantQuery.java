@@ -1,6 +1,10 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.EntityRef;
+
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** Read port for the catalogue entries a journal entry's participant can be: what the participant picker offers. */
 public interface ParticipantQuery {
@@ -14,4 +18,13 @@ public interface ParticipantQuery {
      * another domain is left out, not an error). A hit that is not well formed is left out, counted at WARN.
      */
     List<ParticipantCandidate> search(String term, Integer limit);
+
+    /**
+     * The catalogued ancestors of each of {@code participants}, nearest first (genus, family, order), as the sighting
+     * page offers them first when a participant's identification is corrected. Each organism domain answers for its
+     * own participants in one batched call, so a page reads at most once per domain, never once per participant. A
+     * participant whose domain has no receiver, or whose ancestors the catalogue does not list, maps to an empty list;
+     * an organism domain that cannot answer is counted and its participants map to empty lists.
+     */
+    Map<EntityRef, List<EntityRef>> ancestors(Set<EntityRef> participants);
 }

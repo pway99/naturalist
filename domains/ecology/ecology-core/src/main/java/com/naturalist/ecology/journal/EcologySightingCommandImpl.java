@@ -50,13 +50,15 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     private final PhotoCommand photoStore;
     private final IdentificationCommand identificationCommand;
     private final EcologyPhotoCommandImpl photoCommand;
+    private final EcologySharedPhotoReceivers receivers;
 
     EcologySightingCommandImpl(JournalRepository.SightingRepository sightings,
                                JournalRepository.SightingPhotoRepository photos,
                                EcologyCorrectSightingTransaction correctTransaction,
                                EcologyDeleteSightingTransaction deleteTransaction,
                                EcologyParticipants participants, EcologyZones zones, PhotoCommand photoStore,
-                               IdentificationCommand identificationCommand, EcologyPhotoCommandImpl photoCommand) {
+                               IdentificationCommand identificationCommand, EcologyPhotoCommandImpl photoCommand,
+                               EcologySharedPhotoReceivers receivers) {
         this.sightings = Objects.requireNonNull(sightings, "sightings");
         this.photos = Objects.requireNonNull(photos, "photos");
         this.correctTransaction = Objects.requireNonNull(correctTransaction, "correctTransaction");
@@ -66,6 +68,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
         this.identificationCommand = Objects.requireNonNull(identificationCommand, "identificationCommand");
         this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
+        this.receivers = Objects.requireNonNull(receivers, "receivers");
     }
 
     @Override
@@ -343,6 +346,139 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         SightingCorrection correction = new SightingCorrection(corrected, retagged);
         methodObserver.state(s -> s.aggregate(correction, "correction")).throwWhenInvalid();
         correctTransaction.execute(correction);
+    }
+
+    @Override
+    public void correctIdentification(NaturalistName viewer, SightingId id, EntityRef from, EntityRef to) {
+        MethodObserver methodObserver = observer.forMethod("correctIdentification");
+        methodObserver.arguments(i -> i
+                .identifier(viewer, "viewer")
+                .entityId(id, "id")
+                .valueObject(from, "from")
+                .valueObject(to, "to")
+                .isTrue(from == null || !from.equals(to), "toDiffers"))
+                .throwWhenInvalid();
+        Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(id), Sighting::observedBy, viewer);
+        methodObserver.state(s -> s
+                .namedEntity(stored, "stored"))
+                .throwWhenInvalid();
+        Set<EntityRef> storedSubjects = EcologyEntries.participantSubjects(stored);
+        methodObserver.state(s -> s
+                .isTrue(storedSubjects.contains(from), "fromIsParticipant"))
+                .throwWhenInvalid();
+        Sighting corrected = replaced(stored, from, to);
+        methodObserver.state(s -> s.namedEntity(corrected, "corrected")).throwWhenInvalid();
+        // only an organism new to the sighting is asked of the catalogue; the zone stays as it was
+        requireKnown(methodObserver, viewer, corrected, storedSubjects.contains(to) ? Set.of() : Set.of(to),
+                stored.zone());
+        // A stored photo that fails its own rules is left as it is and counted: it does not stop the correction.
+        List<SightingPhoto> attached = photos.getBySightings(Set.of(id)).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "photo")))
+                .toList();
+        List<SightingPhoto> moved = attached.stream()
+                .filter(photo -> photo.shows().contains(from) || sharedFor(photo, from))
+                .map(photo -> movedTo(photo, from, to))
+                .toList();
+        // the moved photos keep showing what their shares are for, each organism once
+        SightingCorrection correction = new SightingCorrection(corrected, moved);
+        methodObserver.state(s -> s.aggregate(correction, "correction")).throwWhenInvalid();
+        List<PhotoId> listed = attached.stream()
+                .filter(photo -> sharedFor(photo, from) && photo.share().status() == ShareStatus.SHARED)
+                .map(SightingPhoto::photo)
+                .toList();
+        if (!listed.isEmpty()) {
+            moveListings(methodObserver, stored, from, to, listed);
+        }
+        try {
+            correctTransaction.execute(correction);
+        } catch (RuntimeException e) {
+            // a moved listing is already on the new organism's page: the same correction again finishes the move
+            methodObserver.noticeError("correctionWrite", e, Handling.RETHROWN);
+            throw e;
+        }
+    }
+
+    /**
+     * Moves each shared photo's public listing from {@code from}'s page to {@code to}'s, before the journal is written:
+     * shared with the new organism's domain first, then withdrawn from the old one's, so the photo is never off every
+     * page. Both are idempotent, so a failure, noticed and rethrown with the journal unchanged, is finished by the same
+     * correction again. Photos shared for one organism of one sighting are few: one share and one withdraw each.
+     */
+    private void moveListings(MethodObserver methodObserver, Sighting stored, EntityRef from, EntityRef to,
+                              List<PhotoId> listed) {
+        SharedPhotoReceiver toReceiver = receivers.forDomain(to.domain());
+        SharedPhotoReceiver fromReceiver = receivers.forDomain(from.domain());
+        methodObserver
+                .state(s -> s
+                        .notNull(toReceiver, "receiverForTo")
+                        .notNull(fromReceiver, "receiverForFrom")
+                        .notNull(stored.observedOn(), "observedOn"))
+                .throwWhenInvalid();
+        for (PhotoId photo : listed) {
+            try {
+                toReceiver.share(to, photo, stored.observedBy(), stored.observedOn());
+            } catch (RuntimeException e) {
+                methodObserver.noticeError("photoShare", e, Handling.RETHROWN);
+                throw e;
+            }
+            try {
+                fromReceiver.withdraw(from, photo);
+            } catch (RuntimeException e) {
+                methodObserver.noticeError("photoWithdraw", e, Handling.RETHROWN);
+                throw e;
+            }
+        }
+    }
+
+    /** Whether {@code photo}'s share, of any status, is for {@code subject}. */
+    private static boolean sharedFor(SightingPhoto photo, EntityRef subject) {
+        return photo.share() != null && subject.equals(photo.share().subject());
+    }
+
+    /**
+     * {@code stored} with {@code from} replaced by {@code to}: the participant takes {@code to}'s place, keeping its count
+     * and stage, unless {@code to} already takes part, whose own count and stage win; every interaction end names
+     * {@code to}, and one that would name it at both ends, or repeat another, goes.
+     */
+    private static Sighting replaced(Sighting stored, EntityRef from, EntityRef to) {
+        boolean merging = stored.participants().stream().anyMatch(participant -> participant.subject().equals(to));
+        List<Participant> participants = new ArrayList<>();
+        for (Participant participant : stored.participants()) {
+            if (!participant.subject().equals(from)) {
+                participants.add(participant);
+            } else if (!merging) {
+                participants.add(new Participant(to, participant.count(), participant.stage()));
+            }
+        }
+        Set<Interaction> interactions = new LinkedHashSet<>();
+        for (Interaction interaction : stored.interactions()) {
+            Interaction renamed = new Interaction(swap(interaction.subject(), from, to), interaction.kind(),
+                    swap(interaction.object(), from, to));
+            if (!renamed.subject().equals(renamed.object())) {
+                interactions.add(renamed);
+            }
+        }
+        return stored.withParticipants(List.copyOf(participants)).withInteractions(List.copyOf(interactions));
+    }
+
+    /**
+     * {@code photo} showing {@code to} in place of {@code from}, each organism once; a share for {@code from} names
+     * {@code to}, its status, instants and note unchanged: the same stored photo, with no second review.
+     */
+    private static SightingPhoto movedTo(SightingPhoto photo, EntityRef from, EntityRef to) {
+        List<EntityRef> shows = photo.shows().stream()
+                .map(shown -> swap(shown, from, to))
+                .distinct()
+                .toList();
+        PhotoShare share = photo.share();
+        PhotoShare followed = sharedFor(photo, from)
+                ? new PhotoShare(to, share.status(), share.submittedOn(), share.reviewedOn(), share.note())
+                : share;
+        return photo.withShows(shows).withShare(followed);
+    }
+
+    private static EntityRef swap(EntityRef ref, EntityRef from, EntityRef to) {
+        return ref.equals(from) ? to : ref;
     }
 
     @Override

@@ -8,9 +8,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.photos.PhotoCommand;
 
 import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -26,23 +23,15 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
     private final JournalRepository.SightingRepository sightings;
     private final JournalRepository.SightingPhotoRepository photos;
     private final PhotoCommand photoStore;
-    /** The receivers by the value of the domain each answers for. */
-    private final Map<String, SharedPhotoReceiver> receivers;
+    private final EcologySharedPhotoReceivers receivers;
 
     EcologyPhotoReviewCommandImpl(JournalRepository.SightingRepository sightings,
                                   JournalRepository.SightingPhotoRepository photos, PhotoCommand photoStore,
-                                  List<SharedPhotoReceiver> receivers) {
+                                  EcologySharedPhotoReceivers receivers) {
         this.sightings = Objects.requireNonNull(sightings, "sightings");
         this.photos = Objects.requireNonNull(photos, "photos");
         this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
-        Objects.requireNonNull(receivers, "receivers");
-        Map<String, SharedPhotoReceiver> byDomain = new LinkedHashMap<>();
-        receivers.forEach(receiver -> byDomain.putIfAbsent(receiver.domain().value(), receiver));
-        // one receiver per organism domain, or an approval could not tell which writes the photo
-        observer.state("constructor", s -> s
-                .isTrue(byDomain.size() == receivers.size(), "oneReceiverPerDomain"))
-                .throwWhenInvalid();
-        this.receivers = Map.copyOf(byDomain);
+        this.receivers = Objects.requireNonNull(receivers, "receivers");
     }
 
     @Override
@@ -54,7 +43,7 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
         SightingPhoto photo = submitted(methodObserver, id);
         PhotoShare share = photo.share();
         Sighting sighting = EcologyEntries.found(methodObserver, sightings.getByName(photo.sightingId()));
-        SharedPhotoReceiver receiver = receivers.get(share.subject().domain().value());
+        SharedPhotoReceiver receiver = receivers.forDomain(share.subject().domain());
         SightingPhoto shared = photo.withShare(
                 new PhotoShare(share.subject(), ShareStatus.SHARED, share.submittedOn(), Instant.now(), null));
         PhotoReview review = review(photo, sighting);

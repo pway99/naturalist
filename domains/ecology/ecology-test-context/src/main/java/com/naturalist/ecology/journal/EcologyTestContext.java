@@ -105,7 +105,8 @@ public class EcologyTestContext {
         observer.arguments("participantQuery", i -> i
                 .notNull(codec, "codec"))
                 .throwWhenInvalid();
-        return new EcologyParticipantQueryImpl(graph.get(Catalog.class), codec);
+        return new EcologyParticipantQueryImpl(graph.get(Catalog.class), codec,
+                graph.get(EcologySharedPhotoReceivers.class));
     }
 
     /** The garden's zones and sub-zones, as the journal's forms offer them. */

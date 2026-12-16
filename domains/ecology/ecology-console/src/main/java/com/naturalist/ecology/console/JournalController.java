@@ -149,6 +149,12 @@ public class JournalController {
     private static final String ALREADY_IDENTIFIED =
             "This sighting already has an identification from a photo. Search for the other organisms.";
 
+    /**
+     * What a refusal to drop an organism a photo is submitted or shared for adds: the way to move it instead. An organism
+     * is never left without one, so removing it stays refused.
+     */
+    static final String USE_CORRECT = "Use \"Correct the identification\" to move it to another organism.";
+
     /** The sighting page's error for a retag refused because it drops the organism a photo is shared for. */
     private static final String SHARE_KEPT_ERROR = "shareKept";
     /** The longest page a share form may send the naturalist back to. */
@@ -411,9 +417,14 @@ public class JournalController {
         List<JournalViews.PhotoTile> photos = sightingPhotos.stream()
                 .map(photo -> photoTile(id, photo, sighting.participants()))
                 .toList();
+        // one read of every participant's ancestors, at most one call per organism domain
+        Map<EntityRef, List<EntityRef>> ancestors = participantQuery.ancestors(sighting.participants().stream()
+                .map(Participant::subject)
+                .collect(Collectors.toSet()));
         List<JournalViews.SightingParticipant> participants = sighting.participants().stream()
                 .map(participant -> new JournalViews.SightingParticipant(participantLine(participant),
-                        photosShowing(participant, sightingPhotos, photos)))
+                        photosShowing(participant, sightingPhotos, photos), encode(participant.subject()),
+                        correctChoices(ancestors.getOrDefault(participant.subject(), List.of()))))
                 .toList();
         List<JournalViews.Link> stories = journalQuery.stories().forSighting(id).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "story")))
@@ -566,8 +577,9 @@ public class JournalController {
                 .toList();
         return removed.size() == 1
                 ? "A photo of this sighting is submitted or shared for " + pretty(removed.getFirst())
-                + ", so the sighting keeps it."
-                : "A photo of this sighting is submitted or shared for an organism you removed, so the sighting keeps it.";
+                + ", so the sighting keeps it. " + USE_CORRECT
+                : "A photo of this sighting is submitted or shared for an organism you removed, so the sighting keeps it. "
+                + USE_CORRECT;
     }
 
     // ---- identifying a participant from a photo ------------------------------------------------------------
@@ -704,6 +716,53 @@ public class JournalController {
         String sentence = JournalIdentifyWords.refusal(refused, target);
         return again.show(spent ? List.of(sentence, JournalIdentifyWords.NOTHING_SAVED) : List.of(sentence), spent,
                 null);
+    }
+
+    /**
+     * Corrects one participant's identification: {@code from} becomes {@code to} everywhere in the viewer's sighting, and
+     * a photo shared for it moves with it (the command's {@code correctIdentification}). Both are posted
+     * {@code domain|rank|name}s the page wrote. A refused correction comes back to the sighting page as
+     * {@code ?error=correct}; one that failed part way, as {@code ?error=correctFailed}, which the same correction
+     * finishes. A missing sighting and another naturalist's are the same 404.
+     */
+    @PostMapping("/sightings/{id}/correct")
+    String correctIdentification(@PathVariable(required = false) SightingId id,
+                                 @RequestParam(name = "from", required = false) @Nullable String from,
+                                 @RequestParam(name = "to", required = false) @Nullable String to,
+                                 HttpServletRequest request, HttpServletResponse response) {
+        MethodObserver methodObserver = observer.forMethod("correctIdentification");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
+            return LOGIN;
+        }
+        if (unreadable(methodObserver, id, "id")) {
+            return notFound(response);
+        }
+        String back = "redirect:/journal/sightings/" + NamedValues.value(id);
+        EntityRef fromRef = from == null ? null : refOf(from);
+        EntityRef toRef = to == null || to.isBlank() ? null : refOf(to);
+        // the page posts only organisms it wrote; nothing chosen in the picker posts an empty one
+        if (methodObserver.arguments(i -> i
+                .valueObject(fromRef, "from")
+                .valueObject(toRef, "to"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return back + "?error=correct";
+        }
+        try {
+            journalCommand.sightings().correctIdentification(me.get(), id, fromRef, toRef);
+            return back;
+        } catch (EntryNotFoundException none) {
+            // counted where it was thrown; a missing id and another's id are one answer
+            return notFound(response);
+        } catch (InvariantViolationException refused) {
+            // counted where it was thrown: not a participant, the same organism, or one the catalogue does not hold
+            return back + "?error=correct";
+        } catch (RuntimeException failed) {
+            // an organism domain or the journal failed part way (counted there): the same correction finishes the move
+            methodObserver.noticeError("correctIdentification", failed, Handling.SWALLOWED);
+            return back + "?error=correctFailed";
+        }
     }
 
     @PostMapping("/sightings/{id}/delete")
@@ -1575,7 +1634,7 @@ public class JournalController {
      */
     private static String shareKeptText(MethodObserver methodObserver, List<SightingPhoto> photos,
                                         @Nullable SightingPhotoId photo) {
-        String unnamed = "This photo is shared for an organism it shows; it keeps that tag.";
+        String unnamed = "This photo is shared for an organism it shows; it keeps that tag. " + USE_CORRECT;
         if (methodObserver.arguments(i -> i
                 .entityId(photo, "photo"))
                 .observe(Level.INFO)
@@ -1593,7 +1652,8 @@ public class JournalController {
         }
         PhotoShare share = kept.get().share();
         return share != null && share.holdsSubject()
-                ? "This photo is " + shareWord(share) + " for " + pretty(share.subject()) + "; it keeps that tag."
+                ? "This photo is " + shareWord(share) + " for " + pretty(share.subject()) + "; it keeps that tag. "
+                + USE_CORRECT
                 : unnamed;
     }
 
@@ -1606,6 +1666,9 @@ public class JournalController {
             case "busy" -> "The photo store is busy. Wait a moment and try again.";
             case "tags" -> "Those tags could not be saved: an organism is no longer in this sighting.";
             case "share" -> "That photo could not be shared for that organism.";
+            case "correct" -> "That correction could not be saved: choose an organism from the catalogue other than the "
+                    + "one you are correcting.";
+            case "correctFailed" -> "The correction could not finish. Try it again: it picks up where it stopped.";
             default -> "";
         };
     }
@@ -1785,6 +1848,19 @@ public class JournalController {
     /** "submitted" or "shared": how the refusal to drop a share's organism names the share. */
     private static String shareWord(PhotoShare share) {
         return share.status() == ShareStatus.SHARED ? "shared" : "submitted";
+    }
+
+    /** The ancestors a participant may be corrected to, nearest first, each named with its rank. */
+    private List<JournalViews.CorrectChoice> correctChoices(List<EntityRef> ancestors) {
+        List<JournalViews.CorrectChoice> choices = new ArrayList<>();
+        for (EntityRef ancestor : ancestors) {
+            String encoded = encode(ancestor);
+            if (encoded != null) {
+                String rank = encoded.split("\\|", -1)[1].toLowerCase(Locale.ENGLISH);
+                choices.add(new JournalViews.CorrectChoice(encoded, pretty(ancestor) + " (" + rank + ")"));
+            }
+        }
+        return choices;
     }
 
     /** The tiles of the photos that show the participant; {@code tiles} is {@code photos} in the same order. */

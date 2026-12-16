@@ -1,18 +1,33 @@
 package com.naturalist.console.ecology;
 
+import com.naturalist.arachnids.ArachnidCommand;
+import com.naturalist.arachnids.ArachnidFamilyName;
+import com.naturalist.arachnids.ArachnidGenusName;
+import com.naturalist.arachnids.ArachnidOrderName;
+import com.naturalist.arachnids.ArachnidQuery;
+import com.naturalist.arachnids.ArachnidRankName;
+import com.naturalist.arachnids.ArachnidSpeciesName;
+import com.naturalist.arachnids.ArachnidsDomain;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ecology.journal.SharedPhotoReceiver;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.photos.PhotoId;
-import com.naturalist.arachnids.ArachnidCommand;
-import com.naturalist.arachnids.ArachnidRankName;
-import com.naturalist.arachnids.ArachnidsDomain;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The arachnids domain's {@link SharedPhotoReceiver}: the bridge from an approved journal photo to
@@ -27,9 +42,11 @@ class ArachnidSharedPhotoReceiver implements SharedPhotoReceiver {
     private static final ArachnidsDomain ARACHNIDS = new ArachnidsDomain();
 
     private final ArachnidCommand arachnidCommand;
+    private final ArachnidQuery arachnidQuery;
 
-    ArachnidSharedPhotoReceiver(ArachnidCommand arachnidCommand) {
+    ArachnidSharedPhotoReceiver(ArachnidCommand arachnidCommand, ArachnidQuery arachnidQuery) {
         this.arachnidCommand = Objects.requireNonNull(arachnidCommand, "arachnidCommand");
+        this.arachnidQuery = Objects.requireNonNull(arachnidQuery, "arachnidQuery");
     }
 
     @Override
@@ -48,6 +65,80 @@ class ArachnidSharedPhotoReceiver implements SharedPhotoReceiver {
                 .notNull(observedOn, "observedOn"))
                 .throwWhenInvalid();
         arachnidCommand.photos().share((ArachnidRankName) subject.name(), photo, naturalist, observedOn);
+    }
+
+    @Override
+    public void withdraw(EntityRef subject, PhotoId photo) {
+        observer.arguments("withdraw", i -> i
+                .valueObject(subject, "subject")
+                .isTrue(isArachnids(subject), "arachnidDomain")
+                .isTrue(namesArachnidRank(subject), "arachnidRankName")
+                .entityId(photo, "photo"))
+                .throwWhenInvalid();
+        arachnidCommand.photos().withdraw((ArachnidRankName) subject.name(), photo);
+    }
+
+    /**
+     * Reads at most one rank level at a time: the species asked about, then the genera of those and of the genera asked
+     * about, then their families, then their orders; four reads at most, whatever the number of subjects.
+     */
+    @Override
+    public Map<EntityRef, List<EntityRef>> ancestors(Set<EntityRef> subjects) {
+        MethodObserver methodObserver = observer.forMethod("ancestors");
+        methodObserver.arguments(i -> i
+                .notNull(subjects, "subjects")
+                .noNullElements(subjects, "subjects"))
+                .throwWhenInvalid();
+        // another domain's subjects are not this receiver's to answer; the caller groups by domain, so none is expected
+        Set<EntityRef> ours = subjects.stream()
+                .filter(methodObserver.validArguments(Level.INFO, (a, subject) -> a
+                        .isTrue(isArachnids(subject), "arachnidDomain")
+                        .isTrue(namesArachnidRank(subject), "arachnidRankName")))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<ArachnidGenusName> genusNames = namesOf(ours, ArachnidGenusName.class);
+        Set<ArachnidFamilyName> familyNames = namesOf(ours, ArachnidFamilyName.class);
+        Set<ArachnidOrderName> orderNames = new LinkedHashSet<>();
+        Set<ArachnidSpeciesName> speciesNames = namesOf(ours, ArachnidSpeciesName.class);
+        Map<EntityName, EntityName> parents = new LinkedHashMap<>();
+        if (!speciesNames.isEmpty()) {
+            arachnidQuery.species().findByNameSet(speciesNames).stream().forEach(species -> {
+                parents.put(species.name(), species.genusName());
+                genusNames.add(species.genusName());
+            });
+        }
+        Set<EntityName> catalogued = new HashSet<>();
+        genusNames.remove(null);
+        if (!genusNames.isEmpty()) {
+            arachnidQuery.genera().findByNameSet(genusNames).stream().forEach(genus -> {
+                catalogued.add(genus.name());
+                parents.put(genus.name(), genus.familyName());
+                familyNames.add(genus.familyName());
+            });
+        }
+        familyNames.remove(null);
+        if (!familyNames.isEmpty()) {
+            arachnidQuery.families().findByNameSet(familyNames).stream().forEach(family -> {
+                catalogued.add(family.name());
+                parents.put(family.name(), family.orderName());
+                orderNames.add(family.orderName());
+            });
+        }
+        orderNames.remove(null);
+        if (!orderNames.isEmpty()) {
+            arachnidQuery.orders().findByNameSet(orderNames).stream().forEach(order -> catalogued.add(order.name()));
+        }
+        ReceiverAncestors ladder = new ReceiverAncestors(catalogued);
+        parents.forEach(ladder::parent);
+        return ladder.of(ARACHNIDS, ours);
+    }
+
+    /** The names of {@code subjects} of one rank. */
+    private static <N extends EntityName> Set<N> namesOf(Set<EntityRef> subjects, Class<N> rank) {
+        return subjects.stream()
+                .map(EntityRef::name)
+                .filter(rank::isInstance)
+                .map(rank::cast)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /** Whether {@code subject} belongs to arachnids; a null subject or domain does not. */

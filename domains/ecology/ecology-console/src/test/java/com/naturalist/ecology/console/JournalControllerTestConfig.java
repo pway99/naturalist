@@ -8,6 +8,8 @@ import com.naturalist.catalog.CatalogContribution.SearchableEntity;
 import com.naturalist.catalog.inmem.CatalogAssembly;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ecology.journal.EcologyTestContext;
+import com.naturalist.insects.InsectFamilyName;
+import com.naturalist.insects.InsectGenusName;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -47,6 +49,9 @@ class JournalControllerTestConfig {
     static final EntityRef BORAGE = new EntityRef(new PlantsDomain(), PlantSpeciesName.of("borago-officinalis"));
     static final EntityRef CALIFORNIA_PIPEVINE =
             new EntityRef(new PlantsDomain(), PlantSpeciesName.of("aristolochia-californica"));
+    /** The honey bee's genus and family, as its domain lists them as ancestors; the catalogue below holds neither. */
+    static final EntityRef APIS = new EntityRef(new InsectsDomain(), InsectGenusName.of("apis"));
+    static final EntityRef APIDAE = new EntityRef(new InsectsDomain(), InsectFamilyName.of("apidae"));
     /** A real plant the catalogue below does not hold. */
     static final EntityRef WHITE_CLOVER = new EntityRef(new PlantsDomain(), PlantSpeciesName.of("trifolium-repens"));
 

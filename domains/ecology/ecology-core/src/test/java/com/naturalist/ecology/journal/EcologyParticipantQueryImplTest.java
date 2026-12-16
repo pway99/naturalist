@@ -7,8 +7,11 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.inmem.CatalogAssembly;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.insects.InsectFamilyName;
+import com.naturalist.insects.InsectGenusName;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
+import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.test.context.Fake;
@@ -18,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,6 +49,8 @@ class EcologyParticipantQueryImplTest {
     ParticipantQuery participants;
     @Wired
     ParticipantRefCodec codec;
+    @Wired
+    EcologyRecordingSharedPhotoReceivers receivers;
 
     @Test
     void search_blankTerm_throwsInvariantViolationException() {
@@ -105,10 +112,36 @@ class EcologyParticipantQueryImplTest {
                 return codec.resolve(domain, rank, name);
             }
         };
-        EcologyParticipantQueryImpl query = new EcologyParticipantQueryImpl(catalog, insectsOnly);
+        EcologyParticipantQueryImpl query = new EcologyParticipantQueryImpl(catalog, insectsOnly,
+                nte.get(EcologySharedPhotoReceivers.class));
 
         assertThat(query.search("bee", 10)).extracting(ParticipantCandidate::ref)
                 .containsExactlyInAnyOrder(HONEY_BEE, EASTERN_HONEY_BEE, GIANT_HONEY_BEE);
+    }
+
+    @Test
+    void ancestors_nearestFirst_oneReadPerDomain() {
+        EntityRef apis = new EntityRef(new InsectsDomain(), InsectGenusName.of("apis"));
+        EntityRef apidae = new EntityRef(new InsectsDomain(), InsectFamilyName.of("apidae"));
+        EntityRef monarda = new EntityRef(new PlantsDomain(), PlantGenusName.of("monarda"));
+        receivers.listAncestors(HONEY_BEE, List.of(apis, apidae));
+        receivers.listAncestors(EASTERN_HONEY_BEE, List.of(apis, apidae));
+        receivers.listAncestors(BEE_BALM, List.of(monarda));
+
+        Map<EntityRef, List<EntityRef>> ancestors =
+                participants.ancestors(Set.of(HONEY_BEE, EASTERN_HONEY_BEE, GIANT_HONEY_BEE, BEE_BALM));
+
+        assertThat(ancestors).containsEntry(HONEY_BEE, List.of(apis, apidae))
+                .containsEntry(EASTERN_HONEY_BEE, List.of(apis, apidae))
+                .containsEntry(BEE_BALM, List.of(monarda))
+                .containsEntry(GIANT_HONEY_BEE, List.of());
+        assertThat(receivers.ancestorReads()).isEqualTo(2);
+    }
+
+    @Test
+    void ancestors_noParticipants_readsNothing() {
+        assertThat(participants.ancestors(Set.of())).isEmpty();
+        assertThat(receivers.ancestorReads()).isZero();
     }
 
     private static CatalogContribution contribution(DomainId domain, EntityRef... refs) {

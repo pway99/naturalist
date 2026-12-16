@@ -1,5 +1,6 @@
 package com.naturalist.identification.console;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.journal.IdentifiedSighting;
@@ -148,6 +149,11 @@ class IdentificationControllerTestConfig {
 
         @Override
         public void correct(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change) {
+            throw new UnsupportedOperationException("the identify page corrects nothing");
+        }
+
+        @Override
+        public void correctIdentification(NaturalistName viewer, SightingId id, EntityRef from, EntityRef to) {
             throw new UnsupportedOperationException("the identify page corrects nothing");
         }
 

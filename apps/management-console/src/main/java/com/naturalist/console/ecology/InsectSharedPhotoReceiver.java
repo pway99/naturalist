@@ -2,17 +2,32 @@ package com.naturalist.console.ecology;
 
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ecology.journal.SharedPhotoReceiver;
+import com.naturalist.insects.InsectCommand;
+import com.naturalist.insects.InsectFamilyName;
+import com.naturalist.insects.InsectGenusName;
+import com.naturalist.insects.InsectOrderName;
+import com.naturalist.insects.InsectQuery;
+import com.naturalist.insects.InsectRankName;
+import com.naturalist.insects.InsectSpeciesName;
+import com.naturalist.insects.InsectsDomain;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.photos.PhotoId;
-import com.naturalist.insects.InsectCommand;
-import com.naturalist.insects.InsectRankName;
-import com.naturalist.insects.InsectsDomain;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The insects domain's {@link SharedPhotoReceiver}: the bridge from an approved journal photo to
@@ -27,9 +42,11 @@ class InsectSharedPhotoReceiver implements SharedPhotoReceiver {
     private static final InsectsDomain INSECTS = new InsectsDomain();
 
     private final InsectCommand insectCommand;
+    private final InsectQuery insectQuery;
 
-    InsectSharedPhotoReceiver(InsectCommand insectCommand) {
+    InsectSharedPhotoReceiver(InsectCommand insectCommand, InsectQuery insectQuery) {
         this.insectCommand = Objects.requireNonNull(insectCommand, "insectCommand");
+        this.insectQuery = Objects.requireNonNull(insectQuery, "insectQuery");
     }
 
     @Override
@@ -48,6 +65,80 @@ class InsectSharedPhotoReceiver implements SharedPhotoReceiver {
                 .notNull(observedOn, "observedOn"))
                 .throwWhenInvalid();
         insectCommand.photos().share((InsectRankName) subject.name(), photo, naturalist, observedOn);
+    }
+
+    @Override
+    public void withdraw(EntityRef subject, PhotoId photo) {
+        observer.arguments("withdraw", i -> i
+                .valueObject(subject, "subject")
+                .isTrue(isInsects(subject), "insectDomain")
+                .isTrue(namesInsectRank(subject), "insectRankName")
+                .entityId(photo, "photo"))
+                .throwWhenInvalid();
+        insectCommand.photos().withdraw((InsectRankName) subject.name(), photo);
+    }
+
+    /**
+     * Reads at most one rank level at a time: the species asked about, then the genera of those and of the genera asked
+     * about, then their families, then their orders; four reads at most, whatever the number of subjects.
+     */
+    @Override
+    public Map<EntityRef, List<EntityRef>> ancestors(Set<EntityRef> subjects) {
+        MethodObserver methodObserver = observer.forMethod("ancestors");
+        methodObserver.arguments(i -> i
+                .notNull(subjects, "subjects")
+                .noNullElements(subjects, "subjects"))
+                .throwWhenInvalid();
+        // another domain's subjects are not this receiver's to answer; the caller groups by domain, so none is expected
+        Set<EntityRef> ours = subjects.stream()
+                .filter(methodObserver.validArguments(Level.INFO, (a, subject) -> a
+                        .isTrue(isInsects(subject), "insectDomain")
+                        .isTrue(namesInsectRank(subject), "insectRankName")))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<InsectGenusName> genusNames = namesOf(ours, InsectGenusName.class);
+        Set<InsectFamilyName> familyNames = namesOf(ours, InsectFamilyName.class);
+        Set<InsectOrderName> orderNames = new LinkedHashSet<>();
+        Set<InsectSpeciesName> speciesNames = namesOf(ours, InsectSpeciesName.class);
+        Map<EntityName, EntityName> parents = new LinkedHashMap<>();
+        if (!speciesNames.isEmpty()) {
+            insectQuery.species().findByNameSet(speciesNames).stream().forEach(species -> {
+                parents.put(species.name(), species.genusName());
+                genusNames.add(species.genusName());
+            });
+        }
+        Set<EntityName> catalogued = new HashSet<>();
+        genusNames.remove(null);
+        if (!genusNames.isEmpty()) {
+            insectQuery.genera().findByNameSet(genusNames).stream().forEach(genus -> {
+                catalogued.add(genus.name());
+                parents.put(genus.name(), genus.familyName());
+                familyNames.add(genus.familyName());
+            });
+        }
+        familyNames.remove(null);
+        if (!familyNames.isEmpty()) {
+            insectQuery.families().findByNameSet(familyNames).stream().forEach(family -> {
+                catalogued.add(family.name());
+                parents.put(family.name(), family.orderName());
+                orderNames.add(family.orderName());
+            });
+        }
+        orderNames.remove(null);
+        if (!orderNames.isEmpty()) {
+            insectQuery.orders().findByNameSet(orderNames).stream().forEach(order -> catalogued.add(order.name()));
+        }
+        ReceiverAncestors ladder = new ReceiverAncestors(catalogued);
+        parents.forEach(ladder::parent);
+        return ladder.of(INSECTS, ours);
+    }
+
+    /** The names of {@code subjects} of one rank. */
+    private static <N extends EntityName> Set<N> namesOf(Set<EntityRef> subjects, Class<N> rank) {
+        return subjects.stream()
+                .map(EntityRef::name)
+                .filter(rank::isInstance)
+                .map(rank::cast)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /** Whether {@code subject} belongs to insects; a null subject or domain does not. */

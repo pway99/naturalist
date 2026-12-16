@@ -119,6 +119,26 @@ public interface JournalCommand {
         void correct(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change);
 
         /**
+         * Corrects the identification of one participant: replaces {@code from} with {@code to} everywhere in the viewer's
+         * own sighting, in one journal transaction: the participant (merged into {@code to} when it already takes part,
+         * whose count and stage win), every interaction end (an interaction that would name {@code to} at both ends, or
+         * repeat another, goes), and every photo's tags. A photo shared for {@code from} follows it: a submitted or
+         * returned share names {@code to}, status unchanged; a shared one moves its public listing before the journal is
+         * written, first shared with {@code to}'s organism domain, then withdrawn from {@code from}'s, the same stored
+         * photo throughout and no second review. {@code to} may be in another domain and at any rank (species to genus
+         * or family is the "less sure" correction).
+         *
+         * <p>A failure once the listing has started to move is counted and rethrown with the journal unchanged; the
+         * organism domains' share and withdraw are idempotent, so the same correction again finishes the move.
+         *
+         * @throws EntryNotFoundException      if no sighting has the id, or it is not the viewer's
+         * @throws UnknownParticipantException if {@code to} is not in the catalogue
+         * @throws InvariantViolationException if {@code from} is not a participant, or {@code to} is {@code from}
+         *                                     ({@code fromIsParticipant}, {@code toDiffers}); nothing is written
+         */
+        void correctIdentification(NaturalistName viewer, SightingId id, EntityRef from, EntityRef to);
+
+        /**
          * Deletes the sighting and its photo rows, then releases its photos from the photo store, but a shared one, which
          * stays stored and public for its organism's page. A story that linked it loses the link.
          *

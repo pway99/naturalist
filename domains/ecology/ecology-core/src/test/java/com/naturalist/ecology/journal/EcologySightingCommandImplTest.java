@@ -7,6 +7,7 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
@@ -68,6 +69,8 @@ class EcologySightingCommandImplTest {
     PhotoCommand photoStore;
     @Wired
     PhotoReviewCommand reviewCommand;
+    @Wired
+    EcologyRecordingSharedPhotoReceivers receivers;
 
     @Test
     void record_storesTheSightingForTheNaturalist() {
@@ -335,7 +338,8 @@ class EcologySightingCommandImplTest {
                 nte.get(JournalRepository.SightingRepository.class), alsoReading(stored, broken),
                 nte.get(EcologyCorrectSightingTransaction.class), nte.get(EcologyDeleteSightingTransaction.class),
                 nte.get(EcologyParticipants.class), nte.get(EcologyZones.class), photoStore,
-                nte.get(IdentificationCommand.class), nte.get(EcologyPhotoCommandImpl.class));
+                nte.get(IdentificationCommand.class), nte.get(EcologyPhotoCommandImpl.class),
+                nte.get(EcologySharedPhotoReceivers.class));
 
         withBroken.correct(PATRICK, id, sighting -> sighting
                 .withInteractions(List.of())
@@ -473,5 +477,184 @@ class EcologySightingCommandImplTest {
                 .isInstanceOf(UnknownZoneException.class);
 
         assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(original);
+    }
+
+    // ---- correcting an identification ------------------------------------------------------------------------
+
+    /**
+     * The larvae's first photo, shared for the pipevine swallowtail: its share is SHARED and its swallowtail page lists
+     * it, as an approval leaves them.
+     */
+    private SightingPhoto sharedLarvaePhoto() {
+        SightingPhotoId photoId = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        JournalRepository.SightingPhotoRepository photos = nte.get(JournalRepository.SightingPhotoRepository.class);
+        SightingPhoto shared = photos.getByName(photoId).orElseThrow().withShare(new PhotoShare(
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, ShareStatus.SHARED, Instant.parse("2026-04-05T09:00:00Z"),
+                Instant.parse("2026-04-06T09:00:00Z"), null));
+        photos.update(shared);
+        receivers.list(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, shared.photo());
+        return shared;
+    }
+
+    @Test
+    void correctIdentification_sharedPhoto_movesToTheNewRankSamePhoto() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhoto before = sharedLarvaePhoto();
+        Sighting stored = query.sightings().getByName(id).orElseThrow();
+
+        command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.BATTUS);
+
+        Sighting corrected = query.sightings().getByName(id).orElseThrow();
+        assertThat(corrected.participants()).extracting(Participant::subject)
+                .containsExactly(EcologyFixtureRefs.BATTUS, EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
+        assertThat(corrected.interactions()).containsExactly(new Interaction(EcologyFixtureRefs.BATTUS,
+                stored.interactions().getFirst().kind(), EcologyFixtureRefs.CALIFORNIA_PIPEVINE));
+        SightingPhoto moved = query.photos().getByName(before.id()).orElseThrow();
+        assertThat(moved.photo()).isEqualTo(before.photo());
+        assertThat(moved.shows()).containsExactly(EcologyFixtureRefs.BATTUS);
+        assertThat(moved.share().subject()).isEqualTo(EcologyFixtureRefs.BATTUS);
+        assertThat(moved.share().status()).isEqualTo(ShareStatus.SHARED);
+        assertThat(receivers.calls()).containsExactly("share battus", "withdraw battus-philenor");
+        assertThat(receivers.shared()).containsExactly(new EcologyRecordingSharedPhotoReceivers.Shared(
+                EcologyFixtureRefs.BATTUS, before.photo(), PATRICK, stored.observedOn()));
+        assertThat(receivers.listed()).containsExactly(
+                new EcologyRecordingSharedPhotoReceivers.Listing(EcologyFixtureRefs.BATTUS, before.photo()));
+        assertThat(photoQuery.byId(before.photo())).isPresent();
+    }
+
+    @Test
+    void correctIdentification_toGenus_movesUpTheTree() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        Sighting stored = query.sightings().getByName(id).orElseThrow();
+
+        command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                EcologyFixtureRefs.PAPILIONIDAE);
+
+        Sighting corrected = query.sightings().getByName(id).orElseThrow();
+        assertThat(corrected.participants().getFirst())
+                .isEqualTo(new Participant(EcologyFixtureRefs.PAPILIONIDAE, stored.participants().getFirst().count(),
+                        stored.participants().getFirst().stage()));
+        assertThat(query.photos().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id)
+                .orElseThrow().shows()).containsExactly(EcologyFixtureRefs.PAPILIONIDAE);
+        assertThat(receivers.calls()).isEmpty();
+    }
+
+    @Test
+    void correctIdentification_acrossDomains_insectToArachnid() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhoto before = sharedLarvaePhoto();
+
+        command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                EcologyFixtureRefs.YELLOW_GARDEN_SPIDER);
+
+        SightingPhoto moved = query.photos().getByName(before.id()).orElseThrow();
+        assertThat(moved.shows()).containsExactly(EcologyFixtureRefs.YELLOW_GARDEN_SPIDER);
+        assertThat(moved.share().subject()).isEqualTo(EcologyFixtureRefs.YELLOW_GARDEN_SPIDER);
+        assertThat(receivers.calls()).containsExactly("share argiope-aurantia", "withdraw battus-philenor");
+        assertThat(receivers.listed()).containsExactly(new EcologyRecordingSharedPhotoReceivers.Listing(
+                EcologyFixtureRefs.YELLOW_GARDEN_SPIDER, before.photo()));
+    }
+
+    @Test
+    void correctIdentification_submitted_subjectFollows() {
+        SightingId id = TestEcologyIdentifiers.Sightings.EggLaying.id;
+        SightingPhoto before = query.photos()
+                .getByName(TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id).orElseThrow();
+
+        command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.BATTUS);
+
+        SightingPhoto moved = query.photos().getByName(before.id()).orElseThrow();
+        assertThat(moved.shows()).containsExactly(EcologyFixtureRefs.BATTUS);
+        assertThat(moved.share()).isEqualTo(new PhotoShare(EcologyFixtureRefs.BATTUS, ShareStatus.SUBMITTED,
+                before.share().submittedOn(), null, null));
+        assertThat(receivers.calls()).isEmpty();
+    }
+
+    @Test
+    void correctIdentification_toExistingParticipant_merges() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        Sighting stored = query.sightings().getByName(id).orElseThrow();
+        Participant pipevine = stored.participants().get(1);
+
+        command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
+
+        Sighting corrected = query.sightings().getByName(id).orElseThrow();
+        assertThat(corrected.participants()).containsExactly(pipevine);
+        // the swallowtail eating the pipevine would be the pipevine eating itself: it goes
+        assertThat(corrected.interactions()).isEmpty();
+        assertThat(query.photos().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id)
+                .orElseThrow().shows()).containsExactly(EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
+    }
+
+    @Test
+    void correctIdentification_retryAfterWithdrawFails_finishesTheMove() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhoto before = sharedLarvaePhoto();
+        Sighting stored = query.sightings().getByName(id).orElseThrow();
+        receivers.failNextWithdraw();
+
+        assertThatThrownBy(() -> command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                EcologyFixtureRefs.BATTUS))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.photoWithdraw")).hasSize(1);
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(stored);
+        assertThat(query.photos().getByName(before.id()).orElseThrow()).isEqualTo(before);
+
+        command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.BATTUS);
+
+        assertThat(query.photos().getByName(before.id()).orElseThrow().share().subject())
+                .isEqualTo(EcologyFixtureRefs.BATTUS);
+        assertThat(receivers.listed()).containsExactly(
+                new EcologyRecordingSharedPhotoReceivers.Listing(EcologyFixtureRefs.BATTUS, before.photo()));
+    }
+
+    @Test
+    void correctIdentification_otherNaturalists_notFound() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        Sighting stored = query.sightings().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.correctIdentification(DELIA, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                EcologyFixtureRefs.BATTUS))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.ownedByViewer"))
+                .hasSize(1);
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(stored);
+    }
+
+    @Test
+    void correctIdentification_fromNotAParticipant_isRefusedAndCounted() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+
+        assertThatThrownBy(() -> command.correctIdentification(PATRICK, id, EcologyFixtureRefs.HONEY_BEE,
+                EcologyFixtureRefs.BATTUS))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.fromIsParticipant"))
+                .hasSize(1);
+    }
+
+    @Test
+    void correctIdentification_toTheSameOrganism_isRefused() {
+        assertThatThrownBy(() -> command.correctIdentification(PATRICK,
+                TestEcologyIdentifiers.Sightings.PipevineLarvae.id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.toDiffers")).hasSize(1);
+    }
+
+    @Test
+    void correctIdentification_toAnUncataloguedOrganism_isRefusedAndWritesNothing() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        sharedLarvaePhoto();
+
+        assertThatThrownBy(() -> command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                EcologyFixtureRefs.WHITE_CLOVER))
+                .isInstanceOf(UnknownParticipantException.class);
+
+        assertThat(receivers.calls()).isEmpty();
     }
 }
