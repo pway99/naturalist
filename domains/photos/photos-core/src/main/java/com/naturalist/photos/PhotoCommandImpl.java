@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Stores each photo once, in the {@value PhotoSettings#IMAGE_SPACE} image space. An upload's metadata is stripped, it
@@ -157,9 +158,7 @@ class PhotoCommandImpl implements PhotoCommand {
         methodObserver.state(s -> s
                 .isTrue(found.size() == ids.size(), "photosFound"))
                 .observe(Level.INFO);
-        for (Photo photo : found) {
-            photos.delete(photo.id());
-        }
+        photos.deleteAll(found.stream().map(Photo::id).collect(Collectors.toSet()));
         for (Photo photo : found) {
             try {
                 imageStore.delete(PhotoSettings.IMAGE_SPACE, photo.file());

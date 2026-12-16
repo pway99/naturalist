@@ -25,4 +25,12 @@ class PhotoRepositoryMock
                 .throwWhenInvalid();
         testEntitySource().delete(Set.of(id));
     }
+
+    @Override
+    public void deleteAll(Set<PhotoId> ids) {
+        observer().arguments("deleteAll", i -> i
+                .identifierSet(ids, "ids"))
+                .throwWhenInvalid();
+        testEntitySource().delete(Set.copyOf(ids));
+    }
 }

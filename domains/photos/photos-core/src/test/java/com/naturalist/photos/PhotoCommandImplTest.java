@@ -353,6 +353,11 @@ class PhotoCommandImplTest {
         }
 
         @Override
+        public void deleteAll(Set<PhotoId> ids) {
+            throw new IllegalStateException("boom");
+        }
+
+        @Override
         public Optional<Photo> getByName(PhotoId name) {
             return inner.getByName(name);
         }
@@ -394,6 +399,11 @@ class PhotoCommandImplTest {
         @Override
         public void delete(PhotoId id) {
             inner.delete(id);
+        }
+
+        @Override
+        public void deleteAll(Set<PhotoId> ids) {
+            inner.deleteAll(ids);
         }
 
         @Override

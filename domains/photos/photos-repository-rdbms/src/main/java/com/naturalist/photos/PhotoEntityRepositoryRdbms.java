@@ -103,4 +103,13 @@ class PhotoEntityRepositoryRdbms
                 .throwWhenInvalid();
         mapper.deleteById(NamedValues.value(id).toString());
     }
+
+    @Override
+    public void deleteAll(Set<PhotoId> ids) {
+        observer().arguments("deleteAll", i -> i
+                .identifierSet(ids, "ids"))
+                .throwWhenInvalid();
+        if (ids.isEmpty()) return;
+        mapper.deleteByIdSet(ids.stream().map(id -> NamedValues.value(id).toString()).toList());
+    }
 }
