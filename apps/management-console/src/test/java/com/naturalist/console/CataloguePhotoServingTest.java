@@ -50,7 +50,7 @@ class CataloguePhotoServingTest {
         Path photos = Path.of(ROOT).resolve("photos");
         Files.createDirectories(photos);
         try (InputStream seed = CataloguePhotoServingTest.class.getClassLoader()
-                .getResourceAsStream("insects/images/pipevine-swallow-tail.jpg")) {
+                     .getResourceAsStream("insects/images/pipevine-swallow-tail.jpg")) {
             assertThat(seed).as("the pipevine seed photo ships on the classpath").isNotNull();
             Files.copy(seed, photos.resolve("pipevine-swallow-tail.jpg"), StandardCopyOption.REPLACE_EXISTING);
         }

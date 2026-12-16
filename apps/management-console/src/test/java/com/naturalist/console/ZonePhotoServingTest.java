@@ -110,17 +110,17 @@ class ZonePhotoServingTest {
 
     private void addPhoto(String takenOn) throws Exception {
         mockMvc.perform(multipart(DELIAS_POND + "/photos")
-                        .file(new MockMultipartFile("photos", "pond.jpg", "image/jpeg", jpeg()))
-                        .param("takenOn", takenOn)
-                        .with(csrf())
-                        .with(authentication(delia())))
+                .file(new MockMultipartFile("photos", "pond.jpg", "image/jpeg", jpeg()))
+                .param("takenOn", takenOn)
+                .with(csrf())
+                .with(authentication(delia())))
                 .andExpect(status().is3xxRedirection());
     }
 
     private void share(String sharing) throws Exception {
         mockMvc.perform(post(DELIAS_POND + "/sharing").param("sharing", sharing)
-                        .with(csrf())
-                        .with(authentication(delia())))
+                .with(csrf())
+                .with(authentication(delia())))
                 .andExpect(status().is3xxRedirection());
     }
 
