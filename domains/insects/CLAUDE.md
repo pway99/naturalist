@@ -26,7 +26,12 @@ naturalist's own typed words, untouched.
 Carries `InsectImageId id`, accessor `id()`, and `photo`, the `PhotoId` of the photo itself, stored once in the photos
 domain: the pages link `/photos/{id}` and its tile `/photos/{id}/tile` from the id alone (no read per image), and the
 insects console serves no image of its own. A catalogue image's photo is a `photos.json` row with no owner, public;
-`insect_image.photo_id` is a soft reference, no FK. Only the seeders write images. Parent reference is an
+`insect_image.photo_id` is a soft reference, no FK. The seeders write catalogue images; a naturalist's approved
+shared photo arrives through `InsectCommand.photos().share(subject, photo, naturalist, observedOn)`, which inserts an
+observation (that date; notes, location, area and identification null) and then an image under it with the same
+`PhotoId`, in one `InsectSharePhotoTransaction` over the kernel aggregate `ObservedPhoto`. A subject the catalogue does
+not hold at its rank is refused, counted (`subjectCatalogued`), before anything is written. Insects never reads ecology:
+the app's `InsectSharedPhotoReceiver` (ecology-api's `SharedPhotoReceiver`) is the only bridge. Parent reference is an
 `InsectRankName parentName` (slug) — no `insectSpeciesId`, no `withId`, no nullable
 id-shaped FK column.
 

@@ -65,6 +65,12 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   `PhotoCommand.submit(viewer, photo, subject)` is owner-only (another's photo is not found), needs `subject` among
   `shows` (`subjectShown`), and takes a photo with no share or a returned one (`notAlreadySubmitted`). Submitting
   publishes nothing; review and approval reference the same `PhotoId`, never a copy.
+- **An approved photo reaches its organism domain through `SharedPhotoReceiver`.** The port (ecology-api) has one
+  implementation per organism domain, answering for its `domain()`; `share(subject, photo, naturalist, observedOn)` has
+  that domain record an observation and an image under it with the same `PhotoId`. The organism domains never read
+  ecology: the implementations are app adapters (`apps/management-console/.../console/ecology/`
+  `{Insect,Plant,Arachnid}SharedPhotoReceiver`) that turn the `EntityRef` into the domain's rank name, refuse a
+  reference from another domain (counted), and call the domain's `photos().share`.
 - **A participant can be identified from a photo.** `SightingCommand.recordIdentified` and `correctIdentified` take
   the form's searched participants plus one `IdentifyRow` (photo, target, count, stage), through the one cross-domain
   edge `ecology-core → identification-api`. Every check `record` (or `correct`) runs comes first, but

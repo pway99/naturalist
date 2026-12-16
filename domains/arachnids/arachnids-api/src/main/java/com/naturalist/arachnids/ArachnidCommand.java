@@ -1,8 +1,12 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.data.EntityCommand;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.photos.PhotoId;
+
+import java.time.Instant;
 
 /**
  * Namespace command for the arachnids bounded context: the single discoverable entry point for
@@ -29,6 +33,26 @@ public interface ArachnidCommand {
     ImageCommand images();
 
     ObservationCommand observations();
+
+    PhotoCommand photos();
+
+    /**
+     * Use-case command: a naturalist's journal photo, approved for a public arachnid page, kept as an observation and an image
+     * under it.
+     */
+    interface PhotoCommand {
+
+        /**
+         * Records {@code photo} as {@code naturalist}'s observation of {@code subject} on {@code observedOn}, with the
+         * image under it: one transaction, the observation first. The image references the same {@link PhotoId}; no
+         * photo is copied. The observation carries no notes, location, area or identification.
+         *
+         * @throws com.naturalist.exception.InvariantViolationException when an argument is missing, or the
+         *         catalogue holds no {@code subject} at its rank (counted as {@code subjectCatalogued}); nothing
+         *         is written
+         */
+        void share(ArachnidRankName subject, PhotoId photo, NaturalistName naturalist, Instant observedOn);
+    }
 
     /** Entity-level command surface for {@link ArachnidOrder}. */
     interface OrderCommand extends EntityCommand<ArachnidOrderName, ArachnidOrder> {

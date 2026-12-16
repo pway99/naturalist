@@ -599,6 +599,12 @@ inserted top-down in one transaction. It writes names and ranks only: no photo a
 `PhotoId` of its photo in the one photo store (`domains/photos`): the gallery links `/photos/{id}` and
 `/photos/{id}/tile` from the id alone, and the plants console serves no image of its own. A catalogue image's photo is a
 `photos.json` row with no owner, public; `plant_image.photo_id` is a soft reference, no FK.
+A naturalist's shared journal photo, once approved, arrives through `PlantCommand.photos().share(subject, photo,
+naturalist, observedOn)`: one transaction (`PlantSharePhotoTransaction` over the kernel aggregate `ObservedPhoto`) inserts
+an observation (that date; notes, location, area and identification null), then an image under it referencing the
+same `PhotoId`, never a copy. A subject the catalogue does not hold at its rank is refused before anything is written
+(`subjectCatalogued`). Plants never reads ecology: the app's `PlantSharedPhotoReceiver` (ecology-api's `SharedPhotoReceiver`)
+is the only bridge.
 
 **Your journal on rank pages.** Every plant rank page (order, family, genus, species) shows the signed-in naturalist
 "Your journal (only you see this)": their own sightings with exactly that rank as a participant, newest first, paged by
