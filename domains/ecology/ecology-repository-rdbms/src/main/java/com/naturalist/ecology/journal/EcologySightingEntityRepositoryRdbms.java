@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
@@ -119,6 +120,36 @@ class EcologySightingEntityRepositoryRdbms
                         NamedValues.value(subject.name())))
                 .toList();
         return assemble(mapper.selectByNaturalistAndParticipants(NamedValues.value(observedBy), keys));
+    }
+
+    @Override
+    public Page<Sighting> forNaturalistAndParticipant(NaturalistName observedBy, EntityRef participant,
+                                                      PageRequest request) {
+        observer().arguments("forNaturalistAndParticipant", i -> i
+                .identifier(observedBy, "observedBy")
+                .valueObject(participant, "participant")
+                .valueObject(request, "request"))
+                .throwWhenInvalid();
+        String owner = NamedValues.value(observedBy);
+        EcologyRefKey key = new EcologyRefKey(participant.domain().value(), codec.rankOf(participant),
+                NamedValues.value(participant.name()));
+        return EcologyPages.page(request,
+                (limit, offset) -> mapper.selectByNaturalistAndParticipantPage(owner, key, limit, offset),
+                (skip, window) -> mapper.countByNaturalistAndParticipantInWindow(owner, key, skip, window),
+                this::assemble);
+    }
+
+    @Override
+    public Set<EntityRef> participantsOf(NaturalistName observedBy, DomainId domain) {
+        observer().arguments("participantsOf", i -> i
+                .identifier(observedBy, "observedBy")
+                .valueObject(domain, "domain"))
+                .throwWhenInvalid();
+        // a stored subject the codec cannot resolve reads as null and is counted by the codec; it is left out
+        return mapper.selectParticipantSubjects(NamedValues.value(observedBy), domain.value()).stream()
+                .map(row -> codec.resolve(row.subjectDomain, row.subjectRank, row.subjectName))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
     }
 
     @Override

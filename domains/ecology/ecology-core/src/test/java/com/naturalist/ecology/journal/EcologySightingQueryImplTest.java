@@ -10,6 +10,7 @@ import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.ecology.journal.JournalEntityCollections.SightingCollection;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.plants.PlantsDomain;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -129,6 +130,38 @@ class EcologySightingQueryImplTest
 
         assertThat(result.stream().toList()).extracting(Sighting::id)
                 .containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+    }
+
+    @Test
+    void forNaturalistAndParticipant_nullParticipant_throwsInvariantViolationException() {
+        assertThatThrownBy(() -> journalQuery.sightings().forNaturalistAndParticipant(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null, PageRequest.first(5)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("participant");
+    }
+
+    @Test
+    void forNaturalistAndParticipant_returnsTheOwnersSightingsOfThatRef() {
+        Page<Sighting> page = journalQuery.sightings().forNaturalistAndParticipant(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, EcologyFixtureRefs.BORAGE, PageRequest.first(5));
+
+        assertThat(page.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+    }
+
+    @Test
+    void participantsOf_nullDomain_throwsInvariantViolationException() {
+        assertThatThrownBy(() -> journalQuery.sightings().participantsOf(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("domain");
+    }
+
+    @Test
+    void participantsOf_returnsTheDomainsDistinctRefsOfTheOwnersJournal() {
+        assertThat(journalQuery.sightings().participantsOf(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, new PlantsDomain()))
+                .containsExactlyInAnyOrder(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, EcologyFixtureRefs.BORAGE);
     }
 
     @Test

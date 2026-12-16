@@ -108,6 +108,43 @@ interface EcologySightingMapper {
             @Param("observedBy") String observedBy, @Param("keys") Collection<EcologyRefKey> keys);
 
     @Select("""
+            SELECT id, observed_by, observed_on, zone_id, sub_zone_name, area_lat, area_lon, notes,
+                   identification_confidence, identification_evidence
+            FROM sighting
+            WHERE observed_by = #{observedBy} AND id IN (
+                SELECT sighting_id FROM sighting_participant
+                WHERE subject_domain = #{k.domain} AND subject_rank = #{k.rank} AND subject_name = #{k.name}
+            )
+            ORDER BY observed_on DESC, id LIMIT #{limit} OFFSET #{offset}
+            """)
+    List<EcologySightingDbo> selectByNaturalistAndParticipantPage(
+            @Param("observedBy") String observedBy, @Param("k") EcologyRefKey key,
+            @Param("limit") int limit, @Param("offset") int offset);
+
+    @Select("""
+            SELECT count(*) FROM (
+                SELECT 1 FROM sighting
+                WHERE observed_by = #{observedBy} AND id IN (
+                    SELECT sighting_id FROM sighting_participant
+                    WHERE subject_domain = #{k.domain} AND subject_rank = #{k.rank} AND subject_name = #{k.name}
+                )
+                ORDER BY observed_on DESC, id OFFSET #{skip} LIMIT #{window}
+            ) t
+            """)
+    int countByNaturalistAndParticipantInWindow(@Param("observedBy") String observedBy,
+                                                @Param("k") EcologyRefKey key,
+                                                @Param("skip") int skip, @Param("window") int window);
+
+    /** The distinct stored references of one domain in one naturalist's sightings; only the subject columns are read. */
+    @Select("""
+            SELECT DISTINCT p.subject_domain, p.subject_rank, p.subject_name
+            FROM sighting_participant p JOIN sighting s ON s.id = p.sighting_id
+            WHERE s.observed_by = #{observedBy} AND p.subject_domain = #{domain}
+            """)
+    List<EcologySightingParticipantDbo> selectParticipantSubjects(@Param("observedBy") String observedBy,
+                                                                  @Param("domain") String domain);
+
+    @Select("""
             <script>
             SELECT sighting_id, ordinal, subject_domain, subject_rank, subject_name, count, stage
             FROM sighting_participant WHERE sighting_id IN

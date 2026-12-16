@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.data.Page;
@@ -86,6 +87,15 @@ public interface JournalQuery {
 
         /** The naturalist's sightings in which any of the subjects took part, in one repository read. */
         SightingCollection forNaturalistAndParticipants(NaturalistName observedBy, Set<EntityRef> subjects);
+
+        /** One page of the naturalist's own sightings in which the participant took part, newest first, then by id. */
+        Page<Sighting> forNaturalistAndParticipant(NaturalistName observedBy, EntityRef participant, PageRequest request);
+
+        /**
+         * The distinct references of the domain that take part in any of the naturalist's sightings, in one read; the
+         * naturalist's journal bounds it.
+         */
+        Set<EntityRef> participantsOf(NaturalistName observedBy, DomainId domain);
     }
 
     /**

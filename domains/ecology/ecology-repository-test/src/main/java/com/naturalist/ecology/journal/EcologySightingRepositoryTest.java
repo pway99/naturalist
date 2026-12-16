@@ -11,8 +11,10 @@ import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.ForeignKeyConstraintException;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.insects.InsectsDomain;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.Identification;
+import com.naturalist.plants.PlantsDomain;
 import com.naturalist.zone.TestZoneIdentifiers;
 import org.junit.jupiter.api.Test;
 
@@ -309,6 +311,100 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
                 TestEcologyIdentifiers.Sightings.PipevineLarvae.id,
                 TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
                 TestEcologyIdentifiers.Sightings.EggLaying.id);
+    }
+
+    // =========================================================================
+    // forNaturalistAndParticipant
+    // =========================================================================
+
+    @Test
+    default void forNaturalistAndParticipant_onlyOwnersSightingsOfThatRef_newestFirst() {
+        Page<Sighting> page = repository().forNaturalistAndParticipant(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                PageRequest.first(10));
+
+        assertThat(page.content()).extracting(Sighting::id).containsExactly(
+                TestEcologyIdentifiers.Sightings.EggLaying.id,
+                TestEcologyIdentifiers.Sightings.PipevineLarvae.id);
+        assertThat(page.hasNext()).isFalse();
+        // Delia's sighting names the bee and borage, and Patrick's bee sighting is hers to leave out
+        assertThat(repository().forNaturalistAndParticipant(TestEcologyIdentifiers.Naturalists.Delia.name,
+                EcologyFixtureRefs.HONEY_BEE, PageRequest.first(10)).content())
+                .extracting(Sighting::id).containsExactly(TestEcologyIdentifiers.Sightings.SchoolVisitBee.id);
+        assertThat(repository().forNaturalistAndParticipant(TestEcologyIdentifiers.Naturalists.Delia.name,
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, PageRequest.first(10)).isEmpty()).isTrue();
+    }
+
+    @Test
+    default void forNaturalistAndParticipant_pages() {
+        Page<Sighting> first = repository().forNaturalistAndParticipant(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                PageRequest.of(0, 1, 3));
+        Page<Sighting> second = repository().forNaturalistAndParticipant(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                PageRequest.of(1, 1));
+        Page<Sighting> beyond = repository().forNaturalistAndParticipant(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                PageRequest.of(2, 1));
+
+        assertThat(first.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.EggLaying.id);
+        assertThat(first.hasNext()).isTrue();
+        assertThat(first.pagesAheadKnown()).isEqualTo(1);
+        assertThat(first.moreBeyondLookahead()).isFalse();
+        assertThat(second.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.PipevineLarvae.id);
+        assertThat(second.hasNext()).isFalse();
+        assertThat(beyond.isEmpty()).isTrue();
+    }
+
+    @Test
+    default void forNaturalistAndParticipant_refNobodyMet_returnsEmptyPage() {
+        assertThat(repository().forNaturalistAndParticipant(TestEcologyIdentifiers.Naturalists.Patrick.name,
+                EcologyFixtureRefs.WHITE_CLOVER, PageRequest.first(10)).isEmpty()).isTrue();
+    }
+
+    @Test
+    default void forNaturalistAndParticipant_nullArguments_refused() {
+        assertThatThrownBy(() -> repository().forNaturalistAndParticipant(
+                null, EcologyFixtureRefs.BORAGE, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("observedBy");
+        assertThatThrownBy(() -> repository().forNaturalistAndParticipant(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("participant");
+        assertThatThrownBy(() -> repository().forNaturalistAndParticipant(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, EcologyFixtureRefs.BORAGE, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("request");
+    }
+
+    // =========================================================================
+    // participantsOf
+    // =========================================================================
+
+    @Test
+    default void participantsOf_distinctRefsOfThatDomain() {
+        assertThat(repository().participantsOf(TestEcologyIdentifiers.Naturalists.Patrick.name, new InsectsDomain()))
+                .containsExactlyInAnyOrder(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.HONEY_BEE);
+        assertThat(repository().participantsOf(TestEcologyIdentifiers.Naturalists.Patrick.name, new PlantsDomain()))
+                .containsExactlyInAnyOrder(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, EcologyFixtureRefs.BORAGE);
+        // the swallowtail is in two of Patrick's sightings and counted once; Delia's journal is her own
+        assertThat(repository().participantsOf(TestEcologyIdentifiers.Naturalists.Delia.name, new InsectsDomain()))
+                .containsExactly(EcologyFixtureRefs.HONEY_BEE);
+        assertThat(repository().participantsOf(TestEcologyIdentifiers.Naturalists.NotFound.name, new InsectsDomain()))
+                .isEmpty();
+    }
+
+    @Test
+    default void participantsOf_nullArguments_refused() {
+        assertThatThrownBy(() -> repository().participantsOf(null, new InsectsDomain()))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("observedBy");
+        assertThatThrownBy(() -> repository().participantsOf(TestEcologyIdentifiers.Naturalists.Patrick.name, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("domain");
     }
 
     // =========================================================================

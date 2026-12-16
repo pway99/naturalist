@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.EntityRepository;
 import com.naturalist.data.Page;
@@ -51,6 +52,12 @@ class JournalRepository {
 
         /** The naturalist's own sightings among the given ids, in one read; an id that is missing or another's is left out. */
         List<Sighting> getByNaturalistAndIds(NaturalistName observedBy, Set<SightingId> ids);
+
+        /** One page of the naturalist's sightings in which the participant took part, newest first, then by id. */
+        Page<Sighting> forNaturalistAndParticipant(NaturalistName observedBy, EntityRef participant, PageRequest request);
+
+        /** The distinct references of the domain that take part in any of the naturalist's sightings, in one read. */
+        Set<EntityRef> participantsOf(NaturalistName observedBy, DomainId domain);
 
         /** Removes the sighting; an unknown id is a no-op. Refused while a photo still belongs to it. */
         void delete(SightingId id);
