@@ -620,14 +620,17 @@ row in the new `photo` table, and the five tables (`sighting_photo`, `zone_photo
 `arachnid_image`) refer to it by `photo_id`. Its first start refuses until this move is done: `db-init` reports the
 `photo` columns and every `photo_id` as missing and every `resource_name` as unexpected.
 
-The move is three SQL scripts and then `PhotoMigration`, a one-off main in the `db-init` image:
+The move is three SQL scripts, then `PhotoMigration`, a one-off main in the `db-init` image, then two scripts this
+version also needs:
 
 1. `2026-12-16-photos.sql` creates the empty `photo` table.
 2. `2026-12-16-journal-zone-photo-ids.sql` gives `sighting_photo` and `zone_photo` a `photo_id`.
 3. `2026-12-16-organism-image-photo-ids.sql` does the same for `insect_image`, `plant_image` and `arachnid_image`.
 4. `PhotoMigration` moves the files, writes the photo rows and fills `photo_id`. Then it drops `resource_name` and sets
    `photo_id NOT NULL`, so the tables match the schema files.
-5. The app starts.
+5. `2026-12-17-sighting-photo-share.sql` adds a sighting photo's seven `share_` columns (all null: every photo stays
+   private) and the review queue's index; `2026-12-17-sighting-zone-index.sql` adds the index behind a zone's network.
+6. The app starts.
 
 Scripts 2 and 3 change each table on its own. On an empty table, they drop `resource_name` and add `photo_id` as
 `NOT NULL` at once, and `PhotoMigration` has nothing to do there. On a table with rows, they keep `resource_name` and
@@ -660,7 +663,7 @@ All its database writes and the schema change are one transaction:
 - **Second run after success:** it finds nothing to move and changes nothing.
 
 **It deletes no file.** The old files stay where they were, and the log names each one on a `left in place:` line. You
-remove them yourself, after checking (step 7).
+remove them yourself, after checking (step 8).
 
 Run every command from the checkout of the new version. On the Docker stack, use the commands as written. On a
 deployment, add the same `-f` files you start the stack with (`-f compose.yaml -f compose.production.yaml`) to every
@@ -769,7 +772,18 @@ sighting photos, so there the move is that one photo plus the catalogue images.
 
    Rerun the column check from step 5. Every table must now show `photo_id NO` alone.
 
-7. Start the new version:
+7. Add the sighting photos' share columns and the zone network's index:
+
+   ```bash
+   docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-17-sighting-photo-share.sql
+   docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-17-sighting-zone-index.sql
+   ```
+
+   The first prints `NOTICE: sighting_photo: the seven share columns and the share status index added, ...` and ends
+   with `DO`; it refuses, changing nothing, when the columns are already there. The second prints
+   `NOTICE: sighting_naturalist_zone_idx is in place` and ends with `DO`; it is safe to run twice.
+
+8. Start the new version:
 
    ```bash
    docker compose up --build -d
@@ -807,5 +821,5 @@ Then restore the photo volume from the backup:
 docker compose run --rm --no-deps --user root -v "$PWD/temp:/backup" --entrypoint sh db-init -c 'find /data/images -mindepth 1 -delete && tar xzf /backup/images-before-photo-store.tgz -C /data/images'
 ```
 
-Then start the previous version again. Until step 7, the move deleted no file, so restoring the volume only removes
+Then start the previous version again. Until step 8, the move deleted no file, so restoring the volume only removes
 the copies in `photos/`.

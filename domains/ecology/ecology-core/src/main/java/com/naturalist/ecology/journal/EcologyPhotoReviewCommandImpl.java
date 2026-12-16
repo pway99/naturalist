@@ -57,7 +57,7 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
                 .throwWhenInvalid();
         receiver.share(share.subject(), photo.photo(), sighting.observedBy(), sighting.observedOn());
         // the organism domain now holds the photo: a failure from here on leaves the share submitted, and approving
-        // again would record a second observation and image of the same photo
+        // again repairs it, since the organism domain's share is idempotent on the photo
         try {
             photoStore.publish(photo.photo());
         } catch (RuntimeException e) {

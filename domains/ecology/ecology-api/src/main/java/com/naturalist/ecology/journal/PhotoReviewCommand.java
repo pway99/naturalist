@@ -15,7 +15,7 @@ public interface PhotoReviewCommand {
      * domain records an observation by the sighting's naturalist on the sighting's date, with an image referring to the
      * same photo; the photo is made public; the share becomes {@code SHARED}. Nothing is copied, and none of the
      * sighting's place or notes goes with it. A failure after the receiver is counted and rethrown, and the share stays
-     * {@code SUBMITTED}: approving again would record a second observation and image of the same photo.
+     * {@code SUBMITTED}, and approving again repairs it: the organism domain's share is idempotent on the photo.
      *
      * @return the photo's review as it stood when it was approved
      *
