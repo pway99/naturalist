@@ -7,6 +7,8 @@
 @template.layout.page(title = zone.name(), content = @`
     <h1>${zone.name()}</h1>
     <p>${zone.typeLabel()} &middot; ${zone.sharingLabel()}@if(!zone.owned()) &middot; Owned by ${zone.owner()}@endif</p>
+    <p><a href="/journal/zones/${zone.id()}/network">Who visits what</a>: the plants and visitors you have seen
+        together here.</p>
     @if(!zone.errors().isEmpty())
         <div class="error" role="alert">
             <ul>

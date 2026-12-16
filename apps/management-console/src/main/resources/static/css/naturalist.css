@@ -3265,6 +3265,32 @@ ul.graph-links a {
     }
 }
 
+/* A zone's plant–visitor network (ecology-console, zone-network.js). The canvas height is set by the script. */
+.zone-network-canvas {
+    height: 320px;
+}
+.zone-network-controls {
+    margin: 0 0 0.6rem 0;
+}
+.zone-network-legend span::before {
+    width: 1.4rem;
+    height: 0;
+    border-radius: 0;
+    background: none;
+    border-top: 3px solid var(--legend-colour, #999);
+    vertical-align: middle;
+}
+.zone-network-legend-seen { --legend-colour: #1f8a83; }
+.zone-network-legend-catalogue { --legend-colour: #9a968c; }
+.zone-network-legend .zone-network-legend-inherited::before { border-top: 3px dotted #9a968c; }
+.zone-network-legend .zone-network-legend-not-yet::before {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    border: 1.5px dashed #999;
+    background: #fff;
+}
+
 /* My journal (ecology-console). Every list, item and link states display and margin itself, so Pico's list
    and form defaults do not leak in. */
 .journal-list { display: block; list-style: none; margin: 0 0 1rem; padding: 0; }

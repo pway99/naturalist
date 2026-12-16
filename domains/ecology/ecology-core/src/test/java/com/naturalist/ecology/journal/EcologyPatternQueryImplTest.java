@@ -110,15 +110,17 @@ class EcologyPatternQueryImplTest {
     void forNaturalist_fixtureBorage_firstAndLastSeenAreGardenLocalDates() {
         Pattern pattern = patterns.forNaturalist(PATRICK, new PatternSubject.Of(BORAGE));
 
-        // 2026-04-06T20:30Z is 13:30 in Los Angeles: the same date, where UTC 2026-04-07 would be wrong for later hours.
-        assertThat(pattern.firstSeen()).isEqualTo(LocalDate.of(2026, 4, 6));
+        // the first is Box 1's 2026-03-10T17:00Z (10:00 in Los Angeles); the last is 2026-04-06T20:30Z, 13:30 in Los
+        // Angeles: the same date, where UTC 2026-04-07 would be wrong for later hours.
+        assertThat(pattern.firstSeen()).isEqualTo(LocalDate.of(2026, 3, 10));
         assertThat(pattern.lastSeen()).isEqualTo(LocalDate.of(2026, 4, 6));
-        assertThat(pattern.sightings()).containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+        assertThat(pattern.sightings()).containsExactlyInAnyOrder(
+                TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
+                TestEcologyIdentifiers.Sightings.BoxNectar.id,
+                TestEcologyIdentifiers.Sightings.BoxVisitAndPollen.id);
         assertThat(pattern.stakeouts()).containsExactly(TestEcologyIdentifiers.Stakeouts.BorageBees.id);
-        assertThat(pattern.sightingsBySoil()).singleElement().satisfies(group -> {
-            assertThat(group.label()).isEqualTo("backyard");
-            assertThat(group.count()).isEqualTo(1);
-        });
+        assertThat(pattern.sightingsBySoil()).extracting(Pattern.Group::label, Pattern.Group::count)
+                .containsExactlyInAnyOrder(tuple("backyard", 1), tuple("box1", 2));
         assertThat(pattern.stakeoutRatesBySoil()).singleElement().satisfies(group -> {
             assertThat(group.label()).isEqualTo("backyard");
             assertThat(group.perTenMinutes()).isEqualByComparingTo("4.0");

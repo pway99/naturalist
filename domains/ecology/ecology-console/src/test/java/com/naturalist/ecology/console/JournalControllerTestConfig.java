@@ -4,10 +4,16 @@ import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.catalog.EntityRelations;
+import com.naturalist.catalog.NodeSummary;
+import com.naturalist.catalog.Relation;
+import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.catalog.CatalogContribution.SearchableEntity;
 import com.naturalist.catalog.inmem.CatalogAssembly;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ecology.journal.EcologyTestContext;
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectGenusName;
 import com.naturalist.insects.InsectSpeciesName;
@@ -26,6 +32,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -61,6 +69,58 @@ class JournalControllerTestConfig {
 
     static final EcologyTestContext ECOLOGY = EcologyTestContext.create(DATABASE, IMAGE_STORE, CATALOG);
 
+    /** What the catalogue says of the honey bee and borage, read at the "Relationships" depth on the why panel. */
+    static final Description BEE_POLLINATES_BORAGE = new Description("Bees love borage.",
+            "Honey bees carry borage pollen from flower to flower.", "Borage refills its nectar within minutes.",
+            "Borago officinalis secretes nectar continuously, favouring repeat visits by Apis mellifera.");
+
+    /**
+     * The relationship graph the zone network reads: an insects and a plants provider over the fixture's four
+     * entries. The bee pollinates borage, and the swallowtail eats the pipevine, which Box 1 has not seen.
+     */
+    static final RelationshipGraph GRAPH = new RelationshipGraph(List.of(
+                    relations(new InsectsDomain(),
+                            List.of(summary(HONEY_BEE, "insect", "Western honey bee", "Apis mellifera"),
+                                    summary(PIPEVINE_SWALLOWTAIL, "insect", "Pipevine swallowtail", "Battus philenor")),
+                            List.of(new Relation(HONEY_BEE, "pollinates", BORAGE, BEE_POLLINATES_BORAGE, null),
+                                    new Relation(PIPEVINE_SWALLOWTAIL, "eats", CALIFORNIA_PIPEVINE, null, null))),
+                    relations(new PlantsDomain(),
+                            List.of(summary(BORAGE, "plant", "Borage", "Borago officinalis"),
+                                    summary(CALIFORNIA_PIPEVINE, "plant", "California pipevine", "Aristolochia californica")),
+                            List.of())),
+            Resilience.noOp());
+
+    static final EntityRefLinker LINKER = ref -> "/" + ref.domain().value() + "/species/" + ref.displayLabel();
+
+    private static NodeSummary summary(EntityRef ref, String kind, String label, String scientificName) {
+        return new NodeSummary(ref, kind, label, scientificName, null, true);
+    }
+
+    private static EntityRelations relations(DomainId domain, List<NodeSummary> summaries, List<Relation> relations) {
+        return new EntityRelations() {
+            @Override
+            public DomainId domain() {
+                return domain;
+            }
+
+            @Override
+            public Optional<EntityRef> resolve(String slug) {
+                return summaries.stream().map(NodeSummary::ref).filter(ref -> ref.displayLabel().equals(slug))
+                        .findFirst();
+            }
+
+            @Override
+            public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
+                return relations.stream().filter(r -> refs.contains(r.from()) || refs.contains(r.to()));
+            }
+
+            @Override
+            public Stream<NodeSummary> describe(Set<EntityRef> refs) {
+                return summaries.stream().filter(s -> refs.contains(s.ref()));
+            }
+        };
+    }
+
     private static Path createImageRoot() {
         try {
             return TestDirectories.create("ecology-images");
@@ -88,6 +148,11 @@ class JournalControllerTestConfig {
         return new JournalController(ECOLOGY.journalQuery(), ECOLOGY.journalCommand(), ECOLOGY.conditionQuery(),
                 ECOLOGY.patternQuery(), ECOLOGY.participantQuery(), IMAGE_STORE, ECOLOGY.participantRefCodec(),
                 ECOLOGY.zoneQuery());
+    }
+
+    @Bean
+    ZoneNetworkController zoneNetworkController() {
+        return new ZoneNetworkController(ECOLOGY.journalQuery(), ECOLOGY.zoneQuery(), GRAPH, LINKER);
     }
 
     @Bean

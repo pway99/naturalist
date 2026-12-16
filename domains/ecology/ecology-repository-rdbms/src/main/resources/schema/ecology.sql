@@ -40,6 +40,7 @@ CREATE TABLE sighting (
     CONSTRAINT sighting_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_id IS NOT NULL)
 );
 CREATE INDEX sighting_observed_by_idx ON sighting (observed_by, observed_on DESC);
+CREATE INDEX sighting_naturalist_zone_idx ON sighting (observed_by, zone_id);
 
 CREATE TABLE sighting_participant (
     sighting_id    UUID         NOT NULL REFERENCES sighting (id) ON DELETE CASCADE,

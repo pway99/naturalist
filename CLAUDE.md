@@ -132,7 +132,8 @@ taxonomy                    →  framework
 habitat                     →  framework
 measurements                →  framework
 authority                   →  framework
-ecology-api                 →  framework, identifiers, catalog, observation, measurements
+ecology-api                 →  framework, identifiers, catalog, observation, measurements, taxonomy (a zone
+                               summary orders references by rank)
 ecology-repository-test     →  ecology-api, insects-api, plants-api, arachnids-api (its fixtures' and codec
                                mock's participant names), framework-test, identifiers-test
 ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog, taxonomy,
@@ -182,7 +183,7 @@ Rules:
    `biogeography`, `measurements`, `catalog`, `authority`, `eol-api`, `vision` and
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
-   `taxonomy` in arachnids, insects, library, microbes, plants and worms; `observation` in arachnids, ecology,
+   `taxonomy` in arachnids, ecology, insects, library, microbes, plants and worms; `observation` in arachnids, ecology,
    identification, insects, photos, plants and zone; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
    sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology, identification, insects, library
    and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades, identification and

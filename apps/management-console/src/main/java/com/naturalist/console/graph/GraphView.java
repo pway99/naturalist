@@ -1,5 +1,6 @@
 package com.naturalist.console.graph;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.GraphNode;
@@ -23,8 +24,15 @@ import java.util.Set;
 /**
  * The JSON shape of a {@link Neighbourhood}: what {@code GET /graph} answers and what the home page
  * embeds, so the page and the endpoint draw from one shape. Jackson writes it; nothing is hand-built.
+ *
+ * <p>Scoped to one of the viewer's zones ({@link ZoneOverlay}), it also carries the zone and the viewer's own sighting
+ * counts there. Unscoped, those are null and left out of the JSON, so an unscoped answer is the public graph as it
+ * always was.
+ *
+ * @param zone the zone the counts are from, or null when the graph is not scoped to one
  */
-public record GraphView(String focus, List<Node> nodes, List<Link> links) {
+public record GraphView(String focus, List<Node> nodes, List<Link> links,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Zone zone) {
 
     private static final Observer observer = Observer.forClass(GraphView.class);
 
@@ -33,18 +41,41 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links) {
      * @param url          the detail page, or null when no domain describes or links the entry
      * @param scientificName null when the entry has none
      * @param description  null when the entry is unknown or carries none
+     * @param seenHere     the viewer's sightings in the zone it took part in, 0 when none; null when not scoped
      */
     public record Node(String id, @Nullable String kind, String label, @Nullable String scientificName,
                        @Nullable Description description, boolean known, boolean focusable,
-                       @Nullable String url) {
+                       @Nullable String url, @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer seenHere) {
+
+        /** This node with the viewer's sightings of it in the zone. */
+        public Node withSeenHere(Integer seenHere) {
+            return new Node(id, kind, label, scientificName, description, known, focusable, url, seenHere);
+        }
     }
 
     /**
      * @param inherited the label of the genus or family that owns the link when it was re-sourced to a
      *                  species, else null
+     * @param seen      the viewer's sightings in the zone with any interaction between the two ends, 0 when none;
+     *                  null when not scoped
      */
     public record Link(String from, String to, String label, @Nullable Description why,
-                       @Nullable String inherited) {
+                       @Nullable String inherited,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer seen) {
+
+        /** This link with the viewer's sightings of its pair in the zone. */
+        public Link withSeen(Integer seen) {
+            return new Link(from, to, label, why, inherited, seen);
+        }
+    }
+
+    /**
+     * The zone a scoped graph counts in.
+     *
+     * @param id   the zone's id, as {@code ?zone=} takes it
+     * @param name the zone's name, as its owner wrote it
+     */
+    public record Zone(String id, String name) {
     }
 
     /**
@@ -81,8 +112,8 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links) {
                 .filter(methodObserver.validState(Level.WARN, (s, relation) -> s.isTrue(
                         drawn.contains(relation.from()) && drawn.contains(relation.to()), "relationEndsAreNodes")))
                 .forEach(relation -> links.add(new Link(idOf(relation.from()), idOf(relation.to()), relation.label(),
-                        relation.why(), inheritedLabel(relation.inheritedFrom(), labels))));
-        return new GraphView(idOf(neighbourhood.focus()), List.copyOf(nodes), List.copyOf(links));
+                        relation.why(), inheritedLabel(relation.inheritedFrom(), labels), null)));
+        return new GraphView(idOf(neighbourhood.focus()), List.copyOf(nodes), List.copyOf(links), null);
     }
 
     /** The node with this id, or null when the graph has none; the home page's link list reads labels here. */
@@ -115,13 +146,21 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links) {
     }
 
     private static Node nodeOf(GraphNode node, EntityRefLinker linker) {
-        EntityRef ref = node.ref();
-        NodeSummary summary = node.summary();
+        return nodeOf(node.ref(), node.summary(), linker);
+    }
+
+    /** The node for {@code ref}: as its domain describes it, or read from its slug when no domain does. */
+    static Node nodeOf(EntityRef ref, @Nullable NodeSummary summary, EntityRefLinker linker) {
+        observer.arguments("nodeOf", i -> i
+                .valueObject(ref, "ref")
+                .notNull(linker, "linker"))
+                .throwWhenInvalid();
         if (summary == null) {
-            return new Node(idOf(ref), naturalKind(ref), readable(ref.displayLabel()), null, null, false, false, null);
+            return new Node(idOf(ref), naturalKind(ref), readable(ref.displayLabel()), null, null, false, false, null,
+                    null);
         }
         return new Node(idOf(ref), summary.kind(), summary.label(), summary.scientificName(),
-                summary.description(), true, Boolean.TRUE.equals(summary.focusable()), linker.linkFor(ref));
+                summary.description(), true, Boolean.TRUE.equals(summary.focusable()), linker.linkFor(ref), null);
     }
 
     /** An uncatalogued entry still colours by its domain; null for a domain with no natural kind. */

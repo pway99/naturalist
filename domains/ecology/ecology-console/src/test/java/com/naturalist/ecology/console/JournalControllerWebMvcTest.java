@@ -1009,7 +1009,8 @@ class JournalControllerWebMvcTest {
         Set<String> expected = new HashSet<>();
         Instant start = Instant.parse("2026-06-01T10:00:00Z");
         NaturalistName patrick = NaturalistName.of(PATRICK);
-        for (int i = 0; i < 30; i++) {
+        // 29 of each kind beside the fixture's own eleven of Patrick's entries: 98, which fills four pages and not five
+        for (int i = 0; i < 29; i++) {
             Sighting sighting = new Sighting(SightingId.create(), patrick,
                     List.of(new Participant(JournalControllerTestConfig.BORAGE, null, null)), List.of(),
                     start.plus(Duration.ofMinutes(2L * i)), null, null, null, null, null);

@@ -11,6 +11,7 @@ import com.naturalist.ecology.StoryId;
 import com.naturalist.ecology.StakeoutFindId;
 import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.zone.ZoneId;
 
 import org.jspecify.annotations.Nullable;
 
@@ -58,6 +59,19 @@ class JournalRepository {
 
         /** The distinct references of the domain that take part in any of the naturalist's sightings, in one read. */
         Set<EntityRef> participantsOf(NaturalistName observedBy, DomainId domain);
+
+        /**
+         * What the naturalist has seen in the zone, from their own sightings there only: each participant and each pair
+         * seen interacting, with their counts ({@link ZoneSightings#fold}). A zone with none answers empty lists.
+         */
+        ZoneSightings summaryOfZone(NaturalistName observedBy, ZoneId zone);
+
+        /**
+         * One page of the naturalist's sightings in the zone with an interaction between the two references, in either
+         * direction and given in either order, newest first, then by id.
+         */
+        Page<Sighting> getByNaturalistZoneAndPair(NaturalistName observedBy, ZoneId zone, EntityRef first,
+                                                  EntityRef second, PageRequest request);
 
         /** Removes the sighting; an unknown id is a no-op. Refused while a photo still belongs to it. */
         void delete(SightingId id);

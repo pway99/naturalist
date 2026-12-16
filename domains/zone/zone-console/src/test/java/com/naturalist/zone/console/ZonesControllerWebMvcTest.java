@@ -201,6 +201,14 @@ class ZonesControllerWebMvcTest {
     }
 
     @Test
+    void zonePage_linksToWhoVisitsWhat() throws Exception {
+        mockMvc.perform(get("/zones/" + BACKYARD).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/journal/zones/" + BACKYARD + "/network\"")))
+                .andExpect(content().string(containsString("Who visits what")));
+    }
+
+    @Test
     void zonePage_ofDeliasPond_is404() throws Exception {
         mockMvc.perform(get("/zones/" + DELIAS_POND).requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isNotFound())

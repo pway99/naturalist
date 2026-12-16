@@ -7,11 +7,13 @@ import com.naturalist.catalog.Neighbourhood;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
@@ -68,4 +70,33 @@ class GraphViewTest {
 
         assertThat(view.node(null)).isNull();
     }
+
+    @Test
+    void graphView_withoutOverlay_jsonUnchanged() {
+        Relation eats = new Relation(swallowtail, "larva eats", pipevine,
+                new Description("p", "e", "s", "u"), null);
+        Relation nectar = new Relation(swallowtail, "adult drinks nectar", buckeye, null, pipevine);
+        GraphView view = GraphView.of(new Neighbourhood(swallowtail, List.of(focusNode,
+                new GraphNode(pipevine, new NodeSummary(pipevine, "plant", "Pipevine", "Aristolochia californica",
+                        null, true)),
+                new GraphNode(buckeye, null)), List.of(eats, nectar)), LINKER);
+
+        // the JSON as it was before a zone could scope the graph: an unscoped view writes not one byte more
+        assertThat(JsonMapper.builder().build().writeValueAsString(view)).isEqualTo(SNAPSHOT);
+    }
+
+    /** {@code GET /graph}'s JSON for this neighbourhood, recorded before the zone overlay existed. */
+    private static final String SNAPSHOT = "{\"focus\":\"insects/battus-philenor\",\"nodes\":["
+            + "{\"id\":\"insects/battus-philenor\",\"kind\":\"insect\",\"label\":\"Pipevine swallowtail\","
+            + "\"scientificName\":null,\"description\":null,\"known\":true,\"focusable\":true,\"url\":\"/somewhere\"},"
+            + "{\"id\":\"plants/aristolochia-californica\",\"kind\":\"plant\",\"label\":\"Pipevine\","
+            + "\"scientificName\":\"Aristolochia californica\",\"description\":null,\"known\":true,\"focusable\":true,"
+            + "\"url\":\"/somewhere\"},"
+            + "{\"id\":\"plants/aesculus-californica\",\"kind\":\"plant\",\"label\":\"Aesculus californica\","
+            + "\"scientificName\":null,\"description\":null,\"known\":false,\"focusable\":false,\"url\":null}],"
+            + "\"links\":[{\"from\":\"insects/battus-philenor\",\"to\":\"plants/aristolochia-californica\","
+            + "\"label\":\"larva eats\",\"why\":{\"preschool\":\"p\",\"elementary\":\"e\",\"secondary\":\"s\","
+            + "\"university\":\"u\"},\"inherited\":null},"
+            + "{\"from\":\"insects/battus-philenor\",\"to\":\"plants/aesculus-californica\","
+            + "\"label\":\"adult drinks nectar\",\"why\":null,\"inherited\":\"Pipevine\"}]}";
 }

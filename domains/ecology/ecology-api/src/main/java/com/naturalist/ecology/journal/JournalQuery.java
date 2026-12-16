@@ -14,6 +14,7 @@ import com.naturalist.ecology.journal.JournalEntityCollections.SightingPhotoColl
 import com.naturalist.ecology.journal.JournalEntityCollections.StoryCollection;
 import com.naturalist.ecology.journal.JournalEntityCollections.StakeoutCollection;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.zone.ZoneId;
 
 import org.jspecify.annotations.Nullable;
 
@@ -96,6 +97,19 @@ public interface JournalQuery {
          * naturalist's journal bounds it.
          */
         Set<EntityRef> participantsOf(NaturalistName observedBy, DomainId domain);
+
+        /**
+         * What the naturalist has seen in the zone, from their own sightings there only: each participant and each pair
+         * seen interacting, with their counts. A zone with none answers empty lists. One grouped read per table.
+         */
+        ZoneSightings inZone(NaturalistName observedBy, ZoneId zone);
+
+        /**
+         * One page of the naturalist's own sightings in the zone with an interaction between the two references, in
+         * either direction and given in either order, newest first, then by id.
+         */
+        Page<Sighting> inZoneForPair(NaturalistName observedBy, ZoneId zone, EntityRef first, EntityRef second,
+                                     PageRequest request);
     }
 
     /**

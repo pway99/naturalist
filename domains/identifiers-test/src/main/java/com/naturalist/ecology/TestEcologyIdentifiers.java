@@ -112,6 +112,33 @@ public final class TestEcologyIdentifiers {
             public static final SightingId id =
                     SightingId.of(UUID.fromString("026ec000-0004-7000-8000-ec0100000004"));
         }
+
+        /** Patrick, 2026-03-10, Box 1: honey bees taking nectar from the borage. No photos. */
+        public static final class BoxNectar {
+            public static final SightingId id =
+                    SightingId.of(UUID.fromString("026ec000-0005-7000-8000-ec0100000005"));
+        }
+
+        /**
+         * Patrick, 2026-03-17, Box 1: the borage visiting the honey bee (the pair recorded the other way round) and the
+         * bee taking pollen from it, in one sighting. No photos.
+         */
+        public static final class BoxVisitAndPollen {
+            public static final SightingId id =
+                    SightingId.of(UUID.fromString("026ec000-0006-7000-8000-ec0100000006"));
+        }
+
+        /** Patrick, 2026-03-24, Box 1: a pipevine swallowtail alone, no interaction. No photos. */
+        public static final class BoxSwallowtail {
+            public static final SightingId id =
+                    SightingId.of(UUID.fromString("026ec000-0007-7000-8000-ec0100000007"));
+        }
+
+        /** Delia, 2026-03-20, in Patrick's shared Box 1: a honey bee taking nectar from the borage. No photos. */
+        public static final class DeliaBoxNectar {
+            public static final SightingId id =
+                    SightingId.of(UUID.fromString("026ec000-0008-7000-8000-ec0100000008"));
+        }
     }
 
     public static final class Stakeouts {
