@@ -10,6 +10,8 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 
 import org.jspecify.annotations.Nullable;
 
@@ -97,16 +99,19 @@ class EcologySightingRepositoryMock
 
     @Override
     public Set<EntityRef> participantsOf(NaturalistName observedBy, DomainId domain) {
-        observer().arguments("participantsOf", i -> i
+        MethodObserver methodObserver = observer().forMethod("participantsOf");
+        methodObserver.arguments(i -> i
                 .identifier(observedBy, "observedBy")
                 .valueObject(domain, "domain"))
                 .throwWhenInvalid();
+        // a stored entry that fails its rules is counted at WARN and skipped (Pat, 2026-12-14)
         return testEntitySource().entityStream()
                 .filter(sighting -> observedBy.equals(sighting.observedBy()))
+                .filter(methodObserver.validState(Level.WARN, (c, sighting) -> c.notNull(sighting.participants(), "participants")))
                 .flatMap(sighting -> sighting.participants().stream())
+                .filter(methodObserver.validState(Level.WARN, (c, participant) -> c.valueObject(participant, "participant")))
                 .map(Participant::subject)
-                .filter(subject -> subject != null && subject.domain() != null
-                        && domain.value().equals(subject.domain().value()))
+                .filter(subject -> domain.value().equals(subject.domain().value()))
                 .collect(Collectors.toSet());
     }
 
