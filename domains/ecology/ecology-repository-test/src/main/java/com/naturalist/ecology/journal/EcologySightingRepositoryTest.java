@@ -456,7 +456,7 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
         ZoneSightings summary = repository().summaryOfZone(
                 TestEcologyIdentifiers.Naturalists.Delia.name, TestZoneIdentifiers.Zone.Box1.id);
 
-        assertThat(summary.participants()).containsExactlyInAnyOrder(
+        assertThat(summary.participants()).containsExactly(
                 new ParticipantSeen(EcologyFixtureRefs.HONEY_BEE, 1),
                 new ParticipantSeen(EcologyFixtureRefs.BORAGE, 1));
         assertThat(summary.pairs()).singleElement().satisfies(pair -> {

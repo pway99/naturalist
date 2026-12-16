@@ -20,7 +20,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -146,7 +145,8 @@ class EcologySightingRepositoryMock
     @Override
     public Page<Sighting> getByNaturalistZoneAndPair(NaturalistName observedBy, ZoneId zone, EntityRef first,
                                                      EntityRef second, PageRequest request) {
-        observer().arguments("getByNaturalistZoneAndPair", i -> i
+        MethodObserver methodObserver = observer().forMethod("getByNaturalistZoneAndPair");
+        methodObserver.arguments(i -> i
                 .identifier(observedBy, "observedBy")
                 .entityId(zone, "zone")
                 .valueObject(first, "first")
@@ -155,13 +155,14 @@ class EcologySightingRepositoryMock
                 .valueObject(request, "request"))
                 .throwWhenInvalid();
         Set<EntityRef> pair = Set.of(first, second);
+        // a stored entry that fails its rules is counted at WARN and skipped, as summaryOfZone does
         List<Sighting> newestFirst = testEntitySource().entityStream()
                 .filter(sighting -> observedBy.equals(sighting.observedBy()))
                 .filter(sighting -> zone.equals(sighting.zone()))
-                .filter(sighting -> sighting.interactions() != null && sighting.interactions().stream()
-                        .anyMatch(interaction -> interaction != null
-                                && !Objects.equals(interaction.subject(), interaction.object())
-                                && pair.contains(interaction.subject()) && pair.contains(interaction.object())))
+                .filter(methodObserver.validState(Level.WARN, (c, sighting) -> c.observable(sighting, "sighting")))
+                .filter(sighting -> sighting.interactions().stream()
+                        .anyMatch(interaction -> pair.contains(interaction.subject())
+                                && pair.contains(interaction.object())))
                 .sorted(Comparator.comparing(Sighting::observedOn, Comparator.reverseOrder())
                         .thenComparing(sighting -> sighting.id().toString()))
                 .toList();
