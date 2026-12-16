@@ -125,10 +125,10 @@ class InsectsRouteSecurityWebMvcTest {
                 new SimpleGrantedAuthority("ROLE_NATURALIST"), new SimpleGrantedAuthority(NaturalistPrincipal.VERIFIED)};
         MockMultipartFile file = new MockMultipartFile("image", "test.jpg", "image/jpeg", TINY_JPEG);
         assertThat(mockMvc.perform(post("/insects/battus-philenor/observe").with(csrf())
-                        .with(user("naturalist").authorities(verified)))
+                .with(user("naturalist").authorities(verified)))
                 .andReturn().getResponse().getStatus()).isIn(404, 405);
         assertThat(mockMvc.perform(multipart("/insects/battus-philenor/images").file(file).with(csrf())
-                        .with(user("naturalist").authorities(verified)))
+                .with(user("naturalist").authorities(verified)))
                 .andReturn().getResponse().getStatus()).isIn(404, 405);
         assertThat(ObservedAccessDeniedHandler.MEMBER_WRITES)
                 .doesNotContain("/insects/*/observe", "/insects/*/images", "/plants/*/observe", "/plants/*/images",

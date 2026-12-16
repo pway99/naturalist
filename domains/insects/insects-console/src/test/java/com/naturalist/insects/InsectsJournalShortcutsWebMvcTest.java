@@ -55,7 +55,7 @@ class InsectsJournalShortcutsWebMvcTest {
     @Test
     void observePost_isGone() throws Exception {
         int status = mockMvc.perform(post("/insects/battus-philenor/observe").param("notes", "seen today")
-                        .requestAttr(CURRENT_NATURALIST, "flora-mendez"))
+                .requestAttr(CURRENT_NATURALIST, "flora-mendez"))
                 .andReturn().getResponse().getStatus();
         assertThat(status).isIn(404, 405);
     }
@@ -65,7 +65,7 @@ class InsectsJournalShortcutsWebMvcTest {
         MockMultipartFile image = new MockMultipartFile("image", "photo.jpg", "image/jpeg",
                 ImageFixtures.decodableJpeg());
         int status = mockMvc.perform(multipart("/insects/battus-philenor/images").file(image)
-                        .requestAttr(CURRENT_NATURALIST, "flora-mendez"))
+                .requestAttr(CURRENT_NATURALIST, "flora-mendez"))
                 .andReturn().getResponse().getStatus();
         assertThat(status).isIn(404, 405);
     }

@@ -62,7 +62,7 @@ class JournalControllerIdentifyTest {
     @Test
     void newSighting_withVision_showsToggle() throws Exception {
         String html = mockMvc.perform(get("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .requestAttr(HAS_VISION, true))
+                .requestAttr(HAS_VISION, true))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -82,7 +82,7 @@ class JournalControllerIdentifyTest {
     @Test
     void newSighting_organismParam_prefillsRow() throws Exception {
         String html = mockMvc.perform(get("/journal/sightings/new").param("organism", HONEY_BEE)
-                        .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -95,10 +95,10 @@ class JournalControllerIdentifyTest {
         int before = identification.calls();
 
         MvcResult result = mockMvc.perform(identifyingNewSighting(true)
-                        .param("participantMode", "search").param("participantRef", BORAGE)
-                        .param("participantCount", "").param("participantStage", "")
-                        .param("participantMode", "identify").param("participantRef", "")
-                        .param("participantCount", "2").param("participantStage", "adult"))
+                .param("participantMode", "search").param("participantRef", BORAGE)
+                .param("participantCount", "").param("participantStage", "")
+                .param("participantMode", "identify").param("participantRef", "")
+                .param("participantCount", "2").param("participantStage", "adult"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("routed", "Routed by its class."))
                 .andReturn();
@@ -107,7 +107,7 @@ class JournalControllerIdentifyTest {
         String redirect = result.getResponse().getRedirectedUrl();
         assertThat(redirect).matches("/journal/sightings/[0-9a-f-]{36}");
         String page = mockMvc.perform(get(redirect).requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .flashAttr("routed", "Routed by its class."))
+                .flashAttr("routed", "Routed by its class."))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(page).contains("apis mellifera").contains("borago officinalis").contains("Routed by its class.")
@@ -120,14 +120,14 @@ class JournalControllerIdentifyTest {
                 Boolean.FALSE, IDENTIFICATION));
 
         MvcResult result = mockMvc.perform(identifyingNewSighting(true)
-                        .param("participantMode", "identify").param("participantRef", "")
-                        .param("participantCount", "").param("participantStage", ""))
+                .param("participantMode", "identify").param("participantRef", "")
+                .param("participantCount", "").param("participantStage", ""))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("routedNotCheckedAgainstEol", true))
                 .andReturn();
 
         mockMvc.perform(get(result.getResponse().getRedirectedUrl()).requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .flashAttrs(result.getFlashMap()))
+                .flashAttrs(result.getFlashMap()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(
                         "EOL could not check this answer, so it was placed by the model's own names.")));
@@ -140,10 +140,10 @@ class JournalControllerIdentifyTest {
         int before = identification.calls();
 
         String html = mockMvc.perform(identifyingNewSighting(true)
-                        .param("participantMode", "search").param("participantRef", BORAGE)
-                        .param("participantCount", "4").param("participantStage", "")
-                        .param("participantMode", "identify").param("participantRef", "")
-                        .param("participantCount", "2").param("participantStage", "adult"))
+                .param("participantMode", "search").param("participantRef", BORAGE)
+                .param("participantCount", "4").param("participantStage", "")
+                .param("participantMode", "identify").param("participantRef", "")
+                .param("participantCount", "2").param("participantStage", "adult"))
                 .andExpect(status().isUnprocessableContent())
                 .andReturn().getResponse().getContentAsString();
 
@@ -163,7 +163,7 @@ class JournalControllerIdentifyTest {
         int sightings = sightingCount();
 
         String html = mockMvc.perform(identifyingNewSighting(false)
-                        .param("participantMode", "identify").param("participantRef", ""))
+                .param("participantMode", "identify").param("participantRef", ""))
                 .andExpect(status().isUnprocessableContent())
                 .andReturn().getResponse().getContentAsString();
 
@@ -178,8 +178,8 @@ class JournalControllerIdentifyTest {
         int before = identification.calls();
 
         String html = mockMvc.perform(identifyingNewSighting(true)
-                        .param("participantMode", "identify").param("participantRef", "")
-                        .param("participantMode", "identify").param("participantRef", ""))
+                .param("participantMode", "identify").param("participantRef", "")
+                .param("participantMode", "identify").param("participantRef", ""))
                 .andExpect(status().isUnprocessableContent())
                 .andReturn().getResponse().getContentAsString();
 
@@ -193,7 +193,7 @@ class JournalControllerIdentifyTest {
                 null));
 
         String html = mockMvc.perform(identifyingNewSighting(true)
-                        .param("participantMode", "identify").param("participantRef", ""))
+                .param("participantMode", "identify").param("participantRef", ""))
                 .andExpect(status().isUnprocessableContent())
                 .andReturn().getResponse().getContentAsString();
 
@@ -205,17 +205,17 @@ class JournalControllerIdentifyTest {
     @Test
     void editSighting_alreadyIdentified_noToggle() throws Exception {
         mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .requestAttr(HAS_VISION, true))
+                .requestAttr(HAS_VISION, true))
                 .andExpect(status().isOk())
                 .andExpect(result -> assertThat(result.getResponse().getContentAsString()).contains(TOGGLE));
         identification.answer(received(JournalControllerTestConfig.HONEY_BEE, null));
         String identified = mockMvc.perform(identifyingNewSighting(true)
-                        .param("participantMode", "identify").param("participantRef", ""))
+                .param("participantMode", "identify").param("participantRef", ""))
                 .andExpect(status().is3xxRedirection())
                 .andReturn().getResponse().getRedirectedUrl();
 
         String html = mockMvc.perform(get(identified + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .requestAttr(HAS_VISION, true))
+                .requestAttr(HAS_VISION, true))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -228,16 +228,16 @@ class JournalControllerIdentifyTest {
         int before = identification.calls();
 
         mockMvc.perform(multipart("/journal/sightings/" + BEE_ON_BORAGE + "/edit")
-                        .file(identifyPhoto())
-                        .param("identifyTarget", "the caterpillar")
-                        .param("observedOn", "2026-04-06T13:30")
-                        .param("participantMode", "search").param("participantRef", HONEY_BEE)
-                        .param("participantCount", "3").param("participantStage", "")
-                        .param("participantMode", "search").param("participantRef", BORAGE)
-                        .param("participantCount", "").param("participantStage", "")
-                        .param("participantMode", "identify").param("participantRef", "")
-                        .param("participantCount", "").param("participantStage", "larva")
-                        .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                .file(identifyPhoto())
+                .param("identifyTarget", "the caterpillar")
+                .param("observedOn", "2026-04-06T13:30")
+                .param("participantMode", "search").param("participantRef", HONEY_BEE)
+                .param("participantCount", "3").param("participantStage", "")
+                .param("participantMode", "search").param("participantRef", BORAGE)
+                .param("participantCount", "").param("participantStage", "")
+                .param("participantMode", "identify").param("participantRef", "")
+                .param("participantCount", "").param("participantStage", "larva")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl())
                         .isEqualTo("/journal/sightings/" + BEE_ON_BORAGE));
@@ -253,20 +253,20 @@ class JournalControllerIdentifyTest {
     void editSighting_alreadyIdentified_handMadePost_refusedWithoutCall() throws Exception {
         identification.answer(received(JournalControllerTestConfig.HONEY_BEE, null));
         String identified = mockMvc.perform(identifyingNewSighting(true)
-                        .param("participantMode", "identify").param("participantRef", ""))
+                .param("participantMode", "identify").param("participantRef", ""))
                 .andExpect(status().is3xxRedirection())
                 .andReturn().getResponse().getRedirectedUrl();
         identification.answer(received(JournalControllerTestConfig.PIPEVINE_SWALLOWTAIL, null));
         int before = identification.calls();
 
         String html = mockMvc.perform(multipart(identified + "/edit")
-                        .file(identifyPhoto())
-                        .param("identifyTarget", "the caterpillar")
-                        .param("observedOn", "2026-05-03T10:00")
-                        .param("notes", "a second look")
-                        .param("participantMode", "search").param("participantRef", HONEY_BEE)
-                        .param("participantMode", "identify").param("participantRef", "")
-                        .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                .file(identifyPhoto())
+                .param("identifyTarget", "the caterpillar")
+                .param("observedOn", "2026-05-03T10:00")
+                .param("notes", "a second look")
+                .param("participantMode", "search").param("participantRef", HONEY_BEE)
+                .param("participantMode", "identify").param("participantRef", "")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
                 .andExpect(status().isUnprocessableContent())
                 .andReturn().getResponse().getContentAsString();
 

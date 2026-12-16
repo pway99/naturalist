@@ -588,7 +588,8 @@ public class JournalController {
             return Optional.ofNullable(sighting);
         }
 
-        @Nullable ZoneId zone() {
+        @Nullable
+        ZoneId zone() {
             return read().map(Sighting::zone).orElse(null);
         }
 

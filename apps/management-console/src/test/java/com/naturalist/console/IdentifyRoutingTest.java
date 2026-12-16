@@ -204,7 +204,7 @@ class IdentifyRoutingTest {
 
         assertLandsAsTheOnlyParticipant(landed, "arachnids", "misumena-vatia");
         mockMvc.perform(get(landed.getResponse().getRedirectedUrl()).flashAttrs(landed.getFlashMap())
-                        .with(authentication(naturalistWithVision())))
+                .with(authentication(naturalistWithVision())))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("From the identifier (model-written):")))
                 .andExpect(content().string(containsString("Spiders are arachnids, not insects")));
@@ -252,13 +252,13 @@ class IdentifyRoutingTest {
     private MvcResult identify(String fileName, String target, String client) throws Exception {
         MockMultipartFile photo = new MockMultipartFile("image", fileName, "image/jpeg", jpeg());
         return mockMvc.perform(multipart("/identify").file(photo)
-                        .param("target", target)
-                        .with(request -> {
-                            request.setRemoteAddr(client);
-                            return request;
-                        })
-                        .with(csrf())
-                        .with(authentication(naturalistWithVision())))
+                .param("target", target)
+                .with(request -> {
+                    request.setRemoteAddr(client);
+                    return request;
+                })
+                .with(csrf())
+                .with(authentication(naturalistWithVision())))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("/journal/sightings/*"))
                 .andReturn();
