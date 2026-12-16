@@ -144,6 +144,55 @@ interface EcologySightingMapper {
     List<EcologySightingParticipantDbo> selectParticipantSubjects(@Param("observedBy") String observedBy,
                                                                   @Param("domain") String domain);
 
+    /**
+     * The distinct participants of each of one naturalist's sightings in one zone; only the sighting id and the
+     * subject columns are read. Bounded by the participants recorded in that zone.
+     */
+    @Select("""
+            SELECT DISTINCT p.sighting_id, p.subject_domain, p.subject_rank, p.subject_name
+            FROM sighting_participant p JOIN sighting s ON s.id = p.sighting_id
+            WHERE s.observed_by = #{observedBy} AND s.zone_id = #{zoneId}::uuid
+            """)
+    List<EcologySightingParticipantDbo> selectZoneParticipants(@Param("observedBy") String observedBy,
+                                                               @Param("zoneId") String zoneId);
+
+    /**
+     * The distinct interactions of each of one naturalist's sightings in one zone; the ordinal is not read.
+     * Bounded by the interactions recorded in that zone.
+     */
+    @Select("""
+            SELECT DISTINCT i.sighting_id, i.subject_domain, i.subject_rank, i.subject_name, i.kind,
+                   i.object_domain, i.object_rank, i.object_name
+            FROM sighting_interaction i JOIN sighting s ON s.id = i.sighting_id
+            WHERE s.observed_by = #{observedBy} AND s.zone_id = #{zoneId}::uuid
+            """)
+    List<EcologySightingInteractionDbo> selectZoneInteractions(@Param("observedBy") String observedBy,
+                                                               @Param("zoneId") String zoneId);
+
+    String ZONE_PAIR = """
+            WHERE observed_by = #{observedBy} AND zone_id = #{zoneId}::uuid AND id IN (
+                SELECT sighting_id FROM sighting_interaction
+                WHERE (subject_domain, subject_rank, subject_name, object_domain, object_rank, object_name) IN (
+                    (#{a.domain}, #{a.rank}, #{a.name}, #{b.domain}, #{b.rank}, #{b.name}),
+                    (#{b.domain}, #{b.rank}, #{b.name}, #{a.domain}, #{a.rank}, #{a.name}))
+            )
+            """;
+
+    /** One page of a naturalist's sightings in one zone with an interaction between two references, either way. */
+    @Select("SELECT " + COLUMNS + " FROM sighting " + ZONE_PAIR
+            + " ORDER BY observed_on DESC, id LIMIT #{limit} OFFSET #{offset}")
+    List<EcologySightingDbo> selectByNaturalistZoneAndPairPage(
+            @Param("observedBy") String observedBy, @Param("zoneId") String zoneId,
+            @Param("a") EcologyRefKey first, @Param("b") EcologyRefKey second,
+            @Param("limit") int limit, @Param("offset") int offset);
+
+    @Select("SELECT count(*) FROM (SELECT 1 FROM sighting " + ZONE_PAIR
+            + " ORDER BY observed_on DESC, id OFFSET #{skip} LIMIT #{window}) t")
+    int countByNaturalistZoneAndPairInWindow(
+            @Param("observedBy") String observedBy, @Param("zoneId") String zoneId,
+            @Param("a") EcologyRefKey first, @Param("b") EcologyRefKey second,
+            @Param("skip") int skip, @Param("window") int window);
+
     @Select("""
             <script>
             SELECT sighting_id, ordinal, subject_domain, subject_rank, subject_name, count, stage
