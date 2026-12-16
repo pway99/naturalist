@@ -54,6 +54,14 @@ class HomeController {
                 @RequestParam(value = "zone", required = false) @Nullable ZoneId zone,
                 HttpServletRequest request, Model model) {
         MethodObserver methodObserver = observer.forMethod("home");
+        // a zone in the URL that does not bind, or is not a valid id, is the caller's bad link: counted where it
+        // arrives, and the public graph is the answer
+        boolean zoneReadable = !methodObserver.arguments(i -> i
+                .isTrue(request.getParameter("zone") == null || zone != null, "zoneReadable")
+                .whenNotNull(zone, z -> z.entityId(zone, "zone")))
+                .observe(Level.INFO)
+                .isNotValid();
+        @Nullable ZoneId scope = zoneReadable ? zone : null;
         // a malformed or stale focus from outside is expected traffic (INFO), answered with the default graph;
         // a provider that resolved it to a broken ref is ours to fix (WARN), answered the same way
         boolean focusWellFormed = focus != null && !methodObserver.arguments(i -> i
@@ -78,7 +86,7 @@ class HomeController {
                 .observe(Level.WARN)
                 .isNotValid();
         GraphView view = centreUsable
-                ? zoneScope.scoped(GraphView.of(graph.around(centre.get()), linker), zone, request) : null;
+                ? zoneScope.scoped(GraphView.of(graph.around(centre.get()), linker), scope, request) : null;
         model.addAttribute("graphView", view);
         model.addAttribute("graphJson", view == null ? "" : scriptSafe(json.writeValueAsString(view)));
         model.addAttribute("focusMissing", focusMissing);

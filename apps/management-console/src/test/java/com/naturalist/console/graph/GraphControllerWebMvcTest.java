@@ -157,6 +157,19 @@ class GraphControllerWebMvcTest {
         }
     }
 
+    @Test
+    void graph_zoneGarbage_countedWhereItArrives_answersThePublicGraph() throws Exception {
+        String without = json(get("/graph").param("focus", SWALLOWTAIL).with(authentication(patrick())));
+        String with = json(get("/graph").param("focus", SWALLOWTAIL).param("zone", "garbage")
+                .with(authentication(patrick())));
+
+        assertThat(with).isEqualTo(without).doesNotContain("seenHere");
+        assertThat(counts.violations("GraphController.graph.zoneReadable")).hasSize(1);
+        assertThat(json(get("/graph").param("focus", SWALLOWTAIL).with(authentication(patrick()))))
+                .isEqualTo(without);
+        assertThat(counts.violations("GraphController.graph.zoneReadable")).hasSize(1);
+    }
+
     /**
      * A viewer whose name breaks its rules is counted and answered the public graph, never an error. The principal
      * refuses such a name, so the scoping is asked directly with the request attribute the interceptor would write.

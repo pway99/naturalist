@@ -45,6 +45,14 @@ public class GraphController {
                                     @RequestParam(value = "zone", required = false) @Nullable ZoneId zone,
                                     HttpServletRequest request) {
         MethodObserver methodObserver = observer.forMethod("graph");
+        // a zone in the URL that does not bind, or is not a valid id, is the caller's bad link: counted where it
+        // arrives, and the public graph is the answer
+        boolean zoneReadable = !methodObserver.arguments(i -> i
+                .isTrue(request.getParameter("zone") == null || zone != null, "zoneReadable")
+                .whenNotNull(zone, z -> z.entityId(zone, "zone")))
+                .observe(Level.INFO)
+                .isNotValid();
+        @Nullable ZoneId scope = zoneReadable ? zone : null;
         // a caller's bad or stale link: an expected refusal of outside input, not a defect of ours
         if (methodObserver.arguments(i -> i
                 .notNull(focus, "focus")
@@ -67,6 +75,6 @@ public class GraphController {
                 .isNotValid()) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(zoneScope.scoped(GraphView.of(graph.around(centre), linker), zone, request));
+        return ResponseEntity.ok(zoneScope.scoped(GraphView.of(graph.around(centre), linker), scope, request));
     }
 }

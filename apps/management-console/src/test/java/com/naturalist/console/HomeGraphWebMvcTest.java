@@ -3,8 +3,10 @@ package com.naturalist.console;
 import com.naturalist.console.auth.NaturalistPrincipal;
 import com.naturalist.console.graph.GraphFocus;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -28,6 +30,9 @@ class HomeGraphWebMvcTest {
 
     @Autowired
     WebApplicationContext context;
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     MockMvc mockMvc;
 
@@ -120,6 +125,23 @@ class HomeGraphWebMvcTest {
         assertThat(visitor).doesNotContain("data-zone").doesNotContain("class=\"graph-zone\"");
         assertThat(dataBlock(visitor)).doesNotContain("seenHere");
         assertThat(dataBlock(visitor)).isEqualTo(dataBlock(home("/?focus=insects/battus-philenor")));
+    }
+
+    @Test
+    void home_zoneGarbage_countedWhereItArrives_answersThePublicPage() throws Exception {
+        NaturalistPrincipal principal = new NaturalistPrincipal(NaturalistName.of("patrick-way"), "Patrick",
+                "patrick-way@naturalist.example", "{bcrypt}x", false, true, true);
+        String plain = mockMvc.perform(get("/?focus=insects/battus-philenor").with(authentication(
+                new UsernamePasswordAuthenticationToken(principal, "n/a", principal.getAuthorities()))))
+                .andReturn().getResponse().getContentAsString();
+        String garbage = mockMvc.perform(get("/?focus=insects/battus-philenor&zone=garbage").with(authentication(
+                new UsernamePasswordAuthenticationToken(principal, "n/a", principal.getAuthorities()))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(dataBlock(garbage)).isEqualTo(dataBlock(plain)).doesNotContain("seenHere");
+        assertThat(garbage).doesNotContain("data-zone=\"0");
+        assertThat(counts.violations("HomeController.home.zoneReadable")).hasSize(1);
     }
 
     private String home(String uri) throws Exception {

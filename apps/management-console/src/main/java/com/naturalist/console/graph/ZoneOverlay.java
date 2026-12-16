@@ -138,6 +138,10 @@ public final class ZoneOverlay {
     private static void checkArguments(MethodObserver methodObserver, GraphView view, ZoneSightings seen) {
         methodObserver.arguments(i -> i
                 .notNull(view, "view")
+                .whenNotNull(view, v -> v
+                        .notNull(view.focus(), "focus")
+                        .notNull(view.nodes(), "nodes")
+                        .notNull(view.links(), "links"))
                 .notNull(seen, "seen")
                 .whenNotNull(seen, s -> s
                         .valueObjectCollection(seen.participants(), "participants")

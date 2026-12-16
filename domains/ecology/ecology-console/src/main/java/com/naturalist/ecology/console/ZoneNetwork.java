@@ -332,6 +332,7 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
      * list and the why panel match references by.
      */
     static String idOf(EntityRef ref) {
+        observer.arguments("idOf", i -> i.valueObject(ref, "ref")).throwWhenInvalid();
         return ref.domain().value() + "/" + NamedValues.value(ref.name());
     }
 
