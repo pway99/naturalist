@@ -1,11 +1,11 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.data.FileName;
 import com.naturalist.ddd.Entity;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.observability.Constraints;
+import com.naturalist.photos.PhotoId;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -14,14 +14,15 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * A photo attached to a sighting; the bytes live in the image store under {@code resourceName}. {@code shows} are
- * the participants of its sighting it shows; that they are participants is the photo command's check.
+ * A photo attached to a sighting. The photo itself is stored once, in the photos domain, under {@code photo}, and
+ * served at {@code /photos/{id}} to its owner alone. {@code shows} are the participants of its sighting it shows; that
+ * they are participants is the photo command's check.
  */
 public record SightingPhoto(
         SightingPhotoId id,
         SightingId sightingId,
         Instant dateAdded,
-        FileName resourceName,
+        PhotoId photo,
         List<EntityRef> shows
 ) implements Entity<SightingPhotoId> {
 
@@ -31,14 +32,14 @@ public record SightingPhoto(
                 .entityId(id, "id")
                 .entityId(sightingId, "sightingId")
                 .notNull(dateAdded, "dateAdded")
-                .namedValue(resourceName, "resourceName")
+                .entityId(photo, "photo")
                 .valueObjectCollection(shows, "shows")
                 .isTrue(showsDistinct(), "showsDistinct");
     }
 
     /** A copy of this photo showing {@code shows}. */
     public SightingPhoto withShows(List<EntityRef> shows) {
-        return new SightingPhoto(id, sightingId, dateAdded, resourceName, shows);
+        return new SightingPhoto(id, sightingId, dateAdded, photo, shows);
     }
 
     private boolean showsDistinct() {

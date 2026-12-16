@@ -1,10 +1,10 @@
 package com.naturalist.zone;
 
 import com.naturalist.data.EntityRepositoryTest;
-import com.naturalist.data.FileName;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.ForeignKeyConstraintException;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.photos.PhotoId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -48,7 +48,7 @@ interface ZonePhotoRepositoryTest extends EntityRepositoryTest<ZonePhotoId, Zone
                 TestZoneIdentifiers.Zone.Box1.id,
                 LocalDate.of(2026, 6, 1),
                 Instant.parse("2026-06-01T19:00:00Z"),
-                FileName.of("box-1-june.jpg"));
+                PhotoId.create());
     }
 
     @Override
@@ -58,7 +58,7 @@ interface ZonePhotoRepositoryTest extends EntityRepositoryTest<ZonePhotoId, Zone
                 TestZoneIdentifiers.Zone.Box1.id,
                 LocalDate.of(2026, 6, 2),
                 Instant.parse("2026-06-02T19:00:00Z"),
-                FileName.of("a-photo-nobody-stored.jpg"));
+                PhotoId.create());
     }
 
     @Override
@@ -68,7 +68,7 @@ interface ZonePhotoRepositoryTest extends EntityRepositoryTest<ZonePhotoId, Zone
                 TestZoneIdentifiers.Zone.Backyard.id,
                 LocalDate.of(2026, 7, 4),
                 Instant.parse("2026-07-04T10:00:00Z"),
-                FileName.of("changed.jpg"));
+                PhotoId.create());
     }
 
     // =========================================================================
@@ -82,7 +82,7 @@ interface ZonePhotoRepositoryTest extends EntityRepositoryTest<ZonePhotoId, Zone
                 TestZoneIdentifiers.Zone.NotFound.id,
                 LocalDate.of(2026, 6, 1),
                 Instant.parse("2026-06-01T19:00:00Z"),
-                FileName.of("orphan.jpg"));
+                PhotoId.create());
 
         assertThatThrownBy(() -> repository().insert(orphan))
                 .isInstanceOf(ForeignKeyConstraintException.class);

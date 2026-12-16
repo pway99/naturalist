@@ -222,6 +222,56 @@ class PhotoCommandImplTest {
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("id");
     }
 
+    // =========================================================================
+    // releaseAll
+    // =========================================================================
+
+    @Test
+    void releaseAll_deletesEveryRowThenEveryFile_inOneRead() {
+        PhotoId first = command.store(PATRICK, ImageUpload.of(JPEG), Visibility.PRIVATE);
+        PhotoId second = command.store(PATRICK, ImageUpload.of(JPEG), Visibility.PRIVATE);
+        List<FileName> files = List.of(query.byId(first).orElseThrow().file(), query.byId(second).orElseThrow().file());
+
+        command.releaseAll(Set.of(first, second));
+
+        assertThat(query.byIds(Set.of(first, second)).size()).isZero();
+        assertThat(store.deleted).containsExactlyInAnyOrderElementsOf(files);
+    }
+
+    @Test
+    void releaseAll_withAMissingPhoto_releasesTheRest_andCountsTheMissingOneAtInfo() {
+        command.releaseAll(Set.of(TestPhotosIdentifiers.Photo.DeliasPond.id, TestPhotosIdentifiers.Photo.NotFound.id));
+
+        assertThat(query.byId(TestPhotosIdentifiers.Photo.DeliasPond.id)).isEmpty();
+        assertThat(store.deleted).hasSize(1);
+        assertThat(nte.counts().violations("PhotoCommandImpl.releaseAll.photosFound")).hasSize(1);
+    }
+
+    @Test
+    void releaseAll_whenAFileDeleteFails_theRowsAreGone_andTheOtherFilesAreStillDeleted() {
+        PhotoId first = command.store(PATRICK, ImageUpload.of(JPEG), Visibility.PRIVATE);
+        PhotoId second = command.store(PATRICK, ImageUpload.of(JPEG), Visibility.PRIVATE);
+        store.deleteFailure = new IllegalStateException("disk");
+
+        command.releaseAll(Set.of(first, second));
+
+        assertThat(query.byIds(Set.of(first, second)).size()).isZero();
+        assertThat(nte.counts().violations("PhotoCommandImpl.releaseAll.fileDelete")).hasSize(2);
+    }
+
+    @Test
+    void releaseAll_nothing_readsNothing() {
+        command.releaseAll(Set.of());
+
+        assertThat(store.deleted).isEmpty();
+    }
+
+    @Test
+    void releaseAll_null_isRefused() {
+        assertThatThrownBy(() -> command.releaseAll(null))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("ids");
+    }
+
     private long rowCount() {
         return photoRepository.getPage(PageRequest.of(0, 100)).content().size();
     }

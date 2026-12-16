@@ -39,9 +39,9 @@ public interface ZoneCommand {
     interface PhotoCommand {
 
         /**
-         * Stores each upload (metadata stripped, in the {@value ZoneSettings#IMAGE_SPACE} image space) and adds it to the
+         * Stores each upload once in the photo store (metadata stripped, private to the owner) and adds it to the
          * owner's zone as a photo taken on {@code takenOn}, reading the zone once. An upload the store refuses, or
-         * cannot take because its write cap is full, or whose file write or row insert fails, is skipped (counted
+         * cannot take because its write cap is full, or whose store or row insert fails, is skipped (counted
          * where it happens) and the rest still go in.
          *
          * @return the ids of the photos stored, in upload order
@@ -50,7 +50,7 @@ public interface ZoneCommand {
         List<ZonePhotoId> addAll(NaturalistName owner, ZoneId zone, LocalDate takenOn, List<ImageUpload> uploads);
 
         /**
-         * Removes the photo row, then its stored file.
+         * Removes the photo row, then releases the photo from the photo store.
          *
          * @throws NotZoneOwnerException when the zone is missing or not the owner's, or the photo is missing or is
          *                               not the zone's

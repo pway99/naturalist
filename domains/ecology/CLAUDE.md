@@ -44,6 +44,13 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   still belongs to it. `JournalQuery.stakeouts()` answers whole `Stakeout`s, which `EcologyStakeoutFactory` (core,
   package-private) assembles from one read of infos and one batched read of their finds (`getByStakeouts`), never
   one read per stakeout. Finds read back in id order, the order they were recorded in.
+- **A sighting photo lives in the one photo store.** `SightingPhoto.photo` is the `PhotoId` of the photo, stored once
+  through the photos domain's `PhotoCommand` (private, owned by the sighting's naturalist); the journal keeps no file
+  and copies no bytes (`ecology-core → photos-api`). `add` / `addAll` (and an identify row's photo) store the photo,
+  then write the row; a refused or failed row releases the photo again. `remove` deletes the row, then releases the
+  photo; a sighting's `delete` releases all its photos from one read (`releaseAll`) after the rows are committed. A
+  failed release after the row is gone is counted (`photoRelease`), never thrown. Pages show a photo as
+  `<img src="/photos/{photo}/tile">`; the journal has no photo-serving route of its own.
 - **A photo's tags are participants.** `SightingPhoto.shows` holds `EntityRef`s that must be participants of the
   photo's sighting; the photo command checks it (`tag`, `tagsAreParticipants`). A photo of a one-participant sighting
   is auto-tagged on `add` / `addAll`. Correcting a sighting drops removed participants from its photos' tags, in one
@@ -88,7 +95,7 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   "Your journal (only you see this)", from `SightingQuery.forNaturalistAndParticipant(owner, ref, page)` (their own
   sightings with exactly that rank as a participant, no roll-up, newest first, paged by `?journalPage=`) and one
   `photos().forSightings(ids)` read, keeping the photos tagged with that rank. Signed out, nothing is read. Photos link
-  to the journal's owner-only `/journal/sightings/{id}/photos/{photoId}` routes.
+  to `/photos/{photo}` and its tile, which the photos domain serves to their owner alone.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
   finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only
   stakeouts that targeted X give rates ("visitors per 10 minutes"). `Between` counts only stakeouts of the object.

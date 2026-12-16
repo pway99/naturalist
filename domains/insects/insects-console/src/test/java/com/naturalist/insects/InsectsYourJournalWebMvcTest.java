@@ -1,7 +1,6 @@
 package com.naturalist.insects;
 
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.EntityName;
@@ -12,6 +11,7 @@ import com.naturalist.ecology.journal.Participant;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.photos.PhotoId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -86,8 +86,8 @@ class InsectsYourJournalWebMvcTest {
                 .andExpect(content().string(containsString("href=\"" + href(older) + "\"")))
                 .andExpect(content().string(containsString(">14 Dec 2026</a>")))
                 .andExpect(content().string(containsString(
-                        "src=\"" + href(newer) + "/photos/" + NamedValues.value(tagged.id()) + "/tile\"")))
-                .andExpect(content().string(not(containsString(NamedValues.value(untagged.id()).toString()))))
+                        "src=\"/photos/" + NamedValues.value(tagged.photo()) + "/tile\"")))
+                .andExpect(content().string(not(containsString(NamedValues.value(untagged.photo()).toString()))))
                 .andReturn().getResponse().getContentAsString();
         assertThat(html.indexOf(href(newer))).as("newest first on %s", url)
                 .isLessThan(html.indexOf(href(older)));
@@ -157,7 +157,7 @@ class InsectsYourJournalWebMvcTest {
     }
 
     private static SightingPhoto photo(Sighting of, List<EntityRef> shows) {
-        return new SightingPhoto(SightingPhotoId.create(), of.id(), Instant.now(), FileName.of("photo.jpg"), shows);
+        return new SightingPhoto(SightingPhotoId.create(), of.id(), Instant.now(), PhotoId.create(), shows);
     }
 
     private static String href(Sighting sighting) {

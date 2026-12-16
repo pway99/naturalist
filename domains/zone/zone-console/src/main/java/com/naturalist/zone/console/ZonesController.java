@@ -11,18 +11,13 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
-import com.naturalist.observation.ImageVariant;
-import com.naturalist.observation.StoredImage;
-import com.naturalist.resilience.BulkheadFullException;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.zone.NotZoneOwnerException;
 import com.naturalist.zone.ZoneCommand;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneInfo;
 import com.naturalist.zone.ZoneName;
-import com.naturalist.zone.ZonePhoto;
 import com.naturalist.zone.ZonePhotoId;
-import com.naturalist.zone.ZoneSettings;
 import com.naturalist.zone.ZoneNameTakenException;
 import com.naturalist.zone.ZoneQuery;
 import com.naturalist.zone.ZoneSharing;
@@ -30,14 +25,6 @@ import com.naturalist.zone.ZoneType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.CacheControl;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.InvalidMediaTypeException;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -395,18 +382,6 @@ public class ZonesController {
         return skipped == 0 ? back(zone) : skippedRedirect(zone, skipped, chosen.size());
     }
 
-    @GetMapping("/{zone}/photos/{photo}")
-    ResponseEntity<Resource> photo(@PathVariable(required = false) ZoneId zone,
-                                   @PathVariable(required = false) ZonePhotoId photo, HttpServletRequest request) {
-        return servePhoto(zone, photo, ImageVariant.PHOTO, request);
-    }
-
-    @GetMapping("/{zone}/photos/{photo}/tile")
-    ResponseEntity<Resource> photoTile(@PathVariable(required = false) ZoneId zone,
-                                       @PathVariable(required = false) ZonePhotoId photo, HttpServletRequest request) {
-        return servePhoto(zone, photo, ImageVariant.TILE, request);
-    }
-
     @PostMapping("/{zone}/photos/{photo}/delete")
     String removePhoto(@PathVariable(required = false) ZoneId zone,
                        @PathVariable(required = false) ZonePhotoId photo, HttpServletRequest request,
@@ -499,85 +474,6 @@ public class ZonesController {
         return Optional.of(upload);
     }
 
-    /**
-     * Streams one variant of a photo of a zone the viewer can see. A malformed id, a zone the viewer cannot see and a
-     * photo that is not in that zone are the same uncached 404; a full read cap is a 503 the browser retries.
-     */
-    private ResponseEntity<Resource> servePhoto(@Nullable ZoneId zone, @Nullable ZonePhotoId photoId,
-                                                ImageVariant variant, HttpServletRequest request) {
-        MethodObserver methodObserver = observer.forMethod("servePhoto");
-        Optional<NaturalistName> me = signedIn(methodObserver, request);
-        if (me.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
-        }
-        if (unreadable(methodObserver, photoId, "photo")) {
-            return photoNotFound();
-        }
-        if (visibleZone(methodObserver, me.get(), zone).isEmpty()) {
-            return photoNotFound();
-        }
-        // one photo by its id: a photo of another zone is no photo of this one
-        Optional<ZonePhoto> photo = zoneQuery.photos().getByName(photoId)
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "photo")))
-                .filter(each -> zone.equals(each.zone()));
-        if (methodObserver.state(i -> i
-                .isPresent(photo, "photoFound"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return photoNotFound();
-        }
-        Optional<StoredImage> found;
-        try {
-            found = imageStore.read(ZoneSettings.IMAGE_SPACE, photo.get().resourceName(), variant);
-        } catch (BulkheadFullException busy) {
-            // the store's read cap is full: the browser retries this one photo
-            methodObserver.refused("notBusy")
-                    .observe(Level.WARN);
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .header(HttpHeaders.RETRY_AFTER, "1")
-                    .cacheControl(CacheControl.noStore())
-                    .build();
-        }
-        if (methodObserver.state(i -> i
-                .isPresent(found, "fileFound"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return photoNotFound();
-        }
-        StoredImage stored = found.get();
-        if (methodObserver.state(i -> i
-                .valueObject(stored, "stored"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return photoNotFound();
-        }
-        MediaType mediaType;
-        try {
-            mediaType = MediaType.parseMediaType(stored.mediaType());
-        } catch (InvalidMediaTypeException unparsable) {
-            methodObserver.noticeError("mediaTypeParse", unparsable, Handling.SWALLOWED);
-            return photoNotFound();
-        }
-        // private to the viewer: never cached by a shared cache, and revalidated, since a removed photo must go
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .contentLength(stored.size())
-                .cacheControl(CacheControl.noCache().cachePrivate())
-                .body(new InputStreamResource(() -> {
-                    try {
-                        return stored.content().open();
-                    } catch (IOException unopened) {
-                        // the photo went between the lookup and the stream: counted before Spring answers 500
-                        methodObserver.noticeError("streamOpen", unopened, Handling.RETHROWN);
-                        throw unopened;
-                    }
-                }));
-    }
-
-    private static ResponseEntity<Resource> photoNotFound() {
-        return ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
-    }
-
     private static String skippedRedirect(ZoneId zone, int skipped, int sent) {
         return back(zone) + "?skipped=" + skipped + "&sent=" + sent;
     }
@@ -641,9 +537,11 @@ public class ZonesController {
                 .filter(methodObserver.validState(Level.WARN, (i, photo) -> i
                         .namedEntity(photo, "photo")))
                 .forEach(photo -> {
-                    String href = base + NamedValues.value(photo.id());
+                    // the photo itself is served by the photos domain, to its owner alone
+                    String stored = "/photos/" + NamedValues.value(photo.photo());
                     byDay.computeIfAbsent(photo.takenOn(), day -> new ArrayList<>())
-                            .add(new ZoneViews.PhotoTile(href, href + "/tile", href + "/delete"));
+                            .add(new ZoneViews.PhotoTile(stored, stored + "/tile",
+                                    base + NamedValues.value(photo.id()) + "/delete"));
                 });
         return byDay.entrySet().stream()
                 .map(day -> new ZoneViews.Day(day.getKey().toString(), DAY_LABEL.format(day.getKey()), day.getValue()))

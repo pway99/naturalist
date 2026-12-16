@@ -41,14 +41,15 @@ CREATE TABLE sub_zone (
 
 CREATE INDEX sub_zone_parent_zone_id_idx ON sub_zone (parent_zone_id);
 
--- The dated photo gallery of a zone. The row is keyed by its own UUID, and the bytes live in the image store, in the zone
--- space, under resource_name. taken_on is the day the photo shows the zone, date_added when it was uploaded.
+-- The dated photo gallery of a zone. The row is keyed by its own UUID, and the photo itself is stored once, in the photos
+-- domain, and photo_id refers to it (a soft cross-domain reference, NO FK). taken_on is the day the photo shows the
+-- zone, date_added when it was uploaded.
 CREATE TABLE zone_photo (
     id            UUID         PRIMARY KEY,
     zone_id       BIGINT       NOT NULL REFERENCES zone_info (id),
     taken_on      DATE         NOT NULL,
     date_added    TIMESTAMPTZ  NOT NULL,
-    resource_name VARCHAR(255) NOT NULL
+    photo_id      UUID         NOT NULL                -- soft ref to photo.id (photos domain), no FK
 );
 
 CREATE INDEX zone_photo_zone_idx ON zone_photo (zone_id);

@@ -9,8 +9,16 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
+import com.naturalist.photos.Photo;
+import com.naturalist.photos.PhotoCommand;
+import com.naturalist.photos.PhotoId;
+import com.naturalist.photos.PhotoQuery;
+import com.naturalist.photos.PhotoSettings;
+import com.naturalist.photos.TestPhotosIdentifiers;
+import com.naturalist.photos.Visibility;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -48,6 +56,10 @@ class ZonePhotoCommandImplTest {
     ZoneQuery query;
     @Wired
     ZoneRepository.PhotoRepository photoRepository;
+    @Wired
+    PhotoQuery photoQuery;
+    @Wired
+    PhotoCommand photoStore;
 
     @Test
     void addAll_byOwner_storesEachAndReturnsIds() {
@@ -59,7 +71,10 @@ class ZonePhotoCommandImplTest {
         assertThat(first.zone()).isEqualTo(BACKYARD);
         assertThat(first.takenOn()).isEqualTo(TAKEN_ON);
         assertThat(query.photos().getByName(ids.get(1))).isPresent();
-        assertThat(store.read(ZoneSettings.IMAGE_SPACE, first.resourceName())).isPresent();
+        Photo stored = photoQuery.byId(first.photo()).orElseThrow();
+        assertThat(stored.owner()).isEqualTo(PATRICK);
+        assertThat(stored.visibility()).isEqualTo(Visibility.PRIVATE);
+        assertThat(store.read(PhotoSettings.IMAGE_SPACE, stored.file())).isPresent();
         assertThat(store.stored).hasSize(2);
         assertThat(query.photos().forZone(BACKYARD).stream()).extracting(ZonePhoto::id).contains(ids.get(0), ids.get(1));
     }
@@ -106,9 +121,9 @@ class ZonePhotoCommandImplTest {
     }
 
     @Test
-    void addAll_whenTheRepositoryInsertThrows_skipsThePhoto_deletesItsFileAndLeavesNoRow() throws IOException {
+    void addAll_whenTheRepositoryInsertThrows_skipsThePhoto_releasesItAndLeavesNoRow() throws IOException {
         ZoneCommand.PhotoCommand failing = new ZonePhotoCommandImpl(
-                nte.get(ZoneRepository.InfoRepository.class), new ThrowingOnInsert(photoRepository), store);
+                nte.get(ZoneRepository.InfoRepository.class), new ThrowingOnInsert(photoRepository), photoStore);
         int before = query.photos().forZone(BACKYARD).size();
 
         List<ZonePhotoId> ids = failing.addAll(PATRICK, BACKYARD, TAKEN_ON, List.of(ImageUpload.of(JPEG)));
@@ -148,23 +163,26 @@ class ZonePhotoCommandImplTest {
     }
 
     @Test
-    void remove_deletesRowThenFile() {
+    void remove_deletesTheRow_thenReleasesItsPhoto() {
         ZonePhotoId id = TestZoneIdentifiers.Photo.BackyardApril.id;
-        FileName file = query.photos().getByName(id).orElseThrow().resourceName();
+        PhotoId photo = query.photos().getByName(id).orElseThrow().photo();
+        assertThat(photo).isEqualTo(TestPhotosIdentifiers.Photo.BackyardApril.id);
+        FileName file = photoQuery.byId(photo).orElseThrow().file();
         store.rowProbe = () -> query.photos().getByName(id).isPresent();
 
         command.remove(PATRICK, BACKYARD, id);
 
         assertThat(query.photos().getByName(id)).isEmpty();
+        assertThat(photoQuery.byId(photo)).isEmpty();
         assertThat(store.deleted).containsExactly(file);
         assertThat(store.rowPresentAtDelete).containsExactly(false);
     }
 
     @Test
-    void remove_whenTheRowDeleteFails_keepsTheFile() {
+    void remove_whenTheRowDeleteFails_keepsThePhoto() {
         ZonePhotoId id = TestZoneIdentifiers.Photo.BackyardApril.id;
         ZoneCommand.PhotoCommand failing = new ZonePhotoCommandImpl(
-                nte.get(ZoneRepository.InfoRepository.class), new ThrowingOnDelete(photoRepository), store);
+                nte.get(ZoneRepository.InfoRepository.class), new ThrowingOnDelete(photoRepository), photoStore);
 
         assertThatThrownBy(() -> failing.remove(PATRICK, BACKYARD, id))
                 .isInstanceOf(IllegalStateException.class)
@@ -172,17 +190,30 @@ class ZonePhotoCommandImplTest {
 
         assertThat(store.deleted).isEmpty();
         assertThat(query.photos().getByName(id)).isPresent();
+        assertThat(photoQuery.byId(TestPhotosIdentifiers.Photo.BackyardApril.id)).isPresent();
     }
 
     @Test
-    void remove_whenTheFileDeleteFails_rowIsGoneAndTheFailureIsCountedNotThrown() {
+    void remove_whenTheFileDeleteFails_rowIsGoneAndThePhotosDomainCountsIt() {
         ZonePhotoId id = TestZoneIdentifiers.Photo.BackyardApril.id;
         store.deleteFailure = new IllegalStateException("disk");
 
         command.remove(PATRICK, BACKYARD, id);
 
         assertThat(query.photos().getByName(id)).isEmpty();
-        assertThat(nte.counts().violations("ZonePhotoCommandImpl.remove.fileDelete")).hasSize(1);
+        assertThat(nte.counts().violations("PhotoCommandImpl.release.fileDelete")).hasSize(1);
+    }
+
+    @Test
+    void remove_whenTheReleaseFails_rowIsGoneAndTheFailureIsCountedNotThrown() {
+        ZonePhotoId id = TestZoneIdentifiers.Photo.BackyardApril.id;
+        ZoneCommand.PhotoCommand failing = new ZonePhotoCommandImpl(
+                nte.get(ZoneRepository.InfoRepository.class), photoRepository, new ThrowingOnRelease(photoStore));
+
+        failing.remove(PATRICK, BACKYARD, id);
+
+        assertThat(query.photos().getByName(id)).isEmpty();
+        assertThat(nte.counts().violations("ZonePhotoCommandImpl.remove.photoRelease")).hasSize(1);
     }
 
     @Test
@@ -312,6 +343,30 @@ class ZonePhotoCommandImplTest {
         @Override
         public ZonePhoto save(ZonePhoto entity) {
             return inner.save(entity);
+        }
+    }
+
+    /** The photo store, with a release that fails. */
+    private record ThrowingOnRelease(PhotoCommand inner) implements PhotoCommand {
+
+        @Override
+        public PhotoId store(@Nullable NaturalistName owner, ImageUpload upload, Visibility visibility) {
+            return inner.store(owner, upload, visibility);
+        }
+
+        @Override
+        public void publish(PhotoId id) {
+            inner.publish(id);
+        }
+
+        @Override
+        public void release(PhotoId id) {
+            throw new IllegalStateException("boom");
+        }
+
+        @Override
+        public void releaseAll(Set<PhotoId> ids) {
+            throw new IllegalStateException("boom");
         }
     }
 

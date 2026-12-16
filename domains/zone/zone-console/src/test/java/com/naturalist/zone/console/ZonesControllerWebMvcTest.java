@@ -32,7 +32,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -384,8 +383,10 @@ class ZonesControllerWebMvcTest {
                 .andExpect(content().string(containsString("datetime=\"2026-05-01\"")))
                 .andExpect(content().string(containsString("data-photo-view")))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(page).contains("/zones/" + NamedValues.value(meadow) + "/photos/"
-                + NamedValues.value(galleryOf(meadow).get(0).id()) + "/tile");
+        // the photo itself is served by the photos domain, to its owner alone
+        String stored = "/photos/" + NamedValues.value(galleryOf(meadow).get(0).photo());
+        assertThat(page).contains("src=\"" + stored + "/tile\"").contains("href=\"" + stored + "\"");
+        assertThat(page).doesNotContainPattern("(src|href)=\"/zones/[^\"]*/photos/[0-9a-f-]{36}(/tile)?\"");
     }
 
     @Test
@@ -528,69 +529,6 @@ class ZonesControllerWebMvcTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(visitor).contains("/tile").contains("data-photo-view");
         assertThat(visitor).doesNotContain("/photos\"").doesNotContain("/delete");
-    }
-
-    @Test
-    void photo_ofVisibleZone_servesJpegPrivateNoCache() throws Exception {
-        mockMvc.perform(withPhotos("/zones/" + BACKYARD + "/photos", jpeg("one.jpg"))
-                .requestAttr(CURRENT_NATURALIST, PATRICK).param("takenOn", "2026-07-01"));
-        String photo = "/zones/" + BACKYARD + "/photos/"
-                + NamedValues.value(galleryOf(TestZoneIdentifiers.Zone.Backyard.id).get(0).id());
-
-        MockHttpServletResponse full = mockMvc.perform(get(photo).requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isOk())
-                .andReturn().getResponse();
-        assertThat(full.getContentType()).isEqualTo("image/jpeg");
-        assertThat(full.getHeader("Cache-Control")).contains("private").contains("no-cache");
-        assertThat(full.getContentAsByteArray()).isNotEmpty();
-        MockHttpServletResponse tile = mockMvc.perform(get(photo + "/tile").requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isOk())
-                .andReturn().getResponse();
-        assertThat(tile.getContentType()).isEqualTo("image/jpeg");
-        assertThat(tile.getHeader("Cache-Control")).contains("private").contains("no-cache");
-    }
-
-    @Test
-    void photo_ofASharedZone_isServedToAVisitor() throws Exception {
-        deliaSharesHerPondWithEveryone();
-        deliaPhotographsHerPond();
-        String photo = "/zones/" + DELIAS_POND + "/photos/"
-                + NamedValues.value(galleryOf(TestZoneIdentifiers.Zone.DeliaPond.id).get(0).id());
-
-        mockMvc.perform(get(photo).requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isOk());
-        mockMvc.perform(get(photo + "/tile").requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void photo_ofDeliasPond_is404() throws Exception {
-        deliaPhotographsHerPond();
-        String photo = "/zones/" + DELIAS_POND + "/photos/"
-                + NamedValues.value(galleryOf(TestZoneIdentifiers.Zone.DeliaPond.id).get(0).id());
-
-        mockMvc.perform(get(photo).requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isNotFound())
-                .andExpect(header().string("Cache-Control", containsString("no-store")));
-        mockMvc.perform(get(photo + "/tile").requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(get(photo).requestAttr(CURRENT_NATURALIST, "delia-durrell"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void photo_ofAnotherZonesId_is404() throws Exception {
-        mockMvc.perform(withPhotos("/zones/" + BACKYARD + "/photos", jpeg("one.jpg"))
-                .requestAttr(CURRENT_NATURALIST, PATRICK).param("takenOn", "2026-07-01"));
-        String boxOne = NamedValues.value(TestZoneIdentifiers.Zone.Box1.id).toString();
-        String backyardsPhoto = NamedValues.value(galleryOf(TestZoneIdentifiers.Zone.Backyard.id).get(0).id()).toString();
-
-        mockMvc.perform(get("/zones/" + boxOne + "/photos/" + backyardsPhoto).requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(get("/zones/" + BACKYARD + "/photos/not-an-id").requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(get("/zones/" + BACKYARD + "/photos/" + backyardsPhoto))
-                .andExpect(status().isUnauthorized());
     }
 
     @Test

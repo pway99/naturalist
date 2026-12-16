@@ -53,7 +53,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -210,7 +209,7 @@ class JournalControllerWebMvcTest {
     }
 
     @Test
-    void photoUpload_onOwnSighting_storesAndShowsThePhoto_andOnlyTheOwnerCanFetchIt() throws Exception {
+    void photoUpload_onOwnSighting_storesThePhoto_andThePageShowsItFromThePhotosDomain() throws Exception {
         MockMultipartFile image = new MockMultipartFile("image", "photo.jpg", "image/jpeg",
                 ImageFixtures.decodableJpeg());
         mockMvc.perform(multipart("/journal/sightings/" + BEE_ON_BORAGE + "/photos").file(image)
@@ -220,16 +219,11 @@ class JournalControllerWebMvcTest {
 
         String page = mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andReturn().getResponse().getContentAsString();
-        Matcher link = Pattern.compile("(/journal/sightings/" + BEE_ON_BORAGE + "/photos/[0-9a-f-]{36})\"").matcher(page);
-        assertThat(link.find()).as("the sighting page links its photo").isTrue();
-        String photo = link.group(1);
-        mockMvc.perform(get(photo).requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Content-Type", containsString("image/")));
-        mockMvc.perform(get(photo + "/tile").requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isOk());
-        mockMvc.perform(get(photo).requestAttr(CURRENT_NATURALIST, DELIA))
-                .andExpect(status().isNotFound());
+        Matcher tile = Pattern.compile("src=\"/photos/([0-9a-f-]{36})/tile\"").matcher(page);
+        assertThat(tile.find()).as("the sighting page shows its photo's tile from /photos").isTrue();
+        assertThat(page).as("and links the photo itself there").contains("href=\"/photos/" + tile.group(1) + "\"");
+        assertThat(page).as("the journal serves no photo of its own")
+                .doesNotContainPattern("(src|href)=\"/journal/sightings/[^\"]*/photos/[0-9a-f-]{36}(/tile)?\"");
     }
 
     @Test
@@ -254,7 +248,7 @@ class JournalControllerWebMvcTest {
         assertThat(redirect).matches("/journal/sightings/[0-9a-f-]{36}");
         String page = mockMvc.perform(get(redirect).requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andReturn().getResponse().getContentAsString();
-        Matcher links = Pattern.compile("(" + redirect + "/photos/[0-9a-f-]{36})\"").matcher(page);
+        Matcher links = Pattern.compile("src=\"(/photos/[0-9a-f-]{36})/tile\"").matcher(page);
         Set<String> photos = new HashSet<>();
         while (links.find()) {
             photos.add(links.group(1));
@@ -299,7 +293,7 @@ class JournalControllerWebMvcTest {
                 .andExpect(content().string(containsString("1 of 2 photos could not be added.")))
                 .andReturn().getResponse().getContentAsString();
         // the lone participant is tagged in the stored photo, so its link appears twice; the photo is still one
-        assertThat(Pattern.compile(redirect.substring(0, redirect.indexOf('?')) + "/photos/[0-9a-f-]{36}\"").matcher(page)
+        assertThat(Pattern.compile("src=\"/photos/[0-9a-f-]{36}/tile\"").matcher(page)
                 .results().map(MatchResult::group).distinct().count()).isEqualTo(1);
     }
 
@@ -402,8 +396,8 @@ class JournalControllerWebMvcTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(page).contains("class=\"journal-subject-photos\"");
-        assertThat(page.split("src=\"" + Pattern.quote(photo) + "/tile\"", -1))
-                .as("the tile shows under the photos and under the honey bee").hasSize(3);
+        assertThat(Pattern.compile("src=\"/photos/[0-9a-f-]{36}/tile\"").matcher(page).results().count())
+                .as("the one photo's tile shows under the photos and under the honey bee").isEqualTo(2);
     }
 
     @Test
@@ -456,7 +450,7 @@ class JournalControllerWebMvcTest {
                 .andExpect(status().isNotFound());
     }
 
-    /** Uploads a photo to the sighting as {@code who} and returns the photo's path, as the page links it. */
+    /** Uploads a photo to the sighting as {@code who} and returns the photo's path in the journal, as its forms post to it. */
     private String uploadedPhoto(String sighting, String who) throws Exception {
         mockMvc.perform(multipart("/journal/sightings/" + sighting + "/photos")
                 .file(new MockMultipartFile("image", "photo.jpg", "image/jpeg", ImageFixtures.decodableJpeg()))
@@ -464,7 +458,7 @@ class JournalControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection());
         String page = mockMvc.perform(get("/journal/sightings/" + sighting).requestAttr(CURRENT_NATURALIST, who))
                 .andReturn().getResponse().getContentAsString();
-        Matcher link = Pattern.compile("(/journal/sightings/" + sighting + "/photos/[0-9a-f-]{36})\"").matcher(page);
+        Matcher link = Pattern.compile("(/journal/sightings/" + sighting + "/photos/[0-9a-f-]{36})/delete\"").matcher(page);
         assertThat(link.find()).as("the sighting page links its photo").isTrue();
         return link.group(1);
     }
@@ -763,12 +757,6 @@ class JournalControllerWebMvcTest {
         notFoundOnPost("/journal/stakeouts/not-a-uuid/delete");
         notFoundOnPost("/journal/stories/" + V4 + "/delete");
         notFoundOnPost("/journal/sightings/" + V4 + "/photos/" + V4 + "/delete");
-        mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE + "/photos/" + V4)
-                .requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(get("/journal/sightings/" + V4 + "/photos/not-a-uuid/tile")
-                .requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isNotFound());
     }
 
     @Test

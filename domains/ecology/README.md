@@ -63,7 +63,7 @@ classDiagram
         SightingPhotoId id
         SightingId sightingId
         Instant dateAdded
-        FileName resourceName
+        PhotoId photo
         List~EntityRef~ shows
     }
     class Participant {

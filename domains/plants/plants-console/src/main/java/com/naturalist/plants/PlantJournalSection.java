@@ -40,14 +40,13 @@ public record PlantJournalSection(Page<Sighting> sightings, List<SightingPhoto> 
         return "/journal/sightings/" + NamedValues.value(sighting.id());
     }
 
-    /** The photo's page in the journal. */
+    /** The photo itself, served by the photos domain to its owner alone. */
     public String photoHref(SightingPhoto photo) {
         observer.arguments("photoHref", i -> i.notNull(photo, "photo")).throwWhenInvalid();
-        return "/journal/sightings/" + NamedValues.value(photo.sightingId()) + "/photos/"
-                + NamedValues.value(photo.id());
+        return "/photos/" + NamedValues.value(photo.photo());
     }
 
-    /** The photo's tile in the journal. */
+    /** The photo's tile, served by the photos domain to its owner alone. */
     public String tileHref(SightingPhoto photo) {
         observer.arguments("tileHref", i -> i.notNull(photo, "photo")).throwWhenInvalid();
         return photoHref(photo) + "/tile";

@@ -27,6 +27,10 @@ import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.observation.test.ImageFixtures;
+import com.naturalist.photos.Photo;
+import com.naturalist.photos.PhotoQuery;
+import com.naturalist.photos.PhotoSettings;
+import com.naturalist.photos.Visibility;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
@@ -71,6 +75,8 @@ class EcologyIdentifiedSightingTest {
     JournalCommand.SightingCommand command;
     @Wired
     JournalQuery query;
+    @Wired
+    PhotoQuery photoQuery;
 
     @Test
     void recordIdentified_received_participantPhotoAndIdentificationSaved() {
@@ -93,7 +99,10 @@ class EcologyIdentifiedSightingTest {
         List<SightingPhoto> photos = query.photos().forSightings(Set.of(recorded.id())).stream().toList();
         assertThat(photos).hasSize(1);
         assertThat(photos.getFirst().shows()).containsExactly(EcologyFixtureRefs.HONEY_BEE);
-        assertThat(store.read(JournalSettings.IMAGE_SPACE, photos.getFirst().resourceName())).isPresent();
+        Photo kept = photoQuery.byId(photos.getFirst().photo()).orElseThrow();
+        assertThat(kept.owner()).isEqualTo(PATRICK);
+        assertThat(kept.visibility()).isEqualTo(Visibility.PRIVATE);
+        assertThat(store.read(PhotoSettings.IMAGE_SPACE, kept.file())).isPresent();
     }
 
     @Test
@@ -264,7 +273,8 @@ class EcologyIdentifiedSightingTest {
                         EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL);
         assertThat(stored.identification()).isEqualTo(IDENTIFICATION);
         assertThat(query.photos().forSightings(Set.of(id)).stream()
-                .filter(photo -> store.stored.contains(photo.resourceName()))
+                .filter(photo -> photoQuery.byId(photo.photo())
+                        .map(kept -> store.stored.contains(kept.file())).orElse(false))
                 .toList())
                 .singleElement()
                 .satisfies(photo -> assertThat(photo.shows())

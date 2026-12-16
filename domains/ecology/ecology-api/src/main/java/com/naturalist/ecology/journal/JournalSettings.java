@@ -11,7 +11,10 @@ public final class JournalSettings {
     /** The garden's time zone. */
     public static final ZoneId GARDEN = ZoneId.of(GARDEN_ZONE_ID);
 
-    /** The image-store space holding ecology photos. */
+    /**
+     * The image-store space that held journal photos before they moved to the photo store. Nothing writes it now: the
+     * photo migration reads the old files from it.
+     */
     public static final String IMAGE_SPACE = "ecology";
 
     private JournalSettings() {

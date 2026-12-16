@@ -17,14 +17,14 @@ import java.util.List;
 @Mapper
 interface EcologySightingPhotoMapper {
 
-    String COLUMNS = "id, sighting_id, date_added, resource_name";
+    String COLUMNS = "id, sighting_id, date_added, photo_id";
 
     @Select("SELECT " + COLUMNS + " FROM sighting_photo WHERE id = #{id}::uuid")
     EcologySightingPhotoDbo selectById(String id);
 
     @Select("""
             <script>
-            SELECT id, sighting_id, date_added, resource_name
+            SELECT id, sighting_id, date_added, photo_id
             FROM sighting_photo WHERE id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             </script>
@@ -43,7 +43,7 @@ interface EcologySightingPhotoMapper {
 
     @Select("""
             <script>
-            SELECT id, sighting_id, date_added, resource_name
+            SELECT id, sighting_id, date_added, photo_id
             FROM sighting_photo WHERE sighting_id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             ORDER BY date_added, id
@@ -55,14 +55,14 @@ interface EcologySightingPhotoMapper {
     int countSighting(String id);
 
     @Insert("""
-            INSERT INTO sighting_photo (id, sighting_id, date_added, resource_name)
-            VALUES (#{id}::uuid, #{sightingId}::uuid, #{dateAdded}, #{resourceName})
+            INSERT INTO sighting_photo (id, sighting_id, date_added, photo_id)
+            VALUES (#{id}::uuid, #{sightingId}::uuid, #{dateAdded}, #{photoId}::uuid)
             """)
     void insert(EcologySightingPhotoDbo dbo);
 
     @Update("""
             UPDATE sighting_photo SET sighting_id = #{sightingId}::uuid, date_added = #{dateAdded},
-                resource_name = #{resourceName}
+                photo_id = #{photoId}::uuid
             WHERE id = #{id}::uuid
             """)
     int updateById(EcologySightingPhotoDbo dbo);

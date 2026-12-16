@@ -28,6 +28,10 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>photos-test-context</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>zone-test-context</artifactId>
         </dependency>
         <dependency>

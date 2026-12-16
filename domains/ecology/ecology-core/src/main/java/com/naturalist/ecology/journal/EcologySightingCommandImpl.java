@@ -13,7 +13,8 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.GridCell;
-import com.naturalist.observation.ImageStore;
+import com.naturalist.photos.PhotoCommand;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.resilience.BulkheadFullException;
 import com.naturalist.vision.ImageMetadata;
 import com.naturalist.zone.ZoneId;
@@ -33,7 +34,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * Records, corrects and deletes a naturalist's own sightings. Every refusal is counted and thrown before
- * anything is written; a delete takes the stored photo files only after the database work has committed. A sighting
+ * anything is written; a delete releases the stored photos only after the database work has committed. A sighting
  * with a participant identified from a photo is checked whole before the one identification it may spend.
  */
 @DomainService
@@ -46,7 +47,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     private final EcologyDeleteSightingTransaction deleteTransaction;
     private final EcologyParticipants participants;
     private final EcologyZones zones;
-    private final ImageStore imageStore;
+    private final PhotoCommand photoStore;
     private final IdentificationCommand identificationCommand;
     private final EcologyPhotoCommandImpl photoCommand;
 
@@ -54,7 +55,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                                JournalRepository.SightingPhotoRepository photos,
                                EcologyCorrectSightingTransaction correctTransaction,
                                EcologyDeleteSightingTransaction deleteTransaction,
-                               EcologyParticipants participants, EcologyZones zones, ImageStore imageStore,
+                               EcologyParticipants participants, EcologyZones zones, PhotoCommand photoStore,
                                IdentificationCommand identificationCommand, EcologyPhotoCommandImpl photoCommand) {
         this.sightings = Objects.requireNonNull(sightings, "sightings");
         this.photos = Objects.requireNonNull(photos, "photos");
@@ -62,7 +63,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         this.deleteTransaction = Objects.requireNonNull(deleteTransaction, "deleteTransaction");
         this.participants = Objects.requireNonNull(participants, "participants");
         this.zones = Objects.requireNonNull(zones, "zones");
-        this.imageStore = Objects.requireNonNull(imageStore, "imageStore");
+        this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
         this.identificationCommand = Objects.requireNonNull(identificationCommand, "identificationCommand");
         this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
     }
@@ -251,7 +252,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         } catch (BulkheadFullException busy) {
             methodObserver.refused("notBusy").observe(Level.WARN);
         } catch (RuntimeException notKept) {
-            // the store refused it or failed, or its row failed: the stored file is already discarded
+            // the store refused it or failed, or its row failed: the stored photo is already released
             methodObserver.noticeError("photoStore", notKept, Handling.SWALLOWED);
         }
     }
@@ -342,14 +343,16 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         SightingRemoval removal = new SightingRemoval(sighting, attached);
         methodObserver.state(s -> s.aggregate(removal, "removal")).throwWhenInvalid();
         deleteTransaction.execute(removal);
-        // The rows are gone and committed: the files are best-effort now. A failed delete leaves a file on disk,
-        // so it is counted, and the rest are still tried.
+        // The rows are gone and committed: the stored photos are best-effort now, released from one read. A failed
+        // release leaves them stored, so it is counted, not thrown.
+        Set<PhotoId> stored = new LinkedHashSet<>();
         for (SightingPhoto photo : attached) {
-            try {
-                imageStore.delete(JournalSettings.IMAGE_SPACE, photo.resourceName());
-            } catch (RuntimeException deleteFailure) {
-                methodObserver.noticeError("fileDelete", deleteFailure, Handling.SWALLOWED);
-            }
+            stored.add(photo.photo());
+        }
+        try {
+            photoStore.releaseAll(stored);
+        } catch (RuntimeException releaseFailure) {
+            methodObserver.noticeError("photoRelease", releaseFailure, Handling.SWALLOWED);
         }
     }
 

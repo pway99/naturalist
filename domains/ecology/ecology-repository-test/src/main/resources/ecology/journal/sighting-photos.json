@@ -3,28 +3,28 @@
     "id": "026ec000-0001-7000-8000-ec0400000001",
     "sightingId": "026ec000-0001-7000-8000-ec0100000001",
     "dateAdded": "2026-04-04T18:20:00Z",
-    "resourceName": "pipevine-swallow-tail.jpg",
+    "photo": "019b2a00-0011-7000-8000-000000000011",
     "shows": [{"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"}]
   },
   {
     "id": "026ec000-0002-7000-8000-ec0400000002",
     "sightingId": "026ec000-0001-7000-8000-ec0100000001",
     "dateAdded": "2026-04-04T18:22:00Z",
-    "resourceName": "pipevine-swallow-tail-2.jpg",
+    "photo": "019b2a00-0012-7000-8000-000000000012",
     "shows": []
   },
   {
     "id": "026ec000-0003-7000-8000-ec0400000003",
     "sightingId": "026ec000-0003-7000-8000-ec0100000003",
     "dateAdded": "2026-04-09T21:05:00Z",
-    "resourceName": "pipevine-swallow-tail-3.jpg",
+    "photo": "019b2a00-0013-7000-8000-000000000013",
     "shows": []
   },
   {
     "id": "026ec000-0004-7000-8000-ec0400000004",
     "sightingId": "026ec000-0003-7000-8000-ec0100000003",
     "dateAdded": "2026-04-09T21:07:00Z",
-    "resourceName": "pipevine-swallow-tail-4.jpg",
+    "photo": "019b2a00-0014-7000-8000-000000000014",
     "shows": []
   }
 ]

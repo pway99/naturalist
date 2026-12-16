@@ -48,8 +48,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
-import com.naturalist.observation.ImageVariant;
-import com.naturalist.observation.StoredImage;
 import com.naturalist.resilience.BulkheadFullException;
 import com.naturalist.vision.UnreadableImageException;
 import com.naturalist.zone.ZoneInfo;
@@ -60,12 +58,8 @@ import com.naturalist.zone.subzone.SubZoneName;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -790,18 +784,6 @@ public class JournalController {
             return new Readied(null, PhotoOutcome.REFUSED);
         }
         return new Readied(upload, PhotoOutcome.ADDED);
-    }
-
-    @GetMapping("/sightings/{id}/photos/{photoId}")
-    ResponseEntity<Resource> photo(@PathVariable(required = false) SightingId id, @PathVariable(required = false) SightingPhotoId photoId,
-                                   HttpServletRequest request) {
-        return servePhoto(id, photoId, ImageVariant.PHOTO, request);
-    }
-
-    @GetMapping("/sightings/{id}/photos/{photoId}/tile")
-    ResponseEntity<Resource> photoTile(@PathVariable(required = false) SightingId id, @PathVariable(required = false) SightingPhotoId photoId,
-                                       HttpServletRequest request) {
-        return servePhoto(id, photoId, ImageVariant.TILE, request);
     }
 
     @PostMapping("/sightings/{id}/photos/{photoId}/delete")
@@ -1643,6 +1625,8 @@ public class JournalController {
 
     private JournalViews.PhotoTile photoTile(SightingId sighting, SightingPhoto photo, List<Participant> participants) {
         String base = "/journal/sightings/" + NamedValues.value(sighting) + "/photos/" + NamedValues.value(photo.id());
+        // the photo itself is served by the photos domain, to its owner alone
+        String stored = "/photos/" + NamedValues.value(photo.photo());
         List<JournalViews.TagChoice> tags = new ArrayList<>();
         for (Participant participant : participants) {
             String encoded = encode(participant.subject());
@@ -1651,7 +1635,7 @@ public class JournalController {
                         photo.shows().contains(participant.subject())));
             }
         }
-        return new JournalViews.PhotoTile(base, base + "/tile", base + "/delete", base + "/tags", tags);
+        return new JournalViews.PhotoTile(stored, stored + "/tile", base + "/delete", base + "/tags", tags);
     }
 
     /** The tiles of the photos that show the participant; {@code tiles} is {@code photos} in the same order. */
@@ -1672,89 +1656,6 @@ public class JournalController {
         model.addAttribute("back", "/journal/sightings/" + NamedValues.value(id));
         chrome(model, request);
         return "ecology/photo-refused";
-    }
-
-    /**
-     * Streams one variant of a photo of the viewer's own sighting. The photo is found through the owner-scoped
-     * sighting read, so another naturalist's photo and a missing one are the same uncached 404.
-     */
-    private ResponseEntity<Resource> servePhoto(SightingId id, SightingPhotoId photoId, ImageVariant variant,
-                                                HttpServletRequest request) {
-        MethodObserver methodObserver = observer.forMethod("servePhoto");
-        Optional<NaturalistName> me = signedIn(methodObserver, request);
-        if (me.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
-        }
-        if (methodObserver.arguments(i -> i
-                .entityId(id, "id")
-                .entityId(photoId, "photoId"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return photoNotFound();
-        }
-        if (journalQuery.sightings().forNaturalistAndId(me.get(), id).isEmpty()) {
-            return photoNotFound();
-        }
-        Optional<SightingPhoto> photo = journalQuery.photos().forSightings(Set.of(id)).stream()
-                .filter(each -> photoId.equals(each.id()))
-                .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "photo")))
-                .findFirst();
-        if (methodObserver.state(i -> i
-                .isPresent(photo, "photoFound"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return photoNotFound();
-        }
-        Optional<StoredImage> found;
-        try {
-            found = imageStore.read(JournalSettings.IMAGE_SPACE, photo.get().resourceName(), variant);
-        } catch (BulkheadFullException busy) {
-            // the store's read cap is full: the browser retries this one photo
-            methodObserver.refused("notBusy")
-                    .observe(Level.WARN);
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .header(HttpHeaders.RETRY_AFTER, "1")
-                    .cacheControl(CacheControl.noStore())
-                    .build();
-        }
-        if (methodObserver.state(i -> i
-                .isPresent(found, "fileFound"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return photoNotFound();
-        }
-        StoredImage stored = found.get();
-        if (methodObserver.state(i -> i
-                .valueObject(stored, "stored"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return photoNotFound();
-        }
-        MediaType mediaType;
-        try {
-            mediaType = MediaType.parseMediaType(stored.mediaType());
-        } catch (InvalidMediaTypeException unparsable) {
-            methodObserver.noticeError("mediaTypeParse", unparsable, Handling.SWALLOWED);
-            return photoNotFound();
-        }
-        // private to the naturalist: never cached by a shared cache, and revalidated, since a removed photo must go
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .contentLength(stored.size())
-                .cacheControl(CacheControl.noCache().cachePrivate())
-                .body(new InputStreamResource(() -> {
-                    try {
-                        return stored.content().open();
-                    } catch (IOException unopened) {
-                        // the photo went between the lookup and the stream: counted before Spring answers 500
-                        methodObserver.noticeError("streamOpen", unopened, Handling.RETHROWN);
-                        throw unopened;
-                    }
-                }));
-    }
-
-    private static ResponseEntity<Resource> photoNotFound() {
-        return ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
     }
 
     // ---- forms, shown again --------------------------------------------------------------------------------

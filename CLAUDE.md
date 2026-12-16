@@ -132,7 +132,8 @@ measurements                →  framework
 authority                   →  framework
 ecology-api                 →  framework, identifiers, catalog, observation, measurements
 ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog, taxonomy,
-                               identification-api (a sighting's identify row)
+                               identification-api (a sighting's identify row), photos-api (PhotoCommand: a
+                               sighting photo is stored once in the photo store)
 ecology-console             →  ecology-api, ecology-core, catalog, zone-api, observation, taxonomy,
                                identification and vision (an identify row's refusals), spring-web,
                                spring-webmvc (the routing note's flash attribute), spring-context
@@ -155,8 +156,11 @@ identification-console      →  ecology-api (JournalCommand: /identify records 
                                observation, vision, identifiers, framework, spring-web, spring-webmvc,
                                spring-context
 photos-api                  →  framework, identifiers, observation
-photos-core                 →  photos-api
-photos-console              →  photos-api, spring-web, spring-webmvc, spring-context
+photos-core                 →  photos-api, observation (ImageStore, through photos-api)
+photos-console              →  photos-api, observation (ImageStore, ImageVariant, through photos-api), framework,
+                               spring-web, spring-webmvc, spring-context
+zone-core                   →  zone-api, photos-api (PhotoCommand: a zone gallery photo is stored once in the
+                               photo store)
 vision                      →  framework
 image-store-filesystem      →  framework, observation
 insects-console, plants-console, arachnids-console

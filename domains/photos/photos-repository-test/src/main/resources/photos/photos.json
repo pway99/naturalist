@@ -26,5 +26,61 @@
     "addedOn": "2026-12-12T16:45:00Z",
     "file": "patricks-shared-bee.jpg",
     "visibility": "PUBLIC"
+  },
+  {
+    "id": "019b2a00-0011-7000-8000-000000000011",
+    "owner": "patrick-way",
+    "addedOn": "2026-04-04T18:20:00Z",
+    "file": "pipevine-swallow-tail.jpg",
+    "visibility": "PRIVATE"
+  },
+  {
+    "id": "019b2a00-0012-7000-8000-000000000012",
+    "owner": "patrick-way",
+    "addedOn": "2026-04-04T18:22:00Z",
+    "file": "pipevine-swallow-tail-2.jpg",
+    "visibility": "PRIVATE"
+  },
+  {
+    "id": "019b2a00-0013-7000-8000-000000000013",
+    "owner": "patrick-way",
+    "addedOn": "2026-04-09T21:05:00Z",
+    "file": "pipevine-swallow-tail-3.jpg",
+    "visibility": "PRIVATE"
+  },
+  {
+    "id": "019b2a00-0014-7000-8000-000000000014",
+    "owner": "patrick-way",
+    "addedOn": "2026-04-09T21:07:00Z",
+    "file": "pipevine-swallow-tail-4.jpg",
+    "visibility": "PRIVATE"
+  },
+  {
+    "id": "019b2a00-0021-7000-8000-000000000021",
+    "owner": "patrick-way",
+    "addedOn": "2026-04-03T17:00:00Z",
+    "file": "backyard-april.jpg",
+    "visibility": "PRIVATE"
+  },
+  {
+    "id": "019b2a00-0022-7000-8000-000000000022",
+    "owner": "patrick-way",
+    "addedOn": "2026-05-14T15:00:00Z",
+    "file": "backyard-may-morning.jpg",
+    "visibility": "PRIVATE"
+  },
+  {
+    "id": "019b2a00-0023-7000-8000-000000000023",
+    "owner": "patrick-way",
+    "addedOn": "2026-05-15T02:30:00Z",
+    "file": "backyard-may-evening.jpg",
+    "visibility": "PRIVATE"
+  },
+  {
+    "id": "019b2a00-0024-7000-8000-000000000024",
+    "owner": "patrick-way",
+    "addedOn": "2026-05-20T18:10:00Z",
+    "file": "box-1-may.jpg",
+    "visibility": "PRIVATE"
   }
 ]

@@ -14,10 +14,18 @@ import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.observation.test.ImageFixtures;
+import com.naturalist.photos.Photo;
+import com.naturalist.photos.PhotoCommand;
+import com.naturalist.photos.PhotoId;
+import com.naturalist.photos.PhotoQuery;
+import com.naturalist.photos.PhotoSettings;
+import com.naturalist.photos.TestPhotosIdentifiers;
+import com.naturalist.photos.Visibility;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -62,14 +70,22 @@ class EcologyPhotoCommandImplTest {
     JournalRepository.SightingRepository sightings;
     @Wired
     JournalRepository.SightingPhotoRepository photoRepository;
+    @Wired
+    PhotoQuery photoQuery;
+    @Wired
+    PhotoCommand photoStore;
 
     @Test
-    void add_storesTheFileAndTheRow() {
+    void add_storesOnePrivatePhotoOfTheNaturalist_andTheRowReferringToIt() {
         SightingPhotoId id = command.add(PATRICK, BEE_ON_BORAGE, ImageUpload.of(JPEG));
 
         SightingPhoto photo = query.photos().getByName(id).orElseThrow();
         assertThat(photo.sightingId()).isEqualTo(BEE_ON_BORAGE);
-        assertThat(store.read(JournalSettings.IMAGE_SPACE, photo.resourceName())).isPresent();
+        Photo stored = photoQuery.byId(photo.photo()).orElseThrow();
+        assertThat(stored.owner()).isEqualTo(PATRICK);
+        assertThat(stored.visibility()).isEqualTo(Visibility.PRIVATE);
+        assertThat(store.read(PhotoSettings.IMAGE_SPACE, stored.file())).isPresent();
+        assertThat(store.stored).containsExactly(stored.file());
     }
 
     @Test
@@ -222,9 +238,9 @@ class EcologyPhotoCommandImplTest {
     }
 
     @Test
-    void add_whenTheRepositoryInsertThrows_deletesTheStoredFileAndLeavesNoRow() throws IOException {
+    void add_whenTheRepositoryInsertThrows_releasesTheStoredPhotoAndLeavesNoRow() throws IOException {
         JournalCommand.PhotoCommand failing = new EcologyPhotoCommandImpl(sightings,
-                new ThrowingOnInsert(photoRepository), store);
+                new ThrowingOnInsert(photoRepository), photoStore);
 
         assertThatThrownBy(() -> failing.add(PATRICK, BEE_ON_BORAGE, ImageUpload.of(JPEG)))
                 .isInstanceOf(IllegalStateException.class)
@@ -235,17 +251,33 @@ class EcologyPhotoCommandImplTest {
         assertThat(filesUnder(imageRoot)).isEmpty();
         assertThat(query.photos().forSightings(Set.of(BEE_ON_BORAGE)).size()).isZero();
         assertThat(nte.counts().violations("EcologyPhotoCommandImpl.add.photoInsert")).hasSize(1);
+        assertThat(nte.counts().violations("PhotoCommandImpl.release.photoFound")).isEmpty();
     }
 
     @Test
-    void remove_deletesTheRowAndTheStoredFile() {
+    void remove_deletesTheRow_thenReleasesItsPhoto() {
         SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
-        FileName file = query.photos().getByName(id).orElseThrow().resourceName();
+        PhotoId photo = query.photos().getByName(id).orElseThrow().photo();
+        assertThat(photo).isEqualTo(TestPhotosIdentifiers.Photo.PipevineLarvaeFirst.id);
+        FileName file = photoQuery.byId(photo).orElseThrow().file();
 
         command.remove(PATRICK, id);
 
         assertThat(query.photos().getByName(id)).isEmpty();
+        assertThat(photoQuery.byId(photo)).isEmpty();
         assertThat(store.deleted).containsExactly(file);
+    }
+
+    @Test
+    void remove_whenTheReleaseFails_theRowIsGone_andTheFailureIsCountedNotThrown() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        JournalCommand.PhotoCommand failing = new EcologyPhotoCommandImpl(sightings, photoRepository,
+                new ThrowingOnRelease(photoStore));
+
+        failing.remove(PATRICK, id);
+
+        assertThat(query.photos().getByName(id)).isEmpty();
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.remove.photoRelease")).hasSize(1);
     }
 
     @Test
@@ -256,6 +288,7 @@ class EcologyPhotoCommandImplTest {
 
         assertThat(nte.counts().violations("EcologyPhotoCommandImpl.remove.ownedByViewer")).hasSize(1);
         assertThat(query.photos().getByName(id)).isPresent();
+        assertThat(photoQuery.byId(TestPhotosIdentifiers.Photo.PipevineLarvaeFirst.id)).isPresent();
         assertThat(store.deleted).isEmpty();
     }
 
@@ -314,6 +347,30 @@ class EcologyPhotoCommandImplTest {
         @Override
         public SightingPhoto save(SightingPhoto entity) {
             return inner.save(entity);
+        }
+    }
+
+    /** The photo store, with a release that fails. */
+    private record ThrowingOnRelease(PhotoCommand inner) implements PhotoCommand {
+
+        @Override
+        public PhotoId store(@Nullable NaturalistName owner, ImageUpload upload, Visibility visibility) {
+            return inner.store(owner, upload, visibility);
+        }
+
+        @Override
+        public void publish(PhotoId id) {
+            inner.publish(id);
+        }
+
+        @Override
+        public void release(PhotoId id) {
+            throw new IllegalStateException("boom");
+        }
+
+        @Override
+        public void releaseAll(Set<PhotoId> ids) {
+            throw new IllegalStateException("boom");
         }
     }
 

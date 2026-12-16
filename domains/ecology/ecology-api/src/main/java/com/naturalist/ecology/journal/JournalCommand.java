@@ -112,7 +112,8 @@ public interface JournalCommand {
         void correct(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change);
 
         /**
-         * Deletes the sighting, its photo rows and its stored photo files. A story that linked it loses the link.
+         * Deletes the sighting and its photo rows, then releases its photos from the photo store. A story that linked it
+         * loses the link.
          *
          * @throws EntryNotFoundException if no sighting has the id, or it is not the viewer's
          */
@@ -185,7 +186,8 @@ public interface JournalCommand {
     interface PhotoCommand {
 
         /**
-         * Stores the upload (metadata stripped) and attaches it to the viewer's sighting. A sighting of exactly
+         * Stores the upload once in the photo store (metadata stripped, private to the viewer) and attaches it to the
+         * viewer's sighting. A sighting of exactly
          * one participant tags the photo with it; any other leaves the photo untagged.
          *
          * @throws EntryNotFoundException if no sighting has the id, or it is not the viewer's
@@ -202,7 +204,7 @@ public interface JournalCommand {
         List<SightingPhotoId> addAll(NaturalistName viewer, SightingId sighting, List<ImageUpload> uploads);
 
         /**
-         * Removes the photo row and its stored file.
+         * Removes the photo row, then releases the photo from the photo store.
          *
          * @throws EntryNotFoundException if no photo has the id, or its sighting is not the viewer's
          */

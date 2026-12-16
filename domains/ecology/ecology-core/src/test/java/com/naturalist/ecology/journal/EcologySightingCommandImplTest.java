@@ -11,6 +11,10 @@ import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
+import com.naturalist.photos.Photo;
+import com.naturalist.photos.PhotoCommand;
+import com.naturalist.photos.PhotoId;
+import com.naturalist.photos.PhotoQuery;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
@@ -31,6 +35,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -56,6 +61,10 @@ class EcologySightingCommandImplTest {
     JournalQuery query;
     @Wired
     ZoneCommand zoneCommand;
+    @Wired
+    PhotoQuery photoQuery;
+    @Wired
+    PhotoCommand photoStore;
 
     @Test
     void record_storesTheSightingForTheNaturalist() {
@@ -181,17 +190,20 @@ class EcologySightingCommandImplTest {
     }
 
     @Test
-    void delete_withTwoPhotos_deletesBothRowsAndBothStoredFiles() {
+    void delete_withTwoPhotos_deletesBothRows_thenReleasesBothPhotos() {
         SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
         List<SightingPhoto> photos = query.photos().forSightings(Set.of(id)).stream().toList();
         assertThat(photos).hasSize(2);
+        Set<PhotoId> stored = photos.stream().map(SightingPhoto::photo).collect(Collectors.toSet());
+        List<FileName> files = photoQuery.byIds(stored).stream().map(Photo::file).toList();
+        assertThat(files).hasSize(2);
 
         command.delete(PATRICK, id);
 
         assertThat(query.sightings().getByName(id)).isEmpty();
         assertThat(query.photos().forSightings(Set.of(id)).size()).isZero();
-        assertThat(store.deleted).containsExactlyInAnyOrder(
-                photos.stream().map(SightingPhoto::resourceName).toArray(FileName[]::new));
+        assertThat(photoQuery.byIds(stored).size()).isZero();
+        assertThat(store.deleted).containsExactlyInAnyOrderElementsOf(files);
     }
 
     @Test
@@ -236,13 +248,13 @@ class EcologySightingCommandImplTest {
     @Test
     void correct_withAnInvalidStoredPhoto_leavesItCountsItAndStillCorrects() {
         SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
-        SightingPhoto broken = new SightingPhoto(SightingPhotoId.create(), id, WHEN, FileName.of("broken.jpg"),
+        SightingPhoto broken = new SightingPhoto(SightingPhotoId.create(), id, WHEN, PhotoId.create(),
                 List.of(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL));
         JournalRepository.SightingPhotoRepository stored = nte.get(JournalRepository.SightingPhotoRepository.class);
         EcologySightingCommandImpl withBroken = new EcologySightingCommandImpl(
                 nte.get(JournalRepository.SightingRepository.class), alsoReading(stored, broken),
                 nte.get(EcologyCorrectSightingTransaction.class), nte.get(EcologyDeleteSightingTransaction.class),
-                nte.get(EcologyParticipants.class), nte.get(EcologyZones.class), imageStore,
+                nte.get(EcologyParticipants.class), nte.get(EcologyZones.class), photoStore,
                 nte.get(IdentificationCommand.class), nte.get(EcologyPhotoCommandImpl.class));
 
         withBroken.correct(PATRICK, id, sighting -> sighting

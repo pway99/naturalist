@@ -13,8 +13,10 @@ import com.naturalist.observation.ImageUpload;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Stores each photo once, in the {@value PhotoSettings#IMAGE_SPACE} image space. An upload's metadata is stripped, it
@@ -106,6 +108,33 @@ class PhotoCommandImpl implements PhotoCommand {
         } catch (RuntimeException deleteFailure) {
             // the row is gone, so no page shows the photo: the file is left on disk, counted
             methodObserver.noticeError("fileDelete", deleteFailure, Handling.SWALLOWED);
+        }
+    }
+
+    @Override
+    public void releaseAll(Set<PhotoId> ids) {
+        MethodObserver methodObserver = observer.forMethod("releaseAll");
+        methodObserver.arguments(i -> i
+                .identifierSet(ids, "ids"))
+                .throwWhenInvalid();
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<Photo> found = photos.getByEntityNameSet(ids);
+        // a photo already released, or never stored, has nothing to let go: counted at INFO, the rest still go
+        methodObserver.state(s -> s
+                .isTrue(found.size() == ids.size(), "photosFound"))
+                .observe(Level.INFO);
+        for (Photo photo : found) {
+            photos.delete(photo.id());
+        }
+        for (Photo photo : found) {
+            try {
+                imageStore.delete(PhotoSettings.IMAGE_SPACE, photo.file());
+            } catch (RuntimeException deleteFailure) {
+                // the row is gone, so no page shows the photo: the file is left on disk, counted, and the rest go
+                methodObserver.noticeError("fileDelete", deleteFailure, Handling.SWALLOWED);
+            }
         }
     }
 

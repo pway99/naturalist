@@ -16,10 +16,19 @@
             <groupId>com.naturalist</groupId>
             <artifactId>zone-api</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>photos-api</artifactId>
+        </dependency>
         <!-- TEST DEPENDENCIES -->
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>image-store-filesystem</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>photos-test-context</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

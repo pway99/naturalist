@@ -18,7 +18,7 @@ import java.util.List;
 @Mapper
 interface ZonePhotoMapper {
 
-    String COLUMNS = "p.id, z.zone_id AS zone, p.taken_on, p.date_added, p.resource_name";
+    String COLUMNS = "p.id, z.zone_id AS zone, p.taken_on, p.date_added, p.photo_id";
     String FROM = " FROM zone_photo p JOIN zone_info z ON z.id = p.zone_id ";
 
     @Select("SELECT " + COLUMNS + FROM + "WHERE p.id = #{id}::uuid")
@@ -26,7 +26,7 @@ interface ZonePhotoMapper {
 
     @Select("""
             <script>
-            SELECT p.id, z.zone_id AS zone, p.taken_on, p.date_added, p.resource_name
+            SELECT p.id, z.zone_id AS zone, p.taken_on, p.date_added, p.photo_id
             FROM zone_photo p JOIN zone_info z ON z.id = p.zone_id
             WHERE p.id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
@@ -48,8 +48,8 @@ interface ZonePhotoMapper {
     int countInWindow(@Param("skip") int skip, @Param("window") int window);
 
     @Insert("""
-            INSERT INTO zone_photo (id, zone_id, taken_on, date_added, resource_name)
-            SELECT #{id}::uuid, z.id, #{takenOn}, #{dateAdded}, #{resourceName}
+            INSERT INTO zone_photo (id, zone_id, taken_on, date_added, photo_id)
+            SELECT #{id}::uuid, z.id, #{takenOn}, #{dateAdded}, #{photoId}::uuid
             FROM zone_info z WHERE z.zone_id = #{zone}::uuid
             """)
     int insert(ZonePhotoDbo dbo);
@@ -57,7 +57,7 @@ interface ZonePhotoMapper {
     @Update("""
             UPDATE zone_photo SET
                 zone_id = (SELECT id FROM zone_info WHERE zone_id = #{zone}::uuid), taken_on = #{takenOn},
-                date_added = #{dateAdded}, resource_name = #{resourceName}
+                date_added = #{dateAdded}, photo_id = #{photoId}::uuid
             WHERE id = #{id}::uuid
             """)
     int updateById(ZonePhotoDbo dbo);

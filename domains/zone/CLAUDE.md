@@ -37,10 +37,14 @@ another naturalist owns are both `NotZoneOwnerException`; a name the owner alrea
 `ZoneId` lives in `domains/identifiers`, so other domains hold it by value (ADR-022, Amendment 1).
 
 **ZonePhoto** — `Entity<ZonePhotoId>`. A dated photo in a zone's gallery: its zone, `takenOn` (the day the owner says
-it shows), `dateAdded` and the `resourceName` of its bytes in the image store, under `ZoneSettings.IMAGE_SPACE`
-(`"zone"`). `ZoneCommand.photos()` is the gallery's write port (`PhotoCommand`): `addAll` checks the owner before any
-file is stored, strips metadata, stores the file, then writes the row; an upload that is refused or fails is skipped
-and counted, and the rest still go in. `remove` deletes the row, then the file. Only the owner changes a gallery.
+it shows), `dateAdded` and `photo`, the `PhotoId` of the photo stored once in the photos domain (`zone-core →
+photos-api`). `ZoneCommand.photos()` is the gallery's write port (`PhotoCommand`): `addAll` checks the owner before any
+photo is stored, stores it through the photos domain's `PhotoCommand` (private, owned by the zone's owner), then writes
+the row (a refused or failed row releases the photo); an upload that is refused or fails is skipped and counted, and
+the rest still go in. `remove` deletes the row, then releases the photo (a failed release is counted, `photoRelease`,
+not thrown). Only the owner changes a gallery. The gallery's tiles are `/photos/{photo}/tile`, which the photos domain
+serves to the photo's owner alone: a naturalist visiting a zone shared with everyone sees the gallery's tiles but is
+served none of them (Pat to rule: see the 2026-12-15 identify-while-adding-a-sighting plan, Task 15).
 
 **Visibility outside the zone domain.** Garden and soil read zone names without a viewer check
 (`GardenController.zoneNames`, `SoilsController.zoneNames`): nothing there can yet attach to a private zone. The first
@@ -115,5 +119,5 @@ substrate type, sun exposure, aspect, area, summer thermal risk.
 `/zones` (`ZonesController`): the viewer's own zones and those other naturalists share with everyone; `/zones/new`
 adds one (with optional photos, and `then=sighting|stakeout` to go on to a journal form); `/zones/{zone}` is a zone's
 page, with the owner's controls (`POST .../name`, `.../type`, `.../sharing`) and its gallery (`POST .../photos`,
-`GET .../photos/{photo}` and `.../tile`, `POST .../photos/{photo}/delete`). A malformed id, a missing zone, a zone
+`POST .../photos/{photo}/delete`; the photos themselves are served at `/photos/{id}` by the photos domain). A malformed id, a missing zone, a zone
 the viewer cannot see and a change by someone who is not the owner are all the same `404`.

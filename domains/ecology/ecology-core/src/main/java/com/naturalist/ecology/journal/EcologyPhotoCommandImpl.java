@@ -1,7 +1,6 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.data.FileName;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.exception.InvariantViolationException;
@@ -11,8 +10,10 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
-import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
+import com.naturalist.photos.PhotoCommand;
+import com.naturalist.photos.PhotoId;
+import com.naturalist.photos.Visibility;
 import com.naturalist.resilience.BulkheadFullException;
 
 import java.time.Instant;
@@ -21,10 +22,10 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Attaches photographs to a naturalist's own sightings, tags which participants each shows, and removes them. An upload's metadata is stripped, it
- * is stored through the {@link ImageStore} (which sizes the photo and its tile), and only then is the row
- * written; if the row is refused or its insert fails the stored file is deleted. A removed photo's file is
- * deleted after its row is gone.
+ * Attaches photographs to a naturalist's own sightings, tags which participants each shows, and removes them. An upload
+ * is stored once, in the photos domain ({@link PhotoCommand}: metadata stripped, private to the naturalist), and only
+ * then is the row referring to it written; if the row is refused or its insert fails the stored photo is released. A
+ * removed photo is released after its row is gone.
  */
 @DomainService
 class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
@@ -32,13 +33,13 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
     private static final Observer observer = Observer.forClass(EcologyPhotoCommandImpl.class);
     private final JournalRepository.SightingRepository sightings;
     private final JournalRepository.SightingPhotoRepository photos;
-    private final ImageStore imageStore;
+    private final PhotoCommand photoStore;
 
     EcologyPhotoCommandImpl(JournalRepository.SightingRepository sightings,
-                            JournalRepository.SightingPhotoRepository photos, ImageStore imageStore) {
+                            JournalRepository.SightingPhotoRepository photos, PhotoCommand photoStore) {
         this.sightings = Objects.requireNonNull(sightings, "sightings");
         this.photos = Objects.requireNonNull(photos, "photos");
-        this.imageStore = Objects.requireNonNull(imageStore, "imageStore");
+        this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
     }
 
     @Override
@@ -103,24 +104,20 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
                 .notNull(owning, "owning")
                 .valueObject(upload, "upload")
                 .notNull(shows, "shows")).throwWhenInvalid();
-        SightingId sighting = owning.id();
-        // A strip can leave an upload that was not really an image with no image at all.
-        ImageUpload stripped = upload.withoutMetadata();
-        methodObserver.state(s -> s.valueObject(stripped, "strippedUpload")).throwWhenInvalid();
-
-        FileName stored = imageStore.store(JournalSettings.IMAGE_SPACE, stripped);
-        SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), sighting, Instant.now(), stored, shows);
+        // the naturalist's own photo, private to them; the photos domain strips it and refuses one that is no image
+        PhotoId stored = photoStore.store(owning.observedBy(), upload, Visibility.PRIVATE);
+        SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), owning.id(), Instant.now(), stored, shows);
         try {
             methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();
         } catch (InvariantViolationException refused) {
             // Already counted by the state check: only undo the store, do not notice it again.
-            throw discardStored(methodObserver, stored, refused);
+            throw releaseStored(methodObserver, stored, refused);
         }
         try {
             photos.insert(photo);
         } catch (RuntimeException e) {
             methodObserver.noticeError("photoInsert", e, Handling.RETHROWN);
-            throw discardStored(methodObserver, stored, e);
+            throw releaseStored(methodObserver, stored, e);
         }
         return photo.id();
     }
@@ -139,9 +136,10 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
                 viewer);
         photos.delete(photoId);
         try {
-            imageStore.delete(JournalSettings.IMAGE_SPACE, photo.resourceName());
-        } catch (RuntimeException deleteFailure) {
-            methodObserver.noticeError("fileDelete", deleteFailure, Handling.SWALLOWED);
+            photoStore.release(photo.photo());
+        } catch (RuntimeException releaseFailure) {
+            // the row is gone, so no page shows the photo: the stored photo is left, counted
+            methodObserver.noticeError("photoRelease", releaseFailure, Handling.SWALLOWED);
         }
     }
 
@@ -174,15 +172,15 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
     }
 
     /**
-     * Deletes the stored file after {@code cause} refused or failed the photo; returns {@code cause} to rethrow.
-     * A failed delete leaves the file on disk, so it is counted before it rides along as suppressed.
+     * Releases the stored photo after {@code cause} refused or failed its row; returns {@code cause} to rethrow. A
+     * failed release leaves the photo stored, so it is counted before it rides along as suppressed.
      */
-    private <E extends RuntimeException> E discardStored(MethodObserver methodObserver, FileName stored, E cause) {
+    private <E extends RuntimeException> E releaseStored(MethodObserver methodObserver, PhotoId stored, E cause) {
         try {
-            imageStore.delete(JournalSettings.IMAGE_SPACE, stored);
-        } catch (RuntimeException deleteFailure) {
-            methodObserver.noticeError("fileDelete", deleteFailure, Handling.SWALLOWED);
-            cause.addSuppressed(deleteFailure);
+            photoStore.release(stored);
+        } catch (RuntimeException releaseFailure) {
+            methodObserver.noticeError("photoRelease", releaseFailure, Handling.SWALLOWED);
+            cause.addSuppressed(releaseFailure);
         }
         return cause;
     }

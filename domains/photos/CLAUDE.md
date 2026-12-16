@@ -22,7 +22,9 @@ is the same photo, `PUBLIC`.
 - `PhotoCommand` — `store(owner, upload, visibility)` strips the metadata, stores the file (and its 640 px tile; the
   photo at most 1024 px) through the `ImageStore`, then writes the row; a refused or failed row deletes the stored file
   and rethrows. `publish(id)` makes a photo public (a missing one is refused, an already public one is left). `release(id)`
-  deletes the row, then the file (a missing photo is a no-op; a failed file delete is counted, not thrown). **No owner
+  deletes the row, then the file (a missing photo is a no-op; a failed file delete is counted, not thrown).
+  `releaseAll(ids)` does the same for several photos from one read (a sighting's photos when it is deleted): every row,
+  then every file; a missing one is counted at INFO (`photosFound`). **No owner
   check and no reference counting here**: the domain that holds the id decides who may store, publish or release, and when
   nothing refers to a photo any more.
 - `PhotoQuery` — `byId(id)` and `byIds(Set<PhotoId>)` (one read). They answer private photos too: a caller that shows a
@@ -48,6 +50,8 @@ test database reseeded with the photos schema (`TestDbSeeder`, `photos`).
 ## Test fixtures
 
 `photos/photos.json` (`TestPhotosIdentifiers.Photo`): Patrick's private swallowtail, Delia's private pond, an ownerless
-public catalogue pipevine and Patrick's shared (public) bee. Their files are held by no image store.
+public catalogue pipevine and Patrick's shared (public) bee, then the photos the ecology journal's
+`sighting-photos.json` and the zones' `zone-photos.json` refer to (all Patrick's, private). Their files are held by no
+image store. Who uses the store: the journal's sighting photos and the zone galleries (since Task 15).
 `PhotosTestContext.create(db, imageStore)` (photos-test-context) serves `PhotoQuery` and `PhotoCommand` to other
 domains' tests.

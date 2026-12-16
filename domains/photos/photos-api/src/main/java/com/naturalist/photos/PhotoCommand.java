@@ -4,6 +4,8 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageUpload;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Set;
+
 /**
  * The photos domain's write port: stores one photo once, makes it public, and lets it go. It checks no owner: the
  * domain that holds the {@link PhotoId} (the journal, a zone) decides who may do what with it.
@@ -28,4 +30,11 @@ public interface PhotoCommand {
      * counting. A missing photo is a no-op.
      */
     void release(PhotoId id);
+
+    /**
+     * Releases every photo of {@code ids} as {@link #release} does, from one read: every row, then every file. A missing
+     * photo is skipped (counted); a failed file delete is counted and the rest are still deleted. Input-bounded by
+     * the ids: the photos of one sighting.
+     */
+    void releaseAll(Set<PhotoId> ids);
 }

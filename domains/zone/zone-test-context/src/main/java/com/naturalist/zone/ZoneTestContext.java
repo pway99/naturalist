@@ -21,7 +21,8 @@ import java.util.Optional;
  * <p>Test data goes into the supplied database through the zone {@code *TestEntitySource} classes; do not
  * grow write methods on this class.
  *
- * <p>The {@link ImageStore} is the one outside-world port the zone reaches, for its photo gallery. {@link #create(NaturalistDatabase)}
+ * <p>The {@link ImageStore} is the one outside-world port the zone reaches, for its photo gallery, whose photos are
+ * stored through the photos domain (photos-test-context, in the same graph). {@link #create(NaturalistDatabase)}
  * hands the graph a store that holds nothing and refuses every write ({@link InvariantViolationException}, so the photo command skips the upload as it does any refused one), for the
  * callers that only read zones; {@link #create(NaturalistDatabase, ImageStore)} hands it the caller's.
  */

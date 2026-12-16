@@ -4,27 +4,27 @@
     "zone": "019b1beb-d900-7886-8348-4914a9e51501",
     "takenOn": "2026-04-02",
     "dateAdded": "2026-04-03T17:00:00Z",
-    "resourceName": "backyard-april.jpg"
+    "photo": "019b2a00-0021-7000-8000-000000000021"
   },
   {
     "id": "019b1bec-0002-7000-8000-000000000002",
     "zone": "019b1beb-d900-7886-8348-4914a9e51501",
     "takenOn": "2026-05-14",
     "dateAdded": "2026-05-14T15:00:00Z",
-    "resourceName": "backyard-may-morning.jpg"
+    "photo": "019b2a00-0022-7000-8000-000000000022"
   },
   {
     "id": "019b1bec-0003-7000-8000-000000000003",
     "zone": "019b1beb-d900-7886-8348-4914a9e51501",
     "takenOn": "2026-05-14",
     "dateAdded": "2026-05-15T02:30:00Z",
-    "resourceName": "backyard-may-evening.jpg"
+    "photo": "019b2a00-0023-7000-8000-000000000023"
   },
   {
     "id": "019b1bec-0004-7000-8000-000000000004",
     "zone": "019b1beb-d901-7ad3-b8dc-75b4353ceaf1",
     "takenOn": "2026-05-20",
     "dateAdded": "2026-05-20T18:10:00Z",
-    "resourceName": "box-1-may.jpg"
+    "photo": "019b2a00-0024-7000-8000-000000000024"
   }
 ]

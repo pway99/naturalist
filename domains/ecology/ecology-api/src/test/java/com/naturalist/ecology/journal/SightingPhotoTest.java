@@ -1,10 +1,10 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.data.FileName;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.observability.Observer;
+import com.naturalist.photos.PhotoId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -21,7 +21,7 @@ class SightingPhotoTest {
 
     private static SightingPhoto photo(List<EntityRef> shows) {
         return new SightingPhoto(SightingPhotoId.create(), SightingId.create(),
-                Instant.parse("2026-07-01T12:00:00Z"), FileName.of("bee.jpg"), shows);
+                Instant.parse("2026-07-01T12:00:00Z"), PhotoId.create(), shows);
     }
 
     @Test

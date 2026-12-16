@@ -1,7 +1,6 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.data.FileName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
@@ -12,6 +11,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
+import com.naturalist.photos.PhotoId;
 
 import java.time.Instant;
 import java.util.List;
@@ -25,7 +25,7 @@ final class EcologySightingPhotoDbo implements Dbo {
     String id;             // the SightingPhotoId's UUID as text; the mapper casts it (::uuid)
     String sightingId;     // the sighting's UUID as text
     Instant dateAdded;
-    String resourceName;   // the image-store file name
+    String photoId;        // the stored photo's UUID as text, a soft reference to the photos domain (no FK)
 
     private static final Observer observer = Observer.forClass(EcologySightingPhotoDbo.class);
 
@@ -37,7 +37,7 @@ final class EcologySightingPhotoDbo implements Dbo {
         d.id = NamedValues.value(photo.id()).toString();
         d.sightingId = NamedValues.value(photo.sightingId()).toString();
         d.dateAdded = photo.dateAdded();
-        d.resourceName = NamedValues.value(photo.resourceName());
+        d.photoId = NamedValues.value(photo.photo()).toString();
         return d;
     }
 
@@ -49,7 +49,7 @@ final class EcologySightingPhotoDbo implements Dbo {
                 NamedValues.read(SightingPhotoId.class, id),
                 NamedValues.read(SightingId.class, sightingId),
                 dateAdded,
-                FileName.of(resourceName),
+                NamedValues.read(PhotoId.class, photoId),
                 shows);
     }
 
@@ -59,7 +59,6 @@ final class EcologySightingPhotoDbo implements Dbo {
                 .isTrue(NamedValues.read(SightingPhotoId.class, id) != null, "id")
                 .isTrue(NamedValues.read(SightingId.class, sightingId) != null, "sightingId")
                 .notNull(dateAdded, "dateAdded")
-                .notBlank(resourceName, "resourceName")
-                .maxLength(resourceName, 255, "resourceName");
+                .isTrue(NamedValues.read(PhotoId.class, photoId) != null, "photoId");
     }
 }

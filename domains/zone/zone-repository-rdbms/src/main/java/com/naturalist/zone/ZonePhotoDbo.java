@@ -1,6 +1,5 @@
 package com.naturalist.zone;
 
-import com.naturalist.data.FileName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -8,6 +7,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
+import com.naturalist.photos.PhotoId;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -25,7 +25,7 @@ final class ZonePhotoDbo implements Dbo {
     String zone;           // the zone's UUID as text: JOIN-derived from zone_id on read; resolved to the id on write
     LocalDate takenOn;
     Instant dateAdded;
-    String resourceName;   // the image-store file name
+    String photoId;        // the stored photo's UUID as text, a soft reference to the photos domain (no FK)
 
     private static final Observer observer = Observer.forClass(ZonePhotoDbo.class);
 
@@ -38,7 +38,7 @@ final class ZonePhotoDbo implements Dbo {
         d.zone = NamedValues.value(photo.zone()).toString();
         d.takenOn = photo.takenOn();
         d.dateAdded = photo.dateAdded();
-        d.resourceName = NamedValues.value(photo.resourceName());
+        d.photoId = NamedValues.value(photo.photo()).toString();
         return d;
     }
 
@@ -49,7 +49,7 @@ final class ZonePhotoDbo implements Dbo {
                 NamedValues.read(ZoneId.class, zone),
                 takenOn,
                 dateAdded,
-                FileName.of(resourceName));
+                NamedValues.read(PhotoId.class, photoId));
     }
 
     @Override
@@ -59,7 +59,6 @@ final class ZonePhotoDbo implements Dbo {
                 .isTrue(NamedValues.read(ZoneId.class, zone) != null, "zone")
                 .notNull(takenOn, "takenOn")
                 .notNull(dateAdded, "dateAdded")
-                .notBlank(resourceName, "resourceName")
-                .maxLength(resourceName, 255, "resourceName");
+                .isTrue(NamedValues.read(PhotoId.class, photoId) != null, "photoId");
     }
 }

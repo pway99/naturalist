@@ -1,8 +1,9 @@
 -- Ecology journal schema: a naturalist's private sightings, stakeouts and stories. Every entity is keyed by a
 -- surrogate UUID. A sighting's child row is keyed by its parent's UUID and an ordinal, so a list reads back in the
 -- order it was written, and goes with its parent (ON DELETE CASCADE). Two children are entities of their own, with
--- their own UUID, and refuse to let their parent go (no cascade): a sighting photo (its bytes live in the image store
--- and are removed first, after the participants it shows, which are rows of their own) and a stakeout find (the
+-- their own UUID, and refuse to let their parent go (no cascade): a sighting photo (the photo itself is stored once in
+-- the photos domain, referred to by photo_id, and released after the row, which is removed first, after the
+-- participants it shows, which are rows of their own) and a stakeout find (the
 -- stakeout is deleted as a unit, its finds first, and they read back in id order, UUIDv7 being time-ordered). A story's
 -- links to sightings and stakeouts cascade from both sides. The naturalist, the zone and sub-zone, and every participant reference (flat domain / rank / name columns, rebuilt
 -- through the participant codec) belong to other domains: soft references, no FK.
@@ -78,7 +79,7 @@ CREATE TABLE sighting_photo (
     id            UUID PRIMARY KEY,
     sighting_id   UUID         NOT NULL REFERENCES sighting (id),   -- no cascade: the photo goes first
     date_added    TIMESTAMPTZ  NOT NULL,
-    resource_name VARCHAR(255) NOT NULL
+    photo_id      UUID         NOT NULL                             -- soft ref to photo.id (photos domain), no FK
 );
 CREATE INDEX sighting_photo_sighting_idx ON sighting_photo (sighting_id);
 

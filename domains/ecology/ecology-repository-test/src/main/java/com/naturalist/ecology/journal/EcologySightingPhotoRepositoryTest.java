@@ -3,12 +3,12 @@ package com.naturalist.ecology.journal;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
-import com.naturalist.data.FileName;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.ForeignKeyConstraintException;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.photos.PhotoId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -52,7 +52,7 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 SightingPhotoId.create(),
                 TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
                 Instant.parse("2026-04-06T20:35:00Z"),
-                FileName.of("pipevine-swallow-tail.jpg"),
+                PhotoId.create(),
                 List.of());
     }
 
@@ -62,7 +62,7 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 SightingPhotoId.create(),
                 TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
                 Instant.parse("2026-04-06T20:36:00Z"),
-                FileName.of("a-photo-nobody-stored.jpg"),
+                PhotoId.create(),
                 List.of());
     }
 
@@ -72,7 +72,7 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 original.id(),
                 TestEcologyIdentifiers.Sightings.SchoolVisitBee.id,
                 Instant.parse("2026-05-02T18:10:00Z"),
-                FileName.of("changed.jpg"),
+                PhotoId.create(),
                 List.of());
     }
 
@@ -125,7 +125,7 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 SightingPhotoId.create(),
                 TestEcologyIdentifiers.NotFound.sighting,
                 Instant.parse("2026-04-06T20:35:00Z"),
-                FileName.of("orphan.jpg"),
+                PhotoId.create(),
                 List.of());
 
         assertThatThrownBy(() -> repository().insert(orphan))
