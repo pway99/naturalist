@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -62,7 +63,7 @@ import java.util.stream.Collectors;
  * <p>Nothing is changed until everything is checked: a missing file, another file of the same name already in the
  * photo store, one file wanted by two owners, a name that is not a plain file name, or a table the scripts have not
  * reached refuses the whole run, naming each reason. Each file is copied through a temporary file and an atomic move,
- * so it is either wholly there or not at all. The database writes and the schema change are one transaction, which the
+ * so it is either wholly there or not at all. A run first removes any such temporary file an interrupted run left behind (never a photo). The database writes and the schema change are one transaction, which the
  * caller commits: an interrupted run leaves the database as it was and some files already copied, and a rerun finds
  * those identical and reuses them. A run after a completed one finds no table to move and changes nothing.
  *
@@ -96,6 +97,11 @@ public final class PhotoMigration {
 
     private static final String TILES = "tiles";
 
+    /** How a copy in progress is named, in the store's {@code tiles/}: swept at the start of every run. */
+    private static final String TEMPORARY_PREFIX = ".migrating-";
+
+    private static final String TEMPORARY_SUFFIX = ".partial";
+
     private PhotoMigration() {
     }
 
@@ -111,7 +117,13 @@ public final class PhotoMigration {
                 connection.commit();
             } catch (SQLException | RuntimeException e) {
                 OBSERVER.noticeError("main", "migrate", e, Handling.RETHROWN);
-                connection.rollback();
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    // the first failure is the one to report: the failed rollback rides along with it, never in its place
+                    OBSERVER.noticeError("main", "rollback", rollbackFailure, Handling.SWALLOWED);
+                    e.addSuppressed(rollbackFailure);
+                }
                 throw e;
             }
             print(report, root);
@@ -138,6 +150,9 @@ public final class PhotoMigration {
                         .notNull(connection, "connection")
                         .notNull(imagesRoot, "imagesRoot"))
                 .throwWhenInvalid();
+
+        Path store = imagesRoot.resolve(PhotoSettings.IMAGE_SPACE);
+        sweepTemporaries(methodObserver, store.resolve(TILES));
 
         Map<String, Set<String>> columns = columns(connection);
         List<String> problems = new ArrayList<>();
@@ -168,7 +183,6 @@ public final class PhotoMigration {
         Map<String, List<Row>> byFile = rows.stream()
                 .collect(Collectors.groupingBy(Row::fileName, TreeMap::new, Collectors.toList()));
         Map<String, List<ExistingPhoto>> existing = existingPhotos(connection, byFile.keySet());
-        Path store = imagesRoot.resolve(PhotoSettings.IMAGE_SPACE);
         Predicate<Photo> validPhoto = methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "photo"));
 
         List<Planned> plans = new ArrayList<>();
@@ -266,11 +280,20 @@ public final class PhotoMigration {
         Set<Wanted> wanted = rows.stream().map(Row::wanted).collect(Collectors.toCollection(LinkedHashSet::new));
         Row first = rows.getFirst();
         Instant addedOn = rows.stream().map(Row::addedOn).min(Comparator.naturalOrder()).orElseThrow();
-        Photo photo = new Photo(PhotoId.create(), first.owner() == null ? null : NaturalistName.of(first.owner()),
-                addedOn, FileName.of(name), first.visibility());
+        String notAPhoto = first.table() + " " + first.id() + ": '" + name + "' (owner " + first.owner()
+                + ") does not make a valid photo: a resource_name must be a plain file name and an owner a naturalist name";
+        Photo photo;
+        try {
+            photo = new Photo(PhotoId.create(), first.owner() == null ? null : NaturalistName.of(first.owner()),
+                    addedOn, FileName.of(name), first.visibility());
+        } catch (RuntimeException e) {
+            // a stored string a name type refuses to hold is one more reason to list, never a stop before the others
+            methodObserver.noticeError("photoBuild", e, Handling.SWALLOWED);
+            problems.add(notAPhoto + " (" + e.getMessage() + ")");
+            return null;
+        }
         if (!validPhoto.test(photo)) {
-            problems.add(first.table() + " " + first.id() + ": '" + name + "' (owner " + first.owner()
-                    + ") does not make a valid photo: a resource_name must be a plain file name and an owner a naturalist name");
+            problems.add(notAPhoto);
             return null;
         }
         if (wanted.size() > 1) {
@@ -333,6 +356,26 @@ public final class PhotoMigration {
     }
 
     /**
+     * Deletes the temporary files an interrupted run left in {@code staging} (the store's {@code tiles/}): each is a
+     * partial copy, never a photo or a tile, and the rerun copies that file again.
+     */
+    private static void sweepTemporaries(MethodObserver methodObserver, Path staging) {
+        if (!Files.isDirectory(staging)) {
+            return;
+        }
+        try (DirectoryStream<Path> temporaries = Files.newDirectoryStream(staging, TEMPORARY_PREFIX + "*" + TEMPORARY_SUFFIX)) {
+            for (Path temporary : temporaries) {
+                Files.deleteIfExists(temporary);
+                System.out.println("removed a partial copy an interrupted run left: " + temporary);
+            }
+        } catch (IOException e) {
+            methodObserver.noticeError("temporarySweep", e, Handling.WRAPPED);
+            throw new UncheckedIOException("Failed removing the partial copies in " + staging
+                    + ". Nothing was changed; remove the " + TEMPORARY_PREFIX + " files by hand and rerun.", e);
+        }
+    }
+
+    /**
      * Copies {@code source} to {@code target} through a temporary file in {@code staging} (the store's {@code tiles/},
      * which {@code conform} never lists as photos) and an atomic move, so {@code target} is either whole or absent.
      */
@@ -340,7 +383,7 @@ public final class PhotoMigration {
         Path temporary = null;
         try {
             Files.createDirectories(staging);
-            temporary = Files.createTempFile(staging, ".migrating-", ".partial");
+            temporary = Files.createTempFile(staging, TEMPORARY_PREFIX, TEMPORARY_SUFFIX);
             Files.copy(source, temporary, StandardCopyOption.REPLACE_EXISTING);
             Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {

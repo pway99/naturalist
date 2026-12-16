@@ -222,6 +222,33 @@ class PhotoMigrationIT {
     }
 
     @Test
+    void refusesAMalformedOwner_listingItWithEveryOtherReason_changingNothing() throws Exception {
+        everyKindOfPhoto();
+        schemas.execute("UPDATE sighting SET observed_by = 'Not A Naturalist!'");
+        Files.delete(root.resolve("plants/oak.jpg"));
+        List<String> snapshot = schemas.snapshot();
+        List<String> files = filesWithBytes();
+
+        assertThatThrownBy(() -> PhotoMigration.migrate(connection, root))
+                .hasMessageContaining("Refusing to move the photos")
+                .hasMessageContaining("sighting_photo " + SIGHTING_PHOTO + ": 'swallowtail.jpg' (owner Not A Naturalist!)")
+                .hasMessageContaining("missing " + root.resolve("plants/oak.jpg"));
+        assertThat(schemas.snapshot()).isEqualTo(snapshot);
+        assertThat(filesWithBytes()).isEqualTo(files);
+    }
+
+    @Test
+    void aRun_removesThePartialCopiesAnInterruptedOneLeft() throws Exception {
+        everyKindOfPhoto();
+        file("photos/tiles", ".migrating-123.partial", "half a pond");
+
+        PhotoMigration.migrate(connection, root);
+
+        assertThat(root.resolve("photos/tiles/.migrating-123.partial")).doesNotExist();
+        assertThat(read("photos", "pond.jpg")).isEqualTo("pond.jpg bytes");
+    }
+
+    @Test
     void refusesBeforeTheSqlScripts_changingNothing() throws Exception {
         everyKindOfPhotoWithoutTheScripts();
         List<String> snapshot = schemas.snapshot();

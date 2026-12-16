@@ -732,7 +732,7 @@ sighting photos, so there the move is that one photo plus the catalogue images.
 6. Move the photos, keeping the output:
 
    ```bash
-   docker compose run --rm --no-deps --entrypoint sh db-init -c 'exec java $JAVA_OPTS -cp /opt/naturalist/db-init.jar com.naturalist.seeder.PhotoMigration' > temp/photo-migration.log 2>&1
+   docker compose run --rm --no-deps -T --entrypoint sh db-init -c 'exec java $JAVA_OPTS -cp /opt/naturalist/db-init.jar com.naturalist.seeder.PhotoMigration' > temp/photo-migration.log 2>&1
    ```
 
    Read `temp/photo-migration.log`. A successful run prints:
@@ -751,7 +751,8 @@ sighting photos, so there the move is that one photo plus the catalogue images.
    - **A different file of the same name already in `photos/`:** move that file aside.
 
    **If it fails midway** (a copy or database error): the database is unchanged, and some files may already be in
-   `photos/`. Fix the cause and run the step again. It reuses those files.
+   `photos/`. Fix the cause and run the step again. It reuses those files, and first removes any partial copy
+   (`photos/tiles/.migrating-*.partial`) the failed run left, with a `removed a partial copy ...` line.
 
    Check that every reference now resolves to a photo. This must print `0` for each table:
 
@@ -803,7 +804,7 @@ docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f
 Then restore the photo volume from the backup:
 
 ```bash
-docker compose run --rm --no-deps --user root -v "$PWD/temp:/backup" --entrypoint sh db-init -c 'rm -rf /data/images/* && tar xzf /backup/images-before-photo-store.tgz -C /data/images'
+docker compose run --rm --no-deps --user root -v "$PWD/temp:/backup" --entrypoint sh db-init -c 'find /data/images -mindepth 1 -delete && tar xzf /backup/images-before-photo-store.tgz -C /data/images'
 ```
 
 Then start the previous version again. Until step 7, the move deleted no file, so restoring the volume only removes
