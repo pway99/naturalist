@@ -42,10 +42,8 @@ public record WithdrawnPhoto<IMG_ID extends EntityId, OBS_ID extends EntityId, R
                 .entityName(naturalist, "naturalist")
                 .notEmpty(images, "images")
                 .observableCollection(images, "images")
-                .notNull(under, "under")
-                .noNullElements(under, "under")
-                .notNull(observations, "observations")
-                .noNullElements(observations, "observations")
+                .observableCollection(under, "under")
+                .identifierSet(observations, "observations")
                 .isTrue(imagesOfThePhoto(), "imagesOfThePhoto")
                 .isTrue(observationsUnderImages(), "observationsUnderImages")
                 .isTrue(imagesOfTheNaturalist(), "imagesOfTheNaturalist");
