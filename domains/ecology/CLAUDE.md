@@ -83,6 +83,12 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   (`GridCell.resolve`); the sighting form has no area input and passes null (`IdentifyRow.of`). `NotKept` carries the model's evidence and
   EOL's lineage (root first, null when unplaced) for the identify page's not-kept page. The journal is the intake;
   nothing it records reaches a public page.
+- **Rank pages read the journal.** insects-console, plants-console and arachnids-console read ecology-api (a console
+  reading another domain's api): every order, family, genus and species page shows the signed-in naturalist a section,
+  "Your journal (only you see this)", from `SightingQuery.forNaturalistAndParticipant(owner, ref, page)` (their own
+  sightings with exactly that rank as a participant, no roll-up, newest first, paged by `?journalPage=`) and one
+  `photos().forSightings(ids)` read, keeping the photos tagged with that rank. Signed out, nothing is read. Photos link
+  to the journal's owner-only `/journal/sightings/{id}/photos/{photoId}` routes.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
   finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only
   stakeouts that targeted X give rates ("visitors per 10 minutes"). `Between` counts only stakeouts of the object.

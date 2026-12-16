@@ -19,6 +19,7 @@
 @param boolean notesError = false
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
+@param com.naturalist.insects.InsectJournalSection yourJournal = null
 
 !{var insect = page.insect();}
 !{var children = insect.children();}
@@ -69,6 +70,8 @@
         notesError = notesError,
         observationError = observationError,
         notesNotSavedError = notesNotSavedError)
+
+    @template.insects.yourJournal(journal = yourJournal)
 
     @if(!unshownParts.contains("species"))
     <section>

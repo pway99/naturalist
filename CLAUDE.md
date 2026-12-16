@@ -152,6 +152,9 @@ identification-console      →  ecology-api (JournalCommand: /identify records 
                                spring-context
 vision                      →  framework
 image-store-filesystem      →  framework, observation
+insects-console, plants-console, arachnids-console
+                            →  ecology-api (JournalQuery: a rank page's "Your journal" section), besides their own
+                               api, core and the kernels and apis they read
 framework                   →  Jackson, Commons, Micrometer, JSpecify only
 framework-test              →  framework
 ```

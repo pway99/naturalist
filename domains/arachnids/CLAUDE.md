@@ -74,3 +74,9 @@ transaction. It writes names and ranks only: no photo and no observation.
 - **Citations** to each new rank's EOL page are best-effort: a step with no page id, or a failed write, is counted
   and the identification still lands.
 - **A new order is placed** in the deepest bookmarked clade above it on EOL's lineage, with Arachnida as the floor.
+
+**Your journal on rank pages.** Every arachnid rank page (order, family, genus, species) shows the signed-in naturalist
+"Your journal (only you see this)": their own sightings with exactly that rank as a participant, newest first, paged by
+`?journalPage=`, with the photos tagged with it (`ArachnidsController.addYourJournal`, `ArachnidJournalSection`, `arachnids/yourJournal.jte`).
+It reads ecology-api's `JournalQuery` (`arachnids-console → ecology-api`, a console reading another domain's api): one page
+of sightings and one batched photo read. Signed out, nothing is read and there is no section.

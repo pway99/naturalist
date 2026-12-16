@@ -594,3 +594,9 @@ inserted top-down in one transaction. It writes names and ranks only: no photo a
 - **Citations** to each new rank's EOL page are best-effort: a step with no page id, or a failed write, is counted
   and the identification still lands.
 - **A new order is placed** in the deepest bookmarked clade above it on EOL's lineage, with Plantae as the floor.
+
+**Your journal on rank pages.** Every plant rank page (order, family, genus, species) shows the signed-in naturalist
+"Your journal (only you see this)": their own sightings with exactly that rank as a participant, newest first, paged by
+`?journalPage=`, with the photos tagged with it (`PlantsController.addYourJournal`, `PlantJournalSection`, `plants/yourJournal.jte`).
+It reads ecology-api's `JournalQuery` (`plants-console → ecology-api`, a console reading another domain's api): one page
+of sightings and one batched photo read. Signed out, nothing is read and there is no section.

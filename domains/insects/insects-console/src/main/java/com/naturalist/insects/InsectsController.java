@@ -1,7 +1,12 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.journal.JournalQuery;
+import com.naturalist.ecology.journal.Sighting;
+import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
@@ -54,8 +59,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.Locale;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageVariant;
@@ -68,6 +75,8 @@ public class InsectsController {
 
     // Written by the app's NaturalistHeaderInterceptor (same literal, by convention).
     private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
+
+    private static final InsectsDomain INSECTS = new InsectsDomain();
 
     private static java.util.Optional<NaturalistName> currentNaturalist(
             HttpServletRequest request) {
@@ -106,25 +115,29 @@ public class InsectsController {
     private final DescriptionRenderer descriptionRenderer;
     private final ImageStore imageStore;
     private final GlossaryLinker glossaryLinker;
+    private final JournalQuery journalQuery;
 
     InsectsController(InsectQuery insectQuery,
                       InsectViewQuery insectViewQuery,
                       InsectCommand insectCommand,
                       TreeOfLifeQuery treeOfLifeQuery,
                       com.naturalist.library.GlossaryTermQuery glossaryTermQuery,
-                      ImageStore imageStore) {
+                      ImageStore imageStore,
+                      JournalQuery journalQuery) {
         Objects.requireNonNull(insectQuery, "insectQuery");
         Objects.requireNonNull(insectViewQuery, "insectViewQuery");
         Objects.requireNonNull(insectCommand, "insectCommand");
         Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(glossaryTermQuery, "glossaryTermQuery");
         Objects.requireNonNull(imageStore, "imageStore");
+        Objects.requireNonNull(journalQuery, "journalQuery");
         this.insectQuery = insectQuery;
         this.insectViewQuery = insectViewQuery;
         this.insectCommand = insectCommand;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.descriptionRenderer = new DescriptionRenderer(InsectsParagraphCues.CUES);
         this.imageStore = imageStore;
+        this.journalQuery = journalQuery;
         this.glossaryLinker = GlossaryLinker.of(glossaryTermQuery
                 .findPage(PageRequest.first(PageRequest.MAX_PAGE_SIZE)).content());
     }
@@ -569,6 +582,7 @@ public class InsectsController {
     @GetMapping("/families/{name}")
     String familyDetail(@PathVariable InsectFamilyName name,
                         @RequestParam(name = "error", required = false) String error,
+                        @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
                         HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("familyDetail");
         if (methodObserver.arguments(c -> c
@@ -582,11 +596,12 @@ public class InsectsController {
                 .isPresent(rankPage, "nameFound"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notFound(response, model, name, "/insects/families"))
-                .otherwise(() -> familyPage(name, rankPage.get(), error, response, model));
+                .otherwise(() -> familyPage(name, rankPage.get(), error, journalPage, request, response, model));
     }
 
     private String familyPage(InsectFamilyName name, InsectViews.RankPage rankPage, @Nullable String error,
-                              HttpServletResponse response, Model model) {
+                              Integer journalPage, HttpServletRequest request, HttpServletResponse response,
+                              Model model) {
         MethodObserver methodObserver = observer.forMethod("familyPage");
         if (entryRankRefused(methodObserver, rankPage, Insect::family, "family")) {
             // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
@@ -625,6 +640,7 @@ public class InsectsController {
         if ("notes-not-saved".equals(error)) {
             model.addAttribute("notesNotSavedError", true);
         }
+        addYourJournal(request, name, journalPage, "/insects/families/" + NamedValues.value(name), model);
         return "insects/family";
     }
 
@@ -645,6 +661,7 @@ public class InsectsController {
     @GetMapping("/orders/{name}")
     String orderDetail(@PathVariable InsectOrderName name,
                        @RequestParam(name = "error", required = false) String error,
+                       @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
                        HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("orderDetail");
         if (methodObserver.arguments(c -> c
@@ -658,11 +675,12 @@ public class InsectsController {
                 .isPresent(rankPage, "nameFound"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notFound(response, model, name, "/insects/orders"))
-                .otherwise(() -> orderPage(name, rankPage.get(), error, response, model));
+                .otherwise(() -> orderPage(name, rankPage.get(), error, journalPage, request, response, model));
     }
 
     private String orderPage(InsectOrderName name, InsectViews.RankPage rankPage, @Nullable String error,
-                             HttpServletResponse response, Model model) {
+                             Integer journalPage, HttpServletRequest request, HttpServletResponse response,
+                             Model model) {
         MethodObserver methodObserver = observer.forMethod("orderPage");
         if (entryRankRefused(methodObserver, rankPage, Insect::order, "order")) {
             // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
@@ -690,6 +708,7 @@ public class InsectsController {
         if ("notes-not-saved".equals(error)) {
             model.addAttribute("notesNotSavedError", true);
         }
+        addYourJournal(request, name, journalPage, "/insects/orders/" + NamedValues.value(name), model);
         return "insects/order";
     }
 
@@ -710,6 +729,7 @@ public class InsectsController {
     @GetMapping("/genera/{name}")
     String genusDetail(@PathVariable InsectGenusName name,
                        @RequestParam(name = "error", required = false) String error,
+                       @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
                        HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("genusDetail");
         if (methodObserver.arguments(c -> c
@@ -723,11 +743,12 @@ public class InsectsController {
                 .isPresent(rankPage, "nameFound"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notFound(response, model, name, "/insects/genera"))
-                .otherwise(() -> genusPage(name, rankPage.get(), error, response, model));
+                .otherwise(() -> genusPage(name, rankPage.get(), error, journalPage, request, response, model));
     }
 
     private String genusPage(InsectGenusName name, InsectViews.RankPage rankPage, @Nullable String error,
-                             HttpServletResponse response, Model model) {
+                             Integer journalPage, HttpServletRequest request, HttpServletResponse response,
+                             Model model) {
         MethodObserver methodObserver = observer.forMethod("genusPage");
         if (entryRankRefused(methodObserver, rankPage, Insect::genus, "genus")) {
             // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
@@ -769,6 +790,7 @@ public class InsectsController {
         if ("notes-not-saved".equals(error)) {
             model.addAttribute("notesNotSavedError", true);
         }
+        addYourJournal(request, name, journalPage, "/insects/genera/" + NamedValues.value(name), model);
         return "insects/genus";
     }
 
@@ -804,6 +826,7 @@ public class InsectsController {
     @GetMapping("/{name}")
     String detail(@PathVariable InsectSpeciesName name,
                   @RequestParam(name = "error", required = false) String error,
+                  @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
                   HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("detail");
         if (methodObserver.arguments(c -> c
@@ -818,13 +841,13 @@ public class InsectsController {
                 .isPresent(rankPage, "nameFound"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notFound(response, model, name, "/insects/species"))
-                .otherwise(() -> speciesPage(name, rankPage.get(), viewer, error, request, response,
-                        model));
+                .otherwise(() -> speciesPage(name, rankPage.get(), viewer, error, journalPage, request,
+                        response, model));
     }
 
     private String speciesPage(InsectSpeciesName name, InsectViews.RankPage rankPage, Optional<NaturalistName> viewer,
-                               @Nullable String error, HttpServletRequest request, HttpServletResponse response,
-                               Model model) {
+                               @Nullable String error, Integer journalPage, HttpServletRequest request,
+                               HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("speciesPage");
         if (entryRankRefused(methodObserver, rankPage, Insect::species, "species")) {
             // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
@@ -871,7 +894,36 @@ public class InsectsController {
             model.addAttribute("ancestorIntros", introsForSpecies(order, family, genus));
         }
         model.addAttribute("unshownParts", unshown);
+        addYourJournal(request, name, journalPage, "/insects/" + NamedValues.value(name), model);
         return "insects/detail";
+    }
+
+    /**
+     * The rank page's private section, "Your journal (only you see this)", for the signed-in naturalist: one page of
+     * their own sightings with exactly this rank as a participant, newest first, in one read, and the photos of them
+     * tagged with it, in one more. Signed out, nothing is read and the page has no section. A stored sighting or photo
+     * that fails its rules is counted at WARN and left out; a page below the first is read as the first, counted at INFO.
+     */
+    private void addYourJournal(HttpServletRequest request, EntityName rank, Integer journalPage, String pageUrl,
+                                Model model) {
+        Optional<NaturalistName> me = currentNaturalist(request);
+        if (me.isEmpty()) {
+            return;
+        }
+        MethodObserver methodObserver = observer.forMethod("addYourJournal");
+        EntityRef subject = new EntityRef(INSECTS, rank);
+        PageRequest pageRequest = PageRequest.console(methodObserver.arguments(i -> i
+                .atLeast(journalPage, 0, "journalPage"))
+                .observe(Level.INFO)
+                .isNotValid() ? 0 : journalPage);
+        Page<Sighting> sightings = Pages.validRows(methodObserver, pageRequest,
+                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest), "sighting");
+        Set<SightingId> ids = sightings.content().stream().map(Sighting::id).collect(Collectors.toSet());
+        List<SightingPhoto> photos = ids.isEmpty() ? List.of() : journalQuery.photos().forSightings(ids).stream()
+                .filter(methodObserver.validState(Level.WARN, (c, photo) -> c.namedEntity(photo, "sightingPhoto")))
+                .filter(photo -> photo.shows().contains(subject))
+                .toList();
+        model.addAttribute("yourJournal", new InsectJournalSection(sightings, photos, pageUrl));
     }
 
     /**

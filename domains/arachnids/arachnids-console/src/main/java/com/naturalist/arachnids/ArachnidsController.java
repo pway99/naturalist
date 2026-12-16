@@ -1,6 +1,7 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.arachnids.ArachnidEntityCollections.ImageGallery;
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.FileName;
 import com.naturalist.data.Page;
@@ -9,12 +10,17 @@ import com.naturalist.data.Pages;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.journal.JournalQuery;
+import com.naturalist.ecology.journal.Sighting;
+import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
 import com.naturalist.library.CladeRegion;
 import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -24,6 +30,7 @@ import com.naturalist.observation.ImageVariant;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.StoredImage;
 import com.naturalist.resilience.BulkheadFullException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.InputStreamResource;
@@ -78,18 +85,27 @@ public class ArachnidsController {
     /** Class Arachnida: the catalog landings' Tree of Life row ends here, and its intro heads every page. */
     private static final CladeName ARACHNIDA = CladeName.of("arachnida");
 
+    private static final ArachnidsDomain ARACHNIDS = new ArachnidsDomain();
+
+    // Written by the app's NaturalistHeaderInterceptor (same literal, by convention).
+    private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
+
     private final ArachnidQuery arachnidQuery;
     private final TreeOfLifeQuery treeOfLifeQuery;
     private final ImageStore imageStore;
+    private final JournalQuery journalQuery;
     private final DescriptionRenderer descriptionRenderer;
 
-    ArachnidsController(ArachnidQuery arachnidQuery, TreeOfLifeQuery treeOfLifeQuery, ImageStore imageStore) {
+    ArachnidsController(ArachnidQuery arachnidQuery, TreeOfLifeQuery treeOfLifeQuery, ImageStore imageStore,
+                        JournalQuery journalQuery) {
         Objects.requireNonNull(arachnidQuery, "arachnidQuery");
         Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(imageStore, "imageStore");
+        Objects.requireNonNull(journalQuery, "journalQuery");
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.imageStore = imageStore;
+        this.journalQuery = journalQuery;
         this.descriptionRenderer = new DescriptionRenderer(List.of("In the garden"));
     }
 
@@ -138,7 +154,9 @@ public class ArachnidsController {
     // ── Rank pages ───────────────────────────────────────────────────────
 
     @GetMapping("/orders/{name}")
-    String orderDetail(@PathVariable("name") ArachnidOrderName orderName, HttpServletResponse response, Model model) {
+    String orderDetail(@PathVariable("name") ArachnidOrderName orderName,
+                       @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                       HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("orderDetail");
         if (methodObserver.arguments(c -> c
                 .entityName(orderName, "orderName"))
@@ -174,12 +192,15 @@ public class ArachnidsController {
         model.addAttribute("cladeTrail", cladeTrailFor(order));
         model.addAttribute("ancestorIntros", intros(null, null, null));
         addDescription(model, order.description());
+        addYourJournal(request, orderName, journalPage, ORDERS + "/" + NamedValues.value(orderName),
+                model);
         return "arachnids/orders/detail";
     }
 
     @GetMapping("/families/{name}")
-    String familyDetail(@PathVariable("name") ArachnidFamilyName familyName, HttpServletResponse response,
-                        Model model) {
+    String familyDetail(@PathVariable("name") ArachnidFamilyName familyName,
+                        @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                        HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("familyDetail");
         if (methodObserver.arguments(c -> c
                 .entityName(familyName, "familyName"))
@@ -217,12 +238,15 @@ public class ArachnidsController {
         model.addAttribute("cladeTrail", cladeTrailFor(order));
         model.addAttribute("ancestorIntros", intros(order, null, null));
         addDescription(model, family.description());
+        addYourJournal(request, familyName, journalPage,
+                "/arachnids/families/" + NamedValues.value(familyName), model);
         return "arachnids/families/detail";
     }
 
     @GetMapping("/genera/{name}")
-    String genusDetail(@PathVariable("name") ArachnidGenusName genusName, HttpServletResponse response,
-                       Model model) {
+    String genusDetail(@PathVariable("name") ArachnidGenusName genusName,
+                       @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                       HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("genusDetail");
         if (methodObserver.arguments(c -> c
                 .entityName(genusName, "genusName"))
@@ -262,12 +286,15 @@ public class ArachnidsController {
         model.addAttribute("cladeTrail", cladeTrailFor(order));
         model.addAttribute("ancestorIntros", intros(order, family, null));
         addDescription(model, genus.description());
+        addYourJournal(request, genusName, journalPage, "/arachnids/genera/" + NamedValues.value(genusName),
+                model);
         return "arachnids/genera/detail";
     }
 
     @GetMapping("/{name}")
-    String speciesDetail(@PathVariable("name") ArachnidSpeciesName speciesName, HttpServletResponse response,
-                         Model model) {
+    String speciesDetail(@PathVariable("name") ArachnidSpeciesName speciesName,
+                         @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                         HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("speciesDetail");
         if (methodObserver.arguments(c -> c
                 .entityName(speciesName, "speciesName"))
@@ -303,7 +330,42 @@ public class ArachnidsController {
         model.addAttribute("cladeTrail", cladeTrailFor(order));
         model.addAttribute("ancestorIntros", intros(order, family, genus));
         addDescription(model, species.description());
+        addYourJournal(request, speciesName, journalPage, "/arachnids/" + NamedValues.value(speciesName),
+                model);
         return "arachnids/detail";
+    }
+
+    private static Optional<NaturalistName> currentNaturalist(HttpServletRequest request) {
+        Object slug = request.getAttribute(CURRENT_NATURALIST_ATTRIBUTE);
+        return slug instanceof String s && !s.isBlank() ? Optional.of(NaturalistName.of(s)) : Optional.empty();
+    }
+
+    /**
+     * The rank page's private section, "Your journal (only you see this)", for the signed-in naturalist: one page of
+     * their own sightings with exactly this rank as a participant, newest first, in one read, and the photos of them
+     * tagged with it, in one more. Signed out, nothing is read and the page has no section. A stored sighting or photo
+     * that fails its rules is counted at WARN and left out; a page below the first is read as the first, counted at INFO.
+     */
+    private void addYourJournal(HttpServletRequest request, EntityName rank, Integer journalPage, String pageUrl,
+                                Model model) {
+        Optional<NaturalistName> me = currentNaturalist(request);
+        if (me.isEmpty()) {
+            return;
+        }
+        MethodObserver methodObserver = observer.forMethod("addYourJournal");
+        EntityRef subject = new EntityRef(ARACHNIDS, rank);
+        PageRequest pageRequest = PageRequest.console(methodObserver.arguments(i -> i
+                .atLeast(journalPage, 0, "journalPage"))
+                .observe(Level.INFO)
+                .isNotValid() ? 0 : journalPage);
+        Page<Sighting> sightings = Pages.validRows(methodObserver, pageRequest,
+                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest), "sighting");
+        Set<SightingId> ids = sightings.content().stream().map(Sighting::id).collect(Collectors.toSet());
+        List<SightingPhoto> photos = ids.isEmpty() ? List.of() : journalQuery.photos().forSightings(ids).stream()
+                .filter(methodObserver.validState(Level.WARN, (c, photo) -> c.namedEntity(photo, "sightingPhoto")))
+                .filter(photo -> photo.shows().contains(subject))
+                .toList();
+        model.addAttribute("yourJournal", new ArachnidJournalSection(sightings, photos, pageUrl));
     }
 
     /**

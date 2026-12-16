@@ -18,6 +18,7 @@
 @param boolean notesError = false
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
+@param com.naturalist.insects.InsectJournalSection yourJournal = null
 
 !{var insect = page.insect();}
 !{var species = insect.species().info();}
@@ -120,6 +121,8 @@
     @endif
 
     @template.components.journalShortcuts(domain = "insects", rank = "SPECIES", slug = species.name().value())
+
+    @template.insects.yourJournal(journal = yourJournal)
 
     @if(species.chemicalDefense() != null)
         <section>

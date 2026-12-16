@@ -8,6 +8,7 @@ import com.naturalist.test.context.TestGraph;
 import com.naturalist.test.observability.ObserverCount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.ui.ExtendedModelMap;
 
@@ -39,7 +40,7 @@ class ArachnidsImagesOfTest {
         ExtendedModelMap model = new ExtendedModelMap();
 
         String view = controller(real, ImageCollection.of(withInvalid))
-                .speciesDetail(species, new MockHttpServletResponse(), model);
+                .speciesDetail(species, 0, new MockHttpServletRequest(), new MockHttpServletResponse(), model);
 
         assertThat(view).isEqualTo("arachnids/detail");
         assertThat(model.getAttribute("images")).isEqualTo(stored);
@@ -71,6 +72,7 @@ class ArachnidsImagesOfTest {
                     }
                 });
         CladesTestContext clades = CladesTestContext.create(database);
-        return new ArachnidsController(spoiled, clades.treeOfLifeQuery(), ArachnidsControllerTestConfig.IMAGE_STORE);
+        return new ArachnidsController(spoiled, clades.treeOfLifeQuery(), ArachnidsControllerTestConfig.IMAGE_STORE,
+                ArachnidsControllerTestConfig.JOURNAL);
     }
 }

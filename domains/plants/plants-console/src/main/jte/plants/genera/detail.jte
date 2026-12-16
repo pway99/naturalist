@@ -24,6 +24,7 @@
 @param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
 @param OrganismFeatureView<PlantRankName, PlantFeature> features = null
 @param List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> images = java.util.List.of()
+@param com.naturalist.plants.PlantJournalSection yourJournal = null
 
 !{var commonName = genus.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(genus.genus().value());}
 
@@ -46,6 +47,8 @@
     university = descriptionUniversity)
 
     @template.plants.gallery(images = images, alt = commonName)
+
+    @template.plants.yourJournal(journal = yourJournal)
 
     @template.plants.features(features = features)
 

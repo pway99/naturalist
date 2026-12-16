@@ -34,6 +34,9 @@ class ArachnidsControllerTestConfig {
     /** The controller's ImageStore, exposed so a slice test can store a photo and then request it. */
     static final FilesystemImageStore IMAGE_STORE = new FilesystemImageStore(IMAGE_ROOT, Resilience.noOp());
 
+    /** The journal the rank pages read the signed-in naturalist's own sightings from: a test puts them here. */
+    static final ArachnidsJournalQueryFake JOURNAL = new ArachnidsJournalQueryFake();
+
     private static Path createImageRoot() {
         try {
             return TestDirectories.create("arachnids-images");
@@ -50,6 +53,7 @@ class ArachnidsControllerTestConfig {
         return new ArachnidsController(
                 arachnids.get(ArachnidQuery.class),
                 clades.treeOfLifeQuery(),
-                IMAGE_STORE);
+                IMAGE_STORE,
+                JOURNAL);
     }
 }

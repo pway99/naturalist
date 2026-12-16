@@ -3223,6 +3223,11 @@ ul.graph-links a {
 /* Pico gives every main li a square marker; a photo tile carries none */
 .journal-photos > li, .journal-subject-photos > li { list-style: none; margin: 0; padding: 0; }
 .journal-subject-photos img { display: block; width: 3rem; height: 3rem; object-fit: cover; margin: 0; }
+/* "Your journal (only you see this)" on a rank page (insects, arachnids, plants consoles) */
+.your-journal { display: block; margin: 2rem 0 1rem; padding: 0.75rem 1rem; border: 1px solid var(--pico-muted-border-color); border-radius: 0.25rem; }
+.your-journal > h2 { display: block; margin: 0 0 0.75rem; }
+.your-journal-empty { display: block; margin: 0; }
+.your-journal .journal-subject-photos img { width: 5rem; height: 5rem; }
 .journal-tags { display: block; margin: 0 0 0.5rem; padding: 0; border: 0; }
 .journal-tags-summary { display: block; margin: 0; padding: 0; font-size: 0.875rem; cursor: pointer; }
 .journal-text { display: block; margin: 0 0 1rem; white-space: pre-wrap; }

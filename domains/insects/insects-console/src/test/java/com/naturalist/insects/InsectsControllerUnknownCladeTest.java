@@ -74,7 +74,8 @@ class InsectsControllerUnknownCladeTest {
         FilesystemImageStore imageStore = new FilesystemImageStore(imageRoot, Resilience.noOp());
         InsectsTestContext context = InsectsTestContext.create(nte, imageStore, Resilience.noOp(), InsectsTestContext.noOpAuthority());
         return new InsectsController(context.insectQuery(), context.insectViewQuery(), context.insectCommand(),
-                treeOfLifeQuery, libraryContext.glossaryTermQuery(), imageStore);
+                treeOfLifeQuery, libraryContext.glossaryTermQuery(), imageStore,
+                new InsectsJournalQueryFake());
     }
 
     @Test
@@ -82,7 +83,7 @@ class InsectsControllerUnknownCladeTest {
         ExtendedModelMap model = new ExtendedModelMap();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        String view = controller().orderDetail(InsectOrderName.of("lepidoptera"), null,
+        String view = controller().orderDetail(InsectOrderName.of("lepidoptera"), null, 0,
                 new MockHttpServletRequest(), response, model);
 
         assertThat(view).isEqualTo("insects/order");

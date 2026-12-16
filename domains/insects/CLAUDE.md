@@ -164,3 +164,9 @@ the same.
 - Feature dedup by value is unimplemented — `InsectIdentificationReceiver` creates a
   fresh `InsectFeature` per value per identification, so the catalog holds
   near-duplicates.
+
+**Your journal on rank pages.** Every insect rank page (order, family, genus, species) shows the signed-in naturalist
+"Your journal (only you see this)": their own sightings with exactly that rank as a participant, newest first, paged by
+`?journalPage=`, with the photos tagged with it (`InsectsController.addYourJournal`, `InsectJournalSection`, `insects/yourJournal.jte`).
+It reads ecology-api's `JournalQuery` (`insects-console → ecology-api`, a console reading another domain's api): one page
+of sightings and one batched photo read. Signed out, nothing is read and there is no section.

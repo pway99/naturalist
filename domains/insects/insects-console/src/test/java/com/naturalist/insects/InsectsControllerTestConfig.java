@@ -60,6 +60,9 @@ class InsectsControllerTestConfig {
      */
     static final FilesystemImageStore IMAGE_STORE = new FilesystemImageStore(IMAGE_ROOT, Resilience.noOp());
 
+    /** The journal the rank pages read the signed-in naturalist's own sightings from: a test puts them here. */
+    static final InsectsJournalQueryFake JOURNAL = new InsectsJournalQueryFake();
+
     /**
      * The insects context the controller bean is built from, exposed so slice tests can read
      * state back through {@code INSECTS.insectQuery()} after driving the controller.
@@ -95,6 +98,7 @@ class InsectsControllerTestConfig {
                 INSECTS.insectCommand(),
                 clades.treeOfLifeQuery(),
                 library.glossaryTermQuery(),
-                IMAGE_STORE);
+                IMAGE_STORE,
+                JOURNAL);
     }
 }

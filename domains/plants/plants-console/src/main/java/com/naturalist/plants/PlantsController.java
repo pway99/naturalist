@@ -1,9 +1,15 @@
 package com.naturalist.plants;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.journal.JournalQuery;
+import com.naturalist.ecology.journal.Sighting;
+import com.naturalist.ecology.journal.SightingPhoto;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -35,6 +41,7 @@ import com.naturalist.plants.phytochemistry.PhytochemicalConstituent;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituentName;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituentQuery;
 import com.naturalist.resilience.BulkheadFullException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.InputStreamResource;
@@ -70,6 +77,11 @@ public class PlantsController {
 
     private static final Observer observer = Observer.forClass(PlantsController.class);
 
+    private static final PlantsDomain PLANTS = new PlantsDomain();
+
+    // Written by the app's NaturalistHeaderInterceptor (same literal, by convention).
+    private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
+
     private final PlantQuery plantQuery;
     private final CultivarQuery cultivarQuery;
     private final SeedLineageQuery seedLineageQuery;
@@ -78,6 +90,7 @@ public class PlantsController {
     private final TreeOfLifeQuery treeOfLifeQuery;
     private final DescriptionRenderer descriptionRenderer;
     private final ImageStore imageStore;
+    private final JournalQuery journalQuery;
 
     PlantsController(PlantQuery plantQuery,
                      CultivarQuery cultivarQuery,
@@ -85,7 +98,8 @@ public class PlantsController {
                      PlantProgramQuery plantProgramQuery,
                      PhytochemicalConstituentQuery phytochemicalConstituentQuery,
                      TreeOfLifeQuery treeOfLifeQuery,
-                     ImageStore imageStore) {
+                     ImageStore imageStore,
+                     JournalQuery journalQuery) {
         Objects.requireNonNull(plantQuery, "plantQuery");
         Objects.requireNonNull(cultivarQuery, "cultivarQuery");
         Objects.requireNonNull(seedLineageQuery, "seedLineageQuery");
@@ -93,6 +107,7 @@ public class PlantsController {
         Objects.requireNonNull(phytochemicalConstituentQuery, "phytochemicalConstituentQuery");
         Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(imageStore, "imageStore");
+        Objects.requireNonNull(journalQuery, "journalQuery");
         this.plantQuery = plantQuery;
         this.cultivarQuery = cultivarQuery;
         this.seedLineageQuery = seedLineageQuery;
@@ -101,6 +116,7 @@ public class PlantsController {
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.descriptionRenderer = new DescriptionRenderer(PlantsParagraphCues.CUES);
         this.imageStore = imageStore;
+        this.journalQuery = journalQuery;
     }
 
     // ── Plant catalog ────────────────────────────────────────────────────
@@ -134,7 +150,8 @@ public class PlantsController {
 
     @GetMapping("/{name}")
     String detail(@PathVariable("name") PlantSpeciesName plantName,
-                  HttpServletResponse response, Model model) {
+                  @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                  HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("detail");
         if (methodObserver.arguments(c -> c
                 .entityName(plantName, "plantName"))
@@ -158,7 +175,7 @@ public class PlantsController {
             return notInCatalog(response, model, plantName, "/plants/species");
         }
         return found.exact()
-                ? speciesPage(plantName, found.plant(), model, response)
+                ? speciesPage(plantName, found.plant(), journalPage, request, model, response)
                 // both slugs in the redirect are validated names, which is why plain concatenation is safe
                 : "redirect:" + pathOf(found.found()) + found.found().value()
                 + "?missing=" + NamedValues.value(plantName);
@@ -173,7 +190,8 @@ public class PlantsController {
         };
     }
 
-    private String speciesPage(PlantSpeciesName plantName, Plant plant, Model model, HttpServletResponse response) {
+    private String speciesPage(PlantSpeciesName plantName, Plant plant, Integer journalPage, HttpServletRequest request,
+                               Model model, HttpServletResponse response) {
         if (observer.arguments("speciesPage", c -> c
                 .readModel(plant, "plant")
                 .isTrue(plant, Plant::hasSpecies, "hasSpecies"))
@@ -202,6 +220,7 @@ public class PlantsController {
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, species.description());
+        addYourJournal(request, plantName, journalPage, "/plants/" + NamedValues.value(plantName), model);
         return "plants/detail";
     }
 
@@ -460,7 +479,8 @@ public class PlantsController {
 
     @GetMapping("/orders/{name}")
     String orderDetail(@PathVariable("name") PlantOrderName orderName,
-                       HttpServletResponse response, Model model) {
+                       @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                       HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("orderDetail");
         if (methodObserver.arguments(c -> c
                 .entityName(orderName, "orderName"))
@@ -473,10 +493,11 @@ public class PlantsController {
                 .isPresent(plant, "plant"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notInCatalog(response, model, orderName, "/plants/orders"))
-                .otherwise(() -> orderPage(orderName, plant.get(), model, response));
+                .otherwise(() -> orderPage(orderName, plant.get(), journalPage, request, model, response));
     }
 
-    private String orderPage(PlantOrderName orderName, Plant plant, Model model, HttpServletResponse response) {
+    private String orderPage(PlantOrderName orderName, Plant plant, Integer journalPage, HttpServletRequest request,
+                             Model model, HttpServletResponse response) {
         if (observer.arguments("orderPage", c -> c
                 .readModel(plant, "plant")
                 .isTrue(plant, Plant::hasOrder, "hasOrder"))
@@ -493,6 +514,7 @@ public class PlantsController {
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, order.description());
+        addYourJournal(request, orderName, journalPage, "/plants/orders/" + NamedValues.value(orderName), model);
         return "plants/orders/detail";
     }
 
@@ -585,7 +607,8 @@ public class PlantsController {
 
     @GetMapping("/families/{name}")
     String familyDetail(@PathVariable("name") PlantFamilyName familyName,
-                        HttpServletResponse response, Model model) {
+                        @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                        HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("familyDetail");
         if (methodObserver.arguments(c -> c
                 .entityName(familyName, "familyName"))
@@ -598,10 +621,11 @@ public class PlantsController {
                 .isPresent(plant, "plant"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notInCatalog(response, model, familyName, "/plants/families"))
-                .otherwise(() -> familyPage(familyName, plant.get(), model, response));
+                .otherwise(() -> familyPage(familyName, plant.get(), journalPage, request, model, response));
     }
 
-    private String familyPage(PlantFamilyName familyName, Plant plant, Model model, HttpServletResponse response) {
+    private String familyPage(PlantFamilyName familyName, Plant plant, Integer journalPage, HttpServletRequest request,
+                              Model model, HttpServletResponse response) {
         if (observer.arguments("familyPage", c -> c
                 .readModel(plant, "plant")
                 .isTrue(plant, Plant::hasFamily, "hasFamily"))
@@ -618,13 +642,15 @@ public class PlantsController {
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, family.description());
+        addYourJournal(request, familyName, journalPage, "/plants/families/" + NamedValues.value(familyName), model);
         return "plants/families/detail";
     }
 
     @GetMapping("/genera/{name}")
     String genusDetail(@PathVariable("name") PlantGenusName genusName,
                        @RequestParam(name = "missing", required = false) @Nullable PlantSpeciesName missing,
-                       HttpServletResponse response, Model model) {
+                       @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                       HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("genusDetail");
         if (methodObserver.arguments(c -> c
                 .entityName(genusName, "genusName"))
@@ -650,11 +676,12 @@ public class PlantsController {
                 .isPresent(plant, "plant"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notInCatalog(response, model, genusName, "/plants/orders"))
-                .otherwise(() -> genusPage(genusName, plant.get(), missingOfThisGenus ? missing : null, model,
-                        response));
+                .otherwise(() -> genusPage(genusName, plant.get(), missingOfThisGenus ? missing : null, journalPage,
+                        request, model, response));
     }
 
-    private String genusPage(PlantGenusName genusName, Plant plant, @Nullable PlantSpeciesName missing, Model model,
+    private String genusPage(PlantGenusName genusName, Plant plant, @Nullable PlantSpeciesName missing,
+                             Integer journalPage, HttpServletRequest request, Model model,
                              HttpServletResponse response) {
         if (observer.arguments("genusPage", c -> c
                 .readModel(plant, "plant")
@@ -677,7 +704,41 @@ public class PlantsController {
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, genus.description());
+        addYourJournal(request, genusName, journalPage, "/plants/genera/" + NamedValues.value(genusName), model);
         return "plants/genera/detail";
+    }
+
+    private static Optional<NaturalistName> currentNaturalist(HttpServletRequest request) {
+        Object slug = request.getAttribute(CURRENT_NATURALIST_ATTRIBUTE);
+        return slug instanceof String s && !s.isBlank() ? Optional.of(NaturalistName.of(s)) : Optional.empty();
+    }
+
+    /**
+     * The rank page's private section, "Your journal (only you see this)", for the signed-in naturalist: one page of
+     * their own sightings with exactly this rank as a participant, newest first, in one read, and the photos of them
+     * tagged with it, in one more. Signed out, nothing is read and the page has no section. A stored sighting or photo
+     * that fails its rules is counted at WARN and left out; a page below the first is read as the first, counted at INFO.
+     */
+    private void addYourJournal(HttpServletRequest request, EntityName rank, Integer journalPage, String pageUrl,
+                                Model model) {
+        Optional<NaturalistName> me = currentNaturalist(request);
+        if (me.isEmpty()) {
+            return;
+        }
+        MethodObserver methodObserver = observer.forMethod("addYourJournal");
+        EntityRef subject = new EntityRef(PLANTS, rank);
+        PageRequest pageRequest = PageRequest.console(methodObserver.arguments(i -> i
+                .atLeast(journalPage, 0, "journalPage"))
+                .observe(Level.INFO)
+                .isNotValid() ? 0 : journalPage);
+        Page<Sighting> sightings = Pages.validRows(methodObserver, pageRequest,
+                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest), "sighting");
+        Set<SightingId> ids = sightings.content().stream().map(Sighting::id).collect(Collectors.toSet());
+        List<SightingPhoto> photos = ids.isEmpty() ? List.of() : journalQuery.photos().forSightings(ids).stream()
+                .filter(methodObserver.validState(Level.WARN, (c, photo) -> c.namedEntity(photo, "sightingPhoto")))
+                .filter(photo -> photo.shows().contains(subject))
+                .toList();
+        model.addAttribute("yourJournal", new PlantJournalSection(sightings, photos, pageUrl));
     }
 
     // ── Cultivars ─────────────────────────────────────────────────────────

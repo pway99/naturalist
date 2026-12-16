@@ -27,6 +27,7 @@
 @param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
 @param OrganismFeatureView<PlantRankName, PlantFeature> features = null
 @param List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> images = java.util.List.of()
+@param com.naturalist.plants.PlantJournalSection yourJournal = null
 
 @template.layout.page(title = plant.name().value(), content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
@@ -48,6 +49,8 @@
     @template.plants.gallery(images = images, alt = plant.name().value())
 
     @template.components.journalShortcuts(domain = "plants", rank = "SPECIES", slug = plant.name().value())
+
+    @template.plants.yourJournal(journal = yourJournal)
 
     @template.plants.features(features = features)
 

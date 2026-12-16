@@ -18,6 +18,7 @@
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
 @param ArachnidCladeTrail cladeTrail = ArachnidCladeTrail.none()
 @param List<AncestorIntro> ancestorIntros = java.util.List.of()
+@param com.naturalist.arachnids.ArachnidJournalSection yourJournal = null
 @param String descriptionPreschool = ""
 @param String descriptionElementary = ""
 @param String descriptionSecondary = ""
@@ -41,6 +42,8 @@
     university = descriptionUniversity)
 
     @template.arachnids.gallery(images = images, alt = commonName)
+
+    @template.arachnids.yourJournal(journal = yourJournal)
 
     @if(family.sightingNotes() != null)
         <section>

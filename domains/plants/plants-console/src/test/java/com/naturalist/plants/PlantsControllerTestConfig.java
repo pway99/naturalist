@@ -25,6 +25,9 @@ class PlantsControllerTestConfig {
     /** The controller's ImageStore, exposed so a slice test can store a photo and then request it. */
     static final FilesystemImageStore IMAGE_STORE = new FilesystemImageStore(IMAGE_ROOT, Resilience.noOp());
 
+    /** The journal the rank pages read the signed-in naturalist's own sightings from: a test puts them here. */
+    static final PlantsJournalQueryFake JOURNAL = new PlantsJournalQueryFake();
+
     private static Path createImageRoot() {
         try {
             return TestDirectories.create("plants-images");
@@ -44,6 +47,7 @@ class PlantsControllerTestConfig {
                 plants.plantProgramQuery(),
                 plants.phytochemicalConstituentQuery(),
                 clades.treeOfLifeQuery(),
-                IMAGE_STORE);
+                IMAGE_STORE,
+                JOURNAL);
     }
 }

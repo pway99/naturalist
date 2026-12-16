@@ -41,7 +41,7 @@ class InsectsRankPagePartsTest {
                 .filter(o -> !o.name().equals(family.orderName())).findFirst().orElseThrow();
 
         String view = controller(page -> new InsectViews.RankPage(page.insect().withOrder(InsectOrder.of(otherOrder)), page.viewer()))
-                .familyDetail(family.name(), null, request(), response, model);
+                .familyDetail(family.name(), null, 0, request(), response, model);
 
         assertThat(view).isEqualTo("insects/family");
         assertThat(unshown()).containsExactly("lineage");
@@ -53,7 +53,7 @@ class InsectsRankPagePartsTest {
         InsectOrderInfo order = database.getNamed(InsectOrderTestEntitySource.class).entityStream().findFirst().orElseThrow();
 
         String view = controller(page -> new InsectViews.RankPage(page.insect().withChildren(null), page.viewer()))
-                .orderDetail(order.name(), null, request(), response, model);
+                .orderDetail(order.name(), null, 0, request(), response, model);
 
         assertThat(view).isEqualTo("insects/order");
         assertThat(unshown()).containsExactly("families");
@@ -66,7 +66,7 @@ class InsectsRankPagePartsTest {
 
         String view = controller(page -> new InsectViews.RankPage(page.insect(),
                 new InsectViews.Viewer(true, InsectEntityCollections.ImageCollection.empty(), Map.of(), null)))
-                .detail(species, null, request(), response, model);
+                .detail(species, null, 0, request(), response, model);
 
         assertThat(view).isEqualTo("insects/detail");
         assertThat(unshown()).isEmpty();
@@ -80,7 +80,7 @@ class InsectsRankPagePartsTest {
 
         String view = controller(page -> new InsectViews.RankPage(
                 page.insect().withLifeStages(InsectLifeStageEntityCollections.LifeStageCollection.empty()), page.viewer()))
-                .detail(species, null, request(), response, model);
+                .detail(species, null, 0, request(), response, model);
 
         assertThat(view).isEqualTo("insects/detail");
         assertThat(unshown()).containsExactly("life stages");
@@ -92,7 +92,7 @@ class InsectsRankPagePartsTest {
         InsectGenusInfo genus = database.getNamed(InsectGenusTestEntitySource.class).entityStream().findFirst().orElseThrow();
 
         String view = controller(page -> new InsectViews.RankPage(page.insect().withGenus(null), page.viewer()))
-                .genusDetail(genus.name(), null, request(), response, model);
+                .genusDetail(genus.name(), null, 0, request(), response, model);
 
         assertThat(response.getStatus()).isEqualTo(404);
         assertThat(view).isNotEqualTo("insects/genus");
@@ -134,6 +134,6 @@ class InsectsRankPagePartsTest {
         CladesTestContext clades = CladesTestContext.create(database);
         return new InsectsController(InsectsControllerTestConfig.INSECTS.insectQuery(), spoiled,
                 InsectsControllerTestConfig.INSECTS.insectCommand(), clades.treeOfLifeQuery(), library.glossaryTermQuery(),
-                InsectsControllerTestConfig.IMAGE_STORE);
+                InsectsControllerTestConfig.IMAGE_STORE, InsectsControllerTestConfig.JOURNAL);
     }
 }

@@ -127,7 +127,8 @@ class InsectsControllerBusyTest {
         FilesystemImageStore busyStore = new FilesystemImageStore(imageRoot, new RejectingBulkheadResilience());
         InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
+                context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore,
+                new InsectsJournalQueryFake());
 
         ResponseEntity<Resource> response = controller.image(FileName.of("anything.jpg"));
 
@@ -147,7 +148,8 @@ class InsectsControllerBusyTest {
         FilesystemImageStore busyStore = new FilesystemImageStore(imageRoot, new RejectingBulkheadResilience());
         InsectsTestContext context = InsectsTestContext.create(nte, busyStore, Resilience.noOp(), InsectsTestContext.noOpAuthority());
         InsectsController controller = new InsectsController(context.insectQuery(), context.insectViewQuery(),
-                context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore);
+                context.insectCommand(), cladesContext.treeOfLifeQuery(), libraryContext.glossaryTermQuery(), busyStore,
+                new InsectsJournalQueryFake());
 
         ResponseEntity<Resource> response = controller.tile(FileName.of("anything.jpg"));
 
