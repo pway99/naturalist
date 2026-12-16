@@ -214,6 +214,24 @@ class ZoneCommandImplTest {
         assertThat(nte.counts().violations("ZoneCommandImpl.share.photoVisibility")).hasSize(1);
     }
 
+    @Test
+    void share_aStoredGalleryRowThatIsNotValid_isCountedAndLeftOut_andTheSharingStillGoesThrough() {
+        ZoneId backyard = TestZoneIdentifiers.Zone.Backyard.id;
+        List<ZonePhoto> rows = photoRepository.getByZone(backyard);
+        ZonePhoto good = rows.getFirst();
+        ZonePhoto bad = new ZonePhoto(rows.get(1).id(), backyard, null, rows.get(1).dateAdded(), rows.get(1).photo());
+        ZoneRepository.PhotoRepository gallery = new InvalidGallery(photoRepository, List.of(good, bad));
+        ZoneCommand withBadRow = new ZoneCommandImpl(infoRepository, gallery,
+                nte.get(ZoneCommand.PhotoCommand.class), photoStore);
+
+        withBadRow.share(PATRICK, backyard, ZoneSharing.PRIVATE);
+
+        assertThat(stored(backyard).sharing()).isEqualTo(ZoneSharing.PRIVATE);
+        assertThat(photoQuery.byId(good.photo()).orElseThrow().visibility()).isEqualTo(Visibility.PRIVATE);
+        assertThat(photoQuery.byId(bad.photo()).orElseThrow().visibility()).isEqualTo(Visibility.PUBLIC);
+        assertThat(nte.counts().violations("ZoneCommandImpl.share.photo.takenOn")).isNotEmpty();
+    }
+
     private List<Visibility> galleryVisibility(ZoneId zone) {
         Set<PhotoId> ids = query.photos().forZone(zone).stream().map(ZonePhoto::photo).collect(Collectors.toSet());
         return photoQuery.byIds(ids).stream().map(Photo::visibility).toList();
@@ -328,6 +346,51 @@ class ZoneCommandImplTest {
 
         @Override
         public ZoneInfo save(ZoneInfo entity) {
+            return inner.save(entity);
+        }
+    }
+
+    /** A gallery whose read of a zone returns {@code rows}, one of them a stored row that is not valid. */
+    private record InvalidGallery(ZoneRepository.PhotoRepository inner, List<ZonePhoto> rows)
+            implements ZoneRepository.PhotoRepository {
+
+        @Override
+        public List<ZonePhoto> getByZone(ZoneId zone) {
+            return rows;
+        }
+
+        @Override
+        public void delete(ZonePhotoId id) {
+            inner.delete(id);
+        }
+
+        @Override
+        public Optional<ZonePhoto> getByName(ZonePhotoId name) {
+            return inner.getByName(name);
+        }
+
+        @Override
+        public List<ZonePhoto> getByEntityNameSet(Set<ZonePhotoId> nameSet) {
+            return inner.getByEntityNameSet(nameSet);
+        }
+
+        @Override
+        public Page<ZonePhoto> getPage(PageRequest pageRequest) {
+            return inner.getPage(pageRequest);
+        }
+
+        @Override
+        public void insert(ZonePhoto entity) {
+            inner.insert(entity);
+        }
+
+        @Override
+        public void update(ZonePhoto entity) {
+            inner.update(entity);
+        }
+
+        @Override
+        public ZonePhoto save(ZonePhoto entity) {
             return inner.save(entity);
         }
     }

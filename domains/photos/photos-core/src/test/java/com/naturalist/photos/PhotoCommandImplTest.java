@@ -222,6 +222,25 @@ class PhotoCommandImplTest {
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("id");
     }
 
+    @Test
+    void release_aStoredRowThatIsNotValid_isDeleted_itsFileIsLeft_andItIsCounted() {
+        Photo bad = invalidRow();
+        PhotoCommand command = new PhotoCommandImpl(new InvalidRows(photoRepository, bad), store);
+
+        command.release(bad.id());
+
+        assertThat(query.byId(bad.id())).isEmpty();
+        assertThat(store.deleted).isEmpty();
+        assertThat(nte.counts().violations("PhotoCommandImpl.release.photo.ownedOrPublic")).isNotEmpty();
+    }
+
+    /** A stored row that breaks {@code ownedOrPublic}: private, and no one's. */
+    private Photo invalidRow() {
+        PhotoId id = command.store(PATRICK, ImageUpload.of(JPEG), Visibility.PRIVATE);
+        Photo good = query.byId(id).orElseThrow();
+        return new Photo(good.id(), null, good.addedOn(), good.file(), Visibility.PRIVATE);
+    }
+
     // =========================================================================
     // releaseAll
     // =========================================================================
@@ -257,6 +276,20 @@ class PhotoCommandImplTest {
 
         assertThat(query.byIds(Set.of(first, second)).size()).isZero();
         assertThat(nte.counts().violations("PhotoCommandImpl.releaseAll.fileDelete")).hasSize(2);
+    }
+
+    @Test
+    void releaseAll_aStoredRowThatIsNotValid_isDeleted_itsFileIsLeft_andTheOthersFilesGo() {
+        Photo bad = invalidRow();
+        PhotoId other = command.store(PATRICK, ImageUpload.of(JPEG), Visibility.PRIVATE);
+        FileName otherFile = query.byId(other).orElseThrow().file();
+        PhotoCommand command = new PhotoCommandImpl(new InvalidRows(photoRepository, bad), store);
+
+        command.releaseAll(Set.of(bad.id(), other));
+
+        assertThat(query.byIds(Set.of(bad.id(), other)).size()).isZero();
+        assertThat(store.deleted).containsExactly(otherFile);
+        assertThat(nte.counts().violations("PhotoCommandImpl.releaseAll.photo.ownedOrPublic")).isNotEmpty();
     }
 
     @Test
@@ -341,6 +374,52 @@ class PhotoCommandImplTest {
     private static List<Path> filesUnder(Path root) throws IOException {
         try (Stream<Path> walk = Files.walk(root)) {
             return walk.filter(Files::isRegularFile).toList();
+        }
+    }
+
+    /** The photo repository, whose read of {@code bad}'s id returns {@code bad}: a stored row that is not valid. */
+    private record InvalidRows(PhotoRepository inner, Photo bad) implements PhotoRepository {
+
+        @Override
+        public void delete(PhotoId id) {
+            inner.delete(id);
+        }
+
+        @Override
+        public void deleteAll(Set<PhotoId> ids) {
+            inner.deleteAll(ids);
+        }
+
+        @Override
+        public Optional<Photo> getByName(PhotoId name) {
+            return name.equals(bad.id()) ? Optional.of(bad) : inner.getByName(name);
+        }
+
+        @Override
+        public List<Photo> getByEntityNameSet(Set<PhotoId> nameSet) {
+            return inner.getByEntityNameSet(nameSet).stream()
+                    .map(photo -> photo.id().equals(bad.id()) ? bad : photo)
+                    .toList();
+        }
+
+        @Override
+        public Page<Photo> getPage(PageRequest pageRequest) {
+            return inner.getPage(pageRequest);
+        }
+
+        @Override
+        public void insert(Photo entity) {
+            inner.insert(entity);
+        }
+
+        @Override
+        public void update(Photo entity) {
+            inner.update(entity);
+        }
+
+        @Override
+        public Photo save(Photo entity) {
+            return inner.save(entity);
         }
     }
 

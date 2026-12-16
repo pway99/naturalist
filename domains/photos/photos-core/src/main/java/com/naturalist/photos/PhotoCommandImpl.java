@@ -136,6 +136,13 @@ class PhotoCommandImpl implements PhotoCommand {
             return;
         }
         photos.delete(id);
+        // a stored row that is not valid is counted and its file left alone: the row is gone either way
+        if (methodObserver.state(s -> s
+                .namedEntity(found.get(), "photo"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return;
+        }
         try {
             imageStore.delete(PhotoSettings.IMAGE_SPACE, found.get().file());
         } catch (RuntimeException deleteFailure) {
@@ -159,7 +166,11 @@ class PhotoCommandImpl implements PhotoCommand {
                 .isTrue(found.size() == ids.size(), "photosFound"))
                 .observe(Level.INFO);
         photos.deleteAll(found.stream().map(Photo::id).collect(Collectors.toSet()));
-        for (Photo photo : found) {
+        // a stored row that is not valid is counted and its file left alone: its row went with the others
+        List<Photo> valid = found.stream()
+                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "photo")))
+                .toList();
+        for (Photo photo : valid) {
             try {
                 imageStore.delete(PhotoSettings.IMAGE_SPACE, photo.file());
             } catch (RuntimeException deleteFailure) {
