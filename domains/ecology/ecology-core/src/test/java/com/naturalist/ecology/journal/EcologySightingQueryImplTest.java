@@ -128,8 +128,10 @@ class EcologySightingQueryImplTest
         SightingCollection result = journalQuery.sightings().forNaturalistAndParticipants(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of(EcologyFixtureRefs.BORAGE));
 
-        assertThat(result.stream().toList()).extracting(Sighting::id)
-                .containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+        assertThat(result.stream().toList()).extracting(Sighting::id).containsExactlyInAnyOrder(
+                TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
+                TestEcologyIdentifiers.Sightings.BoxNectar.id,
+                TestEcologyIdentifiers.Sightings.BoxVisitAndPollen.id);
     }
 
     @Test
@@ -145,8 +147,10 @@ class EcologySightingQueryImplTest
         Page<Sighting> page = journalQuery.sightings().forNaturalistAndParticipant(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, EcologyFixtureRefs.BORAGE, PageRequest.first(5));
 
-        assertThat(page.content()).extracting(Sighting::id)
-                .containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+        assertThat(page.content()).extracting(Sighting::id).containsExactly(
+                TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
+                TestEcologyIdentifiers.Sightings.BoxVisitAndPollen.id,
+                TestEcologyIdentifiers.Sightings.BoxNectar.id);
     }
 
     @Test

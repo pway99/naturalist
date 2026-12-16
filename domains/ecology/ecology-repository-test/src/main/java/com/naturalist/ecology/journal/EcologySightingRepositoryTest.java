@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
 
@@ -221,11 +222,12 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
         Page<Sighting> page = repository().getByNaturalist(
                 TestEcologyIdentifiers.Naturalists.Delia.name, PageRequest.first(10));
 
-        assertThat(page.content()).extracting(Sighting::id)
-                .containsExactly(TestEcologyIdentifiers.Sightings.SchoolVisitBee.id);
+        assertThat(page.content()).extracting(Sighting::id).containsExactly(
+                TestEcologyIdentifiers.Sightings.SchoolVisitBee.id,
+                TestEcologyIdentifiers.Sightings.DeliaBoxNectar.id);
     }
 
-    /** Newest first, one sighting a page: the second page is the second newest. */
+    /** Newest first, one sighting a page: the second page is the second newest, and past the sixth there is none. */
     @Test
     default void getByNaturalist_pagesNewestFirst() {
         Page<Sighting> first = repository().getByNaturalist(
@@ -234,8 +236,10 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
                 TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(1, 1));
         Page<Sighting> third = repository().getByNaturalist(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(2, 1));
-        Page<Sighting> beyond = repository().getByNaturalist(
+        Page<Sighting> fourth = repository().getByNaturalist(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(3, 1));
+        Page<Sighting> beyond = repository().getByNaturalist(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(6, 1));
 
         assertThat(first.content()).extracting(Sighting::id)
                 .containsExactly(TestEcologyIdentifiers.Sightings.EggLaying.id);
@@ -245,7 +249,10 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
         assertThat(second.hasNext()).isTrue();
         assertThat(third.content()).extracting(Sighting::id)
                 .containsExactly(TestEcologyIdentifiers.Sightings.PipevineLarvae.id);
-        assertThat(third.hasNext()).isFalse();
+        assertThat(third.hasNext()).isTrue();
+        // the three Box 1 sightings are older than all three above
+        assertThat(fourth.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.BoxSwallowtail.id);
         assertThat(beyond.isEmpty()).isTrue();
     }
 
@@ -254,7 +261,7 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
         Page<Sighting> first = repository().getByNaturalist(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, PageRequest.of(0, 1, 5));
 
-        assertThat(first.pagesAheadKnown()).isEqualTo(2);
+        assertThat(first.pagesAheadKnown()).isEqualTo(5);
         assertThat(first.moreBeyondLookahead()).isFalse();
     }
 
@@ -289,14 +296,16 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
                 TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of(EcologyFixtureRefs.WHITE_CLOVER))).isEmpty();
     }
 
-    /** Borage is in Patrick's bee sighting and in Delia's; Patrick's read returns his own only. */
+    /** Borage is in Patrick's three bee sightings and in Delia's two; Patrick's read returns his own only. */
     @Test
     default void getByNaturalistAndParticipants_returnsOnlyTheOwnersEntries() {
         List<Sighting> result = repository().getByNaturalistAndParticipants(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of(EcologyFixtureRefs.BORAGE));
 
-        assertThat(result).extracting(Sighting::id)
-                .containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+        assertThat(result).extracting(Sighting::id).containsExactlyInAnyOrder(
+                TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
+                TestEcologyIdentifiers.Sightings.BoxNectar.id,
+                TestEcologyIdentifiers.Sightings.BoxVisitAndPollen.id);
     }
 
     /** The plant is the second participant of both pipevine sightings, and any of several subjects matches. */
@@ -310,7 +319,9 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
         assertThat(result).extracting(Sighting::id).containsExactlyInAnyOrder(
                 TestEcologyIdentifiers.Sightings.PipevineLarvae.id,
                 TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
-                TestEcologyIdentifiers.Sightings.EggLaying.id);
+                TestEcologyIdentifiers.Sightings.EggLaying.id,
+                TestEcologyIdentifiers.Sightings.BoxNectar.id,
+                TestEcologyIdentifiers.Sightings.BoxVisitAndPollen.id);
     }
 
     // =========================================================================
@@ -325,12 +336,14 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
 
         assertThat(page.content()).extracting(Sighting::id).containsExactly(
                 TestEcologyIdentifiers.Sightings.EggLaying.id,
-                TestEcologyIdentifiers.Sightings.PipevineLarvae.id);
+                TestEcologyIdentifiers.Sightings.PipevineLarvae.id,
+                TestEcologyIdentifiers.Sightings.BoxSwallowtail.id);
         assertThat(page.hasNext()).isFalse();
         // Delia's sighting names the bee and borage, and Patrick's bee sighting is hers to leave out
         assertThat(repository().forNaturalistAndParticipant(TestEcologyIdentifiers.Naturalists.Delia.name,
                 EcologyFixtureRefs.HONEY_BEE, PageRequest.first(10)).content())
-                .extracting(Sighting::id).containsExactly(TestEcologyIdentifiers.Sightings.SchoolVisitBee.id);
+                .extracting(Sighting::id).containsExactly(TestEcologyIdentifiers.Sightings.SchoolVisitBee.id,
+                TestEcologyIdentifiers.Sightings.DeliaBoxNectar.id);
         assertThat(repository().forNaturalistAndParticipant(TestEcologyIdentifiers.Naturalists.Delia.name,
                 EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, PageRequest.first(10)).isEmpty()).isTrue();
     }
@@ -343,18 +356,24 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
         Page<Sighting> second = repository().forNaturalistAndParticipant(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
                 PageRequest.of(1, 1));
-        Page<Sighting> beyond = repository().forNaturalistAndParticipant(
+        Page<Sighting> third = repository().forNaturalistAndParticipant(
                 TestEcologyIdentifiers.Naturalists.Patrick.name, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
                 PageRequest.of(2, 1));
+        Page<Sighting> beyond = repository().forNaturalistAndParticipant(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                PageRequest.of(3, 1));
 
         assertThat(first.content()).extracting(Sighting::id)
                 .containsExactly(TestEcologyIdentifiers.Sightings.EggLaying.id);
         assertThat(first.hasNext()).isTrue();
-        assertThat(first.pagesAheadKnown()).isEqualTo(1);
+        assertThat(first.pagesAheadKnown()).isEqualTo(2);
         assertThat(first.moreBeyondLookahead()).isFalse();
         assertThat(second.content()).extracting(Sighting::id)
                 .containsExactly(TestEcologyIdentifiers.Sightings.PipevineLarvae.id);
-        assertThat(second.hasNext()).isFalse();
+        assertThat(second.hasNext()).isTrue();
+        assertThat(third.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.BoxSwallowtail.id);
+        assertThat(third.hasNext()).isFalse();
         assertThat(beyond.isEmpty()).isTrue();
     }
 
@@ -405,6 +424,155 @@ interface EcologySightingRepositoryTest extends EntityRepositoryTest<SightingId,
         assertThatThrownBy(() -> repository().participantsOf(TestEcologyIdentifiers.Naturalists.Patrick.name, null))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContainingAll("domain");
+    }
+
+    // =========================================================================
+    // summaryOfZone
+    // =========================================================================
+
+    /**
+     * Box 1 holds three of Patrick's sightings (bee on borage; borage visiting bee with the bee on its pollen; the
+     * swallowtail alone) and one of Delia's. His bee on borage in the back yard is another zone's.
+     */
+    @Test
+    default void summaryOfZone_countsOnlyTheViewersSightingsInThatZone() {
+        ZoneSightings summary = repository().summaryOfZone(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id);
+
+        assertThat(summary.zone()).isEqualTo(TestZoneIdentifiers.Zone.Box1.id);
+        // by sightings, then by reference: insects before plants
+        assertThat(summary.participants()).containsExactly(
+                new ParticipantSeen(EcologyFixtureRefs.HONEY_BEE, 2),
+                new ParticipantSeen(EcologyFixtureRefs.BORAGE, 2),
+                new ParticipantSeen(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, 1));
+        assertThat(summary.pairs()).containsExactly(new PairSeen(
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE,
+                Map.of(InteractionKind.NECTAR_FROM, 1, InteractionKind.VISITS, 1, InteractionKind.POLLEN_FROM, 1),
+                2));
+    }
+
+    @Test
+    default void summaryOfZone_otherNaturalist() {
+        ZoneSightings summary = repository().summaryOfZone(
+                TestEcologyIdentifiers.Naturalists.Delia.name, TestZoneIdentifiers.Zone.Box1.id);
+
+        assertThat(summary.participants()).containsExactlyInAnyOrder(
+                new ParticipantSeen(EcologyFixtureRefs.HONEY_BEE, 1),
+                new ParticipantSeen(EcologyFixtureRefs.BORAGE, 1));
+        assertThat(summary.pairs()).singleElement().satisfies(pair -> {
+            assertThat(pair.first()).isEqualTo(EcologyFixtureRefs.HONEY_BEE);
+            assertThat(pair.second()).isEqualTo(EcologyFixtureRefs.BORAGE);
+            assertThat(pair.sightings()).isEqualTo(1);
+            assertThat(pair.kinds()).isEqualTo(Map.of(InteractionKind.NECTAR_FROM, 1));
+        });
+    }
+
+    @Test
+    default void summaryOfZone_emptyZone() {
+        ZoneSightings summary = repository().summaryOfZone(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.NotFound.id);
+
+        assertThat(summary.zone()).isEqualTo(TestZoneIdentifiers.Zone.NotFound.id);
+        assertThat(summary.participants()).isEmpty();
+        assertThat(summary.pairs()).isEmpty();
+    }
+
+    @Test
+    default void summaryOfZone_nullArguments_refused() {
+        assertThatThrownBy(() -> repository().summaryOfZone(null, TestZoneIdentifiers.Zone.Box1.id))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("observedBy");
+        assertThatThrownBy(() -> repository().summaryOfZone(TestEcologyIdentifiers.Naturalists.Patrick.name, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("zone");
+    }
+
+    // =========================================================================
+    // getByNaturalistZoneAndPair
+    // =========================================================================
+
+    /** The pair in either order, and the interaction in either direction; his back-yard bee on borage is left out. */
+    @Test
+    default void getByNaturalistZoneAndPair_bothDirections_newestFirst() {
+        Page<Sighting> beeFirst = repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, PageRequest.first(10));
+        Page<Sighting> borageFirst = repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.BORAGE, EcologyFixtureRefs.HONEY_BEE, PageRequest.first(10));
+
+        assertThat(beeFirst.content()).extracting(Sighting::id).containsExactly(
+                TestEcologyIdentifiers.Sightings.BoxVisitAndPollen.id,
+                TestEcologyIdentifiers.Sightings.BoxNectar.id);
+        assertThat(beeFirst.hasNext()).isFalse();
+        assertThat(borageFirst.content()).isEqualTo(beeFirst.content());
+    }
+
+    @Test
+    default void getByNaturalistZoneAndPair_pages() {
+        Page<Sighting> first = repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, PageRequest.of(0, 1, 3));
+        Page<Sighting> second = repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, PageRequest.of(1, 1));
+
+        assertThat(first.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.BoxVisitAndPollen.id);
+        assertThat(first.pagesAheadKnown()).isEqualTo(1);
+        assertThat(second.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.BoxNectar.id);
+        assertThat(second.hasNext()).isFalse();
+    }
+
+    /** Two participants of one sighting with no interaction between them are not a pair; nor is another's sighting. */
+    @Test
+    default void getByNaturalistZoneAndPair_noInteractionBetweenThem_returnsEmptyPage() {
+        assertThat(repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, PageRequest.first(10))
+                .isEmpty()).isTrue();
+        assertThat(repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Delia.name, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, PageRequest.first(10)).content())
+                .extracting(Sighting::id).containsExactly(TestEcologyIdentifiers.Sightings.DeliaBoxNectar.id);
+    }
+
+    @Test
+    default void getByNaturalistZoneAndPair_oneRefTwice_refused() {
+        assertThatThrownBy(() -> repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.HONEY_BEE, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("pairDistinct");
+    }
+
+    @Test
+    default void getByNaturalistZoneAndPair_nullArguments_refused() {
+        assertThatThrownBy(() -> repository().getByNaturalistZoneAndPair(null, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("observedBy");
+        assertThatThrownBy(() -> repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, null,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("zone");
+        assertThatThrownBy(() -> repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id,
+                null, EcologyFixtureRefs.BORAGE, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("first");
+        assertThatThrownBy(() -> repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.HONEY_BEE, null, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("second");
+        assertThatThrownBy(() -> repository().getByNaturalistZoneAndPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("request");
     }
 
     // =========================================================================

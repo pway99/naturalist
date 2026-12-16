@@ -12,11 +12,15 @@ import com.naturalist.ecology.SightingId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.zone.ZoneId;
 
 import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -113,6 +117,55 @@ class EcologySightingRepositoryMock
                 .map(Participant::subject)
                 .filter(subject -> domain.value().equals(subject.domain().value()))
                 .collect(Collectors.toSet());
+    }
+
+    @Override
+    public ZoneSightings summaryOfZone(NaturalistName observedBy, ZoneId zone) {
+        MethodObserver methodObserver = observer().forMethod("summaryOfZone");
+        methodObserver.arguments(i -> i
+                .identifier(observedBy, "observedBy")
+                .entityId(zone, "zone"))
+                .throwWhenInvalid();
+        // a stored entry that fails its rules is counted at WARN and skipped, as participantsOf does
+        List<Sighting> inZone = testEntitySource().entityStream()
+                .filter(sighting -> observedBy.equals(sighting.observedBy()))
+                .filter(sighting -> zone.equals(sighting.zone()))
+                .filter(methodObserver.validState(Level.WARN, (c, sighting) -> c.observable(sighting, "sighting")))
+                .toList();
+        Map<SightingId, Set<EntityRef>> participants = new HashMap<>();
+        Map<SightingId, List<Interaction>> interactions = new HashMap<>();
+        for (Sighting sighting : inZone) {
+            participants.put(sighting.id(), sighting.participants().stream()
+                    .map(Participant::subject)
+                    .collect(Collectors.toSet()));
+            interactions.put(sighting.id(), sighting.interactions());
+        }
+        return ZoneSightings.fold(zone, participants, interactions);
+    }
+
+    @Override
+    public Page<Sighting> getByNaturalistZoneAndPair(NaturalistName observedBy, ZoneId zone, EntityRef first,
+                                                     EntityRef second, PageRequest request) {
+        observer().arguments("getByNaturalistZoneAndPair", i -> i
+                .identifier(observedBy, "observedBy")
+                .entityId(zone, "zone")
+                .valueObject(first, "first")
+                .valueObject(second, "second")
+                .isTrue(first == null || !first.equals(second), "pairDistinct")
+                .valueObject(request, "request"))
+                .throwWhenInvalid();
+        Set<EntityRef> pair = Set.of(first, second);
+        List<Sighting> newestFirst = testEntitySource().entityStream()
+                .filter(sighting -> observedBy.equals(sighting.observedBy()))
+                .filter(sighting -> zone.equals(sighting.zone()))
+                .filter(sighting -> sighting.interactions() != null && sighting.interactions().stream()
+                        .anyMatch(interaction -> interaction != null
+                                && !Objects.equals(interaction.subject(), interaction.object())
+                                && pair.contains(interaction.subject()) && pair.contains(interaction.object())))
+                .sorted(Comparator.comparing(Sighting::observedOn, Comparator.reverseOrder())
+                        .thenComparing(sighting -> sighting.id().toString()))
+                .toList();
+        return EcologyPaging.page(newestFirst, request);
     }
 
     @Override
