@@ -911,11 +911,12 @@ public class InsectsController {
      */
     private Set<InsectSpeciesName> journalledSpecies(NaturalistName me) {
         // the caller observes what it passes on, though the journal read checks it too (Pat, 2026-12-15)
-        observer.state("journalledSpecies", c -> c
+        MethodObserver methodObserver = observer.forMethod("journalledSpecies");
+        methodObserver.arguments(i -> i
                 .entityName(me, "naturalist"))
                 .throwWhenInvalid();
         return journalQuery.sightings().participantsOf(me, INSECTS).stream()
-                .filter(observer.validState("journalledSpecies", Level.WARN, (c, ref) -> c.valueObject(ref, "participant")))
+                .filter(methodObserver.validState(Level.WARN, (c, ref) -> c.valueObject(ref, "participant")))
                 .map(EntityRef::name)
                 .filter(InsectSpeciesName.class::isInstance)
                 .map(InsectSpeciesName.class::cast)
