@@ -87,7 +87,7 @@ CREATE TABLE sighting_photo (
     share_status         VARCHAR(16),                                -- SUBMITTED | SHARED | RETURNED
     share_submitted_on   TIMESTAMPTZ,
     share_reviewed_on    TIMESTAMPTZ,
-    share_note           TEXT                                        -- the reviewer's note; set when RETURNED
+    share_note           TEXT                                        -- the reviewer's note, set when RETURNED
 );
 CREATE INDEX sighting_photo_sighting_idx ON sighting_photo (sighting_id);
 -- the review queue: the photos with one share status, oldest submitted first
