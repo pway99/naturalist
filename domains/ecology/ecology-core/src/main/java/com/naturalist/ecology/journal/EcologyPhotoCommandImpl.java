@@ -164,7 +164,11 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         Sighting sighting = EcologyEntries.ownedBy(methodObserver, sightings.getByName(photo.sightingId()),
                 Sighting::observedBy, viewer);
         methodObserver.state(s -> s.namedEntity(sighting, "sighting")).throwWhenInvalid(EntryNotFoundException::new);
-        SightingPhoto retagged = photo.withShows(List.copyOf(shows));
+        // the organism the photo is submitted or shared for stays shown; a returned share for a dropped one goes
+        methodObserver
+                .state(s -> s.isTrue(photo.keepsShareSubject(shows), "shareSubjectKept"))
+                .throwWhenInvalid(ShareSubjectRemovedException::new);
+        SightingPhoto retagged = photo.retag(List.copyOf(shows));
         methodObserver
                 .state(s -> s
                         .isTrue(EcologyEntries.participantSubjects(sighting).containsAll(shows), "tagsAreParticipants")

@@ -70,4 +70,44 @@ class PhotoShareTest {
 
         assertThat(JournalFixtures.violations(observer, "share_withANoteOverTheLimit_isInvalid", share)).isNotEmpty();
     }
+
+    @Test
+    void submitted_withAReviewedOn_isInvalid() {
+        PhotoShare share = new PhotoShare(BEE, ShareStatus.SUBMITTED, SUBMITTED_ON, REVIEWED_ON, null);
+
+        assertThat(JournalFixtures.violations(observer, "submitted_withAReviewedOn_isInvalid", share))
+                .anyMatch(v -> v.endsWith("notReviewedWhenSubmitted"));
+    }
+
+    @Test
+    void shared_withoutAReviewedOn_isInvalid() {
+        PhotoShare share = new PhotoShare(BEE, ShareStatus.SHARED, SUBMITTED_ON, null, null);
+
+        assertThat(JournalFixtures.violations(observer, "shared_withoutAReviewedOn_isInvalid", share))
+                .anyMatch(v -> v.endsWith("reviewedWhenDecided"));
+    }
+
+    @Test
+    void returned_withoutAReviewedOn_isInvalid() {
+        PhotoShare share = new PhotoShare(BEE, ShareStatus.RETURNED, SUBMITTED_ON, null, "Too blurry to tell.");
+
+        assertThat(JournalFixtures.violations(observer, "returned_withoutAReviewedOn_isInvalid", share))
+                .anyMatch(v -> v.endsWith("reviewedWhenDecided"));
+    }
+
+    @Test
+    void reviewedBeforeSubmitted_isInvalid() {
+        PhotoShare share = new PhotoShare(BEE, ShareStatus.SHARED, REVIEWED_ON, SUBMITTED_ON, null);
+
+        assertThat(JournalFixtures.violations(observer, "reviewedBeforeSubmitted_isInvalid", share))
+                .anyMatch(v -> v.endsWith("reviewedAfterSubmitted"));
+    }
+
+    @Test
+    void reviewedTheSameInstantItWasSubmitted_isValid() {
+        PhotoShare share = new PhotoShare(BEE, ShareStatus.SHARED, SUBMITTED_ON, SUBMITTED_ON, null);
+
+        assertThat(JournalFixtures.violations(observer, "reviewedTheSameInstantItWasSubmitted_isValid", share))
+                .isEmpty();
+    }
 }

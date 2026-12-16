@@ -21,7 +21,8 @@ import java.util.function.Consumer;
 /**
  * Persistence view of a {@link SightingPhoto}: a surrogate-UUID row holding a within-ecology key to its sighting. The
  * subjects it shows are rows of their own. Its {@link PhotoShare} is stored flat on the row, its subject as domain /
- * rank / name through the {@link ParticipantRefCodec}; every share column is null while the photo is private.
+ * rank / name through the {@link ParticipantRefCodec}; every share column is null while the photo is private
+ * ({@code shareColumnsNullWhenPrivate}).
  */
 @DboSchema(table = "sighting_photo", primaryKey = "id",
         foreignKeys = @Fk(columns = "sighting_id", references = "sighting(id)"),
@@ -110,6 +111,9 @@ final class EcologySightingPhotoDbo implements Dbo {
                 .isTrue(NamedValues.read(SightingId.class, sightingId) != null, "sightingId")
                 .notNull(dateAdded, "dateAdded")
                 .isTrue(NamedValues.read(PhotoId.class, photoId) != null, "photoId")
+                .isTrue(shareStatus != null || (shareSubjectDomain == null && shareSubjectRank == null
+                        && shareSubjectName == null && shareSubmittedOn == null && shareReviewedOn == null
+                        && shareNote == null), "shareColumnsNullWhenPrivate")
                 .whenNotNull(shareStatus, share -> share
                         .isTrue(status() != null, "shareStatus")
                         .notBlank(shareSubjectDomain, "shareSubjectDomain")

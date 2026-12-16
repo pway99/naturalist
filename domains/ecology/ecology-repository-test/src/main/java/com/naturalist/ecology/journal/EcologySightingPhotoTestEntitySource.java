@@ -10,8 +10,8 @@ import java.util.List;
 
 /**
  * Test data source for {@link SightingPhoto}: four photos, two on each of two pipevine swallowtail sightings,
- * named for the seed photographs in the insects image store; the first is submitted for review, showing the
- * swallowtail it is shared for. Backing catalog:
+ * named for the seed photographs in the insects image store; the third (egg laying) shows the swallowtail and is
+ * submitted for review for it. Backing catalog:
  * {@code ecology/journal/sighting-photos.json}.
  */
 public class EcologySightingPhotoTestEntitySource extends TestEntitySource<SightingPhotoId, SightingPhoto> {

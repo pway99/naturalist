@@ -153,13 +153,13 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
         assertThat(repository().getByName(photo.id())).get().extracting(SightingPhoto::share).isNull();
     }
 
-    /** The fixture's first pipevine photo is submitted for the swallowtail it shows. */
+    /** The fixture's third photo (egg laying) is submitted for the swallowtail it shows. */
     @Test
     default void getByName_aSubmittedFixturePhoto_readsItsShare() {
-        assertThat(repository().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id))
+        assertThat(repository().getByName(TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id))
                 .get().extracting(SightingPhoto::share)
                 .isEqualTo(PhotoShare.submitted(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
-                        Instant.parse("2026-04-05T09:00:00Z")));
+                        Instant.parse("2026-04-10T09:00:00Z")));
     }
 
     // =========================================================================

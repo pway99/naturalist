@@ -57,7 +57,11 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   `Transaction<SightingCorrection>`. Tag rows are deleted before photo rows.
 - **A photo may be submitted for sharing.** `SightingPhoto.share` is a `PhotoShare` (subject, `ShareStatus`
   `SUBMITTED` | `SHARED` | `RETURNED`, submitted and reviewed instants, the reviewer's note, required when returned:
-  `noteWhenReturned`), null while the photo is private, stored flat in the `share_*` columns of `sighting_photo`.
+  `noteWhenReturned`; `reviewedOn` null while submitted, set once decided and never before `submittedOn`), null while
+  the photo is private, stored flat in the `share_*` columns of `sighting_photo` (all null without a status). The
+  photo keeps showing its share's subject (`shareSubjectShown`): `tag` and a sighting correction refuse to drop the
+  organism of a SUBMITTED or SHARED share (`shareSubjectKept`, `ShareSubjectRemovedException`, checked before anything
+  is written or an identification spent) and clear a RETURNED share whose organism they drop.
   `PhotoCommand.submit(viewer, photo, subject)` is owner-only (another's photo is not found), needs `subject` among
   `shows` (`subjectShown`), and takes a photo with no share or a returned one (`notAlreadySubmitted`). Submitting
   publishes nothing; review and approval reference the same `PhotoId`, never a copy.

@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * A photo attached to a sighting. The photo itself is stored once, in the photos domain, under {@code photo}, and
  * served at {@code /photos/{id}} to its owner alone. {@code shows} are the participants of its sighting it shows; that
  * they are participants is the photo command's check. {@code share} is the photo's request to appear on the public page
- * of one organism it shows, null while the photo is private.
+ * of one organism it shows ({@code shareSubjectShown}), null while the photo is private.
  */
 public record SightingPhoto(
         SightingPhotoId id,
@@ -38,7 +38,8 @@ public record SightingPhoto(
                 .entityId(photo, "photo")
                 .valueObjectCollection(shows, "shows")
                 .isTrue(showsDistinct(), "showsDistinct")
-                .valueObjectOrNull(share, "share");
+                .valueObjectOrNull(share, "share")
+                .isTrue(shareSubjectShown(), "shareSubjectShown");
     }
 
     /** A copy of this photo showing {@code shows}. */
@@ -49,6 +50,25 @@ public record SightingPhoto(
     /** A copy of this photo carrying {@code share}; null makes it private again. */
     public SightingPhoto withShare(@Nullable PhotoShare share) {
         return new SightingPhoto(id, sightingId, dateAdded, photo, shows, share);
+    }
+
+    /**
+     * A copy of this photo showing {@code shows}, for a retag or a correction's pruning: a returned share whose subject
+     * it no longer shows is cleared. A share under review or shared is kept as it is, so dropping its subject leaves the
+     * copy invalid ({@code shareSubjectShown}); a caller checks {@link #keepsShareSubject} first.
+     */
+    public SightingPhoto retag(List<EntityRef> shows) {
+        boolean cleared = share != null && !share.holdsSubject() && !shows.contains(share.subject());
+        return new SightingPhoto(id, sightingId, dateAdded, photo, shows, cleared ? null : share);
+    }
+
+    /** Whether showing {@code shows} keeps the subject of a share under review or shared (true when there is none). */
+    public boolean keepsShareSubject(List<EntityRef> shows) {
+        return share == null || !share.holdsSubject() || shows.contains(share.subject());
+    }
+
+    private boolean shareSubjectShown() {
+        return share == null || shows == null || shows.contains(share.subject());
     }
 
     private boolean showsDistinct() {

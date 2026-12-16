@@ -234,6 +234,62 @@ class EcologySightingCommandImplTest {
     }
 
     @Test
+    void correct_droppingTheSubjectOfASubmittedShare_isRefusedAndWritesNothing() {
+        SightingId id = TestEcologyIdentifiers.Sightings.EggLaying.id;
+        Sighting before = query.sightings().getByName(id).orElseThrow();
+        SightingPhoto photo = query.photos().getByName(TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id)
+                .orElseThrow();
+
+        assertThatThrownBy(() -> command.correct(PATRICK, id, stored -> stored
+                .withInteractions(List.of())
+                .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null)))))
+                .isInstanceOf(ShareSubjectRemovedException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correct.shareSubjectKept")).hasSize(1);
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(before);
+        assertThat(query.photos().getByName(photo.id()).orElseThrow()).isEqualTo(photo);
+    }
+
+    @Test
+    void correct_droppingTheSubjectOfASharedShare_isRefused() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhotoId photoId = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        JournalRepository.SightingPhotoRepository photos = nte.get(JournalRepository.SightingPhotoRepository.class);
+        photos.update(photos.getByName(photoId).orElseThrow().withShare(new PhotoShare(
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, ShareStatus.SHARED, Instant.parse("2026-04-05T09:00:00Z"),
+                Instant.parse("2026-04-06T09:00:00Z"), null)));
+        Sighting before = query.sightings().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.correct(PATRICK, id, stored -> stored
+                .withInteractions(List.of())
+                .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null)))))
+                .isInstanceOf(ShareSubjectRemovedException.class);
+
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(before);
+        assertThat(query.photos().getByName(photoId).orElseThrow().shows())
+                .containsExactly(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL);
+    }
+
+    @Test
+    void correct_droppingTheSubjectOfAReturnedShare_clearsTheShareWithTheTag() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        SightingPhotoId photoId = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        JournalRepository.SightingPhotoRepository photos = nte.get(JournalRepository.SightingPhotoRepository.class);
+        photos.update(photos.getByName(photoId).orElseThrow().withShare(new PhotoShare(
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, ShareStatus.RETURNED, Instant.parse("2026-04-05T09:00:00Z"),
+                Instant.parse("2026-04-06T09:00:00Z"), "Out of focus.")));
+
+        command.correct(PATRICK, id, stored -> stored
+                .withInteractions(List.of())
+                .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null))));
+
+        SightingPhoto pruned = query.photos().getByName(photoId).orElseThrow();
+        assertThat(pruned.shows()).isEmpty();
+        assertThat(pruned.share()).isNull();
+        assertThat(query.sightings().getByName(id).orElseThrow().participants()).hasSize(1);
+    }
+
+    @Test
     void correct_toOneParticipant_doesNotTagUntaggedPhotos() {
         SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
         SightingPhotoId untagged = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.Second.id;

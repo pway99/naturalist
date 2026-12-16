@@ -79,4 +79,47 @@ class SightingPhotoTest {
         assertThat(JournalFixtures.violations(observer, "photo_withAnInvalidShare_isInvalid", photo))
                 .anyMatch(v -> v.endsWith("noteWhenReturned"));
     }
+
+    @Test
+    void photo_sharedForASubjectItDoesNotShow_isInvalid() {
+        SightingPhoto photo = photo(List.of(CLOVER))
+                .withShare(PhotoShare.submitted(BEE, Instant.parse("2026-07-02T12:00:00Z")));
+
+        assertThat(JournalFixtures.violations(observer, "photo_sharedForASubjectItDoesNotShow_isInvalid", photo))
+                .anyMatch(v -> v.endsWith("shareSubjectShown"));
+    }
+
+    @Test
+    void retag_keepingTheSharedSubject_keepsTheShare() {
+        PhotoShare share = PhotoShare.submitted(BEE, Instant.parse("2026-07-02T12:00:00Z"));
+        SightingPhoto shared = photo(List.of(BEE, CLOVER)).withShare(share);
+
+        assertThat(shared.retag(List.of(BEE)).share()).isEqualTo(share);
+    }
+
+    @Test
+    void retag_droppingTheSubjectOfAReturnedShare_clearsIt() {
+        SightingPhoto returned = photo(List.of(BEE, CLOVER)).withShare(new PhotoShare(BEE, ShareStatus.RETURNED,
+                Instant.parse("2026-07-02T12:00:00Z"), Instant.parse("2026-07-03T12:00:00Z"), "Out of focus."));
+
+        SightingPhoto retagged = returned.retag(List.of(CLOVER));
+
+        assertThat(retagged.shows()).containsExactly(CLOVER);
+        assertThat(retagged.share()).isNull();
+    }
+
+    @Test
+    void keepsShareSubject_isFalseOnlyForASubmittedOrSharedSubjectDropped() {
+        Instant submitted = Instant.parse("2026-07-02T12:00:00Z");
+        Instant reviewed = Instant.parse("2026-07-03T12:00:00Z");
+        SightingPhoto bare = photo(List.of(BEE, CLOVER));
+
+        assertThat(bare.keepsShareSubject(List.of())).isTrue();
+        assertThat(bare.withShare(PhotoShare.submitted(BEE, submitted)).keepsShareSubject(List.of(CLOVER))).isFalse();
+        assertThat(bare.withShare(PhotoShare.submitted(BEE, submitted)).keepsShareSubject(List.of(BEE))).isTrue();
+        assertThat(bare.withShare(new PhotoShare(BEE, ShareStatus.SHARED, submitted, reviewed, null))
+                .keepsShareSubject(List.of(CLOVER))).isFalse();
+        assertThat(bare.withShare(new PhotoShare(BEE, ShareStatus.RETURNED, submitted, reviewed, "Blurred."))
+                .keepsShareSubject(List.of(CLOVER))).isTrue();
+    }
 }
