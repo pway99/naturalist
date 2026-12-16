@@ -898,6 +898,37 @@
                 <artifactId>weather-repository-test</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <!-- PHOTOS -->
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>photos-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>photos-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>photos-repository-test</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>photos-repository-rdbms</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>photos-test-context</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>photos-console</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- WORMS -->
             <dependency>
                 <groupId>com.naturalist</groupId>

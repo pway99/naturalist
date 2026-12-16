@@ -1,0 +1,53 @@
+# Photos Domain
+
+The one photo store (Pat's ruling, 2026-12-15): every photo a naturalist takes is stored once, here, and every page that
+shows it (the journal, a zone's gallery, a public organism page) refers to it by its `PhotoId`. Bytes are never copied
+between domains. This is the seam for compression and an external image host. Design:
+`docs/plans/2026-12-15-identify-while-adding-a-sighting-design.md`, "Rulings settled before PR 3".
+
+## Domain Vocabulary
+
+**Photo** — `Entity<PhotoId>`: `id`, `@Nullable NaturalistName owner`, `Instant addedOn`, `FileName file` (its bytes in
+the image store, under `PhotoSettings.IMAGE_SPACE`, `"photos"`) and `Visibility visibility`. `owner` is null only for a
+`PUBLIC` catalogue photo (invariant `ownedOrPublic`, and a `CHECK` in `photos.sql`). `visibleTo(@Nullable viewer)` is true
+for a public photo, and for a private one only when the viewer is its owner; null is someone not signed in. `published()`
+is the same photo, `PUBLIC`.
+
+**Visibility** — `PRIVATE` (the owner alone) or `PUBLIC` (anyone, signed in or not).
+
+**PhotoId** — UUIDv7, in `domains/identifiers` (`com.naturalist.photos`), so any domain holds it by value, as `ZoneId`.
+
+## Ports
+
+- `PhotoCommand` — `store(owner, upload, visibility)` strips the metadata, stores the file (and its 640 px tile; the
+  photo at most 1024 px) through the `ImageStore`, then writes the row; a refused or failed row deletes the stored file
+  and rethrows. `publish(id)` makes a photo public (a missing one is refused, an already public one is left). `release(id)`
+  deletes the row, then the file (a missing photo is a no-op; a failed file delete is counted, not thrown). **No owner
+  check and no reference counting here**: the domain that holds the id decides who may store, publish or release, and when
+  nothing refers to a photo any more.
+- `PhotoQuery` — `byId(id)` and `byIds(Set<PhotoId>)` (one read). They answer private photos too: a caller that shows a
+  photo to someone filters with `Photo.visibleTo`.
+- `PhotoRepository` — package-private, N=1 collapse (no namespace), plus `delete(PhotoId)`.
+
+## photos-console
+
+`PhotosController` serves `GET /photos/{id}` and `GET /photos/{id}/tile`. The viewer comes from the
+`naturalist.currentNaturalistName` request attribute (none: anonymous). A public photo is served to anyone, cached publicly
+for an hour; a private one only to its owner, `private, no-cache`. Anyone else asking for a private photo gets the same
+uncached `404` as a malformed id, a missing photo or a missing file, **never a 403**, so a private photo's existence is
+not revealed (counted at INFO as `visibleToViewer`). The app's security opens `GET /photos/**` (permitAll): the check is
+here. The module has no templates, so it has no `gather-templates` line in management-console.
+
+## Persistence
+
+`photos.sql`: table `photo` (`id` UUID PK, `owner_name` nullable with no FK — a soft cross-domain reference to the
+naturalists domain — `added_on`, `file_name`, `visibility`). Migration for a database built before it:
+`deploy/migrations/2026-12-16-photos.sql`. `PhotosSchemaDriftIT` and `PhotoEntityRepositoryRdbmsIT` need the standing
+test database reseeded with the photos schema (`TestDbSeeder`, `photos`).
+
+## Test fixtures
+
+`photos/photos.json` (`TestPhotosIdentifiers.Photo`): Patrick's private swallowtail, Delia's private pond, an ownerless
+public catalogue pipevine and Patrick's shared (public) bee. Their files are held by no image store.
+`PhotosTestContext.create(db, imageStore)` (photos-test-context) serves `PhotoQuery` and `PhotoCommand` to other
+domains' tests.

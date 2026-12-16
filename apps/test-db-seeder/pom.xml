@@ -122,6 +122,14 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>photos-repository-rdbms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>photos-repository-test</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>sensors-repository-rdbms</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>

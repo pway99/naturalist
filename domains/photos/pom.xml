@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.naturalist</groupId>
+        <artifactId>domains</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>photos</artifactId>
+    <packaging>pom</packaging>
+    <name>domains :: photos</name>
+
+    <modules>
+        <module>photos-api</module>
+        <module>photos-core</module>
+        <module>photos-repository-test</module>
+        <module>photos-repository-rdbms</module>
+        <module>photos-test-context</module>
+        <module>photos-console</module>
+    </modules>
+
+</project>

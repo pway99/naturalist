@@ -22,6 +22,7 @@
         <module>climate</module>
         <module>weather</module>
         <module>zone</module>
+        <module>photos</module>
         <module>soil</module>
         <module>sensors</module>
         <module>ecology</module>

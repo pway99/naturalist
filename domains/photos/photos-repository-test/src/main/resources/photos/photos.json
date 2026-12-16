@@ -1,0 +1,30 @@
+[
+  {
+    "id": "019b2a00-0001-7000-8000-000000000001",
+    "owner": "patrick-way",
+    "addedOn": "2026-12-10T17:00:00Z",
+    "file": "patricks-swallowtail.jpg",
+    "visibility": "PRIVATE"
+  },
+  {
+    "id": "019b2a00-0002-7000-8000-000000000002",
+    "owner": "delia-durrell",
+    "addedOn": "2026-12-11T09:30:00Z",
+    "file": "delias-pond.jpg",
+    "visibility": "PRIVATE"
+  },
+  {
+    "id": "019b2a00-0003-7000-8000-000000000003",
+    "owner": null,
+    "addedOn": "2026-07-01T12:00:00Z",
+    "file": "pipevine-swallow-tail.jpg",
+    "visibility": "PUBLIC"
+  },
+  {
+    "id": "019b2a00-0004-7000-8000-000000000004",
+    "owner": "patrick-way",
+    "addedOn": "2026-12-12T16:45:00Z",
+    "file": "patricks-shared-bee.jpg",
+    "visibility": "PUBLIC"
+  }
+]

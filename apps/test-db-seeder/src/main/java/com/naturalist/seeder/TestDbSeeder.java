@@ -38,6 +38,7 @@ public final class TestDbSeeder {
         if (only.isEmpty() || only.contains("arachnids")) ArachnidsSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("garden")) GardenSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("zone")) ZoneSeeding.seed(dataSource, database);
+        if (only.isEmpty() || only.contains("photos")) PhotosSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("sensors")) SensorsSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("ecology")) EcologySeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("soil")) SoilSeeding.seed(dataSource, database);
@@ -47,8 +48,8 @@ public final class TestDbSeeder {
             EolTraitsSeeding.seed(dataSource, database);
         }
 
-        if (!only.isEmpty() && Set.of("eol", "clades", "zone", "sensors", "ecology").containsAll(only)) {
-            // Neither the EOL hierarchy and traits (their own schemas), nor clades, nor the zone catalogue, nor the sensors, nor the ecology log feed the public catalog view or the photo store,
+        if (!only.isEmpty() && Set.of("eol", "clades", "zone", "photos", "sensors", "ecology").containsAll(only)) {
+            // Neither the EOL hierarchy and traits (their own schemas), nor clades, nor the zone catalogue, nor the photos table, nor the sensors, nor the ecology log feed the public catalog view or the photo store,
             // so a run for them alone has nothing more to rebuild and leaves every other table as it found it.
             System.out.println("Seed complete (" + String.join(", ", only) + ").");
             return;
