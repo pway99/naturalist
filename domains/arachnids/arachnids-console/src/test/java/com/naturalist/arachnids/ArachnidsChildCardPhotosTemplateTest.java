@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @WebMvcTest
 class ArachnidsChildCardPhotosTemplateTest {
 
-    private static final String CRAB_SPIDER_TILE = "/arachnids/images/tile/019f5f92-05e3-72ec-bc50-e6acdb7b9af4.jpg";
+    private static final String CRAB_SPIDER_TILE = "/photos/019b2a00-3001-7000-8000-000000003001/tile";
 
     @RegisterExtension
     static final NaturalistTestExtension database = ArachnidsControllerTestConfig.DATABASE;

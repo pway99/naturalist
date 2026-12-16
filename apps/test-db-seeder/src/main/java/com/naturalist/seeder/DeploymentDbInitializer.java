@@ -1,6 +1,7 @@
 package com.naturalist.seeder;
 
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.photos.PhotoCatalogueSeeder;
 import com.naturalist.secrets.FileSecretProvider;
 import com.naturalist.secrets.SecretName;
 import com.zaxxer.hikari.HikariConfig;
@@ -25,9 +26,10 @@ import java.util.TreeMap;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * Creates a deployment's database: every domain's schema, then the public catalog. Unlike
- * {@link TestDbSeeder} it never drops anything and loads no accounts, naturalists, garden, zone, photos, sensors, ecology or soil
- * records, so it is safe to run on every start of a deployment.
+ * Creates a deployment's database: every domain's schema, then the public catalog, with the catalogue photos its
+ * images refer to (no owner, public). Unlike {@link TestDbSeeder} it never drops anything and loads no accounts,
+ * naturalists, garden, zone, naturalists' photos, sensors, ecology or soil records, so it is safe to run on every start
+ * of a deployment.
  *
  * <p>The database decides what happens. Empty, it is initialized and a marker row records
  * completion. Already marked, its columns are compared with the ones the schema files declare: the same,
@@ -140,6 +142,7 @@ public final class DeploymentDbInitializer {
         PlantsSeeding.loadData(dataSource, database);
         InsectsSeeding.loadData(dataSource, database);
         ArachnidsSeeding.loadData(dataSource, database);
+        PhotoCatalogueSeeder.seedCatalogue(dataSource, database);
         UsageSeeding.loadData(dataSource, database);
 
         try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {

@@ -74,7 +74,7 @@ class InsectsControllerUnknownCladeTest {
         FilesystemImageStore imageStore = new FilesystemImageStore(imageRoot, Resilience.noOp());
         InsectsTestContext context = InsectsTestContext.create(nte, imageStore, Resilience.noOp(), InsectsTestContext.noOpAuthority());
         return new InsectsController(context.insectQuery(), context.insectViewQuery(), context.insectCommand(),
-                treeOfLifeQuery, libraryContext.glossaryTermQuery(), imageStore,
+                treeOfLifeQuery, libraryContext.glossaryTermQuery(),
                 new InsectsJournalQueryFake());
     }
 

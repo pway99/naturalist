@@ -5,8 +5,8 @@ import com.fasterxml.jackson.databind.InjectableValues;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.naturalist.data.FileName;
 import com.naturalist.ddd.EntityId;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.taxonomy.LinealRank;
 import com.naturalist.taxonomy.RankName;
 import com.naturalist.taxonomy.RankNameReconstructor;
@@ -56,6 +56,8 @@ class OrganismImageTest {
         }
     }
 
+    private static final PhotoId PHOTO = PhotoId.create();
+
     private static final RankNameReconstructor RECONSTRUCTOR = (slug, rank) -> new FakeGenusName(slug);
 
     private static ObjectMapper mapper() {
@@ -69,7 +71,7 @@ class OrganismImageTest {
     void serializesParentNameAsSelfDescribingObjectAndRoundtrips() throws Exception {
         OrganismImage<OrganismImageTest.FakeImageId, OrganismImageTest.FakeObsId, OrganismImageTest.FakeGenusName> img = new OrganismImage<FakeImageId, FakeObsId, FakeGenusName>(
                 FakeImageId.create(), new FakeGenusName("empoasca"),
-                Instant.parse("2026-04-16T00:00:00Z"), FileName.of("IMG_9047.HEIC"), null);
+                Instant.parse("2026-04-16T00:00:00Z"), PHOTO, null);
 
         ObjectMapper mapper = mapper();
         String json = mapper.writeValueAsString(img);
@@ -80,6 +82,7 @@ class OrganismImageTest {
         OrganismImage<FakeImageId, FakeObsId, FakeGenusName> decoded = mapper.readValue(json, type);
         assertThat(decoded.id()).isEqualTo(img.id());
         assertThat(decoded.parentName().value()).isEqualTo("empoasca");
+        assertThat(decoded.photo()).isEqualTo(PHOTO);
         assertThat(decoded.observationId()).isNull();
     }
 
@@ -87,7 +90,7 @@ class OrganismImageTest {
     void nullObservationIdIsAllowed() {
         OrganismImage<OrganismImageTest.FakeImageId, OrganismImageTest.FakeObsId, OrganismImageTest.FakeGenusName> img = new OrganismImage<FakeImageId, FakeObsId, FakeGenusName>(
                 FakeImageId.create(), new FakeGenusName("empoasca"),
-                Instant.now(), FileName.of("a.heic"), null);
+                Instant.now(), PhotoId.create(), null);
         assertThat(img.observationId()).isNull();
     }
 }

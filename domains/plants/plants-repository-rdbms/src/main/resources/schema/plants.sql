@@ -159,7 +159,7 @@ CREATE TABLE plant_image (
     parent_rank    VARCHAR(16)  NOT NULL,                     -- ORDER|FAMILY|GENUS|SPECIES
     parent_name    VARCHAR(64)  NOT NULL,                     -- polymorphic rank ref, no FK
     date_added     TIMESTAMPTZ  NOT NULL,
-    resource_name  VARCHAR(255) NOT NULL,
+    photo_id       UUID         NOT NULL,   -- soft ref to photo.id (photos domain), no FK
     observation_id UUID REFERENCES plant_observation(id)      -- nullable
 );
 

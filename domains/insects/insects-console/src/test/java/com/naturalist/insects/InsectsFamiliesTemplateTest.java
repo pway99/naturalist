@@ -4,6 +4,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 
@@ -111,11 +112,12 @@ class InsectsFamiliesTemplateTest {
                 .findFirst().orElseThrow();
         InsectOrderInfo order = orderSource.getByName(anyFamily.orderName()).orElseThrow();
         InsectObservationId observationId = com.naturalist.insects.InsectObservationId.create();
+        PhotoId photo = PhotoId.create();
         OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image = new OrganismImage<InsectImageId, InsectObservationId, InsectRankName>(
                 com.naturalist.insects.InsectImageId.create(),
                 anyFamily.name(),
                 java.time.Instant.parse("2026-07-16T01:54:24Z"),
-                com.naturalist.data.FileName.of("beetle.jpg"),
+                photo,
                 observationId);
         Identification identification = new Identification(
                 0.72,
@@ -149,7 +151,7 @@ class InsectsFamiliesTemplateTest {
                 output);
 
         assertThat(output.toString()).contains("Photo Gallery");
-        assertThat(output.toString()).contains("beetle.jpg");
+        assertThat(output.toString()).contains("/photos/" + photo.value() + "/tile");
         assertThat(output.toString()).contains("obs-confidence-value\">72%");
         assertThat(output.toString()).contains("Why this ID?");
         assertThat(output.toString()).contains("name=\"returnPath\"");

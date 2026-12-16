@@ -19,7 +19,8 @@ domain's own rank name (`InsectSpeciesName`, `PlantGenusName`, …) widened to
 
 **`OrganismImage<IMG_ID, OBS_ID, R>` — the photographic sibling.** An `Entity`
 record for a photo that identifies a taxon at rank `parentName`, with a
-`resourceName` and `dateAdded`. Its `observationId` links the photo to the sighting
+`photo` (the `PhotoId` of the photo, stored once in the photos domain and served at
+`/photos/{id}`) and `dateAdded`. Its `observationId` links the photo to the sighting
 it belongs to, and is null for a photo attached directly to a catalog rank with no
 owning observation. Both records serialize their rank name as a self-describing
 `{"rank":…,"value":…}` object and rebuild the concrete permit through the reading

@@ -1,10 +1,10 @@
 package com.naturalist.plants;
 
-import com.naturalist.data.FileName;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
+import com.naturalist.photos.PhotoId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -22,7 +22,7 @@ class PlantImageTest {
                 PlantImageId.create(),
                 PlantSpeciesName.of("solanum-lycopersicum"),
                 Instant.parse("2026-08-18T15:00:00Z"),
-                FileName.of("IMG_9313.HEIC"),
+                PhotoId.create(),
                 PlantObservationId.create());
 
         InvariantObservation result = methodObserver.namedEntity(image, "image");
@@ -38,7 +38,7 @@ class PlantImageTest {
                 PlantImageId.create(),
                 PlantGenusName.of("trifolium"),
                 Instant.parse("2026-08-18T15:00:00Z"),
-                FileName.of("IMG_9264.HEIC"),
+                PhotoId.create(),
                 null);
 
         InvariantObservation result = methodObserver.namedEntity(image, "image");
@@ -59,6 +59,6 @@ class PlantImageTest {
                         ".image.id",
                         ".image.parentName",
                         ".image.dateAdded",
-                        ".image.resourceName");
+                        ".image.photo");
     }
 }

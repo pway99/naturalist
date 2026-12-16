@@ -58,6 +58,12 @@ test database reseeded with the photos schema (`TestDbSeeder`, `photos`).
 public catalogue pipevine and Patrick's shared (public) bee, then the photos the ecology journal's
 `sighting-photos.json` (Patrick's, private) and the zones' `zone-photos.json` (Patrick's, public, since Backyard and
 Box 1 are shared with everyone) refer to. Their files are held by no
-image store. Who uses the store: the journal's sighting photos and the zone galleries (since Task 15).
+image store. After them come the organism catalogue photos (ids `019b2a00-1xxx` insects, `-2xxx` plants, `-3xxx`
+arachnids, plus the pipevine `…0003`, which the insects pipevine image reuses): no owner, public, one per
+`insect-images.json` / `plant-images.json` / `arachnid-images.json` row, each `file` the seed photo's name. Their bytes
+ship as `<space>/images/<file>` on the organism repository-test classpath; the seeder's `Seeding.copySeedPhotos` copies
+them into the store's `photos` space under that name, and `conformPhotos` tiles them. A deployment's `db-init` loads
+those rows alone (`PhotoCatalogueSeeder.seedCatalogue`: the ownerless rows). Who uses the store: the journal's sighting
+photos and the zone galleries (since Task 15), and the insects, plants and arachnids catalogue images (since Task 16).
 `PhotosTestContext.create(db, imageStore)` (photos-test-context) serves `PhotoQuery` and `PhotoCommand` to other
 domains' tests.

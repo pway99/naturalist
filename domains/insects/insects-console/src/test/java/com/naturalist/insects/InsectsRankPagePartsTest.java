@@ -134,6 +134,6 @@ class InsectsRankPagePartsTest {
         CladesTestContext clades = CladesTestContext.create(database);
         return new InsectsController(InsectsControllerTestConfig.INSECTS.insectQuery(), spoiled,
                 InsectsControllerTestConfig.INSECTS.insectCommand(), clades.treeOfLifeQuery(), library.glossaryTermQuery(),
-                InsectsControllerTestConfig.IMAGE_STORE, InsectsControllerTestConfig.JOURNAL);
+                InsectsControllerTestConfig.JOURNAL);
     }
 }

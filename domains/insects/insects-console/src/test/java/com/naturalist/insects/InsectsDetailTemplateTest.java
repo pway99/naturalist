@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.photos.PhotoId;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
@@ -7,7 +8,6 @@ import com.naturalist.observation.GridCell;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 
-import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
@@ -101,7 +101,7 @@ class InsectsDetailTemplateTest {
                 InsectImageId.create(),
                 species.name(),
                 Instant.parse("2026-07-16T01:54:24Z"),
-                FileName.of("fly.jpg"),
+                PhotoId.create(),
                 observationId);
         OrganismObservation<InsectObservationId, InsectRankName> observation = new OrganismObservation<InsectObservationId, InsectRankName>(
                 observationId,

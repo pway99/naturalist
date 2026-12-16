@@ -1,8 +1,8 @@
 package com.naturalist.arachnids;
 
-import com.naturalist.data.FileName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.persistence.test.RdbmsTestExtension;
+import com.naturalist.photos.PhotoId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -26,7 +26,7 @@ class ArachnidImageEntityRepositoryRdbmsIT implements ArachnidImageRepositoryTes
      */
     @BeforeEach
     void insertTestOnlySecondEntity() {
-        OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> entity = new OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>(TestArachnidsIdentifiers.TestOnly.image, TestArachnidsIdentifiers.ArachnidOrders.Araneae.name, Instant.parse("2026-07-01T00:00:00Z"), FileName.of("test-only.jpg"), null);
+        OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> entity = new OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>(TestArachnidsIdentifiers.TestOnly.image, TestArachnidsIdentifiers.ArachnidOrders.Araneae.name, Instant.parse("2026-07-01T00:00:00Z"), PhotoId.create(), null);
         db.getNamed(ArachnidImageTestEntitySource.class).insert(entity);
         repository().insert(entity);
     }

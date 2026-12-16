@@ -12,7 +12,7 @@
     <figure class="card-image" data-rotate="${images.size() > 1}">
         @for(int i = 0; i < images.size(); i++)
             <%-- The 640 px tile, never the photo. A missing tile shows the placeholder. --%>
-            <img src="/arachnids/images/tile/${images.get(i).resourceName().value()}"
+            <img src="/photos/${images.get(i).photo().value().toString()}/tile"
                  alt="${alt}"
                  onerror="this.onerror=null;this.src='/images/photo-not-found.svg'"
                  loading="lazy"

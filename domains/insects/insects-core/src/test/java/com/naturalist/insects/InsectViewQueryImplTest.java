@@ -8,7 +8,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismObservation;
-import com.naturalist.data.FileName;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +61,7 @@ class InsectViewQueryImplTest {
     void rankPage_viewerWithPhotoObservation() {
         InsectObservationId observationId = observed(species, "on the pipevine");
         insectCommand.images().insert(new OrganismImage<>(InsectImageId.create(), species, Instant.now(),
-                FileName.of("flora-pipevine.jpg"), observationId));
+                PhotoId.create(), observationId));
 
         InsectViews.RankPage page = views.rankPage(species, FLORA).orElseThrow();
 

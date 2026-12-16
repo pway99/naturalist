@@ -35,6 +35,6 @@ final class ArachnidsSeeding {
         ArachnidObservationSeeder.seed(dataSource, database);
         ArachnidImageSeeder.seed(dataSource, database);
         Seeding.copySeedPhotos("arachnids", database.getNamed(ArachnidImageTestEntitySource.class)
-                .entityStream().map(image -> image.resourceName()).toList());
+                .entityStream().map(image -> image.photo()).toList(), database);
     }
 }

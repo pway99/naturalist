@@ -177,7 +177,9 @@ file name itself (UUIDv7 + sniffed extension) and never trusts a client name.
 over a directory root, and it serves only what the root holds: photos are data, never classpath
 resources. The seed photos ship as `<space>/images/<name>` resources of the `*-repository-test`
 modules (which the packaged jar does not contain) and reach the root the way any file does, copied
-by the seeder (`db-init` in a deployment). It has no vendor dependency, so it lives in `kernels/` like `catalog-inmem`;
+by the seeder (`db-init` in a deployment) into the photo store's `photos` space under the file name their
+`photos.json` row records: an organism catalogue image (`OrganismImage.photo`) names a `PhotoId`, served at
+`/photos/{id}` by photos-console. It has no vendor dependency, so it lives in `kernels/` like `catalog-inmem`;
 a `read` or `delete` runs under `resilience.timeout("image.store")`, and a `read` also under the
 `image.store` bulkhead. **A read never loads a photo into the heap:** it stats the file, sniffs the
 first 12 bytes, and returns a `StoredImage` whose `content()` the console streams to the client

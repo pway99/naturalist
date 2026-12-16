@@ -1,12 +1,12 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.RandomValue;
-import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
@@ -62,7 +62,7 @@ class ArachnidCommandImplTest {
                 ArachnidImageId.create(),
                 TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name,
                 Instant.parse("2026-07-20T09:00:00Z"),
-                FileName.of("zinnia-crab-spider.jpg"),
+                PhotoId.create(),
                 observation.id());
 
         command.images().insert(image);

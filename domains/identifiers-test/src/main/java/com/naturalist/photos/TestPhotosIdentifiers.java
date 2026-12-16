@@ -7,7 +7,8 @@ import java.util.UUID;
  * {@code photos/photos.json} exactly: Patrick's private photo, Delia's private photo, a public catalogue photo with no
  * owner and Patrick's shared (public) photo, then the photos the ecology journal's sighting photos and the zone
  * galleries refer to ({@code sighting-photos.json}, {@code zone-photos.json}), all Patrick's: the journal's private,
- * the shared zones' public;
+ * the shared zones' public; then the organism catalogue photos the insects, plants and arachnids images refer to
+ * (no owner, public), of which {@link Photo.CataloguePipevine} is the insects pipevine image's;
  * {@code NotFound} appears in no catalog.
  */
 public final class TestPhotosIdentifiers {
@@ -35,7 +36,7 @@ public final class TestPhotosIdentifiers {
             public static final PhotoId id = PhotoId.of(UUID.fromString("019b2a00-0002-7000-8000-000000000002"));
         }
 
-        /** A public catalogue photo of a pipevine swallowtail, with no owner. */
+        /** A public catalogue photo of a pipevine swallowtail, with no owner: the insects battus-philenor image's photo. */
         public static final class CataloguePipevine {
             public static final PhotoId id = PhotoId.of(UUID.fromString("019b2a00-0003-7000-8000-000000000003"));
         }

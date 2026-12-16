@@ -5,10 +5,10 @@ import com.naturalist.observation.OrganismImage;
 import com.naturalist.data.EntityCommand;
 import com.naturalist.data.EntityCommandContractTest;
 import com.naturalist.data.EntityQuery;
-import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.insects.InsectEntityCollections.ImageCollection;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -59,7 +59,7 @@ class InsectImageCommandImplTest
                 InsectImageId.create(),
                 TestInsectsIdentifiers.InsectGenus.Empoasca.name,
                 Instant.parse("2026-04-20T12:00:00Z"),
-                FileName.of("IMG_TEST_NEW.HEIC"),
+                PhotoId.create(),
                 null);
     }
 
@@ -69,7 +69,7 @@ class InsectImageCommandImplTest
                 InsectImageId.create(),
                 TestInsectsIdentifiers.InsectGenus.Empoasca.name,
                 Instant.parse("2026-04-21T12:00:00Z"),
-                FileName.of("IMG_TEST_GHOST.HEIC"),
+                PhotoId.create(),
                 null);
     }
 
@@ -79,7 +79,7 @@ class InsectImageCommandImplTest
                 original.id(),
                 TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name,
                 Instant.parse("2026-05-01T08:30:00Z"),
-                FileName.of("IMG_TEST_MODIFIED.HEIC"),
+                PhotoId.create(),
                 null);
     }
 
@@ -90,7 +90,7 @@ class InsectImageCommandImplTest
                 InsectImageId.create(),
                 TestInsectsIdentifiers.InsectGenus.Empoasca.name,
                 java.time.Instant.parse("2026-06-20T08:00:00Z"),
-                com.naturalist.data.FileName.of("IMG_OBS.HEIC"),
+                PhotoId.create(),
                 obs);
         command.insert(img);
         OrganismImage<InsectImageId, InsectObservationId, InsectRankName> found = query.getByName(img.id()).orElseThrow();

@@ -1,7 +1,6 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.data.FileName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -10,6 +9,7 @@ import com.naturalist.observation.OrganismImage;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.taxonomy.LinealRank;
 
 import java.util.function.Consumer;
@@ -30,7 +30,7 @@ final class ArachnidImageDbo implements Dbo {
     String parentRank;     // ORDER|FAMILY|GENUS|SPECIES
     String parentName;     // rank-name slug (polymorphic, no FK)
     java.time.Instant dateAdded;
-    String resourceName;   // FileName value (filename only)
+    String photoId;        // the stored photo's UUID as text, a soft reference to the photos domain (no FK)
     String observationId;  // nullable FK to arachnid_observation(id)
 
     private static final Observer observer = Observer.forClass(ArachnidImageDbo.class);
@@ -44,7 +44,7 @@ final class ArachnidImageDbo implements Dbo {
         d.parentRank = img.parentName().rank().name();
         d.parentName = img.parentName().value();
         d.dateAdded = img.dateAdded();
-        d.resourceName = NamedValues.value(img.resourceName());
+        d.photoId = NamedValues.value(img.photo()).toString();
         d.observationId = img.observationId() == null ? null : NamedValues.value(img.observationId()).toString();
         return d;
     }
@@ -55,7 +55,7 @@ final class ArachnidImageDbo implements Dbo {
                 NamedValues.read(ArachnidImageId.class, id),
                 ArachnidRankName.read(parentRank, parentName),
                 dateAdded,
-                FileName.of(resourceName),
+                NamedValues.read(PhotoId.class, photoId),
                 NamedValues.read(ArachnidObservationId.class, observationId));
     }
 
@@ -70,8 +70,7 @@ final class ArachnidImageDbo implements Dbo {
                 .kebabFormat(parentName, "parentName")
                 .maxLength(parentName, 64, "parentName")
                 .notNull(dateAdded, "dateAdded")
-                .notBlank(resourceName, "resourceName")
-                .maxLength(resourceName, 255, "resourceName")
+                .isTrue(NamedValues.read(PhotoId.class, photoId) != null, "photoId")
                 .whenNotNull(observationId, o -> o
                         .isTrue(NamedValues.read(ArachnidObservationId.class, observationId) != null, "observationId"));
     }

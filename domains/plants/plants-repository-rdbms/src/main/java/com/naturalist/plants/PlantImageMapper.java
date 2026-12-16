@@ -16,14 +16,14 @@ import java.util.List;
 @Mapper
 interface PlantImageMapper {
 
-    String COLUMNS = "id, parent_rank, parent_name, date_added, resource_name, observation_id";
+    String COLUMNS = "id, parent_rank, parent_name, date_added, photo_id, observation_id";
 
     @Select("SELECT " + COLUMNS + " FROM plant_image WHERE id = #{id}::uuid")
     PlantImageDbo selectById(String id);
 
     @Select("""
             <script>
-            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM plant_image WHERE id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             </script>
@@ -41,21 +41,21 @@ interface PlantImageMapper {
     int countInWindow(@Param("skip") int skip, @Param("window") int window);
 
     @Select("""
-            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM plant_image WHERE parent_rank = #{rank} AND parent_name = #{name} ORDER BY id
             """)
     List<PlantImageDbo> selectByParentName(@Param("rank") String rank, @Param("name") String name);
 
     @Insert("""
-            INSERT INTO plant_image (id, parent_rank, parent_name, date_added, resource_name, observation_id)
-            VALUES (#{id}::uuid, #{parentRank}, #{parentName}, #{dateAdded}, #{resourceName}, #{observationId}::uuid)
+            INSERT INTO plant_image (id, parent_rank, parent_name, date_added, photo_id, observation_id)
+            VALUES (#{id}::uuid, #{parentRank}, #{parentName}, #{dateAdded}, #{photoId}::uuid, #{observationId}::uuid)
             """)
     void insert(PlantImageDbo dbo);
 
     @Update("""
             UPDATE plant_image SET
                 parent_rank = #{parentRank}, parent_name = #{parentName}, date_added = #{dateAdded},
-                resource_name = #{resourceName}, observation_id = #{observationId}::uuid
+                photo_id = #{photoId}::uuid, observation_id = #{observationId}::uuid
             WHERE id = #{id}::uuid
             """)
     int updateById(PlantImageDbo dbo);

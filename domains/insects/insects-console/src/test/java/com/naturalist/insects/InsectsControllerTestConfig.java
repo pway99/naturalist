@@ -54,10 +54,7 @@ class InsectsControllerTestConfig {
     /** A per-JVM temp directory the slice's {@link #IMAGE_STORE} writes uploads under. */
     static final Path IMAGE_ROOT = createImageRoot();
 
-    /**
-     * The controller's {@link com.naturalist.observation.ImageStore}, exposed so a slice test
-     * can store a photo directly and then request it through the serve endpoint.
-     */
+    /** The {@link com.naturalist.observation.ImageStore} the insects context is built with. */
     static final FilesystemImageStore IMAGE_STORE = new FilesystemImageStore(IMAGE_ROOT, Resilience.noOp());
 
     /** The journal the rank pages read the signed-in naturalist's own sightings from: a test puts them here. */
@@ -98,7 +95,6 @@ class InsectsControllerTestConfig {
                 INSECTS.insectCommand(),
                 clades.treeOfLifeQuery(),
                 library.glossaryTermQuery(),
-                IMAGE_STORE,
                 JOURNAL);
     }
 }

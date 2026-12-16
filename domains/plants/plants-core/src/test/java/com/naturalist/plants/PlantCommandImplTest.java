@@ -1,11 +1,11 @@
 package com.naturalist.plants;
 
-import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
@@ -48,7 +48,7 @@ class PlantCommandImplTest {
         command.observations().insert(observation);
         OrganismImage<PlantImageId, PlantObservationId, PlantRankName> image = new OrganismImage<>(
                 PlantImageId.create(), THYMUS, Instant.parse("2026-07-20T09:00:00Z"),
-                FileName.of("gravel-thyme.jpg"), observation.id());
+                PhotoId.create(), observation.id());
 
         command.images().insert(image);
 

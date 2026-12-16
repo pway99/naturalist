@@ -3,7 +3,6 @@ package com.naturalist.arachnids;
 import com.naturalist.arachnids.ArachnidEntityCollections.ImageGallery;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
-import com.naturalist.data.FileName;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.data.Pages;
@@ -21,26 +20,13 @@ import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
 import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.observation.ImageStore;
-import com.naturalist.observation.ImageVariant;
 import com.naturalist.observation.OrganismImage;
-import com.naturalist.observation.StoredImage;
-import com.naturalist.resilience.BulkheadFullException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.CacheControl;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.InvalidMediaTypeException;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,7 +34,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -59,7 +44,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -95,19 +79,16 @@ public class ArachnidsController {
 
     private final ArachnidQuery arachnidQuery;
     private final TreeOfLifeQuery treeOfLifeQuery;
-    private final ImageStore imageStore;
     private final JournalQuery journalQuery;
     private final DescriptionRenderer descriptionRenderer;
 
-    ArachnidsController(ArachnidQuery arachnidQuery, TreeOfLifeQuery treeOfLifeQuery, ImageStore imageStore,
+    ArachnidsController(ArachnidQuery arachnidQuery, TreeOfLifeQuery treeOfLifeQuery,
                         JournalQuery journalQuery) {
         Objects.requireNonNull(arachnidQuery, "arachnidQuery");
         Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
-        Objects.requireNonNull(imageStore, "imageStore");
         Objects.requireNonNull(journalQuery, "journalQuery");
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
-        this.imageStore = imageStore;
         this.journalQuery = journalQuery;
         this.descriptionRenderer = new DescriptionRenderer(List.of("In the garden"));
     }
@@ -611,91 +592,6 @@ public class ArachnidsController {
             addDescription(model, description);
         }
         return "arachnids/clades/detail";
-    }
-
-    // ── Images ───────────────────────────────────────────────────────────
-
-    /**
-     * Streams a stored photo from the {@code "arachnids"} image space, never buffering it whole (PL-16). Names
-     * are unique, so the response is cacheable forever. A full store read cap is an uncached 503 with
-     * {@code Retry-After}, so the browser retries the one photo.
-     */
-    @GetMapping("/images/{filename:.+}")
-    ResponseEntity<Resource> image(@PathVariable FileName filename) {
-        return serve(filename, ImageVariant.PHOTO);
-    }
-
-    /** Streams the stored tile of a photo. A photo without a tile is a 404, never the full photo. */
-    @GetMapping("/images/tile/{filename:.+}")
-    ResponseEntity<Resource> tile(@PathVariable FileName filename) {
-        return serve(filename, ImageVariant.TILE);
-    }
-
-    private ResponseEntity<Resource> serve(FileName filename, ImageVariant variant) {
-        MethodObserver methodObserver = observer.forMethod("serve");
-        // A name with a directory part names no stored photo: answered here, before the store refuses it.
-        if (methodObserver.arguments(i -> i
-                .namedValue(filename, "filename"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return notFound();
-        }
-        Optional<StoredImage> found;
-        try {
-            found = imageStore.read("arachnids", filename, variant);
-        } catch (BulkheadFullException busy) {
-            // the store's read cap is full: the browser retries this one photo
-            methodObserver.refused("notBusy")
-                    .observe(Level.WARN);
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .header(HttpHeaders.RETRY_AFTER, "1")
-                    .cacheControl(CacheControl.noStore())
-                    .build();
-        }
-        // a broken link of ours, or someone probing names: the caller is told, and the miss is counted
-        if (methodObserver.state(i -> i
-                .isPresent(found, "found"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return notFound();
-        }
-        StoredImage stored = found.orElseThrow();
-        // the store sniffed the media type itself and opens the content: a stored image without either is ours
-        // to fix, answered as not found
-        if (methodObserver.state(i -> i
-                .valueObject(stored, "stored"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return notFound();
-        }
-        MediaType mediaType;
-        try {
-            mediaType = MediaType.parseMediaType(stored.mediaType());
-        } catch (InvalidMediaTypeException unparsable) {
-            // a media type the store wrote but Spring cannot parse: ours to fix, answered as not found
-            methodObserver.noticeError("mediaTypeParse", unparsable, Handling.SWALLOWED);
-            return notFound();
-        }
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .contentLength(stored.size())
-                .cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable())
-                .body(new InputStreamResource(() -> {
-                    try {
-                        return stored.content().open();
-                    } catch (IOException opened) {
-                        // the photo went between the lookup and the stream: counted before Spring answers 500
-                        methodObserver.noticeError("contentOpen", opened, Handling.RETHROWN);
-                        throw opened;
-                    }
-                }));
-    }
-
-    /** An uncached 404: the photo may be written later, so the miss must not be remembered. */
-    private static ResponseEntity<Resource> notFound() {
-        return ResponseEntity.notFound()
-                .cacheControl(CacheControl.noStore())
-                .build();
     }
 
     // ── Shared ───────────────────────────────────────────────────────────

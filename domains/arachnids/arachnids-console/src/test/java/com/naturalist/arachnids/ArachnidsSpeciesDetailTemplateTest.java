@@ -20,7 +20,7 @@ class ArachnidsSpeciesDetailTemplateTest {
     @RegisterExtension
     static final NaturalistTestExtension database = ArachnidsControllerTestConfig.DATABASE;
 
-    private static final String PHOTO = "019f5f92-05e3-72ec-bc50-e6acdb7b9af4.jpg";
+    private static final String PHOTO = "/photos/019b2a00-3001-7000-8000-000000003001";
 
     @Autowired
     MockMvc mockMvc;
@@ -34,9 +34,9 @@ class ArachnidsSpeciesDetailTemplateTest {
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("Ambush")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("Arachnida")))
                 .andExpect(MockMvcResultMatchers.content().string(
-                        Matchers.containsString("src=\"/arachnids/images/tile/" + PHOTO + "\"")))
+                        Matchers.containsString("src=\"" + PHOTO + "/tile\"")))
                 .andExpect(MockMvcResultMatchers.content().string(
-                        Matchers.containsString("href=\"/arachnids/images/" + PHOTO + "\"")))
+                        Matchers.containsString("href=\"" + PHOTO + "\"")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.not(Matchers.containsString("Life Stages"))))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("href=\"/arachnids/clades/arachnida\"")));
     }

@@ -13,8 +13,8 @@
         <div class="photo-grid">
             @for(int i = 0; i < images.size(); i++)
                 <%-- The tile links to the photo; photo-view.js opens it over the page. --%>
-                <a href="/plants/images/${images.get(i).resourceName().value()}" data-photo-view>
-                    <img src="/plants/images/tile/${images.get(i).resourceName().value()}"
+                <a href="/photos/${images.get(i).photo().value().toString()}" data-photo-view>
+                    <img src="/photos/${images.get(i).photo().value().toString()}/tile"
                          alt="${alt}"
                          loading="lazy"
                          onerror="this.onerror=null;this.src='/images/photo-not-found.svg'">

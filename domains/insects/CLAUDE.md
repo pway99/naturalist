@@ -23,7 +23,10 @@ for an observation; the field observation's `OrganismObservation.area` is nullab
 naturalist's own typed words, untouched.
 
 **InsectImage** — `Entity<InsectImageId>`. A photograph of an observed individual.
-Carries `InsectImageId id`, accessor `id()`. Parent reference is an
+Carries `InsectImageId id`, accessor `id()`, and `photo`, the `PhotoId` of the photo itself, stored once in the photos
+domain: the pages link `/photos/{id}` and its tile `/photos/{id}/tile` from the id alone (no read per image), and the
+insects console serves no image of its own. A catalogue image's photo is a `photos.json` row with no owner, public;
+`insect_image.photo_id` is a soft reference, no FK. Only the seeders write images. Parent reference is an
 `InsectRankName parentName` (slug) — no `insectSpeciesId`, no `withId`, no nullable
 id-shaped FK column.
 

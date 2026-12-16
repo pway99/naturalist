@@ -1,11 +1,11 @@
 package com.naturalist.plants;
 
 import com.naturalist.data.EntityRepositoryTest;
-import com.naturalist.data.FileName;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
+import com.naturalist.photos.PhotoId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -48,7 +48,7 @@ interface PlantImageRepositoryTest
                 PlantImageId.create(),
                 TestPlantsIdentifiers.PlantGenera.Trifolium.name,
                 Instant.parse("2026-07-10T09:00:00Z"),
-                FileName.of("new-plant-image.jpg"),
+                PhotoId.create(),
                 null);
     }
 
@@ -58,7 +58,7 @@ interface PlantImageRepositoryTest
                 PlantImageId.create(),
                 TestPlantsIdentifiers.PlantGenera.Trifolium.name,
                 Instant.parse("2026-07-11T09:00:00Z"),
-                FileName.of("ghost-plant-image.jpg"),
+                PhotoId.create(),
                 null);
     }
 
@@ -72,7 +72,7 @@ interface PlantImageRepositoryTest
                 original.id(),
                 TestPlantsIdentifiers.PlantGenera.Trifolium.name,
                 Instant.parse("2026-07-12T09:00:00Z"),
-                FileName.of("modified-plant-image.jpg"),
+                PhotoId.create(),
                 null);
     }
 

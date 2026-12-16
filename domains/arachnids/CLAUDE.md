@@ -39,7 +39,10 @@ Names and ids (`ArachnidOrderName` … `ArachnidSpeciesName`, sealed `ArachnidRa
 `ArachnidObservationId`, `ArachnidImageId`) live flat in
 `domains/identifiers/.../arachnids/`. Observations and photos are
 `OrganismObservation<ArachnidObservationId, ArachnidRankName>` and
-`OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>`.
+`OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>`. An image's `photo` is a `PhotoId` in the
+one photo store (`domains/photos`): the pages link `/photos/{id}` and `/photos/{id}/tile` from the id alone, and the
+arachnids console serves no image of its own. A catalogue image's photo is a `photos.json` row with no owner, public;
+`arachnid_image.photo_id` is a soft reference, no FK (migration `deploy/migrations/2026-12-16-organism-image-photo-ids.sql`).
 
 ## Test data
 

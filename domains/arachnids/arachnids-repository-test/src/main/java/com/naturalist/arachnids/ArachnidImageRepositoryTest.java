@@ -1,11 +1,11 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.data.EntityRepositoryTest;
-import com.naturalist.data.FileName;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
+import com.naturalist.photos.PhotoId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -55,7 +55,7 @@ interface ArachnidImageRepositoryTest
                 ArachnidImageId.create(),
                 TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name,
                 Instant.parse("2026-07-10T09:00:00Z"),
-                FileName.of("new-arachnid-image.jpg"),
+                PhotoId.create(),
                 null);
     }
 
@@ -65,7 +65,7 @@ interface ArachnidImageRepositoryTest
                 ArachnidImageId.create(),
                 TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name,
                 Instant.parse("2026-07-11T09:00:00Z"),
-                FileName.of("ghost-arachnid-image.jpg"),
+                PhotoId.create(),
                 null);
     }
 
@@ -79,7 +79,7 @@ interface ArachnidImageRepositoryTest
                 original.id(),
                 TestArachnidsIdentifiers.ArachnidGenera.Misumessus.name,
                 Instant.parse("2026-07-12T09:00:00Z"),
-                FileName.of("modified-arachnid-image.jpg"),
+                PhotoId.create(),
                 null);
     }
 

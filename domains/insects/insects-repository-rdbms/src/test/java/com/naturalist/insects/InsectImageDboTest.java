@@ -4,6 +4,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
+import com.naturalist.photos.PhotoId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -49,7 +50,7 @@ class InsectImageDboTest {
         row.parentRank = "SPECIES";
         row.parentName = "battus-philenor";
         row.dateAdded = Instant.parse("2026-07-12T10:00:00Z");
-        row.resourceName = "battus-philenor-1.jpg";
+        row.photoId = NamedValues.value(PhotoId.create()).toString();
         row.observationId = observationId;
         return row;
     }

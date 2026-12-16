@@ -595,6 +595,11 @@ inserted top-down in one transaction. It writes names and ranks only: no photo a
   and the identification still lands.
 - **A new order is placed** in the deepest bookmarked clade above it on EOL's lineage, with Plantae as the floor.
 
+**Photos.** A plant image (`OrganismImage<PlantImageId, PlantObservationId, PlantRankName>`) holds `photo`, the
+`PhotoId` of its photo in the one photo store (`domains/photos`): the gallery links `/photos/{id}` and
+`/photos/{id}/tile` from the id alone, and the plants console serves no image of its own. A catalogue image's photo is a
+`photos.json` row with no owner, public; `plant_image.photo_id` is a soft reference, no FK.
+
 **Your journal on rank pages.** Every plant rank page (order, family, genus, species) shows the signed-in naturalist
 "Your journal (only you see this)": their own sightings with exactly that rank as a participant, newest first, paged by
 `?journalPage=`, with the photos tagged with it (`PlantsController.addYourJournal`, `PlantJournalSection`, `plants/yourJournal.jte`).

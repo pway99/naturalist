@@ -2,10 +2,10 @@ package com.naturalist.observation;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.naturalist.data.FileName;
 import com.naturalist.ddd.Entity;
 import com.naturalist.ddd.EntityId;
 import com.naturalist.observability.Constraints;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.taxonomy.RankName;
 import com.naturalist.taxonomy.RankNameDeserializer;
 import com.naturalist.taxonomy.RankNameSerializer;
@@ -20,7 +20,9 @@ import java.util.function.Consumer;
  * {@link OrganismObservation}. {@code parentName} is the taxon the photo identifies
  * (at whatever rank the naturalist's confidence allows); {@code observationId} links
  * the photo to the sighting it belongs to, and is null for a photo attached directly
- * to a catalog rank with no observation.
+ * to a catalog rank with no observation. {@code photo} is the photo itself, stored once in the photos domain and
+ * served at {@code /photos/{id}} (and its tile at {@code /photos/{id}/tile}): a page builds those links from the id
+ * alone, with no read of the photo.
  *
  * <p>{@code parentName} is a domain permit ({@code InsectSpeciesName}, …) widened to
  * {@link RankName}; it serializes as a self-describing {@code {"rank":…,"value":…}}
@@ -33,7 +35,7 @@ public record OrganismImage<IMG_ID extends EntityId, OBS_ID extends EntityId, R 
         @JsonDeserialize(using = RankNameDeserializer.class)
         R parentName,
         Instant dateAdded,
-        FileName resourceName,
+        PhotoId photo,
         @Nullable OBS_ID observationId
 ) implements Entity<IMG_ID> {
 
@@ -43,7 +45,7 @@ public record OrganismImage<IMG_ID extends EntityId, OBS_ID extends EntityId, R 
                 .entityId(id, "id")
                 .identifier(parentName, "parentName")
                 .notNull(dateAdded, "dateAdded")
-                .namedValue(resourceName, "resourceName")
+                .entityId(photo, "photo")
                 .entityIdOrNull(observationId, "observationId");
     }
 }

@@ -2,7 +2,7 @@
   {
     "id": "026bb000-0000-7000-8000-000000000001",
     "dateAdded": "2026-05-09T23:38:37Z",
-    "resourceName": "IMG_5905338E-63EC-495D-A63A-CA79AA9C066E.JPEG",
+    "photo": "019b2a00-2001-7000-8000-000000002001",
     "observationId": "026aa000-0000-7000-8000-000000000005",
     "parentName": {
       "rank": "SPECIES",
@@ -12,7 +12,7 @@
   {
     "id": "026bb000-0000-7000-8000-000000000002",
     "dateAdded": "2026-05-09T23:39:12Z",
-    "resourceName": "IMG_C07242F4-5401-4DAB-9C07-007118F1C30E.JPEG",
+    "photo": "019b2a00-2002-7000-8000-000000002002",
     "observationId": "026aa000-0000-7000-8000-000000000005",
     "parentName": {
       "rank": "SPECIES",
@@ -22,7 +22,7 @@
   {
     "id": "026bb000-0000-7000-8000-000000000003",
     "dateAdded": "2026-07-18T18:20:00Z",
-    "resourceName": "IMG_9313.jpg",
+    "photo": "019b2a00-2003-7000-8000-000000002003",
     "observationId": null,
     "parentName": {
       "rank": "GENUS",
@@ -32,7 +32,7 @@
   {
     "id": "026bb000-0000-7000-8000-000000000004",
     "dateAdded": "2026-07-18T18:45:00Z",
-    "resourceName": "IMG_9264.jpg",
+    "photo": "019b2a00-2004-7000-8000-000000002004",
     "observationId": null,
     "parentName": {
       "rank": "GENUS",

@@ -33,8 +33,8 @@
             @for(var img : images)
                 <figure class="observation-card">
                     <%-- The tile links to the photo; photo-view.js opens it over the page. --%>
-                    <a href="/insects/images/${img.resourceName().value()}" data-photo-view>
-                        <img src="/insects/images/tile/${img.resourceName().value()}"
+                    <a href="/photos/${img.photo().value().toString()}" data-photo-view>
+                        <img src="/photos/${img.photo().value().toString()}/tile"
                              alt="${alt}"
                              loading="lazy"
                              onerror="this.onerror=null;this.src='/images/photo-not-found.svg'">

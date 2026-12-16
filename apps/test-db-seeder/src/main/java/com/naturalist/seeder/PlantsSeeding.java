@@ -46,7 +46,7 @@ final class PlantsSeeding {
         PlantObservationSeeder.seed(dataSource, database);
         PlantImageSeeder.seed(dataSource, database);
         Seeding.copySeedPhotos("plants", database.getNamed(com.naturalist.plants.PlantImageTestEntitySource.class)
-                .entityStream().map(image -> image.resourceName()).toList());
+                .entityStream().map(image -> image.photo()).toList(), database);
         CultivarSeeder.seed(dataSource, database);
         SeedLineageSeeder.seed(dataSource, database);
         PlantProgramSeeder.seed(dataSource, database);

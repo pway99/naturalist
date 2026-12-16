@@ -1,7 +1,7 @@
 package com.naturalist.arachnids;
 
-import com.naturalist.data.FileName;
 import com.naturalist.observation.OrganismImage;
+import com.naturalist.photos.PhotoId;
 import org.junit.jupiter.api.BeforeEach;
 
 import java.time.Instant;
@@ -13,7 +13,7 @@ class ArachnidImageRepositoryMockTest implements ArachnidImageRepositoryTest {
      */
     @BeforeEach
     void insertTestOnlySecondEntity() {
-        db.getNamed(ArachnidImageTestEntitySource.class).insert(new OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>(TestArachnidsIdentifiers.TestOnly.image, TestArachnidsIdentifiers.ArachnidOrders.Araneae.name, Instant.parse("2026-07-01T00:00:00Z"), FileName.of("test-only.jpg"), null));
+        db.getNamed(ArachnidImageTestEntitySource.class).insert(new OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>(TestArachnidsIdentifiers.TestOnly.image, TestArachnidsIdentifiers.ArachnidOrders.Araneae.name, Instant.parse("2026-07-01T00:00:00Z"), PhotoId.create(), null));
     }
 
     @Override

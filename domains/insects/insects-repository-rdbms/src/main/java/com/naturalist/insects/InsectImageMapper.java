@@ -17,14 +17,14 @@ import java.util.List;
 @Mapper
 interface InsectImageMapper {
 
-    String COLUMNS = "id, parent_rank, parent_name, date_added, resource_name, observation_id";
+    String COLUMNS = "id, parent_rank, parent_name, date_added, photo_id, observation_id";
 
     @Select("SELECT " + COLUMNS + " FROM insect_image WHERE id = #{id}::uuid")
     InsectImageDbo selectById(String id);
 
     @Select("""
             <script>
-            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM insect_image WHERE id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             </script>
@@ -42,14 +42,14 @@ interface InsectImageMapper {
     int countInWindow(@Param("skip") int skip, @Param("window") int window);
 
     @Select("""
-            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM insect_image WHERE parent_rank = #{rank} AND parent_name = #{name} ORDER BY id
             """)
     List<InsectImageDbo> selectByParentName(@Param("rank") String rank, @Param("name") String name);
 
     @Select("""
             <script>
-            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM insect_image WHERE (parent_rank, parent_name) IN
             <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.rank}, #{k.name})</foreach>
             ORDER BY id
@@ -58,15 +58,15 @@ interface InsectImageMapper {
     List<InsectImageDbo> selectByParentNames(@Param("keys") Collection<InsectRankKey> keys);
 
     @Insert("""
-            INSERT INTO insect_image (id, parent_rank, parent_name, date_added, resource_name, observation_id)
-            VALUES (#{id}::uuid, #{parentRank}, #{parentName}, #{dateAdded}, #{resourceName}, #{observationId}::uuid)
+            INSERT INTO insect_image (id, parent_rank, parent_name, date_added, photo_id, observation_id)
+            VALUES (#{id}::uuid, #{parentRank}, #{parentName}, #{dateAdded}, #{photoId}::uuid, #{observationId}::uuid)
             """)
     void insert(InsectImageDbo dbo);
 
     @Update("""
             UPDATE insect_image SET
                 parent_rank = #{parentRank}, parent_name = #{parentName}, date_added = #{dateAdded},
-                resource_name = #{resourceName}, observation_id = #{observationId}::uuid
+                photo_id = #{photoId}::uuid, observation_id = #{observationId}::uuid
             WHERE id = #{id}::uuid
             """)
     int updateById(InsectImageDbo dbo);

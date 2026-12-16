@@ -1,22 +1,13 @@
 package com.naturalist.insects;
 
-import com.naturalist.observation.test.ImageFixtures;
-import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.observation.ImageUpload;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
-import java.io.IOException;
-import java.io.ByteArrayInputStream;
-import java.io.UncheckedIOException;
-import java.io.ByteArrayOutputStream;
-import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -24,7 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,14 +37,8 @@ class InsectsCatalogWebMvcTest {
 
     private static final String CURRENT_NATURALIST = "naturalist.currentNaturalistName";
 
-    /** A small JPEG the store can decode. */
-    private static final byte[] TINY_JPEG = ImageFixtures.decodableJpeg();
-
-    /** An ISO-BMFF {@code ftypheic} header: a HEIC photo, which the store rejects. */
-    private static final byte[] TINY_HEIC = {
-            0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'h', 'e', 'i', 'c',
-            0, 0, 0, 0
-    };
+    /** The pipevine swallowtail's catalogue photo in the photo store ({@code photos.json}, ownerless and public). */
+    private static final String PIPEVINE_PHOTO = "/photos/019b2a00-0003-7000-8000-000000000003";
 
     @Autowired
     MockMvc mockMvc;
@@ -82,23 +66,6 @@ class InsectsCatalogWebMvcTest {
         mockMvc.perform(get("/insects/battus-philenor").requestAttr(CURRENT_NATURALIST, "patrick-way"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("View Life Stages"))));
-    }
-
-    @Test
-    void image_servesStoredUpload() throws Exception {
-        FileName name = InsectsControllerTestConfig.IMAGE_STORE.store("insects", ImageUpload.of(TINY_JPEG));
-        mockMvc.perform(get("/insects/images/" + NamedValues.value(name)))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType("image/jpeg"))
-                .andExpect(header().string("Cache-Control", containsString("immutable")))
-                .andExpect(content().bytes(TINY_JPEG));
-    }
-
-    @Test
-    void image_missingIs404() throws Exception {
-        mockMvc.perform(get("/insects/images/nope.jpg"))
-                .andExpect(status().isNotFound())
-                .andExpect(header().string("Cache-Control", "no-store"));
     }
 
     @Test
@@ -186,43 +153,12 @@ class InsectsCatalogWebMvcTest {
     }
 
     @Test
-    void tile_missingIs404NoStore() throws Exception {
-        mockMvc.perform(get("/insects/images/tile/nope.jpg"))
-                .andExpect(status().isNotFound())
-                .andExpect(header().string("Cache-Control", "no-store"));
-    }
-
-    private static byte[] largeJpeg() {
-        BufferedImage image = new BufferedImage(2000, 1500, BufferedImage.TYPE_INT_RGB);
-        ByteArrayOutputStream encoded = new ByteArrayOutputStream();
-        try {
-            ImageIO.write(image, "jpg", encoded);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return encoded.toByteArray();
-    }
-
-    @Test
-    void tile_servesTheStoredTile() throws Exception {
-        FileName name = InsectsControllerTestConfig.IMAGE_STORE.store("insects", ImageUpload.of(largeJpeg()));
-        byte[] body = mockMvc.perform(get("/insects/images/tile/" + NamedValues.value(name)))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType("image/jpeg"))
-                .andExpect(header().string("Cache-Control", containsString("immutable")))
-                .andReturn().getResponse().getContentAsByteArray();
-        BufferedImage tile = ImageIO.read(new ByteArrayInputStream(body));
-        assertThat(tile.getWidth()).isEqualTo(640);
-        assertThat(tile.getHeight()).isEqualTo(480);
-    }
-
-    @Test
     void rankPage_showsTilesNotPhotos() throws Exception {
         mockMvc.perform(get("/insects/battus-philenor").requestAttr(CURRENT_NATURALIST, "patrick-way"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("src=\"/insects/images/tile/pipevine-swallow-tail.jpg\"")))
+                .andExpect(content().string(containsString("src=\"" + PIPEVINE_PHOTO + "/tile\"")))
                 .andExpect(content().string(containsString("/images/photo-not-found.svg")))
-                .andExpect(content().string(not(containsString("src=\"/insects/images/pipevine-swallow-tail.jpg\""))));
+                .andExpect(content().string(not(containsString("src=\"" + PIPEVINE_PHOTO + "\""))));
     }
 
     @Test
@@ -230,16 +166,33 @@ class InsectsCatalogWebMvcTest {
         mockMvc.perform(get("/insects/battus-philenor").requestAttr(CURRENT_NATURALIST, "patrick-way"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-photo-view")))
-                .andExpect(content().string(containsString("href=\"/insects/images/pipevine-swallow-tail.jpg\"")));
+                .andExpect(content().string(containsString("href=\"" + PIPEVINE_PHOTO + "\"")));
     }
 
     @Test
     void listing_cardsShowTilesLinkedToTheRankPage() throws Exception {
         mockMvc.perform(get("/insects/species").requestAttr(CURRENT_NATURALIST, "patrick-way"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("src=\"/insects/images/tile/pipevine-swallow-tail.jpg\"")))
+                .andExpect(content().string(containsString("src=\"" + PIPEVINE_PHOTO + "/tile\"")))
                 .andExpect(content().string(containsString("/images/photo-not-found.svg")))
                 .andExpect(content().string(containsString("href=\"/insects/battus-philenor\" class=\"card-image-link\"")))
-                .andExpect(content().string(not(containsString("src=\"/insects/images/pipevine-swallow-tail.jpg\""))));
+                .andExpect(content().string(not(containsString("src=\"" + PIPEVINE_PHOTO + "\""))));
+    }
+
+    @Test
+    void speciesPage_imagesServedFromPhotos() throws Exception {
+        mockMvc.perform(get("/insects/battus-philenor").requestAttr(CURRENT_NATURALIST, "patrick-way"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + PIPEVINE_PHOTO + "\" data-photo-view")))
+                .andExpect(content().string(containsString("src=\"" + PIPEVINE_PHOTO + "/tile\"")))
+                .andExpect(content().string(not(containsString("/insects/images/"))));
+    }
+
+    @Test
+    void oldImageRoutes_areGone() throws Exception {
+        mockMvc.perform(get("/insects/images/pipevine-swallow-tail.jpg"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/insects/images/tile/pipevine-swallow-tail.jpg"))
+                .andExpect(status().isNotFound());
     }
 }

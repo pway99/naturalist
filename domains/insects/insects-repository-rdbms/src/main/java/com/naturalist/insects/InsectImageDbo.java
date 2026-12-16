@@ -1,7 +1,6 @@
 package com.naturalist.insects;
 
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.data.FileName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -9,6 +8,7 @@ import com.naturalist.observation.OrganismImage;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
+import com.naturalist.photos.PhotoId;
 
 import java.time.Instant;
 import java.util.function.Consumer;
@@ -27,7 +27,7 @@ final class InsectImageDbo implements Dbo {
     String parentRank;
     String parentName;
     Instant dateAdded;
-    String resourceName;
+    String photoId;        // the stored photo's UUID as text, a soft reference to the photos domain (no FK)
     String observationId;  // nullable
 
     private static final Observer observer = Observer.forClass(InsectImageDbo.class);
@@ -41,7 +41,7 @@ final class InsectImageDbo implements Dbo {
         d.parentRank = image.parentName().rank().name();
         d.parentName = image.parentName().value();
         d.dateAdded = image.dateAdded();
-        d.resourceName = NamedValues.value(image.resourceName());
+        d.photoId = NamedValues.value(image.photo()).toString();
         d.observationId = image.observationId() == null ? null : NamedValues.value(image.observationId()).toString();
         return d;
     }
@@ -52,7 +52,7 @@ final class InsectImageDbo implements Dbo {
                 NamedValues.read(InsectImageId.class, id),
                 InsectRankName.read(parentRank, parentName),
                 dateAdded,
-                FileName.of(resourceName),
+                NamedValues.read(PhotoId.class, photoId),
                 linkedObservation());
     }
 
@@ -79,8 +79,7 @@ final class InsectImageDbo implements Dbo {
                 .kebabFormat(parentName, "parentName")
                 .maxLength(parentName, 96, "parentName")
                 .notNull(dateAdded, "dateAdded")
-                .notBlank(resourceName, "resourceName")
-                .maxLength(resourceName, 255, "resourceName")
+                .isTrue(NamedValues.read(PhotoId.class, photoId) != null, "photoId")
                 .isTrue(NamedValues.read(InsectImageId.class, id) != null, "idIsUuid")
                 .whenNotNull(observationId, o -> o.isTrue(NamedValues.read(InsectObservationId.class, observationId) != null, "observationIdIsUuid"));
     }

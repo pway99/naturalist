@@ -77,8 +77,8 @@ sips -s format jpeg "<imageFolder>/<filename>.HEIC" --out "/tmp/<filename>.jpg" 
   || convert "<imageFolder>/<filename>.HEIC" "/tmp/<filename>.jpg"
 ```
 
-Always use the **original filename** (including extension) as `resourceName` in the JSON —
-not the converted temp filename. The conversion is only for reading; the stored reference
+Always use the **original filename** (including extension) as the photo's `file` in
+`photos.json` — not the converted temp filename. The conversion is only for reading; the stored reference
 is to the original file as it sits in the images directory.
 
 Read all `fileNames` images before making your identification — more angles improve accuracy.
@@ -112,8 +112,8 @@ insect's common name in kebab-case.
 
 **If not found → proceed to Step 4.**
 
-Also check `insect-images.json` for any existing records whose `resourceName` matches
-the files you are about to add — skip those files to avoid duplicates.
+Also check `photos/photos.json` (photos-repository-test) for any catalogue photo whose `file`
+matches the files you are about to add — skip those files to avoid duplicates.
 
 ---
 
@@ -171,7 +171,11 @@ Append one record per image to `insect-images.json`. See the schema in
 - `dateAdded` → ISO-8601 instant in UTC (`"2026-04-17T22:39:00Z"`). The Java type is
   `java.time.Instant` — never use date-only format (`"2026-04-17"`) as it will fail
   deserialization
-- `resourceName` → original filename as it exists in the images directory
+- `photo` → the id of the image's photo: append one row per image to
+  `domains/photos/photos-repository-test/src/main/resources/photos/photos.json` with a new UUIDv7 `id`,
+  `"owner": null`, `addedOn` (the same instant), `file` (the original filename as it exists in the images
+  directory) and `"visibility": "PUBLIC"`: a catalogue photo, which the seeder copies into the photo store and
+  `/photos/{id}` serves
 
 ---
 
@@ -210,5 +214,5 @@ each species separately. Group images by species before generating records.
 **Image unreadable** — if conversion fails, note the filename in the report and skip
 that image. Do not leave the JSON in a partial state — complete all other images first.
 
-**Duplicate images already in catalog** — silently skip any `resourceName` already
-present in `insect-images.json`. Report which files were skipped.
+**Duplicate images already in catalog** — silently skip any file already named by a
+catalogue photo in `photos.json`. Report which files were skipped.

@@ -16,14 +16,14 @@ import java.util.List;
 @Mapper
 interface ArachnidImageMapper {
 
-    String COLUMNS = "id, parent_rank, parent_name, date_added, resource_name, observation_id";
+    String COLUMNS = "id, parent_rank, parent_name, date_added, photo_id, observation_id";
 
     @Select("SELECT " + COLUMNS + " FROM arachnid_image WHERE id = #{id}::uuid")
     ArachnidImageDbo selectById(String id);
 
     @Select("""
             <script>
-            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM arachnid_image WHERE id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             </script>
@@ -41,14 +41,14 @@ interface ArachnidImageMapper {
     int countInWindow(@Param("skip") int skip, @Param("window") int window);
 
     @Select("""
-            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM arachnid_image WHERE parent_rank = #{rank} AND parent_name = #{name} ORDER BY id
             """)
     List<ArachnidImageDbo> selectByParentName(@Param("rank") String rank, @Param("name") String name);
 
     @Select("""
             <script>
-            SELECT id, parent_rank, parent_name, date_added, resource_name, observation_id
+            SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM arachnid_image WHERE (parent_rank, parent_name) IN
             <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.rank}, #{k.name})</foreach>
             ORDER BY id
@@ -57,15 +57,15 @@ interface ArachnidImageMapper {
     List<ArachnidImageDbo> selectByParentNames(@Param("keys") Collection<ArachnidRankKey> keys);
 
     @Insert("""
-            INSERT INTO arachnid_image (id, parent_rank, parent_name, date_added, resource_name, observation_id)
-            VALUES (#{id}::uuid, #{parentRank}, #{parentName}, #{dateAdded}, #{resourceName}, #{observationId}::uuid)
+            INSERT INTO arachnid_image (id, parent_rank, parent_name, date_added, photo_id, observation_id)
+            VALUES (#{id}::uuid, #{parentRank}, #{parentName}, #{dateAdded}, #{photoId}::uuid, #{observationId}::uuid)
             """)
     void insert(ArachnidImageDbo dbo);
 
     @Update("""
             UPDATE arachnid_image SET
                 parent_rank = #{parentRank}, parent_name = #{parentName}, date_added = #{dateAdded},
-                resource_name = #{resourceName}, observation_id = #{observationId}::uuid
+                photo_id = #{photoId}::uuid, observation_id = #{observationId}::uuid
             WHERE id = #{id}::uuid
             """)
     int updateById(ArachnidImageDbo dbo);

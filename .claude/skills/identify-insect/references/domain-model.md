@@ -47,7 +47,7 @@
   "name": "<UUID string — e.g. dfc3f072-0ee1-4a30-b81b-a4b8f4a9221b>",
   "insectSpeciesName": "<slug matching InsectSpeciesInfo.name exactly>",
   "dateAdded": "<ISO-8601 instant in UTC — e.g. 2026-04-17T22:39:00Z>",
-  "resourceName": "<original filename including extension — e.g. IMG_9047.HEIC>"
+  "photo": "<the UUIDv7 id of its row in photos/photos.json>"
 }
 ```
 
@@ -60,8 +60,10 @@
 - `dateAdded` — ISO-8601 instant in UTC (`"2026-04-17T22:39:00Z"`); Jackson deserialises
   this as `java.time.Instant` with `JavaTimeModule`. Never use date-only format — it will
   fail deserialization
-- `resourceName` — the filename as it exists in the `insects/images/` directory;
-  include the extension; do not include the directory path
+- `photo` — the id of the image's catalogue photo in the photos domain: a `photos/photos.json` row
+  `{"id", "owner": null, "addedOn", "file", "visibility": "PUBLIC"}` whose `file` is the filename as it
+  exists in the `insects/images/` directory (extension included, no directory path). The page links
+  `/photos/{id}`; the seeder copies the file into the photo store
 
 ---
 
