@@ -99,6 +99,10 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
      */
     SightingPhotoId storeShowing(MethodObserver methodObserver, Sighting owning, ImageUpload upload,
                                  List<EntityRef> shows) {
+        methodObserver.arguments(i -> i
+                .notNull(owning, "owning")
+                .valueObject(upload, "upload")
+                .notNull(shows, "shows")).throwWhenInvalid();
         SightingId sighting = owning.id();
         // A strip can leave an upload that was not really an image with no image at all.
         ImageUpload stripped = upload.withoutMetadata();

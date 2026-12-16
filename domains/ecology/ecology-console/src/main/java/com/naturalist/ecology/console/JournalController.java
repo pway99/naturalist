@@ -268,7 +268,7 @@ public class JournalController {
         }
         EntityRef ref = refOf(organism);
         String encoded = ref == null ? null : encode(ref);
-        if (methodObserver.arguments(i -> i
+        if (methodObserver.state(i -> i
                 .notNull(encoded, "organismKnown"))
                 .observe(Level.INFO)
                 .isNotValid()) {
@@ -611,7 +611,7 @@ public class JournalController {
         }
         if (cannot != null) {
             methodObserver.refused("mayIdentify")
-                    .observe(Level.WARN);
+                    .observe(Level.INFO);
             errors.add(cannot);
             return;
         }

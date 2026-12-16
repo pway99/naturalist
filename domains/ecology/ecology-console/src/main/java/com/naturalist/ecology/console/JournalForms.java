@@ -368,6 +368,7 @@ final class JournalForms {
 
     /** Whether the posted form has a participant row that identifies from a photo. */
     static boolean identifies(MultiValueMap<String, String> form) {
+        observer.arguments("identifies", i -> i.notNull(form, "form")).throwWhenInvalid();
         List<String> modes = all(form, "participantMode");
         for (int row = 0; row < modes.size(); row++) {
             if (identifying(modes, row)) {
@@ -379,6 +380,7 @@ final class JournalForms {
 
     /** Whether row {@code row} identifies from a photo; a row that posts no mode searches, as before the toggle. */
     static boolean identifying(List<String> modes, int row) {
+        observer.arguments("identifying", i -> i.notNull(modes, "modes")).throwWhenInvalid();
         return JournalViews.ParticipantRow.IDENTIFY.equals(at(modes, row));
     }
 

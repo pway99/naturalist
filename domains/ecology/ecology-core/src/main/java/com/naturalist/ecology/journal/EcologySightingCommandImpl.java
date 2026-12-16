@@ -210,9 +210,6 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
 
     /** The deepest name the model proposed, or null when it proposed none. */
     private static @Nullable String deepestName(ProposedAnswer answer) {
-        if (answer.lineage() == null) {
-            return null;
-        }
         return answer.lineage().deepestFirst().stream().findFirst().map(Map.Entry::getValue).orElse(null);
     }
 
