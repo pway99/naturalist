@@ -65,6 +65,10 @@ public record ArachnidJournalSection(Page<Sighting> sightings, List<SightingPhot
 
     /** This rank as the share form posts it, {@code domain|RANK|name}, the journal's encoding of a participant. */
     public String shareSubject() {
+        observer.state("shareSubject", s -> s
+                .valueObject(subject, "subject")
+                .isTrue(subject != null && subject.name() instanceof ArachnidRankName, "subjectIsArachnidRank"))
+                .throwWhenInvalid();
         return subject.domain().value() + "|" + ((ArachnidRankName) subject.name()).rank().name() + "|"
                 + NamedValues.value(subject.name());
     }

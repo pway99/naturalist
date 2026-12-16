@@ -42,7 +42,10 @@ class InsectSharedPhotoReceiver implements SharedPhotoReceiver {
         observer.arguments("share", i -> i
                 .valueObject(subject, "subject")
                 .isTrue(isInsects(subject), "insectDomain")
-                .isTrue(namesInsectRank(subject), "insectRankName"))
+                .isTrue(namesInsectRank(subject), "insectRankName")
+                .entityId(photo, "photo")
+                .entityName(naturalist, "naturalist")
+                .notNull(observedOn, "observedOn"))
                 .throwWhenInvalid();
         insectCommand.photos().share((InsectRankName) subject.name(), photo, naturalist, observedOn);
     }

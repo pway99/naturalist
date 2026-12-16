@@ -39,7 +39,7 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
         Map<String, SharedPhotoReceiver> byDomain = new LinkedHashMap<>();
         receivers.forEach(receiver -> byDomain.putIfAbsent(receiver.domain().value(), receiver));
         // one receiver per organism domain, or an approval could not tell which writes the photo
-        observer.arguments("constructor", i -> i
+        observer.state("constructor", s -> s
                 .isTrue(byDomain.size() == receivers.size(), "oneReceiverPerDomain"))
                 .throwWhenInvalid();
         this.receivers = Map.copyOf(byDomain);
@@ -116,10 +116,10 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
     /** The photo, once it is known to exist, to be well formed and to be waiting for review ({@code submitted}). */
     private SightingPhoto submitted(MethodObserver methodObserver, SightingPhotoId id) {
         SightingPhoto photo = EcologyEntries.found(methodObserver, photos.getByName(id));
-        methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();
         methodObserver
-                .state(s -> s.isTrue(photo.share() != null && photo.share().status() == ShareStatus.SUBMITTED,
-                        "submitted"))
+                .state(s -> s
+                        .namedEntity(photo, "photo")
+                        .isTrue(photo.share() != null && photo.share().status() == ShareStatus.SUBMITTED, "submitted"))
                 .throwWhenInvalid();
         return photo;
     }

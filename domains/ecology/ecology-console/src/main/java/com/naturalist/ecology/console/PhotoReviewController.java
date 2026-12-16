@@ -6,6 +6,7 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.journal.JournalSettings;
+import com.naturalist.ecology.journal.PhotoShare;
 import com.naturalist.ecology.journal.PhotoReview;
 import com.naturalist.ecology.journal.PhotoReviewCommand;
 import com.naturalist.ecology.journal.PhotoReviewQuery;
@@ -96,7 +97,11 @@ public class PhotoReviewController {
         // a page number from the URL that cannot be one shows the first page, counted
         boolean readable = !methodObserver.arguments(i -> i.atLeast(page, 0, "page")).observe(Level.INFO).isNotValid();
         Page<PhotoReview> reviews = reviewQuery.pending(PageRequest.console(readable ? page : 0));
-        List<JournalViews.ReviewRow> rows = reviews.content().stream().map(PhotoReviewController::row).toList();
+        // a stored review that fails its rules is left out of the queue, counted
+        List<JournalViews.ReviewRow> rows = reviews.content().stream()
+                .filter(methodObserver.validState(Level.WARN, (s, review) -> s.readModel(review, "review")))
+                .map(PhotoReviewController::row)
+                .toList();
         model.addAttribute("rows", rows);
         model.addAttribute("page", reviews);
         if (!model.containsAttribute(NOTICE)) {
@@ -126,6 +131,11 @@ public class PhotoReviewController {
                     + " or its organism's page refused it.");
             return REDIRECT_TO_QUEUE;
         }
+        if (methodObserver.state(s -> s.readModel(approved, "approved")).observe(Level.WARN).isNotValid()) {
+            // shared, but the answer fails its rules: the notice does not name the organism
+            redirect.addFlashAttribute(NOTICE, "Shared on its organism's page.");
+            return REDIRECT_TO_QUEUE;
+        }
         redirect.addFlashAttribute(NOTICE, "Shared on the page of " + pretty(approved.subject()) + ".");
         return REDIRECT_TO_QUEUE;
     }
@@ -139,17 +149,22 @@ public class PhotoReviewController {
             redirect.addFlashAttribute(NOTICE, NOT_WAITING);
             return REDIRECT_TO_QUEUE;
         }
-        if (methodObserver.arguments(i -> i.notBlank(note, "note")).observe(Level.INFO).isNotValid()) {
-            redirect.addFlashAttribute(NOTICE, "A returned photo needs a note for the naturalist.");
+        if (methodObserver.arguments(i -> i
+                .notBlank(note, "note")
+                .maxLength(note, PhotoShare.MAX_NOTE_LENGTH, "note"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            redirect.addFlashAttribute(NOTICE, note == null || note.isBlank()
+                    ? "A returned photo needs a note for the naturalist."
+                    : "A note can be at most " + PhotoShare.MAX_NOTE_LENGTH + " characters.");
             return REDIRECT_TO_QUEUE;
         }
         PhotoReview returned;
         try {
             returned = reviewCommand.returnWithNote(id, note);
         } catch (InvariantViolationException refused) {
-            // counted where it was thrown: decided or deleted since the page was drawn, or a note over the limit
-            redirect.addFlashAttribute(NOTICE, "That photo could not be returned: it is no longer waiting for review,"
-                    + " or the note is over 2000 characters.");
+            // counted where it was thrown: decided or deleted since the page was drawn
+            redirect.addFlashAttribute(NOTICE, "That photo could not be returned: it is no longer waiting for review.");
             return REDIRECT_TO_QUEUE;
         }
         redirect.addFlashAttribute(NOTICE, "Returned to " + NamedValues.value(returned.naturalist()) + " with your note.");

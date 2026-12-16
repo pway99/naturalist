@@ -3,9 +3,12 @@ package com.naturalist.ecology.journal;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Observer;
 import com.naturalist.photos.PhotoId;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.time.Instant;
 import java.util.Arrays;
@@ -14,10 +17,14 @@ import java.util.List;
 import static com.naturalist.ecology.journal.JournalFixtures.BEE;
 import static com.naturalist.ecology.journal.JournalFixtures.CLOVER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SightingPhotoTest {
 
     private static final Observer observer = Observer.forClass(SightingPhotoTest.class);
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static SightingPhoto photo(List<EntityRef> shows) {
         return new SightingPhoto(SightingPhotoId.create(), SightingId.create(),
@@ -121,5 +128,21 @@ class SightingPhotoTest {
                 .keepsShareSubject(List.of(CLOVER))).isFalse();
         assertThat(bare.withShare(new PhotoShare(BEE, ShareStatus.RETURNED, submitted, reviewed, "Blurred."))
                 .keepsShareSubject(List.of(CLOVER))).isTrue();
+    }
+
+    @Test
+    void retag_nullShows_isRefusedAndCounted() {
+        SightingPhoto shared = photo(List.of(BEE)).withShare(PhotoShare.submitted(BEE, Instant.parse("2026-07-02T12:00:00Z")));
+
+        assertThatThrownBy(() -> shared.retag(null)).isInstanceOf(InvariantViolationException.class);
+        assertThat(counts.violations("SightingPhoto.retag.shows")).hasSize(1);
+    }
+
+    @Test
+    void keepsShareSubject_nullShows_isRefusedAndCounted() {
+        SightingPhoto shared = photo(List.of(BEE)).withShare(PhotoShare.submitted(BEE, Instant.parse("2026-07-02T12:00:00Z")));
+
+        assertThatThrownBy(() -> shared.keepsShareSubject(null)).isInstanceOf(InvariantViolationException.class);
+        assertThat(counts.violations("SightingPhoto.keepsShareSubject.shows")).hasSize(1);
     }
 }

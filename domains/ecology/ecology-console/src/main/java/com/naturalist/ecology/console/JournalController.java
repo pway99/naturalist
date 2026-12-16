@@ -904,7 +904,7 @@ public class JournalController {
                 .observe(Level.INFO)
                 .isNotValid() ? "/journal" : back;
         EntityRef ref = subject == null ? null : refOf(subject);
-        if (methodObserver.arguments(i -> i
+        if (methodObserver.state(s -> s
                 .valueObject(ref, "subject"))
                 .observe(Level.INFO)
                 .isNotValid()) {

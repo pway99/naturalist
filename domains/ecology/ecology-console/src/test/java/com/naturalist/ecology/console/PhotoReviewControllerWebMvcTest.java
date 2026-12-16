@@ -8,6 +8,7 @@ import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.ecology.journal.EcologySightingTestEntitySource;
 import com.naturalist.ecology.journal.JournalCommand;
 import com.naturalist.ecology.journal.Participant;
+import com.naturalist.ecology.journal.PhotoShare;
 import com.naturalist.ecology.journal.ShareStatus;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
@@ -15,6 +16,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +47,9 @@ class PhotoReviewControllerWebMvcTest {
 
     @RegisterExtension
     static final NaturalistTestExtension database = JournalControllerTestConfig.DATABASE;
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final NaturalistName PATRICK = TestEcologyIdentifiers.Naturalists.Patrick.name;
     private static final SightingPhotoId SUBMITTED = TestEcologyIdentifiers.Sightings.EggLaying.Photos.Third.id;
@@ -153,6 +158,18 @@ class PhotoReviewControllerWebMvcTest {
                 .andExpect(redirectedUrl("/admin/photo-reviews"))
                 .andExpect(flash().attribute("notice", "A returned photo needs a note for the naturalist."));
 
+        assertThat(share(SUBMITTED)).isEqualTo(ShareStatus.SUBMITTED);
+    }
+
+    @Test
+    void return_withANoteOverTheLimit_isRefusedAtTheEdge_andChangesNothing() throws Exception {
+        mockMvc.perform(post("/admin/photo-reviews/" + SUBMITTED_ID + "/return")
+                .param("note", "x".repeat(PhotoShare.MAX_NOTE_LENGTH + 1)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/photo-reviews"))
+                .andExpect(flash().attribute("notice", "A note can be at most 2000 characters."));
+
+        assertThat(counts.violations("PhotoReviewController.returnWithNote.note")).hasSize(1);
         assertThat(share(SUBMITTED)).isEqualTo(ShareStatus.SUBMITTED);
     }
 

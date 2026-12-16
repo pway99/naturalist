@@ -5,6 +5,7 @@ import com.naturalist.ddd.Entity;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import com.naturalist.photos.PhotoId;
 import org.jspecify.annotations.Nullable;
 
@@ -28,6 +29,8 @@ public record SightingPhoto(
         List<EntityRef> shows,
         @Nullable PhotoShare share
 ) implements Entity<SightingPhotoId> {
+
+    private static final Observer observer = Observer.forClass(SightingPhoto.class);
 
     @Override
     public Consumer<? extends Constraints> invariants() {
@@ -58,12 +61,18 @@ public record SightingPhoto(
      * copy invalid ({@code shareSubjectShown}); a caller checks {@link #keepsShareSubject} first.
      */
     public SightingPhoto retag(List<EntityRef> shows) {
+        observer.arguments("retag", i -> i
+                .notNull(shows, "shows"))
+                .throwWhenInvalid();
         boolean cleared = share != null && !share.holdsSubject() && !shows.contains(share.subject());
         return new SightingPhoto(id, sightingId, dateAdded, photo, shows, cleared ? null : share);
     }
 
     /** Whether showing {@code shows} keeps the subject of a share under review or shared (true when there is none). */
     public boolean keepsShareSubject(List<EntityRef> shows) {
+        observer.arguments("keepsShareSubject", i -> i
+                .notNull(shows, "shows"))
+                .throwWhenInvalid();
         return share == null || !share.holdsSubject() || shows.contains(share.subject());
     }
 

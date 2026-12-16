@@ -1,6 +1,7 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
@@ -92,16 +93,7 @@ final class EcologySightingPhotoDbo implements Dbo {
         EntityRef subject = shareSubjectDomain == null || shareSubjectRank == null || shareSubjectName == null
                 ? null
                 : codec.resolve(shareSubjectDomain, shareSubjectRank, shareSubjectName);
-        return new PhotoShare(subject, status(), shareSubmittedOn, shareReviewedOn, shareNote);
-    }
-
-    private @Nullable ShareStatus status() {
-        for (ShareStatus status : ShareStatus.values()) {
-            if (status.name().equals(shareStatus)) {
-                return status;
-            }
-        }
-        return null;
+        return new PhotoShare(subject, Enums.named(ShareStatus.class, shareStatus), shareSubmittedOn, shareReviewedOn, shareNote);
     }
 
     @Override
@@ -115,7 +107,8 @@ final class EcologySightingPhotoDbo implements Dbo {
                         && shareSubjectName == null && shareSubmittedOn == null && shareReviewedOn == null
                         && shareNote == null), "shareColumnsNullWhenPrivate")
                 .whenNotNull(shareStatus, share -> share
-                        .isTrue(status() != null, "shareStatus")
+                        .notBlank(shareStatus, "shareStatus")
+                        .enumValue(shareStatus, ShareStatus.class, "shareStatus")
                         .notBlank(shareSubjectDomain, "shareSubjectDomain")
                         .maxLength(shareSubjectDomain, 64, "shareSubjectDomain")
                         .notBlank(shareSubjectRank, "shareSubjectRank")

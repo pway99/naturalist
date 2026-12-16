@@ -46,6 +46,10 @@ class EcologyPhotoReviewQueryImpl implements PhotoReviewQuery {
         // a stored row that fails its rules is counted and left out of the queue
         List<SightingPhoto> readable = submitted.content().stream()
                 .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "photo")))
+                // the read asked for SUBMITTED shares: a row that answers otherwise is counted and left out
+                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s
+                        .isTrue(photo.share() != null && photo.share().status() == ShareStatus.SUBMITTED,
+                                "submitted")))
                 .toList();
         Set<SightingId> sightingIds = readable.stream().map(SightingPhoto::sightingId).collect(Collectors.toSet());
         Map<SightingId, Sighting> owning = sightings.getByEntityNameSet(sightingIds).stream()

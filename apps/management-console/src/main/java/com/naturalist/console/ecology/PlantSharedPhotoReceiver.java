@@ -42,7 +42,10 @@ class PlantSharedPhotoReceiver implements SharedPhotoReceiver {
         observer.arguments("share", i -> i
                 .valueObject(subject, "subject")
                 .isTrue(isPlants(subject), "plantDomain")
-                .isTrue(namesPlantRank(subject), "plantRankName"))
+                .isTrue(namesPlantRank(subject), "plantRankName")
+                .entityId(photo, "photo")
+                .entityName(naturalist, "naturalist")
+                .notNull(observedOn, "observedOn"))
                 .throwWhenInvalid();
         plantCommand.photos().share((PlantRankName) subject.name(), photo, naturalist, observedOn);
     }

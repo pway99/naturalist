@@ -42,7 +42,10 @@ class ArachnidSharedPhotoReceiver implements SharedPhotoReceiver {
         observer.arguments("share", i -> i
                 .valueObject(subject, "subject")
                 .isTrue(isArachnids(subject), "arachnidDomain")
-                .isTrue(namesArachnidRank(subject), "arachnidRankName"))
+                .isTrue(namesArachnidRank(subject), "arachnidRankName")
+                .entityId(photo, "photo")
+                .entityName(naturalist, "naturalist")
+                .notNull(observedOn, "observedOn"))
                 .throwWhenInvalid();
         arachnidCommand.photos().share((ArachnidRankName) subject.name(), photo, naturalist, observedOn);
     }
