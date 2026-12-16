@@ -77,17 +77,55 @@ public final class RelationshipGraph {
             }
         }
 
+        return new Neighbourhood(focus, nodesOf(nodeSet), deduped(kept));
+    }
+
+    /**
+     * Every relation touching any of {@code refs}, one call per provider; an inherited relation is kept only when
+     * it starts in the set. Relations are deduplicated on (from, label, to). The nodes are both ends of every kept
+     * relation, in the order the relations first name them; an end no domain describes is a node without summary.
+     */
+    public Surroundings touching(Set<EntityRef> refs) {
+        observer.arguments("touching", i -> i.valueObjectCollection(refs, "refs")).throwWhenInvalid();
+        if (refs.isEmpty()) return new Surroundings(List.of(), List.of());
+
+        List<Relation> kept = new ArrayList<>();
+        for (Relation relation : relationsFrom(Set.copyOf(refs))) {
+            if (relation.inheritedFrom() == null || refs.contains(relation.from())) {
+                kept.add(relation);
+            }
+        }
+        List<Relation> relations = deduped(kept);
+        Set<EntityRef> nodeSet = new LinkedHashSet<>();
+        for (Relation relation : relations) {
+            nodeSet.add(relation.from());
+            nodeSet.add(relation.to());
+        }
+        return new Surroundings(nodesOf(nodeSet), relations);
+    }
+
+    /** The summary of each of {@code refs} some domain describes, one call per domain; an undescribed ref is absent. */
+    public Map<EntityRef, NodeSummary> describe(Set<EntityRef> refs) {
+        observer.arguments("describe", i -> i.valueObjectCollection(refs, "refs")).throwWhenInvalid();
+        if (refs.isEmpty()) return Map.of();
+        return describeAll(refs);
+    }
+
+    private static List<Relation> deduped(List<Relation> relations) {
         Map<List<Object>, Relation> deduped = new LinkedHashMap<>();
-        for (Relation relation : kept) {
+        for (Relation relation : relations) {
             deduped.putIfAbsent(List.of(relation.from(), relation.label(), relation.to()), relation);
         }
+        return List.copyOf(deduped.values());
+    }
 
+    private List<GraphNode> nodesOf(Set<EntityRef> nodeSet) {
         Map<EntityRef, NodeSummary> summaries = describeAll(nodeSet);
         List<GraphNode> nodes = new ArrayList<>();
         for (EntityRef ref : nodeSet) {
             nodes.add(new GraphNode(ref, summaries.get(ref)));
         }
-        return new Neighbourhood(focus, List.copyOf(nodes), List.copyOf(deduped.values()));
+        return List.copyOf(nodes);
     }
 
     private List<Relation> relationsFrom(Set<EntityRef> refs) {

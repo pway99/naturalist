@@ -5,11 +5,15 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observation.Identification;
+import com.naturalist.zone.ZoneId;
 
 import org.jspecify.annotations.Nullable;
 
@@ -25,7 +29,9 @@ import java.util.stream.Collectors;
  * interactions, the identification's candidates). Every read assembles its parent rows plus one batched select per
  * child table, keyed on the id set, so a page costs four selects however many sightings it holds. Participant
  * references are stored flat and rebuilt through the {@link ParticipantRefCodec}; the whole subject set of
- * {@code getByNaturalistAndParticipants} resolves in one query.
+ * {@code getByNaturalistAndParticipants} resolves in one query. A zone's summary is two selects, the distinct
+ * participant rows and the distinct interaction rows of the naturalist's sightings there, folded by
+ * {@link ZoneSightings#fold}.
  *
  * <p>Each write spans several tables, so it runs through {@link EcologySightingTransaction} as one transaction.
  */
@@ -153,6 +159,60 @@ class EcologySightingEntityRepositoryRdbms
     }
 
     @Override
+    public ZoneSightings summaryOfZone(NaturalistName observedBy, ZoneId zone) {
+        MethodObserver methodObserver = observer().forMethod("summaryOfZone");
+        methodObserver.arguments(i -> i
+                .identifier(observedBy, "observedBy")
+                .entityId(zone, "zone"))
+                .throwWhenInvalid();
+        String owner = NamedValues.value(observedBy);
+        String zoneId = NamedValues.value(zone).toString();
+        // a stored row whose reference, kind or ends fail their rules is counted at WARN and left out of the fold
+        Map<SightingId, Set<EntityRef>> participants = mapper.selectZoneParticipants(owner, zoneId).stream()
+                .map(row -> new ZoneRow<>(NamedValues.read(SightingId.class, row.sightingId),
+                        codec.resolve(row.subjectDomain, row.subjectRank, row.subjectName)))
+                .filter(methodObserver.validState(Level.WARN, (c, row) -> c
+                        .entityId(row.sighting(), "sighting")
+                        .valueObject(row.value(), "participant")))
+                .collect(Collectors.groupingBy(ZoneRow::sighting,
+                        Collectors.mapping(ZoneRow::value, Collectors.toSet())));
+        Map<SightingId, List<Interaction>> interactions = mapper.selectZoneInteractions(owner, zoneId).stream()
+                .map(row -> new ZoneRow<>(NamedValues.read(SightingId.class, row.sightingId), new Interaction(
+                        codec.resolve(row.subjectDomain, row.subjectRank, row.subjectName),
+                        Enums.named(InteractionKind.class, row.kind),
+                        codec.resolve(row.objectDomain, row.objectRank, row.objectName))))
+                .filter(methodObserver.validState(Level.WARN, (c, row) -> c
+                        .entityId(row.sighting(), "sighting")
+                        .valueObject(row.value(), "interaction")))
+                .collect(Collectors.groupingBy(ZoneRow::sighting,
+                        Collectors.mapping(ZoneRow::value, Collectors.toList())));
+        return ZoneSightings.fold(zone, participants, interactions);
+    }
+
+    @Override
+    public Page<Sighting> getByNaturalistZoneAndPair(NaturalistName observedBy, ZoneId zone, EntityRef first,
+                                                     EntityRef second, PageRequest request) {
+        observer().arguments("getByNaturalistZoneAndPair", i -> i
+                .identifier(observedBy, "observedBy")
+                .entityId(zone, "zone")
+                .valueObject(first, "first")
+                .valueObject(second, "second")
+                .isTrue(first == null || !first.equals(second), "pairDistinct")
+                .valueObject(request, "request"))
+                .throwWhenInvalid();
+        String owner = NamedValues.value(observedBy);
+        String zoneId = NamedValues.value(zone).toString();
+        EcologyRefKey a = new EcologyRefKey(first.domain().value(), codec.rankOf(first),
+                NamedValues.value(first.name()));
+        EcologyRefKey b = new EcologyRefKey(second.domain().value(), codec.rankOf(second),
+                NamedValues.value(second.name()));
+        return EcologyPages.page(request,
+                (limit, offset) -> mapper.selectByNaturalistZoneAndPairPage(owner, zoneId, a, b, limit, offset),
+                (skip, window) -> mapper.countByNaturalistZoneAndPairInWindow(owner, zoneId, a, b, skip, window),
+                this::assemble);
+    }
+
+    @Override
     public List<Sighting> getByNaturalistAndIds(NaturalistName observedBy, Set<SightingId> ids) {
         observer().arguments("getByNaturalistAndIds", i -> i
                 .identifier(observedBy, "observedBy")
@@ -190,5 +250,9 @@ class EcologySightingEntityRepositoryRdbms
                         interactions.getOrDefault(p.id, List.of()),
                         candidates.getOrDefault(p.id, List.of())))
                 .toList();
+    }
+
+    /** One stored row of a zone read: the sighting it belongs to and the value rebuilt from it. */
+    private record ZoneRow<T>(@Nullable SightingId sighting, T value) {
     }
 }

@@ -66,7 +66,8 @@ class ZoneConsoleTemplateTest {
         String html = render("zone/zone.jte", Map.of("zone", zone));
 
         assertThat(html).contains("<h1>Pond</h1>").contains("Everyone").contains("Owned by Delia Durrell");
-        assertThat(html).doesNotContain("/zones/id-3/");
+        // no form or link of the zone's own (/zones/id-3/...); the journal's network page is not a control
+        assertThat(html).doesNotContain("\"/zones/id-3/").contains("\"/journal/zones/id-3/network\"");
     }
 
     @Test

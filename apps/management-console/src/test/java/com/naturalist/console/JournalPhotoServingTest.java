@@ -55,9 +55,9 @@ class JournalPhotoServingTest {
     @Test
     void journalPhoto_servedFromPhotos_ownerOnly() throws Exception {
         mockMvc.perform(multipart(BEE_ON_BORAGE + "/photos")
-                        .file(new MockMultipartFile("image", "bee.jpg", "image/jpeg", jpeg()))
-                        .with(csrf())
-                        .with(authentication(signedIn("patrick-way", "Patrick"))))
+                .file(new MockMultipartFile("image", "bee.jpg", "image/jpeg", jpeg()))
+                .with(csrf())
+                .with(authentication(signedIn("patrick-way", "Patrick"))))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(BEE_ON_BORAGE));
 

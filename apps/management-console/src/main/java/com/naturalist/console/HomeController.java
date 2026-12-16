@@ -6,10 +6,13 @@ import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.console.challenge.ChallengeGate;
 import com.naturalist.console.graph.GraphFocus;
 import com.naturalist.console.graph.GraphView;
+import com.naturalist.console.graph.ZoneScopedGraphQuery;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.zone.ZoneId;
 import jakarta.servlet.http.HttpServletRequest;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -29,22 +32,36 @@ class HomeController {
     private final RelationshipGraph graph;
     private final EntityRefLinker linker;
     private final JsonMapper json;
+    private final ZoneScopedGraphQuery zoneScope;
 
-    HomeController(ChallengeGate challenge, RelationshipGraph graph, EntityRefLinker linker, JsonMapper json) {
+    HomeController(ChallengeGate challenge, RelationshipGraph graph, EntityRefLinker linker, JsonMapper json,
+                   ZoneScopedGraphQuery zoneScope) {
         this.challenge = Objects.requireNonNull(challenge, "challenge");
         this.graph = Objects.requireNonNull(graph, "graph");
         this.linker = Objects.requireNonNull(linker, "linker");
         this.json = Objects.requireNonNull(json, "json");
+        this.zoneScope = Objects.requireNonNull(zoneScope, "zoneScope");
     }
 
     /**
      * The home page centres its relationship graph on {@code focus} ({@code <domain>/<slug>}). A focus
      * that names nothing focusable falls back to the swallowtail, with a note saying so: the home page
-     * never answers a bad link with an error.
+     * never answers a bad link with an error. A {@code zone} the viewer can see scopes the graph to it and is handed
+     * on to the script; any other {@code zone} is ignored ({@link ZoneScopedGraphQuery}).
      */
     @GetMapping("/")
-    String home(@RequestParam(value = "focus", required = false) String focus, Model model) {
+    String home(@RequestParam(value = "focus", required = false) String focus,
+                @RequestParam(value = "zone", required = false) @Nullable ZoneId zone,
+                HttpServletRequest request, Model model) {
         MethodObserver methodObserver = observer.forMethod("home");
+        // a zone in the URL that does not bind, or is not a valid id, is the caller's bad link: counted where it
+        // arrives, and the public graph is the answer
+        boolean zoneReadable = !methodObserver.arguments(i -> i
+                .isTrue(request.getParameter("zone") == null || zone != null, "zoneReadable")
+                .whenNotNull(zone, z -> z.entityId(zone, "zone")))
+                .observe(Level.INFO)
+                .isNotValid();
+        @Nullable ZoneId scope = zoneReadable ? zone : null;
         // a malformed or stale focus from outside is expected traffic (INFO), answered with the default graph;
         // a provider that resolved it to a broken ref is ours to fix (WARN), answered the same way
         boolean focusWellFormed = focus != null && !methodObserver.arguments(i -> i
@@ -68,7 +85,8 @@ class HomeController {
                 .whenNotNull(centre.orElse(null), c -> c.valueObject(centre.get(), "centre")))
                 .observe(Level.WARN)
                 .isNotValid();
-        GraphView view = centreUsable ? GraphView.of(graph.around(centre.get()), linker) : null;
+        GraphView view = centreUsable
+                ? zoneScope.scoped(GraphView.of(graph.around(centre.get()), linker), scope, request) : null;
         model.addAttribute("graphView", view);
         model.addAttribute("graphJson", view == null ? "" : scriptSafe(json.writeValueAsString(view)));
         model.addAttribute("focusMissing", focusMissing);

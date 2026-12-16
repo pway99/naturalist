@@ -114,5 +114,115 @@
     "area": null,
     "notes": "Synthetic test entry: shown to the school group.",
     "identification": null
+  },
+  {
+    "id": "026ec000-0005-7000-8000-ec0100000005",
+    "observedBy": "patrick-way",
+    "participants": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "count": 2,
+        "stage": null
+      },
+      {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
+        "count": null,
+        "stage": null
+      }
+    ],
+    "interactions": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "kind": "NECTAR_FROM",
+        "object": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"}
+      }
+    ],
+    "observedOn": "2026-03-10T17:00:00Z",
+    "zone": "019b1beb-d901-7ad3-b8dc-75b4353ceaf1",
+    "subZone": null,
+    "area": null,
+    "notes": "Synthetic test entry: honey bees on the borage in Box 1.",
+    "identification": null
+  },
+  {
+    "id": "026ec000-0006-7000-8000-ec0100000006",
+    "observedBy": "patrick-way",
+    "participants": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "count": 1,
+        "stage": null
+      },
+      {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
+        "count": null,
+        "stage": null
+      }
+    ],
+    "interactions": [
+      {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
+        "kind": "VISITS",
+        "object": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"}
+      },
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "kind": "POLLEN_FROM",
+        "object": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"}
+      }
+    ],
+    "observedOn": "2026-03-17T17:00:00Z",
+    "zone": "019b1beb-d901-7ad3-b8dc-75b4353ceaf1",
+    "subZone": null,
+    "area": null,
+    "notes": "Synthetic test entry: one pair recorded both ways round, with pollen too.",
+    "identification": null
+  },
+  {
+    "id": "026ec000-0007-7000-8000-ec0100000007",
+    "observedBy": "patrick-way",
+    "participants": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"},
+        "count": 1,
+        "stage": "adult"
+      }
+    ],
+    "interactions": [],
+    "observedOn": "2026-03-24T17:00:00Z",
+    "zone": "019b1beb-d901-7ad3-b8dc-75b4353ceaf1",
+    "subZone": null,
+    "area": null,
+    "notes": "Synthetic test entry: a swallowtail passing over Box 1.",
+    "identification": null
+  },
+  {
+    "id": "026ec000-0008-7000-8000-ec0100000008",
+    "observedBy": "delia-durrell",
+    "participants": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "count": 1,
+        "stage": null
+      },
+      {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
+        "count": null,
+        "stage": null
+      }
+    ],
+    "interactions": [
+      {
+        "subject": {"domain": "insects", "rank": "SPECIES", "name": "apis-mellifera"},
+        "kind": "NECTAR_FROM",
+        "object": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"}
+      }
+    ],
+    "observedOn": "2026-03-20T17:00:00Z",
+    "zone": "019b1beb-d901-7ad3-b8dc-75b4353ceaf1",
+    "subZone": null,
+    "area": null,
+    "notes": "Synthetic test entry: Delia's honey bee on the borage in Patrick's shared Box 1.",
+    "identification": null
   }
 ]

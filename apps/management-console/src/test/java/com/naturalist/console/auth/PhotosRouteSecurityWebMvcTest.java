@@ -44,7 +44,7 @@ class PhotosRouteSecurityWebMvcTest {
     @Test
     void missingPhoto_anonymous_is404() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.get("/photos/"
-                        + NamedValues.value(TestPhotosIdentifiers.Photo.NotFound.id)))
+                + NamedValues.value(TestPhotosIdentifiers.Photo.NotFound.id)))
                 .andExpect(MockMvcResultMatchers.status().isNotFound());
     }
 }

@@ -10,6 +10,7 @@ import com.naturalist.ecology.journal.JournalEntityCollections.SightingCollectio
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.zone.ZoneId;
 
 import org.jspecify.annotations.Nullable;
 
@@ -102,5 +103,27 @@ class EcologySightingQueryImpl
                 .valueObject(domain, "domain"))
                 .throwWhenInvalid();
         return repository().participantsOf(observedBy, domain);
+    }
+
+    @Override
+    public ZoneSightings inZone(NaturalistName observedBy, ZoneId zone) {
+        observer().arguments("inZone", i -> i
+                .identifier(observedBy, "observedBy")
+                .entityId(zone, "zone"))
+                .throwWhenInvalid();
+        return repository().summaryOfZone(observedBy, zone);
+    }
+
+    @Override
+    public Page<Sighting> inZoneForPair(NaturalistName observedBy, ZoneId zone, EntityRef first, EntityRef second,
+                                        PageRequest request) {
+        observer().arguments("inZoneForPair", i -> i
+                .identifier(observedBy, "observedBy")
+                .entityId(zone, "zone")
+                .valueObject(first, "first")
+                .valueObject(second, "second")
+                .valueObject(request, "request"))
+                .throwWhenInvalid();
+        return repository().getByNaturalistZoneAndPair(observedBy, zone, first, second, request);
     }
 }
