@@ -157,7 +157,7 @@ class PlantsYourJournalWebMvcTest {
     }
 
     private static SightingPhoto photo(Sighting of, List<EntityRef> shows) {
-        return new SightingPhoto(SightingPhotoId.create(), of.id(), Instant.now(), PhotoId.create(), shows);
+        return new SightingPhoto(SightingPhotoId.create(), of.id(), Instant.now(), PhotoId.create(), shows, null);
     }
 
     private static String href(Sighting sighting) {

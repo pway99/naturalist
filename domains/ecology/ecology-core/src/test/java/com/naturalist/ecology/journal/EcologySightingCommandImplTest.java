@@ -249,7 +249,7 @@ class EcologySightingCommandImplTest {
     void correct_withAnInvalidStoredPhoto_leavesItCountsItAndStillCorrects() {
         SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
         SightingPhoto broken = new SightingPhoto(SightingPhotoId.create(), id, WHEN, PhotoId.create(),
-                List.of(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL));
+                List.of(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL), null);
         JournalRepository.SightingPhotoRepository stored = nte.get(JournalRepository.SightingPhotoRepository.class);
         EcologySightingCommandImpl withBroken = new EcologySightingCommandImpl(
                 nte.get(JournalRepository.SightingRepository.class), alsoReading(stored, broken),

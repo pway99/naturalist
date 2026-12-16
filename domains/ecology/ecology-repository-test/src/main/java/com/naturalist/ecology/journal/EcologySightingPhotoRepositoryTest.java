@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Behavioral contract for {@link JournalRepository.SightingPhotoRepository}: the inherited
- * {@link EntityRepositoryTest} cases (ADR-002), the foreign key to the sighting, the batched
+ * {@link EntityRepositoryTest} cases (ADR-002), the share round trip, the foreign key to the sighting, the batched
  * {@code getBySightings} and the delete.
  */
 interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<SightingPhotoId, SightingPhoto> {
@@ -53,7 +53,8 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
                 Instant.parse("2026-04-06T20:35:00Z"),
                 PhotoId.create(),
-                List.of());
+                List.of(),
+                null);
     }
 
     @Override
@@ -63,7 +64,8 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
                 Instant.parse("2026-04-06T20:36:00Z"),
                 PhotoId.create(),
-                List.of());
+                List.of(),
+                null);
     }
 
     @Override
@@ -73,7 +75,8 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 TestEcologyIdentifiers.Sightings.SchoolVisitBee.id,
                 Instant.parse("2026-05-02T18:10:00Z"),
                 PhotoId.create(),
-                List.of());
+                List.of(),
+                null);
     }
 
     // =========================================================================
@@ -116,6 +119,50 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
     }
 
     // =========================================================================
+    // share
+    // =========================================================================
+
+    /** Every share field is written and read back: subject, status, both instants and the note. */
+    @Test
+    default void insert_withAShare_readsEveryShareFieldBack() {
+        PhotoShare share = new PhotoShare(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, ShareStatus.RETURNED,
+                Instant.parse("2026-04-07T08:00:00Z"), Instant.parse("2026-04-08T09:30:00Z"),
+                "The larva is out of focus.");
+        SightingPhoto photo = newEntity().withShows(List.of(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL)).withShare(share);
+
+        repository().insert(photo);
+
+        assertThat(repository().getByName(photo.id())).get().extracting(SightingPhoto::share).isEqualTo(share);
+    }
+
+    @Test
+    default void update_setsAndClearsTheShare() {
+        SightingPhoto photo = newEntity().withShows(List.of(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL));
+        repository().insert(photo);
+        PhotoShare share = PhotoShare.submitted(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                Instant.parse("2026-04-07T08:00:00Z"));
+
+        repository().update(photo.withShare(share));
+        assertThat(repository().getBySightings(Set.of(photo.sightingId())))
+                .filteredOn(read -> read.id().equals(photo.id()))
+                .singleElement()
+                .extracting(SightingPhoto::share)
+                .isEqualTo(share);
+
+        repository().update(photo.withShare(null));
+        assertThat(repository().getByName(photo.id())).get().extracting(SightingPhoto::share).isNull();
+    }
+
+    /** The fixture's first pipevine photo is submitted for the swallowtail it shows. */
+    @Test
+    default void getByName_aSubmittedFixturePhoto_readsItsShare() {
+        assertThat(repository().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id))
+                .get().extracting(SightingPhoto::share)
+                .isEqualTo(PhotoShare.submitted(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                        Instant.parse("2026-04-05T09:00:00Z")));
+    }
+
+    // =========================================================================
     // foreign key
     // =========================================================================
 
@@ -126,7 +173,8 @@ interface EcologySightingPhotoRepositoryTest extends EntityRepositoryTest<Sighti
                 TestEcologyIdentifiers.NotFound.sighting,
                 Instant.parse("2026-04-06T20:35:00Z"),
                 PhotoId.create(),
-                List.of());
+                List.of(),
+                null);
 
         assertThatThrownBy(() -> repository().insert(orphan))
                 .isInstanceOf(ForeignKeyConstraintException.class);

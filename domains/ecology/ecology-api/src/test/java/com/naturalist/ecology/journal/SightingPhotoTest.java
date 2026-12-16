@@ -21,7 +21,7 @@ class SightingPhotoTest {
 
     private static SightingPhoto photo(List<EntityRef> shows) {
         return new SightingPhoto(SightingPhotoId.create(), SightingId.create(),
-                Instant.parse("2026-07-01T12:00:00Z"), PhotoId.create(), shows);
+                Instant.parse("2026-07-01T12:00:00Z"), PhotoId.create(), shows, null);
     }
 
     @Test
@@ -52,5 +52,31 @@ class SightingPhotoTest {
         SightingPhoto bare = photo(List.of());
         assertThat(bare.withShows(List.of(BEE)).shows()).containsExactly(BEE);
         assertThat(bare.shows()).isEmpty();
+    }
+
+    @Test
+    void withShows_keepsTheShare() {
+        PhotoShare share = PhotoShare.submitted(BEE, Instant.parse("2026-07-02T12:00:00Z"));
+        SightingPhoto shared = photo(List.of(BEE)).withShare(share);
+
+        assertThat(shared.withShows(List.of(BEE, CLOVER)).share()).isEqualTo(share);
+    }
+
+    @Test
+    void withShare_returnsACopyCarryingTheShare() {
+        SightingPhoto bare = photo(List.of(BEE));
+        PhotoShare share = PhotoShare.submitted(BEE, Instant.parse("2026-07-02T12:00:00Z"));
+
+        assertThat(bare.withShare(share).share()).isEqualTo(share);
+        assertThat(bare.share()).isNull();
+    }
+
+    @Test
+    void photo_withAnInvalidShare_isInvalid() {
+        SightingPhoto photo = photo(List.of(BEE)).withShare(new PhotoShare(BEE, ShareStatus.RETURNED,
+                Instant.parse("2026-07-02T12:00:00Z"), Instant.parse("2026-07-03T12:00:00Z"), null));
+
+        assertThat(JournalFixtures.violations(observer, "photo_withAnInvalidShare_isInvalid", photo))
+                .anyMatch(v -> v.endsWith("noteWhenReturned"));
     }
 }

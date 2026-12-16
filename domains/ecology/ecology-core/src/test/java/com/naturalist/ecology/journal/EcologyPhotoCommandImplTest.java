@@ -210,6 +210,99 @@ class EcologyPhotoCommandImplTest {
     }
 
     @Test
+    void submit_taggedPhoto_isSubmitted() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.Second.id;
+        command.tag(PATRICK, PIPEVINE, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE));
+        Instant before = Instant.now();
+
+        command.submit(PATRICK, id, EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
+
+        PhotoShare share = query.photos().getByName(id).orElseThrow().share();
+        assertThat(share).isNotNull();
+        assertThat(share.subject()).isEqualTo(EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
+        assertThat(share.status()).isEqualTo(ShareStatus.SUBMITTED);
+        assertThat(share.submittedOn()).isBetween(before, Instant.now());
+        assertThat(share.reviewedOn()).isNull();
+        assertThat(share.note()).isNull();
+    }
+
+    @Test
+    void submit_untaggedSubject_refused() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.Second.id;
+        SightingPhoto before = query.photos().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.submit(PATRICK, id, EcologyFixtureRefs.CALIFORNIA_PIPEVINE))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.submit.subjectShown")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
+    void submit_alreadySubmitted_refused() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        SightingPhoto before = query.photos().getByName(id).orElseThrow();
+        assertThat(before.share()).extracting(PhotoShare::status).isEqualTo(ShareStatus.SUBMITTED);
+
+        assertThatThrownBy(() -> command.submit(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.submit.notAlreadySubmitted")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
+    void submit_shared_refused() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        SightingPhoto stored = query.photos().getByName(id).orElseThrow();
+        photoRepository.update(stored.withShare(new PhotoShare(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                ShareStatus.SHARED, Instant.parse("2026-04-05T09:00:00Z"), Instant.parse("2026-04-06T09:00:00Z"),
+                null)));
+
+        assertThatThrownBy(() -> command.submit(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.submit.notAlreadySubmitted")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow().share()).extracting(PhotoShare::status)
+                .isEqualTo(ShareStatus.SHARED);
+    }
+
+    @Test
+    void submit_returned_canResubmit() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id;
+        SightingPhoto stored = query.photos().getByName(id).orElseThrow();
+        photoRepository.update(stored.withShare(new PhotoShare(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                ShareStatus.RETURNED, Instant.parse("2026-04-05T09:00:00Z"), Instant.parse("2026-04-06T09:00:00Z"),
+                "Too dark to see the tubercles.")));
+
+        command.submit(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL);
+
+        PhotoShare share = query.photos().getByName(id).orElseThrow().share();
+        assertThat(share).isNotNull();
+        assertThat(share.status()).isEqualTo(ShareStatus.SUBMITTED);
+        assertThat(share.submittedOn()).isAfter(Instant.parse("2026-04-06T09:00:00Z"));
+        assertThat(share.reviewedOn()).isNull();
+        assertThat(share.note()).isNull();
+    }
+
+    @Test
+    void submit_otherNaturalistsPhoto_notFound() {
+        SightingPhotoId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.Second.id;
+        command.tag(PATRICK, PIPEVINE, id, List.of(EcologyFixtureRefs.CALIFORNIA_PIPEVINE));
+        SightingPhoto before = query.photos().getByName(id).orElseThrow();
+
+        assertThatThrownBy(() -> command.submit(DELIA, id, EcologyFixtureRefs.CALIFORNIA_PIPEVINE))
+                .isInstanceOf(EntryNotFoundException.class);
+        assertThatThrownBy(() -> command.submit(PATRICK, TestEcologyIdentifiers.NotFound.photo,
+                EcologyFixtureRefs.CALIFORNIA_PIPEVINE))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.submit.ownedByViewer")).hasSize(1);
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.submit.entryFound")).hasSize(1);
+        assertThat(query.photos().getByName(id).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
     void add_toAnotherNaturalistsSighting_isRefusedCountedAndStoresNothing() throws IOException {
         assertThatThrownBy(() -> command.add(DELIA, BEE_ON_BORAGE, ImageUpload.of(JPEG)))
                 .isInstanceOf(EntryNotFoundException.class);

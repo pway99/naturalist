@@ -114,6 +114,6 @@ class EcologySightingPhotoEntityRepositoryRdbms
         Map<String, List<EntityRef>> shows = mapper.selectSubjects(ids).stream()
                 .collect(Collectors.groupingBy(s -> s.photoId,
                         Collectors.mapping(s -> s.toSubject(codec), Collectors.toList())));
-        return parents.stream().map(p -> p.toEntity(shows.getOrDefault(p.id, List.of()))).toList();
+        return parents.stream().map(p -> p.toEntity(shows.getOrDefault(p.id, List.of()), codec)).toList();
     }
 }

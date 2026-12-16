@@ -79,7 +79,15 @@ CREATE TABLE sighting_photo (
     id            UUID PRIMARY KEY,
     sighting_id   UUID         NOT NULL REFERENCES sighting (id),   -- no cascade: the photo goes first
     date_added    TIMESTAMPTZ  NOT NULL,
-    photo_id      UUID         NOT NULL                             -- soft ref to photo.id (photos domain), no FK
+    photo_id      UUID         NOT NULL,                            -- soft ref to photo.id (photos domain), no FK
+    -- the photo's share (PhotoShare): all null while the photo is private
+    share_subject_domain VARCHAR(64),                                -- the organism it is shared for, stored flat
+    share_subject_rank   VARCHAR(32),
+    share_subject_name   VARCHAR(128),
+    share_status         VARCHAR(16),                                -- SUBMITTED | SHARED | RETURNED
+    share_submitted_on   TIMESTAMPTZ,
+    share_reviewed_on    TIMESTAMPTZ,
+    share_note           TEXT                                        -- the reviewer's note; set when RETURNED
 );
 CREATE INDEX sighting_photo_sighting_idx ON sighting_photo (sighting_id);
 

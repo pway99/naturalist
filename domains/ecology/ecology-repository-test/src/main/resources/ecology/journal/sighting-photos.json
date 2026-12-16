@@ -4,7 +4,12 @@
     "sightingId": "026ec000-0001-7000-8000-ec0100000001",
     "dateAdded": "2026-04-04T18:20:00Z",
     "photo": "019b2a00-0011-7000-8000-000000000011",
-    "shows": [{"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"}]
+    "shows": [{"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"}],
+    "share": {
+      "subject": {"domain": "insects", "rank": "SPECIES", "name": "battus-philenor"},
+      "status": "SUBMITTED",
+      "submittedOn": "2026-04-05T09:00:00Z"
+    }
   },
   {
     "id": "026ec000-0002-7000-8000-ec0400000002",

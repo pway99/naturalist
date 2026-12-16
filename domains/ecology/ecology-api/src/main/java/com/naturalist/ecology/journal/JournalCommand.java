@@ -219,5 +219,16 @@ public interface JournalCommand {
          * @throws InvariantViolationException if a tag is not a participant of the photo's sighting
          */
         void tag(NaturalistName viewer, SightingId sighting, SightingPhotoId photo, List<EntityRef> shows);
+
+        /**
+         * Submits the photo for review, to appear on the public page of {@code subject}, which the photo must show
+         * ({@code subjectShown}). A photo not yet submitted, or one the reviewer returned, may be submitted; one under
+         * review or already shared may not ({@code notAlreadySubmitted}). Nothing is published until a reviewer
+         * approves it.
+         *
+         * @throws EntryNotFoundException      if no photo has the id, or its sighting is not the viewer's
+         * @throws InvariantViolationException if the photo does not show {@code subject}, or is submitted or shared
+         */
+        void submit(NaturalistName viewer, SightingPhotoId photo, EntityRef subject);
     }
 }

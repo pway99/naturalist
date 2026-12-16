@@ -55,6 +55,12 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   photo's sighting; the photo command checks it (`tag`, `tagsAreParticipants`). A photo of a one-participant sighting
   is auto-tagged on `add` / `addAll`. Correcting a sighting drops removed participants from its photos' tags, in one
   `Transaction<SightingCorrection>`. Tag rows are deleted before photo rows.
+- **A photo may be submitted for sharing.** `SightingPhoto.share` is a `PhotoShare` (subject, `ShareStatus`
+  `SUBMITTED` | `SHARED` | `RETURNED`, submitted and reviewed instants, the reviewer's note, required when returned:
+  `noteWhenReturned`), null while the photo is private, stored flat in the `share_*` columns of `sighting_photo`.
+  `PhotoCommand.submit(viewer, photo, subject)` is owner-only (another's photo is not found), needs `subject` among
+  `shows` (`subjectShown`), and takes a photo with no share or a returned one (`notAlreadySubmitted`). Submitting
+  publishes nothing; review and approval reference the same `PhotoId`, never a copy.
 - **A participant can be identified from a photo.** `SightingCommand.recordIdentified` and `correctIdentified` take
   the form's searched participants plus one `IdentifyRow` (photo, target, count, stage), through the one cross-domain
   edge `ecology-core → identification-api`. Every check `record` (or `correct`) runs comes first, but
