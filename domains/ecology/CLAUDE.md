@@ -102,7 +102,9 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   sightings that recorded any interaction between the two and, per kind, the sightings that recorded that kind. Both
   adapters build per-sighting participants and interactions and call the one fold, `ZoneSightings.fold`; a stored
   sighting that fails its rules is skipped and counted at WARN. `getByNaturalistZoneAndPair` pages the sightings behind
-  one pair, either direction, newest first. Another naturalist's sightings never count, on any zone.
+  one pair, either direction, newest first. Another naturalist's sightings never count, on any zone. The rdbms
+  zone reads drop a participant whose stored ref no longer resolves (counted at WARN), while the mock stores refs and
+  never drops one; this difference is intended.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
   finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only
   stakeouts that targeted X give rates ("visitors per 10 minutes"). `Between` counts only stakeouts of the object.
