@@ -78,7 +78,11 @@ class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
                 observationId, naturalist, subject, observedOn, null, null, null, null);
         OrganismImage<PlantImageId, PlantObservationId, PlantRankName> image = new OrganismImage<>(
                 PlantImageId.create(), subject, Instant.now(), photo, observationId);
-        transaction.execute(new ObservedPhoto<>(observation, image));
+        ObservedPhoto<PlantImageId, PlantObservationId, PlantRankName> shared = new ObservedPhoto<>(observation, image);
+        methodObserver.state(s -> s
+                .aggregate(shared, "shared"))
+                .throwWhenInvalid();
+        transaction.execute(shared);
     }
 
     /** Whether the catalogue holds a record for {@code subject} at its own rank. */

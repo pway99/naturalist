@@ -387,7 +387,7 @@ public class JournalController {
     String sighting(@PathVariable(required = false) SightingId id, @RequestParam(name = "error", required = false) String error,
                     @RequestParam(name = "skipped", required = false) @Nullable String skipped,
                     @RequestParam(name = "sent", required = false) @Nullable String sent,
-                    @RequestParam(name = "photo", required = false) @Nullable String keptPhoto,
+                    @RequestParam(name = "photo", required = false) @Nullable SightingPhotoId keptPhoto,
                     HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("sighting");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -427,7 +427,7 @@ public class JournalController {
                 participants, interactions,
                 namedPlace(methodObserver, me.get(), sighting.zone(), sighting.subZone()),
                 sighting.notes(), conditionsBox(methodObserver, conditionsOf(sighting, null).of(id)), photos, stories,
-                SHARE_KEPT_ERROR.equals(error) ? shareKeptText(sightingPhotos, keptPhoto)
+                SHARE_KEPT_ERROR.equals(error) ? shareKeptText(methodObserver, sightingPhotos, keptPhoto)
                         : errorText(error, skippedNoteFor(methodObserver, skipped, sent))));
         chrome(model, request);
         return "ecology/sighting";
@@ -1570,17 +1570,31 @@ public class JournalController {
 
     /**
      * Why a retag was refused for dropping the organism a photo is submitted or shared for, naming it when {@code photo}
-     * (the redirect's id) is one of this sighting's photos with such a share; else without the name.
+     * (the redirect's id) is one of this sighting's photos with such a share; else without the name. A missing or
+     * unreadable id, and one that names none of this sighting's photos, are counted at INFO.
      */
-    private static String shareKeptText(List<SightingPhoto> photos, @Nullable String photo) {
-        return photos.stream()
-                .filter(shown -> NamedValues.value(shown.id()).toString().equals(photo))
-                .map(SightingPhoto::share)
-                .filter(share -> share != null && share.holdsSubject())
-                .findFirst()
-                .map(share -> "This photo is " + shareWord(share) + " for " + pretty(share.subject())
-                        + "; it keeps that tag.")
-                .orElse("This photo is shared for an organism it shows; it keeps that tag.");
+    private static String shareKeptText(MethodObserver methodObserver, List<SightingPhoto> photos,
+                                        @Nullable SightingPhotoId photo) {
+        String unnamed = "This photo is shared for an organism it shows; it keeps that tag.";
+        if (methodObserver.arguments(i -> i
+                .entityId(photo, "photo"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return unnamed;
+        }
+        Optional<SightingPhoto> kept = photos.stream()
+                .filter(shown -> photo.equals(shown.id()))
+                .findFirst();
+        if (methodObserver.state(s -> s
+                .isPresent(kept, "photoOfSighting"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return unnamed;
+        }
+        PhotoShare share = kept.get().share();
+        return share != null && share.holdsSubject()
+                ? "This photo is " + shareWord(share) + " for " + pretty(share.subject()) + "; it keeps that tag."
+                : unnamed;
     }
 
     private static String errorText(@Nullable String error, String skippedNote) {

@@ -167,6 +167,11 @@ public class PhotoReviewController {
             redirect.addFlashAttribute(NOTICE, "That photo could not be returned: it is no longer waiting for review.");
             return REDIRECT_TO_QUEUE;
         }
+        if (methodObserver.state(s -> s.readModel(returned, "returned")).observe(Level.WARN).isNotValid()) {
+            // returned, but the answer fails its rules: the notice does not name the naturalist
+            redirect.addFlashAttribute(NOTICE, "Returned to its naturalist with your note.");
+            return REDIRECT_TO_QUEUE;
+        }
         redirect.addFlashAttribute(NOTICE, "Returned to " + NamedValues.value(returned.naturalist()) + " with your note.");
         return REDIRECT_TO_QUEUE;
     }
@@ -228,14 +233,18 @@ public class PhotoReviewController {
                 }));
     }
 
-    /** The photo while it waits for review; empty, counted at INFO, for a malformed id or one that is not waiting. */
+    /**
+     * The photo while it waits for review; empty, counted at INFO, for a malformed id or one that is not waiting, and
+     * at WARN for a review that fails its rules.
+     */
     private Optional<PhotoReview> waiting(MethodObserver methodObserver, @Nullable SightingPhotoId id) {
         if (unreadable(methodObserver, id)) {
             return Optional.empty();
         }
         Optional<PhotoReview> waiting = reviewQuery.pending(id);
         methodObserver.state(s -> s.isPresent(waiting, "waitingForReview")).observe(Level.INFO);
-        return waiting;
+        // a review that fails its rules is answered as not waiting, counted
+        return waiting.filter(methodObserver.validState(Level.WARN, (s, review) -> s.readModel(review, "review")));
     }
 
     /** Whether an id from the URL cannot be one: counted at INFO, and the caller answers as for a photo not waiting. */

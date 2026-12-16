@@ -8,6 +8,7 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -43,8 +44,11 @@ class EcologySightingPhotoRepositoryMock
                 .throwWhenInvalid();
         List<SightingPhoto> oldestFirst = testEntitySource().entityStream()
                 .filter(photo -> photo.share() != null && status == photo.share().status())
-                .sorted(Comparator.comparing((SightingPhoto photo) -> photo.share().submittedOn())
-                        .thenComparing(photo -> photo.id().toString()))
+                // a read hands on what it read: a row missing its instant or id sorts last instead of throwing
+                .sorted(Comparator.comparing((SightingPhoto photo) -> photo.share().submittedOn(),
+                        Comparator.nullsLast(Comparator.<Instant>naturalOrder()))
+                        .thenComparing(photo -> photo.id() == null ? null : photo.id().toString(),
+                                Comparator.nullsLast(Comparator.<String>naturalOrder())))
                 .toList();
         return EcologyPaging.page(oldestFirst, request);
     }

@@ -78,7 +78,11 @@ class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
                 observationId, naturalist, subject, observedOn, null, null, null, null);
         OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> image = new OrganismImage<>(
                 ArachnidImageId.create(), subject, Instant.now(), photo, observationId);
-        transaction.execute(new ObservedPhoto<>(observation, image));
+        ObservedPhoto<ArachnidImageId, ArachnidObservationId, ArachnidRankName> shared = new ObservedPhoto<>(observation, image);
+        methodObserver.state(s -> s
+                .aggregate(shared, "shared"))
+                .throwWhenInvalid();
+        transaction.execute(shared);
     }
 
     /** Whether the catalogue holds a record for {@code subject} at its own rank. */

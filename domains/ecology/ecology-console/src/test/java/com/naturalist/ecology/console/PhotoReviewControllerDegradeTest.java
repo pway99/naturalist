@@ -13,6 +13,9 @@ import com.naturalist.test.observability.ObserverCounts;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.ui.ConcurrentModel;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
@@ -53,7 +56,7 @@ class PhotoReviewControllerDegradeTest {
 
             @Override
             public Optional<PhotoReview> pending(SightingPhotoId id) {
-                return Optional.empty();
+                return reviews.stream().filter(review -> id.equals(review.id())).findFirst();
             }
         };
     }
@@ -96,5 +99,27 @@ class PhotoReviewControllerDegradeTest {
         assertThat(view).isEqualTo("redirect:/admin/photo-reviews");
         assertThat(redirect.getFlashAttributes().get("notice")).isEqualTo("Shared on its organism's page.");
         assertThat(counts.violationsUnder("PhotoReviewController.approve.approved")).hasSize(1);
+    }
+
+    @Test
+    void returnWithNote_anInvalidAnswer_saysReturnedWithoutNamingTheNaturalist_andCountsIt() {
+        PhotoReviewController controller = controller(pendingOf(List.of()), approving(INVALID));
+        RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+
+        String view = controller.returnWithNote(INVALID.id(), "Out of focus.", redirect);
+
+        assertThat(view).isEqualTo("redirect:/admin/photo-reviews");
+        assertThat(redirect.getFlashAttributes().get("notice")).isEqualTo("Returned to its naturalist with your note.");
+        assertThat(counts.violationsUnder("PhotoReviewController.returnWithNote.returned")).hasSize(1);
+    }
+
+    @Test
+    void image_ofAnInvalidReview_isNotFound_andCounted() {
+        PhotoReviewController controller = controller(pendingOf(List.of(INVALID)), approving(INVALID));
+
+        ResponseEntity<Resource> response = controller.image(INVALID.id());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(counts.violationsUnder("PhotoReviewController.image.review")).hasSize(1);
     }
 }

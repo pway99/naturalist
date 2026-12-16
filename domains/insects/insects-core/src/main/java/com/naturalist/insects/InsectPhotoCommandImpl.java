@@ -78,7 +78,11 @@ class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
                 observationId, naturalist, subject, observedOn, null, null, null, null);
         OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image = new OrganismImage<>(
                 InsectImageId.create(), subject, Instant.now(), photo, observationId);
-        transaction.execute(new ObservedPhoto<>(observation, image));
+        ObservedPhoto<InsectImageId, InsectObservationId, InsectRankName> shared = new ObservedPhoto<>(observation, image);
+        methodObserver.state(s -> s
+                .aggregate(shared, "shared"))
+                .throwWhenInvalid();
+        transaction.execute(shared);
     }
 
     /** Whether the catalogue holds a record for {@code subject} at its own rank; a subspecies never has one. */

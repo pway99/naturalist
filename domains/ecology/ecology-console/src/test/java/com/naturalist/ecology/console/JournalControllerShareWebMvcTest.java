@@ -18,9 +18,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -145,6 +147,29 @@ class JournalControllerShareWebMvcTest {
         String page = mockMvc.perform(get(redirect).requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andReturn().getResponse().getContentAsString();
         assertThat(page).contains("This photo is submitted for apis mellifera; it keeps that tag.");
+    }
+
+    @Test
+    void sighting_shareKept_withAnUnreadablePhotoId_rendersWithoutTheName_andCountsIt() throws Exception {
+        mockMvc.perform(get(SIGHTING_PAGE).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("error", "shareKept").param("photo", "x".repeat(400)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "This photo is shared for an organism it shows; it keeps that tag.")));
+        assertThat(counts.violations("JournalController.sighting.photo")).hasSize(1);
+        assertThat(counts.violations("JournalController.sighting.photoOfSighting")).isEmpty();
+    }
+
+    @Test
+    void sighting_shareKept_withAnotherSightingsPhotoId_rendersWithoutTheName_andCountsIt() throws Exception {
+        mockMvc.perform(get(SIGHTING_PAGE).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("error", "shareKept")
+                .param("photo", NamedValues.value(TestEcologyIdentifiers.NotFound.photo).toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "This photo is shared for an organism it shows; it keeps that tag.")));
+        assertThat(counts.violations("JournalController.sighting.photo")).isEmpty();
+        assertThat(counts.violations("JournalController.sighting.photoOfSighting")).hasSize(1);
     }
 
     @Test
