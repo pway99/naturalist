@@ -71,6 +71,11 @@ public class ZoneScopedGraphQuery {
         if (methodObserver.state(i -> i.isPresent(viewer, "signedIn")).observe(Level.INFO).isNotValid()) {
             return view;
         }
+        // the principal's name is our own code's value; one that breaks its rules is counted, and the home page
+        // answers the public graph rather than an error
+        if (methodObserver.state(i -> i.entityName(viewer.get(), "viewer")).observe(Level.WARN).isNotValid()) {
+            return view;
+        }
         Optional<ZoneInfo> found = visibleZone(methodObserver, viewer.get(), zone);
         if (found.isEmpty()) {
             return view;
@@ -79,7 +84,7 @@ public class ZoneScopedGraphQuery {
         try {
             seen = journalQuery.sightings().inZone(viewer.get(), zone);
         } catch (RuntimeException unavailable) {
-            methodObserver.noticeError("zoneSightings", unavailable, Handling.SWALLOWED);
+            methodObserver.noticeError("zoneSightingsLookup", unavailable, Handling.SWALLOWED);
             return view;
         }
         if (methodObserver.state(i -> i

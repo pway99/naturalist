@@ -1,11 +1,16 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneId;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -132,5 +137,52 @@ class ZoneSightingsTest {
     void participantSeen_atLeastOneSighting() {
         assertThat(JournalFixtures.violations(observer, "zero", new ParticipantSeen(BEE, 0)))
                 .containsExactly(".subject.sightingsPositive");
+    }
+
+    /** A null element, or a sighting's missing set or list, is counted and left out; the rest still folds. */
+    @Test
+    void fold_leavesOutNullElements() {
+        Set<EntityRef> withNull = new HashSet<>();
+        withNull.add(BEE);
+        withNull.add(null);
+        Map<SightingId, Set<EntityRef>> participants = new HashMap<>();
+        participants.put(one, withNull);
+        participants.put(two, null);
+        participants.put(three, Set.of(BEE, CLOVER));
+        List<Interaction> recorded = new ArrayList<>();
+        recorded.add(null);
+        recorded.add(new Interaction(BEE, InteractionKind.VISITS, CLOVER));
+        Map<SightingId, List<Interaction>> interactions = new HashMap<>();
+        interactions.put(one, null);
+        interactions.put(three, recorded);
+
+        ZoneSightings summary = ZoneSightings.fold(ZONE, participants, interactions);
+
+        assertThat(summary.participants()).containsExactly(new ParticipantSeen(BEE, 2), new ParticipantSeen(CLOVER, 1));
+        assertThat(summary.pairs()).containsExactly(new PairSeen(BEE, CLOVER, Map.of(InteractionKind.VISITS, 1), 1));
+    }
+
+    @Test
+    void pairSeen_everyKindIsNamed() {
+        Map<InteractionKind, Integer> kinds = new HashMap<>();
+        kinds.put(null, 1);
+
+        assertThat(JournalFixtures.violations(observer, "unnamedKind", new PairSeen(BEE, CLOVER, kinds, 1)))
+                .containsExactly(".subject.kindsNamed");
+        assertThat(JournalFixtures.violations(observer, "namedKind",
+                new PairSeen(BEE, CLOVER, new EnumMap<>(Map.of(InteractionKind.VISITS, 1)), 1)))
+                .isEmpty();
+    }
+
+    @Test
+    void zoneSightings_pairEndsAreParticipants() {
+        PairSeen pair = new PairSeen(BEE, CLOVER, Map.of(InteractionKind.VISITS, 1), 1);
+
+        assertThat(JournalFixtures.violations(observer, "endMissing",
+                new ZoneSightings(ZONE, List.of(new ParticipantSeen(BEE, 1)), List.of(pair))))
+                .containsExactly(".subject.pairEndsAreParticipants");
+        assertThat(JournalFixtures.violations(observer, "endsPresent", new ZoneSightings(ZONE,
+                List.of(new ParticipantSeen(BEE, 1), new ParticipantSeen(CLOVER, 1)), List.of(pair))))
+                .isEmpty();
     }
 }

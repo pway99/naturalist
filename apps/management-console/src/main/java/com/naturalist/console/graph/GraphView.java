@@ -151,6 +151,10 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
 
     /** The node for {@code ref}: as its domain describes it, or read from its slug when no domain does. */
     static Node nodeOf(EntityRef ref, @Nullable NodeSummary summary, EntityRefLinker linker) {
+        observer.arguments("nodeOf", i -> i
+                .valueObject(ref, "ref")
+                .notNull(linker, "linker"))
+                .throwWhenInvalid();
         if (summary == null) {
             return new Node(idOf(ref), naturalKind(ref), readable(ref.displayLabel()), null, null, false, false, null,
                     null);

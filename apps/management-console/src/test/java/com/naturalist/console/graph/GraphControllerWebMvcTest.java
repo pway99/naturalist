@@ -2,16 +2,23 @@ package com.naturalist.console.graph;
 
 import com.naturalist.console.auth.NaturalistPrincipal;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.test.observability.ObserverCounts;
+import com.naturalist.zone.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -42,6 +49,12 @@ class GraphControllerWebMvcTest {
 
     @Autowired
     WebApplicationContext context;
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
+    @Autowired
+    ZoneScopedGraphQuery zoneScoped;
 
     MockMvc mockMvc;
 
@@ -142,6 +155,22 @@ class GraphControllerWebMvcTest {
                     .with(authentication(patrick())));
             assertThat(with).as(bad).isEqualTo(without);
         }
+    }
+
+    /**
+     * A viewer whose name breaks its rules is counted and answered the public graph, never an error. The principal
+     * refuses such a name, so the scoping is asked directly with the request attribute the interceptor would write.
+     */
+    @Test
+    void graph_viewerNameInvalid_ignored() {
+        GraphView view = new GraphView(SWALLOWTAIL, List.of(), List.of(), null);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute("naturalist.currentNaturalistName", "Not A Name!");
+
+        assertThat(zoneScoped.scoped(view, ZoneId.of(UUID.fromString(BACKYARD)), request)).isSameAs(view);
+        assertThat(counts.violations("ZoneScopedGraphQuery.scoped.viewer"))
+                .as("refused by the viewer check, before the journal is read").hasSize(1);
+        assertThat(counts.violationsUnder("ZoneScopedGraphQuery.scoped.zoneSightingsLookup")).isEmpty();
     }
 
     @Test

@@ -62,7 +62,7 @@ public final class ZoneOverlay {
 
     /** The far ends of the focus's pairs that are not nodes of {@code view}: the entries the caller describes. */
     public static Set<EntityRef> partnersOf(GraphView view, ZoneSightings seen) {
-        checkArguments("partnersOf", view, seen);
+        checkArguments(observer.forMethod("partnersOf"), view, seen);
         Set<String> drawn = view.nodes().stream().map(GraphView.Node::id).collect(Collectors.toSet());
         Set<EntityRef> partners = new LinkedHashSet<>();
         for (PairSeen pair : seen.pairs()) {
@@ -78,12 +78,13 @@ public final class ZoneOverlay {
      */
     public static GraphView apply(GraphView view, GraphView.Zone zone, ZoneSightings seen,
                                   Map<EntityRef, NodeSummary> partners, EntityRefLinker linker) {
-        observer.arguments("apply", i -> i
+        MethodObserver methodObserver = observer.forMethod("apply");
+        methodObserver.arguments(i -> i
                 .notNull(zone, "zone")
                 .notNull(partners, "partners")
                 .notNull(linker, "linker"))
                 .throwWhenInvalid();
-        checkArguments("apply", view, seen);
+        checkArguments(methodObserver, view, seen);
         Map<String, Integer> seenHere = new HashMap<>();
         seen.participants().forEach(p -> seenHere.put(GraphView.idOf(p.ref()), p.sightings()));
         Map<List<String>, Integer> pairSightings = new HashMap<>();
@@ -124,7 +125,7 @@ public final class ZoneOverlay {
      * What the viewer saw between the two, each kind's phrase with its sightings, most first ("collecting nectar from
      * ×2, eating ×1"). A count reads the same at every depth, so every level carries it.
      */
-    static Description why(Map<InteractionKind, Integer> kinds) {
+    private static Description why(Map<InteractionKind, Integer> kinds) {
         String text = kinds.entrySet().stream()
                 .filter(entry -> entry.getKey() != null && entry.getValue() != null)
                 .sorted(Map.Entry.<InteractionKind, Integer>comparingByValue().reversed()
@@ -134,8 +135,8 @@ public final class ZoneOverlay {
         return new Description(text, text, text, text);
     }
 
-    private static void checkArguments(String method, GraphView view, ZoneSightings seen) {
-        observer.arguments(method, i -> i
+    private static void checkArguments(MethodObserver methodObserver, GraphView view, ZoneSightings seen) {
+        methodObserver.arguments(i -> i
                 .notNull(view, "view")
                 .notNull(seen, "seen")
                 .whenNotNull(seen, s -> s
