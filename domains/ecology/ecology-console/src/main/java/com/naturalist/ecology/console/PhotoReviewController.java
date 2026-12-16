@@ -152,7 +152,7 @@ public class PhotoReviewController {
                     + " or the note is over 2000 characters.");
             return REDIRECT_TO_QUEUE;
         }
-        redirect.addFlashAttribute(NOTICE, "Returned to " + returned.naturalist().value() + " with your note.");
+        redirect.addFlashAttribute(NOTICE, "Returned to " + NamedValues.value(returned.naturalist()) + " with your note.");
         return REDIRECT_TO_QUEUE;
     }
 
@@ -234,7 +234,7 @@ public class PhotoReviewController {
                 : Math.round(identification.confidence() * 100) + "%";
         String evidence = identification == null ? "" : identification.evidence();
         return new JournalViews.ReviewRow(NamedValues.value(review.id()).toString(), pretty(review.subject()),
-                review.naturalist().value(), WHEN.format(review.submittedOn().atZone(JournalSettings.GARDEN)),
+                NamedValues.value(review.naturalist()), WHEN.format(review.submittedOn().atZone(JournalSettings.GARDEN)),
                 confidence, evidence, searches(review.subject()));
     }
 

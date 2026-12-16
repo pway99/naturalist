@@ -162,7 +162,7 @@ class PlantsYourJournalWebMvcTest {
         JOURNAL.add(mine, tagged);
 
         mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME))
-                        .requestAttr("naturalistCsrfParam", "_csrf").requestAttr("naturalistCsrfToken", "token-123"))
+                .requestAttr("naturalistCsrfParam", "_csrf").requestAttr("naturalistCsrfToken", "token-123"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("action=\"" + shareAction(tagged) + "\"")))
                 .andExpect(content().string(containsString(

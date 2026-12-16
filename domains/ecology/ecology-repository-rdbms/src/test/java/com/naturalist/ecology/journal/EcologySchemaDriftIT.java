@@ -56,9 +56,9 @@ class EcologySchemaDriftIT {
                 applyDdl(c, "schema/ecology.sql");
                 List<String> columns = new ArrayList<>();
                 try (Statement s = c.createStatement(); ResultSet rows = s.executeQuery(
-                        "SELECT column_name || ' ' || is_nullable FROM information_schema.columns"
-                                + " WHERE table_schema = '" + SCRATCH + "' AND table_name = 'sighting_photo'"
-                                + " AND column_name LIKE 'share%' ORDER BY 1")) {
+                             "SELECT column_name || ' ' || is_nullable FROM information_schema.columns"
+                                     + " WHERE table_schema = '" + SCRATCH + "' AND table_name = 'sighting_photo'"
+                                     + " AND column_name LIKE 'share%' ORDER BY 1")) {
                     while (rows.next()) {
                         columns.add(rows.getString(1));
                     }

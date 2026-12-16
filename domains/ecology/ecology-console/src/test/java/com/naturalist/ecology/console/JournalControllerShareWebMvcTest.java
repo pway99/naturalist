@@ -56,7 +56,7 @@ class JournalControllerShareWebMvcTest {
         String photo = taggedPhoto(BEE_ON_BORAGE, PATRICK, HONEY_BEE);
 
         mockMvc.perform(post(shareAction(photo)).requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .param("subject", HONEY_BEE).param("back", SIGHTING_PAGE))
+                .param("subject", HONEY_BEE).param("back", SIGHTING_PAGE))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(SIGHTING_PAGE));
 
@@ -103,7 +103,7 @@ class JournalControllerShareWebMvcTest {
         String hers = taggedPhoto(DELIAS_SIGHTING, DELIA, BORAGE);
 
         mockMvc.perform(post(shareAction(hers)).requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .param("subject", BORAGE).param("back", SIGHTING_PAGE))
+                .param("subject", BORAGE).param("back", SIGHTING_PAGE))
                 .andExpect(status().isNotFound());
     }
 
@@ -112,7 +112,7 @@ class JournalControllerShareWebMvcTest {
         String photo = taggedPhoto(BEE_ON_BORAGE, PATRICK, HONEY_BEE);
 
         mockMvc.perform(post(shareAction(photo)).requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .param("subject", BORAGE).param("back", SIGHTING_PAGE))
+                .param("subject", BORAGE).param("back", SIGHTING_PAGE))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(SIGHTING_PAGE + "?error=share"));
 
@@ -125,7 +125,7 @@ class JournalControllerShareWebMvcTest {
         String photo = taggedPhoto(BEE_ON_BORAGE, PATRICK, HONEY_BEE);
 
         mockMvc.perform(post(shareAction(photo)).requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .param("subject", HONEY_BEE).param("back", "//example.com/journal"))
+                .param("subject", HONEY_BEE).param("back", "//example.com/journal"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/journal"));
         assertThat(counts.violations("JournalController.sharePhoto.backIsLocal")).hasSize(1);
@@ -137,7 +137,7 @@ class JournalControllerShareWebMvcTest {
         share(photo, HONEY_BEE);
 
         String redirect = mockMvc.perform(post(photo + "/tags").requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .param("shows", BORAGE))
+                .param("shows", BORAGE))
                 .andExpect(status().is3xxRedirection())
                 .andReturn().getResponse().getRedirectedUrl();
 
@@ -153,7 +153,7 @@ class JournalControllerShareWebMvcTest {
         share(photo, HONEY_BEE);
 
         String page = mockMvc.perform(post(SIGHTING_PAGE + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .param("observedOn", "2026-04-06T13:30").param("participantRef", BORAGE))
+                .param("observedOn", "2026-04-06T13:30").param("participantRef", BORAGE))
                 .andExpect(status().isUnprocessableContent())
                 .andReturn().getResponse().getContentAsString();
 
@@ -162,7 +162,7 @@ class JournalControllerShareWebMvcTest {
 
     private void share(String photo, String subject) throws Exception {
         mockMvc.perform(post(shareAction(photo)).requestAttr(CURRENT_NATURALIST, PATRICK)
-                        .param("subject", subject).param("back", SIGHTING_PAGE))
+                .param("subject", subject).param("back", SIGHTING_PAGE))
                 .andExpect(status().is3xxRedirection());
     }
 
@@ -175,8 +175,8 @@ class JournalControllerShareWebMvcTest {
     /** Uploads a photo to the sighting as {@code who}, tags it with {@code tag}, and returns its path in the journal. */
     private String taggedPhoto(String sighting, String who, String tag) throws Exception {
         mockMvc.perform(multipart("/journal/sightings/" + sighting + "/photos")
-                        .file(new MockMultipartFile("image", "photo.jpg", "image/jpeg", ImageFixtures.decodableJpeg()))
-                        .requestAttr(CURRENT_NATURALIST, who))
+                .file(new MockMultipartFile("image", "photo.jpg", "image/jpeg", ImageFixtures.decodableJpeg()))
+                .requestAttr(CURRENT_NATURALIST, who))
                 .andExpect(status().is3xxRedirection());
         String page = mockMvc.perform(get("/journal/sightings/" + sighting).requestAttr(CURRENT_NATURALIST, who))
                 .andReturn().getResponse().getContentAsString();

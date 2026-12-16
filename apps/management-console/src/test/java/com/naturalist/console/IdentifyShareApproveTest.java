@@ -136,7 +136,7 @@ class IdentifyShareApproveTest {
             assertThat(participant.subject().domain().value()).isEqualTo("arachnids");
             assertThat(NamedValues.value(participant.subject().name())).isEqualTo("misumena-vatia");
         });
-        String photo = "/photos/" + photoOf(sightingId).photo().value();
+        String photo = "/photos/" + NamedValues.value(photoOf(sightingId).photo());
 
         mockMvc.perform(get(SPECIES_PAGE))
                 .andExpect(status().isOk())
@@ -153,8 +153,8 @@ class IdentifyShareApproveTest {
     void share_approved_photoOnSpeciesPage() throws Exception {
         SightingId sightingId = identifySpider("203.0.113.22");
         SightingPhoto journalPhoto = photoOf(sightingId);
-        String photo = "/photos/" + journalPhoto.photo().value();
-        String sightingPage = "/journal/sightings/" + sightingId.value();
+        String photo = "/photos/" + NamedValues.value(journalPhoto.photo());
+        String sightingPage = "/journal/sightings/" + NamedValues.value(sightingId);
 
         String page = mockMvc.perform(get(sightingPage).with(authentication(owner())))
                 .andExpect(status().isOk())
@@ -167,10 +167,10 @@ class IdentifyShareApproveTest {
         assertThat(action.group(2)).isEqualTo(NamedValues.value(journalPhoto.id()).toString());
 
         mockMvc.perform(post(action.group(1))
-                        .param("subject", subject.group(1))
-                        .param("back", sightingPage)
-                        .with(csrf())
-                        .with(authentication(owner())))
+                .param("subject", subject.group(1))
+                .param("back", sightingPage)
+                .with(csrf())
+                .with(authentication(owner())))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(sightingPage));
         mockMvc.perform(get(sightingPage).with(authentication(owner())))
@@ -181,8 +181,8 @@ class IdentifyShareApproveTest {
                 .andExpect(content().string(not(containsString(photo))));
 
         mockMvc.perform(post("/admin/photo-reviews/" + action.group(2) + "/approve")
-                        .with(csrf())
-                        .with(user("admin").roles("ADMIN")))
+                .with(csrf())
+                .with(user("admin").roles("ADMIN")))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/photo-reviews"));
 
@@ -205,13 +205,13 @@ class IdentifyShareApproveTest {
     private SightingId identifySpider(String client) throws Exception {
         MockMultipartFile image = new MockMultipartFile("image", "spider.jpg", "image/jpeg", jpeg());
         MvcResult landed = mockMvc.perform(multipart("/identify").file(image)
-                        .param("target", "the white spider on the goldenrod")
-                        .with(request -> {
-                            request.setRemoteAddr(client);
-                            return request;
-                        })
-                        .with(csrf())
-                        .with(authentication(owner())))
+                .param("target", "the white spider on the goldenrod")
+                .with(request -> {
+                    request.setRemoteAddr(client);
+                    return request;
+                })
+                .with(csrf())
+                .with(authentication(owner())))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("/journal/sightings/*"))
                 .andReturn();

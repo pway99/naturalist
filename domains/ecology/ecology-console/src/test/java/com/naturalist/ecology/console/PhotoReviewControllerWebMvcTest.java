@@ -60,7 +60,7 @@ class PhotoReviewControllerWebMvcTest {
     @Test
     void photoReviews_listsTheSubmittedPhoto_withSearchLinksAndForms_andNoPlaceOrNotes() throws Exception {
         mockMvc.perform(get("/admin/photo-reviews")
-                        .requestAttr(CSRF_PARAM, "_csrf").requestAttr(CSRF_TOKEN, "token-123"))
+                .requestAttr(CSRF_PARAM, "_csrf").requestAttr(CSRF_TOKEN, "token-123"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Photo reviews")))
                 .andExpect(content().string(containsString("battus philenor")))

@@ -5,6 +5,7 @@ import com.naturalist.ecology.journal.JournalQuery;
 import com.naturalist.ecology.journal.PhotoReviewCommand;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.insects.InsectImageId;
 import com.naturalist.insects.InsectObservationId;
@@ -73,7 +74,7 @@ class PhotoReviewApprovalTest {
                 .contains(submitted.photo());
         mockMvc.perform(get("/insects/battus-philenor"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/photos/" + submitted.photo().value())));
+                .andExpect(content().string(containsString("/photos/" + NamedValues.value(submitted.photo()))));
     }
 
     @Test

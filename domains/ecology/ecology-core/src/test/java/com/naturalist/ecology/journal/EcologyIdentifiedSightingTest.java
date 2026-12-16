@@ -305,8 +305,8 @@ class EcologyIdentifiedSightingTest {
         identification.answer(received(EcologyFixtureRefs.HONEY_BEE, null));
 
         assertThatThrownBy(() -> command.correctIdentified(PATRICK, id, stored -> stored
-                .withInteractions(List.of())
-                .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null))),
+                        .withInteractions(List.of())
+                        .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null))),
                 row(null, null)))
                 .isInstanceOf(ShareSubjectRemovedException.class);
 
