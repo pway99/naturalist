@@ -79,11 +79,10 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   `sighting_photo_share_status_idx`), plus one batched read of their sightings. A `PhotoReview` (`ReadModel`) carries the
   photo, subject, submitted instant, naturalist and the sighting's `Identification` when it has one, never its zone,
   sub-zone, area or notes. A deleted sighting's photo rows go with it, so they leave the queue. `pending(id)` answers one
-  photo only while it waits. `PhotoReviewCommand.approve(id)` refuses anything not SUBMITTED (`submitted`; `share` is not
-  idempotent), then, in order: the `SharedPhotoReceiver` of the subject's domain with the sighting's naturalist and
+  photo only while it waits. `PhotoReviewCommand.approve(id)` refuses anything not SUBMITTED (`submitted`), then, in order: the `SharedPhotoReceiver` of the subject's domain with the sighting's naturalist and
   `observedOn` (`receiverForSubject` when none), `PhotoCommand.publish`, and the share SHARED. A failure after the
-  receiver is noticed (`photoPublish`, `photoUpdate`) and rethrown and leaves the share SUBMITTED, so **a retried
-  approval can record a second observation and image for one `PhotoId`** in the organism domain. `returnWithNote(id,
+  receiver is noticed (`photoPublish`, `photoUpdate`) and rethrown and leaves the share SUBMITTED, so **a retry
+  repairs itself: the organism domain's share is idempotent on the PhotoId**. `returnWithNote(id,
   note)` sets RETURNED with the note (the owner sees it on the photo) and publishes nothing. The command takes the
   `List<SharedPhotoReceiver>` the app gathers (one per domain, `oneReceiverPerDomain`), so the test graph builds it by
   hand: `EcologyTestContextInternal` provides it over `EcologyRecordingSharedPhotoReceivers`, which

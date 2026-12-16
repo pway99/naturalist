@@ -30,7 +30,7 @@ insects console serves no image of its own. A catalogue image's photo is a `phot
 shared photo arrives through `InsectCommand.photos().share(subject, photo, naturalist, observedOn)`, which inserts an
 observation (that date; notes, location, area and identification null) and then an image under it with the same
 `PhotoId`, in one `InsectSharePhotoTransaction` over the kernel aggregate `ObservedPhoto`. A subject the catalogue does
-not hold at its rank is refused, counted (`subjectCatalogued`), before anything is written. Insects never reads ecology:
+not hold at its rank is refused, counted (`subjectCatalogued`), before anything is written. Sharing is idempotent on the `PhotoId`: when an image of that rank already references the photo (one read of the rank's images before the transaction), `share` returns, counted at INFO (`photoNotYetShared`). Insects never reads ecology:
 the app's `InsectSharedPhotoReceiver` (ecology-api's `SharedPhotoReceiver`) is the only bridge. Parent reference is an
 `InsectRankName parentName` (slug) — no `insectSpeciesId`, no `withId`, no nullable
 id-shaped FK column.

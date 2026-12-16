@@ -2,6 +2,7 @@ package com.naturalist.arachnids;
 
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ObservedPhoto;
@@ -14,7 +15,7 @@ import java.util.Objects;
 
 /**
  * Keeps an approved journal photo on an arachnid page: checks that the catalogue holds the subject at its rank (one
- * select), then builds the observation and the image under it and hands both to {@link ArachnidSharePhotoTransaction}.
+ * select), then, unless an image of that rank already references the photo, builds the observation and the image under it and hands both to {@link ArachnidSharePhotoTransaction}.
  * The image references the journal's {@link PhotoId}; nothing is copied or stored here.
  */
 @DomainService
@@ -25,20 +26,24 @@ class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
     private final ArachnidQuery.GenusQuery genusQuery;
     private final ArachnidQuery.FamilyQuery familyQuery;
     private final ArachnidQuery.OrderQuery orderQuery;
+    private final ArachnidQuery.ImageQuery imageQuery;
     private final ArachnidSharePhotoTransaction transaction;
 
     ArachnidPhotoCommandImpl(ArachnidQuery.SpeciesQuery speciesQuery, ArachnidQuery.GenusQuery genusQuery,
-                           ArachnidQuery.FamilyQuery familyQuery, ArachnidQuery.OrderQuery orderQuery,
-                           ArachnidSharePhotoTransaction transaction) {
+                             ArachnidQuery.FamilyQuery familyQuery, ArachnidQuery.OrderQuery orderQuery,
+                             ArachnidQuery.ImageQuery imageQuery,
+                             ArachnidSharePhotoTransaction transaction) {
         Objects.requireNonNull(speciesQuery, "speciesQuery");
         Objects.requireNonNull(genusQuery, "genusQuery");
         Objects.requireNonNull(familyQuery, "familyQuery");
         Objects.requireNonNull(orderQuery, "orderQuery");
+        Objects.requireNonNull(imageQuery, "imageQuery");
         Objects.requireNonNull(transaction, "transaction");
         this.speciesQuery = speciesQuery;
         this.genusQuery = genusQuery;
         this.familyQuery = familyQuery;
         this.orderQuery = orderQuery;
+        this.imageQuery = imageQuery;
         this.transaction = transaction;
     }
 
@@ -56,6 +61,17 @@ class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
         methodObserver.state(s -> s
                 .isTrue(catalogued, "subjectCatalogued"))
                 .throwWhenInvalid();
+
+        // Idempotent on the photo: one read of the subject's images, filtered in memory, before the transaction. A
+        // retried approval finds its earlier image and returns without a second observation.
+        boolean notYetShared = imageQuery.forParentName(subject).stream()
+                .noneMatch(existing -> photo.equals(existing.photo()));
+        if (methodObserver.state(s -> s
+                .isTrue(notYetShared, "photoNotYetShared"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return;
+        }
 
         ArachnidObservationId observationId = ArachnidObservationId.create();
         OrganismObservation<ArachnidObservationId, ArachnidRankName> observation = new OrganismObservation<>(

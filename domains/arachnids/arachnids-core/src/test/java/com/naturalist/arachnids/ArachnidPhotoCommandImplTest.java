@@ -56,6 +56,18 @@ class ArachnidPhotoCommandImplTest {
     }
 
     @Test
+    void share_samePhotoTwice_oneImage() {
+        ArachnidSpeciesName species = TestArachnidsIdentifiers.Species.MisumessusOblongus.name;
+        PhotoId photo = PhotoId.create();
+
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+
+        assertThat(query.images().forParentName(species).stream().filter(image -> photo.equals(image.photo())))
+                .hasSize(1);
+    }
+
+    @Test
     void share_unknownRank_refused() {
         ArachnidSpeciesName unknown = TestArachnidsIdentifiers.Species.NotFound.name;
 

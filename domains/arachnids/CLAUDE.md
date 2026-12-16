@@ -47,7 +47,7 @@ A naturalist's shared journal photo, once approved, arrives through `ArachnidCom
 naturalist, observedOn)`: one transaction (`ArachnidSharePhotoTransaction` over the kernel aggregate `ObservedPhoto`) inserts
 an observation (that date; notes, location, area and identification null), then an image under it referencing the
 same `PhotoId`, never a copy. A subject the catalogue does not hold at its rank is refused before anything is written
-(`subjectCatalogued`). Arachnids never reads ecology: the app's `ArachnidSharedPhotoReceiver` (ecology-api's `SharedPhotoReceiver`)
+(`subjectCatalogued`). Sharing is idempotent on the `PhotoId`: when an image of that rank already references the photo, one read of the rank's images before the transaction finds it and `share` returns, counted at INFO (`photoNotYetShared`). Arachnids never reads ecology: the app's `ArachnidSharedPhotoReceiver` (ecology-api's `SharedPhotoReceiver`)
 is the only bridge.
 
 ## Test data

@@ -55,6 +55,19 @@ class InsectPhotoCommandImplTest {
     }
 
     @Test
+    void share_samePhotoTwice_oneImage() {
+        InsectSpeciesName species = TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name;
+        PhotoId photo = PhotoId.create();
+
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+
+        assertThat(query.images().forParentName(species).stream().filter(image -> photo.equals(image.photo())))
+                .hasSize(1);
+        assertThat(query.observations().forNaturalist(SHARER).stream()).hasSize(1);
+    }
+
+    @Test
     void share_unknownRank_refused() {
         InsectSpeciesName unknown = TestInsectsIdentifiers.InsectSpecies.NotFound.name;
 

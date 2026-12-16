@@ -55,6 +55,19 @@ class PlantPhotoCommandImplTest {
     }
 
     @Test
+    void share_samePhotoTwice_oneImage() {
+        PlantSpeciesName species = TestPlantsIdentifiers.Plants.CaliforniaPipevine.name;
+        PhotoId photo = PhotoId.create();
+
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+        command.photos().share(species, photo, SHARER, OBSERVED_ON);
+
+        assertThat(query.images().forParentName(species).stream().filter(image -> photo.equals(image.photo())))
+                .hasSize(1);
+        assertThat(query.observations().forNaturalist(SHARER).stream()).hasSize(1);
+    }
+
+    @Test
     void share_unknownRank_refused() {
         PlantSpeciesName unknown = TestPlantsIdentifiers.Plants.NotFound.name;
 
