@@ -52,11 +52,6 @@ class ReceiverRoutingTest {
         }
 
         @Override
-        public String space() {
-            return domainSlug;
-        }
-
-        @Override
         public Optional<FollowUpTurn> followUp(PlacedAnswer answer) {
             return Optional.empty();
         }

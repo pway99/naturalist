@@ -1,12 +1,12 @@
 # Identification Domain
 
 One pipeline identifies any photo and hands it to the organism domain that keeps it. Nothing here names a domain:
-each receiver brings its anchor, its image space and its writes. Design:
+each receiver brings its anchor and its writes. Design:
 [`docs/plans/2026-12-15-identification-across-domains-design.md`](../../docs/plans/2026-12-15-identification-across-domains-design.md).
 
 ## Modules
 
-- `identification-api`: `IdentificationCommand` (with `Keep`), `IdentificationOutcome` (`Received`, which carries the model's
+- `identification-api`: `IdentificationCommand`, `IdentificationOutcome` (`Received`, which carries the model's
   `Identification`, / `NotKept`), the receiver
   port `IdentificationReceiver` and what it is handed (`ProposedAnswer`, `PlacedAnswer`, `FollowUpTurn`).
 - `identification-core`: `IdentificationCommandImpl`, the pipeline; `IdentificationPrompt`; `ReceiverRouting`.
@@ -20,22 +20,21 @@ each receiver brings its anchor, its image space and its writes. Design:
 
 1. strip the upload's metadata (the grid cell is read from EXIF first), then the store's storable check;
 2. **gates**: the `vision.identification` rate limit (one permit per identification), then its bulkhead;
-3. **store** the stripped photo in the staging space `identification`;
+3. **store** the stripped photo in the staging space `identification` (it is never moved: the pipeline writes names
+   and ranks only, no photo and no observation);
 4. **reserve** the identification budget;
 5. **vision**: one call per photo, then **parse** the reply;
 6. **place** the answer with EOL's hierarchy (null when no release is imported or `place` fails);
 7. **decide**: route to the receiver whose anchor EOL's lineage holds, or, when EOL could not decide, by the
    model's own class or kingdom against the receivers' anchor aliases (marked not checked against EOL);
-8. **move** the photo from staging to the receiver's space (`Keep.PHOTO`, the default). With `Keep.NAME_ONLY` nothing
-   moves: the receiver gets a `PlacedAnswer` whose `storedFile` is null, writes ranks and no image, and the staged
-   photo is deleted when the hand-off ends, kept or failed;
-9. the receiver's optional **follow-up** turn on the open vision exchange, then **prepare** and **commit**.
+8. the receiver's optional **follow-up** turn on the open vision exchange, then **prepare** and **commit**: the receiver writes ranks only. The staged photo is deleted when the hand-off
+   ends, kept or failed.
 
 ## Failure contract
 
 - The gates refuse before anything is stored: `RATE_LIMITED`, `BUSY` (`IdentificationRefused`).
-- Every refusal or failure after the store deletes the staged (or moved) photo: `BUDGET_EXHAUSTED`, a vision,
-  parse or routing failure, a failed move, and a follow-up, prepare or commit failure.
+- Every refusal or failure after the store deletes the staged photo: `BUDGET_EXHAUSTED`, a vision,
+  parse or routing failure, and a follow-up, prepare or commit failure.
 - A reply that is not kept is a `NotKept` outcome, its photo deleted, and costs one identification (the vision call
   was spent): `NOT_FOUND`, `TOO_MANY`, `REVEALS_ADDRESS` (never handed to a receiver, whatever else the reply says),
   `NO_RECEIVER`.
@@ -44,11 +43,11 @@ each receiver brings its anchor, its image space and its writes. Design:
 
 ## Receivers
 
-| Domain    | Receiver                         | Anchor           | Aliases                     | Space       |
-|-----------|----------------------------------|------------------|-----------------------------|-------------|
-| insects   | `InsectIdentificationReceiver`   | `Insecta`        | `Insecta`                   | `insects`   |
-| arachnids | `ArachnidIdentificationReceiver` | `Arachnida`      | `Arachnida`                 | `arachnids` |
-| plants    | `PlantIdentificationReceiver`    | `Archaeplastida` | `Plantae`, `Archaeplastida` | `plants`    |
+| Domain    | Receiver                         | Anchor           | Aliases                     |
+|-----------|----------------------------------|------------------|-----------------------------|
+| insects   | `InsectIdentificationReceiver`   | `Insecta`        | `Insecta`                   |
+| arachnids | `ArachnidIdentificationReceiver` | `Arachnida`      | `Arachnida`                 |
+| plants    | `PlantIdentificationReceiver`    | `Archaeplastida` | `Plantae`, `Archaeplastida` |
 
 Each domain's `CLAUDE.md` says how it receives (names, required-field cuts, citations, clade placement).
 
@@ -58,8 +57,7 @@ The journal is the intake; public organism pages are the curated set. `POST /ide
 `JournalCommand.sightings().recordIdentified(me, [], [], observedOn, null, null, notes, IdentifyRow(photo, target,
 null, null, location, area))`, `observedOn` the posted capture time, else now. The form's location and claimed area
 reach the model as context only and are never stored on the sighting. A kept identification records a private sighting of the identified
-organism, the photo tagged with it (the journal identifies with `Keep.NAME_ONLY`, so the receiver writes ranks and
-no public image), and redirects to `/journal/sightings/{id}`. The model's routing note (when EOL's class disagrees,
+organism, the photo tagged with it (the receiver writes ranks and no public image), and redirects to `/journal/sightings/{id}`. The model's routing note (when EOL's class disagrees,
 or the receiver always explains its routing) travels as the flash attribute `routed`, and an answer EOL could not check as
 `routedNotCheckedAgainstEol`, never in the URL; the sighting page shows them once. A reply not kept renders the
 not-kept page with the model's names (or "this organism"), its evidence and EOL's lineage; a refusal is answered as

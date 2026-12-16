@@ -7,7 +7,7 @@ import java.util.Objects;
 
 /**
  * Persists an {@link ArachnidCatalogIdentification} as a unit: the new ranks top-down, so each one's parent is
- * already written when it is inserted, then the observation, then the photo that references it.
+ * already written when it is inserted.
  *
  * <p>It reads nothing. Which ranks are new is decided before the aggregate is built, by one batched existence
  * read in the receiver, so every rank here is an {@code insert}, and a rank catalogued since then is refused by
@@ -39,10 +39,6 @@ class ArachnidCatalogIdentificationTransaction extends Transaction<ArachnidCatal
         }
         if (identification.newSpecies() != null) {
             commands.species().insert(identification.newSpecies());
-        }
-        if (identification.observation() != null && identification.image() != null) {
-            commands.observations().insert(identification.observation());
-            commands.images().insert(identification.image());
         }
     }
 }

@@ -11,7 +11,6 @@ import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.data.FileName;
 import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
@@ -33,8 +32,6 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.observation.OrganismImage;
-import com.naturalist.observation.OrganismObservation;
 import com.naturalist.taxonomy.LinnaeanFamily;
 import com.naturalist.taxonomy.LinnaeanGenus;
 import com.naturalist.taxonomy.LinnaeanOrder;
@@ -49,7 +46,6 @@ import com.naturalist.textgeneration.TextGenerationService;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -78,9 +74,6 @@ import java.util.stream.Collectors;
  */
 @DomainService
 class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIdentification> {
-
-    /** The image space insect photos are kept in. */
-    static final String SPACE = "insects";
 
     private static final String ANCHOR = "Insecta";
 
@@ -158,11 +151,6 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         return Optional.of(EXTRAS);
     }
 
-    @Override
-    public String space() {
-        return SPACE;
-    }
-
     /**
      * Searches each proposed feature value for similar existing features and, only when at least one value has
      * candidates, asks the model to resolve each such value to an existing feature (reuse) or a new one.
@@ -230,28 +218,12 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         // 5. CITATION PREPARATION + LIBRARY WRITES -- cross-domain, best-effort
         writeCitations(authorityRefs);
 
-        // 6. THE CATALOG WRITE, PREPARED -- a kept photo is already in the insects space; a name-only
-        // identification keeps no photo, so it builds no observation or image
-        @Nullable FileName storedFile = answer.storedFile();
-        @Nullable OrganismImage<InsectImageId, InsectObservationId, InsectRankName> insectImage = null;
-        @Nullable OrganismObservation<InsectObservationId, InsectRankName> observation = null;
-        if (storedFile != null) {
-            InsectObservationId observationId = InsectObservationId.create();
-            insectImage = new OrganismImage<InsectImageId, InsectObservationId, InsectRankName>(
-                    InsectImageId.create(), rankName, Instant.now(), storedFile, observationId);
-            observation = new OrganismObservation<InsectObservationId, InsectRankName>(
-                    observationId, answer.naturalist(), rankName, answer.observedOn(),
-                    StringUtils.defaultIfBlank(answer.notes(), null),
-                    answer.location(),
-                    answer.area(),
-                    proposed.toIdentification());
-        }
+        // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no photo and no observation
         Map<InsectRankName, Description> descriptionMap = new HashMap<InsectRankName, Description>();
         parentDescriptions.forEach((name, written) -> descriptionMap.put(name, written.description()));
 
         return new CatalogIdentification(
                 identifiedEntity, taxonomy,
-                insectImage, observation,
                 featureResolution.newFeatures(), featureResolution.assignments(),
                 descriptionMap);
     }

@@ -17,7 +17,6 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
 
     private @Nullable IdentificationOutcome outcome;
     private @Nullable IdentificationRefused refusal;
-    private @Nullable Keep lastKeep;
     private @Nullable ImageMetadata lastMetadata;
     private @Nullable GridCell lastArea;
     private int calls;
@@ -39,11 +38,6 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
         return calls;
     }
 
-    /** The keep mode of the last call, or null before the first. */
-    public @Nullable Keep lastKeep() {
-        return lastKeep;
-    }
-
     /** The photo's metadata the last call handed the model, or null before the first. */
     public @Nullable ImageMetadata lastMetadata() {
         return lastMetadata;
@@ -56,9 +50,8 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
 
     @Override
     public IdentificationOutcome identify(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist,
-                                          String target, @Nullable String notes, @Nullable GridCell area, Keep keep) {
+                                          String target, @Nullable String notes, @Nullable GridCell area) {
         calls++;
-        lastKeep = keep;
         lastMetadata = metadata;
         lastArea = area;
         if (refusal != null) {

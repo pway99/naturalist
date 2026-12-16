@@ -327,10 +327,10 @@ and still read every rule it broke) is built from the observation's scope and vi
 `throwWhenInvalid(BiFunction)`, usually the subtype's constructor (Pat, 2026-12-10):
 
 ```java
-// InsectSightingCommandImpl.record
+// EcologySightingCommandImpl.correctIdentified
 methodObserver.state(s -> s
-        .isPresent(found, "subjectExists"))
-        .throwWhenInvalid(UnknownSubjectException::new);
+        .isTrue(stored.identification() == null, "notYetIdentified"))
+        .throwWhenInvalid(AlreadyIdentifiedException::new);
 ```
 
 "Every rule" means every distinct rule, not one rule repeated per child row. A check run inside a

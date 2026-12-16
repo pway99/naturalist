@@ -4,7 +4,6 @@ import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.data.FileName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.MethodObserver;
@@ -44,7 +43,7 @@ class IdentificationTypesTest {
 
     private static PlacedAnswer placed(String target) {
         return new PlacedAnswer(proposed(), null, NaturalistName.of("pat"), target, null, null, null,
-                Instant.parse("2026-12-15T12:00:00Z"), FileName.of("photo.jpg"));
+                Instant.parse("2026-12-15T12:00:00Z"));
     }
 
     /** The names of every violation the Observer finds walking {@code value}, without the observation prefix. */
@@ -56,14 +55,6 @@ class IdentificationTypesTest {
     @Test
     void placedAnswer_valid() {
         assertThat(violationsOf(placed("the spider on the fence"))).isEmpty();
-    }
-
-    @Test
-    void placedAnswer_withNoStoredFile_isValid_nameOnly() {
-        PlacedAnswer nameOnly = new PlacedAnswer(proposed(), null, NaturalistName.of("pat"), "the spider", null, null,
-                null, Instant.parse("2026-12-15T12:00:00Z"), null);
-
-        assertThat(violationsOf(nameOnly)).isEmpty();
     }
 
     @Test

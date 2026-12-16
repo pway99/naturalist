@@ -583,8 +583,8 @@ A photo identified on the shared `/identify` page (see
 [`domains/identification/CLAUDE.md`](../identification/CLAUDE.md)) lands here when EOL's lineage holds the anchor
 `Archaeplastida` (EOL DH 3.2's accepted taxon for plants) or its alias `Plantae`. `PlantIdentificationReceiver`
 (plants-core) prepares the write and `PlantCatalogIdentificationTransaction` commits it through the write ports:
-`PlantCommand` and its entity commands (orders, families, genera, species, images, observations), new ranks
-inserted top-down in one transaction, with the photo in the `plants` image space. `/plants/identify` does not exist.
+`PlantCommand` and its entity commands (orders, families, genera, species), new ranks
+inserted top-down in one transaction. It writes names and ranks only: no photo and no observation. `/plants/identify` does not exist.
 
 - **Names come from EOL's lineage** when EOL placed the answer, else from the model's own names; the chain is cut at
   the first missing rung (C4), and the model's names never fill EOL's gap.

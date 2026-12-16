@@ -24,7 +24,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
  * @RegisterExtension
  * final ObserverCounts counts = ObserverCounts.create();
  * ...
- * assertThat(counts.violations("InsectPhotoCommandImpl.add.subjectExists")).hasSize(1);
+ * assertThat(counts.violations("EcologySightingCommandImpl.correctIdentified.notYetIdentified")).hasSize(1);
  * }</pre>
  *
  * <p>Main code counts on {@link Metrics#globalRegistry} through {@link Metric}, and knows nothing of tests.

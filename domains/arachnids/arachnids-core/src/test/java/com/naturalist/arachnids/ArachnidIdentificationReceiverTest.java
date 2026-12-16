@@ -13,7 +13,6 @@ import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
-import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
@@ -91,7 +90,6 @@ class ArachnidIdentificationReceiverTest {
         assertThat(receiver.anchor()).isEqualTo("Arachnida");
         assertThat(receiver.anchorAliases()).containsExactly("Arachnida");
         assertThat(receiver.expertWord()).isEqualTo("arachnologist");
-        assertThat(receiver.space()).isEqualTo("arachnids");
         assertThat(receiver.alwaysExplainRouting()).isTrue();
         assertThat(receiver.followUp(placed(proposing(spiderLineage(), Map.of()), null))).isEmpty();
         ReceiverExtras extras = receiver.extras().orElseThrow();
@@ -128,8 +126,6 @@ class ArachnidIdentificationReceiverTest {
                 .isEqualTo(MODEL_DESCRIPTION);
         assertThat(prepared.newSpecies().commonNames()).containsExactly(CommonName.of("Goldenrod Crab Spider"));
         assertThat(prepared.identified()).isEqualTo(species);
-        assertThat(prepared.observation().subject()).isEqualTo(species);
-        assertThat(prepared.image().parentName()).isEqualTo(species);
         assertThat(prompts).as("the family and the genus are described, each from its EOL lineage")
                 .hasSize(2)
                 .first().satisfies(prompt -> assertThat(prompt)
@@ -165,7 +161,6 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.newGenus()).isNull();
         assertThat(prepared.newSpecies()).isNull();
         assertThat(prepared.identified()).isEqualTo(araneae);
-        assertThat(prepared.observation().subject()).isEqualTo(araneae);
         assertThat(violations("prepare.huntingStrategyNamed", Level.WARN)).as("a spider has one").isEqualTo(1.0);
         assertThat(violations("prepare.huntingStrategyNamed", Level.INFO)).isZero();
     }
@@ -189,7 +184,6 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.newGenus()).isNull();
         assertThat(prepared.newSpecies()).isNull();
         assertThat(prepared.identified()).isEqualTo(opiliones);
-        assertThat(prepared.observation().subject()).isEqualTo(opiliones);
         assertThat(violations("prepare.huntingStrategyNamed", Level.INFO))
                 .as("only spiders carry a hunting strategy").isEqualTo(1.0);
         assertThat(violations("prepare.huntingStrategyNamed", Level.WARN)).isZero();
@@ -334,32 +328,6 @@ class ArachnidIdentificationReceiverTest {
     // ----- the catalogue write -----
 
     @Test
-    void prepare_nameOnly_buildsNoObservationOrImage() {
-        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
-        ArachnidCatalogIdentification prepared = receiver.prepare(placedNameOnly(
-                proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
-                misumenaPlacement("1153", "900000002", "900000003")), null);
-
-        assertThat(prepared.observation()).isNull();
-        assertThat(prepared.image()).isNull();
-        assertThat(prepared.identified()).isEqualTo(ArachnidSpeciesName.of("misumena-vatia"));
-    }
-
-    @Test
-    void commit_nameOnly_newRanks_writtenNoPhoto() {
-        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
-        ArachnidCatalogIdentification prepared = receiver.prepare(placedNameOnly(
-                proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
-                misumenaPlacement("1153", "900000002", "900000003")), null);
-
-        EntityRef landing = receiver.commit(prepared);
-
-        assertThat(landing).isEqualTo(new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("misumena-vatia")));
-        assertThat(query.species().getByName(ArachnidSpeciesName.of("misumena-vatia"))).isPresent();
-        assertThat(query.images().forParentName(ArachnidSpeciesName.of("misumena-vatia")).stream().toList()).isEmpty();
-    }
-
-    @Test
     void commit_returnsSpeciesEntityRef() {
         ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
         ArachnidCatalogIdentification prepared = receiver.prepare(placed(
@@ -373,8 +341,7 @@ class ArachnidIdentificationReceiverTest {
         assertThat(query.families().getByName(ArachnidFamilyName.of("testomisidae"))).isPresent();
         assertThat(query.genera().getByName(ArachnidGenusName.of("misumena"))).isPresent();
         assertThat(query.species().getByName(species)).isPresent();
-        assertThat(query.images().forParentName(species).stream().toList()).singleElement()
-                .satisfies(image -> assertThat(image.resourceName()).isEqualTo(FileName.of("photo-1.jpg")));
+        assertThat(query.images().forParentName(species).stream().toList()).as("no photo is written").isEmpty();
     }
 
     @Test
@@ -450,14 +417,9 @@ class ArachnidIdentificationReceiverTest {
                 extras);
     }
 
-    private static PlacedAnswer placedNameOnly(ProposedAnswer proposed, @Nullable EolPlacement placement) {
-        return new PlacedAnswer(proposed, placement, NaturalistName.of("pat"), "the white spider", null, null, null,
-                Instant.parse("2026-12-15T10:00:00Z"), null);
-    }
-
     private static PlacedAnswer placed(ProposedAnswer proposed, @Nullable EolPlacement placement) {
         return new PlacedAnswer(proposed, placement, NaturalistName.of("pat"), "the white spider", null, null, null,
-                Instant.parse("2026-12-15T10:00:00Z"), FileName.of("photo-1.jpg"));
+                Instant.parse("2026-12-15T10:00:00Z"));
     }
 
     /** EOL's lineage down to Arachnida, its page id the one the arachnida clade bookmarks. */

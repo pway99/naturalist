@@ -41,6 +41,7 @@ import com.naturalist.vision.VisionService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observation.GridCell;
+import com.naturalist.observation.Identification;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -197,11 +198,6 @@ class IdentificationCommandImplTest {
         }
 
         @Override
-        public String space() {
-            return slug;
-        }
-
-        @Override
         public Optional<FollowUpTurn> followUp(PlacedAnswer answer) {
             return Optional.ofNullable(followUp);
         }
@@ -223,18 +219,19 @@ class IdentificationCommandImplTest {
         }
     }
 
-    /** An image store in memory: which files each space holds, and every call. */
+    /** An image store in memory: which files each space holds, the bytes staged, and every call. */
     private static final class MemoryStore implements ImageStore {
         private final Map<String, List<FileName>> spaces = new LinkedHashMap<String, List<FileName>>();
         private final List<String> calls = new ArrayList<String>();
+        private final List<ImageUpload> uploads = new ArrayList<ImageUpload>();
         private int stored;
-        private boolean moveFailsHalfway;
 
         @Override
         public FileName store(String space, ImageUpload upload) {
             FileName name = FileName.of("photo-" + (++stored) + ".jpg");
             spaces.computeIfAbsent(space, s -> new ArrayList<FileName>()).add(name);
             calls.add("store " + space);
+            uploads.add(upload);
             return name;
         }
 
@@ -256,14 +253,7 @@ class IdentificationCommandImplTest {
 
         @Override
         public void move(String fromSpace, String toSpace, FileName name) {
-            calls.add("move " + fromSpace + " " + toSpace);
-            if (moveFailsHalfway) {
-                // the tile moved, the photo did not: the image is in both spaces
-                spaces.computeIfAbsent(toSpace, s -> new ArrayList<FileName>()).add(name);
-                throw new IllegalStateException("disk full");
-            }
-            spaces.get(fromSpace).remove(name);
-            spaces.computeIfAbsent(toSpace, s -> new ArrayList<FileName>()).add(name);
+            throw new AssertionError("the pipeline never moves a photo: it keeps names and ranks only");
         }
 
         List<FileName> in(String space) {
@@ -502,11 +492,6 @@ class IdentificationCommandImplTest {
         return command(GateResilience.open(), vision, eol);
     }
 
-    private IdentificationOutcome identifyKeeping(IdentificationCommand.Keep keep) {
-        return command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)).identify(
-                ImageUpload.of(ImageFixtures.decodableJpeg()), METADATA, PAT, "the spider", null, null, keep);
-    }
-
     private static IdentificationOutcome identify(IdentificationCommand command) {
         return identify(command, "the spider");
     }
@@ -518,7 +503,7 @@ class IdentificationCommandImplTest {
     // ----- tests -----
 
     @Test
-    void identify_spider_routedToArachnidReceiver_photoMovedToItsSpace() {
+    void identify_spider_routedToArachnidReceiver_stagedPhotoDeleted() {
         IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
@@ -532,53 +517,23 @@ class IdentificationCommandImplTest {
         assertThat(arachnids.committed.getFirst().target()).isEqualTo("the spider");
         assertThat(insects.prepared).isEmpty();
         assertThat(store.in("identification")).isEmpty();
-        assertThat(store.in("arachnids")).containsExactly(arachnids.committed.getFirst().storedFile());
-        assertThat(store.calls).containsExactly("requireStorable", "store identification",
-                "move identification arachnids");
+        assertThat(store.in("arachnids")).isEmpty();
+        assertThat(store.calls).containsExactly("requireStorable", "store identification", "delete identification");
         assertThat(budget.reserved).hasValue(1);
     }
 
     @Test
-    void identify_nameOnly_movesNothingAndDeletesStaged() {
-        IdentificationOutcome outcome = identifyKeeping(IdentificationCommand.Keep.NAME_ONLY);
-
-        assertThat(outcome).isInstanceOf(IdentificationOutcome.Received.class);
-        assertThat(arachnids.committed).hasSize(1);
-        assertThat(arachnids.committed.getFirst().storedFile()).isNull();
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(store.in("arachnids")).isEmpty();
-        assertThat(store.calls).containsExactly("requireStorable", "store identification", "delete identification");
-    }
-
-    @Test
-    void identify_nameOnly_receiverFails_stagedDeleted() {
-        arachnids.commitFailure = new IllegalStateException("transaction failed");
-
-        assertThatThrownBy(() -> identifyKeeping(IdentificationCommand.Keep.NAME_ONLY))
-                .isSameAs(arachnids.commitFailure);
-
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(store.in("arachnids")).isEmpty();
-        assertThat(store.calls).doesNotContain("move identification arachnids");
-    }
-
-    @Test
     void identify_received_carriesTheModelsIdentification() {
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)));
+        String withRunnerUp = SPIDER.replace("\"confidence\": 0.9,", "\"confidence\": 0.9, \"alternatives\": "
+                + "[{\"name\": \"Salticus scenicus\", \"commonName\": \"zebra jumper\", \"confidence\": 0.07}],");
+        IdentificationOutcome outcome = identify(command(new ScriptedVision(withRunnerUp), placing(SPIDER_PLACED)));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
             assertThat(received.identification().confidence()).isEqualTo(0.9);
             assertThat(received.identification().evidence()).isEqualTo("what it looks like");
-            assertThat(received.identification().alternatives()).isEmpty();
+            assertThat(received.identification().alternatives())
+                    .containsExactly(new Identification.Candidate("Salticus scenicus", "zebra jumper", 0.07));
         });
-    }
-
-    @Test
-    void identify_sixArguments_keepsThePhoto() {
-        identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)));
-
-        assertThat(arachnids.committed.getFirst().storedFile()).isNotNull();
-        assertThat(store.calls).contains("move identification arachnids");
     }
 
     @Test
@@ -716,7 +671,7 @@ class IdentificationCommandImplTest {
     }
 
     @Test
-    void identify_receiverCommitFails_deletesMovedPhoto() {
+    void identify_receiverCommitFails_deletesStagedPhoto() {
         arachnids.commitFailure = new IllegalStateException("transaction failed");
 
         assertThatThrownBy(() -> identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED))))
@@ -724,7 +679,7 @@ class IdentificationCommandImplTest {
 
         assertThat(store.in("arachnids")).isEmpty();
         assertThat(store.in("identification")).isEmpty();
-        assertThat(store.calls).endsWith("move identification arachnids", "delete arachnids");
+        assertThat(store.calls).containsExactly("requireStorable", "store identification", "delete identification");
     }
 
     @Test
@@ -865,18 +820,6 @@ class IdentificationCommandImplTest {
     }
 
     @Test
-    void identify_moveFailsHalfway_photoDeletedFromBothSpaces() {
-        store.moveFailsHalfway = true;
-
-        assertThatThrownBy(() -> identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED))))
-                .hasMessage("disk full");
-
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(store.in("arachnids")).isEmpty();
-        assertThat(arachnids.prepared).isEmpty();
-    }
-
-    @Test
     void identify_receiverAlwaysExplains_routingLineShownWhenEolAgrees() {
         insects.alwaysExplain = true;
         String bee = identified("Animalia", "Insecta", "Hymenoptera", false);
@@ -983,16 +926,13 @@ class IdentificationCommandImplTest {
     }
 
     @Test
-    void identify_storedImageCarriesNoMetadata(@TempDir Path imageRoot) {
-        FilesystemImageStore real = new FilesystemImageStore(imageRoot, Resilience.noOp());
-
-        command(GateResilience.open(), capturing, placing(SPIDER_PLACED), real)
+    void identify_stagedImageCarriesNoMetadata() {
+        command(GateResilience.open(), capturing, placing(SPIDER_PLACED), store)
                 .identify(portlandUpload(), new ImageMetadata(null, null), PAT, "the spider", null, null);
 
-        FileName moved = arachnids.prepared.getFirst().storedFile();
-        StoredImage stored = real.read("arachnids", moved, ImageVariant.PHOTO).orElseThrow();
-        assertThat(ImageUpload.of(stored.readAllBytes()).gps()).isEmpty();
-        assertThat(stored.readAllBytes()).isEqualTo(portlandUpload().withoutMetadata().bytes());
+        ImageUpload staged = store.uploads.getFirst();
+        assertThat(staged.gps()).isEmpty();
+        assertThat(staged.bytes()).isEqualTo(portlandUpload().withoutMetadata().bytes());
     }
 
     /**

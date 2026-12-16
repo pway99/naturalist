@@ -12,7 +12,6 @@ import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
-import com.naturalist.data.FileName;
 import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Enums;
@@ -38,8 +37,6 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.observation.OrganismImage;
-import com.naturalist.observation.OrganismObservation;
 import com.naturalist.taxonomy.LinealRank;
 import com.naturalist.taxonomy.LinnaeanFamily;
 import com.naturalist.taxonomy.LinnaeanGenus;
@@ -53,7 +50,6 @@ import com.naturalist.textgeneration.TextGenerationService;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -80,9 +76,6 @@ import java.util.stream.Collectors;
  */
 @DomainService
 class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidCatalogIdentification> {
-
-    /** The image space arachnid photos are kept in. */
-    static final String SPACE = "arachnids";
 
     private static final String ANCHOR = "Arachnida";
 
@@ -177,11 +170,6 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     @Override
     public Optional<ReceiverExtras> extras() {
         return Optional.of(EXTRAS);
-    }
-
-    @Override
-    public String space() {
-        return SPACE;
     }
 
     /** Arachnids has no feature reuse, so no second turn. */
@@ -297,24 +285,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
             writeCitations(rungs.subList(catalogued + 1, deepest + 1), names);
         }
 
-        // 7. THE CATALOGUE WRITE, PREPARED -- a kept photo is already in the arachnids space; a name-only
-        // identification keeps no photo, so it builds no observation or image
-        @Nullable FileName storedFile = answer.storedFile();
-        @Nullable OrganismObservation<ArachnidObservationId, ArachnidRankName> observation = null;
-        @Nullable OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName> image = null;
-        if (storedFile != null) {
-            ArachnidObservationId observationId = ArachnidObservationId.create();
-            observation = new OrganismObservation<ArachnidObservationId, ArachnidRankName>(
-                    observationId, answer.naturalist(), identified, answer.observedOn(),
-                    StringUtils.defaultIfBlank(answer.notes(), null),
-                    answer.location(),
-                    answer.area(),
-                    proposed.toIdentification());
-            image = new OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>(
-                    ArachnidImageId.create(), identified, Instant.now(), storedFile, observationId);
-        }
-        return new ArachnidCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified,
-                observation, image);
+        // 7. THE CATALOGUE WRITE, PREPARED -- names and ranks only: no photo and no observation
+        return new ArachnidCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified);
     }
 
     /** Writes the prepared catalogue in one arachnids transaction; returns the identified rank. */

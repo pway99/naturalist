@@ -7,7 +7,7 @@ import java.util.Objects;
 
 /**
  * Persists a {@link PlantCatalogIdentification} as a unit: the new ranks top-down, so each one's parent is
- * already written when it is inserted, then the observation, then the photo that references it.
+ * already written when it is inserted.
  *
  * <p>The observation is written through its entity command like every other row. In the rdbms adapter that
  * insert spans several tables and runs in {@code PlantObservationTransaction}, whose {@code @Transactional}
@@ -44,10 +44,6 @@ class PlantCatalogIdentificationTransaction extends Transaction<PlantCatalogIden
         }
         if (identification.newSpecies() != null) {
             commands.species().insert(identification.newSpecies());
-        }
-        if (identification.observation() != null && identification.image() != null) {
-            commands.observations().insert(identification.observation());
-            commands.images().insert(identification.image());
         }
     }
 }

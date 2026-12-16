@@ -101,11 +101,9 @@ class IdentificationCommandImpl implements IdentificationCommand {
 
     @Override
     public IdentificationOutcome identify(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist,
-                                          String target, @Nullable String notes, @Nullable GridCell area,
-                                          Keep keep) {
+                                          String target, @Nullable String notes, @Nullable GridCell area) {
         MethodObserver methodObserver = observer.forMethod("identify");
         methodObserver.arguments(i -> i
-                .notNull(keep, "keep")
                 .valueObject(upload, "upload")
                 .valueObject(metadata, "metadata")
                 .entityName(naturalist, "naturalist")
@@ -121,7 +119,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
         ImageUpload stripped = upload.withoutMetadata();
         methodObserver.state(s -> s.valueObject(stripped, "strippedUpload")).throwWhenInvalid();
         Request request = new Request(stripped, metadata, naturalist, target.strip(),
-                StringUtils.defaultIfBlank(notes, null), observedArea, keep);
+                StringUtils.defaultIfBlank(notes, null), observedArea);
 
         // STORABLE -- a photo the store cannot use is refused before any rate, budget or vision spend.
         imageStore.requireStorable(stripped);
@@ -148,7 +146,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
 
     /** What the naturalist sent, checked and stripped. */
     private record Request(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist, String target,
-                           @Nullable String notes, @Nullable GridCell area, Keep keep) {
+                           @Nullable String notes, @Nullable GridCell area) {
     }
 
     /**
@@ -337,47 +335,29 @@ class IdentificationCommandImpl implements IdentificationCommand {
     }
 
     /**
-     * Moves the staged photo into the receiver's space (unless only the name is kept), runs its follow-up turn,
-     * {@code prepare} and {@code commit}. A failure deletes the photo from wherever it is and propagates; a
-     * name-only hand-off deletes the staged photo when it ends.
+     * Runs the receiver's follow-up turn, {@code prepare} and {@code commit}. The staged photo is deleted when the
+     * hand-off ends, kept or failed: a failure propagates, and the photo is never moved.
      */
     private <P> IdentificationOutcome handOff(IdentificationReceiver<P> receiver, Decision.Route route, Request request,
                                               FileName staged) {
         MethodObserver methodObserver = observer.forMethod("handOff");
-        boolean keepsPhoto = request.keep() == Keep.PHOTO;
-        // a kept photo lives in the receiver's space; a name-only identification never leaves staging
-        String space = keepsPhoto ? receiver.space() : STAGING_SPACE;
-        FileName storedFile = keepsPhoto ? staged : null;
-        if (keepsPhoto) {
-            try {
-                imageStore.move(STAGING_SPACE, space, staged);
-            } catch (RuntimeException e) {
-                // a move that stopped halfway can leave the tile in one space and the photo in the other
-                methodObserver.noticeError("fileMove", e, Handling.RETHROWN);
-                discardStored(methodObserver, STAGING_SPACE, staged, e);
-                throw discardStored(methodObserver, space, staged, e);
-            }
-        }
-
         EntityRef landing;
         try {
             Instant capturedAt = request.metadata().capturedAt();
             PlacedAnswer placed = new PlacedAnswer(route.answer(), route.placement(), request.naturalist(),
                     request.target(), request.notes(), request.metadata().location(), request.area(),
-                    capturedAt != null ? capturedAt : Instant.now(), storedFile);
+                    capturedAt != null ? capturedAt : Instant.now());
             methodObserver.state(s -> s.valueObject(placed, "placedAnswer")).throwWhenInvalid();
             String followUpReply = followUp(methodObserver, receiver, placed, route.exchange());
             P prepared = receiver.prepare(placed, followUpReply);
             landing = receiver.commit(prepared);
         } catch (RuntimeException e) {
-            // a follow-up, prepare or commit failure: the photo goes (moved or staged), the failure propagates
+            // a follow-up, prepare or commit failure: the staged photo goes, the failure propagates
             methodObserver.noticeError("receiverHandOff", e, Handling.RETHROWN);
-            throw discardStored(methodObserver, space, staged, e);
+            throw discardStored(methodObserver, STAGING_SPACE, staged, e);
         }
-        if (!keepsPhoto) {
-            // the hand-off ended and the name is kept: the staged photo is never needed again
-            discardStored(methodObserver, STAGING_SPACE, staged, null);
-        }
+        // the hand-off ended and the name is kept: the staged photo is never needed again
+        discardStored(methodObserver, STAGING_SPACE, staged, null);
 
         boolean disagrees = ReceiverRouting.classDisagrees(route.placement());
         String routingNote = disagrees || receiver.alwaysExplainRouting()

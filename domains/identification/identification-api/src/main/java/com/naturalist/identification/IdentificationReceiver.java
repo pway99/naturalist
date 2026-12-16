@@ -46,9 +46,6 @@ public interface IdentificationReceiver<P> {
     /** The domain's own fields in the identification tool, if it has any. */
     Optional<ReceiverExtras> extras();
 
-    /** The image space the photo moves into, e.g. {@code "insects"}. */
-    String space();
-
     /** A second turn on the open vision exchange; empty when this receiver needs none. */
     Optional<FollowUpTurn> followUp(PlacedAnswer answer);
 

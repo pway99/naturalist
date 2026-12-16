@@ -52,7 +52,7 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   the form's searched participants plus one `IdentifyRow` (photo, target, count, stage), through the one cross-domain
   edge `ecology-core → identification-api`. Every check `record` (or `correct`) runs comes first, but
   `participantsNotEmpty` (`Sighting.invariantsAwaitingIdentified()`), so a mistake never spends an identification;
-  interactions may name only searched participants. Then one `IdentificationCommand.identify(..., Keep.NAME_ONLY)`:
+  interactions may name only searched participants. Then one `IdentificationCommand.identify(...)`, which keeps the name only:
   its refusals propagate as thrown, a reply not kept answers `IdentifiedSighting.NotKept` (counted at INFO,
   `identificationKept`) and writes nothing. A kept name becomes a participant with the row's count and stage, merged
   into a searched participant naming the same entry (the searched count and stage win where set); the sighting

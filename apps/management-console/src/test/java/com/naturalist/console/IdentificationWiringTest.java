@@ -10,7 +10,6 @@ import org.springframework.test.util.AopTestUtils;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * The shared identification pipeline is wired into the console: the one {@link IdentificationCommand} is the core's
@@ -34,8 +33,7 @@ class IdentificationWiringTest {
 
         assertThat(receivers)
                 .as("the context holds every receiver on the classpath, which Spring hands the pipeline")
-                .extracting(IdentificationReceiver::anchor, IdentificationReceiver::space)
-                .contains(tuple("Insecta", "insects"), tuple("Arachnida", "arachnids"),
-                        tuple("Archaeplastida", "plants"));
+                .extracting(IdentificationReceiver::anchor)
+                .contains("Insecta", "Arachnida", "Archaeplastida");
     }
 }

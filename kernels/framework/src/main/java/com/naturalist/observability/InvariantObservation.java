@@ -137,8 +137,8 @@ public class InvariantObservation {
      * refusal is never lost:
      *
      * <pre>{@code
-     * methodObserver.state(s -> s.isPresent(found, "subjectExists"))
-     *         .throwWhenInvalid(UnknownSubjectException::new);
+     * methodObserver.state(s -> s.isTrue(stored.identification() == null, "notYetIdentified"))
+     *         .throwWhenInvalid(AlreadyIdentifiedException::new);
      * }</pre>
      */
     public void throwWhenInvalid(BiFunction<String, Set<Constraint<?>>, ? extends RuntimeException> refusal) {

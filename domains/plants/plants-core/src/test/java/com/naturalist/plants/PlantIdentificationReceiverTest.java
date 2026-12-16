@@ -13,7 +13,6 @@ import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
-import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
@@ -94,7 +93,6 @@ class PlantIdentificationReceiverTest {
         assertThat(receiver.anchor()).isEqualTo("Archaeplastida");
         assertThat(receiver.anchorAliases()).containsExactlyInAnyOrder("Plantae", "Archaeplastida");
         assertThat(receiver.expertWord()).isEqualTo("botanist");
-        assertThat(receiver.space()).isEqualTo("plants");
         assertThat(receiver.alwaysExplainRouting()).isFalse();
         assertThat(receiver.followUp(placed(proposing(oakLineage(), Map.of()), null))).isEmpty();
         ReceiverExtras extras = receiver.extras().orElseThrow();
@@ -132,8 +130,6 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newSpecies().lifeCycle()).isEqualTo(LifeCycle.PERENNIAL);
         assertThat(prepared.newSpecies().nativeBioregions()).isEmpty();
         assertThat(prepared.identified()).isEqualTo(species);
-        assertThat(prepared.observation().subject()).isEqualTo(species);
-        assertThat(prepared.image().parentName()).isEqualTo(species);
         assertThat(prompts).as("the order, family and genus are described, each from its EOL lineage")
                 .hasSize(3)
                 .first().satisfies(prompt -> assertThat(prompt)
@@ -248,8 +244,6 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newGenus().description().preschool()).as("the genus is described, not the model's")
                 .isEqualTo("A written Quercus.");
         assertThat(prepared.identified()).isEqualTo(quercus);
-        assertThat(prepared.observation().subject()).isEqualTo(quercus);
-        assertThat(prepared.image().parentName()).isEqualTo(quercus);
         assertThat(prompts).as("the species' own call ran once").filteredOn(p -> p.startsWith("Taxon: Quercus agri"))
                 .hasSize(1);
         assertThat(violations("prepare.lifeCycleNamed", Level.WARN)).isEqualTo(1.0);
@@ -316,32 +310,6 @@ class PlantIdentificationReceiverTest {
     // ----- the catalogue write -----
 
     @Test
-    void prepare_nameOnly_buildsNoObservationOrImage() {
-        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
-        PlantCatalogIdentification prepared = receiver.prepare(placedNameOnly(
-                proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("47119566")), null);
-
-        assertThat(prepared.observation()).isNull();
-        assertThat(prepared.image()).isNull();
-        assertThat(prepared.identified()).isEqualTo(PlantSpeciesName.of("quercus-agrifolia"));
-    }
-
-    @Test
-    void commit_nameOnly_newRanks_writtenNoPhoto() {
-        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
-        PlantCatalogIdentification prepared = receiver.prepare(placedNameOnly(
-                proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("47119566")), null);
-
-        EntityRef landing = receiver.commit(prepared);
-
-        assertThat(landing).isEqualTo(new EntityRef(new PlantsDomain(), PlantSpeciesName.of("quercus-agrifolia")));
-        assertThat(query.species().getByName(PlantSpeciesName.of("quercus-agrifolia"))).isPresent();
-        assertThat(query.images().forParentName(PlantSpeciesName.of("quercus-agrifolia")).stream().toList()).isEmpty();
-        assertThat(query.observations().forNaturalist(NaturalistName.of("pat")).stream()
-                .filter(o -> o.subject().equals(PlantSpeciesName.of("quercus-agrifolia"))).toList()).isEmpty();
-    }
-
-    @Test
     void commit_returnsSpeciesEntityRef() {
         PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
         PlantCatalogIdentification prepared = receiver.prepare(placed(
@@ -355,8 +323,7 @@ class PlantIdentificationReceiverTest {
         assertThat(query.families().getByName(PlantFamilyName.of("fagaceae"))).isPresent();
         assertThat(query.genera().getByName(PlantGenusName.of("quercus"))).isPresent();
         assertThat(query.species().getByName(species)).isPresent();
-        assertThat(query.images().forParentName(species).stream().toList()).singleElement()
-                .satisfies(image -> assertThat(image.resourceName()).isEqualTo(FileName.of("photo-1.jpg")));
+        assertThat(query.images().forParentName(species).stream().toList()).as("no photo is written").isEmpty();
     }
 
     @Test
@@ -440,14 +407,9 @@ class PlantIdentificationReceiverTest {
                 "Convex, spiny-edged evergreen leaves", List.of(), "On a hillside", null, null, extras);
     }
 
-    private static PlacedAnswer placedNameOnly(ProposedAnswer proposed, @Nullable EolPlacement placement) {
-        return new PlacedAnswer(proposed, placement, NaturalistName.of("pat"), "the oak tree", null, null, null,
-                Instant.parse("2026-12-15T10:00:00Z"), null);
-    }
-
     private static PlacedAnswer placed(ProposedAnswer proposed, @Nullable EolPlacement placement) {
         return new PlacedAnswer(proposed, placement, NaturalistName.of("pat"), "the oak tree", null, null, null,
-                Instant.parse("2026-12-15T10:00:00Z"), FileName.of("photo-1.jpg"));
+                Instant.parse("2026-12-15T10:00:00Z"));
     }
 
     /** EOL's lineage down to Rosids, each page id the one its clade bookmarks. */

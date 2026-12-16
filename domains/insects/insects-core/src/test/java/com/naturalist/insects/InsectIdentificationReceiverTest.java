@@ -9,7 +9,6 @@ import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
@@ -26,8 +25,6 @@ import com.naturalist.library.CitationAssociationQuery;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
-import com.naturalist.observation.OrganismImage;
-import com.naturalist.observation.OrganismObservation;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.test.context.Wired;
 import com.naturalist.textgeneration.TextGenerationService;
@@ -117,13 +114,7 @@ class InsectIdentificationReceiverTest {
 
     private static PlacedAnswer placed(ProposedAnswer proposed, @Nullable String location, @Nullable GridCell area) {
         return new PlacedAnswer(proposed, null, NaturalistName.of("pat"), "the hover fly", null, location, area,
-                Instant.parse("2026-12-15T10:00:00Z"), FileName.of("photo-1.jpg"));
-    }
-
-    /** The answer of a name-only identification: the pipeline staged the photo and moved nothing into the space. */
-    private static PlacedAnswer placedNameOnly(ProposedAnswer proposed) {
-        return new PlacedAnswer(proposed, null, NaturalistName.of("pat"), "the hover fly", null,
-                "Sacramento Valley, CA", null, Instant.parse("2026-12-15T10:00:00Z"), null);
+                Instant.parse("2026-12-15T10:00:00Z"));
     }
 
     /**
@@ -159,7 +150,6 @@ class InsectIdentificationReceiverTest {
         assertThat(receiver.anchor()).isEqualTo("Insecta");
         assertThat(receiver.anchorAliases()).containsExactly("Insecta");
         assertThat(receiver.expertWord()).isEqualTo("entomologist");
-        assertThat(receiver.space()).isEqualTo("insects");
         assertThat(receiver.alwaysExplainRouting()).isFalse();
     }
 
@@ -191,33 +181,7 @@ class InsectIdentificationReceiverTest {
         assertThat(query.families().getByName(InsectFamilyName.of("syrphidae"))).isPresent();
         assertThat(query.genera().getByName(InsectGenusName.of("testus"))).isPresent();
 
-        // Image persisted, under the file the pipeline moved into the insects space
-        InsectEntityCollections.ImageCollection images = query.images().forParentName(speciesName);
-        assertThat(images.stream().toList()).hasSize(1);
-        assertThat(images.stream().toList().getFirst().resourceName()).isEqualTo(FileName.of("photo-1.jpg"));
-    }
-
-    @Test
-    void prepare_nameOnly_buildsNoObservationOrImage() {
-        InsectIdentificationReceiver receiver = receiver();
-
-        CatalogIdentification prepared = receiver.prepare(placedNameOnly(SAMPLE), null);
-
-        assertThat(prepared.observation()).isNull();
-        assertThat(prepared.image()).isNull();
-        assertThat(prepared.identifiedEntity().rankName()).isEqualTo(InsectSpeciesName.of("testus-fabricatus"));
-    }
-
-    @Test
-    void commit_nameOnly_newSpecies_rankWrittenNoPhoto() {
-        InsectIdentificationReceiver receiver = receiver();
-
-        EntityRef landing = receiver.commit(receiver.prepare(placedNameOnly(SAMPLE), null));
-
-        InsectSpeciesName speciesName = InsectSpeciesName.of("testus-fabricatus");
-        assertThat(landing).isEqualTo(new EntityRef(new InsectsDomain(), speciesName));
-        assertThat(query.species().getByName(speciesName)).isPresent();
-        assertThat(query.genera().getByName(InsectGenusName.of("testus"))).isPresent();
+        // The pipeline keeps names and ranks only: no photo and no observation
         assertThat(query.images().forParentName(speciesName).stream().toList()).isEmpty();
         assertThat(query.observations().forNaturalist(NaturalistName.of("pat")).stream()
                 .filter(o -> o.subject().equals(speciesName)).toList()).isEmpty();
@@ -267,22 +231,6 @@ class InsectIdentificationReceiverTest {
 
         assertThat(nte.counts().violations("InsectIdentificationReceiver.prepare.binomialStartsWithGenus")).hasSize(1);
         assertThat(query.genera().getByName(InsectGenusName.of("testus"))).isEmpty();
-    }
-
-    @Test
-    void identify_persistsTheArea_andKeepsTypedLocationSeparate() {
-        GridCell portland = GridCell.of(1092, -2945);
-
-        EntityRef landing = keep(receiver(), placed(SAMPLE, "Sacramento Valley, CA", portland));
-
-        InsectRankName rankName = (InsectRankName) landing.name();
-        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> image =
-                query.images().forParentName(rankName).stream().toList().getFirst();
-        OrganismObservation<InsectObservationId, InsectRankName> observation =
-                query.observations().getByName(image.observationId()).orElseThrow();
-        assertThat(observation.area()).isEqualTo(portland);
-        assertThat(observation.location()).isEqualTo("Sacramento Valley, CA");
-        assertThat(observation.identification().confidence()).isEqualTo(0.85);
     }
 
     /**

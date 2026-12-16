@@ -84,7 +84,6 @@ class EcologyIdentifiedSightingTest {
         assertThat(recorded.identified()).isEqualTo(EcologyFixtureRefs.HONEY_BEE);
         assertThat(recorded.routingNote()).isEqualTo("Routed by its class.");
         assertThat(identification.calls()).isEqualTo(1);
-        assertThat(identification.lastKeep()).isEqualTo(IdentificationCommand.Keep.NAME_ONLY);
         Sighting stored = query.sightings().getByName(recorded.id()).orElseThrow();
         assertThat(stored.participants()).containsExactly(
                 new Participant(EcologyFixtureRefs.BORAGE, null, null),

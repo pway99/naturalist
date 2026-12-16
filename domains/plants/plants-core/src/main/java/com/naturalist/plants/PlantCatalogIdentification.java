@@ -2,8 +2,6 @@ package com.naturalist.plants;
 
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.observability.Constraints;
-import com.naturalist.observation.OrganismImage;
-import com.naturalist.observation.OrganismObservation;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
@@ -12,12 +10,7 @@ import java.util.function.Consumer;
 /**
  * What one plant identification adds to the catalogue, persisted as a unit by
  * {@link PlantCatalogIdentificationTransaction}: the ranks new to the catalogue (each null when it is
- * already catalogued or lies below the identified rank), the rank the photo was identified to, and the
- * observation and photo filed under it.
- *
- * <p>The observation and the photo are both present when the naturalist keeps the photo, and both absent
- * when the identification only names the organism: the ranks are written, the photo is not kept. One without
- * the other is invalid.
+ * already catalogued or lies below the identified rank) and the rank the photo was identified to.
  *
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under
@@ -28,9 +21,7 @@ record PlantCatalogIdentification(
         @Nullable PlantFamily newFamily,
         @Nullable PlantGenus newGenus,
         @Nullable PlantSpecies newSpecies,
-        PlantRankName identified,
-        @Nullable OrganismObservation<PlantObservationId, PlantRankName> observation,
-        @Nullable OrganismImage<PlantImageId, PlantObservationId, PlantRankName> image
+        PlantRankName identified
 ) implements Aggregate {
 
     @Override
@@ -41,17 +32,11 @@ record PlantCatalogIdentification(
                 .namedEntityOrNull(newGenus, "newGenus")
                 .namedEntityOrNull(newSpecies, "newSpecies")
                 .observable(identified, "identified")
-                .namedEntityOrNull(observation, "observation")
-                .namedEntityOrNull(image, "image")
-                .isTrue(observationAndImageTogether(), "observationAndImageTogether")
                 .isTrue(newFamilyUnderNewOrder(), "newFamilyUnderNewOrder")
                 .isTrue(newGenusUnderNewFamily(), "newGenusUnderNewFamily")
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")
                 .isTrue(newRanksUnbroken(), "newRanksUnbroken")
-                .isTrue(identifiedIsDeepestNewRank(), "identifiedIsDeepestNewRank")
-                .isTrue(observationSubjectIsIdentified(), "observationSubjectIsIdentified")
-                .isTrue(imageParentIsIdentified(), "imageParentIsIdentified")
-                .isTrue(imageObservationIdMatchesObservation(), "imageObservationIdMatchesObservation");
+                .isTrue(identifiedIsDeepestNewRank(), "identifiedIsDeepestNewRank");
     }
 
     private boolean newFamilyUnderNewOrder() {
@@ -82,21 +67,5 @@ record PlantCatalogIdentification(
                 : newOrder != null ? newOrder.name()
                 : null;
         return deepest == null || Objects.equals(deepest, identified);
-    }
-
-    private boolean observationAndImageTogether() {
-        return (image == null) == (observation == null);
-    }
-
-    private boolean observationSubjectIsIdentified() {
-        return observation == null || Objects.equals(observation.subject(), identified);
-    }
-
-    private boolean imageParentIsIdentified() {
-        return image == null || Objects.equals(image.parentName(), identified);
-    }
-
-    private boolean imageObservationIdMatchesObservation() {
-        return image == null || observation == null || Objects.equals(image.observationId(), observation.id());
     }
 }

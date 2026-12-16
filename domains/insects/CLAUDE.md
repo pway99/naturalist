@@ -55,8 +55,8 @@ subject by the same naturalist do not multiply collection entries. Read via
 
 **InsectImage.observationId** — nullable `FieldObservationId` link from a photo to
 the `FieldObservation` it was captured under. `null` means a shared catalog image
-with no owning naturalist (the pre-collection default). An identification writes the
-observation and the photo that references it (`InsectCatalogIdentificationTransaction`).
+with no owning naturalist (the pre-collection default). An identification
+(`InsectCatalogIdentificationTransaction`) writes names and ranks only, no observation and no photo.
 The species page writes neither: its Observe and Add photo are links to
 `/journal/sightings/new?organism=insects|SPECIES|<slug>` (the shared
 `components/journalShortcuts.jte`, also on the plant and arachnid species pages), so a

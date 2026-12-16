@@ -170,8 +170,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     private Identified identify(MethodObserver methodObserver, NaturalistName naturalist, Instant observedOn,
                                 IdentifyRow row) {
         IdentificationOutcome outcome = identificationCommand.identify(row.photo(),
-                new ImageMetadata(row.location(), observedOn), naturalist, row.target().strip(), null, row.area(),
-                IdentificationCommand.Keep.NAME_ONLY);
+                new ImageMetadata(row.location(), observedOn), naturalist, row.target().strip(), null, row.area());
         methodObserver.state(s -> s.valueObject(outcome, "outcome")).throwWhenInvalid();
         return switch (outcome) {
             case IdentificationOutcome.Received received -> new Identified.Kept(received);

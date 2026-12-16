@@ -1,7 +1,6 @@
 package com.naturalist.identification;
 
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
-import com.naturalist.data.FileName;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
@@ -14,9 +13,7 @@ import java.util.function.Consumer;
 
 /**
  * A proposal after EOL placed it, with everything a receiver needs to keep it: who asked, what they asked
- * to identify, their notes and area, and the photo already moved into the receiver's space.
- * {@code storedFile} is null when only the name is kept ({@link IdentificationCommand.Keep#NAME_ONLY}): no photo
- * was moved, and the receiver writes no observation image.
+ * to identify, their notes and area. No photo comes with it: the pipeline keeps names and ranks only.
  *
  * <p>{@code placement} is null when the answer was not checked against EOL (no current release, or the
  * placement failed) and was routed by the model's own names.
@@ -29,8 +26,7 @@ public record PlacedAnswer(
         @Nullable String notes,
         @Nullable String location,
         @Nullable GridCell area,
-        Instant observedOn,
-        @Nullable FileName storedFile
+        Instant observedOn
 ) implements ValueObject {
 
     @Override
@@ -43,7 +39,6 @@ public record PlacedAnswer(
                 .whenNotNull(target, c -> c.maxLength(target.strip(), IdentificationCommand.MAX_TARGET_LENGTH, "target"))
                 .whenNotNull(notes, c -> c.maxLength(notes, OrganismObservation.MAX_NOTES_LENGTH, "notes"))
                 .valueObjectOrNull(area, "area")
-                .notNull(observedOn, "observedOn")
-                .namedValueOrNull(storedFile, "storedFile");
+                .notNull(observedOn, "observedOn");
     }
 }
