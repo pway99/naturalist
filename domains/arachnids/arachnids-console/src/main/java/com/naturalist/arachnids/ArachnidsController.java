@@ -78,6 +78,9 @@ import java.util.stream.Stream;
 @RequestMapping("/arachnids")
 public class ArachnidsController {
 
+    /** The highest journal page that cannot overflow the read's offset; a larger one is read as the first. */
+    private static final int MAX_JOURNAL_PAGE = Integer.MAX_VALUE / PageRequest.DEFAULT_CONSOLE_PAGE_SIZE - 1;
+
     private static final Observer observer = Observer.forClass(ArachnidsController.class);
 
     private static final String ORDERS = "/arachnids/orders";
@@ -355,7 +358,8 @@ public class ArachnidsController {
         MethodObserver methodObserver = observer.forMethod("addYourJournal");
         EntityRef subject = new EntityRef(ARACHNIDS, rank);
         PageRequest pageRequest = PageRequest.console(methodObserver.arguments(i -> i
-                .atLeast(journalPage, 0, "journalPage"))
+                .atLeast(journalPage, 0, "journalPage")
+                .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
                 .observe(Level.INFO)
                 .isNotValid() ? 0 : journalPage);
         Page<Sighting> sightings = Pages.validRows(methodObserver, pageRequest,

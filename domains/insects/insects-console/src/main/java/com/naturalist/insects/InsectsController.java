@@ -73,6 +73,9 @@ import com.naturalist.observation.OrganismObservation;
 @RequestMapping("/insects")
 public class InsectsController {
 
+    /** The highest journal page that cannot overflow the read's offset; a larger one is read as the first. */
+    private static final int MAX_JOURNAL_PAGE = Integer.MAX_VALUE / PageRequest.DEFAULT_CONSOLE_PAGE_SIZE - 1;
+
     // Written by the app's NaturalistHeaderInterceptor (same literal, by convention).
     private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
 
@@ -930,7 +933,8 @@ public class InsectsController {
         MethodObserver methodObserver = observer.forMethod("addYourJournal");
         EntityRef subject = new EntityRef(INSECTS, rank);
         PageRequest pageRequest = PageRequest.console(methodObserver.arguments(i -> i
-                .atLeast(journalPage, 0, "journalPage"))
+                .atLeast(journalPage, 0, "journalPage")
+                .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
                 .observe(Level.INFO)
                 .isNotValid() ? 0 : journalPage);
         Page<Sighting> sightings = Pages.validRows(methodObserver, pageRequest,

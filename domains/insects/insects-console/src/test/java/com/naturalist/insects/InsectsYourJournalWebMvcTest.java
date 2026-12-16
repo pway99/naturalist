@@ -138,6 +138,19 @@ class InsectsYourJournalWebMvcTest {
                 .andExpect(content().string(containsString("href=\"" + url + "?journalPage=0\"")));
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("rankPages")
+    void rankPage_hugeJournalPage_readsTheFirstPage(String url, EntityName name) throws Exception {
+        EntityRef rank = new EntityRef(new InsectsDomain(), name);
+        Sighting mine = sighting(ME, rank, Instant.parse("2026-12-14T17:00:00Z"));
+        JOURNAL.add(mine);
+
+        mockMvc.perform(get(url).param("journalPage", String.valueOf(Integer.MAX_VALUE))
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(href(mine))));
+    }
+
     private static Sighting sighting(NaturalistName observedBy, EntityRef subject, Instant observedOn) {
         return new Sighting(SightingId.create(), observedBy, List.of(new Participant(subject, null, null)), List.of(),
                 observedOn, null, null, null, null, null);
