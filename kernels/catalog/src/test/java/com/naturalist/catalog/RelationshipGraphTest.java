@@ -1,17 +1,20 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.EntityName;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RelationshipGraphTest {
 
@@ -106,6 +109,35 @@ class RelationshipGraphTest {
 
         public Stream<NodeSummary> describe(Set<EntityRef> refs) {
             return summaries.stream();
+        }
+    }
+
+    /** Counts every call it answers, so a test can see each provider is asked once. */
+    private static final class Counting implements EntityRelations {
+        private final Fake delegate;
+        private int relationsCalls;
+        private int describeCalls;
+
+        Counting(Fake delegate) {
+            this.delegate = delegate;
+        }
+
+        public DomainId domain() {
+            return delegate.domain();
+        }
+
+        public Optional<EntityRef> resolve(String slug) {
+            return delegate.resolve(slug);
+        }
+
+        public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
+            relationsCalls++;
+            return delegate.relationsTouching(refs);
+        }
+
+        public Stream<NodeSummary> describe(Set<EntityRef> refs) {
+            describeCalls++;
+            return delegate.describe(refs);
         }
     }
 
@@ -270,5 +302,148 @@ class RelationshipGraphTest {
         assertThat(graph.resolve("insects", " ")).isEmpty();
         assertThat(graph.resolve("insects", "missing")).isEmpty();
         assertThat(graph.resolve("insects", "known")).contains(ref(INSECTS, "known"));
+    }
+
+    @Test
+    void touching_returnsRelationsAndBothEndsDescribed() {
+        EntityRef bee = ref(INSECTS, "bombus-impatiens");
+        Relation larvaEats = link(a, "larva eats", p);
+        Relation visits = link(bee, "visits", p);
+        Relation makes = link(p, "makes", c);
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(larvaEats, visits), List.of(summary(a, "insect"), summary(bee, "insect")), false),
+                new Fake(PLANTS, List.of(makes), List.of(summary(p, "plant")), false));
+
+        Surroundings surroundings = graph.touching(Set.of(a, bee));
+
+        assertThat(surroundings.relations()).containsExactly(larvaEats, visits);
+        assertThat(surroundings.nodes()).extracting(GraphNode::ref).containsExactly(a, p, bee);
+        assertThat(surroundings.nodes()).allMatch(GraphNode::known);
+        assertThat(surroundings.relationEndsAreNodes()).isTrue();
+    }
+
+    @Test
+    void touching_keepsAnUndescribedEnd_asUnknown() {
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(link(a, "larva eats", p)), List.of(summary(a, "insect")), false));
+
+        Surroundings surroundings = graph.touching(Set.of(a));
+
+        assertThat(surroundings.nodes()).containsExactly(new GraphNode(a, summary(a, "insect")), new GraphNode(p, null));
+    }
+
+    @Test
+    void touching_dropsInheritedRelationsNotStartingInTheSet() {
+        EntityRef genus = ref(INSECTS, "battus");
+        Relation fromTheSet = new Relation(a, "larva eats", p, null, genus);
+        Relation intoTheSet = new Relation(ref(INSECTS, "battus-polydamas"), "larva eats", p, null, genus);
+        Relation owned = link(c, "found in", p);
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(fromTheSet, intoTheSet), List.of(), false),
+                new Fake(CHEMISTRY, List.of(owned), List.of(), false));
+
+        Surroundings surroundings = graph.touching(Set.of(a, p));
+
+        assertThat(surroundings.relations()).containsExactly(fromTheSet, owned);
+    }
+
+    @Test
+    void touching_dedupesTheSameRelationFromTwoProviders() {
+        Relation larvaEats = link(a, "larva eats", p);
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(larvaEats), List.of(), false),
+                new Fake(PLANTS, List.of(link(a, "larva eats", p)), List.of(), false));
+
+        assertThat(graph.touching(Set.of(a, p)).relations()).containsExactly(larvaEats);
+    }
+
+    @Test
+    void touching_callsEachProviderOnce() {
+        Counting insects = new Counting(new Fake(INSECTS, List.of(link(a, "larva eats", p)), List.of(summary(a, "insect")), false));
+        Counting plants = new Counting(new Fake(PLANTS, List.of(link(p, "makes", c)), List.of(summary(p, "plant")), false));
+        Counting chemistry = new Counting(new Fake(CHEMISTRY, List.of(), List.of(summary(c, "compound")), false));
+        RelationshipGraph graph = graph(insects, plants, chemistry);
+
+        graph.touching(Set.of(a, p));
+
+        assertThat(List.of(insects.relationsCalls, plants.relationsCalls, chemistry.relationsCalls)).containsOnly(1);
+        assertThat(List.of(insects.describeCalls, plants.describeCalls, chemistry.describeCalls)).containsOnly(1);
+    }
+
+    @Test
+    void touching_throwingProviderIsLeftOutAndCounted() {
+        Relation larvaEats = link(a, "larva eats", p);
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(larvaEats), List.of(summary(a, "insect")), false),
+                new Fake(PLANTS, List.of(link(p, "makes", c)), List.of(summary(p, "plant")), true));
+
+        Surroundings surroundings = graph.touching(Set.of(a, p));
+
+        assertThat(surroundings.relations()).containsExactly(larvaEats);
+        assertThat(surroundings.nodes()).extracting(GraphNode::ref).containsExactly(a, p);
+        assertThat(surroundings.nodes().get(1).known()).isFalse();
+        assertThat(counts.checks("RelationshipGraph.invokeQuietly.relationsTouching"))
+                .filteredOn(r -> "swallowed".equals(r.handling()) && "IllegalStateException".equals(r.exception()))
+                .isNotEmpty();
+    }
+
+    @Test
+    void touching_anEmptySetIsEmpty_withoutAskingAnyProvider() {
+        Counting insects = new Counting(new Fake(INSECTS, List.of(link(a, "larva eats", p)), List.of(), false));
+
+        Surroundings surroundings = graph(insects).touching(Set.of());
+
+        assertThat(surroundings.nodes()).isEmpty();
+        assertThat(surroundings.relations()).isEmpty();
+        assertThat(insects.relationsCalls).isZero();
+        assertThat(insects.describeCalls).isZero();
+    }
+
+    @Test
+    void touching_aNullSetIsRefusedAndCounted() {
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(), List.of(), false));
+
+        assertThatThrownBy(() -> graph.touching(null)).isInstanceOf(InvariantViolationException.class);
+        assertThat(counts.violations("RelationshipGraph.touching.refs")).isNotEmpty();
+    }
+
+    @Test
+    void describe_summarisesEachRef_withOneCallPerDomain() {
+        EntityRef bee = ref(INSECTS, "bombus-impatiens");
+        Counting insects = new Counting(new Fake(INSECTS, List.of(), List.of(summary(a, "insect"), summary(bee, "insect")), false));
+        Counting plants = new Counting(new Fake(PLANTS, List.of(), List.of(summary(p, "plant")), false));
+
+        Map<EntityRef, NodeSummary> described = graph(insects, plants).describe(Set.of(a, bee, p));
+
+        assertThat(described).containsOnlyKeys(a, bee, p);
+        assertThat(described.get(p)).isEqualTo(summary(p, "plant"));
+        assertThat(insects.describeCalls).isEqualTo(1);
+        assertThat(plants.describeCalls).isEqualTo(1);
+        assertThat(insects.relationsCalls).isZero();
+    }
+
+    @Test
+    void describe_unknownRefIsAbsent() {
+        EntityRef stranger = ref(CHEMISTRY, "not-catalogued");
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(), List.of(summary(a, "insect")), false));
+
+        Map<EntityRef, NodeSummary> described = graph.describe(Set.of(a, ref(INSECTS, "missing"), stranger));
+
+        assertThat(described).containsOnlyKeys(a);
+    }
+
+    @Test
+    void describe_anEmptySetIsEmpty_andANullSetIsRefused() {
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(), List.of(summary(a, "insect")), false));
+
+        assertThat(graph.describe(Set.of())).isEmpty();
+        assertThatThrownBy(() -> graph.describe(null)).isInstanceOf(InvariantViolationException.class);
+        assertThat(counts.violations("RelationshipGraph.describe.refs")).isNotEmpty();
+    }
+
+    @Test
+    void surroundings_invariantsRequireLinkEndsAmongTheNodes() {
+        Surroundings broken = new Surroundings(List.of(new GraphNode(a, null)), List.of(link(a, "larva eats", p)));
+
+        assertThat(broken.relationEndsAreNodes()).isFalse();
     }
 }
