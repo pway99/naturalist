@@ -93,8 +93,8 @@
         <rewrite-recipe-bom.version>3.37.0</rewrite-recipe-bom.version>
         <rewrite-maven-plugin.version>6.46.1</rewrite-maven-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
-        <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
-        <maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
+        <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
+        <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
         <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
         <maven-assembly-plugin.version>3.8.0</maven-assembly-plugin.version>
         <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
