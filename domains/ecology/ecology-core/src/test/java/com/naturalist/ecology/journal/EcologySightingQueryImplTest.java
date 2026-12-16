@@ -10,12 +10,16 @@ import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.ecology.journal.JournalEntityCollections.SightingCollection;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.plants.PlantsDomain;
+import com.naturalist.zone.TestZoneIdentifiers;
+import com.naturalist.zone.ZoneId;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -205,5 +209,63 @@ class EcologySightingQueryImplTest
                 TestEcologyIdentifiers.Naturalists.Patrick.name, null))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContainingAll("ids");
+    }
+
+    @Test
+    void inZone_delegatesAndKeepsOnlyTheViewersSightings() {
+        ZoneSightings summary = journalQuery.sightings().inZone(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id);
+
+        assertThat(summary.zone()).isEqualTo(TestZoneIdentifiers.Zone.Box1.id);
+        assertThat(summary.participants()).containsExactly(
+                new ParticipantSeen(EcologyFixtureRefs.HONEY_BEE, 2),
+                new ParticipantSeen(EcologyFixtureRefs.BORAGE, 2),
+                new ParticipantSeen(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, 1));
+        assertThat(summary.pairs()).containsExactly(new PairSeen(
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE,
+                Map.of(InteractionKind.NECTAR_FROM, 1, InteractionKind.VISITS, 1, InteractionKind.POLLEN_FROM, 1),
+                2));
+    }
+
+    @Test
+    void inZone_nullArguments_throwInvariantViolationException() {
+        assertThatThrownBy(() -> journalQuery.sightings().inZone(null, TestZoneIdentifiers.Zone.Box1.id))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("observedBy");
+        assertThatThrownBy(() -> journalQuery.sightings().inZone(TestEcologyIdentifiers.Naturalists.Patrick.name, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("zone");
+    }
+
+    @Test
+    void inZoneForPair_pages() {
+        Page<Sighting> page = journalQuery.sightings().inZoneForPair(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, TestZoneIdentifiers.Zone.Box1.id,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, PageRequest.of(0, 1, 3));
+
+        assertThat(page.content()).extracting(Sighting::id)
+                .containsExactly(TestEcologyIdentifiers.Sightings.BoxVisitAndPollen.id);
+        assertThat(page.hasNext()).isTrue();
+    }
+
+    @Test
+    void inZoneForPair_nullArguments_throwInvariantViolationException() {
+        NaturalistName patrick = TestEcologyIdentifiers.Naturalists.Patrick.name;
+        ZoneId box = TestZoneIdentifiers.Zone.Box1.id;
+        assertThatThrownBy(() -> journalQuery.sightings().inZoneForPair(null, box,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContainingAll("observedBy");
+        assertThatThrownBy(() -> journalQuery.sightings().inZoneForPair(patrick, null,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContainingAll("zone");
+        assertThatThrownBy(() -> journalQuery.sightings().inZoneForPair(patrick, box,
+                null, EcologyFixtureRefs.BORAGE, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContainingAll("first");
+        assertThatThrownBy(() -> journalQuery.sightings().inZoneForPair(patrick, box,
+                EcologyFixtureRefs.HONEY_BEE, null, PageRequest.first(1)))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContainingAll("second");
+        assertThatThrownBy(() -> journalQuery.sightings().inZoneForPair(patrick, box,
+                EcologyFixtureRefs.HONEY_BEE, EcologyFixtureRefs.BORAGE, null))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContainingAll("request");
     }
 }
