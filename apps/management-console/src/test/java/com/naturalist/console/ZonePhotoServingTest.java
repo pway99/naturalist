@@ -66,6 +66,9 @@ class ZonePhotoServingTest {
             for (String photo : photos) {
                 mockMvc.perform(get(photo).with(authentication(patrick()))).andExpect(status().isOk());
                 mockMvc.perform(get(photo + "/tile").with(authentication(patrick()))).andExpect(status().isOk());
+                // GET /photos/** is open and the photo is public: someone not signed in is served it too
+                mockMvc.perform(get(photo)).andExpect(status().isOk());
+                mockMvc.perform(get(photo + "/tile")).andExpect(status().isOk());
             }
         } finally {
             share("PRIVATE");

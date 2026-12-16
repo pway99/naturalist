@@ -44,6 +44,8 @@ zone: public while it is shared with everyone, private otherwise), then writes t
 the photo); an upload that is refused or fails is skipped and counted, and the rest still go in. `remove` deletes the
 row, then releases the photo (a failed release is counted, `photoRelease`, not thrown). Only the owner changes a
 gallery. The gallery's tiles are `/photos/{photo}/tile`, served by the photos domain to whoever may see the photo.
+A zone shared with everyone serves its photos to anyone, signed in or not: `GET /photos/**` is open and the photo is
+`PUBLIC` (served `public, no-cache`, so making the zone private again takes effect at once).
 
 **A gallery is as visible as its zone.** `ZoneCommand.share` sets every gallery photo's visibility in one batched
 `PhotoCommand.setVisibility` call (one read of the gallery, `getByZone`): `EVERYONE` publishes them, `PRIVATE` makes

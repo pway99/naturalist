@@ -51,7 +51,10 @@ public class PhotosController {
 
     private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
 
-    /** How long a shared cache may keep a public photo: a released one can linger this long, and no longer. */
+    /**
+     * How long a shared cache may keep an ownerless catalogue photo: a released one can linger this long, and no
+     * longer. Only those: a naturalist's public photo can be made private again, so it is never kept unchecked.
+     */
     private static final long PUBLIC_MAX_AGE_HOURS = 1;
 
     private final PhotoQuery photoQuery;
@@ -141,13 +144,18 @@ public class PhotosController {
     }
 
     /**
-     * A public photo may be kept by a shared cache for a while; a private one only by its owner's browser, and
-     * revalidated, so a released photo goes at once.
+     * An ownerless catalogue photo is public for good, so a shared cache may keep it for a while. A naturalist's public
+     * photo may be kept by any cache but is revalidated every time, since unsharing its zone makes it private again
+     * and a cached copy must not outlive that. A private one is kept only by its owner's browser, and revalidated, so
+     * a released photo goes at once.
      */
     private static CacheControl cacheControl(Photo photo) {
-        return photo.visibility() == Visibility.PUBLIC
+        if (photo.visibility() == Visibility.PRIVATE) {
+            return CacheControl.noCache().cachePrivate();
+        }
+        return photo.owner() == null
                 ? CacheControl.maxAge(PUBLIC_MAX_AGE_HOURS, TimeUnit.HOURS).cachePublic()
-                : CacheControl.noCache().cachePrivate();
+                : CacheControl.noCache().cachePublic();
     }
 
     /** An uncached 404: the same answer for every photo the viewer may not have, so none is told apart. */

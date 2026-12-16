@@ -37,8 +37,10 @@ is the same photo, `PUBLIC`.
 ## photos-console
 
 `PhotosController` serves `GET /photos/{id}` and `GET /photos/{id}/tile`. The viewer comes from the
-`naturalist.currentNaturalistName` request attribute (none: anonymous). A public photo is served to anyone, cached publicly
-for an hour; a private one only to its owner, `private, no-cache`. Anyone else asking for a private photo gets the same
+`naturalist.currentNaturalistName` request attribute (none: anonymous). A public photo is served to anyone: an ownerless
+catalogue photo cached publicly for an hour (`public, max-age=3600`), a naturalist's public photo `public, no-cache`
+(revalidated every time, since unsharing its zone makes it private again and no cached copy may outlive that); a
+private one only to its owner, `private, no-cache`. Anyone else asking for a private photo gets the same
 uncached `404` as a malformed id, a missing photo or a missing file, **never a 403**, so a private photo's existence is
 not revealed (counted at INFO as `visibleToViewer`). The app's security opens `GET /photos/**` (permitAll): the check is
 here. The module has no templates, so it has no `gather-templates` line in management-console.

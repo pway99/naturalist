@@ -16,6 +16,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
@@ -102,6 +104,41 @@ class PhotosControllerWebMvcTest {
         assertThat(anonymous.getHeader("Cache-Control")).contains("public");
         assertThat(delia.getStatus()).isEqualTo(200);
         assertThat(owner.getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void photo_publicWithAnOwner_isRevalidatedEveryTime_sinceItCanBeMadePrivateAgain() throws Exception {
+        String photo = stored(Visibility.PUBLIC);
+
+        String full = fetch(get(photo)).getHeader("Cache-Control");
+        String tile = fetch(get(photo + "/tile")).getHeader("Cache-Control");
+
+        assertThat(full).contains("public").contains("no-cache").doesNotContain("max-age");
+        assertThat(tile).contains("public").contains("no-cache").doesNotContain("max-age");
+    }
+
+    @Test
+    void photo_ownerlessCataloguePhoto_isCachedPubliclyForAnHour() throws Exception {
+        String photo = path(PhotosControllerTestConfig.PHOTOS.photoCommand()
+                .store(null, ImageUpload.of(ImageFixtures.decodableJpeg()), Visibility.PUBLIC));
+
+        String full = fetch(get(photo)).getHeader("Cache-Control");
+        String tile = fetch(get(photo + "/tile")).getHeader("Cache-Control");
+
+        assertThat(full).contains("public").contains("max-age=3600").doesNotContain("no-cache");
+        assertThat(tile).contains("public").contains("max-age=3600").doesNotContain("no-cache");
+    }
+
+    @Test
+    void photo_madePrivateAgain_is404ToOthers_andNotCachedForThem() throws Exception {
+        PhotoId id = storedId(Visibility.PUBLIC);
+        assertThat(fetch(get(path(id))).getStatus()).isEqualTo(200);
+
+        PhotosControllerTestConfig.PHOTOS.photoCommand().setVisibility(Set.of(id), Visibility.PRIVATE);
+
+        MockHttpServletResponse anonymous = fetch(get(path(id)));
+        assertThat(anonymous.getStatus()).isEqualTo(404);
+        assertThat(anonymous.getHeader("Cache-Control")).contains("no-store");
     }
 
     @Test
