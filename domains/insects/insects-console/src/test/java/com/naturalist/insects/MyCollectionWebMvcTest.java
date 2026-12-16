@@ -1,16 +1,23 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.journal.Participant;
+import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
 import com.naturalist.data.Pages;
 import com.naturalist.taxonomy.TaxonomicSpecies;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
@@ -25,7 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * the collection lens is on, and shows the full catalog otherwise. A DB-free,
  * scan-free, security-free {@code @WebMvcTest} slice ({@link InsectsControllerTestConfig});
  * the current naturalist is the {@code naturalist.currentNaturalistName} request
- * attribute. {@code patrick-way} has observed battus-philenor but not apis-mellifera.
+ * attribute. {@code patrick-way} has observed battus-philenor but not apis-mellifera. With the lens on, a species
+ * also counts when it takes part in a sighting in the naturalist's own journal ({@link InsectsJournalQueryFake}).
  */
 @WebMvcTest
 class MyCollectionWebMvcTest {
@@ -35,8 +43,79 @@ class MyCollectionWebMvcTest {
 
     private static final String CURRENT_NATURALIST = "naturalist.currentNaturalistName";
 
+    private static final InsectsJournalQueryFake JOURNAL = InsectsControllerTestConfig.JOURNAL;
+
     @Autowired
     MockMvc mockMvc;
+
+    @BeforeEach
+    void forgetTheJournal() {
+        JOURNAL.reset();
+    }
+
+    @Test
+    void lens_journalSightingOnly_countsAsCollected() throws Exception {
+        // journal-keeper has no insect observation, only a journal sighting of apis-mellifera
+        JOURNAL.add(sighting("journal-keeper", "apis-mellifera"));
+
+        mockMvc.perform(get("/insects/species")
+                .sessionAttr("insects.collectionLens", true)
+                .requestAttr(CURRENT_NATURALIST, "journal-keeper"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/insects/apis-mellifera/life-stages\"")))
+                .andExpect(content().string(not(containsString("battus-philenor"))))
+                .andExpect(content().string(not(containsString("No insects in your collection yet"))));
+        assertThat(JOURNAL.reads()).as("one journal read for the list page").isEqualTo(1);
+        mockMvc.perform(get("/insects/apis-mellifera")
+                .sessionAttr("insects.collectionLens", true)
+                .requestAttr(CURRENT_NATURALIST, "journal-keeper"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("In your collection")))
+                .andExpect(content().string(not(containsString("start your collection"))));
+    }
+
+    @Test
+    void lens_observationOnly_stillCounts() throws Exception {
+        // patrick-way observed battus-philenor; his journal is empty
+        mockMvc.perform(get("/insects/species")
+                .sessionAttr("insects.collectionLens", true)
+                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/insects/battus-philenor/life-stages\"")));
+        mockMvc.perform(get("/insects/battus-philenor")
+                .sessionAttr("insects.collectionLens", true)
+                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("In your collection")));
+    }
+
+    @Test
+    void lens_otherNaturalistsJournal_notCounted() throws Exception {
+        JOURNAL.add(sighting("someone-else", "apis-mellifera"));
+
+        mockMvc.perform(get("/insects/species")
+                .sessionAttr("insects.collectionLens", true)
+                .requestAttr(CURRENT_NATURALIST, "empty-collector"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("apis-mellifera"))))
+                .andExpect(content().string(containsString("No insects in your collection yet")));
+        mockMvc.perform(get("/insects/apis-mellifera")
+                .sessionAttr("insects.collectionLens", true)
+                .requestAttr(CURRENT_NATURALIST, "empty-collector"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("In your collection"))))
+                .andExpect(content().string(containsString(
+                        "No photos of yours here yet — record a sighting in your journal to start your collection.")));
+    }
+
+    @Test
+    void lensOff_readsNoJournalForTheList() throws Exception {
+        JOURNAL.add(sighting("journal-keeper", "apis-mellifera"));
+
+        mockMvc.perform(get("/insects/species").requestAttr(CURRENT_NATURALIST, "journal-keeper"))
+                .andExpect(status().isOk());
+        assertThat(JOURNAL.reads()).isZero();
+    }
 
     @Test
     void lensOn_filtersToObservedSpecies() throws Exception {
@@ -71,7 +150,8 @@ class MyCollectionWebMvcTest {
                 .sessionAttr("insects.collectionLens", true)
                 .requestAttr(CURRENT_NATURALIST, "empty-collector"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("No insects in your collection yet")));
+                .andExpect(content().string(containsString(
+                        "No insects in your collection yet — record a sighting in your journal to start it.")));
     }
 
     @Test
@@ -118,5 +198,11 @@ class MyCollectionWebMvcTest {
                 assertThat(body).contains("/insects/" + NamedValues.value(species.name()) + "/life-stages\""));
         assertThat(catalogPageOne).allSatisfy(name ->
                 assertThat(body).doesNotContain("/insects/" + NamedValues.value(name) + "/life-stages\""));
+    }
+
+    private static Sighting sighting(String observedBy, String species) {
+        EntityRef subject = new EntityRef(new InsectsDomain(), InsectSpeciesName.of(species));
+        return new Sighting(SightingId.create(), NaturalistName.of(observedBy), List.of(new Participant(subject, null, null)),
+                List.of(), Instant.parse("2026-12-14T17:00:00Z"), null, null, null, null, null);
     }
 }

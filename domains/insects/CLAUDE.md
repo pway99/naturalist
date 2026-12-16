@@ -52,6 +52,11 @@ collected" a species/genus/family/order iff a `FieldObservation` exists with tha
 `subject` — membership dedups by `subject`, so repeated sightings of the same
 subject by the same naturalist do not multiply collection entries. Read via
 `insectQuery.fieldObservations()`, written via `insectCommand.fieldObservations()`.
+With the "My collection" lens on, the console also counts a species that takes part in
+one of the naturalist's own journal sightings (`JournalQuery.SightingQuery.participantsOf`,
+one read per page; the lens marks species only): the species list pages over both
+(`InsectViewQuery.collectedBy(viewer, recordedElsewhere, request)`), and the species page
+shows its "In your collection" badge.
 
 **InsectImage.observationId** — nullable `FieldObservationId` link from a photo to
 the `FieldObservation` it was captured under. `null` means a shared catalog image

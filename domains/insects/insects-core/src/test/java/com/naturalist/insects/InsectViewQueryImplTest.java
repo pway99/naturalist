@@ -14,9 +14,10 @@ import org.junit.jupiter.api.Test;
 
 import org.junit.jupiter.api.extension.RegisterExtension;
 import java.time.Instant;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -145,7 +146,7 @@ class InsectViewQueryImplTest {
         sighting(TestInsectsIdentifiers.InsectSpecies.ColiasEurytheme.name);
         sighting(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name);
 
-        Page<InsectViews.SpeciesCard> page = views.collectedBy(FLORA, PageRequest.first(10));
+        Page<InsectViews.SpeciesCard> page = views.collectedBy(FLORA, Set.of(), PageRequest.first(10));
 
         assertThat(page.content()).extracting(c -> c.species().name())
                 .containsExactly(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name, TestInsectsIdentifiers.InsectSpecies.ColiasEurytheme.name);
@@ -154,13 +155,33 @@ class InsectViewQueryImplTest {
     }
 
     @Test
+    void collectedBy_countsSpeciesRecordedElsewhere_onceEach() {
+        sighting(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name);
+
+        // one species only in the journal, one in both: each is one card
+        Page<InsectViews.SpeciesCard> page = views.collectedBy(FLORA, Set.of(
+                TestInsectsIdentifiers.InsectSpecies.ColiasEurytheme.name,
+                TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name), PageRequest.first(10));
+
+        assertThat(page.content()).extracting(c -> c.species().name())
+                .containsExactly(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name, TestInsectsIdentifiers.InsectSpecies.ColiasEurytheme.name);
+        assertThat(page.content()).allMatch(InsectViews.SpeciesCard::collected);
+    }
+
+    @Test
+    void collectedBy_rejectsNullRecordedElsewhere() {
+        assertThatThrownBy(() -> views.collectedBy(FLORA, null, PageRequest.first(10)))
+                .isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
     void collectedBy_pagesOverTheCollection() {
         sighting(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name);
         sighting(TestInsectsIdentifiers.InsectSpecies.ColiasEurytheme.name);
         sighting(TestInsectsIdentifiers.InsectSpecies.HippodamiaConvergens.name);
 
-        Page<InsectViews.SpeciesCard> first = views.collectedBy(FLORA, PageRequest.of(0, 2, 2));
-        Page<InsectViews.SpeciesCard> second = views.collectedBy(FLORA, PageRequest.of(1, 2, 2));
+        Page<InsectViews.SpeciesCard> first = views.collectedBy(FLORA, Set.of(), PageRequest.of(0, 2, 2));
+        Page<InsectViews.SpeciesCard> second = views.collectedBy(FLORA, Set.of(), PageRequest.of(1, 2, 2));
 
         assertThat(first.content()).hasSize(2);
         assertThat(first.pagesAheadKnown()).isEqualTo(1);
@@ -172,7 +193,7 @@ class InsectViewQueryImplTest {
 
     @Test
     void collectedBy_viewerWithNoObservations_isAnEmptyLastPage() {
-        Page<InsectViews.SpeciesCard> page = views.collectedBy(FLORA, PageRequest.first(10));
+        Page<InsectViews.SpeciesCard> page = views.collectedBy(FLORA, Set.of(), PageRequest.first(10));
 
         assertThat(page.content()).isEmpty();
         assertThat(page.hasNext()).isFalse();
@@ -182,7 +203,7 @@ class InsectViewQueryImplTest {
     void collectedBy_hugePageNumber_isEmptyNotAnOverflow() {
         sighting(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name);
 
-        Page<InsectViews.SpeciesCard> page = views.collectedBy(FLORA, PageRequest.of(100_000_000, 25));
+        Page<InsectViews.SpeciesCard> page = views.collectedBy(FLORA, Set.of(), PageRequest.of(100_000_000, 25));
 
         assertThat(page.content()).isEmpty();
         assertThat(page.hasNext()).isFalse();

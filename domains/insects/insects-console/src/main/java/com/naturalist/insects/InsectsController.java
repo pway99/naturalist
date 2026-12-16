@@ -554,7 +554,7 @@ public class InsectsController {
                 .isNotValid();
         PageRequest pageRequest = PageRequest.console(pageRefused ? 0 : page);
         Page<InsectViews.SpeciesCard> cards = mine
-                ? insectViewQuery.collectedBy(viewer.get(), pageRequest)
+                ? insectViewQuery.collectedBy(viewer.get(), journalledSpecies(viewer.get()), pageRequest)
                 : insectViewQuery.speciesCards(pageRequest, viewer.orElse(null));
         model.addAttribute("cards", cards);
         model.addAttribute("mine", mine);
@@ -867,7 +867,9 @@ public class InsectsController {
             model.addAttribute("notesNotSavedError", true);
         }
         model.addAttribute("page", shownParts(methodObserver, rankPage, "species", unshown));
-        model.addAttribute("lens", collectionLensOn(request) && viewer.isPresent());
+        boolean lens = collectionLensOn(request) && viewer.isPresent();
+        model.addAttribute("lens", lens);
+        model.addAttribute("collectedInJournal", lens && journalledSpecies(viewer.get()).contains(name));
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
@@ -896,6 +898,21 @@ public class InsectsController {
         model.addAttribute("unshownParts", unshown);
         addYourJournal(request, name, journalPage, "/insects/" + NamedValues.value(name), model);
         return "insects/detail";
+    }
+
+    /**
+     * The species of the naturalist's own journal sightings, which the "My collection" lens counts as collected beside
+     * their observations here: one read of the insects that take part in their sightings, never another naturalist's.
+     * The lens marks species, so a sighting of a higher rank adds none. A stored reference that fails its rules is
+     * counted at WARN and left out.
+     */
+    private Set<InsectSpeciesName> journalledSpecies(NaturalistName me) {
+        return journalQuery.sightings().participantsOf(me, INSECTS).stream()
+                .filter(observer.validState("journalledSpecies", Level.WARN, (c, ref) -> c.valueObject(ref, "participant")))
+                .map(EntityRef::name)
+                .filter(InsectSpeciesName.class::isInstance)
+                .map(InsectSpeciesName.class::cast)
+                .collect(Collectors.toSet());
     }
 
     /**

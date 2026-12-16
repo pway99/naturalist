@@ -14,6 +14,7 @@
 @param CladeTrail cladeTrail = null
 @param java.util.List<com.naturalist.insects.AncestorIntro> ancestorIntros = List.of()
 @param boolean lens = false
+@param boolean collectedInJournal = false
 @param GlossaryLinker glossaryLinker = GlossaryLinker.none()
 @param boolean notesError = false
 @param boolean observationError = false
@@ -28,7 +29,7 @@
 !{var stages = insect.lifeStages().stream().toList();}
 !{var images = lens ? page.viewer().ownImages().stream().toList() : insect.observations().stream().toList();}
 !{var observations = page.viewer().ownObservationByImage();}
-!{var collected = page.viewer().collected();}
+!{var collected = page.viewer().collected() || collectedInJournal;}
 !{var commonName = insect.speciesDisplayName();}
 !{var binomial = insect.binomial();}
 <%-- The CSRF token is read the same way layout/page.jte and the other rank
@@ -113,7 +114,7 @@
         notesNotSavedError = notesNotSavedError)
 
     @if(lens && images.isEmpty())
-        <p class="collection-empty">No photos of yours here yet — add one from your journal to start your collection.</p>
+        <p class="collection-empty">No photos of yours here yet@if(!collected) — record a sighting in your journal to start your collection@endif.</p>
     @endif
 
     @if(notesError)

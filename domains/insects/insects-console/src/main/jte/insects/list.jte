@@ -71,7 +71,7 @@
     </div>
 
     @if(mine && cards.content().isEmpty())
-        <p class="collection-empty">No insects in your collection yet — turn off "My collection" and go make some observations.</p>
+        <p class="collection-empty">No insects in your collection yet — record a sighting in your journal to start it.</p>
     @endif
 
     @template.components.pager(page = cards, baseUrl = "/insects/species")

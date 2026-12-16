@@ -1,11 +1,13 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.journal.JournalEntityCollections.SightingPhotoCollection;
 import com.naturalist.ecology.journal.JournalQuery;
+import com.naturalist.ecology.journal.Participant;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.naturalist.NaturalistName;
@@ -16,10 +18,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 /**
- * The journal read a rank page makes, over sightings and photos a test puts here: the owner-scoped page of sightings
- * of one organism and the photos of a set of sightings. Every other read is refused, so a page that reaches for one
+ * The journal reads an insect page makes, over sightings and photos a test puts here: the owner-scoped page of
+ * sightings of one organism, the photos of a set of sightings, and the organisms of a domain in one naturalist's
+ * sightings (what the "My collection" lens counts). Every other read is refused, so a page that reaches for one
  * fails its test. {@link #reads()} counts the reads, so a test can see a signed-out page read nothing.
  */
 final class InsectsJournalQueryFake implements JournalQuery {
@@ -48,6 +52,10 @@ final class InsectsJournalQueryFake implements JournalQuery {
     public SightingQuery sightings() {
         return (SightingQuery) Proxy.newProxyInstance(SightingQuery.class.getClassLoader(),
                 new Class<?>[]{SightingQuery.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("participantsOf")) {
+                        reads.incrementAndGet();
+                        return participants((NaturalistName) args[0], (DomainId) args[1]);
+                    }
                     if (!method.getName().equals("forNaturalistAndParticipant")) {
                         throw new UnsupportedOperationException(method.getName());
                     }
@@ -85,6 +93,15 @@ final class InsectsJournalQueryFake implements JournalQuery {
     @Override
     public TimelineQuery timeline() {
         throw new UnsupportedOperationException("timeline");
+    }
+
+    private Set<EntityRef> participants(NaturalistName observedBy, DomainId domain) {
+        return sightings.stream()
+                .filter(sighting -> sighting.observedBy().equals(observedBy))
+                .flatMap(sighting -> sighting.participants().stream())
+                .map(Participant::subject)
+                .filter(subject -> subject.domain().equals(domain))
+                .collect(Collectors.toSet());
     }
 
     private Page<Sighting> page(NaturalistName observedBy, EntityRef participant, PageRequest request) {

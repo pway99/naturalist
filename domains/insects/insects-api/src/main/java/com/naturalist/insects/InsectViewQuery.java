@@ -6,6 +6,7 @@ import com.naturalist.naturalist.NaturalistName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The read port for presentation: every call returns an {@link InsectViews} model.
@@ -22,10 +23,12 @@ public interface InsectViewQuery {
     Page<InsectViews.SpeciesCard> speciesCards(PageRequest request, @Nullable NaturalistName viewer);
 
     /**
-     * A page over the species {@code viewer} has observed, ordered by species name; {@code collected}
-     * is true on every card returned.
+     * A page over the species {@code viewer} has collected, ordered by species name: those they have observed here and
+     * those in {@code recordedElsewhere} (the species of their own journal sightings, which the caller reads; a name the
+     * catalogue does not hold is left out). {@code collected} is true on every card returned.
      */
-    Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, PageRequest request);
+    Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, Set<InsectSpeciesName> recordedElsewhere,
+                                              PageRequest request);
 
     /** A page of orders as list cards (no parent). */
     Page<InsectViews.RankCard> orderCards(PageRequest request);

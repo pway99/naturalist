@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -93,17 +94,20 @@ class InsectViewFactory {
                 page.pagesAheadKnown(), page.moreBeyondLookahead());
     }
 
-    Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, PageRequest request) {
+    Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, Set<InsectSpeciesName> recordedElsewhere,
+                                              PageRequest request) {
         observer.arguments("collectedBy", i -> i
                 .entityName(viewer, "viewer")
+                .entityNameCollection(recordedElsewhere, "recordedElsewhere")
                 .valueObject(request, "request"))
                 .throwWhenInvalid();
-        Set<InsectSpeciesName> observed = insectQuery.observations().forNaturalist(viewer).stream()
+        Set<InsectSpeciesName> collected = insectQuery.observations().forNaturalist(viewer).stream()
                 .map(OrganismObservation::subject)
                 .filter(InsectSpeciesName.class::isInstance)
                 .map(InsectSpeciesName.class::cast)
-                .collect(Collectors.toSet());
-        List<InsectSpeciesInfo> sorted = insectQuery.species().findByNameSet(observed).stream()
+                .collect(Collectors.toCollection(HashSet::new));
+        collected.addAll(recordedElsewhere);
+        List<InsectSpeciesInfo> sorted = insectQuery.species().findByNameSet(collected).stream()
                 .sorted(Comparator.comparing((InsectSpeciesInfo s) -> NamedValues.value(s.name())))
                 .toList();
         int pageSize = request.pageSize();

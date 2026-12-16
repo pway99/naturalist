@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 @DomainService
 class InsectViewQueryImpl implements InsectViewQuery {
@@ -40,12 +41,14 @@ class InsectViewQueryImpl implements InsectViewQuery {
     }
 
     @Override
-    public Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, PageRequest request) {
+    public Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, Set<InsectSpeciesName> recordedElsewhere,
+                                                     PageRequest request) {
         observer.arguments("collectedBy", i -> i
                 .entityName(viewer, "viewer")
+                .entityNameCollection(recordedElsewhere, "recordedElsewhere")
                 .valueObject(request, "request"))
                 .throwWhenInvalid();
-        return viewFactory.collectedBy(viewer, request);
+        return viewFactory.collectedBy(viewer, recordedElsewhere, request);
     }
 
     @Override
