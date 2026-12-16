@@ -64,7 +64,7 @@ public record SightingPhoto(
         observer.arguments("retag", i -> i
                 .notNull(shows, "shows"))
                 .throwWhenInvalid();
-        boolean cleared = share != null && !share.holdsSubject() && !shows.contains(share.subject());
+        boolean cleared = share != null && !share.holdsSubject() && !showsShareSubject(shows);
         return new SightingPhoto(id, sightingId, dateAdded, photo, shows, cleared ? null : share);
     }
 
@@ -73,11 +73,16 @@ public record SightingPhoto(
         observer.arguments("keepsShareSubject", i -> i
                 .notNull(shows, "shows"))
                 .throwWhenInvalid();
-        return share == null || !share.holdsSubject() || shows.contains(share.subject());
+        return share == null || !share.holdsSubject() || share.subject() == null || showsShareSubject(shows);
     }
 
+    /** Holds vacuously when a part is missing: a share without a subject is reported by the share's own rules. */
     private boolean shareSubjectShown() {
-        return share == null || shows == null || shows.contains(share.subject());
+        return share == null || share.subject() == null || shows == null || shows.contains(share.subject());
+    }
+
+    private boolean showsShareSubject(List<EntityRef> shows) {
+        return share.subject() != null && shows.contains(share.subject());
     }
 
     private boolean showsDistinct() {

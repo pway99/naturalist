@@ -88,6 +88,17 @@ class SightingPhotoTest {
     }
 
     @Test
+    void photo_withAShareMissingItsSubject_isInvalidWithoutThrowing() {
+        SightingPhoto photo = photo(List.of()).withShare(new PhotoShare(null, ShareStatus.SUBMITTED,
+                Instant.parse("2026-07-02T12:00:00Z"), null, null));
+
+        assertThat(JournalFixtures.violations(observer, "photo_withAShareMissingItsSubject_isInvalidWithoutThrowing",
+                photo)).anyMatch(v -> v.endsWith("subject")).noneMatch(v -> v.endsWith("shareSubjectShown"));
+        assertThat(photo.keepsShareSubject(List.of())).isTrue();
+        assertThat(photo.retag(List.of()).share()).isEqualTo(photo.share());
+    }
+
+    @Test
     void photo_sharedForASubjectItDoesNotShow_isInvalid() {
         SightingPhoto photo = photo(List.of(CLOVER))
                 .withShare(PhotoShare.submitted(BEE, Instant.parse("2026-07-02T12:00:00Z")));
