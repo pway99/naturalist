@@ -54,9 +54,10 @@ Each domain's `CLAUDE.md` says how it receives (names, required-field cuts, cita
 ## `/identify` records into the journal
 
 The journal is the intake; public organism pages are the curated set. `POST /identify` calls
-`JournalCommand.sightings().recordIdentified(me, [], [], observedOn, null, null, notes, IdentifyRow(photo, target,
-null, null, location, area))`, `observedOn` the posted capture time, else now. The form's location and claimed area
-reach the model as context only and are never stored on the sighting. A kept identification records a private sighting of the identified
+`JournalCommand.sightings().recordIdentified(me, [], [], observedOn, null, null, GridCell.resolve(area, photo), notes,
+IdentifyRow(photo, target, null, null, location, area))`, `observedOn` the posted capture time, else now. The grid
+area (typed, else read from the photo's EXIF) is saved in the private sighting's `area`; the free-text location and the
+claimed area as a hint reach the model as context only, and the location is never stored. A kept identification records a private sighting of the identified
 organism, the photo tagged with it (the receiver writes ranks and no public image), and redirects to `/journal/sightings/{id}`. The model's routing note (when EOL's class disagrees,
 or the receiver always explains its routing) travels as the flash attribute `routed`, and an answer EOL could not check as
 `routedNotCheckedAgainstEol`, never in the URL; the sighting page shows them once. A reply not kept renders the

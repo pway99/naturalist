@@ -13,6 +13,7 @@ import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageRefusedException;
+import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.vision.UnreadableImageException;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -133,6 +135,36 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
+    void identify_kept_sightingCarriesGridArea() throws Exception {
+        SIGHTINGS.answers(new IdentifiedSighting.Recorded(SightingId.create(), LANDING, null, Boolean.TRUE));
+
+        mockMvc.perform(identify().param("target", TARGET).param("location", "backyard, Redding CA")
+                .param("areaLat", "1092").param("areaLon", "-2945"))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(SIGHTINGS.calls).singleElement().satisfies(call ->
+                assertThat(call.area()).as("the typed cell is the sighting's own area")
+                        .isEqualTo(GridCell.of(1092, -2945)));
+    }
+
+    @Test
+    void identify_kept_noTypedArea_sightingCarriesTheCellFromThePhotosLocation() throws Exception {
+        SIGHTINGS.answers(new IdentifiedSighting.Recorded(SightingId.create(), LANDING, null, Boolean.TRUE));
+        byte[] located = ImageFixtures.decodableJpeg(ImageFixtures.app1Exif(ByteOrder.BIG_ENDIAN, null, 40.58, -122.39));
+        GridCell fromPhoto = GridCell.resolve(null, ImageUpload.of(located));
+
+        mockMvc.perform(multipart("/identify").file(photo(located)).param("target", TARGET)
+                .requestAttr(CURRENT_NATURALIST, "pat-way"))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(fromPhoto).isNotNull();
+        assertThat(SIGHTINGS.calls).singleElement().satisfies(call -> {
+            assertThat(call.area()).isEqualTo(fromPhoto);
+            assertThat(call.row().area()).as("the hint is only what was typed").isNull();
+        });
+    }
+
+    @Test
     void identify_kept_storesNothingItself() throws Exception {
         long before = storedFiles();
         SIGHTINGS.answers(new IdentifiedSighting.Recorded(SightingId.create(), LANDING, null, Boolean.TRUE));
@@ -182,6 +214,7 @@ class IdentificationControllerWebMvcTest {
         assertThat(SIGHTINGS.calls).singleElement().satisfies(call -> {
             assertThat(call.row().location()).isNull();
             assertThat(call.row().area()).isNull();
+            assertThat(call.area()).isNull();
         });
     }
 

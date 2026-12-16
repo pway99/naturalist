@@ -12,7 +12,8 @@ import java.util.function.Consumer;
  * The one participant row of a sighting form that identifies from a photo instead of searching the catalogue: the
  * photo, what in it to identify ({@code target}, the same text the identify page takes), and the count and life
  * stage the participant gets once it is named. {@code location} (the naturalist's words for where) and {@code area}
- * (a claimed grid cell) are context for the model only: neither is stored on the sighting.
+ * (a claimed grid cell) are context for the model only: neither is stored through the row. The sighting's own area is
+ * a separate argument of {@code recordIdentified}.
  */
 public record IdentifyRow(ImageUpload photo, String target, @Nullable Integer count, @Nullable String stage,
                           @Nullable String location, @Nullable GridCell area)

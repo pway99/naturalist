@@ -12,6 +12,7 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.resilience.BulkheadFullException;
 import com.naturalist.vision.ImageMetadata;
@@ -92,7 +93,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     public IdentifiedSighting recordIdentified(NaturalistName naturalist, List<Participant> searched,
                                                List<Interaction> interactions, Instant observedOn,
                                                @Nullable ZoneId zone, @Nullable SubZoneName subZone,
-                                               @Nullable String notes, IdentifyRow row) {
+                                               @Nullable GridCell area, @Nullable String notes, IdentifyRow row) {
         MethodObserver methodObserver = observer.forMethod("recordIdentified");
         methodObserver.arguments(i -> i
                 .identifier(naturalist, "naturalist")
@@ -101,12 +102,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .notNull(observedOn, "observedOn")
                 .entityIdOrNull(zone, "zone")
                 .entityNameOrNull(subZone, "subZone")
+                .valueObjectOrNull(area, "area")
                 .maxLength(notes, Sighting.MAX_NOTES_LENGTH, "notes")
                 .valueObject(row, "row"))
                 .throwWhenInvalid();
         // the interactions name only searched participants: the identified one has no name until the model answers
         Sighting awaiting = new Sighting(SightingId.create(), naturalist, searched, interactions, observedOn, zone,
-                subZone, null, StringUtils.defaultIfBlank(notes, null), null);
+                subZone, area, StringUtils.defaultIfBlank(notes, null), null);
         requireRecordable(methodObserver, awaiting, awaiting.invariantsAwaitingIdentified());
         return switch (identify(methodObserver, naturalist, observedOn, row)) {
             case Identified.NotKept notKept -> notKept.answer();
@@ -164,7 +166,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     /**
      * The one identification a save may spend, keeping only the name: its own refusals propagate as thrown, and a
      * reply that is not kept is an outcome, counted at INFO. The row's location and area, and when the sighting was
-     * observed, are context for the model only: none of them is written by the identification.
+     * observed, are context for the model only: the identification writes none of them.
      */
     private Identified identify(MethodObserver methodObserver, NaturalistName naturalist, Instant observedOn,
                                 IdentifyRow row) {
@@ -301,7 +303,11 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         // only what the correction adds is asked of the catalogue: a participant already stored stays, even one the
         // catalogue does not know yet (an identified rank written after the catalogue was built)
         Set<EntityRef> added = new LinkedHashSet<>(EcologyEntries.participantSubjects(corrected));
-        added.removeAll(EcologyEntries.participantSubjects(stored));
+        // a stored participant that fails its own rules is left out of the comparison and counted: it does not stop
+        // the correction, and at worst its subject is asked of the catalogue again
+        stored.participants().stream()
+                .filter(methodObserver.validState(Level.WARN, (s, p) -> s.valueObject(p, "storedParticipant")))
+                .forEach(storedParticipant -> added.remove(storedParticipant.subject()));
         requireKnown(methodObserver, stored.observedBy(), corrected, added, stored.zone());
     }
 

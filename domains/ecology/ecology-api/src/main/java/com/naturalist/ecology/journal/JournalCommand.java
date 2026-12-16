@@ -7,6 +7,7 @@ import com.naturalist.ecology.StoryId;
 import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
@@ -57,6 +58,11 @@ public interface JournalCommand {
          * identification, and the row's photo is added to it showing that participant. Interactions are checked
          * against the searched participants only: the identified one has no name until the model answers.
          *
+         * <p>{@code area} is the sighting's own grid area, stored on it like the zone and sub-zone (the identify page
+         * passes the cell the naturalist typed, else the one read from the photo's location; the sighting form has no
+         * area input and passes none). It is private to the owner with the rest of the sighting. The row's
+         * {@code location} words are context for the model only and never stored.
+         *
          * <p>The sighting and its photo are written one after the other, not in one transaction: a photo that then
          * cannot be kept, for any reason, is counted and left out, and the sighting stays recorded, so a save never
          * spends a second identification.
@@ -70,7 +76,7 @@ public interface JournalCommand {
         IdentifiedSighting recordIdentified(NaturalistName naturalist, List<Participant> searched,
                                             List<Interaction> interactions, Instant observedOn,
                                             @Nullable ZoneId zone, @Nullable SubZoneName subZone,
-                                            @Nullable String notes, IdentifyRow row);
+                                            @Nullable GridCell area, @Nullable String notes, IdentifyRow row);
 
         /**
          * Applies {@code change} to the viewer's own sighting, as

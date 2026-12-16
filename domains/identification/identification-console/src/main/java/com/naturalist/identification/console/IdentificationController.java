@@ -158,7 +158,8 @@ public class IdentificationController {
             }
         }
 
-        // the claimed cell and the naturalist's words for where are context for the model only, never stored
+        // the claimed cell is the model's hint and, resolved against the photo's location, the sighting's area; the
+        // naturalist's words for where are context for the model only, never stored
         GridCell area = GridCell.of(areaLat, areaLon);
         if (methodObserver.state(i -> i
                 .valueObjectOrNull(area, "area"))
@@ -195,7 +196,7 @@ public class IdentificationController {
         IdentifiedSighting outcome;
         try {
             outcome = journalCommand.sightings().recordIdentified(me.get(), List.of(), List.of(), observedOn, null,
-                    null, notes, new IdentifyRow(upload, target, null, null, StringUtils.defaultIfBlank(location, null),
+                    null, GridCell.resolve(area, upload), notes, new IdentifyRow(upload, target, null, null, StringUtils.defaultIfBlank(location, null),
                             area));
         } catch (IdentificationRefused refused) {
             // The rate gate, the bulkheads and the budget refuse before any vision call; "RATE" is a UI-only

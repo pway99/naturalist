@@ -78,7 +78,7 @@ class EcologyIdentifiedSightingTest {
 
         IdentifiedSighting answer = command.recordIdentified(PATRICK,
                 List.of(new Participant(EcologyFixtureRefs.BORAGE, null, null)), List.of(), WHEN,
-                TestZoneIdentifiers.Zone.Backyard.id, null, "On the borage.", row(3, "adult"));
+                TestZoneIdentifiers.Zone.Backyard.id, null, null, "On the borage.", row(3, "adult"));
 
         IdentifiedSighting.Recorded recorded = (IdentifiedSighting.Recorded) answer;
         assertThat(recorded.identified()).isEqualTo(EcologyFixtureRefs.HONEY_BEE);
@@ -102,7 +102,7 @@ class EcologyIdentifiedSightingTest {
         identification.answer(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NOT_FOUND, null, null,
                 null, "I see only a leaf."));
 
-        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null,
+        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null, null,
                 row(null, null));
 
         assertThat(answer).isEqualTo(new IdentifiedSighting.NotKept("NOT_FOUND", null, null, "I see only a leaf.",
@@ -112,12 +112,25 @@ class EcologyIdentifiedSightingTest {
     }
 
     @Test
-    void recordIdentified_locationAreaAndWhen_reachTheModelOnly() {
+    void recordIdentified_area_storedOnTheSighting() {
+        identification.answer(received(EcologyFixtureRefs.HONEY_BEE, null));
+        GridCell area = GridCell.of(1092, -2945);
+
+        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, area,
+                null, row(null, null));
+
+        Sighting stored = query.sightings().getByName(((IdentifiedSighting.Recorded) answer).id()).orElseThrow();
+        assertThat(stored.area()).as("the sighting's own area").isEqualTo(area);
+        assertThat(identification.lastArea()).as("the model is not handed the sighting's area, only the row's").isNull();
+    }
+
+    @Test
+    void recordIdentified_locationAndWhen_reachTheModelOnly() {
         identification.answer(new IdentificationOutcome.Received(EcologyFixtureRefs.HONEY_BEE, null, Boolean.FALSE,
                 IDENTIFICATION));
         GridCell area = GridCell.of(1092, -2945);
 
-        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null,
+        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null, null,
                 new IdentifyRow(ImageUpload.of(ImageFixtures.decodableJpeg()), "the bee", null, null,
                         "backyard, Redding CA", area));
 
@@ -126,7 +139,7 @@ class EcologyIdentifiedSightingTest {
         IdentifiedSighting.Recorded recorded = (IdentifiedSighting.Recorded) answer;
         assertThat(recorded.checkedAgainstEol()).as("EOL could not check the answer").isFalse();
         assertThat(query.sightings().getByName(recorded.id()).orElseThrow().area())
-                .as("the area is context for the model, never stored on the sighting").isNull();
+                .as("the row's area is the model's hint; the sighting's own area is a separate argument").isNull();
     }
 
     @Test
@@ -134,7 +147,7 @@ class EcologyIdentifiedSightingTest {
         identification.answer(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
                 paintedLady(), placement(), null, null));
 
-        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null,
+        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null, null,
                 row(null, null));
 
         assertThat(answer).isEqualTo(new IdentifiedSighting.NotKept("NO_RECEIVER", "Vanessa cardui",
@@ -148,7 +161,7 @@ class EcologyIdentifiedSightingTest {
                 paintedLady(), null, null, null));
 
         IdentifiedSighting.NotKept answer = (IdentifiedSighting.NotKept) command.recordIdentified(PATRICK, List.of(),
-                List.of(), WHEN, null, null, null, row(null, null));
+                List.of(), WHEN, null, null, null, null, row(null, null));
 
         assertThat(answer.eolLineage()).isNull();
         assertThat(answer.evidence()).isEqualTo("orange wings with black and white tips");
@@ -160,12 +173,12 @@ class EcologyIdentifiedSightingTest {
 
         assertThatThrownBy(() -> command.recordIdentified(PATRICK,
                 List.of(new Participant(EcologyFixtureRefs.WHITE_CLOVER, null, null)), List.of(), WHEN, null, null,
-                null, row(null, null)))
+                null, null, row(null, null)))
                 .isInstanceOf(UnknownParticipantException.class);
         assertThatThrownBy(() -> command.recordIdentified(PATRICK, List.of(), List.of(), WHEN,
-                TestZoneIdentifiers.Zone.NotFound.id, null, null, row(null, null)))
+                TestZoneIdentifiers.Zone.NotFound.id, null, null, null, row(null, null)))
                 .isInstanceOf(UnknownZoneException.class);
-        assertThatThrownBy(() -> command.recordIdentified(PATRICK, List.of(), List.of(), null, null, null, null,
+        assertThatThrownBy(() -> command.recordIdentified(PATRICK, List.of(), List.of(), null, null, null, null, null,
                 row(null, null)))
                 .isInstanceOf(InvariantViolationException.class);
         // an interaction may not name the participant still to be identified
@@ -173,7 +186,7 @@ class EcologyIdentifiedSightingTest {
                 List.of(new Participant(EcologyFixtureRefs.BORAGE, null, null)),
                 List.of(new Interaction(EcologyFixtureRefs.HONEY_BEE, InteractionKind.NECTAR_FROM,
                         EcologyFixtureRefs.BORAGE)),
-                WHEN, null, null, null, row(null, null)))
+                WHEN, null, null, null, null, row(null, null)))
                 .isInstanceOf(InvariantViolationException.class);
 
         assertThat(identification.calls()).isZero();
@@ -192,7 +205,7 @@ class EcologyIdentifiedSightingTest {
                         new Participant(EcologyFixtureRefs.BORAGE, null, null)),
                 List.of(new Interaction(EcologyFixtureRefs.HONEY_BEE, InteractionKind.NECTAR_FROM,
                         EcologyFixtureRefs.BORAGE)),
-                WHEN, null, null, null, row(5, "adult"));
+                WHEN, null, null, null, null, row(5, "adult"));
 
         Sighting stored = query.sightings().getByName(((IdentifiedSighting.Recorded) answer).id()).orElseThrow();
         assertThat(stored.participants()).containsExactly(
@@ -208,7 +221,7 @@ class EcologyIdentifiedSightingTest {
                 "DAILY", null);
         identification.refuse(refused);
 
-        assertThatThrownBy(() -> command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null,
+        assertThatThrownBy(() -> command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null, null,
                 row(null, null)))
                 .isSameAs(refused);
 
@@ -220,7 +233,7 @@ class EcologyIdentifiedSightingTest {
     void recordIdentified_onlyTheIdentifyRow_isEnough() {
         identification.answer(received(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, null));
 
-        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null,
+        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null, null,
                 row(null, "larva"));
 
         SightingId id = ((IdentifiedSighting.Recorded) answer).id();
@@ -262,7 +275,7 @@ class EcologyIdentifiedSightingTest {
     void correctIdentified_alreadyIdentified_refusedWithoutCall() {
         identification.answer(received(EcologyFixtureRefs.HONEY_BEE, null));
         SightingId id = ((IdentifiedSighting.Recorded) command.recordIdentified(PATRICK, List.of(), List.of(), WHEN,
-                null, null, null, row(null, null))).id();
+                null, null, null, null, row(null, null))).id();
         Sighting before = query.sightings().getByName(id).orElseThrow();
         int calls = identification.calls();
         identification.answer(received(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, null));
@@ -280,7 +293,7 @@ class EcologyIdentifiedSightingTest {
         store.storeFailure = new UncheckedIOException(new IOException("The disk is full."));
         identification.answer(received(EcologyFixtureRefs.HONEY_BEE, null));
 
-        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null,
+        IdentifiedSighting answer = command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null, null,
                 row(null, null));
 
         SightingId id = ((IdentifiedSighting.Recorded) answer).id();
@@ -296,7 +309,7 @@ class EcologyIdentifiedSightingTest {
         // a rank the receiver wrote after the catalogue was built: the catalogue does not know it yet
         identification.answer(received(EcologyFixtureRefs.WHITE_CLOVER, null));
         SightingId id = ((IdentifiedSighting.Recorded) command.recordIdentified(PATRICK, List.of(), List.of(), WHEN,
-                null, null, null, row(null, null))).id();
+                null, null, null, null, row(null, null))).id();
 
         command.correct(PATRICK, id, stored -> stored.withNotes("Clover in the lawn."));
 

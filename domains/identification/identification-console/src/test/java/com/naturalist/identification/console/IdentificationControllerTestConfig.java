@@ -9,6 +9,7 @@ import com.naturalist.ecology.journal.JournalCommand;
 import com.naturalist.ecology.journal.Participant;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observation.GridCell;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.spring.console.ConsoleSliceRenderConfiguration;
@@ -64,8 +65,8 @@ class IdentificationControllerTestConfig {
 
     /** One recordIdentified call, as the journal received it. */
     record Call(NaturalistName naturalist, List<Participant> searched, List<Interaction> interactions,
-                Instant observedOn, @Nullable ZoneId zone, @Nullable SubZoneName subZone, @Nullable String notes,
-                IdentifyRow row) {
+                Instant observedOn, @Nullable ZoneId zone, @Nullable SubZoneName subZone, @Nullable GridCell area,
+                @Nullable String notes, IdentifyRow row) {
     }
 
     /** The journal: only its sighting command is reached from the identify page. */
@@ -122,8 +123,8 @@ class IdentificationControllerTestConfig {
         public IdentifiedSighting recordIdentified(NaturalistName naturalist, List<Participant> searched,
                                                    List<Interaction> interactions, Instant observedOn,
                                                    @Nullable ZoneId zone, @Nullable SubZoneName subZone,
-                                                   @Nullable String notes, IdentifyRow row) {
-            calls.add(new Call(naturalist, searched, interactions, observedOn, zone, subZone, notes, row));
+                                                   @Nullable GridCell area, @Nullable String notes, IdentifyRow row) {
+            calls.add(new Call(naturalist, searched, interactions, observedOn, zone, subZone, area, notes, row));
             return answer.get();
         }
 

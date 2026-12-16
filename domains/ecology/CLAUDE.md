@@ -76,8 +76,11 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
 - **`/identify` records here.** identification-console reads ecology-api (a console reading another domain's api):
   `POST /identify` is `recordIdentified` with no searched participants, and a kept one lands on the new sighting
   with the same `routed` and `routedNotCheckedAgainstEol` flashes (the latter from `Recorded.checkedAgainstEol`).
-  `IdentifyRow`'s `location` and `area` (the identify page's; the sighting form passes none, `IdentifyRow.of`) and the
-  sighting's `observedOn` are context for the model only, never stored. `NotKept` carries the model's evidence and
+  `IdentifyRow`'s `location` (the naturalist's words for where) and `area` (the typed cell, the model's hint) and the
+  sighting's `observedOn` are context for the model only, never stored through the row. The sighting's own grid
+  area is `recordIdentified`'s separate `area` argument, stored on `Sighting.area` (private to the owner like the
+  rest of the sighting): `/identify` passes the typed cell, else the one read from the photo's EXIF
+  (`GridCell.resolve`); the sighting form has no area input and passes null (`IdentifyRow.of`). `NotKept` carries the model's evidence and
   EOL's lineage (root first, null when unplaced) for the identify page's not-kept page. The journal is the intake;
   nothing it records reaches a public page.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its

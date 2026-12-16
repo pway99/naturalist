@@ -321,7 +321,7 @@ public class JournalController {
                 }
                 IdentifiedSighting outcome = journalCommand.sightings().recordIdentified(me.get(),
                         input.participants(), input.interactions(), input.observedOn(), input.zone(), input.subZone(),
-                        input.notes(), row);
+                        null, input.notes(), row);
                 if (unusableOutcome(methodObserver, outcome)) {
                     return "redirect:/journal";
                 }
