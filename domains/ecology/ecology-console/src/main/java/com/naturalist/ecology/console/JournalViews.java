@@ -185,4 +185,17 @@ public interface JournalViews {
     /** One entry of the participant picker's JSON. */
     record ParticipantChoice(String domain, String rank, String name, String label, String value) {
     }
+
+    /**
+     * One photo of the review queue ({@code /admin/photo-reviews}): its id (the image route and the forms address it by
+     * it), the organism it is submitted for, the naturalist, when, the model's identification when the sighting has one
+     * (empty strings when not), and search links for the organism's name. Nothing of the sighting's place or notes.
+     */
+    record ReviewRow(String id, String subject, String naturalist, String submittedOn, String confidence,
+                     String evidence, List<Link> searches) {
+
+        public boolean identified() {
+            return !evidence.isEmpty();
+        }
+    }
 }

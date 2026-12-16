@@ -47,6 +47,11 @@ uncached `404` as a malformed id, a missing photo or a missing file, **never a 4
 not revealed (counted at INFO as `visibleToViewer`). The app's security opens `GET /photos/**` (permitAll): the check is
 here. A full `image.store` bulkhead is an uncached `503` with `Retry-After: 1`, for the photo and the tile alike
 (`PhotosControllerBusyTest`). The module has no templates, so it has no `gather-templates` line in management-console.
+The one other route that streams a stored photo is the ecology review queue's `GET /admin/photo-reviews/{id}/image`
+(ecology-console, admin only): it serves a journal photo submitted for sharing to the reviewer, who is not its owner,
+while it waits for review, reading `PhotoQuery` and the `ImageStore` directly, `private, no-store`. An approval then
+`publish`es the same photo; a SHARED journal photo is never released by the journal, since its organism page refers
+to it.
 
 ## Persistence
 

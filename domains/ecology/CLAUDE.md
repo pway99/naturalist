@@ -27,7 +27,8 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
 ## Rules
 
 - **Owner-only.** Every entry belongs to `observedBy` / `writtenBy`; every query and command is scoped to the
-  signed-in naturalist, and nothing here is visible to anyone else.
+  signed-in naturalist, and nothing here is visible to anyone else, but the review queue below: the admin sees a
+  submitted photo with its subject, naturalist and identification.
 - **Copy rules.** An entry copies nothing from the catalogue or from conditions: participants are `EntityRef`s,
   and zone, soil and weather are read at display time, never snapshotted onto the entry.
 - `Entity` ids are UUIDv7 (`SightingId`, `StakeoutId`, `StakeoutFindId`, `StoryId`, `SightingPhotoId`, in
@@ -49,8 +50,10 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   and copies no bytes (`ecology-core → photos-api`). `add` / `addAll` (and an identify row's photo) store the photo,
   then write the row; a refused or failed row releases the photo again. `remove` deletes the row, then releases the
   photo; a sighting's `delete` releases all its photos from one read (`releaseAll`) after the rows are committed. A
-  failed release after the row is gone is counted (`photoRelease`), never thrown. Pages show a photo as
-  `<img src="/photos/{photo}/tile">`; the journal has no photo-serving route of its own.
+  SHARED photo is never released by either: its organism's public page refers to the same photo, which stays stored
+  and public after its journal row is gone. A failed release after the row is gone is counted (`photoRelease`), never
+  thrown. Pages show a photo as `<img src="/photos/{photo}/tile">`; the journal serves no photo of its own but the
+  review queue's admin image route below.
 - **A photo's tags are participants.** `SightingPhoto.shows` holds `EntityRef`s that must be participants of the
   photo's sighting; the photo command checks it (`tag`, `tagsAreParticipants`). A photo of a one-participant sighting
   is auto-tagged on `add` / `addAll`. Correcting a sighting drops removed participants from its photos' tags, in one
@@ -71,6 +74,25 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   ecology: the implementations are app adapters (`apps/management-console/.../console/ecology/`
   `{Insect,Plant,Arachnid}SharedPhotoReceiver`) that turn the `EntityRef` into the domain's rank name, refuse a
   reference from another domain (counted), and call the domain's `photos().share`.
+- **The review queue.** `PhotoReviewQuery.pending(page)` is one paged read across naturalists of the SUBMITTED photos,
+  oldest submitted first then by id (`SightingPhotoRepository.getByShareStatus`, `LIMIT n+1`, index
+  `sighting_photo_share_status_idx`), plus one batched read of their sightings. A `PhotoReview` (`ReadModel`) carries the
+  photo, subject, submitted instant, naturalist and the sighting's `Identification` when it has one, never its zone,
+  sub-zone, area or notes. A deleted sighting's photo rows go with it, so they leave the queue. `pending(id)` answers one
+  photo only while it waits. `PhotoReviewCommand.approve(id)` refuses anything not SUBMITTED (`submitted`; `share` is not
+  idempotent), then, in order: the `SharedPhotoReceiver` of the subject's domain with the sighting's naturalist and
+  `observedOn` (`receiverForSubject` when none), `PhotoCommand.publish`, and the share SHARED. A failure after the
+  receiver is noticed (`photoPublish`, `photoUpdate`) and rethrown and leaves the share SUBMITTED, so **a retried
+  approval can record a second observation and image for one `PhotoId`** in the organism domain. `returnWithNote(id,
+  note)` sets RETURNED with the note (the owner sees it on the photo) and publishes nothing. The command takes the
+  `List<SharedPhotoReceiver>` the app gathers (one per domain, `oneReceiverPerDomain`), so the test graph builds it by
+  hand: `EcologyTestContextInternal` provides it over `EcologyRecordingSharedPhotoReceivers`, which
+  `EcologyTestContext.sharedPhotoReceivers()` hands out. ecology-console's `PhotoReviewController` serves
+  `/admin/photo-reviews` (`ecology/photoReviews.jte`: the photo, the identification, EOL and iNaturalist search links,
+  BugGuide for insects and arachnids, approve and return forms with the request-attribute CSRF), its POSTs `/{id}/approve`
+  and `/{id}/return`, and `/{id}/image`, which streams a photo while it waits for review (`private, no-store`, else an
+  uncached 404) from the photo store through photos-api (`ecology-console → photos-api`) and never makes it public. The
+  console checks no role: the app's `/admin/**` rule admits the admin alone.
 - **A participant can be identified from a photo.** `SightingCommand.recordIdentified` and `correctIdentified` take
   the form's searched participants plus one `IdentifyRow` (photo, target, count, stage), through the one cross-domain
   edge `ecology-core → identification-api`. Every check `record` (or `correct`) runs comes first, but

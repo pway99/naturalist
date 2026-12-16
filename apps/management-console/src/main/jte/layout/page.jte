@@ -152,6 +152,7 @@
                                 <summary>Admin <span class="nav-menu-caret">▾</span></summary>
                                 <ul class="nav-menu-panel">
                                     <li><a href="/admin/accounts">Accounts</a></li>
+                                    <li><a href="/admin/photo-reviews">Photo reviews</a></li>
                                     <li><a href="/admin/usage">Usage</a></li>
                                     <li><a href="/admin/catalog">Catalog</a></li>
                                     <li><a href="/admin/domain-services">Domain Services</a></li>

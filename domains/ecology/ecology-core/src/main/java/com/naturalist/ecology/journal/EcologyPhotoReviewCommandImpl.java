@@ -46,7 +46,7 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
     }
 
     @Override
-    public void approve(SightingPhotoId id) {
+    public PhotoReview approve(SightingPhotoId id) {
         MethodObserver methodObserver = observer.forMethod("approve");
         methodObserver.arguments(i -> i
                 .entityId(id, "photo"))
@@ -57,13 +57,14 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
         SharedPhotoReceiver receiver = receivers.get(share.subject().domain().value());
         SightingPhoto shared = photo.withShare(
                 new PhotoShare(share.subject(), ShareStatus.SHARED, share.submittedOn(), Instant.now(), null));
+        PhotoReview review = review(photo, sighting);
         // what the organism domain is handed: who saw it and when, never where or the notes
         methodObserver
                 .state(s -> s
                         .notNull(receiver, "receiverForSubject")
-                        .identifier(sighting.observedBy(), "observedBy")
                         .notNull(sighting.observedOn(), "observedOn")
-                        .namedEntity(shared, "shared"))
+                        .namedEntity(shared, "shared")
+                        .readModel(review, "review"))
                 .throwWhenInvalid();
         receiver.share(share.subject(), photo.photo(), sighting.observedBy(), sighting.observedOn());
         // the organism domain now holds the photo: a failure from here on leaves the share submitted, and approving
@@ -80,10 +81,11 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
             methodObserver.noticeError("photoUpdate", e, Handling.RETHROWN);
             throw e;
         }
+        return review;
     }
 
     @Override
-    public void returnWithNote(SightingPhotoId id, String note) {
+    public PhotoReview returnWithNote(SightingPhotoId id, String note) {
         MethodObserver methodObserver = observer.forMethod("returnWithNote");
         methodObserver.arguments(i -> i
                 .entityId(id, "photo")
@@ -94,8 +96,21 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
         PhotoShare share = photo.share();
         SightingPhoto returned = photo.withShare(
                 new PhotoShare(share.subject(), ShareStatus.RETURNED, share.submittedOn(), Instant.now(), note.strip()));
-        methodObserver.state(s -> s.namedEntity(returned, "returned")).throwWhenInvalid();
+        Sighting sighting = EcologyEntries.found(methodObserver, sightings.getByName(photo.sightingId()));
+        PhotoReview review = review(photo, sighting);
+        methodObserver
+                .state(s -> s
+                        .namedEntity(returned, "returned")
+                        .readModel(review, "review"))
+                .throwWhenInvalid();
         photos.update(returned);
+        return review;
+    }
+
+    /** The submitted photo's review: its share, and who saw it; nothing else of the sighting. */
+    private static PhotoReview review(SightingPhoto photo, Sighting sighting) {
+        return new PhotoReview(photo.id(), photo.photo(), photo.share().subject(), photo.share().submittedOn(),
+                sighting.observedBy(), sighting.identification());
     }
 
     /** The photo, once it is known to exist, to be well formed and to be waiting for review ({@code submitted}). */

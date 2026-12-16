@@ -26,6 +26,11 @@
     @else
         <a href="/admin/accounts">Accounts</a>
     @endif
+    @if(current.equals("photo-reviews"))
+        <a href="/admin/photo-reviews" aria-current="page">Photo reviews</a>
+    @else
+        <a href="/admin/photo-reviews">Photo reviews</a>
+    @endif
     @if(current.equals("eol-hierarchy"))
         <a href="/admin/eol-hierarchy" aria-current="page">EOL Hierarchy</a>
     @else

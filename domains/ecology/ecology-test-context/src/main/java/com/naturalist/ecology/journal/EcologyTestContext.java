@@ -5,6 +5,7 @@ import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
+import com.naturalist.photos.PhotoQuery;
 import com.naturalist.test.context.TestGraph;
 import com.naturalist.zone.ZoneCommand;
 import com.naturalist.zone.ZoneQuery;
@@ -16,7 +17,8 @@ import com.naturalist.zone.ZoneQuery;
  * {@code @MockDomainService} classes. Two outside-world ports the journal reaches, the {@link ImageStore} and
  * the {@link Catalog} its participants are checked against, are the caller's; the third, the
  * {@link IdentificationCommand} a sighting's identify row runs, is an {@link EcologyScriptedIdentificationCommand}
- * the caller scripts through {@link #identificationCommand()}.
+ * the caller scripts through {@link #identificationCommand()}. The organism domains an approved photo reaches are an
+ * {@link EcologyRecordingSharedPhotoReceivers}, read through {@link #sharedPhotoReceivers()}.
  *
  * <p>Test data goes into the supplied database through the ecology {@code *TestEntitySource} classes; do not
  * grow write methods on this class.
@@ -54,6 +56,26 @@ public class EcologyTestContext {
 
     public JournalCommand journalCommand() {
         return graph.get(JournalCommand.class);
+    }
+
+    /** The review queue's reads: the photos submitted for sharing, across naturalists. */
+    public PhotoReviewQuery photoReviewQuery() {
+        return graph.get(PhotoReviewQuery.class);
+    }
+
+    /** The review queue's decisions; an approval reaches {@link #sharedPhotoReceivers()}. */
+    public PhotoReviewCommand photoReviewCommand() {
+        return graph.get(PhotoReviewCommand.class);
+    }
+
+    /** The organism domains an approved photo reaches, recording what each was handed. */
+    public EcologyRecordingSharedPhotoReceivers sharedPhotoReceivers() {
+        return graph.get(EcologyRecordingSharedPhotoReceivers.class);
+    }
+
+    /** The photo store's reads, which the review page's image route serves from. */
+    public PhotoQuery photoQuery() {
+        return graph.get(PhotoQuery.class);
     }
 
     /** The identification a sighting's identify row runs: script its outcome and count its calls here. */
