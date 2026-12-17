@@ -136,6 +136,27 @@ class InsectRankDescriberTest {
     }
 
     @Test
+    void describesASpecies() {
+        EolHierarchyQuery hierarchy = nte.get(EolHierarchyQuery.class);
+        EolPageId page = EolPageId.of("985049");
+        EolPlacement placed = new EolPlacement(hierarchy.taxa().byPageId(page).orElseThrow(),
+                hierarchy.taxa().lineage(page).orElseThrow(), List.of(),
+                hierarchy.releases().current().orElseThrow().name());
+        InsectSpeciesName aurifer = InsectSpeciesName.of("polistes-aurifer");
+        EolProposedLineage lineage = new EolProposedLineage(null, "Insecta", "Hymenoptera", "Vespidae", "Polistes",
+                "Polistes aurifer");
+        List<String> prompts = new ArrayList<String>();
+
+        InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class), writing(prompts))
+                .describe(Map.of(aurifer, "Polistes aurifer"), lineage, placed).get(aurifer);
+
+        assertThat(RankDescriptionWriter.isPlaceholder(described.written().description())).isFalse();
+        assertThat(described.written().description().preschool()).isEqualTo("A mantis.");
+        assertThat(prompts).singleElement()
+                .satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Polistes aurifer"));
+    }
+
+    @Test
     void describe_withThePlacementTheCallerHas_placesNothingAgainAndWritesFromTheFacts() {
         EolPlacement placed = nte.get(EolHierarchyQuery.class).taxa().place(MANTIS);
         List<String> prompts = new ArrayList<String>();
