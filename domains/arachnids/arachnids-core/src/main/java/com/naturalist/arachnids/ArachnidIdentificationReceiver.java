@@ -483,7 +483,12 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
      */
     private Described describe(Rung rung, @Nullable EolLineage lineage, Map<EolPageId, EolRankFacts> facts) {
         @Nullable EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
-        @Nullable EolRankFacts found = pageId == null ? null : facts.get(pageId);
+        @Nullable EolRankFacts read = pageId == null ? null : facts.get(pageId);
+        // facts that fail their own rules are not stated: the rung is described from its lineage and cites nothing
+        @Nullable EolRankFacts found = read != null && observer.forMethod("describe").state(s -> s
+                .valueObjectOrNull(read, "facts"))
+                .observe(Level.WARN)
+                .isNotValid() ? null : read;
         String source = found == null ? lineageSummary(lineage, rung) : found.text();
         RankDescription written = rankDescriptionWriter.describe(rung.name(), EXPERT_WORD, source,
                 EXTRAS_FOR_DESCRIPTIONS);

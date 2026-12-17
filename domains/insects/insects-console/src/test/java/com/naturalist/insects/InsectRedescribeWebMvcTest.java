@@ -168,4 +168,19 @@ class InsectRedescribeWebMvcTest {
 
         assertThat(asked).isEmpty();
     }
+
+    @Test
+    void redescribe_aRankWithRealText_isAnsweredNotAPlaceholderWithoutCallingTheCommand() throws Exception {
+        List<InsectRankName> asked = new ArrayList<>();
+        InsectsControllerTestConfig.redescribe = rank -> {
+            asked.add(rank);
+            return RankDescriptionWriter.FALLBACK_DESCRIPTION;
+        };
+
+        mockMvc.perform(post("/admin/insects/families/papilionidae/redescribe"))
+                .andExpect(redirectedUrl("/insects/families/papilionidae"))
+                .andExpect(flash().attribute("redescribeNotice", REFUSED));
+
+        assertThat(asked).isEmpty();
+    }
 }

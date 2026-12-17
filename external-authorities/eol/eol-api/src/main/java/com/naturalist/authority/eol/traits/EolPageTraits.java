@@ -31,7 +31,7 @@ public record EolPageTraits(EolPageId page, List<Group> groups, Map<EolTermUri, 
     }
 
     /** True when every term is keyed by its own URI. */
-    boolean termsKeyedByTheirUri() {
+    public boolean termsKeyedByTheirUri() {
         return terms.entrySet().stream()
                 .allMatch(entry -> entry.getKey() != null && entry.getValue() != null
                         && entry.getKey().equals(entry.getValue().uri()));
@@ -46,7 +46,7 @@ public record EolPageTraits(EolPageId page, List<Group> groups, Map<EolTermUri, 
         }
 
         /** True when every entry states this group's predicate. */
-        boolean entriesStatePredicate() {
+        public boolean entriesStatePredicate() {
             return predicate != null && first.stream()
                     .allMatch(entry -> entry != null && entry.trait() != null
                             && predicate.uri() != null && predicate.uri().equals(entry.trait().predicate()));
@@ -97,7 +97,7 @@ public record EolPageTraits(EolPageId page, List<Group> groups, Map<EolTermUri, 
     }
 
     /** True when an entry names another page exactly when its record sits on one, and names that page. */
-    boolean inheritedFromMatchesRecordPage() {
+    public boolean inheritedFromMatchesRecordPage() {
         return page != null && groups.stream()
                 .filter(group -> group != null)
                 .flatMap(group -> group.first().stream())

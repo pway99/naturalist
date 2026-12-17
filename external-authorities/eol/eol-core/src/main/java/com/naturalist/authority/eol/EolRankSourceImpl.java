@@ -118,10 +118,21 @@ class EolRankSourceImpl implements EolRankSource {
                     .isNotValid()) {
                 continue;
             }
+            // a page whose views disagree (terms not under their own URI, an inherited entry on the wrong page) states
+            // no facts: its groups are not read, and the page keeps its lineage and child count
+            if (methodObserver.state(s -> s
+                    .isTrue(pageTraits.get(page), EolPageTraits::termsKeyedByTheirUri, "termsKeyedByTheirUri")
+                    .isTrue(pageTraits.get(page), EolPageTraits::inheritedFromMatchesRecordPage,
+                            "inheritedFromMatchesRecordPage"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
+            }
             // a group whose predicate fails, or an entry that fails its rules, is left out alone: the rest of the page stands
             groups.put(page, pageTraits.get(page).groups().stream()
                     .filter(methodObserver.validState(Level.WARN, (s, group) -> s
-                            .namedEntity(group, EolPageTraits.Group::predicate, "predicate")))
+                            .namedEntity(group, EolPageTraits.Group::predicate, "predicate")
+                            .isTrue(group, EolPageTraits.Group::entriesStatePredicate, "entriesStatePredicate")))
                     .filter(group -> !BOOKKEEPING.contains(group.predicate().uri()))
                     .map(group -> new EolPageTraits.Group(group.predicate(), group.ownCount(), group.inheritedCount(),
                             group.first().stream()
