@@ -12,6 +12,7 @@ import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.Identification;
+import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -135,8 +136,10 @@ class EcologyIdentifiedSightingTest {
                 .hasSize(1);
         assertThat(query.identifications().forNaturalist(PATRICK, PageRequest.console(0)).stream()
                 .filter(PendingIdentification::waiting).count()).isEqualTo(3);
-        // another naturalist's requests do not count against Patrick's, nor his against hers
-        command.recordIdentified(DELIA, List.of(), List.of(), WHEN, null, null, null, null, row(null, null));
+        // Patrick's three do not count against another naturalist
+        PendingIdentificationId delias = command.recordIdentified(DELIA, List.of(), List.of(), WHEN, null, null,
+                null, null, row(null, null));
+        assertThat(query.identifications().forNaturalistAndId(DELIA, delias)).isPresent();
     }
 
     @Test
@@ -169,11 +172,13 @@ class EcologyIdentifiedSightingTest {
 
     @Test
     void recordIdentified_unusablePhoto_isRefusedAndStoresNothing() {
-        IdentifyRow notAnImage = IdentifyRow.of(ImageUpload.of(new byte[]{1, 2, 3, 4}), "the bee", null, null);
+        // a PNG whose header reads but whose body does not decode: the store refuses it, which the consoles answer 422
+        IdentifyRow undecodable = IdentifyRow.of(ImageUpload.of(ImageFixtures.corruptBodyPng()), "the bee", null,
+                null);
 
         assertThatThrownBy(() -> command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null, null,
-                notAnImage))
-                .isInstanceOf(RuntimeException.class);
+                undecodable))
+                .isInstanceOf(ImageRefusedException.class);
 
         assertThat(store.stored).isEmpty();
         assertThat(waitingCount(PATRICK)).isEqualTo(1);

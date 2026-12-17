@@ -169,10 +169,18 @@ class EcologyPendingIdentificationCommandImplTest {
 
     @Test
     void discard_photoThatCannotBeDeleted_isNoticedAndTheRowStillGoes() {
-        // the fixture's photo was never stored here: the delete finds nothing, or fails, and the row goes anyway
-        journalCommand.identifications().discard(PATRICK, FAILED);
+        PendingIdentificationId id = submit(PATRICK);
+        FileName photo = repository.getByName(id).orElseThrow().photo();
+        store.deleteFailure = new UncheckedIOException(new IOException("The disk is read-only."));
 
-        assertThat(repository.getByName(FAILED)).isEmpty();
+        journalCommand.identifications().discard(PATRICK, id);
+
+        assertThat(repository.getByName(id)).isEmpty();
+        assertThat(store.read(PENDING_SPACE, photo)).as("the file is left behind").isPresent();
+        assertThat(nte.counts().checks("EcologyPendingIdentificationCommandImpl.discard.photoDelete"))
+                .filteredOn(count -> "swallowed".equals(count.handling())
+                        && "UncheckedIOException".equals(count.exception()))
+                .hasSize(1);
     }
 
     @Test

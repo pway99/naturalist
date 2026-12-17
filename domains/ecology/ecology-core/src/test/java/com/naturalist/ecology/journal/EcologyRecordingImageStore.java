@@ -12,7 +12,7 @@ import java.util.Optional;
 
 /**
  * An {@link ImageStore} that delegates to a real one and records what was stored and what was deleted; a test may set
- * {@link #storeFailure} to make every store throw it.
+ * {@link #storeFailure} to make every store throw it, and {@link #deleteFailure} to make every delete throw it.
  */
 final class EcologyRecordingImageStore implements ImageStore {
 
@@ -20,6 +20,7 @@ final class EcologyRecordingImageStore implements ImageStore {
     final List<FileName> stored = new ArrayList<>();
     final List<FileName> deleted = new ArrayList<>();
     RuntimeException storeFailure;
+    RuntimeException deleteFailure;
 
     EcologyRecordingImageStore(ImageStore delegate) {
         this.delegate = delegate;
@@ -47,6 +48,9 @@ final class EcologyRecordingImageStore implements ImageStore {
 
     @Override
     public void delete(String space, FileName name) {
+        if (deleteFailure != null) {
+            throw deleteFailure;
+        }
         deleted.add(name);
         delegate.delete(space, name);
     }

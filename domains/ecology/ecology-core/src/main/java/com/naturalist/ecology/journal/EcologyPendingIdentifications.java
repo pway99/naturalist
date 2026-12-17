@@ -49,10 +49,10 @@ class EcologyPendingIdentifications {
      */
     void requireBelowCap(MethodObserver methodObserver, NaturalistName naturalist) {
         Integer waiting = requests.countWaiting(naturalist);
+        methodObserver.state(s -> s.notNull(waiting, "waiting")).throwWhenInvalid();
+        // a soft cap: checked, then inserted, with no lock between, so two submits at once may both pass
         methodObserver.state(s -> s
-                .notNull(waiting, "waiting")
-                .isTrue(waiting == null
-                        || waiting < JournalCommand.PendingIdentificationCommand.MAX_WAITING, "fewerThanMaxWaiting"))
+                .isTrue(waiting < JournalCommand.PendingIdentificationCommand.MAX_WAITING, "fewerThanMaxWaiting"))
                 .throwWhenInvalid(TooManyPendingIdentificationsException::new);
     }
 
