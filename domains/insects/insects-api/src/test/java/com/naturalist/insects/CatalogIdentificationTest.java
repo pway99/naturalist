@@ -14,7 +14,6 @@ import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,7 +36,7 @@ class CatalogIdentificationTest {
     void nullIdentifiedEntityReportsViolation() {
         MethodObserver methodObserver = observer.forMethod("nullIdentifiedEntityReportsViolation");
         CatalogIdentification id = new CatalogIdentification(
-                null, taxonomy(), List.of(), List.of(), Map.of());
+                null, taxonomy(), List.of(), List.of(), Set.of());
 
         InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
@@ -50,7 +49,7 @@ class CatalogIdentificationTest {
         MethodObserver methodObserver = observer.forMethod("nullTaxonomyReportsViolation");
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()), null,
-                List.of(), List.of(), Map.of());
+                List.of(), List.of(), Set.of());
 
         InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
@@ -66,7 +65,7 @@ class CatalogIdentificationTest {
     private static CatalogIdentification validCatalogIdentification() {
         return new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()), taxonomy(),
-                List.of(), List.of(), Map.of());
+                List.of(), List.of(), Set.of());
     }
 
     private static InsectSpeciesInfo species() {

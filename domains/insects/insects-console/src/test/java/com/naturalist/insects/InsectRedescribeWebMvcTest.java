@@ -1,8 +1,6 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.identification.RankDescriptionWriter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -10,8 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -25,10 +22,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * An admin sees a Redescribe button on an order, family or genus page whose description is still the placeholder,
- * and posting it has the command write the description again and lands back on the page with a notice saying what
+ * and posting it publishes the rank for the background worker to describe again and lands back on the page with a notice saying what
  * happened. A DB-free, security-free {@code @WebMvcTest} slice: the admin flag is the {@code naturalistAdmin} request
- * attribute the app's header interceptor publishes, and the command is the real one but for {@code descriptions()},
- * which answers what each test sets ({@link InsectsControllerTestConfig#redescribe}).
+ * attribute the app's header interceptor publishes, and the slice's events record what is published ({@link InsectsControllerTestConfig#PUBLISHED}).
  */
 @WebMvcTest
 class InsectRedescribeWebMvcTest {
@@ -40,19 +36,16 @@ class InsectRedescribeWebMvcTest {
 
     private static final String BUTTON = "action=\"/admin/insects/%s/%s/redescribe\"";
 
-    private static final String SUCCESS = "Rewrote the description from the Encyclopedia of Life.";
+    private static final String BEING_WRITTEN = "The description is being written: refresh in a moment.";
     private static final String REFUSED = "That description is not a placeholder, so it was left as it is.";
     private static final String NOT_FOUND = "That rank is not in the catalogue.";
-    private static final String NOT_WRITTEN = "The description could not be written, so the placeholder stays.";
 
     @Autowired
     MockMvc mockMvc;
 
     @AfterEach
     void clearBehaviour() {
-        InsectsControllerTestConfig.redescribe = rank -> {
-            throw new IllegalStateException("no redescribe behaviour set");
-        };
+        InsectsControllerTestConfig.PUBLISHED.clear();
     }
 
     @Test
@@ -93,72 +86,34 @@ class InsectRedescribeWebMvcTest {
 
     @Test
     void familyPage_showsTheNoticeTheRedirectCarried() throws Exception {
-        mockMvc.perform(get("/insects/families/papilionidae").flashAttr("redescribeNotice", SUCCESS))
+        mockMvc.perform(get("/insects/families/papilionidae").flashAttr("redescribeNotice", BEING_WRITTEN))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(SUCCESS)));
+                .andExpect(content().string(containsString(BEING_WRITTEN)));
     }
 
     @Test
-    void redescribe_family_redirectsToItsPageWithTheSuccessNotice() throws Exception {
-        List<InsectRankName> asked = new ArrayList<>();
-        InsectsControllerTestConfig.redescribe = rank -> {
-            asked.add(rank);
-            return RankDescriptionWriter.FALLBACK_DESCRIPTION;
-        };
-
+    void redescribe_publishesTheRank_andSaysItIsBeingWritten() throws Exception {
         mockMvc.perform(post("/admin/insects/families/aeshnidae/redescribe"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/families/aeshnidae"))
-                .andExpect(flash().attribute("redescribeNotice", SUCCESS));
+                .andExpect(flash().attribute("redescribeNotice", BEING_WRITTEN));
 
-        assertThat(asked).containsExactly(InsectFamilyName.of("aeshnidae"));
+        assertThat(InsectsControllerTestConfig.PUBLISHED)
+                .containsExactly(InsectRanksToDescribe.of(Set.of(InsectFamilyName.of("aeshnidae"))));
     }
 
     @Test
     void redescribe_orderAndGenus_redirectToTheirPages() throws Exception {
-        InsectsControllerTestConfig.redescribe = rank -> RankDescriptionWriter.FALLBACK_DESCRIPTION;
-
         mockMvc.perform(post("/admin/insects/orders/odonata/redescribe"))
                 .andExpect(redirectedUrl("/insects/orders/odonata"))
-                .andExpect(flash().attribute("redescribeNotice", SUCCESS));
+                .andExpect(flash().attribute("redescribeNotice", BEING_WRITTEN));
         mockMvc.perform(post("/admin/insects/genera/anax/redescribe"))
                 .andExpect(redirectedUrl("/insects/genera/anax"))
-                .andExpect(flash().attribute("redescribeNotice", SUCCESS));
-    }
+                .andExpect(flash().attribute("redescribeNotice", BEING_WRITTEN));
 
-    @Test
-    void redescribe_refusedAtSave_whileTheRankIsStillAPlaceholder_saysItWasNotWritten() throws Exception {
-        InsectsControllerTestConfig.redescribe = rank -> {
-            throw new InvariantViolationException("test", List.of());
-        };
-
-        mockMvc.perform(post("/admin/insects/families/aeshnidae/redescribe"))
-                .andExpect(redirectedUrl("/insects/families/aeshnidae"))
-                .andExpect(flash().attribute("redescribeNotice", NOT_WRITTEN));
-    }
-
-    @Test
-    void redescribe_refusedAsNotCatalogued_isAnsweredNotFoundFromTheRefusalAlone() throws Exception {
-        // aeshnidae is in the catalogue: only the refusal's type, never a second read, says it is gone
-        InsectsControllerTestConfig.redescribe = rank -> {
-            throw new RankNotCataloguedException("redescribe", List.of());
-        };
-
-        mockMvc.perform(post("/admin/insects/families/aeshnidae/redescribe"))
-                .andExpect(redirectedUrl("/insects/families"))
-                .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
-    }
-
-    @Test
-    void redescribe_refusedAsNotAPlaceholder_isAnsweredNotAPlaceholderFromTheRefusalAlone() throws Exception {
-        // aeshnidae still holds the placeholder: only the refusal's type, never a second read, says it is not one
-        InsectsControllerTestConfig.redescribe = rank -> {
-            throw new DescriptionNotAPlaceholderException("redescribe", List.of());
-        };
-
-        mockMvc.perform(post("/admin/insects/families/aeshnidae/redescribe"))
-                .andExpect(redirectedUrl("/insects/families/aeshnidae"))
-                .andExpect(flash().attribute("redescribeNotice", REFUSED));
+        assertThat(InsectsControllerTestConfig.PUBLISHED).containsExactly(
+                InsectRanksToDescribe.of(Set.of(InsectOrderName.of("odonata"))),
+                InsectRanksToDescribe.of(Set.of(InsectGenusName.of("anax"))));
     }
 
     @Test
@@ -177,24 +132,7 @@ class InsectRedescribeWebMvcTest {
     }
 
     @Test
-    void redescribe_notWritten_redirectsWithTheNotWrittenNotice() throws Exception {
-        InsectsControllerTestConfig.redescribe = rank -> {
-            throw new DescriptionNotWrittenException("redescribe", List.of());
-        };
-
-        mockMvc.perform(post("/admin/insects/families/aeshnidae/redescribe"))
-                .andExpect(redirectedUrl("/insects/families/aeshnidae"))
-                .andExpect(flash().attribute("redescribeNotice", NOT_WRITTEN));
-    }
-
-    @Test
-    void redescribe_anUncataloguedRank_isAnsweredNotFoundWithoutCallingTheCommand() throws Exception {
-        List<InsectRankName> asked = new ArrayList<>();
-        InsectsControllerTestConfig.redescribe = rank -> {
-            asked.add(rank);
-            return RankDescriptionWriter.FALLBACK_DESCRIPTION;
-        };
-
+    void redescribe_anUncataloguedRank_isAnsweredNotFoundWithoutPublishing() throws Exception {
         mockMvc.perform(post("/admin/insects/orders/not-an-order/redescribe"))
                 .andExpect(redirectedUrl("/insects/orders"))
                 .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
@@ -205,21 +143,15 @@ class InsectRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/insects/genera"))
                 .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
 
-        assertThat(asked).isEmpty();
+        assertThat(InsectsControllerTestConfig.PUBLISHED).isEmpty();
     }
 
     @Test
-    void redescribe_aRankWithRealText_isAnsweredNotAPlaceholderWithoutCallingTheCommand() throws Exception {
-        List<InsectRankName> asked = new ArrayList<>();
-        InsectsControllerTestConfig.redescribe = rank -> {
-            asked.add(rank);
-            return RankDescriptionWriter.FALLBACK_DESCRIPTION;
-        };
-
+    void redescribe_aRankWithRealText_isAnsweredNotAPlaceholderWithoutPublishing() throws Exception {
         mockMvc.perform(post("/admin/insects/families/papilionidae/redescribe"))
                 .andExpect(redirectedUrl("/insects/families/papilionidae"))
                 .andExpect(flash().attribute("redescribeNotice", REFUSED));
 
-        assertThat(asked).isEmpty();
+        assertThat(InsectsControllerTestConfig.PUBLISHED).isEmpty();
     }
 }

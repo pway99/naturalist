@@ -1,7 +1,8 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.CladesTestContext;
-import com.naturalist.fieldnotes.Description;
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.events.DomainEvents;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.naturalist.NaturalistName;
@@ -16,12 +17,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
 import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Instant;
-import java.util.function.Function;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 /**
  * Spring Boot test composition for {@link InsectsController} slice tests
@@ -81,35 +82,19 @@ class InsectsControllerTestConfig {
         return id;
     }
 
-    /**
-     * What the slice's {@code descriptions().redescribe(rank)} does: a test sets it to answer a description or throw
-     * what the command would. It stands in for the command that calls EOL and a model; every other command is the
-     * real one. A test that sets it clears it afterwards.
-     */
-    static volatile Function<InsectRankName, Description> redescribe = rank -> {
-        throw new IllegalStateException("no redescribe behaviour set");
+    /** The events the Redescribe button published: the slice's {@link DomainEvents} records them, delivering nothing. */
+    static final List<ValueObject> PUBLISHED = new CopyOnWriteArrayList<ValueObject>();
+
+    private static final DomainEvents EVENTS = new DomainEvents() {
+        @Override
+        public <E extends ValueObject> void publish(E event) {
+            PUBLISHED.add(event);
+        }
+
+        @Override
+        public <E extends ValueObject> void subscribe(Class<E> type, Consumer<? super E> handler) {
+        }
     };
-
-    private static InsectCommand.DescriptionCommand stubbedDescriptions() {
-        return rank -> redescribe.apply(rank);
-    }
-
-    /** The real command, but for {@code descriptions()}: that answers {@link #redescribe}. */
-    private static InsectCommand commandWithStubbedDescriptions() {
-        InsectCommand real = INSECTS.insectCommand();
-        InsectCommand.DescriptionCommand stub = stubbedDescriptions();
-        return (InsectCommand) Proxy.newProxyInstance(InsectCommand.class.getClassLoader(),
-                new Class<?>[]{InsectCommand.class}, (proxy, method, args) -> {
-                    if ("descriptions".equals(method.getName())) {
-                        return stub;
-                    }
-                    try {
-                        return method.invoke(real, args);
-                    } catch (InvocationTargetException e) {
-                        throw e.getCause();
-                    }
-                });
-    }
 
     private static Path createImageRoot() {
         try {
@@ -134,6 +119,6 @@ class InsectsControllerTestConfig {
 
     @Bean
     InsectRedescribeController insectRedescribeController() {
-        return new InsectRedescribeController(INSECTS.insectQuery(), commandWithStubbedDescriptions());
+        return new InsectRedescribeController(INSECTS.insectQuery(), EVENTS);
     }
 }

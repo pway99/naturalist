@@ -14,7 +14,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -64,12 +63,11 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
     protected void doExecute(CatalogIdentification identification) {
         TaxonomicClassification taxonomy = identification.taxonomy();
         IdentifiedRankEntity identifiedEntity = identification.identifiedEntity();
-        Map<InsectRankName, Description> parentDescriptions = identification.parentDescriptions();
 
         // 1. Resolve the parent ranks ABOVE the identified rank, top-down
         //    (order → family → genus), so the upward FK the identified entity
         //    carries already resolves when step 2 inserts it.
-        @Nullable CladeName parentPlacement = resolveParentRanks(identifiedEntity, taxonomy, parentDescriptions);
+        @Nullable CladeName parentPlacement = resolveParentRanks(identifiedEntity, taxonomy);
 
         // 2. Insert identified rank entity if new. Step 1 never touches the
         //    identified rank itself, so this insert — the only one carrying
@@ -139,18 +137,17 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
      * takes: null when it has no parent (an order) or the parent has no placement.
      */
     private @Nullable CladeName resolveParentRanks(IdentifiedRankEntity identifiedEntity,
-                                                   TaxonomicClassification taxonomy,
-                                                   Map<InsectRankName, Description> parentDescriptions) {
+                                                   TaxonomicClassification taxonomy) {
         return switch (identifiedEntity) {
             // nothing above order
             case IdentifiedRankEntity.Order ignored -> null;
             case IdentifiedRankEntity.Family ignored ->
-                resolveOrder(taxonomy, parentDescriptions).placedIn();
+                resolveOrder(taxonomy).placedIn();
             case IdentifiedRankEntity.Genus ignored ->
-                resolveFamily(taxonomy, resolveOrder(taxonomy, parentDescriptions), parentDescriptions).placedIn();
+                resolveFamily(taxonomy, resolveOrder(taxonomy)).placedIn();
             case IdentifiedRankEntity.Species ignored -> {
-                InsectOrderInfo order = resolveOrder(taxonomy, parentDescriptions);
-                InsectFamilyInfo family = resolveFamily(taxonomy, order, parentDescriptions);
+                InsectOrderInfo order = resolveOrder(taxonomy);
+                InsectFamilyInfo family = resolveFamily(taxonomy, order);
                 // A species identification always carries its genus (the species'
                 // own genusName is derived from it upstream). Absent it there is no
                 // genus to resolve, and the species insert below reports the
@@ -160,7 +157,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
                         .isNotValid()) {
                     yield family.placedIn();
                 }
-                yield resolveGenus(taxonomy, family, parentDescriptions).placedIn();
+                yield resolveGenus(taxonomy, family).placedIn();
             }
         };
     }
@@ -226,8 +223,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
     }
 
     /** The order, catalogued (new orders are placed by {@link #placementFromParent}, at the floor). */
-    private InsectOrderInfo resolveOrder(TaxonomicClassification taxonomy,
-                                         Map<InsectRankName, Description> parentDescriptions) {
+    private InsectOrderInfo resolveOrder(TaxonomicClassification taxonomy) {
         MethodObserver methodObserver = observer().forMethod("resolveOrder");
         methodObserver.state(s -> s.namedValue(taxonomy.order(), "order")).throwWhenInvalid();
         String orderSlug = NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT);
@@ -236,7 +232,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         if (existing.isPresent()) {
             return existing.get();
         }
-        Description description = parentDescriptions.getOrDefault(orderName, RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        Description description = RankDescriptionWriter.FALLBACK_DESCRIPTION;
         InsectOrderInfo order = new InsectOrderInfo(
                 orderName, taxonomy.order(), description, Set.of(), placementFromParent(null));
         methodObserver.state(s -> s.namedEntity(order, "orderInfo")).throwWhenInvalid();
@@ -246,8 +242,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
 
     /** The family, catalogued; a new one takes {@code order}'s placement. */
     private InsectFamilyInfo resolveFamily(TaxonomicClassification taxonomy,
-                                           InsectOrderInfo order,
-                                           Map<InsectRankName, Description> parentDescriptions) {
+                                           InsectOrderInfo order) {
         MethodObserver methodObserver = observer().forMethod("resolveFamily");
         methodObserver.state(s -> s.namedValue(taxonomy.family(), "family")).throwWhenInvalid();
         String familySlug = NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT);
@@ -256,7 +251,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         if (existing.isPresent()) {
             return existing.get();
         }
-        Description description = parentDescriptions.getOrDefault(familyName, RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        Description description = RankDescriptionWriter.FALLBACK_DESCRIPTION;
         InsectFamilyInfo family = new InsectFamilyInfo(familyName, order.name(), taxonomy.family(), description,
                 Set.of(), placementFromParent(order.placedIn()));
         methodObserver.state(s -> s.namedEntity(family, "familyInfo")).throwWhenInvalid();
@@ -266,15 +261,14 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
 
     /** The genus, catalogued; a new one takes {@code family}'s placement. */
     private InsectGenusInfo resolveGenus(TaxonomicClassification taxonomy,
-                                         InsectFamilyInfo family,
-                                         Map<InsectRankName, Description> parentDescriptions) {
+                                         InsectFamilyInfo family) {
         String genusSlug = NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT);
         InsectGenusName genusName = InsectGenusName.of(genusSlug);
         Optional<InsectGenusInfo> existing = insectQuery.genera().getByName(genusName);
         if (existing.isPresent()) {
             return existing.get();
         }
-        Description description = parentDescriptions.getOrDefault(genusName, RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        Description description = RankDescriptionWriter.FALLBACK_DESCRIPTION;
         InsectGenusInfo genus = new InsectGenusInfo(genusName, family.name(), taxonomy.genus(), description,
                 Set.of(), placementFromParent(family.placedIn()));
         observer().state("resolveGenus", s -> s.namedEntity(genus, "genusInfo")).throwWhenInvalid();

@@ -4,6 +4,7 @@ import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.OrganismFeatureView;
 import com.naturalist.taxonomy.TaxonomicClassification;
@@ -16,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -63,7 +63,7 @@ class InsectCatalogIdentificationTransactionTest {
         CatalogIdentification second = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()),
                 taxonomy(),
-                List.of(), List.of(), Map.of());
+                List.of(), List.of(), Set.of());
 
         transaction.execute(second);
 
@@ -87,7 +87,7 @@ class InsectCatalogIdentificationTransactionTest {
         CatalogIdentification second = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(secondSpecies),
                 taxonomy(),
-                List.of(), List.of(), Map.of());
+                List.of(), List.of(), Set.of());
 
         transaction.execute(second);
 
@@ -114,7 +114,7 @@ class InsectCatalogIdentificationTransactionTest {
                 null, null);
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Family(family), taxonomy,
-                List.of(), List.of(), Map.of());
+                List.of(), List.of(), Set.of());
 
         transaction.execute(id);
 
@@ -144,7 +144,7 @@ class InsectCatalogIdentificationTransactionTest {
                 TaxonomicGenus.of("Fictus"), null);
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Genus(genus), taxonomy,
-                List.of(), List.of(), Map.of());
+                List.of(), List.of(), Set.of());
 
         transaction.execute(id);
 
@@ -170,7 +170,7 @@ class InsectCatalogIdentificationTransactionTest {
                 TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Placedidae"), null, null);
 
         transaction.execute(new CatalogIdentification(
-                new IdentifiedRankEntity.Family(family), taxonomy, List.of(), List.of(), Map.of()));
+                new IdentifiedRankEntity.Family(family), taxonomy, List.of(), List.of(), Set.of()));
 
         // the order (neuroptera) is placed in holometabola, but the family arrived placed, and that stands
         assertThat(query.families().getByName(familyName).get().placedIn()).isEqualTo(INSECTA);
@@ -186,7 +186,7 @@ class InsectCatalogIdentificationTransactionTest {
                         SPECIES_NAME, 0);
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()), taxonomy(),
-                List.of(feature), List.of(assignment), Map.of());
+                List.of(feature), List.of(assignment), Set.of());
 
         transaction.execute(id);
 
@@ -198,24 +198,16 @@ class InsectCatalogIdentificationTransactionTest {
     }
 
     @Test
-    void executeUsesPreResolvedDescriptionForNewParentRank() {
-        Description resolvedDescription = new Description(
-                "Testoptera are imaginary!",
-                "Testoptera have no real wings at all.",
-                "Order Testoptera demonstrates remarkable fictitious diversity.",
-                "Testoptera is a purely synthetic test order.");
-        Map<InsectRankName, Description> parentDescriptions = Map.<InsectRankName, Description>of(
-                ORDER_NAME, resolvedDescription);
+    void executeSavesANewParentRankWithThePlaceholder() {
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()), taxonomy(),
-                List.of(), List.of(), parentDescriptions);
+                List.of(), List.of(), Set.of(ORDER_NAME));
 
         transaction.execute(id);
 
         Optional<InsectOrderInfo> order = query.orders().getByName(ORDER_NAME);
         assertThat(order).isPresent();
-        assertThat(order.get().description().preschool())
-                .isEqualTo("Testoptera are imaginary!");
+        assertThat(RankDescriptionWriter.isPlaceholder(order.get().description())).isTrue();
     }
 
     // ----- fixtures -----
@@ -232,7 +224,7 @@ class InsectCatalogIdentificationTransactionTest {
         return new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()),
                 taxonomy(),
-                List.of(), List.of(), Map.of());
+                List.of(), List.of(), Set.of());
     }
 
     private static InsectSpeciesInfo species() {
@@ -277,7 +269,7 @@ class InsectCatalogIdentificationTransactionTest {
         CatalogIdentification second = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(secondSpecies),
                 taxonomy(),
-                List.of(), List.of(), Map.of());
+                List.of(), List.of(), Set.of());
 
         for (CatalogIdentification identification : List.of(catalogIdentification(), second)) {
             fromGraph.execute(identification);

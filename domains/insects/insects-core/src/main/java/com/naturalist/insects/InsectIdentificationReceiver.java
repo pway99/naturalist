@@ -7,7 +7,6 @@ import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
-import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
@@ -15,6 +14,7 @@ import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
+import com.naturalist.events.DomainEvents;
 import com.naturalist.featuresearch.FeatureSearch;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -58,7 +58,7 @@ import java.util.stream.Collectors;
 /**
  * Keeps the identifications the shared pipeline routes to insects: the answers EOL places under Insecta (or, when
  * EOL cannot place, the ones the model called Insecta). It is the old insects identification command's catalogue,
- * moved: authority enrichment (best-effort) → parent rank descriptions → feature resolution → citation creation in
+ * moved: authority enrichment (best-effort) → new parent ranks → feature resolution → citation creation in
  * {@link #prepare}, then the transactional catalog write in {@link #commit}. Every external call finishes in
  * {@code prepare}; the transaction does pure DB writes.
  *
@@ -100,22 +100,22 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     private final InsectQuery insectQuery;
     // Surfaces similar existing features for the follow-up reuse-or-new resolution.
     private final FeatureSearch<InsectFeatureId> featureSearch;
-    private final InsectRankDescriber describer;
+    private final DomainEvents events;
     private final InsectCatalogIdentificationTransaction transaction;
 
-    InsectIdentificationReceiver(InsectRankDescriber describer,
+    InsectIdentificationReceiver(DomainEvents events,
                                  ExternalAuthority externalAuthority,
                                  LibraryCommand libraryCommand,
                                  InsectQuery insectQuery,
                                  FeatureSearch<InsectFeatureId> featureSearch,
                                  InsectCatalogIdentificationTransaction transaction) {
-        Objects.requireNonNull(describer, "describer");
+        Objects.requireNonNull(events, "events");
         Objects.requireNonNull(externalAuthority, "externalAuthority");
         Objects.requireNonNull(libraryCommand, "libraryCommand");
         Objects.requireNonNull(insectQuery, "insectQuery");
         Objects.requireNonNull(featureSearch, "featureSearch");
         Objects.requireNonNull(transaction, "transaction");
-        this.describer = describer;
+        this.events = events;
         this.externalAuthority = externalAuthority;
         this.libraryCommand = libraryCommand;
         this.insectQuery = insectQuery;
@@ -201,29 +201,24 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                     new AuthorityReference(VISION_SUGGESTED, referenceUrl)));
         }
 
-        // 3. PARENT RANK DESCRIPTIONS -- external calls, only for new ranks
-        Map<InsectRankName, InsectRankDescriber.DescribedRank> parentDescriptions = describeNewParentRanks(taxonomy, proposed.lineage(), answer.placement());
+        // 3. NEW PARENT RANKS -- saved with the placeholder; commit publishes them to be described in the background
+        Set<InsectRankName> parentsToDescribe = newParentRanks(taxonomy);
 
         // 4. FEATURE RESOLUTION -- queries only; the reuse the model chose in the follow-up turn, if it ran
         List<RankFeatures> combined = new ArrayList<RankFeatures>();
         combined.add(new RankFeatures(rankName, proposed.features()));
-        parentDescriptions.forEach((name, described) -> combined.add(new RankFeatures(name, described.written().features())));
         Map<String, String> reuse = followUpReplyJson == null ? Map.of() : parseResolution(followUpReplyJson);
         Map<String, InsectFeatureId> candidateIds = reuse.isEmpty() ? Map.of() : candidateIds(proposed);
         FeatureResolution featureResolution = resolveFeatures(combined, reuse, candidateIds);
 
         // 5. CITATION PREPARATION + LIBRARY WRITES -- cross-domain, best-effort
         writeCitations(authorityRefs);
-        parentDescriptions.forEach((name, described) -> describer.cite(name, described.citations()));
 
         // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no photo and no observation
-        Map<InsectRankName, Description> descriptionMap = new HashMap<InsectRankName, Description>();
-        parentDescriptions.forEach((name, described) -> descriptionMap.put(name, described.written().description()));
-
         return new CatalogIdentification(
                 identifiedEntity, taxonomy,
                 featureResolution.newFeatures(), featureResolution.assignments(),
-                descriptionMap);
+                parentsToDescribe);
     }
 
     /** Writes the prepared catalogue in one insects transaction; returns the identified rank. */
@@ -233,6 +228,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .aggregate(prepared, "prepared"))
                 .throwWhenInvalid();
         transaction.execute(prepared);
+        if (!prepared.parentsToDescribe().isEmpty()) {
+            events.publish(InsectRanksToDescribe.of(prepared.parentsToDescribe()));
+        }
         return new EntityRef(INSECTS_DOMAIN, (EntityName) prepared.identifiedEntity().rankName());
     }
 
@@ -438,35 +436,29 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     // ----- parent rank descriptions -----
 
-    /**
-     * Describes the parent ranks the catalogue does not hold yet, together: one placement of the lineage (the
-     * pipeline's, when it placed the answer) and one read of EOL's facts for all of them (see
-     * {@link InsectRankDescriber#describe}).
-     */
-    private Map<InsectRankName, InsectRankDescriber.DescribedRank> describeNewParentRanks(TaxonomicClassification taxonomy,
-                                                                                          EolProposedLineage lineage,
-                                                                                          @Nullable EolPlacement placed) {
-        Map<InsectRankName, String> newRanks = new LinkedHashMap<InsectRankName, String>();
+    /** The parent ranks the catalogue does not hold yet: the ones saved as placeholders and described in the background. */
+    private Set<InsectRankName> newParentRanks(TaxonomicClassification taxonomy) {
+        Set<InsectRankName> newRanks = new LinkedHashSet<InsectRankName>();
         if (taxonomy.genus() != null) {
             InsectGenusName genusName = InsectGenusName.of(
                     NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT));
             if (insectQuery.genera().getByName(genusName).isEmpty()) {
-                newRanks.put(genusName, NamedValues.value(taxonomy.genus()));
+                newRanks.add(genusName);
             }
         }
         if (taxonomy.family() != null) {
             InsectFamilyName familyName = InsectFamilyName.of(
                     NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT));
             if (insectQuery.families().getByName(familyName).isEmpty()) {
-                newRanks.put(familyName, NamedValues.value(taxonomy.family()));
+                newRanks.add(familyName);
             }
         }
         InsectOrderName orderName = InsectOrderName.of(
                 NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
         if (insectQuery.orders().getByName(orderName).isEmpty()) {
-            newRanks.put(orderName, NamedValues.value(taxonomy.order()));
+            newRanks.add(orderName);
         }
-        return describer.describe(newRanks, lineage, placed);
+        return newRanks;
     }
 
     // ----- feature resolution -----

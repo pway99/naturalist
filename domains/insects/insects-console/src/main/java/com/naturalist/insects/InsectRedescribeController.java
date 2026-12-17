@@ -3,7 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
-import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.events.DomainEvents;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -14,17 +14,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
  * The admin's Redescribe button on an insect order, family or genus page whose description is still the placeholder:
- * has {@link InsectCommand.DescriptionCommand} write it again from EOL's facts, and lands back on the page with a
- * notice saying what happened. Admin-only by its {@code /admin/} path (the app's security chain); the pages show the
- * button only to an admin. The edge checks what it can before calling the command: a malformed name, a rank the
+ * publishes {@link InsectRanksToDescribe} for the rank, so the background worker writes it again from EOL's facts,
+ * and lands back on the page with a notice that it is being written. Admin-only by its {@code /admin/} path (the app's security chain); the pages show the
+ * button only to an admin. The edge checks what it can before publishing: a malformed name, a rank the
  * catalogue does not hold, or a description that is not a placeholder is answered with a notice here and counted at
- * INFO. A refusal only the command could detect (the rank gone or its text changed since the read, a description not
- * written or refused at save) was counted where the command threw it; it is caught here and answered from its type
- * alone, with no second read, and not counted again.
+ * INFO. A rank that changed after the read is the worker's to skip.
  */
 @Controller
 public class InsectRedescribeController {
@@ -33,19 +32,18 @@ public class InsectRedescribeController {
 
     static final String NOTICE = "redescribeNotice";
 
-    static final String REDESCRIBED = "Rewrote the description from the Encyclopedia of Life.";
+    static final String BEING_WRITTEN = "The description is being written: refresh in a moment.";
     static final String NOT_A_PLACEHOLDER = "That description is not a placeholder, so it was left as it is.";
-    static final String NOT_WRITTEN = "The description could not be written, so the placeholder stays.";
     static final String NOT_FOUND = "That rank is not in the catalogue.";
 
     private final InsectQuery insectQuery;
-    private final InsectCommand insectCommand;
+    private final DomainEvents events;
 
-    InsectRedescribeController(InsectQuery insectQuery, InsectCommand insectCommand) {
+    InsectRedescribeController(InsectQuery insectQuery, DomainEvents events) {
         Objects.requireNonNull(insectQuery, "insectQuery");
-        Objects.requireNonNull(insectCommand, "insectCommand");
+        Objects.requireNonNull(events, "events");
         this.insectQuery = insectQuery;
-        this.insectCommand = insectCommand;
+        this.events = events;
     }
 
     @PostMapping("/admin/insects/orders/{name}/redescribe")
@@ -113,25 +111,8 @@ public class InsectRedescribeController {
             redirect.addFlashAttribute(NOTICE, NOT_A_PLACEHOLDER);
             return "redirect:" + page;
         }
-        try {
-            insectCommand.descriptions().redescribe(rank);
-            redirect.addFlashAttribute(NOTICE, REDESCRIBED);
-        } catch (RankNotCataloguedException gone) {
-            // gone since the read (counted by the command where it threw)
-            return notFound(listPage, redirect);
-        } catch (DescriptionNotAPlaceholderException written) {
-            // given real text since the read (counted by the command where it threw)
-            redirect.addFlashAttribute(NOTICE, NOT_A_PLACEHOLDER);
-            return "redirect:" + page;
-        } catch (DescriptionNotWrittenException notWritten) {
-            // the placeholder stays (counted by the command where it threw): the page says so
-            redirect.addFlashAttribute(NOTICE, NOT_WRITTEN);
-            return "redirect:" + page;
-        } catch (InvariantViolationException refused) {
-            // the description refused at save (counted where it was refused): the placeholder stays
-            redirect.addFlashAttribute(NOTICE, NOT_WRITTEN);
-            return "redirect:" + page;
-        }
+        events.publish(InsectRanksToDescribe.of(Set.of(rank)));
+        redirect.addFlashAttribute(NOTICE, BEING_WRITTEN);
         return "redirect:" + page;
     }
 }
