@@ -135,7 +135,7 @@ class DomainEventsTest {
             events.publish(new A(1));
 
             assertThat(received.await(1, TimeUnit.SECONDS)).isTrue();
-            assertThat(threadName.get()).isEqualTo("domain-events").isNotEqualTo(Thread.currentThread().getName());
+            assertThat(threadName.get()).isEqualTo("domain-events-A").isNotEqualTo(Thread.currentThread().getName());
         }
     }
 
@@ -155,6 +155,31 @@ class DomainEventsTest {
 
             assertThat(received.await(1, TimeUnit.SECONDS)).isTrue();
             assertThat(numbers).containsExactlyElementsOf(IntStream.range(0, 100).boxed().toList());
+        }
+    }
+
+    @Test
+    void inMemory_blockedHandlerOfOneType_doesNotDelayAnotherType() throws InterruptedException {
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch blocking = new CountDownLatch(1);
+        CountDownLatch receivedB = new CountDownLatch(1);
+        try (InMemoryDomainEvents events = new InMemoryDomainEvents()) {
+            events.subscribe(A.class, a -> {
+                blocking.countDown();
+                try {
+                    release.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            events.subscribe(B.class, b -> receivedB.countDown());
+
+            events.publish(new A(1));
+            assertThat(blocking.await(1, TimeUnit.SECONDS)).isTrue();
+            events.publish(new B(1));
+
+            assertThat(receivedB.await(1, TimeUnit.SECONDS)).isTrue();
+            release.countDown();
         }
     }
 }

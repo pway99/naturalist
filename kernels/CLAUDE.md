@@ -48,8 +48,9 @@ default is an explicit composition-root opt-in, never a silent fallback.
 
 The framework also ships **`DomainEvents`** (`com.naturalist.events`): an in-process event port. A publisher
 hands a `ValueObject` event over and every subscriber whose type matches receives it; a handler that throws is
-counted (`noticeError`, tagged with the event's type as `event`) and never stops the handlers after it. `InMemoryDomainEvents` delivers on one daemon thread
-named `domain-events`, in publish order; `DomainEvents.immediate()` delivers synchronously on the publishing thread,
+counted (`noticeError`, tagged with the event's type as `event`) and never stops the handlers after it. `InMemoryDomainEvents` delivers each subscribed
+event type on its own daemon thread, `domain-events-<SimpleName>`, in publish order, so a slow handler of one type
+never delays another's; `DomainEvents.immediate()` delivers synchronously on the publishing thread,
 for test graphs. Delivery stays inside one JVM: a second application instance would not hear the event and needs
 another transport behind the same port.
 

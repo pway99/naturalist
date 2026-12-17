@@ -10,7 +10,7 @@ final class ImmediateDomainEvents implements DomainEvents {
 
     @Override
     public <E extends ValueObject> void publish(E event) {
-        subscriptions.publish(event, Runnable::run);
+        subscriptions.publish(event, type -> Runnable::run);
     }
 
     @Override

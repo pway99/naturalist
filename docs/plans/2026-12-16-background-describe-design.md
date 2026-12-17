@@ -53,7 +53,8 @@ published when there is none.
 
 **The worker.** Each `<domain>-core` gains a `<Domain>DescriptionWorker` (`@DomainService`) that subscribes to its
 event through `DomainEvents` at construction and calls `<Domain>Command.descriptions().describe(ranks)`. It runs on
-the `domain-events` thread; a failure is noticed by `Subscriptions` (`handlerInvoke`, `Handling.SWALLOWED`) and the
+its event's own lane, the `domain-events-<Event>` thread (one per event type, so a describe batch never delays
+another event's delivery); a failure is noticed by `Subscriptions` (`handlerInvoke`, `Handling.SWALLOWED`) and the
 ranks keep the placeholder.
 
 **The command.** `DescriptionCommand.describe(Set<RankName>)`, batched end to end: one read of the ranks, one EOL
