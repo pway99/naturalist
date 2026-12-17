@@ -67,6 +67,20 @@ class JournalControllerIdentifyTest {
     }
 
     @Test
+    void newSighting_limitRate_saysTooManyRequests() throws Exception {
+        String limited = mockMvc.perform(get("/journal/sightings/new").param("limit", "RATE")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String other = mockMvc.perform(get("/journal/sightings/new").param("limit", "nonsense")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(limited).contains("Too many identification requests right now.");
+        assertThat(other).doesNotContain("Too many identification requests");
+    }
+
+    @Test
     void newSighting_withoutVision_noToggle() throws Exception {
         String html = mockMvc.perform(get("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isOk())

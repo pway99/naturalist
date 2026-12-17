@@ -142,6 +142,53 @@ class IdentifyRateLimitFilterTest {
         assertThat(refusals()).isEmpty();
     }
 
+    @Test
+    void journalForm_withAnIdentifyRow_isRateLimitedBackToItsForm() throws Exception {
+        assertThat(journal("10.0.0.1", "/journal/sightings/new", "identify").getStatus()).isEqualTo(200);
+        assertThat(journal("10.0.0.1", "/journal/sightings/7/edit", "search", "identify").getStatus()).isEqualTo(200);
+
+        MockHttpServletResponse refusedNew = journal("10.0.0.1", "/journal/sightings/new", "identify");
+        assertThat(refusedNew.getStatus()).isEqualTo(303);
+        assertThat(refusedNew.getHeader("Location")).isEqualTo("/journal/sightings/new?limit=RATE");
+        MockHttpServletResponse refusedEdit = journal("10.0.0.1", "/journal/sightings/7/edit", "identify");
+        assertThat(refusedEdit.getHeader("Location")).isEqualTo("/journal/sightings/7/edit?limit=RATE");
+        MockHttpServletResponse refusedRetry = send("POST", "10.0.0.1", "/journal/identifications/abc/retry",
+                new MockFilterChain());
+        assertThat(refusedRetry.getStatus()).isEqualTo(303);
+        assertThat(refusedRetry.getHeader("Location")).isEqualTo("/journal/identifications/abc?limit=RATE");
+        assertThat(nte.counts().violations(WITHIN_CLIENT_RATE)).hasSize(3);
+    }
+
+    @Test
+    void journalForm_withoutAnIdentifyRow_isNeverRateLimited() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            assertThat(journal("10.0.0.1", "/journal/sightings/new", "search").getStatus()).isEqualTo(200);
+            assertThat(journal("10.0.0.1", "/journal/sightings/7/edit").getStatus()).isEqualTo(200);
+            assertThat(send("POST", "10.0.0.1", "/journal/sightings/7/correct", new MockFilterChain()).getStatus())
+                    .isEqualTo(200);
+        }
+
+        assertThat(identify("10.0.0.1", "/identify").getStatus()).isEqualTo(200);
+        assertThat(nte.counts().violations(WITHIN_CLIENT_RATE)).isEmpty();
+    }
+
+    @Test
+    void journalAndIdentifyPage_shareOneClientBudget() throws Exception {
+        identify("10.0.0.1", "/identify");
+        journal("10.0.0.1", "/journal/sightings/new", "identify");
+
+        assertThat(identify("10.0.0.1", "/identify").getStatus()).isEqualTo(303);
+    }
+
+    private MockHttpServletResponse journal(String client, String path, String... modes) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+        request.setRemoteAddr(client);
+        request.setParameter("participantMode", modes);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(request, response, new MockFilterChain());
+        return response;
+    }
+
     private MockHttpServletResponse identify(String client, String path) throws Exception {
         return send("POST", client, path, new MockFilterChain());
     }

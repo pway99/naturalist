@@ -5,6 +5,8 @@ import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * The sentences the sighting form shows when an identify row's identification was refused or not kept. They are the
  * identify page's own words ({@code identification-console}'s {@code identify.jte} and {@code not-kept.jte}),
@@ -35,6 +37,16 @@ final class JournalIdentifyWords {
                 .notNull(refused, "refused")
                 .whenNotNull(refused, c -> c.notNull(refused.reason(), "reason"))).throwWhenInvalid();
         return refused.reason() == IdentificationRefused.Reason.UNPLACEABLE;
+    }
+
+    /**
+     * The notice a form shows when the per-client rate limit sent the viewer back with {@code ?limit=RATE}, worded as the
+     * identify page words it; any other value (or none) shows no notice.
+     */
+    static List<String> limitNotice(@Nullable String limit) {
+        return "RATE".equals(limit)
+                ? List.of("Too many identification requests right now. Please wait a moment and try again.")
+                : List.of();
     }
 
     /** The sentence for a refused identification of {@code target}. */

@@ -259,6 +259,7 @@ public class JournalController {
     @GetMapping("/sightings/new")
     String newSighting(@RequestParam(name = "zone", required = false) @Nullable String zone,
                        @RequestParam(name = "organism", required = false) @Nullable String organism,
+                       @RequestParam(name = "limit", required = false) @Nullable String limit,
                        HttpServletRequest request, Model model) {
         MethodObserver methodObserver = observer.forMethod("newSighting");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -268,8 +269,8 @@ public class JournalController {
         model.addAttribute("form", new JournalViews.SightingForm("/journal/sightings/new", "Record a sighting",
                 "/journal", FIELD.format(ZonedDateTime.now(JournalSettings.GARDEN)),
                 prefilled(methodObserver, organism), List.of(),
-                places(me.get(), preselected(methodObserver, me.get(), zone), "", null, true), "", kinds(), List.of(),
-                true, hasVision(request), "", null));
+                places(me.get(), preselected(methodObserver, me.get(), zone), "", null, true), "", kinds(),
+                JournalIdentifyWords.limitNotice(limit), true, hasVision(request), "", null));
         chrome(model, request);
         return "ecology/sightingForm";
     }
@@ -452,8 +453,9 @@ public class JournalController {
     }
 
     @GetMapping("/sightings/{id}/edit")
-    String editSightingForm(@PathVariable(required = false) SightingId id, HttpServletRequest request, HttpServletResponse response,
-                            Model model) {
+    String editSightingForm(@PathVariable(required = false) SightingId id,
+                            @RequestParam(name = "limit", required = false) @Nullable String limit,
+                            HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("editSightingForm");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
@@ -486,7 +488,7 @@ public class JournalController {
                 places(me.get(), zoneText(sighting.zone()),
                         sighting.subZone() == null ? "" : NamedValues.value(sighting.subZone()), sighting.zone(),
                         false),
-                sighting.notes() == null ? "" : sighting.notes(), kinds(), List.of(), false,
+                sighting.notes() == null ? "" : sighting.notes(), kinds(), JournalIdentifyWords.limitNotice(limit), false,
                 hasVision(request) && sighting.identification() == null, "", null));
         chrome(model, request);
         return "ecology/sightingForm";
