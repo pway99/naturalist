@@ -17,12 +17,31 @@ public interface JournalViews {
     /**
      * One page of {@code /journal}: the merged, newest-first rows, and the paging around them. {@code olderHref} is
      * the link to the next older page, empty on the last one; {@code hasNewer} says this is not the newest page.
+     * {@code submitted} is the notice shown once an identification was just submitted, empty otherwise, and
+     * {@code pending} the naturalist's identification requests, newest first, shown above the rows.
      */
-    record JournalPage(List<Row> rows, boolean hasNewer, String olderHref) {
+    record JournalPage(List<Row> rows, boolean hasNewer, String olderHref, String submitted,
+                       List<PendingRow> pending) {
 
         public boolean hasOlder() {
             return !olderHref.isEmpty();
         }
+    }
+
+    /** One identification request above the journal's rows: its line, worded, and its page. */
+    record PendingRow(String text, String href) {
+    }
+
+    /**
+     * One identification request's page. {@code status} is its line as {@code /journal} words it, {@code sentence}
+     * the longer reason a settled one gives (empty while waiting), {@code answer} the model's words when it answered,
+     * {@code tileHref} its photo's tile (empty once the photo is gone). {@code settled} offers Try again, whose target
+     * field holds {@code target}; {@code needsPhoto} asks for a new photo with it. {@code errors} are a refused
+     * Try again's, {@code notices} the rate limit's.
+     */
+    record RequestPage(String target, String status, String sentence, @Nullable ModelAnswer answer, String tileHref,
+                       boolean settled, boolean needsPhoto, String retryAction, String discardAction,
+                       List<String> errors, List<String> notices) {
     }
 
     /** The conditions box of an entry: either lines, or the single "No conditions recorded". */
@@ -150,19 +169,20 @@ public interface JournalViews {
      * The sighting form, blank or as posted; {@code photos} is true on the new form only, which takes photos.
      * {@code canIdentify} offers each participant row the choice to identify from a photo: the naturalist holds
      * VISION and, on the edit form, the sighting has no identification yet. {@code identifyTarget} is what the
-     * identify row asked to identify, and {@code answer} the model's reply when it was not kept.
+     * identify row asked to identify.
      */
     record SightingForm(String action, String heading, String cancelHref, String observedOn,
                         List<ParticipantRow> participants, List<InteractionRow> interactions, PlaceChoices places,
                         String notes, List<KindChoice> kinds, List<String> errors, boolean photos,
-                        boolean canIdentify, String identifyTarget, @Nullable ModelAnswer answer) {
+                        boolean canIdentify, String identifyTarget) {
     }
 
     /**
-     * The model's reply for an identify row that was not kept, in the model's own words: the name it proposed
-     * ({@code commonName}, {@code scientificName}) and its note, any of them absent.
+     * The model's reply for an identification that was not kept, in the model's own words: the name it proposed
+     * ({@code commonName}, {@code scientificName}), its note and what it saw ({@code evidence}), any of them absent.
      */
-    record ModelAnswer(@Nullable String commonName, @Nullable String scientificName, @Nullable String modelNote) {
+    record ModelAnswer(@Nullable String commonName, @Nullable String scientificName, @Nullable String modelNote,
+                       @Nullable String evidence) {
     }
 
     /** The stakeout form, blank or as posted. */

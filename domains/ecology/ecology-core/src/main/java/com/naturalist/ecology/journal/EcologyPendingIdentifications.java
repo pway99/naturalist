@@ -22,7 +22,7 @@ import java.util.Objects;
 class EcologyPendingIdentifications {
 
     /** The image-store space a request's photo waits in until its answer settles it. */
-    static final String PHOTO_SPACE = "identification-pending";
+    static final String PHOTO_SPACE = JournalSettings.PENDING_PHOTO_SPACE;
 
     private final JournalRepository.PendingIdentificationRepository requests;
     private final ImageStore imageStore;

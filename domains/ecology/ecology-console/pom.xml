@@ -57,16 +57,6 @@
             <groupId>com.naturalist</groupId>
             <artifactId>taxonomy</artifactId>
         </dependency>
-        <!-- an identify row's refusals: IdentificationRefused (identification) and a photo the model cannot read
-             (vision), caught as the identify page catches them -->
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>identification</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>vision</artifactId>
-        </dependency>
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-web</artifactId>

@@ -6,12 +6,23 @@
 
 @template.layout.page(title = "My journal", content = @`
     <h1>My journal</h1>
+    @if(!journal.submitted().isEmpty())
+        <p class="journal-notice" role="status">${journal.submitted()}</p>
+    @endif
     <p>What you saw, what you watched, and the stories you wrote. Only you can see this.</p>
     <p class="journal-actions">
         <a role="button" href="/journal/sightings/new">Record a sighting</a>
         <a role="button" class="secondary" href="/journal/stakeouts/new">Record a stakeout</a>
         <a role="button" class="secondary" href="/journal/stories/new">Write a story</a>
     </p>
+    @if(!journal.pending().isEmpty())
+        <h2>Being identified</h2>
+        <ul class="journal-list journal-pending">
+            @for(JournalViews.PendingRow pending : journal.pending())
+                <li class="journal-pending-row"><a href="${pending.href()}">${pending.text()}</a></li>
+            @endfor
+        </ul>
+    @endif
     @if(journal.rows().isEmpty())
         <p>Nothing here yet. Journal your first sighting.</p>
     @else

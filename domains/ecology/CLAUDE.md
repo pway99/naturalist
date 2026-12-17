@@ -139,20 +139,30 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   single fields `identifyPhoto` and `identifyTarget`. The console offers the toggle only when the
   `naturalist.hasVision` request attribute is true (and, on the edit form, the sighting has no identification yet),
   and checks it again on the POST before any call: a second identify row or a missing VISION refuses the form with
-  nothing spent. A reply not kept comes back as the form (`422`) with the reason, the model's answer and the row on
-  Search; refusals use the identify page's sentences (`JournalIdentifyWords`, duplicated there because the console
-  cannot depend on identification-console). A kept one redirects to the sighting with the routing note as the flash
-  attribute `routed`. `GET /journal/sightings/new?organism=<domain|rank|name>` starts with that organism's Search row.
+  nothing spent. A save with an identify row submits a request and lands on `/journal` with the flash `submitted`;
+  three already waiting refuses the form (`422`) with "You have 3 identifications in progress — check back when one
+  finishes.". The sentences are the identify page's (`JournalIdentifyWords`, duplicated there because the console
+  cannot depend on identification-console). `GET /journal/sightings/new?organism=<domain|rank|name>` starts with that organism's Search row.
 - **`/identify` records here.** identification-console reads ecology-api (a console reading another domain's api):
-  `POST /identify` is `recordIdentified` with no searched participants, and a kept one lands on the new sighting
-  with the same `routed` and `routedNotCheckedAgainstEol` flashes (the latter from `Recorded.checkedAgainstEol`).
+  `POST /identify` is `recordIdentified` with no searched participants, and lands on `/journal` with the flash
+  `submitted`.
   `IdentifyRow`'s `location` (the naturalist's words for where) and `area` (the typed cell, the model's hint) and the
   sighting's `observedOn` are context for the model only, never stored through the row. The sighting's own grid
   area is `recordIdentified`'s separate `area` argument, stored on `Sighting.area` (private to the owner like the
   rest of the sighting): `/identify` passes the typed cell, else the one read from the photo's EXIF
-  (`GridCell.resolve`); the sighting form has no area input and passes null (`IdentifyRow.of`). `NotKept` carries the model's evidence and
-  EOL's lineage (root first, null when unplaced) for the identify page's not-kept page. The journal is the intake;
+  (`GridCell.resolve`); the sighting form has no area input and passes null (`IdentifyRow.of`). A not-kept request keeps the model's
+  evidence and EOL's lineage (root first, null when unplaced) in its `Answer`. The journal is the intake;
   nothing it records reaches a public page until its naturalist shares a photo and the admin approves it.
+- **What the naturalist sees of a request.** `/journal` shows the submitted notice once (flash `submitted`), then one
+  page of `PendingIdentificationQuery.forNaturalist(owner, PageRequest.console(0))`, newest first, above the
+  timeline: `Identifying '<target>' — check back soon`, `<target>: <why, in a few words>` (not kept) or `<target>:
+  could not be identified (<why>)` (failed), each linking `/journal/identifications/{id}`. That page (owner-scoped:
+  another naturalist's is the journal's 404) shows the status, the photo's tile, the longer sentence and the model's
+  words (not its routing note), Try again (`POST …/{id}/retry`: `target`, prefilled, and `photo`, required only when
+  the photo was deleted for showing an address) for a settled request, and Discard (`POST …/{id}/discard`). A refused
+  Try again comes back to the page as `?error=<target|unusable|waiting|busy|photo|refused>`, so it reads the request
+  once; the rate filter's `?limit=RATE` shows the rate notice. `GET …/{id}/tile` streams the TILE variant from
+  `JournalSettings.PENDING_PHOTO_SPACE` to the owner alone (`private, no-store`; else an uncached 404).
 - **Rank pages read the journal.** insects-console, plants-console and arachnids-console read ecology-api (a console
   reading another domain's api): every order, family, genus and species page shows the signed-in naturalist a section,
   "Your journal (only you see this)", from `SightingQuery.forNaturalistAndParticipant(owner, ref, page)` (their own

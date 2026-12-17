@@ -17,6 +17,12 @@ public final class JournalSettings {
      */
     public static final String IMAGE_SPACE = "ecology";
 
+    /**
+     * The image-store space an identification request's photo waits in until its answer settles it; the request page
+     * serves its tile from here to the request's owner.
+     */
+    public static final String PENDING_PHOTO_SPACE = "identification-pending";
+
     private JournalSettings() {
     }
 }

@@ -126,6 +126,6 @@ class JournalTemplateTest {
         return new JournalViews.SightingForm("/journal/sightings/new", "Record a sighting", "/journal",
                 "2026-01-02T10:00", List.of(), List.of(),
                 new JournalViews.PlaceChoices(false, "", "", List.of(), List.of(), false), "", List.of(), List.of(), photos,
-                false, "", null);
+                false, "");
     }
 }

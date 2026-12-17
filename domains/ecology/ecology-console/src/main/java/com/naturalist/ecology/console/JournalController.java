@@ -1,6 +1,16 @@
 package com.naturalist.ecology.console;
 
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.data.FileName;
+import com.naturalist.ecology.PendingIdentificationId;
+import com.naturalist.ecology.journal.JournalEntityCollections.PendingIdentificationCollection;
+import com.naturalist.ecology.journal.PendingIdentification;
+import com.naturalist.observation.ImageVariant;
+import com.naturalist.observation.StoredImage;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.InvalidMediaTypeException;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.EntityId;
 import com.naturalist.ddd.Named;
@@ -42,7 +52,6 @@ import com.naturalist.ecology.journal.UnknownZoneException;
 import com.naturalist.ecology.journal.Stakeout;
 import com.naturalist.ecology.journal.StakeoutInfo;
 import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -52,7 +61,6 @@ import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.resilience.BulkheadFullException;
-import com.naturalist.vision.UnreadableImageException;
 import com.naturalist.zone.ZoneInfo;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneQuery;
@@ -148,10 +156,18 @@ public class JournalController {
     private static final String IDENTIFY_PHOTO_UNUSABLE =
             "That file is not a JPEG, PNG or WebP photo under 20 MB.";
     private static final String NO_IDENTIFY_PHOTO = "Choose a photo to identify.";
-    private static final String TOO_MANY_WAITING =
-            "You have 3 identifications in progress — check back when one finishes.";
     private static final String IDENTIFY_WITH_PHOTOS =
             "Add other photos once the identification has finished: choose only the photo to identify.";
+    /** Why Try again was refused, by the {@code error} value the retry redirects to the request page with. */
+    private static final Map<String, String> RETRY_ERRORS = Map.of(
+            "target", "Say what to identify, in at most " + IdentifyRow.MAX_TARGET_LENGTH + " characters.",
+            "unusable", IDENTIFY_PHOTO_UNUSABLE,
+            "waiting", JournalIdentifyWords.TOO_MANY_WAITING,
+            "busy", "The photo store is busy. Wait a moment and try again.",
+            "photo", "Choose a new photo to identify: the old one was deleted because it could show where someone "
+            + "lives.",
+            "refused", GENERIC_REFUSAL,
+            "vision", JournalIdentifyWords.NEEDS_VISION);
     private static final String ALREADY_IDENTIFIED =
             "This sighting already has an identification from a photo. Search for the other organisms.";
 
@@ -249,9 +265,251 @@ public class JournalController {
                         + "&beforeId=" + older.tieBreak();
             }
         }
-        model.addAttribute("journal", new JournalViews.JournalPage(rows, cursor != null, olderHref));
+        boolean submitted = Boolean.TRUE.equals(model.getAttribute(SUBMITTED_ATTRIBUTE));
+        model.addAttribute("journal", new JournalViews.JournalPage(rows, cursor != null, olderHref,
+                submitted ? JournalIdentifyWords.SUBMITTED : "", pendingRows(methodObserver, me.get())));
         chrome(model, request);
         return "ecology/journal";
+    }
+
+    // ---- identification requests ---------------------------------------------------------------------------
+
+    /** The viewer's own identification requests, newest first, one page: the lines above the journal's rows. */
+    private List<JournalViews.PendingRow> pendingRows(MethodObserver methodObserver, NaturalistName viewer) {
+        PendingIdentificationCollection requests =
+                journalQuery.identifications().forNaturalist(viewer, PageRequest.console(0));
+        if (methodObserver.state(i -> i
+                .notNull(requests, "requests"))
+                .observe(Level.WARN).isNotValid()) {
+            return List.of();
+        }
+        // a stored request that fails its rules is counted and left out; the journal still shows
+        return requests.stream()
+                .filter(methodObserver.validState(Level.WARN, (s, pending) -> s.namedEntity(pending, "request")))
+                .map(pending -> new JournalViews.PendingRow(requestLine(pending), requestHref(pending.id())))
+                .toList();
+    }
+
+    /**
+     * One request: its status, the photo, the model's words, and Try again and Discard. {@code limit} is the rate
+     * filter's ({@code RATE}), {@code error} why Try again was refused ({@link #RETRY_ERRORS}); another value is a
+     * hand-edited or stale link, counted and left out.
+     */
+    @GetMapping("/identifications/{id}")
+    String identification(@PathVariable(required = false) PendingIdentificationId id,
+                          @RequestParam(name = "limit", required = false) @Nullable String limit,
+                          @RequestParam(name = "error", required = false) @Nullable String error,
+                          HttpServletRequest request, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("identification");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
+            return LOGIN;
+        }
+        if (unreadable(methodObserver, id, "id")) {
+            return notFound(response);
+        }
+        Optional<PendingIdentification> found = ownRequest(methodObserver, me.get(), id);
+        if (found.isEmpty()) {
+            return notFound(response);
+        }
+        List<String> errors = List.of();
+        if (error != null && !methodObserver.arguments(i -> i
+                .isTrue(RETRY_ERRORS.containsKey(error), "error"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            errors = List.of(RETRY_ERRORS.get(error));
+        }
+        return requestPage(found.get(), errors, JournalIdentifyWords.limitNotice(limit), request, model);
+    }
+
+    /**
+     * Try again: the request goes back to waiting with {@code target}, reusing its stored photo, or {@code photo} in its
+     * place (required once the photo was deleted for showing an address). Submitted, it lands on {@code /journal} with
+     * the notice; refused, back on the request page with why ({@code ?error=}), so a refusal reads the request no more
+     * than the command did. A missing request and another naturalist's are the same 404.
+     */
+    @PostMapping("/identifications/{id}/retry")
+    String retryIdentification(@PathVariable(required = false) PendingIdentificationId id,
+                               @RequestParam(name = "target", required = false) @Nullable String target,
+                               @RequestParam(name = "photo", required = false) @Nullable MultipartFile photo,
+                               HttpServletRequest request, HttpServletResponse response,
+                               RedirectAttributes redirectAttributes) {
+        MethodObserver methodObserver = observer.forMethod("retryIdentification");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
+            return LOGIN;
+        }
+        if (unreadable(methodObserver, id, "id")) {
+            return notFound(response);
+        }
+        // identifying again needs VISION, as the sighting form's identify row does; nothing is read or queued
+        if (!hasVision(request)) {
+            methodObserver.refused("mayIdentify")
+                    .observe(Level.INFO);
+            return retryRefused(id, "vision");
+        }
+        // the words are checked before anything is read or queued
+        if (methodObserver.arguments(i -> i
+                .notBlank(target, "target")
+                .whenNotNull(target, c -> c
+                        .maxLength(target.strip(), IdentifyRow.MAX_TARGET_LENGTH, "target")))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return retryRefused(id, "target");
+        }
+        ImageUpload upload = null;
+        if (photo != null && !photo.isEmpty()) {
+            Readied readied = ready(methodObserver, photo);
+            if (readied.upload() == null) {
+                return retryRefused(id, "unusable");
+            }
+            upload = readied.upload();
+        }
+        try {
+            journalCommand.identifications().retry(me.get(), id, target, upload);
+        } catch (EntryNotFoundException none) {
+            // counted where it was thrown; a missing id and another's id are one answer
+            return notFound(response);
+        } catch (TooManyPendingIdentificationsException tooMany) {
+            // counted where it was thrown; nothing was queued
+            return retryRefused(id, "waiting");
+        } catch (ImageRefusedException unstorable) {
+            // the store refused the new photo's body (counted there): nothing was queued
+            return retryRefused(id, "unusable");
+        } catch (BulkheadFullException busy) {
+            // the store's write cap is full: nothing was queued, the naturalist tries again
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return retryRefused(id, "busy");
+        } catch (InvariantViolationException refused) {
+            // counted where it was thrown: still waiting, or no photo to identify and none given; violation names are
+            // scoped (<command>.retry.photoGiven), so the tail is matched
+            boolean photoMissing = refused.violations().stream()
+                    .anyMatch(violation -> violation.name().endsWith(".photoGiven"));
+            return retryRefused(id, photoMissing ? "photo" : "refused");
+        }
+        return submitted(redirectAttributes);
+    }
+
+    /** Discard: the request and its photo go; the journal again. A missing request and another's are the same 404. */
+    @PostMapping("/identifications/{id}/discard")
+    String discardIdentification(@PathVariable(required = false) PendingIdentificationId id,
+                                 HttpServletRequest request, HttpServletResponse response) {
+        MethodObserver methodObserver = observer.forMethod("discardIdentification");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty()) {
+            return LOGIN;
+        }
+        if (unreadable(methodObserver, id, "id")) {
+            return notFound(response);
+        }
+        try {
+            journalCommand.identifications().discard(me.get(), id);
+        } catch (EntryNotFoundException none) {
+            // counted where it was thrown; a missing id and another's id are one answer
+            return notFound(response);
+        }
+        return "redirect:/journal";
+    }
+
+    /**
+     * The tile of a request's photo, to its owner alone and never cached anywhere. A malformed id, another naturalist's
+     * request, a request whose photo is gone and a missing file are the same uncached 404; a full read cap is a 503.
+     */
+    @GetMapping("/identifications/{id}/tile")
+    ResponseEntity<Resource> identificationTile(@PathVariable(required = false) PendingIdentificationId id,
+                                                HttpServletRequest request) {
+        MethodObserver methodObserver = observer.forMethod("identificationTile");
+        Optional<NaturalistName> me = signedIn(methodObserver, request);
+        if (me.isEmpty() || unreadable(methodObserver, id, "id")) {
+            return uncachedNotFound();
+        }
+        Optional<FileName> photo = ownRequest(methodObserver, me.get(), id).map(PendingIdentification::photo);
+        // a request whose photo showed an address keeps none
+        if (methodObserver.state(s -> s.isPresent(photo, "photoPresent")).observe(Level.INFO).isNotValid()) {
+            return uncachedNotFound();
+        }
+        Optional<StoredImage> found;
+        try {
+            found = imageStore.read(JournalSettings.PENDING_PHOTO_SPACE, photo.get(), ImageVariant.TILE);
+        } catch (BulkheadFullException busy) {
+            // the store's read cap is full: the browser retries this one tile
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .header(HttpHeaders.RETRY_AFTER, "1")
+                    .cacheControl(CacheControl.noStore())
+                    .build();
+        }
+        if (methodObserver.state(s -> s.isPresent(found, "fileFound")).observe(Level.WARN).isNotValid()) {
+            return uncachedNotFound();
+        }
+        StoredImage stored = found.get();
+        if (methodObserver.state(s -> s.valueObject(stored, "stored")).observe(Level.WARN).isNotValid()) {
+            return uncachedNotFound();
+        }
+        MediaType mediaType;
+        try {
+            mediaType = MediaType.parseMediaType(stored.mediaType());
+        } catch (InvalidMediaTypeException unparsable) {
+            methodObserver.noticeError("mediaTypeParse", unparsable, Handling.SWALLOWED);
+            return uncachedNotFound();
+        }
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .contentLength(stored.size())
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .body(new InputStreamResource(() -> {
+                    try {
+                        return stored.content().open();
+                    } catch (IOException unopened) {
+                        // the photo went between the lookup and the stream: counted before Spring answers 500
+                        methodObserver.noticeError("streamOpen", unopened, Handling.RETHROWN);
+                        throw unopened;
+                    }
+                }));
+    }
+
+    /** The viewer's own request; empty for a missing one and another's alike, and (counted) for one failing its rules. */
+    private Optional<PendingIdentification> ownRequest(MethodObserver methodObserver, NaturalistName viewer,
+                                                       PendingIdentificationId id) {
+        return journalQuery.identifications().forNaturalistAndId(viewer, id)
+                .filter(methodObserver.validState(Level.WARN, (s, pending) -> s.namedEntity(pending, "request")));
+    }
+
+    /** Back to the request page, saying why Try again was refused. */
+    private static String retryRefused(PendingIdentificationId id, String error) {
+        return "redirect:" + requestHref(id) + "?error=" + error;
+    }
+
+    private String requestPage(PendingIdentification pending, List<String> errors, List<String> notices,
+                               HttpServletRequest request, Model model) {
+        String href = requestHref(pending.id());
+        PendingIdentification.Answer answer = pending.answer();
+        PendingIdentification.Failure failure = pending.failure();
+        String sentence = answer != null ? JournalIdentifyWords.notKept(answer, pending.target())
+                : failure != null ? JournalIdentifyWords.failure(failure) : "";
+        model.addAttribute("page", new JournalViews.RequestPage(pending.target(), requestLine(pending), sentence,
+                answer == null ? null : JournalIdentifyWords.answer(answer),
+                pending.photo() == null ? "" : href + "/tile", !pending.waiting(), pending.photo() == null,
+                href + "/retry", href + "/discard", List.copyOf(errors), List.copyOf(notices)));
+        chrome(model, request);
+        return "ecology/identification";
+    }
+
+    /** A request's line as {@code /journal} and its page word it. */
+    private static String requestLine(PendingIdentification pending) {
+        return pending.waiting() ? JournalIdentifyWords.waiting(pending.target())
+                : JournalIdentifyWords.settledLine(pending);
+    }
+
+    private static String requestHref(PendingIdentificationId id) {
+        return "/journal/identifications/" + NamedValues.value(id);
+    }
+
+    /** An uncached 404: the same answer for every photo the viewer may not see here. */
+    private static ResponseEntity<Resource> uncachedNotFound() {
+        return ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
     }
 
     // ---- sightings -----------------------------------------------------------------------------------------
@@ -270,7 +528,7 @@ public class JournalController {
                 "/journal", FIELD.format(ZonedDateTime.now(JournalSettings.GARDEN)),
                 prefilled(methodObserver, organism), List.of(),
                 places(me.get(), preselected(methodObserver, me.get(), zone), "", null, true), "", kinds(),
-                JournalIdentifyWords.limitNotice(limit), true, hasVision(request), "", null));
+                JournalIdentifyWords.limitNotice(limit), true, hasVision(request), ""));
         chrome(model, request);
         return "ecology/sightingForm";
     }
@@ -309,9 +567,9 @@ public class JournalController {
         // a file input with nothing chosen still posts one empty part
         List<MultipartFile> chosen = photos == null ? List.of() : photos.stream().filter(part -> !part.isEmpty()).toList();
         boolean vision = hasVision(request);
-        SightingFormAgain again = (errors, searchAgain, answer) -> sightingFormAgain(form, withPhotoHint(errors, chosen),
+        SightingFormAgain again = (errors, searchAgain) -> sightingFormAgain(form, withPhotoHint(errors, chosen),
                 "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model, null,
-                me.get(), vision, searchAgain, answer);
+                me.get(), vision, searchAgain);
         JournalForms.Parsed<JournalForms.SightingInput> parsed = JournalForms.sighting(form, this::refOf);
         List<String> errors = new ArrayList<>(parsed.errors());
         if (methodObserver.state(i -> i.atMost(chosen.size(), MAX_PHOTOS, "photosWithinCap"))
@@ -330,7 +588,7 @@ public class JournalController {
         }
         // every check is made before the identification is submitted, so a mistake never queues one
         if (formRefused(methodObserver, errors)) {
-            return again.show(errors, false, null);
+            return again.show(errors, false);
         }
         JournalForms.SightingInput input = parsed.value();
         JournalForms.IdentifyInput identify = input.identify();
@@ -342,7 +600,7 @@ public class JournalController {
             } else {
                 IdentifyRow row = identifyRow(methodObserver, identify, identifyPhoto);
                 if (row == null) {
-                    return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false, null);
+                    return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false);
                 }
                 journalCommand.sightings().recordIdentified(me.get(), input.participants(), input.interactions(),
                         input.observedOn(), input.zone(), input.subZone(), null, input.notes(), row);
@@ -350,21 +608,18 @@ public class JournalController {
             }
         } catch (TooManyPendingIdentificationsException tooMany) {
             // counted where it was thrown; nothing was saved
-            return again.show(List.of(TOO_MANY_WAITING), false, null);
-        } catch (IdentificationRefused refused) {
-            // counted where it was thrown; nothing was saved
-            return refusedAgain(refused, identify == null ? "" : identify.target(), again);
-        } catch (ImageRefusedException | UnreadableImageException unusable) {
-            // the store or the model could not use the photo to identify (counted there): nothing was saved
-            return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false, null);
+            return again.show(List.of(JournalIdentifyWords.TOO_MANY_WAITING), false);
+        } catch (ImageRefusedException unusable) {
+            // the store could not keep the photo to identify (counted there): nothing was saved
+            return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false);
         } catch (UnknownParticipantException unknown) {
             // counted where it was thrown; the naturalist is told in words, never by constraint name
-            return again.show(List.of("An organism in the sighting is not in the catalogue."), false, null);
+            return again.show(List.of("An organism in the sighting is not in the catalogue."), false);
         } catch (UnknownZoneException unknown) {
-            return again.show(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), false, null);
+            return again.show(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), false);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
-            return again.show(List.of(GENERIC_REFUSAL), false, null);
+            return again.show(List.of(GENERIC_REFUSAL), false);
         }
         // the sighting is kept whatever happens to its photos: each is read only now, after the form was accepted
         List<ImageUpload> usable = new ArrayList<>();
@@ -489,7 +744,7 @@ public class JournalController {
                         sighting.subZone() == null ? "" : NamedValues.value(sighting.subZone()), sighting.zone(),
                         false),
                 sighting.notes() == null ? "" : sighting.notes(), kinds(), JournalIdentifyWords.limitNotice(limit), false,
-                hasVision(request) && sighting.identification() == null, "", null));
+                hasVision(request) && sighting.identification() == null, ""));
         chrome(model, request);
         return "ecology/sightingForm";
     }
@@ -511,15 +766,15 @@ public class JournalController {
         String cancel = "/journal/sightings/" + NamedValues.value(id);
         boolean vision = hasVision(request);
         StoredSighting stored = new StoredSighting(methodObserver, me.get(), id);
-        SightingFormAgain again = (errors, searchAgain, answer) -> sightingFormAgain(form, errors, action,
+        SightingFormAgain again = (errors, searchAgain) -> sightingFormAgain(form, errors, action,
                 "Edit this sighting", cancel, false, request, response, model, stored.zone(), me.get(),
-                vision && stored.unidentified(), searchAgain, answer);
+                vision && stored.unidentified(), searchAgain);
         JournalForms.Parsed<JournalForms.SightingInput> parsed = JournalForms.sighting(form, this::refOf);
         List<String> errors = new ArrayList<>(parsed.errors());
         identifyRefusals(methodObserver, form, identifyPhoto, vision ? null : JournalIdentifyWords.NEEDS_VISION,
                 errors);
         if (formRefused(methodObserver, errors)) {
-            return again.show(errors, false, null);
+            return again.show(errors, false);
         }
         JournalForms.SightingInput input = parsed.value();
         JournalForms.IdentifyInput identify = input.identify();
@@ -539,7 +794,7 @@ public class JournalController {
             }
             IdentifyRow row = identifyRow(methodObserver, identify, identifyPhoto);
             if (row == null) {
-                return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false, null);
+                return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false);
             }
             journalCommand.sightings().correctIdentified(me.get(), id, change, row);
             return submitted(redirectAttributes);
@@ -548,25 +803,22 @@ public class JournalController {
             return notFound(response);
         } catch (AlreadyIdentifiedException identified) {
             // counted where it was thrown: the form offered no toggle, so the post was not the form's; nothing changed
-            return again.show(List.of(ALREADY_IDENTIFIED), true, null);
+            return again.show(List.of(ALREADY_IDENTIFIED), true);
         } catch (TooManyPendingIdentificationsException tooMany) {
             // counted where it was thrown; nothing was changed
-            return again.show(List.of(TOO_MANY_WAITING), false, null);
-        } catch (IdentificationRefused refused) {
-            // counted where it was thrown; nothing was changed
-            return refusedAgain(refused, identify == null ? "" : identify.target(), again);
-        } catch (ImageRefusedException | UnreadableImageException unusable) {
-            // the store or the model could not use the photo to identify (counted there): nothing was changed
-            return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false, null);
+            return again.show(List.of(JournalIdentifyWords.TOO_MANY_WAITING), false);
+        } catch (ImageRefusedException unusable) {
+            // the store could not keep the photo to identify (counted there): nothing was changed
+            return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false);
         } catch (UnknownParticipantException unknown) {
-            return again.show(List.of("An organism in the sighting is not in the catalogue."), false, null);
+            return again.show(List.of("An organism in the sighting is not in the catalogue."), false);
         } catch (UnknownZoneException unknown) {
-            return again.show(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), false, null);
+            return again.show(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), false);
         } catch (ShareSubjectRemovedException kept) {
             // counted where it was thrown: the correction drops an organism a photo is submitted or shared for
-            return again.show(List.of(shareKeptByCorrection(stored, input.participants())), false, null);
+            return again.show(List.of(shareKeptByCorrection(stored, input.participants())), false);
         } catch (InvariantViolationException refused) {
-            return again.show(List.of(GENERIC_REFUSAL), false, null);
+            return again.show(List.of(GENERIC_REFUSAL), false);
         }
     }
 
@@ -593,11 +845,8 @@ public class JournalController {
     @FunctionalInterface
     private interface SightingFormAgain {
 
-        /**
-         * {@code searchAgain} switches the identify row back to Search (its identification was spent), and
-         * {@code answer} is the model's reply when it was not kept.
-         */
-        String show(List<String> errors, boolean searchAgain, JournalViews.@Nullable ModelAnswer answer);
+        /** {@code searchAgain} switches the identify row back to Search: the sighting may not be identified again. */
+        String show(List<String> errors, boolean searchAgain);
     }
 
     /**
@@ -686,17 +935,6 @@ public class JournalController {
     private static String submitted(RedirectAttributes redirectAttributes) {
         redirectAttributes.addFlashAttribute(SUBMITTED_ATTRIBUTE, true);
         return "redirect:/journal";
-    }
-
-    /**
-     * A refused identification: the form again with the refusal's sentence. A refusal after the model answered
-     * spent the identification, so the row goes back to Search; one before it keeps the row identifying.
-     */
-    private static String refusedAgain(IdentificationRefused refused, String target, SightingFormAgain again) {
-        boolean spent = JournalIdentifyWords.spent(refused);
-        String sentence = JournalIdentifyWords.refusal(refused, target);
-        return again.show(spent ? List.of(sentence, JournalIdentifyWords.NOTHING_SAVED) : List.of(sentence), spent,
-                null);
     }
 
     /**
@@ -1869,8 +2107,7 @@ public class JournalController {
     private String sightingFormAgain(MultiValueMap<String, String> form, List<String> errors, String action,
                                      String heading, String cancel, boolean photos, HttpServletRequest request,
                                      HttpServletResponse response, Model model, @Nullable ZoneId storedZone,
-                                     NaturalistName viewer, boolean canIdentify, boolean searchAgain,
-                                     JournalViews.@Nullable ModelAnswer answer) {
+                                     NaturalistName viewer, boolean canIdentify, boolean searchAgain) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         List<String> refs = JournalForms.all(form, "participantRef");
         List<String> counts = JournalForms.all(form, "participantCount");
@@ -1906,7 +2143,7 @@ public class JournalController {
                 places(viewer, JournalForms.first(form, "zone"),
                         JournalForms.first(form, "subZone"), storedZone, photos),
                 JournalForms.first(form, "notes"), kinds(), List.copyOf(shown), photos, canIdentify,
-                JournalForms.first(form, "identifyTarget"), answer));
+                JournalForms.first(form, "identifyTarget")));
         chrome(model, request);
         return "ecology/sightingForm";
     }

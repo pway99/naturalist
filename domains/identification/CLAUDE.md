@@ -10,7 +10,7 @@ each receiver brings its anchor and its writes. Design:
   `Identification`, / `NotKept`), the receiver
   port `IdentificationReceiver` and what it is handed (`ProposedAnswer`, `PlacedAnswer`, `FollowUpTurn`).
 - `identification-core`: `IdentificationCommandImpl`, the pipeline; `IdentificationPrompt`; `ReceiverRouting`.
-- `identification-console`: `IdentificationController`, `GET`/`POST /identify` and the not-kept page. The old
+- `identification-console`: `IdentificationController`, `GET`/`POST /identify`. The old
   `POST /insects/identify` (insects-console) only redirects here with a `307`. The page goes through the journal (ecology-api's
   `JournalCommand`, a console reading another domain's api): it never calls `IdentificationCommand` itself.
 
@@ -62,6 +62,7 @@ organism, the photo tagged with it (the receiver writes ranks and no public imag
 only when its naturalist shares it and the admin approves it at `/admin/photo-reviews` (ecology), and the page then
 refers to the same `PhotoId`. The model's routing note (when EOL's class disagrees,
 or the receiver always explains its routing) travels as the flash attribute `routed`, and an answer EOL could not check as
-`routedNotCheckedAgainstEol`, never in the URL; the sighting page shows them once. A reply not kept renders the
-not-kept page with the model's names (or "this organism"), its evidence and EOL's lineage; a gate or budget refusal
-redirects to `/identify?limit=<RATE|BUSY|limit kind>`, and `UNPLACEABLE` renders the not-kept page.
+`routedNotCheckedAgainstEol`, never in the URL; the sighting page shows them once. `POST /identify` only submits: it lands on
+`/journal` with the notice "Submitted. Your photo is being identified — check back in a minute; it will appear in your
+journal.", or back on `/identify?limit=WAITING` with three already waiting. Every outcome (not kept, failed) is shown on
+the journal's request page, `/journal/identifications/{id}` (ecology-console); there is no not-kept page here.

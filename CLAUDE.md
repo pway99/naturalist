@@ -142,9 +142,8 @@ ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, c
                                identification worker answers their refusals), photos-api (PhotoCommand: a
                                sighting photo is stored once in the photo store)
 ecology-console             →  ecology-api, ecology-core, catalog, zone-api, observation, taxonomy,
-                               identification and vision (an identify row's refusals), photos-api (PhotoQuery:
-                               the review queue's admin image route), spring-web, spring-webmvc (the routing
-                               note's flash attribute), spring-context
+                               photos-api (PhotoQuery: the review queue's admin image route), spring-web,
+                               spring-webmvc (the submitted notice's flash attribute), spring-context
 clades-api                  →  framework, identifiers, field-notes, authority, eol-api
 clades-core                 →  clades-api, library-api, eol-api
 eol-core                    →  eol-api

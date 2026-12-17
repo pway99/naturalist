@@ -3335,6 +3335,10 @@ ul.graph-links a {
 .journal-check { display: block; margin: 0 0 0.25rem; }
 .journal-thin { display: block; margin: 0; font-weight: normal; }
 .journal-detail { display: block; margin: 0 0 1rem; }
+.journal-notice { display: block; margin: 0 0 1rem; }
+.journal-pending-row { display: block; margin: 0 0 0.5rem; }
+.journal-pending-row a { display: inline; margin: 0; }
+.journal-request-photo { display: block; margin: 0 0 1rem; max-width: 640px; }
 .journal-conditions { display: block; margin: 0 0 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--pico-muted-border-color); border-radius: 0.25rem; }
 .journal-conditions ul { display: block; list-style: none; margin: 0; padding: 0; }
 .journal-conditions li { display: block; margin: 0 0 0.25rem; }
