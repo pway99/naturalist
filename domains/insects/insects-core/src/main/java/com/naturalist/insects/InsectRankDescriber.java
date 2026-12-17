@@ -61,7 +61,7 @@ class InsectRankDescriber {
      */
     DescribedRank describe(InsectRankName rank, String displayName) {
         observer.arguments("describe", i -> i
-                .notNull(rank, "rank")
+                .observable(rank, "rank")
                 .notBlank(displayName, "displayName"))
                 .throwWhenInvalid();
         try {
@@ -84,7 +84,7 @@ class InsectRankDescriber {
             + "the others standing.")
     void cite(InsectRankName rank, List<OnlineSource> citations) {
         observer.arguments("cite", i -> i
-                .notNull(rank, "rank")
+                .observable(rank, "rank")
                 .notNull(citations, "citations"))
                 .throwWhenInvalid();
         for (OnlineSource citation : citations) {

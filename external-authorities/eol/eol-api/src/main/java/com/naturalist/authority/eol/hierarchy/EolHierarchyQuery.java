@@ -60,12 +60,9 @@ public interface EolHierarchyQuery {
         /** As {@link #children(EolTaxonName, PageRequest)}, found by page id; an empty page when no taxon has it. */
         Page<EolTaxon> children(EolPageId parent, PageRequest request);
 
-        /** How many direct children the taxon with this page id has; zero when no taxon has the page. */
-        int childCount(EolPageId parent);
-
         /**
-         * Batched sibling of {@link #childCount}: each page id that has a taxon maps to its direct child count; page
-         * ids with no taxon are absent. A fixed number of reads, however many page ids.
+         * How many direct children each page id's taxon has, in a fixed number of reads however many page ids: each page
+         * id that has a taxon maps to its direct child count; page ids with no taxon are absent.
          */
         Map<EolPageId, Integer> childCounts(Set<EolPageId> parents);
 

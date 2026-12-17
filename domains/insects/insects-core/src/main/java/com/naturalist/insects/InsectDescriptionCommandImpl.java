@@ -50,7 +50,7 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
     public Description redescribe(InsectRankName rank) {
         MethodObserver methodObserver = observer.forMethod("redescribe");
         methodObserver.arguments(i -> i
-                .notNull(rank, "rank")
+                .observable(rank, "rank")
                 .isTrue(rank instanceof InsectOrderName || rank instanceof InsectFamilyName
                         || rank instanceof InsectGenusName, "rankDescribable"))
                 .throwWhenInvalid();

@@ -252,23 +252,6 @@ interface EolTaxonRepositoryTest extends EntityRepositoryTest<EolTaxonName, EolT
     }
 
     @Test
-    default void countChildren_danaus_isItsFiveSpecies() {
-        assertThat(repository().countChildren(TestEolHierarchyIdentifiers.Taxa.Danaus.name)).isEqualTo(5);
-    }
-
-    @Test
-    default void countChildren_ofLeaf_isZero() {
-        assertThat(repository().countChildren(TestEolHierarchyIdentifiers.Taxa.DanausPlexippus.name)).isZero();
-    }
-
-    @Test
-    default void countChildren_rejectsNull() {
-        assertThatThrownBy(() -> repository().countChildren(null))
-                .isInstanceOf(InvariantViolationException.class)
-                .hasMessageContaining("parent");
-    }
-
-    @Test
     default void countChildrenByPageIds_rejectsNull() {
         assertThatThrownBy(() -> repository().countChildrenByPageIds(null))
                 .isInstanceOf(InvariantViolationException.class)
@@ -288,9 +271,7 @@ interface EolTaxonRepositoryTest extends EntityRepositoryTest<EolTaxonName, EolT
                 TestEolHierarchyIdentifiers.PageIds.DanausPlexippus, TestEolHierarchyIdentifiers.PageIds.NotFound));
 
         assertThat(counts).containsOnlyKeys(danaus, TestEolHierarchyIdentifiers.PageIds.DanausPlexippus);
-        assertThat(counts.get(danaus))
-                .isEqualTo(repository().countChildren(TestEolHierarchyIdentifiers.Taxa.Danaus.name))
-                .isEqualTo(5);
+        assertThat(counts.get(danaus)).isEqualTo(5);
         assertThat(counts.get(TestEolHierarchyIdentifiers.PageIds.DanausPlexippus)).isZero();
     }
 

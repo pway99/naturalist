@@ -491,8 +491,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         @Nullable EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
         @Nullable EolRankFacts read = pageId == null ? null : facts.get(pageId);
         // facts that fail their own rules are not stated: the rung is described from its lineage and cites nothing
-        @Nullable EolRankFacts found = read != null && observer.forMethod("describe").state(s -> s
-                .valueObjectOrNull(read, "facts"))
+        @Nullable EolRankFacts found = read != null && observer.state("describe", s -> s.valueObjectOrNull(read, "facts"))
                 .observe(Level.WARN)
                 .isNotValid() ? null : read;
         String source = found == null ? lineageSummary(lineage, rung) : found.text();

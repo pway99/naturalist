@@ -127,14 +127,29 @@ class InsectRedescribeWebMvcTest {
     }
 
     @Test
-    void redescribe_refused_redirectsWithTheRefusedNotice() throws Exception {
+    void redescribe_refusedAtSave_whileTheRankIsStillAPlaceholder_saysItWasNotWritten() throws Exception {
         InsectsControllerTestConfig.redescribe = rank -> {
             throw new InvariantViolationException("test", List.of());
         };
 
         mockMvc.perform(post("/admin/insects/families/aeshnidae/redescribe"))
                 .andExpect(redirectedUrl("/insects/families/aeshnidae"))
-                .andExpect(flash().attribute("redescribeNotice", REFUSED));
+                .andExpect(flash().attribute("redescribeNotice", NOT_WRITTEN));
+    }
+
+    @Test
+    void ordersList_afterANotFoundRedirect_showsTheNotice() throws Exception {
+        String notice = mockMvc.perform(post("/admin/insects/orders/not-an-order/redescribe"))
+                .andExpect(redirectedUrl("/insects/orders"))
+                .andReturn().getFlashMap().get("redescribeNotice").toString();
+
+        mockMvc.perform(get("/insects/orders").flashAttr("redescribeNotice", notice))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(NOT_FOUND)));
+        mockMvc.perform(get("/insects/families").flashAttr("redescribeNotice", notice))
+                .andExpect(content().string(containsString(NOT_FOUND)));
+        mockMvc.perform(get("/insects/genera").flashAttr("redescribeNotice", notice))
+                .andExpect(content().string(containsString(NOT_FOUND)));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
@@ -14,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * The admin's Redescribe button on an insect order, family or genus page whose description is still the placeholder:
@@ -55,7 +57,7 @@ public class InsectRedescribeController {
                 .isNotValid()) {
             return notFound("/insects/orders", redirect);
         }
-        return redescribe(methodObserver, name, insectQuery.orders().getByName(name)
+        return redescribe(methodObserver, name, () -> insectQuery.orders().getByName(name)
                         .map(info -> info.description()),
                 "/insects/orders/" + NamedValues.value(name), "/insects/orders", redirect);
     }
@@ -69,7 +71,7 @@ public class InsectRedescribeController {
                 .isNotValid()) {
             return notFound("/insects/families", redirect);
         }
-        return redescribe(methodObserver, name, insectQuery.families().getByName(name)
+        return redescribe(methodObserver, name, () -> insectQuery.families().getByName(name)
                         .map(info -> info.description()),
                 "/insects/families/" + NamedValues.value(name), "/insects/families", redirect);
     }
@@ -83,7 +85,7 @@ public class InsectRedescribeController {
                 .isNotValid()) {
             return notFound("/insects/genera", redirect);
         }
-        return redescribe(methodObserver, name, insectQuery.genera().getByName(name)
+        return redescribe(methodObserver, name, () -> insectQuery.genera().getByName(name)
                         .map(info -> info.description()),
                 "/insects/genera/" + NamedValues.value(name), "/insects/genera", redirect);
     }
@@ -93,9 +95,13 @@ public class InsectRedescribeController {
         return "redirect:" + listPage;
     }
 
-    private String redescribe(MethodObserver methodObserver, InsectRankName rank, Optional<Description> held,
+    @SuppressRepeatedSelect(reason = "When the command refuses, the rank is read once more to say why (gone, no longer a "
+            + "placeholder, or refused at save); the first read happened before the command wrote or refused.")
+    private String redescribe(MethodObserver methodObserver, InsectRankName rank,
+                              Supplier<Optional<Description>> read,
                               String page,
                               String listPage, RedirectAttributes redirect) {
+        Optional<Description> held = read.get();
         if (methodObserver.state(s -> s
                 .isPresent(held, "rankCatalogued"))
                 .observe(Level.INFO)
@@ -113,8 +119,14 @@ public class InsectRedescribeController {
             insectCommand.descriptions().redescribe(rank);
             redirect.addFlashAttribute(NOTICE, REDESCRIBED);
         } catch (InvariantViolationException refused) {
-            // the text changed between the read and the command (counted by the command where it threw): the page says so
-            redirect.addFlashAttribute(NOTICE, NOT_A_PLACEHOLDER);
+            // refused by the command, which counted it where it threw: the rank may be gone (a race), no longer a
+            // placeholder, or the save refused; one read says which, and the page answers it
+            Optional<Description> now = read.get();
+            if (now.isEmpty()) {
+                return notFound(listPage, redirect);
+            }
+            redirect.addFlashAttribute(NOTICE,
+                    RankDescriptionWriter.isPlaceholder(now.get()) ? NOT_WRITTEN : NOT_A_PLACEHOLDER);
             return "redirect:" + page;
         } catch (DescriptionNotWrittenException notWritten) {
             // the placeholder stays (counted by the command where it threw): the page says so

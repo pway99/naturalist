@@ -58,7 +58,10 @@ class EolRankSourceImpl implements EolRankSource {
             EolTermUri.of("http://eol.org/schema/terms/RecordInBOLD"),
             EolTermUri.of("http://eol.org/schema/terms/SequenceInGenBank"),
             EolTermUri.of("http://eol.org/schema/terms/RecordInGBIF"),
-            EolTermUri.of("http://eol.org/schema/terms/SpecimensInGGBN"));
+            EolTermUri.of("http://eol.org/schema/terms/SpecimensInGGBN"),
+            EolTermUri.of("http://eol.org/schema/terms/TypeSpecimenRepository"),
+            EolTermUri.of("http://rs.tdwg.org/dwc/terms/decimalLatitude"),
+            EolTermUri.of("http://rs.tdwg.org/dwc/terms/decimalLongitude"));
 
     private static final Observer observer = Observer.forClass(EolRankSourceImpl.class);
 
@@ -151,9 +154,14 @@ class EolRankSourceImpl implements EolRankSource {
             if (groups.containsKey(page)) {
                 appendFacts(methodObserver, text, citations, groups.get(page), pageTraits.get(page), names);
             }
-            facts.put(page, new EolRankFacts(text.toString(), citations));
+            facts.put(page, new EolRankFacts(text.toString(), distinct(citations)));
         }
         return facts;
+    }
+
+    /** The citations once each, in the order first met: facts of one resource share its citation. */
+    static List<OnlineSource> distinct(List<OnlineSource> citations) {
+        return new ArrayList<>(new LinkedHashSet<>(citations));
     }
 
     /** The page's TraitBank facts as lines of the text, with the citation of each value stated. */

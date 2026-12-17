@@ -9,12 +9,16 @@
 @param List<BreadcrumbSegment> breadcrumb = List.of()
 @param CladeTrail cladeTrail = null
 @param List<AncestorIntro> ancestorIntros = List.of()
+@param String redescribeNotice = ""
 
 @template.layout.page(title = "Insect Genera", content = @`
     @template.insects.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     @template.insects.ancestorIntros(intros = ancestorIntros)
 
     <h1>Insect Genera</h1>
+    @if(!redescribeNotice.isEmpty())
+        <p class="redescribe-notice" role="status">${redescribeNotice}</p>
+    @endif
     <p>Genus-rank records in the catalog.</p>
 
     <div class="entity-grid">

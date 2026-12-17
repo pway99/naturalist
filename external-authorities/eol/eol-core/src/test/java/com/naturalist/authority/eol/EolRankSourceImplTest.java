@@ -47,7 +47,7 @@ class EolRankSourceImplTest {
         assertThat(facts.text())
                 .startsWith("Apis mellifera is a species in the Encyclopedia of Life's Dynamic Hierarchy (EOL page 1045608).")
                 .contains("Its lineage, from Life down: ")
-                .contains("It has " + hierarchy.taxa().childCount(PageIds.ApisMellifera)
+                .contains("It has " + hierarchy.taxa().childCounts(Set.of(PageIds.ApisMellifera)).get(PageIds.ApisMellifera)
                         + " direct child taxa in the hierarchy.")
                 .contains("Facts from EOL TraitBank:");
     }
@@ -60,10 +60,22 @@ class EolRankSourceImplTest {
                 .filter(group -> !EolRankSourceImpl.BOOKKEEPING.contains(group.predicate().uri()))
                 .flatMap(group -> group.first().stream())
                 .map(entry -> entry.attribution().citation())
+                .distinct()
                 .toList();
 
         assertThat(expected).isNotEmpty();
         assertThat(facts.citations()).containsExactlyElementsOf(expected);
+    }
+
+    @Test
+    void distinct_twoFactsFromOneResource_citeItOnce_inTheOrderFirstMet() {
+        List<OnlineSource> seeded = source.factsFor(PageIds.ApisMellifera).orElseThrow().citations();
+        assertThat(seeded).hasSizeGreaterThan(1);
+        OnlineSource first = seeded.get(0);
+        OnlineSource second = seeded.get(1);
+
+        assertThat(EolRankSourceImpl.distinct(List.of(first, second, first, second, first)))
+                .containsExactly(first, second);
     }
 
     @Test
@@ -127,6 +139,7 @@ class EolRankSourceImplTest {
                 .filter(group -> !EolRankSourceImpl.BOOKKEEPING.contains(group.predicate().uri()))
                 .flatMap(group -> group.first().stream())
                 .map(entry -> entry.attribution().citation())
+                .distinct()
                 .toList();
         assertThat(together.get(PageIds.ApisMellifera).citations()).containsExactlyElementsOf(expected);
     }

@@ -35,11 +35,8 @@ class EolHierarchyRepository {
         /** The direct children of a taxon, by canonical name and then name. */
         Page<EolTaxon> getChildren(EolTaxonName parent, PageRequest request);
 
-        /** How many direct children a taxon has; zero for a leaf or a name no taxon has. */
-        int countChildren(EolTaxonName parent);
-
         /**
-         * Batched sibling of {@link #countChildren}, by page id, in one read: each page id that has a taxon maps to
+         * How many direct children each page id's taxon has, in one read: each page id that has a taxon maps to
          * its direct child count, zero for a leaf; page ids with no taxon are absent.
          */
         Map<EolPageId, Integer> countChildrenByPageIds(Set<EolPageId> parents);

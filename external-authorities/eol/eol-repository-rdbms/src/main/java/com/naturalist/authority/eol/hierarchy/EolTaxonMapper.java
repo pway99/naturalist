@@ -127,12 +127,6 @@ interface EolTaxonMapper {
     int countChildrenInWindow(@Param("parent") String parent, @Param("skip") int skip,
                               @Param("window") int window);
 
-    @Select("""
-            SELECT count(*) FROM eol_hierarchy.taxon c JOIN eol_hierarchy.taxon p ON p.id = c.parent_id
-            WHERE p.taxon_id = #{parent}
-            """)
-    int countChildren(@Param("parent") String parent);
-
     /** The child count of each taxon with one of the page ids, in one read; a leaf counts zero. */
     @Select("<script>SELECT p.page_id AS page_id, count(c.id) AS children FROM eol_hierarchy.taxon p"
             + " LEFT JOIN eol_hierarchy.taxon c ON c.parent_id = p.id"

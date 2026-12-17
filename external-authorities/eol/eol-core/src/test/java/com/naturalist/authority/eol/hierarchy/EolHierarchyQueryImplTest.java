@@ -113,8 +113,8 @@ class EolHierarchyQueryImplTest {
     }
 
     @Test
-    void childCount_aPageNotInTheHierarchy_isZero() {
-        assertThat(query.taxa().childCount(PageIds.NotFound)).isZero();
+    void childCounts_aPageNotInTheHierarchy_isAbsent() {
+        assertThat(query.taxa().childCounts(Set.of(PageIds.NotFound))).isEmpty();
     }
 
     @Test
@@ -135,15 +135,16 @@ class EolHierarchyQueryImplTest {
                 PageIds.NotFound));
 
         assertThat(counts).containsOnlyKeys(danausPage, PageIds.ApisMellifera);
-        assertThat(counts.get(danausPage)).isEqualTo(query.taxa().childCount(danausPage)).isEqualTo(5);
-        assertThat(counts.get(PageIds.ApisMellifera)).isEqualTo(query.taxa().childCount(PageIds.ApisMellifera));
+        assertThat(counts.get(danausPage)).isEqualTo(5);
+        assertThat(counts.get(PageIds.ApisMellifera)).isEqualTo(query.taxa().children(PageIds.ApisMellifera,
+                PageRequest.first(100)).content().size());
     }
 
     @Test
-    void childCount_danausPage_isFive() {
+    void childCounts_danausPage_isFive() {
         EolPageId danausPage = query.taxa().getByName(Taxa.Danaus.name).orElseThrow().pageId();
 
-        assertThat(query.taxa().childCount(danausPage)).isEqualTo(5);
+        assertThat(query.taxa().childCounts(Set.of(danausPage))).containsEntry(danausPage, 5);
     }
 
     @Test
