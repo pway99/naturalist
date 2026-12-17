@@ -91,6 +91,15 @@ public interface EolHierarchyQuery {
          * @throws IllegalStateException when no release is imported
          */
         EolPlacement place(EolProposedLineage proposed);
+
+        /**
+         * Batched sibling of {@link #place}: where each proposed lineage lands, each told apart by its own higher
+         * names exactly as {@link #place} tells it alone. Reads in the same fixed number of batched selects however
+         * many lineages are proposed; writes nothing. Empty for none.
+         *
+         * @throws IllegalStateException when no release is imported
+         */
+        Map<EolProposedLineage, EolPlacement> placeAll(Set<EolProposedLineage> proposed);
     }
 
     interface SynonymQuery extends EntityQuery<EolSynonymName, EolSynonym, SynonymCollection> {

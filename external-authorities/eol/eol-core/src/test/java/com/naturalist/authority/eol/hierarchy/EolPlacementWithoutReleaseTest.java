@@ -64,6 +64,15 @@ class EolPlacementWithoutReleaseTest {
         assertThat(refused.count()).isEqualTo(1.0);
     }
 
+    @Test
+    void placeAll_withoutCurrentRelease_throws() {
+        EolProposedLineage proposed = new EolProposedLineage(null, null, null, null, "Danaus", null);
+        EolTaxonQueryImpl query = new EolTaxonQueryImpl(taxa, synonyms, new NoReleases());
+
+        assertThatThrownBy(() -> query.placeAll(Set.of(proposed)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
     /** A release query over an empty hierarchy: nothing imported yet. */
     private static final class NoReleases implements EolHierarchyQuery.ReleaseQuery {
 

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -414,6 +415,41 @@ class EolHierarchyQueryImplTest {
     @Test
     void place_rejectsNull() {
         assertThatThrownBy(() -> query.taxa().place(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("proposed");
+    }
+
+    /**
+     * Each proposal lands as {@code place} would land it alone, homonyms told apart by their own higher names; the
+     * armed gate fails this test if the batch repeats any select.
+     */
+    @Test
+    void placeAll_eachLandsAsAlone_inOneBoundedRead() {
+        EolProposedLineage bee = new EolProposedLineage(
+                "Animalia", "Insecta", "Hymenoptera", "Apidae", "Apis", "Apis mellifera");
+        EolProposedLineage mulberry = new EolProposedLineage("Plantae", null, null, null, "Morus", null);
+        EolProposedLineage gannet = new EolProposedLineage("Animalia", "Aves", null, null, "Morus", null);
+        EolProposedLineage nothing = new EolProposedLineage(null, null, null, null, null, "Nonexistus nullus");
+
+        Map<EolProposedLineage, EolPlacement> placements =
+                query.taxa().placeAll(new LinkedHashSet<EolProposedLineage>(List.of(bee, mulberry, gannet, nothing)));
+
+        assertThat(placements).containsOnlyKeys(bee, mulberry, gannet, nothing);
+        assertThat(placements.get(bee).placed()).extracting(EolTaxon::name).isEqualTo(Taxa.ApisMellifera.name);
+        assertThat(placements.get(mulberry).placed()).extracting(EolTaxon::name).isEqualTo(Taxa.HomonymPlant.name);
+        assertThat(placements.get(gannet).placed()).extracting(EolTaxon::name).isEqualTo(Taxa.HomonymAnimal.name);
+        assertThat(placements.get(nothing).isPlaced()).isFalse();
+        assertThat(placements.get(bee).findings()).isEqualTo(query.taxa().place(bee).findings());
+    }
+
+    @Test
+    void placeAll_none_readsNothing() {
+        assertThat(query.taxa().placeAll(Set.of())).isEmpty();
+    }
+
+    @Test
+    void placeAll_rejectsNull() {
+        assertThatThrownBy(() -> query.taxa().placeAll(null))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("proposed");
     }

@@ -251,6 +251,45 @@ class EolTaxonQueryImpl
         return Rules.placement(methodObserver, deepestFirst, matches, lineages, release);
     }
 
+    /**
+     * The same six selects at most as {@link #place}, for every proposal together: the names of all of them are matched
+     * at once and the lineages of every match read at once, then each proposal is placed over those rows alone, by
+     * the same rules.
+     */
+    @Override
+    public Map<EolProposedLineage, EolPlacement> placeAll(Set<EolProposedLineage> proposed) {
+        MethodObserver methodObserver = observer().forMethod("placeAll");
+        methodObserver.arguments(i -> i
+                .observableCollection(proposed, "proposed"))
+                .throwWhenInvalid();
+        Map<EolProposedLineage, EolPlacement> placements = new LinkedHashMap<>();
+        if (proposed.isEmpty()) {
+            return placements;
+        }
+        Optional<EolHierarchyRelease> current = releases.current();
+        methodObserver.state(i -> i.isTrue(current.isPresent(), "currentRelease"))
+                .throwWhenInvalid(() -> new IllegalStateException("no EOL hierarchy release is imported"));
+        EolReleaseName release = current.orElseThrow().name();
+
+        // every proposal's names, one after another; each proposal's own run is found again by its offset
+        List<EolProposedLineage> lineages = List.copyOf(proposed);
+        List<Map.Entry<EolRank, String>> allNames = new ArrayList<>();
+        List<Integer> offsets = new ArrayList<>();
+        for (EolProposedLineage lineage : lineages) {
+            offsets.add(allNames.size());
+            allNames.addAll(lineage.deepestFirst());
+        }
+        List<List<EolNameMatch>> matches = matchesOf(methodObserver, allNames);
+        Map<EolTaxonName, EolLineage> lineagesByTaxon = lineagesOf(methodObserver, matches);
+        for (int at = 0; at < lineages.size(); at++) {
+            int from = offsets.get(at);
+            int to = at + 1 < lineages.size() ? offsets.get(at + 1) : allNames.size();
+            placements.put(lineages.get(at), Rules.placement(methodObserver, allNames.subList(from, to),
+                    matches.subList(from, to), lineagesByTaxon, release));
+        }
+        return placements;
+    }
+
     /** Each proposed name's matches, in the order given, from three selects for all the names together. */
     private List<List<EolNameMatch>> matchesOf(MethodObserver methodObserver,
                                                List<Map.Entry<EolRank, String>> deepestFirst) {
