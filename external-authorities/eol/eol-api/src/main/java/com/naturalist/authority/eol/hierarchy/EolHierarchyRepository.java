@@ -35,6 +35,9 @@ class EolHierarchyRepository {
         /** The direct children of a taxon, by canonical name and then name. */
         Page<EolTaxon> getChildren(EolTaxonName parent, PageRequest request);
 
+        /** How many direct children a taxon has; zero for a leaf or a name no taxon has. */
+        int countChildren(EolTaxonName parent);
+
         /** Taxa whose canonical name matches {@code name}; a non-null {@code rank} must also equal the taxon's. */
         List<EolTaxon> getBySearchName(EolSearchName name, @Nullable EolRank rank);
 

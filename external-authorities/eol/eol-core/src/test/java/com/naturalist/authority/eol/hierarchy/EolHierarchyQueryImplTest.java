@@ -113,6 +113,18 @@ class EolHierarchyQueryImplTest {
     }
 
     @Test
+    void childCount_aPageNotInTheHierarchy_isZero() {
+        assertThat(query.taxa().childCount(PageIds.NotFound)).isZero();
+    }
+
+    @Test
+    void childCount_danausPage_isFive() {
+        EolPageId danausPage = query.taxa().getByName(Taxa.Danaus.name).orElseThrow().pageId();
+
+        assertThat(query.taxa().childCount(danausPage)).isEqualTo(5);
+    }
+
+    @Test
     void children_byName_ofDanaus_isSortedByCanonicalName() {
         Page<EolTaxon> page = query.taxa().children(Taxa.Danaus.name, PageRequest.first(10));
 

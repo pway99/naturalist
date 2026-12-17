@@ -127,6 +127,12 @@ interface EolTaxonMapper {
     int countChildrenInWindow(@Param("parent") String parent, @Param("skip") int skip,
                               @Param("window") int window);
 
+    @Select("""
+            SELECT count(*) FROM eol_hierarchy.taxon c JOIN eol_hierarchy.taxon p ON p.id = c.parent_id
+            WHERE p.taxon_id = #{parent}
+            """)
+    int countChildren(@Param("parent") String parent);
+
     @Select("SELECT " + COLUMNS + FROM + " WHERE t.match_key = #{matchKey}"
             + " AND (CAST(#{rank} AS VARCHAR) IS NULL OR t.rank = #{rank}) ORDER BY t.taxon_id")
     List<EolTaxonDbo> selectBySearchName(@Param("matchKey") String matchKey, @Param("rank") String rank);

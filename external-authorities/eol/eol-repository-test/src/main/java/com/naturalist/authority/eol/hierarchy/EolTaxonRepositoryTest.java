@@ -252,6 +252,23 @@ interface EolTaxonRepositoryTest extends EntityRepositoryTest<EolTaxonName, EolT
     }
 
     @Test
+    default void countChildren_danaus_isItsFiveSpecies() {
+        assertThat(repository().countChildren(TestEolHierarchyIdentifiers.Taxa.Danaus.name)).isEqualTo(5);
+    }
+
+    @Test
+    default void countChildren_ofLeaf_isZero() {
+        assertThat(repository().countChildren(TestEolHierarchyIdentifiers.Taxa.DanausPlexippus.name)).isZero();
+    }
+
+    @Test
+    default void countChildren_rejectsNull() {
+        assertThatThrownBy(() -> repository().countChildren(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("parent");
+    }
+
+    @Test
     default void getBySearchName_rejectsNull() {
         assertThatThrownBy(() -> repository().getBySearchName(null, null))
                 .isInstanceOf(InvariantViolationException.class)

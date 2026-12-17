@@ -60,6 +60,9 @@ public interface EolHierarchyQuery {
         /** As {@link #children(EolTaxonName, PageRequest)}, found by page id; an empty page when no taxon has it. */
         Page<EolTaxon> children(EolPageId parent, PageRequest request);
 
+        /** How many direct children the taxon with this page id has; zero when no taxon has the page. */
+        int childCount(EolPageId parent);
+
         /**
          * The accepted taxa a name reaches, directly or through a synonym, each taxon once. Accepted-name
          * matches come first (by canonical name, then name), then the taxa reached only through a synonym.

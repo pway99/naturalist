@@ -111,6 +111,16 @@ class EolTaxonRepositoryMock
     }
 
     @Override
+    public int countChildren(EolTaxonName parent) {
+        observer().arguments("countChildren", i -> i
+                .entityName(parent, "parent"))
+                .throwWhenInvalid();
+        return (int) testEntitySource().entityStream()
+                .filter(taxon -> parent.equals(taxon.parent()))
+                .count();
+    }
+
+    @Override
     public List<EolTaxon> getBySearchName(EolSearchName name, @Nullable EolRank rank) {
         observer().arguments("getBySearchName", i -> i
                 .namedValue(name, "name")

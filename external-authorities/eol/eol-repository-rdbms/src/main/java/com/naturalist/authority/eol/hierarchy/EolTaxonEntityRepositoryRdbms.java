@@ -190,6 +190,14 @@ class EolTaxonEntityRepositoryRdbms
     }
 
     @Override
+    public int countChildren(EolTaxonName parent) {
+        observer().arguments("countChildren", i -> i
+                .entityName(parent, "parent"))
+                .throwWhenInvalid();
+        return mapper.countChildren(NamedValues.value(parent));
+    }
+
+    @Override
     public List<EolTaxon> getBySearchName(EolSearchName name, @Nullable EolRank rank) {
         observer().arguments("getBySearchName", i -> i
                 .namedValue(name, "name")

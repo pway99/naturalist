@@ -158,6 +158,20 @@ class EolTaxonQueryImpl
         return Pages.validRows(methodObserver, request, repository().getChildren(found.get().name(), request), "child");
     }
 
+    @Override
+    public int childCount(EolPageId parent) {
+        MethodObserver methodObserver = observer().forMethod("childCount");
+        methodObserver.arguments(i -> i
+                .namedValue(parent, "parent"))
+                .throwWhenInvalid();
+        Optional<EolTaxon> found = repository().getByPageId(parent)
+                .filter(methodObserver.validState(Level.WARN, (i, taxon) -> i.namedEntity(taxon, "parent")));
+        if (found.isEmpty()) {
+            return 0;
+        }
+        return repository().countChildren(found.get().name());
+    }
+
     /** As {@link #matching}: three selects at most. A homonym is counted, and answered empty. */
     @Override
     public Optional<EolPageId> pageFor(EolSearchName name) {
