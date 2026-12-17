@@ -204,7 +204,7 @@ class EcologyIdentificationWorker implements AutoCloseable {
     private void recordKept(MethodObserver methodObserver, PendingIdentification request,
                             IdentificationOutcome.Received received, ImageUpload photo) {
         try {
-            sightingCommand.recordKept(methodObserver, request, received, photo);
+            sightingCommand.recordKept(request, received, photo);
         } catch (PendingIdentificationGoneException gone) {
             // nothing was written, and the discard took the photo
             methodObserver.refused("requestStillPresent").observe(Level.INFO);
@@ -228,9 +228,13 @@ class EcologyIdentificationWorker implements AutoCloseable {
     private void answerRefusal(MethodObserver methodObserver, PendingIdentification request,
                                IdentificationRefused refused) {
         if (refused.reason() == IdentificationRefused.Reason.UNPLACEABLE) {
+            // the model answered, so this is charged: the writes are not refused for an interrupt that came meanwhile
+            // (the thread ends with this request, so the flag is not restored), and a failed settle is counted rather
+            // than leave the request claimed for the sweep to identify, and charge, again
+            Thread.interrupted();
             methodObserver.refused("identificationKept").observe(Level.INFO);
-            settleNotKept(methodObserver, request, new PendingIdentification.Answer(
-                    IdentificationRefused.Reason.UNPLACEABLE.name(), null, null, null, null, null, null));
+            settleCharged(methodObserver, request.asNotKept(new PendingIdentification.Answer(
+                    IdentificationRefused.Reason.UNPLACEABLE.name(), null, null, null, null, null, null)));
             return;
         }
         methodObserver.refused("withinBudget").observe(Level.INFO);

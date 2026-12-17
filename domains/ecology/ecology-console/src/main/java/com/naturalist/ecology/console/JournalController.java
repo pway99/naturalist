@@ -104,6 +104,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -156,6 +157,7 @@ public class JournalController {
     private static final String IDENTIFY_PHOTO_UNUSABLE =
             "That file is not a JPEG, PNG or WebP photo under 20 MB.";
     private static final String NO_IDENTIFY_PHOTO = "Choose a photo to identify.";
+    private static final String STORE_BUSY = "The photo store is busy. Wait a moment and try again.";
     private static final String IDENTIFY_WITH_PHOTOS =
             "Add other photos once the identification has finished: choose only the photo to identify.";
     /** Why Try again was refused, by the {@code error} value the retry redirects to the request page with. */
@@ -163,7 +165,7 @@ public class JournalController {
             "target", "Say what to identify, in at most " + IdentifyRow.MAX_TARGET_LENGTH + " characters.",
             "unusable", IDENTIFY_PHOTO_UNUSABLE,
             "waiting", JournalIdentifyWords.TOO_MANY_WAITING,
-            "busy", "The photo store is busy. Wait a moment and try again.",
+            "busy", STORE_BUSY,
             "photo", "Choose a new photo to identify: the old one was deleted because it could show where someone "
             + "lives.",
             "refused", GENERIC_REFUSAL,
@@ -631,6 +633,11 @@ public class JournalController {
         } catch (ImageRefusedException unusable) {
             // the store could not keep the photo to identify (counted there): nothing was saved
             return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false);
+        } catch (BulkheadFullException busy) {
+            // the store's write cap is full: nothing was saved, the naturalist tries again
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return again.show(List.of(STORE_BUSY), false);
         } catch (UnknownParticipantException unknown) {
             // counted where it was thrown; the naturalist is told in words, never by constraint name
             return again.show(List.of("An organism in the sighting is not in the catalogue."), false);
@@ -639,6 +646,15 @@ public class JournalController {
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
             return again.show(List.of(GENERIC_REFUSAL), false);
+        } catch (RuntimeException failure) {
+            if (!storeTimedOut(failure)) {
+                methodObserver.noticeError("sightingRecord", failure, Handling.RETHROWN);
+                throw failure;
+            }
+            // the store's write took too long (counted by the timeout): nothing was saved, the naturalist tries again
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return again.show(List.of(STORE_BUSY), false);
         }
         // the sighting is kept whatever happens to its photos: each is read only now, after the form was accepted
         List<ImageUpload> usable = new ArrayList<>();
@@ -829,6 +845,11 @@ public class JournalController {
         } catch (ImageRefusedException unusable) {
             // the store could not keep the photo to identify (counted there): nothing was changed
             return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false);
+        } catch (BulkheadFullException busy) {
+            // the store's write cap is full: nothing was changed, the naturalist tries again
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return again.show(List.of(STORE_BUSY), false);
         } catch (UnknownParticipantException unknown) {
             return again.show(List.of("An organism in the sighting is not in the catalogue."), false);
         } catch (UnknownZoneException unknown) {
@@ -838,7 +859,29 @@ public class JournalController {
             return again.show(List.of(shareKeptByCorrection(stored, input.participants())), false);
         } catch (InvariantViolationException refused) {
             return again.show(List.of(GENERIC_REFUSAL), false);
+        } catch (RuntimeException failure) {
+            if (!storeTimedOut(failure)) {
+                methodObserver.noticeError("sightingCorrect", failure, Handling.RETHROWN);
+                throw failure;
+            }
+            // the store's write took too long (counted by the timeout): nothing was changed, the naturalist tries again
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return again.show(List.of(STORE_BUSY), false);
         }
+    }
+
+    /**
+     * Whether the photo store's write timed out: the resilience adapter's timeout exception is its own, so it is known
+     * by the {@link TimeoutException} it carries as a cause.
+     */
+    private static boolean storeTimedOut(RuntimeException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof TimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

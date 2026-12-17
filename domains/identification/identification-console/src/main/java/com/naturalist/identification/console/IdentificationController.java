@@ -14,6 +14,7 @@ import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
+import com.naturalist.resilience.BulkheadFullException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.TimeoutException;
 
 /**
  * The shared identify page: a photo and what to identify in it go to the naturalist's journal as an identification
@@ -53,13 +55,16 @@ public class IdentificationController {
 
     /**
      * The {@code limit} values this page has copy for: the ones the app's rate filter ({@code RATE}) and
-     * {@link #identify} ({@code WAITING}) redirect with. A budget refusal no longer reaches this page: the worker
-     * settles the request with it.
+     * {@link #identify} ({@code WAITING}, {@code BUSY}) redirect with. A budget refusal no longer reaches this page:
+     * the worker settles the request with it.
      */
-    private static final Set<String> KNOWN_LIMITS = Set.of("RATE", "WAITING");
+    private static final Set<String> KNOWN_LIMITS = Set.of("RATE", "WAITING", "BUSY");
 
     /** The {@code limit} value for a naturalist who already has as many identifications waiting as they may. */
     private static final String WAITING_LIMIT = "WAITING";
+
+    /** The {@code limit} value for a photo the store could not take now: its write cap is full or it timed out. */
+    private static final String BUSY_LIMIT = "BUSY";
 
     /** Flash attribute: true when an identification was just submitted, for {@code /journal} to say so. */
     static final String SUBMITTED_ATTRIBUTE = "submitted";
@@ -191,10 +196,37 @@ public class IdentificationController {
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there) -- nothing is stored
             return imageRefused(response, model);
+        } catch (BulkheadFullException busy) {
+            // the store's write cap is full: nothing is stored, the naturalist tries again
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return "redirect:/identify?limit=" + BUSY_LIMIT;
+        } catch (RuntimeException failure) {
+            if (!storeTimedOut(failure)) {
+                methodObserver.noticeError("sightingRecord", failure, Handling.RETHROWN);
+                throw failure;
+            }
+            // the store's write took too long (counted by the timeout): nothing is stored, the naturalist tries again
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return "redirect:/identify?limit=" + BUSY_LIMIT;
         }
         // the model is asked later, off the request: the journal says it was submitted
         redirectAttributes.addFlashAttribute(SUBMITTED_ATTRIBUTE, true);
         return "redirect:/journal";
+    }
+
+    /**
+     * Whether the photo store's write timed out: the resilience adapter's timeout exception is its own, so it is known
+     * by the {@link TimeoutException} it carries as a cause.
+     */
+    private static boolean storeTimedOut(RuntimeException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof TimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -2,7 +2,6 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
-import com.naturalist.observability.Level;
 
 import java.util.Objects;
 
@@ -35,7 +34,7 @@ class EcologyRecordKeptIdentificationTransaction extends Transaction<KeptIdentif
         // Transaction.execute answers nothing, so "not written" can only leave by a throw, and a throw out of a
         // transaction is counted at ERROR; the worker counts the same request at INFO as the decision it is
         observer().state("doExecute", s -> s.isTrue(deleted, "requestStillPresent"))
-                .throwWhenInvalid(Level.ERROR, PendingIdentificationGoneException::new);
+                .throwWhenInvalid(PendingIdentificationGoneException::new);
         if (Boolean.TRUE.equals(kept.correcting())) {
             sightings.update(kept.sighting());
             for (SightingPhoto photo : kept.retagged()) {

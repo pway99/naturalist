@@ -170,7 +170,8 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   and checks it again on the POST before any call: a second identify row or a missing VISION refuses the form with
   nothing spent. A save with an identify row submits a request and lands on `/journal` with the flash `submitted`;
   three already waiting refuses the form (`422`) with "You have 3 identifications in progress — check back when one
-  finishes.". The sentences are the identify page's (`JournalIdentifyWords`, duplicated there because the console
+  finishes.". A photo store that is full or times out refuses the form too (`notBusy` at WARN), with "The photo
+  store is busy. Wait a moment and try again."; `/identify` redirects with `?limit=BUSY` for the same. The sentences are the identify page's (`JournalIdentifyWords`, duplicated there because the console
   cannot depend on identification-console). `GET /journal/sightings/new?organism=<domain|rank|name>` starts with that organism's Search row.
 - **`/identify` records here.** identification-console reads ecology-api (a console reading another domain's api):
   `POST /identify` is `recordIdentified` with no searched participants, and lands on `/journal` with the flash

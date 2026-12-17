@@ -74,6 +74,14 @@ class UsageCommandImplTest {
     }
 
     @Test
+    void budgetRelease_nullNaturalist_isRefusedBeforeTheCommand() {
+        assertThatThrownBy(() -> identificationBudget.release(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("naturalist");
+        assertThat(nte.counts().violations("IdentificationBudgetImpl.release.naturalist")).hasSize(1);
+    }
+
+    @Test
     void releaseGivesBackTheLatestReservation() {
         NaturalistName pat = NaturalistName.of("pat");
         NaturalistName other = NaturalistName.of("someone-else");

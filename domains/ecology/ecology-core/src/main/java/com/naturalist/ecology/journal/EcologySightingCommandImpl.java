@@ -171,11 +171,10 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
      * run again first, for the zone, the participants or the corrected sighting may have changed while the model
      * worked: a request that can no longer be recorded throws its refusal, an {@code InvariantViolationException},
      * with nothing written. A request discarded meanwhile throws {@link PendingIdentificationGoneException}, with
-     * nothing written. Refusals and failures are counted under the worker's {@code methodObserver}. Answers the
-     * recorded sighting's id.
+     * nothing written. Refusals and failures are counted under {@code recordKept}. Answers the recorded sighting's id.
      */
-    SightingId recordKept(MethodObserver methodObserver, PendingIdentification request,
-                          IdentificationOutcome.Received received, ImageUpload photo) {
+    SightingId recordKept(PendingIdentification request, IdentificationOutcome.Received received, ImageUpload photo) {
+        MethodObserver methodObserver = observer.forMethod("recordKept");
         methodObserver.arguments(i -> i
                 .namedEntity(request, "request")
                 .valueObject(received, "received")

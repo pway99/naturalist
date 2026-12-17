@@ -49,7 +49,8 @@ class JournalControllerTestConfig {
     static final NaturalistTestExtension DATABASE = NaturalistTestExtension.create();
 
     static final Path IMAGE_ROOT = createImageRoot();
-    static final FilesystemImageStore IMAGE_STORE = new FilesystemImageStore(IMAGE_ROOT, Resilience.noOp());
+    static final JournalTestImageStore IMAGE_STORE =
+            new JournalTestImageStore(new FilesystemImageStore(IMAGE_ROOT, Resilience.noOp()));
 
     static final EntityRef PIPEVINE_SWALLOWTAIL =
             new EntityRef(new InsectsDomain(), InsectSpeciesName.of("battus-philenor"));

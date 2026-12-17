@@ -10,6 +10,7 @@ import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
+import com.naturalist.resilience.BulkheadFullException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -29,6 +30,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
 import static com.naturalist.identification.console.IdentificationControllerTestConfig.SIGHTINGS;
@@ -204,6 +206,22 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
+    void identify_storeBusyOrTimedOut_redirectsWithLimitBusy() throws Exception {
+        for (RuntimeException busy : List.of(new BulkheadFullException("Bulkhead 'image.store.write' is full"),
+                new IllegalStateException("Timeout 'image.store.write' exceeded its configured duration",
+                        new TimeoutException()))) {
+            SIGHTINGS.throwing(busy);
+
+            mockMvc.perform(identify().param("target", TARGET))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/identify?limit=BUSY"));
+        }
+
+        assertThat(database.counts().violations("IdentificationController.identify.notBusy")).hasSize(2)
+                .allSatisfy(count -> assertThat(count.level()).isEqualTo("warn"));
+    }
+
+    @Test
     void identify_threeWaiting_redirectsWithLimitWaiting() throws Exception {
         SIGHTINGS.throwing(new TooManyPendingIdentificationsException("journal", Set.of()));
 
@@ -300,13 +318,13 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void get_identify_staleBudgetLimits_renderNoMessage_andAreCounted() throws Exception {
-        for (String stale : List.of("BUSY", "PER_USER", "DAILY", "MONTHLY", "CREDITS")) {
+        for (String stale : List.of("PER_USER", "DAILY", "MONTHLY", "CREDITS")) {
             mockMvc.perform(get("/identify").param("limit", stale))
                     .andExpect(status().isOk())
                     .andExpect(content().string(not(containsString("role=\"alert\""))));
         }
 
-        assertThat(database.counts().violations("IdentificationController.identifyForm.limit")).hasSize(5);
+        assertThat(database.counts().violations("IdentificationController.identifyForm.limit")).hasSize(4);
     }
 
     // -- the moved image-refused, over-budget, rate-limited and busy cases
@@ -343,7 +361,8 @@ class IdentificationControllerWebMvcTest {
     void get_identify_rendersEachLimitCopy() throws Exception {
         Map<String, String> copy = Map.of(
                 "RATE", "Too many identification requests right now.",
-                "WAITING", "You have 3 identifications in progress — check back when one finishes.");
+                "WAITING", "You have 3 identifications in progress — check back when one finishes.",
+                "BUSY", "The photo store is busy. Wait a moment and try again.");
         for (Map.Entry<String, String> entry : copy.entrySet()) {
             mockMvc.perform(get("/identify").param("limit", entry.getKey()))
                     .andExpect(status().isOk())

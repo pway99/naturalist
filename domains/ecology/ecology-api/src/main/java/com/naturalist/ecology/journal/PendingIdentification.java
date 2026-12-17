@@ -8,6 +8,7 @@ import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import com.naturalist.observation.GridCell;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
@@ -64,6 +65,8 @@ public record PendingIdentification(
 
     /** The pipeline's own name for an answer whose photo showed an address; its photo is deleted at once. */
     public static final String REVEALS_ADDRESS = "REVEALS_ADDRESS";
+
+    private static final Observer observer = Observer.forClass(PendingIdentification.class);
 
     /** Where a request stands. */
     public enum Status {
@@ -181,6 +184,7 @@ public record PendingIdentification(
 
     /** True when a worker may claim it: waiting, and unclaimed or last claimed strictly before {@code staleBefore}. */
     public boolean isClaimableAt(Instant staleBefore) {
+        observer.arguments("isClaimableAt", i -> i.notNull(staleBefore, "staleBefore")).throwWhenInvalid();
         return waiting() && (attemptedAt == null || attemptedAt.isBefore(staleBefore));
     }
 

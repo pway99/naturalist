@@ -2,6 +2,7 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.data.FileName;
 import com.naturalist.ecology.PendingIdentificationId;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneId;
@@ -14,6 +15,7 @@ import java.util.List;
 import static com.naturalist.ecology.journal.JournalFixtures.BEE;
 import static com.naturalist.ecology.journal.JournalFixtures.CLOVER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PendingIdentificationTest {
 
@@ -107,6 +109,13 @@ class PendingIdentificationTest {
     void blankTarget_isRefused() {
         assertThat(violations("blankTarget_isRefused", waiting().withTarget(" ")))
                 .containsExactly(".subject.target");
+    }
+
+    @Test
+    void isClaimableAt_nullBound_isRefused() {
+        assertThatThrownBy(() -> waiting().isClaimableAt(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("staleBefore");
     }
 
     @Test

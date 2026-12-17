@@ -20,6 +20,8 @@
                    Please wait a moment and try again.</p>
             @elseif("WAITING".equals(limit))
                 <p role="alert">You have 3 identifications in progress — check back when one finishes.</p>
+            @elseif("BUSY".equals(limit))
+                <p role="alert">The photo store is busy. Wait a moment and try again.</p>
             @endif
             @if("image".equals(error))
                 <p class="error">That file is not a JPEG, PNG or WebP photo under 20 MB.</p>

@@ -11,6 +11,7 @@ import com.naturalist.ecology.journal.PendingIdentification;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
+import com.naturalist.resilience.BulkheadFullException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -48,6 +50,7 @@ class JournalControllerIdentifyTest {
     private static final String BEE_ON_BORAGE = NamedValues.value(TestEcologyIdentifiers.Sightings.BeeOnBorage.id)
             .toString();
     private static final String TOGGLE = "Identify from a photo";
+    private static final String STORE_BUSY = "The photo store is busy. Wait a moment and try again.";
 
     @Autowired
     MockMvc mockMvc;
@@ -189,6 +192,26 @@ class JournalControllerIdentifyTest {
     }
 
     @Test
+    void recordSighting_storeBusy_formAgain() throws Exception {
+        assertRecordRefusedBusy(new BulkheadFullException("Bulkhead 'image.store.write' is full"));
+    }
+
+    @Test
+    void recordSighting_storeTimedOut_formAgain() throws Exception {
+        assertRecordRefusedBusy(storeTimeout());
+    }
+
+    @Test
+    void editSighting_storeBusy_formAgain() throws Exception {
+        assertCorrectionRefusedBusy(new BulkheadFullException("Bulkhead 'image.store.write' is full"));
+    }
+
+    @Test
+    void editSighting_storeTimedOut_formAgain() throws Exception {
+        assertCorrectionRefusedBusy(storeTimeout());
+    }
+
+    @Test
     void editSighting_unidentified_showsToggle() throws Exception {
         mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .requestAttr(HAS_VISION, true))
@@ -250,6 +273,59 @@ class JournalControllerIdentifyTest {
             request.requestAttr(HAS_VISION, true);
         }
         return request;
+    }
+
+    /** A write past its timeout, as the resilience adapter throws it: its own type, carrying the timeout as cause. */
+    private static RuntimeException storeTimeout() {
+        return new IllegalStateException("Timeout 'image.store.write' exceeded its configured duration",
+                new TimeoutException());
+    }
+
+    /** The new-sighting form with an identify row, its photo store failing with {@code busy}: the form again, unqueued. */
+    private void assertRecordRefusedBusy(RuntimeException busy) throws Exception {
+        int before = waiting().size();
+        JournalControllerTestConfig.IMAGE_STORE.storeFailure = busy;
+        String html;
+        try {
+            html = mockMvc.perform(identifyingNewSighting(true)
+                    .param("participantMode", "identify").param("participantRef", ""))
+                    .andExpect(status().isUnprocessableContent())
+                    .andReturn().getResponse().getContentAsString();
+        } finally {
+            JournalControllerTestConfig.IMAGE_STORE.storeFailure = null;
+        }
+
+        assertThat(html).contains(STORE_BUSY).contains("on the borage, mid-morning");
+        assertThat(waiting()).as("nothing was submitted").hasSize(before);
+        assertThat(database.counts().violations("JournalController.recordSighting.notBusy")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
+    }
+
+    /** The edit form with an identify row, its photo store failing with {@code busy}: the form again, unqueued. */
+    private void assertCorrectionRefusedBusy(RuntimeException busy) throws Exception {
+        int before = waiting().size();
+        JournalControllerTestConfig.IMAGE_STORE.storeFailure = busy;
+        String html;
+        try {
+            html = mockMvc.perform(multipart("/journal/sightings/" + BEE_ON_BORAGE + "/edit")
+                    .file(identifyPhoto())
+                    .param("identifyTarget", "the caterpillar")
+                    .param("observedOn", "2026-04-06T13:30")
+                    .param("participantMode", "search").param("participantRef", HONEY_BEE)
+                    .param("participantCount", "3").param("participantStage", "")
+                    .param("participantMode", "identify").param("participantRef", "")
+                    .param("participantCount", "").param("participantStage", "larva")
+                    .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                    .andExpect(status().isUnprocessableContent())
+                    .andReturn().getResponse().getContentAsString();
+        } finally {
+            JournalControllerTestConfig.IMAGE_STORE.storeFailure = null;
+        }
+
+        assertThat(html).contains(STORE_BUSY);
+        assertThat(waiting()).as("nothing was submitted").hasSize(before);
+        assertThat(database.counts().violations("JournalController.correctSighting.notBusy")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 
     private static MockMultipartFile identifyPhoto() {

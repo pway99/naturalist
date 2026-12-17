@@ -52,7 +52,7 @@ class EcologyPendingIdentifications {
         methodObserver.state(s -> s.notNull(waiting, "waiting")).throwWhenInvalid();
         // a soft cap: checked, then inserted, with no lock between, so two submits at once may both pass
         methodObserver.state(s -> s
-                .isTrue(waiting < JournalCommand.PendingIdentificationCommand.MAX_WAITING, "fewerThanMaxWaiting"))
+                .atMost(waiting, JournalCommand.PendingIdentificationCommand.MAX_WAITING - 1, "fewerThanMaxWaiting"))
                 .throwWhenInvalid(TooManyPendingIdentificationsException::new);
     }
 
