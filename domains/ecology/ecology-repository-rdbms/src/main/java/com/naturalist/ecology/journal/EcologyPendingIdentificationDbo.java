@@ -68,6 +68,9 @@ final class EcologyPendingIdentificationDbo implements Dbo {
     private static final TypeReference<List<InteractionRow>> INTERACTION_ROWS = new TypeReference<>() {
     };
 
+    private static final TypeReference<AnswerRow> ANSWER_ROW = new TypeReference<>() {
+    };
+
     /** One {@link Participant} as stored: the subject flat, as the sighting's participant rows hold it. */
     record ParticipantRow(String domain, String rank, String name, Integer count, String stage) {
     }
@@ -148,8 +151,7 @@ final class EcologyPendingIdentificationDbo implements Dbo {
                 .toList();
         PendingIdentification.Answer answerValue = null;
         if (answer != null) {
-            AnswerRow row = read("readAnswer", answer, new TypeReference<AnswerRow>() {
-            });
+            AnswerRow row = read("readAnswer", answer, ANSWER_ROW);
             answerValue = new PendingIdentification.Answer(row.reason(), row.scientificName(), row.commonName(),
                     row.modelNote(), row.addressSeen(), row.evidence(), row.eolLineage());
         }

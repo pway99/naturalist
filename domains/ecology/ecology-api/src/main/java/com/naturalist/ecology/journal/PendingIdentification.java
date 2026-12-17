@@ -117,7 +117,9 @@ public record PendingIdentification(
         public Consumer<? extends Constraints> invariants() {
             return i -> i
                     .notNull(reason, "reason")
-                    .whenNotNull(limit, c -> c.notBlank(limit, "limit"));
+                    .whenNotNull(limit, c -> c.notBlank(limit, "limit"))
+                    .isTrue((limit == null && resetAt == null) || reason == Reason.BUDGET_EXHAUSTED,
+                            "limitOnlyForBudgetExhausted");
         }
     }
 

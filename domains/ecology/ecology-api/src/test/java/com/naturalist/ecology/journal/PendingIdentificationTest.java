@@ -132,6 +132,14 @@ class PendingIdentificationTest {
     @Test
     void overlongNotes_isRefused() {
         assertThat(violations("overlongNotes_isRefused", waiting().withNotes("x".repeat(Sighting.MAX_NOTES_LENGTH + 1))))
-                .hasSize(1);
+                .containsExactly(".subject.notes");
+    }
+
+    @Test
+    void aLimitOrResetTime_onAnyOtherFailure_isRefused() {
+        PendingIdentification.Failure timedOut = new PendingIdentification.Failure(
+                PendingIdentification.Failure.Reason.TIMED_OUT, "daily", SUBMITTED);
+        assertThat(violations("aLimitOrResetTime_onAnyOtherFailure_isRefused", waiting().asFailed(timedOut)))
+                .containsExactly(".subject.failure.limitOnlyForBudgetExhausted");
     }
 }

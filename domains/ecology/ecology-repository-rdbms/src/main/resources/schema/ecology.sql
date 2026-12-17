@@ -10,7 +10,6 @@
 
 -- story_watch, watch_found and watch are the tables stakeouts replaced (2026-12-14), dropped so a database seeded
 -- before then is left with none of them.
-DROP TABLE IF EXISTS pending_identification;
 DROP TABLE IF EXISTS story_watch;
 DROP TABLE IF EXISTS watch_found;
 DROP TABLE IF EXISTS watch;
@@ -25,6 +24,7 @@ DROP TABLE IF EXISTS sighting_candidate;
 DROP TABLE IF EXISTS sighting_interaction;
 DROP TABLE IF EXISTS sighting_participant;
 DROP TABLE IF EXISTS sighting;
+DROP TABLE IF EXISTS pending_identification;
 
 CREATE TABLE sighting (
     id                        UUID PRIMARY KEY,
