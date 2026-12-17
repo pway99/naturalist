@@ -3,8 +3,10 @@
 Two things live here. The **hierarchy** (`com.naturalist.authority.eol.hierarchy`) is EOL's Dynamic
 Hierarchy (DH): the backbone taxonomy, held in our own Postgres schema and read through
 `EolHierarchyQuery`. The app's `ExternalAuthority` is `EolHierarchyAuthority` (eol-core), answered from that
-import: `lookup` cites the page `TaxonQuery.pageFor` finds for a name, and `fetchContent` gives the taxon's
-name, rank and lineage. There is no live EOL client. Design: `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
+import: `lookup` cites the page `TaxonQuery.pageFor` finds for a name. Parent-rank descriptions are written
+from `EolRankSource` (eol-api), which every organism core may read directly (Pat, 2026-12-16): one
+`factsFor` call answers a rank's name, lineage, child count and TraitBank facts, with a citation for each
+fact, for any number of pages. `fetchContent` has no production caller since then. There is no live EOL client. Design: `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
 
 The **traits** (`com.naturalist.authority.eol.traits`) are EOL TraitBank's facts about taxa, in their own
 schema `eol_traits`, read through `EolTraitQuery`. `pageTraits().forPage` gives one page's facts grouped by
@@ -100,5 +102,5 @@ IT works in scratch `eol_it_<random>` schemas it always drops. Nothing here touc
 
 - **Never put a live EOL client behind `ExternalAuthority`, or a placeholder in `fetchContent`.** Pat ruled
   on 2026-12-12 that the full Dynamic Hierarchy import replaces the planned HTTP client (`EolClient` was
-  deleted): the authority reads the import through `EolHierarchyQuery`. `fetchContent` is the only source
-  parent-rank description generation is given, so it carries facts from the import and nothing else.
+  deleted): the authority reads the import through `EolHierarchyQuery`. Description generation is given
+  `EolRankSource`'s text and nothing else, so that text carries facts from the import only.

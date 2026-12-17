@@ -75,6 +75,18 @@ authority" alone would reach insects only. A as built: **one source builder on t
 by `EolHierarchyAuthority.fetchContent` (insects) and by the plants and arachnids receivers in place of
 their `lineageSummary`. The formatting still lives in one place, which was the point of A.
 
+**Amendment, Pat 2026-12-16 (after the build):** the EOL data is our own Postgres import, so batching
+across ranks is possible and the single-reference `ExternalAuthority` seam was the only obstacle. Pat
+ruled that insects-core, and any other `<domain>-core`, may depend on `eol-api`. Insects now describes
+from `EolRankSource` directly, like plants and arachnids: one placement of the lineage, then one
+`factsFor` call for every new rank. `fetchContent` and `AuthorityContent.citations` (§2) have no
+production caller; `ExternalAuthority` stays for the "Identified via vision" reference. The batched
+query ports answer behavioral collections with `forPage(EolPageId)` instead of maps (Pat: "consider a
+behavioral collection rather than a map"), and the redescribe command throws a typed refusal per case
+(`RankNotCataloguedException`, `DescriptionNotAPlaceholderException`, `DescriptionNotWrittenException`)
+so the controller answers by type without a second read. Where §2 and §3 say insects goes through
+`fetchContent`, this amendment wins.
+
 ## Design
 
 ### 1. The rank source (eol-api port, eol-core implementation)
