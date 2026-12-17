@@ -153,6 +153,7 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
     static Node nodeOf(EntityRef ref, @Nullable NodeSummary summary, EntityRefLinker linker) {
         observer.arguments("nodeOf", i -> i
                 .valueObject(ref, "ref")
+                .valueObjectOrNull(summary, "summary")
                 .notNull(linker, "linker"))
                 .throwWhenInvalid();
         if (summary == null) {

@@ -618,7 +618,9 @@ every parameter it uses before using it: `arguments(...)` with the kind's constr
 `identifier`, `entityName`, `readModel`, `notNull` for a plain reference, ...), ending in
 `throwWhenInvalid()` (M1) or, at an edge that answers instead of throwing, in `observe(...)` (B1).
 Without the check, a `null` throws an NPE nobody counts (J1), and an invalid value produces a
-silently wrong result. A private helper may rely on its caller's check, when every caller checks the
+silently wrong result. That every caller checks the value today does not exempt a non-private
+method: a caller added later may not, and observation is cheap (Pat, 2026-12-17, on
+`GraphView.nodeOf`'s `summary`). A private helper may rely on its caller's check, when every caller checks the
 value it passes. So may a protected hook whose only caller is a method of its abstract base that
 checks those arguments first (`AbstractEntityRepository.getByName` checks `identifier(name, …)`
 before calling `doGetByName`). The base method is `final` where it can be; where a proxy must

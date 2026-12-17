@@ -45,6 +45,14 @@ class GraphViewTest {
     }
 
     @Test
+    void nodeOf_aBrokenSummary_throws() {
+        NodeSummary unlabelled = new NodeSummary(pipevine, "plant", null, null, null, true);
+
+        assertThatThrownBy(() -> GraphView.nodeOf(pipevine, unlabelled, LINKER))
+                .isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
     void of_anUncataloguedNodeOfANaturalKind_isFocusable() {
         EntityRef nowhere = new EntityRef(() -> "fungi", PlantSpeciesName.of("amanita-muscaria"));
         GraphView view = GraphView.of(new Neighbourhood(swallowtail,
