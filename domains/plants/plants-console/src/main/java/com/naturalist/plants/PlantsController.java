@@ -17,6 +17,7 @@ import com.naturalist.data.Pages;
 import com.naturalist.data.PageRequest;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
+import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.library.CladeRegion;
 import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.library.TreeOfLifeQuery.CladeTreeNode;
@@ -203,6 +204,8 @@ public class PlantsController {
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, species.description());
+        addRedescribe(model, request, species.description(),
+                "/admin/plants/species/" + NamedValues.value(plantName) + "/redescribe");
         addYourJournal(request, plantName, journalPage, "/plants/" + NamedValues.value(plantName), model);
         return "plants/detail";
     }
@@ -497,6 +500,8 @@ public class PlantsController {
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, order.description());
+        addRedescribe(model, request, order.description(),
+                "/admin/plants/orders/" + NamedValues.value(orderName) + "/redescribe");
         addYourJournal(request, orderName, journalPage, "/plants/orders/" + NamedValues.value(orderName), model);
         return "plants/orders/detail";
     }
@@ -625,6 +630,8 @@ public class PlantsController {
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, family.description());
+        addRedescribe(model, request, family.description(),
+                "/admin/plants/families/" + NamedValues.value(familyName) + "/redescribe");
         addYourJournal(request, familyName, journalPage, "/plants/families/" + NamedValues.value(familyName), model);
         return "plants/families/detail";
     }
@@ -687,6 +694,8 @@ public class PlantsController {
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, genus.description());
+        addRedescribe(model, request, genus.description(),
+                "/admin/plants/genera/" + NamedValues.value(genusName) + "/redescribe");
         addYourJournal(request, genusName, journalPage, "/plants/genera/" + NamedValues.value(genusName), model);
         return "plants/genera/detail";
     }
@@ -884,6 +893,19 @@ public class PlantsController {
      * Renders the four Durrell levels onto the model under the attribute names
      * {@code components/description.jte} expects.
      */
+
+    /**
+     * Offers an admin the Redescribe button when {@code description} is still the placeholder: the admin flag is the
+     * request attribute the app's header interceptor publishes. The notice a redescribe leaves arrives as a flash
+     * attribute the template reads by name.
+     */
+    private static void addRedescribe(Model model, HttpServletRequest request, Description description,
+                                      String action) {
+        boolean admin = Boolean.TRUE.equals(request.getAttribute("naturalistAdmin"));
+        model.addAttribute("canRedescribe", admin && RankDescriptionWriter.isPlaceholder(description));
+        model.addAttribute("redescribeAction", action);
+    }
+
     private void addDescription(Model model, Description description) {
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));

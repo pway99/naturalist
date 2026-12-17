@@ -109,7 +109,11 @@ is saved with the model's own description and is never named. `InsectDescription
 calls `InsectCommand.descriptions().describe(ranks)` in the background; it writes each rank's description, features
 and assignments in one `InsectRankDescriptionTransaction`, and a rank whose write fails is noticed (`sqlUpdateRank`,
 `SWALLOWED`), keeps the placeholder, and the batch goes on.
-The rank page's Redescribe button publishes the same event. `/insects/identify` redirects to `/identify`.
+The event admits an order, a family, a genus or a species (never a subspecies), but the receiver never names a species:
+it describes the species it identifies inline. Only the admin's Redescribe button (`InsectRedescribeController`,
+`POST /admin/insects/{orders|families|genera|species}/{name}/redescribe`, shown on a rank page to an admin while its
+description is the placeholder) publishes a species; the worker then writes it from its own EOL page's facts and cites
+them. `/insects/identify` redirects to `/identify`.
 
 **Current naturalist in insects-console** — `InsectsController` resolves the signed-in
 naturalist by reading the `"naturalist.currentNaturalistName"` request attribute

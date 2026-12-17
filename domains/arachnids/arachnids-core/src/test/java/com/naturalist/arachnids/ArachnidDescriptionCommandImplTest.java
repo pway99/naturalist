@@ -1,9 +1,24 @@
 package com.naturalist.arachnids;
 
+import com.naturalist.authority.CitationName;
+import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.Eol;
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
+import com.naturalist.authority.eol.EolRankFacts;
+import com.naturalist.authority.eol.EolRankSource;
+import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
+import com.naturalist.library.CitationAssociation;
+import com.naturalist.library.CitationAssociationQuery;
+import com.naturalist.library.LibraryCommand;
+import com.naturalist.taxonomy.TaxonomicFamily;
+import com.naturalist.taxonomy.TaxonomicGenus;
+import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.textgeneration.TextGenerationService;
 import com.naturalist.vision.ToolResult;
 import org.junit.jupiter.api.Test;
@@ -128,13 +143,48 @@ class ArachnidDescriptionCommandImplTest {
                 .hasSize(1);
     }
 
+    /** The crab spider: EOL's test hierarchy places it under Araneae, Thomisidae, Misumena (species page 1253632). */
+    private static final ArachnidSpeciesName VATIA = ArachnidSpeciesName.of("misumena-vatia");
+
     @Test
-    void describe_refusesANullSet_andASpecies() {
+    void describe_writesASpecies_fromItsPagesFacts_andCitesThem() {
+        OnlineSource fact = Eol.citation(CitationName.of("eol-fact-misumena-vatia-test"), EolPageId.of("1253632"),
+                "Misumena vatia -- a TraitBank fact", null, null, null);
+        // the test hierarchy holds no TraitBank fact for the species' page: a source that has one
+        EolRankSource withFacts = pages -> RankFactsCollection.of(pages.contains(EolPageId.of("1253632"))
+                ? List.of(new EolRankFacts(EolPageId.of("1253632"), "Lives on flowers.", List.of(fact)))
+                : List.of());
+        command(true);
+        TextGenerationService writing = nte.get(TextGenerationService.class);
+        // the graph builds the real source, so a source with a fact is handed to a describer built here
+        ArachnidCommand.DescriptionCommand command = new ArachnidDescriptionCommandImpl(
+                new ArachnidRankDescriber(nte.get(EolHierarchyQuery.class), withFacts, writing,
+                        nte.get(LibraryCommand.class)),
+                nte.get(ArachnidQuery.class), nte.get(ArachnidEntityCommands.class));
+        ArachnidCommand arachnids = nte.get(ArachnidCommand.class);
+        Description real = nte.get(ArachnidQuery.class).families().getByName(THOMISIDAE).orElseThrow().description();
+        arachnids.genera().insert(new ArachnidGenus(ArachnidGenusName.of("misumena"), THOMISIDAE,
+                TaxonomicFamily.of("Thomisidae"), TaxonomicGenus.of("Misumena"), real, Set.of()));
+        arachnids.species().insert(new ArachnidSpecies(VATIA, ArachnidGenusName.of("misumena"),
+                TaxonomicSpecies.of("vatia"), RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), HuntingStrategy.AMBUSH,
+                null));
+
+        command.describe(Set.of(VATIA));
+
+        ArachnidSpecies described = nte.get(ArachnidQuery.class).species().getByName(VATIA).orElseThrow();
+        assertThat(described.description().preschool()).isEqualTo("A spider.");
+        assertThat(described.huntingStrategy()).as("only the description is replaced").isEqualTo(HuntingStrategy.AMBUSH);
+        assertThat(modelCalls).singleElement().satisfies(call -> assertThat(call).contains("Lives on flowers."));
+        assertThat(nte.get(CitationAssociationQuery.class).findBySubject(new EntityRef(new ArachnidsDomain(), VATIA))
+                .stream().map(CitationAssociation::citationName).toList())
+                .containsExactly(fact.name());
+    }
+
+    @Test
+    void describe_refusesANullSet() {
         ArachnidCommand.DescriptionCommand command = command(true);
 
         assertThatThrownBy(() -> command.describe(null)).isInstanceOf(InvariantViolationException.class);
-        assertThatThrownBy(() -> command.describe(Set.of(ArachnidSpeciesName.of("misumessus-oblongus"))))
-                .isInstanceOf(InvariantViolationException.class);
 
         assertThat(modelCalls).isEmpty();
     }

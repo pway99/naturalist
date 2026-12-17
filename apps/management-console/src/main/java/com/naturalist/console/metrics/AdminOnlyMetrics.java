@@ -1,5 +1,6 @@
 package com.naturalist.console.metrics;
 
+import com.naturalist.arachnids.ArachnidRedescribeController;
 import com.naturalist.console.admin.AdminAccountsController;
 import com.naturalist.console.admin.AdminCatalogController;
 import com.naturalist.console.admin.AdminDomainServicesController;
@@ -11,6 +12,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.Observer;
 import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.plants.PlantRedescribeController;
 import com.naturalist.usage.UsageController;
 
 import java.util.List;
@@ -37,8 +39,10 @@ final class AdminOnlyMetrics {
             AdminDomainServicesController.class,
             AdminEolHierarchyController.class,
             AdminResilienceController.class,
+            ArachnidRedescribeController.class,
             InsectRedescribeController.class,
             PhotoReviewController.class,
+            PlantRedescribeController.class,
             UsageController.class);
 
     private static final Observer observer = Observer.forClass(AdminOnlyMetrics.class);

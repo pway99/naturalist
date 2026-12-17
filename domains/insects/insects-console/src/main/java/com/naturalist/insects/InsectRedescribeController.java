@@ -18,12 +18,14 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * The admin's Redescribe button on an insect order, family or genus page whose description is still the placeholder:
- * publishes {@link InsectRanksToDescribe} for the rank, so the background worker writes it again from EOL's facts,
- * and lands back on the page with a notice that it is being written. Admin-only by its {@code /admin/} path (the app's security chain); the pages show the
- * button only to an admin. The edge checks what it can before publishing: a malformed name, a rank the
- * catalogue does not hold, or a description that is not a placeholder is answered with a notice here and counted at
- * INFO. A rank that changed after the read is the worker's to skip.
+ * The admin's Redescribe button on an insect order, family, genus or species page whose description is still the
+ * placeholder: publishes {@link InsectRanksToDescribe} for the rank, so the background worker writes it again from
+ * EOL's facts, and lands back on the page with a notice that it is being written. It is the only publisher of a
+ * species: the identification receivers describe the species they identify inline and never queue one. Admin-only by
+ * its {@code /admin/} path (the app's security chain); the pages show the button only to an admin. The edge checks
+ * what it can before publishing: a malformed name, a rank the catalogue does not hold, or a description that is not a
+ * placeholder is answered with a notice here and counted at INFO. A rank that changed after the read is the worker's
+ * to skip.
  */
 @Controller
 public class InsectRedescribeController {
@@ -86,6 +88,20 @@ public class InsectRedescribeController {
         return redescribe(methodObserver, name, () -> insectQuery.genera().getByName(name)
                         .map(info -> info.description()),
                 "/insects/genera/" + NamedValues.value(name), "/insects/genera", redirect);
+    }
+
+    @PostMapping("/admin/insects/species/{name}/redescribe")
+    String redescribeSpecies(@PathVariable InsectSpeciesName name, RedirectAttributes redirect) {
+        MethodObserver methodObserver = observer.forMethod("redescribeSpecies");
+        if (methodObserver.arguments(i -> i
+                .entityName(name, "name"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound("/insects/species", redirect);
+        }
+        return redescribe(methodObserver, name, () -> insectQuery.species().getByName(name)
+                        .map(info -> info.description()),
+                "/insects/" + NamedValues.value(name), "/insects/species", redirect);
     }
 
     private static String notFound(String listPage, RedirectAttributes redirect) {

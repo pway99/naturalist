@@ -23,12 +23,11 @@ class ArachnidRanksToDescribeTest {
     }
 
     @Test
-    void aSpecies_isNotDescribable() {
-        MethodObserver methodObserver = observer.forMethod("aSpecies_isNotDescribable");
+    void aSpecies_isDescribable_forTheAdminsRedescribe() {
+        MethodObserver methodObserver = observer.forMethod("aSpecies_isDescribable_forTheAdminsRedescribe");
 
         InvariantObservation result = methodObserver.observable(ArachnidRanksToDescribe.of(Set.of(ArachnidSpeciesName.of("misumena-vatia"))), "event");
 
-        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".event.rankDescribable");
+        assertThat(result.violations()).isEmpty();
     }
 }

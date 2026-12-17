@@ -865,6 +865,7 @@ public class InsectsController {
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
         model.addAttribute("descriptionSecondary", descriptionRenderer.render(description.secondary()));
         model.addAttribute("descriptionUniversity", descriptionRenderer.render(description.university()));
+        addRedescribe(model, request, description, "/admin/insects/species/" + NamedValues.value(name) + "/redescribe");
         if (methodObserver.state(c -> c
                 .readModel(i.genus(), "genus")
                 .readModel(i.family(), "family")

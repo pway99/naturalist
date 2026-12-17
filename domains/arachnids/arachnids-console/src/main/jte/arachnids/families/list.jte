@@ -9,10 +9,14 @@
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
 @param ArachnidCladeTrail cladeTrail = ArachnidCladeTrail.none()
 @param List<AncestorIntro> ancestorIntros = java.util.List.of()
+@param String redescribeNotice = ""
 
 @template.layout.page(title = "Arachnid Families", content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>Arachnid Families</h1>
+    @if(!redescribeNotice.isEmpty())
+        <p class="redescribe-notice" role="status">${redescribeNotice}</p>
+    @endif
     <p>
         Family-rank records. In spiders the family is where the way of hunting lives: crab spiders
         ambush, wolf spiders run their prey down, orb weavers build webs.

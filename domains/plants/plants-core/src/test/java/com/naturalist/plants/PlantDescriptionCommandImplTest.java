@@ -1,9 +1,19 @@
 package com.naturalist.plants;
 
+import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankSource;
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
+import com.naturalist.library.CitationAssociation;
+import com.naturalist.library.CitationAssociationQuery;
+import com.naturalist.taxonomy.TaxonomicFamily;
+import com.naturalist.taxonomy.TaxonomicGenus;
+import com.naturalist.taxonomy.TaxonomicOrder;
+import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.textgeneration.TextGenerationService;
 import com.naturalist.vision.ToolResult;
 import org.junit.jupiter.api.Test;
@@ -129,13 +139,47 @@ class PlantDescriptionCommandImplTest {
                 .hasSize(1);
     }
 
+    /** The coast live oak: EOL's test hierarchy places it under Fagales, Fagaceae, Quercus, its page (1151806) with facts. */
+    private static final PlantSpeciesName AGRIFOLIA = PlantSpeciesName.of("quercus-agrifolia");
+
+    /** Catalogues the oak's ranks, the species holding the placeholder: the seed holds none of them. */
+    private void catalogueTheOak() {
+        PlantCommand plants = nte.get(PlantCommand.class);
+        Description real = nte.get(PlantQuery.class).orders().getByName(LAMIALES).orElseThrow().description();
+        plants.orders().insert(new PlantOrder(PlantOrderName.of("fagales"), TaxonomicOrder.of("Fagales"), real,
+                Set.of(), null));
+        plants.families().insert(new PlantFamily(PlantFamilyName.of("fagaceae"), PlantOrderName.of("fagales"),
+                TaxonomicFamily.of("Fagaceae"), real, Set.of()));
+        plants.genera().insert(new PlantGenus(PlantGenusName.of("quercus"), PlantFamilyName.of("fagaceae"),
+                TaxonomicFamily.of("Fagaceae"), TaxonomicGenus.of("Quercus"), real, Set.of()));
+        plants.species().insert(new PlantSpecies(AGRIFOLIA, PlantGenusName.of("quercus"), TaxonomicSpecies.of("agrifolia"),
+                RankDescriptionWriter.FALLBACK_DESCRIPTION, GrowthHabit.TREE, LifeCycle.PERENNIAL, Set.of(), Set.of()));
+    }
+
     @Test
-    void describe_refusesANullSet_andASpecies() {
+    void describe_writesASpecies_fromItsPagesFacts_andCitesThem() {
+        PlantCommand.DescriptionCommand command = command(true);
+        catalogueTheOak();
+
+        command.describe(Set.of(AGRIFOLIA));
+
+        PlantSpecies described = nte.get(PlantQuery.class).species().getByName(AGRIFOLIA).orElseThrow();
+        assertThat(described.description().preschool()).isEqualTo("A mint.");
+        assertThat(described.growthHabit()).as("only the description is replaced").isEqualTo(GrowthHabit.TREE);
+        assertThat(modelCalls).singleElement().satisfies(call -> assertThat(call).startsWith("Taxon: Quercus agrifolia"));
+        List<OnlineSource> facts = nte.get(EolRankSource.class).factsFor(EolPageId.of("1151806")).orElseThrow()
+                .citations();
+        assertThat(facts).as("page 1151806 has TraitBank facts").isNotEmpty();
+        assertThat(nte.get(CitationAssociationQuery.class).findBySubject(new EntityRef(new PlantsDomain(), AGRIFOLIA))
+                .stream().map(CitationAssociation::citationName).toList())
+                .containsExactlyInAnyOrderElementsOf(facts.stream().map(OnlineSource::name).toList());
+    }
+
+    @Test
+    void describe_refusesANullSet() {
         PlantCommand.DescriptionCommand command = command(true);
 
         assertThatThrownBy(() -> command.describe(null)).isInstanceOf(InvariantViolationException.class);
-        assertThatThrownBy(() -> command.describe(Set.of(PlantSpeciesName.of("aristolochia-californica"))))
-                .isInstanceOf(InvariantViolationException.class);
 
         assertThat(modelCalls).isEmpty();
     }

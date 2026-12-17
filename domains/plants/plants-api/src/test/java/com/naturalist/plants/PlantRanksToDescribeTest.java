@@ -23,12 +23,11 @@ class PlantRanksToDescribeTest {
     }
 
     @Test
-    void aSpecies_isNotDescribable() {
-        MethodObserver methodObserver = observer.forMethod("aSpecies_isNotDescribable");
+    void aSpecies_isDescribable_forTheAdminsRedescribe() {
+        MethodObserver methodObserver = observer.forMethod("aSpecies_isDescribable_forTheAdminsRedescribe");
 
         InvariantObservation result = methodObserver.observable(PlantRanksToDescribe.of(Set.of(PlantSpeciesName.of("thymus-vulgaris"))), "event");
 
-        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".event.rankDescribable");
+        assertThat(result.violations()).isEmpty();
     }
 }

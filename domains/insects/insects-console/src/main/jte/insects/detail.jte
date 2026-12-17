@@ -16,6 +16,9 @@
 @param boolean lens = false
 @param boolean collectedInJournal = false
 @param GlossaryLinker glossaryLinker = GlossaryLinker.none()
+@param boolean canRedescribe = false
+@param String redescribeAction = ""
+@param String redescribeNotice = ""
 @param boolean notesError = false
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
@@ -94,6 +97,7 @@
         elementary = descriptionElementary,
         secondary = descriptionSecondary,
         university = descriptionUniversity)
+    @template.insects.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
 
     @if(species.sightingNotes() != null)
         <section>

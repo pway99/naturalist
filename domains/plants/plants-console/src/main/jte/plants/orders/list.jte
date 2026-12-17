@@ -7,10 +7,14 @@
 @param Page<PlantOrder> ordersPage
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
 @param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
+@param String redescribeNotice = ""
 
 @template.layout.page(title = "Plant Orders", content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>Plant Orders</h1>
+    @if(!redescribeNotice.isEmpty())
+        <p class="redescribe-notice" role="status">${redescribeNotice}</p>
+    @endif
     <p>
         Order-rank records in the catalog — the top of the plant chain. A flower
         recognised as Lamiales, without a resolved family, has a permanent home here.

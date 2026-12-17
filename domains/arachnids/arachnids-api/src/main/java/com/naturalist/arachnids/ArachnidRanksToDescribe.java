@@ -33,9 +33,14 @@ public record ArachnidRanksToDescribe(Set<ArachnidRankName> ranks) implements Va
                 .isTrue(rankDescribable(), "rankDescribable");
     }
 
-    /** Every rank named is an order, a family or a genus: the ranks the background description writes. */
+    /**
+     * Every rank named is an order, a family, a genus or a species: the ranks the background description writes.
+     * The identification receivers queue only orders, families and genera (they describe the identified species
+     * inline); a species is published only by the admin's Redescribe button.
+     */
     private boolean rankDescribable() {
         return ranks == null || ranks.stream().allMatch(rank -> rank instanceof ArachnidOrderName
-                || rank instanceof ArachnidFamilyName || rank instanceof ArachnidGenusName);
+                || rank instanceof ArachnidFamilyName || rank instanceof ArachnidGenusName
+                || rank instanceof ArachnidSpeciesName);
     }
 }

@@ -7,10 +7,14 @@
 @param Page<PlantFamily> familiesPage
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
 @param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
+@param String redescribeNotice = ""
 
 @template.layout.page(title = "Plant Families", content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>Plant Families</h1>
+    @if(!redescribeNotice.isEmpty())
+        <p class="redescribe-notice" role="status">${redescribeNotice}</p>
+    @endif
     <p>
         Family-rank records are first-class catalog citizens, not placeholders — a
         herb recognised as Lamiaceae without a resolved genus has a permanent home here.

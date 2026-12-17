@@ -23,10 +23,20 @@ class InsectRanksToDescribeTest {
     }
 
     @Test
-    void aSpecies_isNotDescribable() {
-        MethodObserver methodObserver = observer.forMethod("aSpecies_isNotDescribable");
+    void aSpecies_isDescribable_forTheAdminsRedescribe() {
+        MethodObserver methodObserver = observer.forMethod("aSpecies_isDescribable_forTheAdminsRedescribe");
 
         InvariantObservation result = methodObserver.observable(InsectRanksToDescribe.of(Set.of(InsectSpeciesName.of("vanessa-cardui"))), "event");
+
+        assertThat(result.violations()).isEmpty();
+    }
+
+    @Test
+    void aSubspecies_isNotDescribable() {
+        MethodObserver methodObserver = observer.forMethod("aSubspecies_isNotDescribable");
+
+        InvariantObservation result = methodObserver.observable(
+                InsectRanksToDescribe.of(Set.of(InsectSubspeciesName.of("vanessa-cardui-cardui"))), "event");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".event.rankDescribable");

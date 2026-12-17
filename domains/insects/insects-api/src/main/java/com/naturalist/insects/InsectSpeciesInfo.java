@@ -99,6 +99,15 @@ public record InsectSpeciesInfo(
         @Nullable EcologicalSignificance ecologicalSignificance
 ) implements NamedEntity<InsectSpeciesName> {
 
+    public InsectSpeciesInfo withDescription(Description value) {
+        return new InsectSpeciesInfo(
+                name, genusName, epithet, value, commonNames,
+                sightingNotes,
+                placedIn,
+                chemicalDefense, voltinism, habitatProfile, habitatRequirements,
+                gardenConnections, beneficialProfile, ecologicalSignificance);
+    }
+
     public InsectSpeciesInfo withPlacedIn(@Nullable CladeName value) {
         return new InsectSpeciesInfo(
                 name, genusName, epithet, description, commonNames,

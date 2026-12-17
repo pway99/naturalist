@@ -596,7 +596,10 @@ inserted top-down in one transaction. It writes names and ranks only: no photo a
   identified rank included (one read per rank query), so a placeholder heals on the next identification to it or under
   it. `PlantDescriptionWorker` calls `PlantCommand.descriptions().describe(ranks)`, which writes each description from
   EOL's facts and cites them; a rank whose save fails is noticed (`sqlUpdateRank`, `SWALLOWED`), keeps the
-  placeholder, and the batch goes on.
+  placeholder, and the batch goes on. The event admits a species too, but the receiver never names one: only the admin's
+  Redescribe button (`PlantRedescribeController`, `POST /admin/plants/{orders|families|genera|species}/{name}/redescribe`,
+  shown on a rank page to an admin while its description is the placeholder) publishes a species, which the worker
+  writes from its own EOL page's facts and cites.
 - **Required-field cut.** A new species needs a growth habit and a life cycle (the model's `plant` block, else the
   species' own description call, run only to fill a missing one). Without both, the catalogue is cut to the genus.
 - **Citations** to each new rank's EOL page are best-effort: a step with no page id, or a failed write, is counted

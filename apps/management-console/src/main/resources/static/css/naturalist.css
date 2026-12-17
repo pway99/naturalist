@@ -3341,3 +3341,22 @@ ul.graph-links a {
 .journal-conditions { display: block; margin: 0 0 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--pico-muted-border-color); border-radius: 0.25rem; }
 .journal-conditions ul { display: block; list-style: none; margin: 0; padding: 0; }
 .journal-conditions li { display: block; margin: 0 0 0.25rem; }
+
+/* The admin's Redescribe button and the notice it leaves, on every organism rank page and list.
+   Display and margins are declared here so Pico's defaults for forms and paragraphs do not decide them. */
+.redescribe {
+    display: block;
+    margin: 0 0 1.5rem 0;
+}
+
+.redescribe button {
+    display: inline-block;
+    width: auto;
+    margin: 0;
+}
+
+.redescribe-notice {
+    display: block;
+    margin: 0 0 1rem 0;
+    font-style: italic;
+}

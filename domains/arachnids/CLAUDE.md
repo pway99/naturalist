@@ -90,8 +90,11 @@ transaction. It writes names and ranks only: no photo and no observation.
   identified rank included (one read per rank query), so a placeholder heals on the next identification to it or under
   it. `ArachnidDescriptionWorker` calls `ArachnidCommand.descriptions().describe(ranks)`, which writes each description from
   EOL's facts (`ArachnidRankDescriber`, lineage anchored at Animalia > Arachnida) and cites them; a rank whose save fails is noticed (`sqlUpdateRank`, `SWALLOWED`), keeps the
-  placeholder, and the batch goes on. A family
-  the inline hunting-strategy call described keeps that real text and is not queued.
+  placeholder, and the batch goes on. A family the inline hunting-strategy call described keeps that real text and is
+  not queued. The event admits a species too, but the receiver never names one: only the admin's Redescribe button
+  (`ArachnidRedescribeController`, `POST /admin/arachnids/{orders|families|genera|species}/{name}/redescribe`, shown
+  on a rank page to an admin while its description is the placeholder) publishes a species, which the worker writes
+  from its own EOL page's facts and cites.
 - **Required-field cut.** A new family needs a hunting strategy (the model's `arachnid` block, else the family's
   description call). Only spiders carry one: without it the catalogue is cut to the order, counted at WARN for
   Araneae and at INFO for every other order (harvestmen, mites, scorpions have none, correctly).

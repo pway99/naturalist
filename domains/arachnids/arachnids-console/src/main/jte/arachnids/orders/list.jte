@@ -9,10 +9,14 @@
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
 @param ArachnidCladeTrail cladeTrail = ArachnidCladeTrail.none()
 @param List<AncestorIntro> ancestorIntros = java.util.List.of()
+@param String redescribeNotice = ""
 
 @template.layout.page(title = "Arachnid Orders", content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>Arachnid Orders</h1>
+    @if(!redescribeNotice.isEmpty())
+        <p class="redescribe-notice" role="status">${redescribeNotice}</p>
+    @endif
     <p>
         Order-rank records — the top of the arachnid chain. A spider recognised as one of the
         Araneae, without a resolved family, has a permanent home here.

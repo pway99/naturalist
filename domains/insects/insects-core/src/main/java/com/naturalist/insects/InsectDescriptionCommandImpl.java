@@ -22,16 +22,18 @@ import java.util.Set;
 import java.util.function.BiFunction;
 
 /**
- * Describes the orders, families and genera that still hold the placeholder: reads the ranks (one read per kind),
- * keeps the placeholders, has {@link InsectRankDescriber} write every description from EOL's facts for the ranks'
- * pages, found by placing the one lineage the ranks hold between them (Animalia, Insecta, an order, a family, a genus),
+ * Describes the orders, families, genera and species that still hold the placeholder: reads the ranks (one read per
+ * kind), keeps the placeholders, has {@link InsectRankDescriber} write every description from EOL's facts for the
+ * ranks' pages, found by placing the one lineage the ranks hold between them (Animalia, Insecta, an order, a family, a
+ * genus, a binomial),
  * outside any transaction as it calls a model; then saves each real description with its features in one
  * {@link InsectRankDescriptionTransaction} per rank, and cites the facts it states. A rank gone from the catalogue or
  * no longer the placeholder is skipped and counted at INFO ({@code rankCatalogued}, {@code isPlaceholder}); a stored
  * rank that breaks its own rules is skipped and counted at WARN before its model call; a rank the writer fell
  * back on keeps the placeholder, cites nothing and is counted at WARN. A rank whose write fails is noticed and keeps
  * the placeholder, and the next rank is still written. None of those throws: the work runs in the background and has
- * no caller to answer.
+ * no caller to answer. The identification receivers never queue a species (they describe it inline); a species
+ * arrives only from the admin's Redescribe button.
  */
 @DomainService
 class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
@@ -48,7 +50,8 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
      * lineage, and the write of a new description with its features.
      */
     private record Stored(String displayName, Description description, @Nullable String order, @Nullable String family,
-                          @Nullable String genus, BiFunction<Description, List<String>, DescribedInsectRank> described) {
+                          @Nullable String genus, @Nullable String species,
+                          BiFunction<Description, List<String>, DescribedInsectRank> described) {
     }
 
     private final InsectRankDescriber describer;
@@ -75,7 +78,8 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
             methodObserver.arguments(i -> i
                     .observable(rank, "ranks")
                     .isTrue(rank instanceof InsectOrderName || rank instanceof InsectFamilyName
-                            || rank instanceof InsectGenusName, "rankDescribable"))
+                            || rank instanceof InsectGenusName || rank instanceof InsectSpeciesName,
+                            "rankDescribable"))
                     .throwWhenInvalid();
         }
         if (ranks.isEmpty()) {
@@ -159,11 +163,13 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
         Set<InsectOrderName> orders = new LinkedHashSet<InsectOrderName>();
         Set<InsectFamilyName> families = new LinkedHashSet<InsectFamilyName>();
         Set<InsectGenusName> genera = new LinkedHashSet<InsectGenusName>();
+        Set<InsectSpeciesName> species = new LinkedHashSet<InsectSpeciesName>();
         for (InsectRankName rank : ranks) {
             switch (rank) {
                 case InsectOrderName order -> orders.add(order);
                 case InsectFamilyName family -> families.add(family);
                 case InsectGenusName genus -> genera.add(genus);
+                case InsectSpeciesName one -> species.add(one);
                 default -> {
                 }
             }
@@ -173,7 +179,7 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
             insectQuery.orders().findByNameSet(orders).stream()
                     .filter(methodObserver.validState(Level.WARN, (s, info) -> s.namedEntity(info, "orderInfo")))
                     .forEach(info -> stored.put(info.name(), new Stored(info.displayName(), info.description(),
-                            NamedValues.value(info.order()), null, null,
+                            NamedValues.value(info.order()), null, null, null,
                             (description, features) -> DescribedInsectRank.of(info.withDescription(description),
                                     features))));
         }
@@ -181,7 +187,7 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
             insectQuery.families().findByNameSet(families).stream()
                     .filter(methodObserver.validState(Level.WARN, (s, info) -> s.namedEntity(info, "familyInfo")))
                     .forEach(info -> stored.put(info.name(), new Stored(info.displayName(), info.description(),
-                            scientific(info.orderName()), NamedValues.value(info.family()), null,
+                            scientific(info.orderName()), NamedValues.value(info.family()), null, null,
                             (description, features) -> DescribedInsectRank.of(info.withDescription(description),
                                     features))));
         }
@@ -189,7 +195,17 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
             insectQuery.genera().findByNameSet(genera).stream()
                     .filter(methodObserver.validState(Level.WARN, (s, info) -> s.namedEntity(info, "genusInfo")))
                     .forEach(info -> stored.put(info.name(), new Stored(info.displayName(), info.description(), null,
-                            scientific(info.familyName()), NamedValues.value(info.genus()),
+                            scientific(info.familyName()), NamedValues.value(info.genus()), null,
+                            (description, features) -> DescribedInsectRank.of(info.withDescription(description),
+                                    features))));
+        }
+        if (!species.isEmpty()) {
+            // a species names its genus by slug and keeps its epithet: its binomial places its page
+            insectQuery.species().findByNameSet(species).stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, info) -> s.namedEntity(info, "speciesInfo")))
+                    .forEach(info -> stored.put(info.name(), new Stored(info.displayName(), info.description(), null,
+                            null, scientific(info.genusName()),
+                            scientific(info.genusName()) + " " + NamedValues.value(info.epithet()),
                             (description, features) -> DescribedInsectRank.of(info.withDescription(description),
                                     features))));
         }
@@ -211,22 +227,24 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
     }
 
     /**
-     * The one lineage the ranks hold between them: Animalia, Insecta, and the first order, family and genus any of
-     * them names.
+     * The one lineage the ranks hold between them: Animalia, Insecta, and the first order, family, genus and binomial
+     * any of them names.
      */
     private static EolProposedLineage lineageOf(Map<InsectRankName, Stored> ranks) {
         @Nullable String order = null;
         @Nullable String family = null;
         @Nullable String genus = null;
+        @Nullable String species = null;
         for (Stored stored : ranks.values()) {
             order = order != null ? order : stored.order();
             family = family != null ? family : stored.family();
             genus = genus != null ? genus : stored.genus();
+            species = species != null ? species : stored.species();
         }
-        return new EolProposedLineage(KINGDOM, INSECTA, order, family, genus, null);
+        return new EolProposedLineage(KINGDOM, INSECTA, order, family, genus, species);
     }
 
-    /** A rank's scientific name from its slug: an order's or family's slug is its one-word name, lowercased. */
+    /** A rank's scientific name from its slug: an order's, family's or genus's slug is its one-word name. */
     private static String scientific(EntityName slug) {
         return StringUtils.capitalize(NamedValues.value(slug));
     }
@@ -236,6 +254,7 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
         return switch (rank) {
             case InsectOrderName order -> "orderDescriptionWritten";
             case InsectFamilyName family -> "familyDescriptionWritten";
+            case InsectSpeciesName species -> "speciesDescriptionWritten";
             default -> "genusDescriptionWritten";
         };
     }

@@ -21,6 +21,9 @@
 @param OrganismFeatureView<PlantRankName, PlantFeature> features = null
 @param List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> images = java.util.List.of()
 @param com.naturalist.plants.PlantJournalSection yourJournal = null
+@param boolean canRedescribe = false
+@param String redescribeAction = ""
+@param String redescribeNotice = ""
 
 !{var commonName = order.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(order.order().value());}
 
@@ -34,6 +37,7 @@
     elementary = descriptionElementary,
     secondary = descriptionSecondary,
     university = descriptionUniversity)
+    @template.plants.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
 
     @template.plants.gallery(images = images, alt = commonName)
 

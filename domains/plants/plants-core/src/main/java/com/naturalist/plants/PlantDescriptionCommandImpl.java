@@ -22,16 +22,17 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Describes the orders, families and genera that still hold the placeholder: reads the ranks (one read per kind),
- * keeps the placeholders, has {@link PlantRankDescriber} write every description from EOL's facts for the ranks'
- * pages, found by placing the one lineage the ranks hold between them (Archaeplastida, an order, a family, a genus),
- * outside any transaction as it calls a model; then saves each real description and cites the facts it states. A
- * rank gone from the catalogue or no longer the placeholder is skipped and counted at INFO ({@code rankCatalogued},
- * {@code isPlaceholder}); a stored rank that breaks its own rules is skipped and counted at
+ * Describes the orders, families, genera and species that still hold the placeholder: reads the ranks (one read per
+ * kind), keeps the placeholders, has {@link PlantRankDescriber} write every description from EOL's facts for the
+ * ranks' pages, found by placing the one lineage the ranks hold between them (Archaeplastida, an order, a family, a
+ * genus, a binomial), outside any transaction as it calls a model; then saves each real description and cites the
+ * facts it states. A rank gone from the catalogue or no longer the placeholder is skipped and counted at INFO
+ * ({@code rankCatalogued}, {@code isPlaceholder}); a stored rank that breaks its own rules is skipped and counted at
  * WARN before its model call; a rank the writer fell back on keeps the placeholder, cites nothing and is counted at
- * WARN. A rank whose save fails is noticed and keeps the placeholder, and the next rank is still saved. None of those
- * throws: the work runs in the background and has no caller to answer. Plants keeps no features, so only
- * descriptions and citations are written.
+ * WARN. A rank whose save fails is noticed and keeps the placeholder, and the next rank is still saved. None of
+ * those throws: the work runs in the background and has no caller to answer. Plants keeps no features, so only
+ * descriptions and citations are written. The identification receivers never queue a species (they describe it
+ * inline); a species arrives only from the admin's Redescribe button.
  */
 @DomainService
 class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
@@ -47,7 +48,8 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
      * to store that record.
      */
     private record Stored<R extends NamedEntity<?>>(String displayName, Description description, @Nullable String order,
-                                                    @Nullable String family, @Nullable String genus, String kind,
+                                                    @Nullable String family, @Nullable String genus,
+                                                    @Nullable String species, String kind,
                                                     Function<Description, R> build, Consumer<R> update) {
     }
 
@@ -74,7 +76,8 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
             methodObserver.arguments(i -> i
                     .observable(rank, "ranks")
                     .isTrue(rank instanceof PlantOrderName || rank instanceof PlantFamilyName
-                            || rank instanceof PlantGenusName, "rankDescribable"))
+                            || rank instanceof PlantGenusName || rank instanceof PlantSpeciesName,
+                            "rankDescribable"))
                     .throwWhenInvalid();
         }
         if (ranks.isEmpty()) {
@@ -169,11 +172,13 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
         Set<PlantOrderName> orders = new LinkedHashSet<PlantOrderName>();
         Set<PlantFamilyName> families = new LinkedHashSet<PlantFamilyName>();
         Set<PlantGenusName> genera = new LinkedHashSet<PlantGenusName>();
+        Set<PlantSpeciesName> species = new LinkedHashSet<PlantSpeciesName>();
         for (PlantRankName rank : ranks) {
             switch (rank) {
                 case PlantOrderName order -> orders.add(order);
                 case PlantFamilyName family -> families.add(family);
                 case PlantGenusName genus -> genera.add(genus);
+                case PlantSpeciesName one -> species.add(one);
                 default -> {
                 }
             }
@@ -184,7 +189,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                     .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedOrder")))
                     .forEach(order -> stored.put(order.name(),
                             new Stored<PlantOrder>(NamedValues.value(order.order()), order.description(), NamedValues.value(order.order()),
-                                    null, null, "order", order::withDescription,
+                                    null, null, null, "order", order::withDescription,
                                     updated -> commands.orders().update(updated))));
         }
         if (!families.isEmpty()) {
@@ -193,7 +198,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                     .forEach(family -> stored.put(family.name(),
                             new Stored<PlantFamily>(NamedValues.value(family.family()), family.description(),
                                     StringUtils.capitalize(NamedValues.value(family.orderName())),
-                                    NamedValues.value(family.family()), null, "family", family::withDescription,
+                                    NamedValues.value(family.family()), null, null, "family", family::withDescription,
                                     updated -> commands.families().update(updated))));
         }
         if (!genera.isEmpty()) {
@@ -201,26 +206,41 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                     .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedGenus")))
                     .forEach(genus -> stored.put(genus.name(),
                             new Stored<PlantGenus>(NamedValues.value(genus.genus()), genus.description(), null,
-                                    NamedValues.value(genus.family()), NamedValues.value(genus.genus()), "genus", genus::withDescription,
-                                    updated -> commands.genera().update(updated))));
+                                    NamedValues.value(genus.family()), NamedValues.value(genus.genus()), null, "genus",
+                                    genus::withDescription, updated -> commands.genera().update(updated))));
+        }
+        if (!species.isEmpty()) {
+            // a species names its genus by slug and keeps its epithet: its binomial places its page
+            plantQuery.species().findByNameSet(species).stream()
+                    .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedSpecies")))
+                    .forEach(one -> {
+                        String genus = StringUtils.capitalize(NamedValues.value(one.genusName()));
+                        String binomial = genus + " " + NamedValues.value(one.epithet());
+                        stored.put(one.name(), new Stored<PlantSpecies>(binomial, one.description(), null, null,
+                                genus, binomial, "species", one::withDescription,
+                                updated -> commands.species().update(updated)));
+                    });
         }
         return stored;
     }
 
     /**
-     * The one lineage the ranks hold between them: Archaeplastida, and the first order, family and genus any of them
-     * names. A family or genus contributes its family's name, and a genus its own, so a genus's family anchors it.
+     * The one lineage the ranks hold between them: Archaeplastida, and the first order, family, genus and binomial any
+     * of them names. A family or genus contributes its family's name, and a genus its own, so a genus's family anchors
+     * it; a species contributes its genus and its binomial.
      */
     private static EolProposedLineage lineageOf(Map<PlantRankName, Stored<?>> ranks) {
         @Nullable String order = null;
         @Nullable String family = null;
         @Nullable String genus = null;
+        @Nullable String species = null;
         for (Stored<?> stored : ranks.values()) {
             order = order != null ? order : stored.order();
             family = family != null ? family : stored.family();
             genus = genus != null ? genus : stored.genus();
+            species = species != null ? species : stored.species();
         }
-        return new EolProposedLineage(ANCHOR, null, order, family, genus, null);
+        return new EolProposedLineage(ANCHOR, null, order, family, genus, species);
     }
 
     /** The counted name of a fallback, by the kind of rank: a few fixed names, never the rank's own. */
@@ -228,6 +248,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
         return switch (rank) {
             case PlantOrderName order -> "orderDescriptionWritten";
             case PlantFamilyName family -> "familyDescriptionWritten";
+            case PlantSpeciesName species -> "speciesDescriptionWritten";
             default -> "genusDescriptionWritten";
         };
     }

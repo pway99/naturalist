@@ -10,10 +10,14 @@
 @param Map<String, PlantEcologicalRole> ecologicalRoles = java.util.Map.of()
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
 @param PlantCladeTrail cladeTrail = PlantCladeTrail.none()
+@param String redescribeNotice = ""
 
 @template.layout.page(title = "Plant Species", content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>Plant Species</h1>
+    @if(!redescribeNotice.isEmpty())
+        <p class="redescribe-notice" role="status">${redescribeNotice}</p>
+    @endif
     <p>
         Every species documented in the garden.
         <a href="/plants/families">Browse families &rarr;</a>

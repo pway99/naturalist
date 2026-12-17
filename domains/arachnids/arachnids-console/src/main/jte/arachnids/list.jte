@@ -9,10 +9,14 @@
 @param List<BreadcrumbSegment> breadcrumb = java.util.List.of()
 @param ArachnidCladeTrail cladeTrail = ArachnidCladeTrail.none()
 @param List<AncestorIntro> ancestorIntros = java.util.List.of()
+@param String redescribeNotice = ""
 
 @template.layout.page(title = "Arachnids", content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
     <h1>Arachnids</h1>
+    @if(!redescribeNotice.isEmpty())
+        <p class="redescribe-notice" role="status">${redescribeNotice}</p>
+    @endif
     <p>
         Spiders and their kin: eight legs, two body sections, no antennae and no wings. They are
         arthropods like the insects, but not insects.

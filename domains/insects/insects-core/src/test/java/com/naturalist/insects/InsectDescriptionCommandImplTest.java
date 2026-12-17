@@ -9,6 +9,7 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.library.CitationAssociationQuery;
+import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.textgeneration.TextGenerationService;
 import com.naturalist.vision.ToolResult;
 import org.junit.jupiter.api.Test;
@@ -178,12 +179,35 @@ class InsectDescriptionCommandImplTest {
         assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.sqlUpdateRank")).hasSize(1);
     }
 
+    /** Polistes aurifer's EOL page (985049) holds TraitBank facts; the catalogue holds its genus, not the species. */
+    private static final InsectSpeciesName AURIFER = InsectSpeciesName.of("polistes-aurifer");
+
     @Test
-    void describe_refusesANullSet_andASpecies() {
+    void describe_writesASpecies_fromItsPagesFacts_andCitesThem() {
+        InsectCommand.DescriptionCommand command = command(true);
+        nte.get(InsectCommand.class).species().insert(new InsectSpeciesInfo(AURIFER, InsectGenusName.of("polistes"),
+                TaxonomicSpecies.of("aurifer"), RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), null, null,
+                null, null, null, null, null, null, null));
+
+        command.describe(Set.of(AURIFER));
+
+        assertThat(nte.get(InsectQuery.class).species().getByName(AURIFER).orElseThrow().description().preschool())
+                .isEqualTo("A bee.");
+        assertThat(modelCalls).hasSize(1);
+        List<OnlineSource> facts = nte.get(EolRankSource.class).factsFor(EolPageId.of("985049")).orElseThrow()
+                .citations();
+        assertThat(facts).as("page 985049 has TraitBank facts").isNotEmpty();
+        assertThat(facts).allSatisfy(citation -> assertThat(nte.get(CitationAssociationQuery.class)
+                .findByCitationName(citation.name()).stream().map(a -> a.subject()).toList())
+                .contains(new EntityRef(new InsectsDomain(), AURIFER)));
+    }
+
+    @Test
+    void describe_refusesANullSet_andASubspecies() {
         InsectCommand.DescriptionCommand command = command(true);
 
         assertThatThrownBy(() -> command.describe(null)).isInstanceOf(InvariantViolationException.class);
-        assertThatThrownBy(() -> command.describe(Set.of(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name)))
+        assertThatThrownBy(() -> command.describe(Set.of(InsectSubspeciesName.of("battus-philenor-hirsuta"))))
                 .isInstanceOf(InvariantViolationException.class);
 
         assertThat(modelCalls).isEmpty();

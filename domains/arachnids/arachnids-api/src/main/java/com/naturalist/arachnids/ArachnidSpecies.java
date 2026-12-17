@@ -47,6 +47,10 @@ public record ArachnidSpecies(
     /** The longest epithet the store holds (the {@code arachnid_species.epithet} column). */
     public static final Integer MAX_EPITHET_LENGTH = 128;
 
+    public ArachnidSpecies withDescription(Description value) {
+        return new ArachnidSpecies(name, genusName, epithet, value, commonNames, huntingStrategy, sightingNotes);
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i

@@ -15,6 +15,7 @@ import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
+import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.library.CladeRegion;
 import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.library.CladeStep;
@@ -176,6 +177,8 @@ public class ArachnidsController {
         model.addAttribute("cladeTrail", cladeTrailFor(order));
         model.addAttribute("ancestorIntros", intros(null, null, null));
         addDescription(model, order.description());
+        addRedescribe(model, request, order.description(),
+                "/admin/arachnids/orders/" + NamedValues.value(orderName) + "/redescribe");
         addYourJournal(request, orderName, journalPage, ORDERS + "/" + NamedValues.value(orderName),
                 model);
         return "arachnids/orders/detail";
@@ -222,6 +225,8 @@ public class ArachnidsController {
         model.addAttribute("cladeTrail", cladeTrailFor(order));
         model.addAttribute("ancestorIntros", intros(order, null, null));
         addDescription(model, family.description());
+        addRedescribe(model, request, family.description(),
+                "/admin/arachnids/families/" + NamedValues.value(familyName) + "/redescribe");
         addYourJournal(request, familyName, journalPage,
                 "/arachnids/families/" + NamedValues.value(familyName), model);
         return "arachnids/families/detail";
@@ -270,6 +275,8 @@ public class ArachnidsController {
         model.addAttribute("cladeTrail", cladeTrailFor(order));
         model.addAttribute("ancestorIntros", intros(order, family, null));
         addDescription(model, genus.description());
+        addRedescribe(model, request, genus.description(),
+                "/admin/arachnids/genera/" + NamedValues.value(genusName) + "/redescribe");
         addYourJournal(request, genusName, journalPage, "/arachnids/genera/" + NamedValues.value(genusName),
                 model);
         return "arachnids/genera/detail";
@@ -314,6 +321,8 @@ public class ArachnidsController {
         model.addAttribute("cladeTrail", cladeTrailFor(order));
         model.addAttribute("ancestorIntros", intros(order, family, genus));
         addDescription(model, species.description());
+        addRedescribe(model, request, species.description(),
+                "/admin/arachnids/species/" + NamedValues.value(speciesName) + "/redescribe");
         addYourJournal(request, speciesName, journalPage, "/arachnids/" + NamedValues.value(speciesName),
                 model);
         return "arachnids/detail";
@@ -597,6 +606,19 @@ public class ArachnidsController {
     // ── Shared ───────────────────────────────────────────────────────────
 
     /** Renders the four description levels under the attribute names {@code components/description.jte} expects. */
+
+    /**
+     * Offers an admin the Redescribe button when {@code description} is still the placeholder: the admin flag is the
+     * request attribute the app's header interceptor publishes. The notice a redescribe leaves arrives as a flash
+     * attribute the template reads by name.
+     */
+    private static void addRedescribe(Model model, HttpServletRequest request, Description description,
+                                      String action) {
+        boolean admin = Boolean.TRUE.equals(request.getAttribute("naturalistAdmin"));
+        model.addAttribute("canRedescribe", admin && RankDescriptionWriter.isPlaceholder(description));
+        model.addAttribute("redescribeAction", action);
+    }
+
     private void addDescription(Model model, Description description) {
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));

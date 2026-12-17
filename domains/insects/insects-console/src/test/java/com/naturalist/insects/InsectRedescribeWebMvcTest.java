@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.identification.RankDescriptionWriter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -21,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * An admin sees a Redescribe button on an order, family or genus page whose description is still the placeholder,
+ * An admin sees a Redescribe button on an order, family, genus or species page whose description is still the placeholder,
  * and posting it publishes the rank for the background worker to describe again and lands back on the page with a notice saying what
  * happened. A DB-free, security-free {@code @WebMvcTest} slice: the admin flag is the {@code naturalistAdmin} request
  * attribute the app's header interceptor publishes, and the slice's events record what is published ({@link InsectsControllerTestConfig#PUBLISHED}).
@@ -153,5 +154,82 @@ class InsectRedescribeWebMvcTest {
                 .andExpect(flash().attribute("redescribeNotice", REFUSED));
 
         assertThat(InsectsControllerTestConfig.PUBLISHED).isEmpty();
+    }
+
+    // ----- a species: only the admin's button ever queues one -----
+
+    private static final InsectSpeciesName ANAX_JUNIUS = InsectSpeciesName.of("anax-junius");
+
+    private static final String SPECIES_BUTTON = "action=\"/admin/insects/species/anax-junius/redescribe\"";
+
+    /** Stores the placeholder as the species' description, as a species a correction catalogued might hold it. */
+    private static void placeholderSpecies() {
+        InsectSpeciesInfo species = InsectsControllerTestConfig.INSECTS.insectQuery().species().getByName(ANAX_JUNIUS)
+                .orElseThrow();
+        InsectsControllerTestConfig.INSECTS.insectCommand().species()
+                .update(species.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+    }
+
+    @Test
+    void speciesPage_forAnAdmin_onAPlaceholder_showsTheRedescribeButton() throws Exception {
+        placeholderSpecies();
+
+        mockMvc.perform(get("/insects/anax-junius").requestAttr(ADMIN, Boolean.TRUE))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(SPECIES_BUTTON)));
+    }
+
+    @Test
+    void speciesPage_forANonAdmin_onAPlaceholder_showsNoRedescribeButton() throws Exception {
+        placeholderSpecies();
+
+        mockMvc.perform(get("/insects/anax-junius"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(SPECIES_BUTTON))));
+    }
+
+    @Test
+    void speciesPage_forAnAdmin_withRealText_showsNoRedescribeButton() throws Exception {
+        mockMvc.perform(get("/insects/anax-junius").requestAttr(ADMIN, Boolean.TRUE))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(SPECIES_BUTTON))));
+    }
+
+    @Test
+    void redescribe_aPlaceholderSpecies_publishesIt_andSaysItIsBeingWritten() throws Exception {
+        placeholderSpecies();
+
+        mockMvc.perform(post("/admin/insects/species/anax-junius/redescribe"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/insects/anax-junius"))
+                .andExpect(flash().attribute("redescribeNotice", BEING_WRITTEN));
+
+        assertThat(InsectsControllerTestConfig.PUBLISHED)
+                .containsExactly(InsectRanksToDescribe.of(Set.of(ANAX_JUNIUS)));
+    }
+
+    @Test
+    void redescribe_aSpeciesWithRealText_isAnsweredNotAPlaceholderWithoutPublishing() throws Exception {
+        mockMvc.perform(post("/admin/insects/species/anax-junius/redescribe"))
+                .andExpect(redirectedUrl("/insects/anax-junius"))
+                .andExpect(flash().attribute("redescribeNotice", REFUSED));
+
+        assertThat(InsectsControllerTestConfig.PUBLISHED).isEmpty();
+    }
+
+    @Test
+    void redescribe_anUncataloguedSpecies_isAnsweredNotFoundOnTheSpeciesList() throws Exception {
+        String notice = mockMvc.perform(post("/admin/insects/species/nowhere-nihil/redescribe"))
+                .andExpect(redirectedUrl("/insects/species"))
+                .andExpect(flash().attribute("redescribeNotice", NOT_FOUND))
+                .andReturn().getFlashMap().get("redescribeNotice").toString();
+        mockMvc.perform(post("/admin/insects/species/Not A Name/redescribe"))
+                .andExpect(redirectedUrl("/insects/species"))
+                .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
+
+        assertThat(InsectsControllerTestConfig.PUBLISHED).isEmpty();
+        mockMvc.perform(get("/insects/species").flashAttr("redescribeNotice", notice))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(NOT_FOUND)));
     }
 }

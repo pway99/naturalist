@@ -46,10 +46,13 @@ class InsectRankDescriptionTransaction extends Transaction<DescribedInsectRank> 
         } else if (described.family() != null) {
             commands.families().update(described.family());
             rank = described.family().name();
-        } else {
-            // the aggregate holds exactly one rank: with no order or family, the genus
+        } else if (described.genus() != null) {
             commands.genera().update(described.genus());
             rank = described.genus().name();
+        } else {
+            // the aggregate holds exactly one rank: with no order, family or genus, the species
+            commands.species().update(described.species());
+            rank = described.species().name();
         }
         int ordinal = 0;
         for (InsectFeature feature : features) {

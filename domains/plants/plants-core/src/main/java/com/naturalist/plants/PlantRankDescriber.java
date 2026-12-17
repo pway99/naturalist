@@ -35,11 +35,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Describes plant orders, families and genera from what EOL knows of their pages, and cites the facts each
+ * Describes plant orders, families, genera and species from what EOL knows of their pages, and cites the facts each
  * description uses. The ranks' pages come from one placement of the lineage they sit on (EOL's
  * {@link EolHierarchyQuery.TaxonQuery#place}, which tells homonyms apart by their lineage), and the facts of every page
  * from one {@link EolRankSource} call, however many ranks. The description command describes the parent ranks
- * identification saved as placeholders through here.
+ * identification saved as placeholders through here, and a species only when the admin's Redescribe button asks.
  */
 @DomainService
 class PlantRankDescriber {
@@ -220,18 +220,26 @@ class PlantRankDescriber {
         }
     }
 
-    /** The index of the lineage step that is {@code rank}: its rank, and its name as the rank's slug; -1 when none. */
+    /**
+     * The index of the lineage step that is {@code rank}: its rank, and its name as the rank's slug (a species'
+     * binomial with its words joined by hyphens, as the catalogue names it); -1 when none.
+     */
     private static int stepIndex(List<EolLineage.Step> steps, PlantRankName rank) {
         String word = rankWord(rank);
         String slug = NamedValues.value((EntityName) rank);
         for (int i = 0; i < steps.size(); i++) {
             EolLineage.Step step = steps.get(i);
             if (step.rank() != null && word != null && word.equals(NamedValues.value(step.rank()))
-                    && step.canonicalName().toLowerCase(Locale.ROOT).equals(slug)) {
+                    && slugOf(step.canonicalName()).equals(slug)) {
                 return i;
             }
         }
         return -1;
+    }
+
+    /** A canonical name as a catalogue slug: lower-cased, its whitespace runs joined by single hyphens. */
+    private static String slugOf(String canonicalName) {
+        return canonicalName.strip().toLowerCase(Locale.ROOT).replaceAll("[\\s_]+", "-");
     }
 
     /** EOL's word for the rank; null for a rank this describer does not describe. */
@@ -240,6 +248,7 @@ class PlantRankDescriber {
             case PlantOrderName order -> "order";
             case PlantFamilyName family -> "family";
             case PlantGenusName genus -> "genus";
+            case PlantSpeciesName species -> "species";
             case null, default -> null;
         };
     }

@@ -65,6 +65,10 @@ public record PlantSpecies(
 
     private static final Observer observer = Observer.forClass(PlantSpecies.class);
 
+    public PlantSpecies withDescription(Description value) {
+        return new PlantSpecies(name, genusName, epithet, value, growthHabit, lifeCycle, nativeBioregions, commonNames);
+    }
+
     /**
      * Whether this species is recorded as native to the given bioregion.
      */

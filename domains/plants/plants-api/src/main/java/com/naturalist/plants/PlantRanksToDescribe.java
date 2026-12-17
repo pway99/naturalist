@@ -33,9 +33,14 @@ public record PlantRanksToDescribe(Set<PlantRankName> ranks) implements ValueObj
                 .isTrue(rankDescribable(), "rankDescribable");
     }
 
-    /** Every rank named is an order, a family or a genus: the ranks the background description writes. */
+    /**
+     * Every rank named is an order, a family, a genus or a species: the ranks the background description writes.
+     * The identification receivers queue only orders, families and genera (they describe the identified species
+     * inline); a species is published only by the admin's Redescribe button.
+     */
     private boolean rankDescribable() {
         return ranks == null || ranks.stream().allMatch(rank -> rank instanceof PlantOrderName
-                || rank instanceof PlantFamilyName || rank instanceof PlantGenusName);
+                || rank instanceof PlantFamilyName || rank instanceof PlantGenusName
+                || rank instanceof PlantSpeciesName);
     }
 }

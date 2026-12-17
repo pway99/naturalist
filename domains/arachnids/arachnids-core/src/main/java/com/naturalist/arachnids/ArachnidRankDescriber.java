@@ -40,8 +40,8 @@ import java.util.stream.Collectors;
  * description uses. The ranks' pages come from one placement of the lineage they sit on (EOL's
  * {@link EolHierarchyQuery.TaxonQuery#place}, which tells homonyms apart by their lineage), and the facts of every page
  * from one {@link EolRankSource} call, however many ranks. The description command describes the parent ranks
- * identification saved as placeholders through here (never a species), and the receiver describes inline the rank an
- * EOL page a naturalist named creates, a species included.
+ * identification saved as placeholders through here (a species only when the admin's Redescribe button asks), and the
+ * receiver describes inline the rank an EOL page a naturalist named creates, a species included.
  */
 @DomainService
 class ArachnidRankDescriber {

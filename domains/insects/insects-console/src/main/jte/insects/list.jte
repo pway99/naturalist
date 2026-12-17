@@ -13,6 +13,7 @@
 @param List<AncestorIntro> ancestorIntros = List.of()
 @param boolean mine = false
 @param boolean nameError = false
+@param String redescribeNotice = ""
 
 @template.layout.page(title = "Insect Species", content = @`
     @template.insects.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
@@ -21,6 +22,9 @@
     <h1>Insect Species</h1>
     @if(nameError)
         <p class="error">That is not the name of an insect in the catalog; nothing was saved.</p>
+    @endif
+    @if(!redescribeNotice.isEmpty())
+        <p class="redescribe-notice" role="status">${redescribeNotice}</p>
     @endif
     <p>Insect species documented in the garden.</p>
 

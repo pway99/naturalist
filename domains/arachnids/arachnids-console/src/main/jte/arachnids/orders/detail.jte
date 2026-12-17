@@ -21,6 +21,9 @@
 @param String descriptionElementary = ""
 @param String descriptionSecondary = ""
 @param String descriptionUniversity = ""
+@param boolean canRedescribe = false
+@param String redescribeAction = ""
+@param String redescribeNotice = ""
 
 !{var commonName = order.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(order.order().value());}
 
@@ -36,6 +39,7 @@
     elementary = descriptionElementary,
     secondary = descriptionSecondary,
     university = descriptionUniversity)
+    @template.arachnids.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
 
     @template.arachnids.gallery(images = images, alt = commonName)
 

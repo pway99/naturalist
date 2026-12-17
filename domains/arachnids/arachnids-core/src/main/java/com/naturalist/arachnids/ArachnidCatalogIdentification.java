@@ -110,7 +110,10 @@ record ArachnidCatalogIdentification(
         return deepest == null || Objects.equals(deepest, identified);
     }
 
-    /** Every rank named is an order, a family or a genus: the ranks the background description writes. */
+    /**
+     * Every rank named is an order, a family or a genus: a receiver never queues a species, which it describes inline
+     * (only the admin's Redescribe button publishes one).
+     */
     private boolean rankDescribable() {
         return toDescribe == null || toDescribe.stream().allMatch(rank -> rank instanceof ArachnidOrderName
                 || rank instanceof ArachnidFamilyName || rank instanceof ArachnidGenusName);
