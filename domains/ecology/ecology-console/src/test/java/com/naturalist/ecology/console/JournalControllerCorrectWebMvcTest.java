@@ -169,6 +169,24 @@ class JournalControllerCorrectWebMvcTest {
     }
 
     @Test
+    void links_toARankTheCatalogueDoesNotHoldYet_corrects() throws Exception {
+        assertThat(JournalControllerTestConfig.CATALOG.findBySlug("polistes-aurifer"))
+                .as("the catalogue was built before the correction created the rank").isEmpty();
+        identification.catalogues(JournalControllerTestConfig.POLISTES_AURIFER);
+
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true)
+                .param("from", HONEY_BEE).param("links", POLISTES_AURIFER_PAGE))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(SIGHTING_PAGE));
+
+        Sighting corrected = JournalControllerTestConfig.ECOLOGY.journalQuery().sightings()
+                .forNaturalistAndId(NaturalistName.of(PATRICK), TestEcologyIdentifiers.Sightings.BeeOnBorage.id)
+                .orElseThrow();
+        assertThat(corrected.participants()).extracting(Participant::subject)
+                .contains(JournalControllerTestConfig.POLISTES_AURIFER);
+    }
+
+    @Test
     void withoutVisionAttribute_passesFalse() throws Exception {
         identification.catalogues(JournalControllerTestConfig.POLISTES_AURIFER);
 

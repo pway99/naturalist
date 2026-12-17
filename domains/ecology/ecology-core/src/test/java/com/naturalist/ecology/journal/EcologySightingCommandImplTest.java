@@ -816,4 +816,39 @@ class EcologySightingCommandImplTest {
         assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(stored);
         assertThat(receivers.calls()).isEmpty();
     }
+
+    @Test
+    void correctIdentification_toAnswered_aRankTheCatalogueDoesNotHoldYet_isCorrectedTo() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+
+        command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                () -> EcologyFixtureRefs.WHITE_CLOVER);
+
+        assertThat(query.sightings().getByName(id).orElseThrow().participants()).extracting(Participant::subject)
+                .contains(EcologyFixtureRefs.WHITE_CLOVER)
+                .doesNotContain(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL);
+    }
+
+    @Test
+    void correctIdentification_toAnswered_fromNotAParticipant_isCountedOnce() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+
+        assertThatThrownBy(() -> command.correctIdentification(PATRICK, id, EcologyFixtureRefs.HONEY_BEE,
+                () -> EcologyFixtureRefs.BATTUS))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.fromIsParticipant"))
+                .hasSize(1);
+    }
+
+    @Test
+    void correctIdentification_toAnswered_fromItself_isRefused() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+
+        assertThatThrownBy(() -> command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                () -> EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.toDiffers")).hasSize(1);
+    }
 }

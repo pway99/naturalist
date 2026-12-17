@@ -60,14 +60,17 @@ class JournalControllerTestConfig {
     /** The honey bee's genus and family, as its domain lists them as ancestors; the catalogue below holds neither. */
     static final EntityRef APIS = new EntityRef(new InsectsDomain(), InsectGenusName.of("apis"));
     static final EntityRef APIDAE = new EntityRef(new InsectsDomain(), InsectFamilyName.of("apidae"));
-    /** The species an EOL page correction lands on (EOL page 985049): the catalogue below holds it. */
+    /**
+     * The species an EOL page correction lands on (EOL page 985049). The catalogue below does not hold it, as the app's
+     * catalogue, built at startup, does not hold a rank a correction has just created.
+     */
     static final EntityRef POLISTES_AURIFER =
             new EntityRef(new InsectsDomain(), InsectSpeciesName.of("polistes-aurifer"));
     /** A real plant the catalogue below does not hold. */
     static final EntityRef WHITE_CLOVER = new EntityRef(new PlantsDomain(), PlantSpeciesName.of("trifolium-repens"));
 
     static final Catalog CATALOG = CatalogAssembly.from(List.of(
-            contribution(new InsectsDomain(), PIPEVINE_SWALLOWTAIL, HONEY_BEE, POLISTES_AURIFER),
+            contribution(new InsectsDomain(), PIPEVINE_SWALLOWTAIL, HONEY_BEE),
             contribution(new PlantsDomain(), CALIFORNIA_PIPEVINE, BORAGE)));
 
     static final EcologyTestContext ECOLOGY = EcologyTestContext.create(DATABASE, IMAGE_STORE, CATALOG);

@@ -1821,7 +1821,7 @@ public class JournalController {
             case "correctFailed" -> "The correction could not finish. Try it again: it picks up where it stopped.";
             case CORRECT_LINKS_ERROR -> "That correction could not be saved: give exactly one EOL page (its address or "
                     + "number), then any other sources as web addresses, one per line, ten links at most.";
-            case CORRECT_PAGE_ERROR, CORRECT_REFUSED_ERROR -> CORRECT_PAGE_TEXT;
+            case CORRECT_PAGE_ERROR -> CORRECT_PAGE_TEXT;
             default -> "";
         };
     }

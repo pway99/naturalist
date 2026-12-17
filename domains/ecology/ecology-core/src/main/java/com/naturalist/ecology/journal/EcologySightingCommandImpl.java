@@ -359,7 +359,14 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .valueObject(from, "from")
                 .valueObject(to, "to"))
                 .throwWhenInvalid();
-        correctIdentification(methodObserver, viewer, id, from, storedSubjects -> to);
+        correctIdentification(methodObserver, viewer, id, from, false, storedSubjects -> {
+            // both rules are the correction's own, checked together so a correction that breaks both reports both
+            methodObserver.state(s -> s
+                    .isTrue(storedSubjects.contains(from), "fromIsParticipant")
+                    .isTrue(!from.equals(to), "toDiffers"))
+                    .throwWhenInvalid();
+            return to;
+        });
     }
 
     @Override
@@ -371,14 +378,16 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .valueObject(from, "from")
                 .notNull(to, "to"))
                 .throwWhenInvalid();
-        correctIdentification(methodObserver, viewer, id, from, storedSubjects -> {
+        // the organism {@code to} answers was catalogued by it, after the catalogue this command reads was built
+        correctIdentification(methodObserver, viewer, id, from, true, storedSubjects -> {
             // nothing is asked of {@code to} for a correction the journal refuses
             methodObserver.state(s -> s
                     .isTrue(storedSubjects.contains(from), "fromIsParticipant"))
                     .throwWhenInvalid();
             EntityRef landed = to.get();
             methodObserver.state(s -> s
-                    .valueObject(landed, "landed"))
+                    .valueObject(landed, "landed")
+                    .whenNotNull(landed, c -> c.isTrue(!from.equals(landed), "toDiffers")))
                     .throwWhenInvalid();
             return landed;
         });
@@ -386,26 +395,24 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
 
     /**
      * The correction of {@code from} to the organism {@code target} names from the stored sighting's participants,
-     * asked once the sighting is read and found to be the viewer's.
+     * asked once the sighting is read and found to be the viewer's; {@code target} checks the correction's own rules.
+     * An organism {@code catalogued} by {@code target} itself is not asked of the catalogue, which was built before it
+     * existed; any other organism new to the sighting is.
      */
     private void correctIdentification(MethodObserver methodObserver, NaturalistName viewer, SightingId id,
-                                       EntityRef from, Function<Set<EntityRef>, EntityRef> target) {
+                                       EntityRef from, boolean catalogued,
+                                       Function<Set<EntityRef>, EntityRef> target) {
         Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(id), Sighting::observedBy, viewer);
         methodObserver.state(s -> s
                 .namedEntity(stored, "stored"))
                 .throwWhenInvalid();
         Set<EntityRef> storedSubjects = EcologyEntries.participantSubjects(stored);
         EntityRef to = target.apply(storedSubjects);
-        // both rules are the correction's own, checked together so a correction that breaks both reports both
-        methodObserver.state(s -> s
-                .isTrue(storedSubjects.contains(from), "fromIsParticipant")
-                .isTrue(!from.equals(to), "toDiffers"))
-                .throwWhenInvalid();
         Sighting corrected = replaced(stored, from, to);
         methodObserver.state(s -> s.namedEntity(corrected, "corrected")).throwWhenInvalid();
         // only an organism new to the sighting is asked of the catalogue; the zone stays as it was
-        requireKnown(methodObserver, viewer, corrected, storedSubjects.contains(to) ? Set.of() : Set.of(to),
-                stored.zone());
+        requireKnown(methodObserver, viewer, corrected,
+                catalogued || storedSubjects.contains(to) ? Set.of() : Set.of(to), stored.zone());
         // A stored photo that fails its own rules is left as it is and counted: it does not stop the correction.
         List<SightingPhoto> attached = photos.getBySightings(Set.of(id)).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "photo")))
