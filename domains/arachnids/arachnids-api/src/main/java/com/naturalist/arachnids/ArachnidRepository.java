@@ -19,7 +19,7 @@ class ArachnidRepository {
     protected interface FamilyRepository
             extends EntityRepository<ArachnidFamilyName, ArachnidFamily> {
 
-        /** The familys whose EOL page is one of {@code pages}, in one read; a page no family holds is skipped. */
+        /** The families whose EOL page is one of {@code pages}, in one read; a page no family holds is skipped. */
         List<ArachnidFamily> getByEolPages(Set<EolPageId> pages);
 
         List<ArachnidFamily> getByOrderName(ArachnidOrderName orderName);
@@ -31,7 +31,7 @@ class ArachnidRepository {
     protected interface GenusRepository
             extends EntityRepository<ArachnidGenusName, ArachnidGenus> {
 
-        /** The genuss whose EOL page is one of {@code pages}, in one read; a page no genus holds is skipped. */
+        /** The genera whose EOL page is one of {@code pages}, in one read; a page no genus holds is skipped. */
         List<ArachnidGenus> getByEolPages(Set<EolPageId> pages);
 
         List<ArachnidGenus> getByFamilyName(ArachnidFamilyName familyName);
@@ -43,7 +43,7 @@ class ArachnidRepository {
     protected interface SpeciesRepository
             extends EntityRepository<ArachnidSpeciesName, ArachnidSpecies> {
 
-        /** The speciess whose EOL page is one of {@code pages}, in one read; a page no species holds is skipped. */
+        /** The species whose EOL page is one of {@code pages}, in one read; a page no species holds is skipped. */
         List<ArachnidSpecies> getByEolPages(Set<EolPageId> pages);
 
         List<ArachnidSpecies> getByGenusName(ArachnidGenusName genusName);

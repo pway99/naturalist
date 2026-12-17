@@ -29,6 +29,7 @@ CREATE TABLE arachnid_order (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX arachnid_order_eol_page_id_uq ON arachnid_order (eol_page_id);
 CREATE TABLE arachnid_order_common_name (
     order_id BIGINT       NOT NULL REFERENCES arachnid_order(id),
     label    VARCHAR(128) NOT NULL,
@@ -49,6 +50,7 @@ CREATE TABLE arachnid_family (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX arachnid_family_eol_page_id_uq ON arachnid_family (eol_page_id);
 CREATE TABLE arachnid_family_common_name (
     family_id BIGINT       NOT NULL REFERENCES arachnid_family(id),
     label     VARCHAR(128) NOT NULL,
@@ -68,6 +70,7 @@ CREATE TABLE arachnid_genus (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX arachnid_genus_eol_page_id_uq ON arachnid_genus (eol_page_id);
 CREATE TABLE arachnid_genus_common_name (
     genus_id BIGINT       NOT NULL REFERENCES arachnid_genus(id),
     label    VARCHAR(128) NOT NULL,
@@ -88,6 +91,7 @@ CREATE TABLE arachnid_species (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX arachnid_species_eol_page_id_uq ON arachnid_species (eol_page_id);
 CREATE TABLE arachnid_species_common_name (
     species_id BIGINT       NOT NULL REFERENCES arachnid_species(id),
     label      VARCHAR(128) NOT NULL,

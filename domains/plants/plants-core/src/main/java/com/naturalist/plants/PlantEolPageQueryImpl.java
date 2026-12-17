@@ -2,6 +2,7 @@ package com.naturalist.plants;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
 import java.util.LinkedHashMap;
@@ -40,6 +41,11 @@ class PlantEolPageQueryImpl implements PlantQuery.EolPageQuery {
         this.orders = orders;
     }
 
+    /**
+     * The catalogued rank on each of {@code pages}; a page no rank holds is absent. A page is held by at most one rank
+     * (a unique index in each rank table), so two ranks on one page, across tables, is broken data: it is observed at
+     * WARN and the first rank found (order, family, genus, species) is the one answered.
+     */
     @Override
     public Map<EolPageId, PlantRankName> ranksOnPages(Set<EolPageId> pages) {
         observer.arguments("ranksOnPages", i -> i
@@ -50,10 +56,14 @@ class PlantEolPageQueryImpl implements PlantQuery.EolPageQuery {
         if (pages.isEmpty()) {
             return ranks;
         }
-        collectRanks(ranks, orders.getByEolPages(pages), PlantOrder::eolPage, PlantOrder::name);
-        collectRanks(ranks, families.getByEolPages(pages), PlantFamily::eolPage, PlantFamily::name);
-        collectRanks(ranks, genera.getByEolPages(pages), PlantGenus::eolPage, PlantGenus::name);
-        collectRanks(ranks, species.getByEolPages(pages), PlantSpecies::eolPage, PlantSpecies::name);
+        int taken = 0;
+        taken += collectRanks(ranks, orders.getByEolPages(pages), PlantOrder::eolPage, PlantOrder::name);
+        taken += collectRanks(ranks, families.getByEolPages(pages), PlantFamily::eolPage, PlantFamily::name);
+        taken += collectRanks(ranks, genera.getByEolPages(pages), PlantGenus::eolPage, PlantGenus::name);
+        taken += collectRanks(ranks, species.getByEolPages(pages), PlantSpecies::eolPage, PlantSpecies::name);
+        if (taken > 0) {
+            observer.forMethod("ranksOnPages").refused("pageHeldByOneRank").observe(Level.WARN);
+        }
         return ranks;
     }
 
@@ -88,13 +98,20 @@ class PlantEolPageQueryImpl implements PlantQuery.EolPageQuery {
         return ranks.stream().filter(type::isInstance).map(type::cast).collect(Collectors.toSet());
     }
 
-    private static <RANK> void collectRanks(Map<EolPageId, PlantRankName> into, List<RANK> read,
-                                            Function<RANK, EolPageId> page, Function<RANK, PlantRankName> name) {
+    /**
+     * Adds each read rank under its page and answers how many were already taken by a rank read earlier, which keeps
+     * the page.
+     */
+    private static <RANK> int collectRanks(Map<EolPageId, PlantRankName> into, List<RANK> read,
+                                           Function<RANK, EolPageId> page, Function<RANK, PlantRankName> name) {
+        int taken = 0;
         for (RANK rank : read) {
-            if (page.apply(rank) != null) {
-                into.putIfAbsent(page.apply(rank), name.apply(rank));
+            EolPageId held = page.apply(rank);
+            if (held != null && into.putIfAbsent(held, name.apply(rank)) != null) {
+                taken++;
             }
         }
+        return taken;
     }
 
     private static <RANK> void collectPages(Map<PlantRankName, EolPageId> into, List<RANK> read,

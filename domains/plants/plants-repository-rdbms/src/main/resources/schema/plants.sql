@@ -40,6 +40,7 @@ CREATE TABLE plant_order (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX plant_order_eol_page_id_uq ON plant_order (eol_page_id);
 CREATE TABLE plant_order_common_name (
     order_id BIGINT       NOT NULL REFERENCES plant_order(id),
     label    VARCHAR(128) NOT NULL,
@@ -58,6 +59,7 @@ CREATE TABLE plant_family (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX plant_family_eol_page_id_uq ON plant_family (eol_page_id);
 CREATE TABLE plant_family_common_name (
     family_id BIGINT       NOT NULL REFERENCES plant_family(id),
     label     VARCHAR(128) NOT NULL,
@@ -77,6 +79,7 @@ CREATE TABLE plant_genus (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX plant_genus_eol_page_id_uq ON plant_genus (eol_page_id);
 CREATE TABLE plant_genus_common_name (
     genus_id BIGINT       NOT NULL REFERENCES plant_genus(id),
     label    VARCHAR(128) NOT NULL,
@@ -97,6 +100,7 @@ CREATE TABLE plant_species (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX plant_species_eol_page_id_uq ON plant_species (eol_page_id);
 CREATE TABLE plant_species_common_name (
     species_id BIGINT       NOT NULL REFERENCES plant_species(id),
     label      VARCHAR(128) NOT NULL,

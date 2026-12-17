@@ -1,6 +1,9 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.data.NaturalistDatabase;
+import java.util.function.Function;
+import java.util.List;
+import com.naturalist.data.UniqueConstraint;
 import com.naturalist.data.TestEntitySource;
 
 /**
@@ -13,5 +16,21 @@ public class ArachnidOrderTestEntitySource extends TestEntitySource<ArachnidOrde
     public ArachnidOrderTestEntitySource(NaturalistDatabase database) {
         super(database);
         loadFile("arachnids/arachnid-orders.json");
+    }
+
+    /** A page names one order, as the rdbms unique index on arachnid_order.eol_page_id holds it; many ranks have none. */
+    @Override
+    protected List<UniqueConstraint<ArachnidOrder>> uniqueConstraints() {
+        return List.of(new UniqueConstraint<>() {
+            @Override
+            public String name() {
+                return "eolPage";
+            }
+
+            @Override
+            public Function<ArachnidOrder, ?> valueFunction() {
+                return ArachnidOrder::eolPage;
+            }
+        });
     }
 }

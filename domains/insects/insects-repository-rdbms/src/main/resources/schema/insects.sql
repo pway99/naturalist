@@ -45,6 +45,7 @@ CREATE TABLE insect_order (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX insect_order_eol_page_id_uq ON insect_order (eol_page_id);
 CREATE TABLE insect_order_common_name (
     order_id BIGINT       NOT NULL REFERENCES insect_order(id),
     label    VARCHAR(128) NOT NULL,
@@ -64,6 +65,7 @@ CREATE TABLE insect_family (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX insect_family_eol_page_id_uq ON insect_family (eol_page_id);
 CREATE TABLE insect_family_common_name (
     family_id BIGINT       NOT NULL REFERENCES insect_family(id),
     label     VARCHAR(128) NOT NULL,
@@ -83,6 +85,7 @@ CREATE TABLE insect_genus (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX insect_genus_eol_page_id_uq ON insect_genus (eol_page_id);
 CREATE TABLE insect_genus_common_name (
     genus_id BIGINT       NOT NULL REFERENCES insect_genus(id),
     label    VARCHAR(128) NOT NULL,
@@ -130,6 +133,7 @@ CREATE TABLE insect_species (
     description_university  TEXT NOT NULL,
     eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
+CREATE UNIQUE INDEX insect_species_eol_page_id_uq ON insect_species (eol_page_id);
 CREATE TABLE insect_species_common_name (
     species_id BIGINT       NOT NULL REFERENCES insect_species(id),
     label      VARCHAR(128) NOT NULL,

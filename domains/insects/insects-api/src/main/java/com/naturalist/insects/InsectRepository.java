@@ -39,7 +39,7 @@ class InsectRepository {
     protected interface SpeciesRepository
             extends EntityRepository<InsectSpeciesName, InsectSpeciesInfo> {
 
-        /** The speciess whose EOL page is one of {@code pages}, in one read; a page no species holds is skipped. */
+        /** The species whose EOL page is one of {@code pages}, in one read; a page no species holds is skipped. */
         List<InsectSpeciesInfo> getByEolPages(Set<EolPageId> pages);
 
         List<InsectSpeciesInfo> getByGenusName(InsectGenusName genusName);
@@ -78,7 +78,7 @@ class InsectRepository {
     protected interface FamilyRepository
             extends EntityRepository<InsectFamilyName, InsectFamilyInfo> {
 
-        /** The familys whose EOL page is one of {@code pages}, in one read; a page no family holds is skipped. */
+        /** The families whose EOL page is one of {@code pages}, in one read; a page no family holds is skipped. */
         List<InsectFamilyInfo> getByEolPages(Set<EolPageId> pages);
 
         List<InsectFamilyInfo> getByOrderName(InsectOrderName orderName);
@@ -90,7 +90,7 @@ class InsectRepository {
     protected interface GenusRepository
             extends EntityRepository<InsectGenusName, InsectGenusInfo> {
 
-        /** The genuss whose EOL page is one of {@code pages}, in one read; a page no genus holds is skipped. */
+        /** The genera whose EOL page is one of {@code pages}, in one read; a page no genus holds is skipped. */
         List<InsectGenusInfo> getByEolPages(Set<EolPageId> pages);
 
         List<InsectGenusInfo> getByFamilyName(InsectFamilyName familyName);

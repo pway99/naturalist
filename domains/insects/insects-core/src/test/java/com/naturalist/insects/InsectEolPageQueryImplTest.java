@@ -1,6 +1,9 @@
 package com.naturalist.insects;
 
 import com.naturalist.authority.eol.EolPageId;
+import java.util.List;
+import java.lang.reflect.Proxy;
+import com.naturalist.test.observability.ObserverCount;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
@@ -60,5 +63,32 @@ class InsectEolPageQueryImplTest {
         assertThatThrownBy(() -> query.eolPages().pagesOf(null))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("ranks");
+    }
+
+    @Test
+    void ranksOnPages_pageHeldByTwoTables_keepsTheFirstRankAndWarns() {
+        EolPageId shared = EolPageId.of("777");
+        InsectOrderInfo order = query.orders().getByName(InsectOrderName.of("diptera")).orElseThrow().withEolPage(shared);
+        InsectGenusInfo genus = query.genera().getByName(InsectGenusName.of("battus")).orElseThrow().withEolPage(shared);
+        InsectEolPageQueryImpl over = new InsectEolPageQueryImpl(
+                reading(InsectRepository.SpeciesRepository.class, List.of()),
+                reading(InsectRepository.GenusRepository.class, List.of(genus)),
+                reading(InsectRepository.FamilyRepository.class, List.of()),
+                reading(InsectRepository.OrderRepository.class, List.of(order)));
+
+        assertThat(over.ranksOnPages(Set.of(shared))).isEqualTo(Map.of(shared, order.name()));
+        assertThat(nte.counts().violationsUnder("InsectEolPageQueryImpl.ranksOnPages.pageHeldByOneRank"))
+                .isNotEmpty().extracting(ObserverCount::level).containsOnly("warn");
+    }
+
+    /** A repository answering {@code getByEolPages} with {@code held} whatever the pages; it supports nothing else. */
+    @SuppressWarnings("unchecked")
+    private static <R> R reading(Class<R> type, List<?> held) {
+        return (R) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
+            if (method.getName().equals("getByEolPages")) {
+                return held;
+            }
+            throw new UnsupportedOperationException(method.getName());
+        });
     }
 }
