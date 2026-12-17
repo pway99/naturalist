@@ -7,6 +7,7 @@ import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
@@ -20,6 +21,7 @@ import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.FollowUpTurn;
 import com.naturalist.identification.IdentificationReceiver;
+import com.naturalist.identification.PagePlacement;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
 import com.naturalist.identification.RankDescriptionWriter;
@@ -221,6 +223,18 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 identifiedEntity, taxonomy,
                 featureResolution.newFeatures(), featureResolution.assignments(),
                 ranksToDescribe);
+    }
+
+    /** Stub until the EOL-page cataloguing task for this domain. */
+    @Override
+    public Optional<EntityRef> catalogued(EolPlacement placement) {
+        throw new UnsupportedOperationException("EOL-page cataloguing: Task 3");
+    }
+
+    /** Stub until the EOL-page cataloguing task for this domain. */
+    @Override
+    public CatalogIdentification prepare(PagePlacement page) {
+        throw new UnsupportedOperationException("EOL-page cataloguing: Task 3");
     }
 
     /** Writes the prepared catalogue in one insects transaction; returns the identified rank. */

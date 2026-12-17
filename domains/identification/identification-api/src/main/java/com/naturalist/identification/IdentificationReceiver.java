@@ -1,5 +1,6 @@
 package com.naturalist.identification;
 
+import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import org.jspecify.annotations.Nullable;
@@ -54,6 +55,18 @@ public interface IdentificationReceiver<P> {
      * {@link #followUp}, or null when there was no second turn.
      */
     P prepare(PlacedAnswer answer, @Nullable String followUpReplyJson);
+
+    /**
+     * The rank this receiver's catalogue already holds for the placed taxon, empty when it holds none. A
+     * lookup only: nothing is written and no model is called.
+     */
+    Optional<EntityRef> catalogued(EolPlacement placement);
+
+    /**
+     * The catalogue write for an EOL page a naturalist named, with no model answer: calls out outside any
+     * transaction, like {@link #prepare(PlacedAnswer, String)}; {@link #commit} then writes it.
+     */
+    P prepare(PagePlacement page);
 
     /** Writes the prepared catalogue in one domain transaction; returns the identified rank. */
     EntityRef commit(P prepared);

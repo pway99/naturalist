@@ -25,6 +25,7 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.FollowUpTurn;
 import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.IdentificationReceiver;
+import com.naturalist.identification.PagePlacement;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
 import com.naturalist.identification.RankDescription;
@@ -322,6 +323,18 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
 
         // 7. THE CATALOGUE WRITE, PREPARED -- names and ranks only: no photo and no observation
         return new PlantCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified, toDescribe);
+    }
+
+    /** Stub until the EOL-page cataloguing task for this domain. */
+    @Override
+    public Optional<EntityRef> catalogued(EolPlacement placement) {
+        throw new UnsupportedOperationException("EOL-page cataloguing: Task 4");
+    }
+
+    /** Stub until the EOL-page cataloguing task for this domain. */
+    @Override
+    public PlantCatalogIdentification prepare(PagePlacement page) {
+        throw new UnsupportedOperationException("EOL-page cataloguing: Task 4");
     }
 
     /** Writes the prepared catalogue in one plants transaction; returns the identified rank. */

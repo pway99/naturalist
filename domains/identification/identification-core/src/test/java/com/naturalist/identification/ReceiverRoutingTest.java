@@ -62,6 +62,16 @@ class ReceiverRoutingTest {
         }
 
         @Override
+        public Optional<EntityRef> catalogued(EolPlacement placement) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Object prepare(PagePlacement page) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public EntityRef commit(Object prepared) {
             throw new UnsupportedOperationException();
         }
@@ -130,6 +140,29 @@ class ReceiverRoutingTest {
         assertThatThrownBy(() -> ReceiverRouting.route(proposing("Animalia", "Insecta"), placement,
                 List.of(INSECTS, twin)))
                 .isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void routeByPage_insectLineage_isInsects() {
+        EolPlacement placement = placementThrough("Animalia", "Insecta", "Hymenoptera", "Polistes aurifer");
+
+        assertThat(ReceiverRouting.route(placement, RECEIVERS)).containsSame(INSECTS);
+    }
+
+    @Test
+    void routeByPage_noAnchor_isEmpty() {
+        EolPlacement placement = placementThrough("Fungi", "Basidiomycota", "Agaricus");
+
+        assertThat(ReceiverRouting.route(placement, RECEIVERS)).isEmpty();
+    }
+
+    @Test
+    void routeByPage_unplaced_isRefused() {
+        EolPlacement unplaced = new EolPlacement(null, null, List.of(), EolReleaseName.of("dh-3-2"));
+
+        assertThatThrownBy(() -> ReceiverRouting.route(unplaced, RECEIVERS))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("placement");
     }
 
     @Test

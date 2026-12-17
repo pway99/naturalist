@@ -39,11 +39,31 @@ final class ReceiverRouting {
                 .notNull(receivers, "receivers")
                 .noNullElements(receivers, "receivers"))
                 .throwWhenInvalid();
-        boolean placed = placement != null && placement.isPlaced();
+        if (placement != null && placement.isPlaced()) {
+            return route(placement, receivers);
+        }
         List<IdentificationReceiver<?>> matching = receivers.stream()
-                .filter(receiver -> placed
-                        ? placement.lineageContains(receiver.anchor())
-                        : namesAlias(answer.lineage(), receiver))
+                .filter(receiver -> namesAlias(answer.lineage(), receiver))
+                .toList();
+        methodObserver.state(s -> s
+                .isTrue(matching.size() <= 1, "oneReceiverPerAnchor"))
+                .throwWhenInvalid();
+        return matching.stream().findFirst();
+    }
+
+    /** The receiver whose anchor the placed lineage of an EOL page contains; empty when none does. */
+    static Optional<IdentificationReceiver<?>> route(
+            EolPlacement placement,
+            List<IdentificationReceiver<?>> receivers) {
+        MethodObserver methodObserver = observer.forMethod("route");
+        methodObserver.arguments(i -> i
+                .readModel(placement, "placement")
+                .whenNotNull(placement, c -> c.isTrue(placement.isPlaced(), "placement"))
+                .notNull(receivers, "receivers")
+                .noNullElements(receivers, "receivers"))
+                .throwWhenInvalid();
+        List<IdentificationReceiver<?>> matching = receivers.stream()
+                .filter(receiver -> placement.lineageContains(receiver.anchor()))
                 .toList();
         methodObserver.state(s -> s
                 .isTrue(matching.size() <= 1, "oneReceiverPerAnchor"))

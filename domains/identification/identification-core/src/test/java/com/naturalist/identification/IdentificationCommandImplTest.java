@@ -210,6 +210,16 @@ class IdentificationCommandImplTest {
         }
 
         @Override
+        public Optional<EntityRef> catalogued(EolPlacement placement) {
+            return Optional.empty();
+        }
+
+        @Override
+        public PlacedAnswer prepare(PagePlacement page) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public EntityRef commit(PlacedAnswer answer) {
             if (commitFailure != null) {
                 throw commitFailure;
