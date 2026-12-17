@@ -26,6 +26,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observability.Level;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.FollowUpTurn;
 import com.naturalist.identification.IdentificationReceiver;
@@ -684,6 +685,47 @@ class InsectIdentificationReceiverTest {
 
         assertThat(charges).as("nothing charged").isEmpty();
         assertThat(prompts).isEmpty();
+    }
+
+    // ----- a name built from EOL's canonical name is observed before it is read (J4) -----
+
+    /** Page 985049 with its species step spelled {@code spelling}, as EOL might spell a name the catalogue cannot. */
+    private EolPlacement speciesSpelled(String spelling) {
+        EolPlacement real = page("985049");
+        List<EolLineage.Step> steps = new ArrayList<EolLineage.Step>(real.lineage().steps());
+        EolLineage.Step species = steps.getLast();
+        steps.set(steps.size() - 1, new EolLineage.Step(species.taxon(), species.pageId(), spelling,
+                species.rank(), species.landmark()));
+        return new EolPlacement(real.placed(), new EolLineage(steps), real.findings(), real.release());
+    }
+
+    @Test
+    void catalogued_aNameTheCatalogueCannotSlug_isRefusedUnderTheReceiver() {
+        EolPlacement accented = speciesSpelled("Polistes aur\u00effer");
+
+        assertThatThrownBy(() -> receiver().catalogued(accented))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageName");
+
+        assertThat(nte.counts().violations("InsectIdentificationReceiver.catalogued.pageName"))
+                .singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo(Level.ERROR.tagValue()));
+    }
+
+    @Test
+    void pagePrepare_aNameTheCatalogueCannotSlug_isRefusedBeforeTheModelCall() {
+        List<String> prompts = new ArrayList<String>();
+        InsectIdentificationReceiver receiver = writingReceiver(prompts);
+        List<String> charges = new ArrayList<String>();
+
+        assertThatThrownBy(() -> receiver.prepare(byPat(speciesSpelled("Polistes aur\u00effer")),
+                () -> charges.add("charge")))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageName");
+
+        assertThat(charges).as("nothing charged").isEmpty();
+        assertThat(prompts).isEmpty();
+        assertThat(nte.counts().violations("InsectIdentificationReceiver.prepare.pageName")).hasSize(1);
     }
 
     @Test

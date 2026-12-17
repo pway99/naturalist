@@ -248,7 +248,8 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
      * The rank the catalogue holds for the placed taxon, named from EOL's lineage as {@link #prepare(PagePlacement,
      * Runnable)} names the rank it creates ({@link #identifiedName}): one read, of that rank's kind. A lineage that
      * cannot name the rank holds none. A page of a rank the catalogue does not keep is refused, counted
-     * ({@code identifiableRank}).
+     * ({@code identifiableRank}). A name EOL spells that slugs to no catalogue name is refused before the read,
+     * counted ({@code pageName}).
      */
     @Override
     public Optional<EntityRef> catalogued(EolPlacement placement) {
@@ -266,6 +267,10 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         if (name == null) {
             return Optional.empty();
         }
+        // a name EOL spells in a way the catalogue cannot slug is refused here, not by the read (J4)
+        methodObserver.state(s -> s
+                .entityName((EntityName) name, "pageName"))
+                .throwWhenInvalid();
         boolean held = switch (name) {
             case InsectSpeciesName species -> insectQuery.species().getByName(species).isPresent();
             case InsectGenusName genus -> insectQuery.genera().getByName(genus).isPresent();
@@ -306,17 +311,31 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .throwWhenInvalid();
 
         // 2. THE CATALOGUE'S ANCESTORS -- the deepest catalogued rank above the identified one, by EOL's name, and the
-        // catalogue's own parents of it: one read per rank kind
-        @Nullable InsectGenusInfo genus = identifiedLevel > GENUS_LEVEL && eolNames.get("genus") != null
-                ? insectQuery.genera().getByName(InsectGenusName.of(slugOf(eolNames.get("genus")))).orElse(null)
+        // catalogue's own parents of it: one read per rank kind. A name built from EOL's is refused, counted
+        // (pageName), before it is read (J4); the catalogue's own names are not checked again.
+        @Nullable InsectGenusName eolGenusName = identifiedLevel > GENUS_LEVEL && eolNames.get("genus") != null
+                ? InsectGenusName.of(slugOf(eolNames.get("genus"))) : null;
+        methodObserver.state(s -> s
+                .entityNameOrNull(eolGenusName, "pageName"))
+                .throwWhenInvalid();
+        @Nullable InsectGenusInfo genus = eolGenusName != null
+                ? insectQuery.genera().getByName(eolGenusName).orElse(null)
                 : null;
-        @Nullable InsectFamilyName familyName = genus != null ? genus.familyName()
-                : eolNames.get("family") != null ? InsectFamilyName.of(slugOf(eolNames.get("family"))) : null;
+        @Nullable InsectFamilyName eolFamilyName = genus == null && eolNames.get("family") != null
+                ? InsectFamilyName.of(slugOf(eolNames.get("family"))) : null;
+        methodObserver.state(s -> s
+                .entityNameOrNull(eolFamilyName, "pageName"))
+                .throwWhenInvalid();
+        @Nullable InsectFamilyName familyName = genus != null ? genus.familyName() : eolFamilyName;
         @Nullable InsectFamilyInfo family = identifiedLevel > FAMILY_LEVEL && familyName != null
                 ? insectQuery.families().getByName(familyName).orElse(null)
                 : null;
-        @Nullable InsectOrderName orderName = family != null ? family.orderName()
-                : eolNames.get("order") != null ? InsectOrderName.of(slugOf(eolNames.get("order"))) : null;
+        @Nullable InsectOrderName eolOrderName = family == null && eolNames.get("order") != null
+                ? InsectOrderName.of(slugOf(eolNames.get("order"))) : null;
+        methodObserver.state(s -> s
+                .entityNameOrNull(eolOrderName, "pageName"))
+                .throwWhenInvalid();
+        @Nullable InsectOrderName orderName = family != null ? family.orderName() : eolOrderName;
         @Nullable InsectOrderInfo order = identifiedLevel > ORDER_LEVEL && orderName != null
                 ? insectQuery.orders().getByName(orderName).orElse(null)
                 : null;
@@ -347,7 +366,8 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         buildIdentifiedEntity(rank, RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), null, taxonomy);
         @Nullable InsectRankName rankName = identifiedName(rank, taxonomy);
         methodObserver.state(s -> s
-                .notNull(rankName, "identifiedName"))
+                .notNull(rankName, "identifiedName")
+                .whenNotNull(rankName, c -> c.entityName((EntityName) rankName, "pageName")))
                 .throwWhenInvalid();
         beforeModelCall.run();
         Map<InsectRankName, InsectRankDescriber.DescribedRank> described =

@@ -527,6 +527,58 @@ class PlantIdentificationReceiverTest {
         assertThat(prompts).isEmpty();
     }
 
+    // ----- a name built from EOL's canonical name is observed before it is read (J4) -----
+
+    /** The oak with its species spelled with an accented letter, which slugs to no catalogue name. */
+    private static EolPlacement accentedOak() {
+        List<EolTaxon> taxa = new ArrayList<EolTaxon>(rosidTaxa());
+        taxa.add(taxon(20, "Fagales", "order", "4072"));
+        taxa.add(taxon(21, "Fagaceae", "family", "4197"));
+        taxa.add(taxon(22, "Quercus", "genus", "47119566"));
+        taxa.add(taxon(23, "Quercus agr\u00effolia", "species", "1151806"));
+        return placement(taxa);
+    }
+
+    @Test
+    void catalogued_aNameTheCatalogueCannotSlug_isRefusedUnderTheReceiver() {
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
+
+        assertThatThrownBy(() -> receiver.catalogued(accentedOak()))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageName");
+
+        assertThat(violations("catalogued.pageName", Level.ERROR)).isEqualTo(1.0);
+    }
+
+    @Test
+    void prepare_aPlacedNameTheCatalogueCannotSlug_isRefusedBeforeAnyRead() {
+        List<String> prompts = new ArrayList<String>();
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, prompts));
+
+        assertThatThrownBy(() -> receiver.prepare(placed(
+                proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), accentedOak()), null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageName");
+
+        assertThat(violations("prepare.pageName", Level.ERROR)).isEqualTo(1.0);
+        assertThat(prompts).isEmpty();
+    }
+
+    @Test
+    void pagePrepare_aNameTheCatalogueCannotSlug_isRefusedBeforeTheModelCall() {
+        List<String> prompts = new ArrayList<String>();
+        PlantIdentificationReceiver receiver = receiver(describing("TREE", "PERENNIAL", prompts));
+        List<String> charges = new ArrayList<String>();
+
+        assertThatThrownBy(() -> receiver.prepare(byPat(accentedOak()), () -> charges.add("charge")))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageName");
+
+        assertThat(charges).as("nothing charged").isEmpty();
+        assertThat(prompts).isEmpty();
+        assertThat(violations("prepare.pageName", Level.ERROR)).isEqualTo(1.0);
+    }
+
     // ----- one name for the identified rank: catalogued finds what prepare created -----
 
     @Test

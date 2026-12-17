@@ -239,6 +239,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
                 .isTrue(binomialStartsWithGenus(rungs), "binomialStartsWithGenus"))
                 .throwWhenInvalid();
         Names names = Names.of(rungs);
+        observePageNames(methodObserver, names, rungs.size());
 
         // 2. WHICH RANKS ARE NEW -- one read per rank query (C1: the deepest catalogued rank is joined as it is)
         Catalogued held = catalogued(names, rungs.size(), methodObserver);
@@ -339,7 +340,8 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
 
     /**
      * The rank the catalogue holds for the placed taxon, by the slug of its EOL name: one read, of that rank's kind.
-     * A page of a rank the catalogue does not keep is refused, counted ({@code identifiableRank}).
+     * A page of a rank the catalogue does not keep is refused, counted ({@code identifiableRank}). A name
+     * EOL spells that slugs to no catalogue name is refused before the read, counted ({@code pageName}).
      */
     @Override
     public Optional<EntityRef> catalogued(EolPlacement placement) {
@@ -354,6 +356,10 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             return Optional.empty();
         }
         PlantRankName name = identifiedName(rungs);
+        // a name EOL spells in a way the catalogue cannot slug is refused here, not by the read (J4)
+        methodObserver.state(s -> s
+                .entityName((EntityName) name, "pageName"))
+                .throwWhenInvalid();
         boolean held = switch (name) {
             case PlantSpeciesName species -> plantQuery.species().getByName(species).isPresent();
             case PlantGenusName genus -> plantQuery.genera().getByName(genus).isPresent();
@@ -396,6 +402,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
                 .isTrue(binomialStartsWithGenus(rungs), "binomialStartsWithGenus"))
                 .throwWhenInvalid();
         Names names = Names.of(rungs);
+        observePageNames(methodObserver, names, rungs.size());
         int deepest = rungs.size() - 1;
 
         // 2. WHICH RANKS ARE NEW -- one read per rank query: ranks the catalogue holds win
@@ -604,6 +611,20 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
      */
     private static PlantRankName identifiedName(List<Rung> rungs) {
         return Names.of(rungs).rankName(rungs.size() - 1);
+    }
+
+    /**
+     * Refuses, counted ({@code pageName}), a chain whose catalogue names are not names the catalogue can hold, before
+     * any read or write takes them: a name EOL spells with a hybrid sign or an accented letter slugs to one that no
+     * read could take (J4: a name built from an authority's canonical name is observed before it is read).
+     */
+    private static void observePageNames(MethodObserver methodObserver, Names names, int depth) {
+        List<EntityName> built = new ArrayList<EntityName>();
+        for (int i = 0; i < depth; i++) {
+            built.add((EntityName) names.rankName(i));
+        }
+        methodObserver.state(s -> built.forEach(name -> s.entityName(name, "pageName")))
+                .throwWhenInvalid();
     }
 
     /** The last word of a binomial ({@code "Quercus agrifolia"} gives {@code "agrifolia"}). */

@@ -567,6 +567,45 @@ class ArachnidIdentificationReceiverTest {
         assertThat(receiver.catalogued(pagePlacement("1253632"))).as("Misumena vatia is not catalogued").isEmpty();
     }
 
+    // ----- a name built from EOL's canonical name is observed before it is read (J4) -----
+
+    /** The crab spider with its species spelled with an accented letter, which slugs to no catalogue name. */
+    private static EolPlacement accentedMisumena() {
+        List<EolTaxon> taxa = new ArrayList<EolTaxon>(arachnidaTaxa());
+        taxa.add(taxon(6, "Araneae", "order", "1178"));
+        taxa.add(taxon(7, "Thomisidae", "family", "7955"));
+        taxa.add(taxon(8, "Misumena", "genus", null));
+        taxa.add(taxon(9, "Misumena v\u00e1tia", "species", "1253632"));
+        return placement(taxa);
+    }
+
+    @Test
+    void catalogued_aNameTheCatalogueCannotSlug_isRefusedUnderTheReceiver() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+
+        assertThatThrownBy(() -> receiver.catalogued(accentedMisumena()))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageName");
+
+        assertThat(violations("catalogued.pageName", Level.ERROR)).isEqualTo(1.0);
+    }
+
+    @Test
+    void pagePrepare_aNameTheCatalogueCannotSlug_isRefusedBeforeTheModelCall() {
+        List<String> prompts = new ArrayList<String>();
+        ArachnidIdentificationReceiver receiver = receiver(describing("AMBUSH", prompts));
+        List<String> charges = new ArrayList<String>();
+
+        assertThatThrownBy(() -> receiver.prepare(new PagePlacement(accentedMisumena(), NaturalistName.of("pat")),
+                () -> charges.add("charge")))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageName");
+
+        assertThat(charges).as("nothing charged").isEmpty();
+        assertThat(prompts).isEmpty();
+        assertThat(violations("prepare.pageName", Level.ERROR)).isEqualTo(1.0);
+    }
+
     @Test
     void pageSpecies_describedInline() {
         List<String> prompts = new ArrayList<String>();

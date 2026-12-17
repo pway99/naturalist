@@ -1237,6 +1237,8 @@ class IdentificationCommandImplTest {
         private final String anchor;
         private final EntityName lands;
         private boolean held;
+        /** A refusal of the page while asking whether it is catalogued: a name it cannot slug, say. */
+        private @Nullable RuntimeException cataloguedRefusal;
         /** A refusal of the page on its data, before the model call. */
         private @Nullable RuntimeException dataRefusal;
         /** A refusal after the model call (the species' growth habit, say). */
@@ -1303,6 +1305,9 @@ class IdentificationCommandImplTest {
         @Override
         public Optional<EntityRef> catalogued(EolPlacement placement) {
             asked.add(placement);
+            if (cataloguedRefusal != null) {
+                throw cataloguedRefusal;
+            }
             return held ? Optional.of(ref()) : Optional.empty();
         }
 
@@ -1503,6 +1508,26 @@ class IdentificationCommandImplTest {
         assertThat(library.attributed).isEmpty();
         assertThat(budget.refusedWho).as("the refusal is recorded as a usage event").containsExactly(PAT);
         assertThat(violations("catalogue.withinBudget", Level.ERROR)).isEqualTo(1.0);
+    }
+
+    /**
+     * A receiver refuses a page whose canonical name slugs to no catalogue name while asking whether it is catalogued
+     * (its {@code pageName} rule, J4): the correction costs no budget, calls no model and cites nothing.
+     */
+    @Test
+    void pageNameRefusedByCatalogued_chargesNothingAndCallsNoModel() {
+        InvariantViolationException pageName = new InvariantViolationException("insects.catalogued.pageName",
+                Set.of());
+        insectPages.cataloguedRefusal = pageName;
+
+        assertThatThrownBy(() -> pageCommand(pages(true)).catalogue(PAT, links("985049"), true))
+                .isSameAs(pageName);
+        assertThat(budget.reserved).as("nothing charged").hasValue(0);
+        assertThat(budget.refusedWho).as("no usage event").isEmpty();
+        assertThat(insectPages.modelCalls).as("no model call").isZero();
+        assertThat(insectPages.prepared).isEmpty();
+        assertThat(insectPages.commits).isZero();
+        assertThat(library.attributed).isEmpty();
     }
 
     @Test

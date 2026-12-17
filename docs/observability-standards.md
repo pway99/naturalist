@@ -533,6 +533,15 @@ adjust them as a side part of its change (pruning a corrected sighting's photo t
 the naturalist asked for still goes through. Refusing would block the naturalist's edit over a row they
 cannot see or fix. Example: `EcologySightingCommandImpl.correct` (`photo`) (Pat, 2026-12-14).
 
+**A name built from an authority's canonical name is observed before it is read.** An identification
+receiver that builds a catalogue name (`InsectGenusName.of(slugOf(canonicalName))` and the like) from
+EOL's canonical name checks it with `methodObserver.state(s -> s.entityName(name, "pageName"))
+.throwWhenInvalid()` before the first `getByName` or write that takes it. A name EOL spells in a way the
+catalogue cannot (a hybrid sign, a subgenus in parentheses, an accented letter) would make the read
+throw anyway, so it is refused here, counted under the receiver and the page rather than under the
+query. This applies to every place a receiver builds such a name, on the vision path and the correction
+path alike. Example: `InsectIdentificationReceiver.catalogued` (Pat, 2026-12-17).
+
 **A command observes what it builds before handing it on.** An aggregate, entity or value a
 command instantiates is observed with its kind's constraint (`aggregate(...)`, `valueObject(...)`,
 `observable(...)`, M14) and `throwWhenInvalid()` before it is passed to a transaction, so an
@@ -721,6 +730,13 @@ the refusal as above and answers, before calling core. The command still validat
 input. A refusal only the command could detect is caught at the edge and answered without being
 counted again. Order an edge's checks cheapest first: request parameters before reading the
 body, reading before decoding, so a bad parameter never costs a 20 MB read or an image decode.
+A naturalist's typed text that a value object parses is checked at the edge the same way: the
+value object publishes a check that answers the rules the text breaks without throwing, the edge
+observes them with `arguments(...)` at `INFO` and answers, and only text that passes reaches the throwing
+`parse`, which stays as the backstop at `ERROR`. A typo is expected traffic, not a defect. Example:
+`JournalController.correctToPage` with `CorrectionLinks` (`oneEolPage`, `atMostTenLinks`,
+`linksAreWebAddresses`). A refusal the edge cannot see in the text, such as an EOL page the local import
+lacks (`pageKnown`), is still the command's, counted at `ERROR` (Pat, 2026-12-17).
 Exception: `RegistrationController.submit` runs the challenge check before the form checks, on
 purpose (ADR-027 D7); Pat, 2026-11-29. `PasswordResetController`'s `POST /reset/request` does the
 same for the same reason: challenge, then the email check, then the command (2026-11-30).
