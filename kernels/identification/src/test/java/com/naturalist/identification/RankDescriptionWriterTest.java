@@ -1,5 +1,6 @@
 package com.naturalist.identification;
 
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.textgeneration.TextGenerationService;
 import com.naturalist.vision.ToolResult;
 import com.naturalist.vision.ToolSchema;
@@ -21,6 +22,28 @@ class RankDescriptionWriterTest {
             {"descriptionPreschool":"p","descriptionElementary":"e","descriptionSecondary":"s",
              "descriptionUniversity":"u","features":["eight legs"],"huntingStrategy":"AMBUSH"}
             """;
+
+    @Test
+    void isPlaceholder_theFallback_isTrue() {
+        assertThat(RankDescriptionWriter.isPlaceholder(RankDescriptionWriter.FALLBACK_DESCRIPTION)).isTrue();
+    }
+
+    @Test
+    void isPlaceholder_theEmDashSpellingStoredByOlderRows_isTrue() {
+        String old = "Identified via vision \u2014 description pending.";
+        assertThat(RankDescriptionWriter.isPlaceholder(new Description(old, old, old, old))).isTrue();
+    }
+
+    @Test
+    void isPlaceholder_realText_isFalse() {
+        assertThat(RankDescriptionWriter.isPlaceholder(new Description("A wasp.", "A wasp.", "A wasp.", "A wasp.")))
+                .isFalse();
+    }
+
+    @Test
+    void isPlaceholder_null_isFalse() {
+        assertThat(RankDescriptionWriter.isPlaceholder(null)).isFalse();
+    }
 
     /** Records each request and answers with a canned tool result, or throws when given none. */
     private static final class CannedTextGeneration implements TextGenerationService {

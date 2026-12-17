@@ -4,6 +4,7 @@ import com.naturalist.clades.CladeName;
 import com.naturalist.data.Transaction;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -46,12 +47,6 @@ import java.util.Set;
 @DomainService
 class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentification> {
 
-    private static final Description PLACEHOLDER = new Description(
-            "Identified via vision — description pending.",
-            "Identified via vision — description pending.",
-            "Identified via vision — description pending.",
-            "Identified via vision — description pending.");
-
     /** Where a rank new to the catalogue is placed when nothing above it is: every insect is in Insecta. */
     private static final CladeName INSECTA = CladeName.of("insecta");
 
@@ -79,7 +74,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         // 2. Insert identified rank entity if new. Step 1 never touches the
         //    identified rank itself, so this insert — the only one carrying
         //    the identification's real description — can never be shadowed by
-        //    a PLACEHOLDER parent-resolve row.
+        //    a placeholder parent-resolve row.
         insertIdentifiedEntity(identifiedEntity, parentPlacement);
 
         // 3. Save features and assignments -- save(), not insert(). A feature
@@ -134,7 +129,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
      * <p>Which ranks count as parents is decided by the <em>identified rank</em>,
      * not by which taxonomy components happen to be populated. A family-level
      * identification carries a non-null {@code taxonomy.family()} — it <em>is</em>
-     * the family — and resolving that here would write a {@link #PLACEHOLDER}
+     * the family — and resolving that here would write a {@link RankDescriptionWriter#FALLBACK_DESCRIPTION}
      * -described row that {@link #insertIdentifiedEntity} would then skip over,
      * shadowing the real description. The switch is exhaustive over
      * {@link IdentifiedRankEntity}, so a new rank permit must decide its parents
@@ -241,7 +236,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         if (existing.isPresent()) {
             return existing.get();
         }
-        Description description = parentDescriptions.getOrDefault(orderName, PLACEHOLDER);
+        Description description = parentDescriptions.getOrDefault(orderName, RankDescriptionWriter.FALLBACK_DESCRIPTION);
         InsectOrderInfo order = new InsectOrderInfo(
                 orderName, taxonomy.order(), description, Set.of(), placementFromParent(null));
         methodObserver.state(s -> s.namedEntity(order, "orderInfo")).throwWhenInvalid();
@@ -261,7 +256,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         if (existing.isPresent()) {
             return existing.get();
         }
-        Description description = parentDescriptions.getOrDefault(familyName, PLACEHOLDER);
+        Description description = parentDescriptions.getOrDefault(familyName, RankDescriptionWriter.FALLBACK_DESCRIPTION);
         InsectFamilyInfo family = new InsectFamilyInfo(familyName, order.name(), taxonomy.family(), description,
                 Set.of(), placementFromParent(order.placedIn()));
         methodObserver.state(s -> s.namedEntity(family, "familyInfo")).throwWhenInvalid();
@@ -279,7 +274,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         if (existing.isPresent()) {
             return existing.get();
         }
-        Description description = parentDescriptions.getOrDefault(genusName, PLACEHOLDER);
+        Description description = parentDescriptions.getOrDefault(genusName, RankDescriptionWriter.FALLBACK_DESCRIPTION);
         InsectGenusInfo genus = new InsectGenusInfo(genusName, family.name(), taxonomy.genus(), description,
                 Set.of(), placementFromParent(family.placedIn()));
         observer().state("resolveGenus", s -> s.namedEntity(genus, "genusInfo")).throwWhenInvalid();

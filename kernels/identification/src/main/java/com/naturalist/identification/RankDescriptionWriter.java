@@ -36,6 +36,26 @@ public final class RankDescriptionWriter {
             "Identified via vision -- description pending.",
             "Identified via vision -- description pending.");
 
+    /** The spelling of the placeholder that rows written by older code hold. */
+    private static final String EM_DASH_PLACEHOLDER = "Identified via vision \u2014 description pending.";
+
+    /**
+     * Whether {@code description} is still a placeholder: all four levels read as the fallback's text, in
+     * either its {@code --} or its older em-dash spelling. A null description is not one.
+     */
+    public static boolean isPlaceholder(@Nullable Description description) {
+        if (description == null) {
+            return false;
+        }
+        return isPlaceholderText(description, FALLBACK_DESCRIPTION.preschool())
+                || isPlaceholderText(description, EM_DASH_PLACEHOLDER);
+    }
+
+    private static boolean isPlaceholderText(Description description, String text) {
+        return text.equals(description.preschool()) && text.equals(description.elementary())
+                && text.equals(description.secondary()) && text.equals(description.university());
+    }
+
     private static final String TOOL_NAME = "describe_taxon";
 
     private static final String SCHEMA = """
