@@ -102,10 +102,14 @@ identification pipeline (`domains/identification`) hands an answer placed under 
 `Insecta`, space `insects`, extras block `insect` (`guilds`, `beneficial`). Its follow-up turn is the
 feature reuse; `prepare` does the authority enrichment, feature resolution and citations, and saves each new parent
 rank with the placeholder description; `commit` runs `InsectCatalogIdentificationTransaction`, publishes
-`InsectRanksToDescribe` after the transaction (never naming the identified rank unless it is itself a placeholder) and
-returns the identified rank's `EntityRef`. `InsectDescriptionWorker` subscribes to that event and calls
-`InsectCommand.descriptions().describe(ranks)` in the background; a failure is noticed by `Subscriptions` and the ranks
-keep the placeholder. The rank page's Redescribe button publishes the same event. `/insects/identify` redirects to `/identify`.
+`InsectRanksToDescribe` after the transaction and returns the identified rank's `EntityRef`. The event names the new
+parent ranks and the catalogued parents that still hold the placeholder (one read per rank kind), so a placeholder
+heals on the next identification under it; it never names the identified rank. `InsectDescriptionWorker` subscribes to
+that event and calls `InsectCommand.descriptions().describe(ranks)` in the background. `describe` reads the ranks
+again after the model call (one batched read per kind, under `@SuppressRepeatedSelect`) and skips any no longer the
+placeholder, so a hand edit made meanwhile is never overwritten; it writes each rank's description, features and
+assignments in one `InsectRankDescriptionTransaction`, and a rank whose write fails is noticed (`sqlUpdateRank`,
+`SWALLOWED`), keeps the placeholder, and the batch goes on. The rank page's Redescribe button publishes the same event. `/insects/identify` redirects to `/identify`.
 
 **Current naturalist in insects-console** — `InsectsController` resolves the signed-in
 naturalist by reading the `"naturalist.currentNaturalistName"` request attribute

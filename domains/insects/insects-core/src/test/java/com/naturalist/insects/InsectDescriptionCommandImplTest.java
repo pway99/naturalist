@@ -152,6 +152,51 @@ class InsectDescriptionCommandImplTest {
                 .doesNotContain(new EntityRef(new InsectsDomain(), CITED_ORDER)));
     }
 
+    /** A feature longer than the catalogue keeps: the rank's write fails on it. */
+    private static final String TOO_LONG = "x".repeat(InsectFeature.MAX_VALUE_LENGTH + 1);
+
+    @Test
+    void describe_oneRankFailing_keepsItsPlaceholder_andTheNextIsStillWritten() {
+        String familyPrompt = "Taxon: " + nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow()
+                .displayName();
+        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
+            modelCalls.add(user);
+            // the family's features break the catalogue's rules, so its write fails
+            return new ToolResult("describe_taxon", user.startsWith(familyPrompt)
+                    ? WRITTEN.replace("\"stings\"", "\"" + TOO_LONG + "\"") : WRITTEN);
+        });
+        InsectCommand.DescriptionCommand command = nte.get(InsectCommand.DescriptionCommand.class);
+        storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeGenusDescription(GENUS, RankDescriptionWriter.FALLBACK_DESCRIPTION);
+
+        command.describe(Set.of(FAMILY, GENUS));
+
+        assertThat(modelCalls).hasSize(2);
+        assertThat(RankDescriptionWriter.isPlaceholder(storedDescription())).as("the family's write failed whole").isTrue();
+        assertThat(nte.get(InsectQuery.class).genera().getByName(GENUS).orElseThrow().description().preschool())
+                .isEqualTo("A bee.");
+        assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.sqlUpdateRank")).hasSize(1);
+    }
+
+    @Test
+    void describe_aHandEditDuringTheModelCall_isNeverOverwritten() {
+        Description handWritten = new Description("Bees, by hand.", "e", "s", "u");
+        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
+            modelCalls.add(user);
+            // the admin edits the family while the model writes
+            storeDescription(handWritten);
+            return new ToolResult("describe_taxon", WRITTEN);
+        });
+        InsectCommand.DescriptionCommand command = nte.get(InsectCommand.DescriptionCommand.class);
+        storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+
+        command.describe(Set.of(FAMILY));
+
+        assertThat(modelCalls).hasSize(1);
+        assertThat(storedDescription()).isEqualTo(handWritten);
+        assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.isPlaceholder")).hasSize(1);
+    }
+
     @Test
     void describe_refusesANullSet_andASpecies() {
         InsectCommand.DescriptionCommand command = command(true);

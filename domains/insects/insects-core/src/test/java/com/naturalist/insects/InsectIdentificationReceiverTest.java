@@ -437,14 +437,17 @@ class InsectIdentificationReceiverTest {
     }
 
     @Test
-    void catalogedParents_publishNothing() {
-        InsectIdentificationReceiver receiver = receiver();
-        keep(receiver, placed(SAMPLE));
+    void cataloguedDescribedParents_publishNothing() {
         List<String> textCalls = new ArrayList<String>();
         nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
             textCalls.add(user);
             return new ToolResult("describe_taxon", "{}");
         });
+        InsectIdentificationReceiver receiver = receiver();
+        keep(receiver, placed(SAMPLE));
+        // the genus the first identification saved as a placeholder has since been described
+        InsectGenusInfo testus = query.genera().getByName(InsectGenusName.of("testus")).orElseThrow();
+        nte.get(InsectCommand.class).genera().update(testus.withDescription(SAMPLE.description()));
         List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
 
@@ -452,6 +455,21 @@ class InsectIdentificationReceiverTest {
 
         assertThat(published).isEmpty();
         assertThat(textCalls).isEmpty();
+    }
+
+    @Test
+    void cataloguedPlaceholderParent_isQueuedAgain() {
+        InsectIdentificationReceiver receiver = receiver();
+        keep(receiver, placed(SAMPLE));
+        assertThat(RankDescriptionWriter.isPlaceholder(
+                query.genera().getByName(InsectGenusName.of("testus")).orElseThrow().description())).isTrue();
+        List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
+        nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
+
+        keep(receiver, placed(SAMPLE), "{\"resolutions\":[]}");
+
+        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+                .containsExactly(InsectGenusName.of("testus")));
     }
 
     @Test

@@ -22,6 +22,7 @@ import com.naturalist.identification.FollowUpTurn;
 import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.CitationAttribution;
@@ -201,8 +202,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                     new AuthorityReference(VISION_SUGGESTED, referenceUrl)));
         }
 
-        // 3. NEW PARENT RANKS -- saved with the placeholder; commit publishes them to be described in the background
-        Set<InsectRankName> parentsToDescribe = newParentRanks(taxonomy, rankName);
+        // 3. PARENT RANKS TO DESCRIBE -- new ones saved with the placeholder, and catalogued ones still holding it;
+        // commit publishes them to be described in the background
+        Set<InsectRankName> parentsToDescribe = parentRanksToDescribe(taxonomy, rankName);
 
         // 4. FEATURE RESOLUTION -- queries only; the reuse the model chose in the follow-up turn, if it ran
         List<RankFeatures> combined = new ArrayList<RankFeatures>();
@@ -436,31 +438,45 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     // ----- parent rank descriptions -----
 
-    /** The parent ranks (not the identified rank) the catalogue does not hold yet: the ones saved as placeholders and described in the background. */
-    private Set<InsectRankName> newParentRanks(TaxonomicClassification taxonomy, InsectRankName identified) {
-        Set<InsectRankName> newRanks = new LinkedHashSet<InsectRankName>();
+    /**
+     * The parent ranks (never the identified rank) to describe in the background: the ones the catalogue does not hold
+     * yet, saved as placeholders, and the ones it holds that still have the placeholder, which heal here. One read per
+     * rank kind. A stored rank that breaks its own rules is counted at WARN and queued: the worker skips it.
+     */
+    private Set<InsectRankName> parentRanksToDescribe(TaxonomicClassification taxonomy, InsectRankName identified) {
+        MethodObserver methodObserver = observer.forMethod("parentRanksToDescribe");
+        Set<InsectRankName> toDescribe = new LinkedHashSet<InsectRankName>();
         if (taxonomy.genus() != null) {
             InsectGenusName genusName = InsectGenusName.of(
                     NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT));
-            if (insectQuery.genera().getByName(genusName).isEmpty()) {
-                newRanks.add(genusName);
+            if (insectQuery.genera().getByName(genusName)
+                    .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "genusInfo")))
+                    .map(InsectGenusInfo::description)
+                    .map(RankDescriptionWriter::isPlaceholder).orElse(true)) {
+                toDescribe.add(genusName);
             }
         }
         if (taxonomy.family() != null) {
             InsectFamilyName familyName = InsectFamilyName.of(
                     NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT));
-            if (insectQuery.families().getByName(familyName).isEmpty()) {
-                newRanks.add(familyName);
+            if (insectQuery.families().getByName(familyName)
+                    .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "familyInfo")))
+                    .map(InsectFamilyInfo::description)
+                    .map(RankDescriptionWriter::isPlaceholder).orElse(true)) {
+                toDescribe.add(familyName);
             }
         }
         InsectOrderName orderName = InsectOrderName.of(
                 NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
-        if (insectQuery.orders().getByName(orderName).isEmpty()) {
-            newRanks.add(orderName);
+        if (insectQuery.orders().getByName(orderName)
+                    .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "orderInfo")))
+                    .map(InsectOrderInfo::description)
+                .map(RankDescriptionWriter::isPlaceholder).orElse(true)) {
+            toDescribe.add(orderName);
         }
         // the identified rank is saved with the model's own description: never described again
-        newRanks.remove(identified);
-        return newRanks;
+        toDescribe.remove(identified);
+        return toDescribe;
     }
 
     // ----- feature resolution -----
