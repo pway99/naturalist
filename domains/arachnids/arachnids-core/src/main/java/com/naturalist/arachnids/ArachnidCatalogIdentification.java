@@ -14,8 +14,9 @@ import java.util.function.Consumer;
  * {@link ArachnidCatalogIdentificationTransaction}: the ranks new to the catalogue (each null when it is
  * already catalogued or lies below the identified rank) and the rank the photo was identified to.
  *
- * <p>{@code toDescribe} names the new parent ranks saved with the placeholder, to be described in the background once
- * the transaction commits; it never names a rank holding real text (the model's description, or the inline family call's).
+ * <p>{@code toDescribe} names the ranks to be described in the background once the transaction commits: the new parent
+ * ranks saved with the placeholder, and the catalogued parents that still hold it, which heal here; it never names a
+ * rank holding real text (the model's description, or the inline family call's).
  * When the catalogue is cut to the order, the identified order is itself a placeholder and is named.
  *
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new

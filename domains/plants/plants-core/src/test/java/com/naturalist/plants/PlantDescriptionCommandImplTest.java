@@ -130,6 +130,25 @@ class PlantDescriptionCommandImplTest {
     }
 
     @Test
+    void describe_aHandEditDuringTheModelCall_isNeverOverwritten() {
+        Description handWritten = new Description("Mints, by hand.", "e", "s", "u");
+        nte.context(PlantsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
+            modelCalls.add(user);
+            // the admin edits the order while the model writes
+            storeOrderDescription(handWritten);
+            return new ToolResult("describe_taxon", WRITTEN);
+        });
+        PlantCommand.DescriptionCommand command = nte.get(PlantCommand.DescriptionCommand.class);
+        storeOrderDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+
+        command.describe(Set.of(LAMIALES));
+
+        assertThat(modelCalls).hasSize(1);
+        assertThat(storedOrderDescription()).isEqualTo(handWritten);
+        assertThat(nte.counts().violations("PlantDescriptionCommandImpl.describe.isPlaceholder")).hasSize(1);
+    }
+
+    @Test
     void describe_refusesANullSet_andASpecies() {
         PlantCommand.DescriptionCommand command = command(true);
 

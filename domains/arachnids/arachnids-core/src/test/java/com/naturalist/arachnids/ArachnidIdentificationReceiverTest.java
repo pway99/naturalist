@@ -442,6 +442,23 @@ class ArachnidIdentificationReceiverTest {
     }
 
     @Test
+    void cataloguedPlaceholderParent_isQueued() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        ArachnidFamily thomisidae = query.families().getByName(ArachnidFamilyName.of("thomisidae")).orElseThrow();
+        nte.get(ArachnidCommand.class).families()
+                .update(thomisidae.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        EolProposedLineage known = new EolProposedLineage("Animalia", "Arachnida", "Araneae", "Thomisidae",
+                "Misumessus", "Misumessus testensis");
+
+        receiver.commit(receiver.prepare(placed(proposing(known, Map.of()), null), null));
+
+        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+                .containsExactly(ArachnidFamilyName.of("thomisidae")));
+    }
+
+    @Test
     void aFamilyWithoutStrategy_isDescribedInline_andNotQueued() {
         List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);

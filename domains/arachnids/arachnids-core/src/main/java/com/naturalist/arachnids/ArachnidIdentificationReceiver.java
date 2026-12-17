@@ -73,7 +73,9 @@ import java.util.stream.Collectors;
  *
  * <p>{@link #prepare} names the ranks from EOL's lineage when the answer was placed (the EOL identification design's
  * section 3, step 2), else from the model's names, and cuts at the first missing rung (C4). One batched existence read
- * per rank query decides which ranks are new (C1: a rank already catalogued is joined, never re-parented). A new
+ * per rank query decides which ranks are new (C1: a rank already catalogued is joined, never re-parented) and which
+ * catalogued parents still hold the placeholder; those are published with the new ones, so a placeholder heals on the
+ * next identification under it. A new
  * family's required hunting strategy comes from the model's {@code arachnid} block, else from one inline description
  * call (the family keeps that description); with no valid strategy the catalogue is cut to the order. Every other new
  * parent rank is saved with the placeholder and published to be described in the background
@@ -231,7 +233,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         Names names = Names.of(rungs);
 
         // 2. WHICH RANKS ARE NEW -- one read per rank query (C1: the deepest catalogued rank is joined as it is)
-        int catalogued = deepestCatalogued(names, rungs.size());
+        Catalogued held = catalogued(names, rungs.size(), methodObserver);
+        int catalogued = held.deepest();
 
         // 3. THE REQUIRED HUNTING STRATEGY -- a new family takes the model's, else its description call's; with
         // neither, the catalogue is cut to the order. The call runs only when the model gave none, and the family it
@@ -265,11 +268,18 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
             }
         }
 
-        // 4. NEW PARENT RANKS -- saved with the placeholder; commit publishes them to be described in the background.
+        // 4. PARENT RANKS TO DESCRIBE -- new ones saved with the placeholder, and catalogued ones still holding it;
+        // commit publishes them to be described in the background.
         // The identified rank is the model's own description and a family the inline call described holds real text:
         // neither is queued.
         boolean modelDescribesDeepest = modelRankReached && deepest == rungs.size() - 1;
         Set<ArachnidRankName> toDescribe = new LinkedHashSet<ArachnidRankName>();
+        // catalogued parents that still hold the placeholder heal here: queued with the new ones
+        for (int i : held.placeholders()) {
+            if (i < deepest) {
+                toDescribe.add(names.rankName(i));
+            }
+        }
         for (int i = catalogued + 1; i <= deepest; i++) {
             if (!written.containsKey(i) && !(i == deepest && modelDescribesDeepest)) {
                 toDescribe.add(names.rankName(i));
@@ -468,18 +478,44 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     // ----- what the catalogue holds -----
 
     /**
-     * The index of the deepest rung already catalogued, or -1 when none is: one read per rank query, whatever the
-     * chain's length.
+     * What the catalogue holds of a name chain: the index of the deepest rung already catalogued (-1 when none is), and
+     * the catalogued order, family and genus rungs that still hold the placeholder.
      */
-    private int deepestCatalogued(Names names, int depth) {
+    private record Catalogued(int deepest, Set<Integer> placeholders) {
+    }
+
+    /**
+     * What the catalogue holds of the chain: one read per rank query, whatever the chain's length. A stored rank that
+     * breaks its own rules is counted at WARN and not taken for a placeholder.
+     */
+    private Catalogued catalogued(Names names, int depth, MethodObserver methodObserver) {
+        Set<Integer> placeholders = new LinkedHashSet<Integer>();
         boolean species = depth > SPECIES
                 && !arachnidQuery.species().findByNameSet(Set.of(names.speciesName())).isEmpty();
-        boolean genus = depth > GENUS
-                && !arachnidQuery.genera().findByNameSet(Set.of(names.genusName())).isEmpty();
-        boolean family = depth > FAMILY
-                && !arachnidQuery.families().findByNameSet(Set.of(names.familyName())).isEmpty();
-        boolean order = !arachnidQuery.orders().findByNameSet(Set.of(names.orderName())).isEmpty();
-        return species ? SPECIES : genus ? GENUS : family ? FAMILY : order ? ORDER : -1;
+        List<ArachnidGenus> genera = depth > GENUS
+                ? arachnidQuery.genera().findByNameSet(Set.of(names.genusName())).stream().toList() : List.of();
+        if (genera.stream()
+                .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedGenus")))
+                .anyMatch(row -> RankDescriptionWriter.isPlaceholder(row.description()))) {
+            placeholders.add(GENUS);
+        }
+        List<ArachnidFamily> families = depth > FAMILY
+                ? arachnidQuery.families().findByNameSet(Set.of(names.familyName())).stream().toList() : List.of();
+        if (families.stream()
+                .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedFamily")))
+                .anyMatch(row -> RankDescriptionWriter.isPlaceholder(row.description()))) {
+            placeholders.add(FAMILY);
+        }
+        List<ArachnidOrder> orders = arachnidQuery.orders().findByNameSet(Set.of(names.orderName())).stream().toList();
+        if (orders.stream()
+                .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedOrder")))
+                .anyMatch(row -> RankDescriptionWriter.isPlaceholder(row.description()))) {
+            placeholders.add(ORDER);
+        }
+        boolean genus = !genera.isEmpty();
+        boolean family = !families.isEmpty();
+        boolean order = !orders.isEmpty();
+        return new Catalogued(species ? SPECIES : genus ? GENUS : family ? FAMILY : order ? ORDER : -1, placeholders);
     }
 
     // ----- descriptions and the hunting strategy -----

@@ -591,8 +591,12 @@ inserted top-down in one transaction. It writes names and ranks only: no photo a
 - **A placed lineage with no order** is refused `UNPLACEABLE`; the pipeline deletes the photo.
 - **New parent ranks are described in the background.** `prepare` saves each new order, family and genus (never the
   identified rank, unless it is itself a placeholder: a catalogue cut to the genus) with the placeholder description
-  and `commit` publishes `PlantRanksToDescribe` after the transaction; `PlantDescriptionWorker` calls
-  `PlantCommand.descriptions().describe(ranks)`, which writes each description from EOL's facts and cites them.
+  and `commit` publishes `PlantRanksToDescribe` after the transaction, naming those ranks and the catalogued parents
+  that still hold the placeholder (one read per rank query), so a placeholder heals on the next identification under
+  it. `PlantDescriptionWorker` calls `PlantCommand.descriptions().describe(ranks)`, which writes each description from
+  EOL's facts and cites them. It reads the ranks again after the model call and skips any no longer the placeholder (a
+  hand edit is never overwritten); a rank whose save fails is noticed (`sqlUpdateRank`, `SWALLOWED`), keeps the
+  placeholder, and the batch goes on.
 - **Required-field cut.** A new species needs a growth habit and a life cycle (the model's `plant` block, else the
   species' own description call, run only to fill a missing one). Without both, the catalogue is cut to the genus.
 - **Citations** to each new rank's EOL page are best-effort: a step with no page id, or a failed write, is counted

@@ -14,8 +14,8 @@ import java.util.function.Consumer;
  * {@link PlantCatalogIdentificationTransaction}: the ranks new to the catalogue (each null when it is
  * already catalogued or lies below the identified rank) and the rank the photo was identified to.
  *
- * <p>{@code toDescribe} names the new parent ranks saved with the placeholder, to be described in the background once
- * the transaction commits; it never names the identified rank, whose description is the model's.
+ * <p>{@code toDescribe} names the parent ranks to be described in the background once the transaction commits: the new
+ * ones, saved with the placeholder, and the catalogued ones that still hold it, which heal here.
  *
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under

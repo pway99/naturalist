@@ -72,7 +72,9 @@ import java.util.stream.Collectors;
  *
  * <p>{@link #prepare} names the ranks from EOL's lineage when the answer was placed (the EOL identification design's
  * section 3, step 2), else from the model's names, and cuts at the first missing rung (C4). One batched existence read
- * per rank query decides which ranks are new (C1: a rank already catalogued is joined, never re-parented). A new
+ * per rank query decides which ranks are new (C1: a rank already catalogued is joined, never re-parented) and which
+ * catalogued parents still hold the placeholder; those are published with the new ones, so a placeholder heals on the
+ * next identification under it. A new
  * species needs its growth habit and life cycle: from the model's {@code plant} block, else from the species' own
  * description call; without both the catalogue is cut to the genus. Every new parent rank is saved with the placeholder
  * and published to be described in the background ({@link PlantRanksToDescribe}); the identified rank keeps the model's
@@ -227,7 +229,8 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         Names names = Names.of(rungs);
 
         // 2. WHICH RANKS ARE NEW -- one read per rank query (C1: the deepest catalogued rank is joined as it is)
-        int catalogued = deepestCatalogued(names, rungs.size());
+        Catalogued held = catalogued(names, rungs.size(), methodObserver);
+        int catalogued = held.deepest();
 
         // 3. THE REQUIRED GROWTH HABIT AND LIFE CYCLE -- a new species takes the model's, else its own description
         // call's; without both, the catalogue is cut to the genus
@@ -265,10 +268,17 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             }
         }
 
-        // 4. NEW PARENT RANKS -- saved with the placeholder; commit publishes them to be described in the background.
+        // 4. PARENT RANKS TO DESCRIBE -- new ones saved with the placeholder, and catalogued ones still holding it;
+        // commit publishes them to be described in the background.
         // The identified rank is the model's own description and is never described again.
         boolean modelDescribesDeepest = modelRankReached && deepest == rungs.size() - 1;
         Set<PlantRankName> toDescribe = new LinkedHashSet<PlantRankName>();
+        // catalogued parents that still hold the placeholder heal here: queued with the new ones
+        for (int i : held.placeholders()) {
+            if (i < deepest) {
+                toDescribe.add(names.rankName(i));
+            }
+        }
         for (int i = catalogued + 1; i <= deepest; i++) {
             if (!(i == deepest && modelDescribesDeepest)) {
                 toDescribe.add(names.rankName(i));
@@ -466,18 +476,44 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
     // ----- what the catalogue holds -----
 
     /**
-     * The index of the deepest rung already catalogued, or -1 when none is: one read per rank query, whatever the
-     * chain's length.
+     * What the catalogue holds of a name chain: the index of the deepest rung already catalogued (-1 when none is), and
+     * the catalogued order, family and genus rungs that still hold the placeholder.
      */
-    private int deepestCatalogued(Names names, int depth) {
+    private record Catalogued(int deepest, Set<Integer> placeholders) {
+    }
+
+    /**
+     * What the catalogue holds of the chain: one read per rank query, whatever the chain's length. A stored rank that
+     * breaks its own rules is counted at WARN and not taken for a placeholder.
+     */
+    private Catalogued catalogued(Names names, int depth, MethodObserver methodObserver) {
+        Set<Integer> placeholders = new LinkedHashSet<Integer>();
         boolean species = depth > SPECIES
                 && !plantQuery.species().findByNameSet(Set.of(names.speciesName())).isEmpty();
-        boolean genus = depth > GENUS
-                && !plantQuery.genera().findByNameSet(Set.of(names.genusName())).isEmpty();
-        boolean family = depth > FAMILY
-                && !plantQuery.families().findByNameSet(Set.of(names.familyName())).isEmpty();
-        boolean order = !plantQuery.orders().findByNameSet(Set.of(names.orderName())).isEmpty();
-        return species ? SPECIES : genus ? GENUS : family ? FAMILY : order ? ORDER : -1;
+        List<PlantGenus> genera = depth > GENUS
+                ? plantQuery.genera().findByNameSet(Set.of(names.genusName())).stream().toList() : List.of();
+        if (genera.stream()
+                .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedGenus")))
+                .anyMatch(row -> RankDescriptionWriter.isPlaceholder(row.description()))) {
+            placeholders.add(GENUS);
+        }
+        List<PlantFamily> families = depth > FAMILY
+                ? plantQuery.families().findByNameSet(Set.of(names.familyName())).stream().toList() : List.of();
+        if (families.stream()
+                .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedFamily")))
+                .anyMatch(row -> RankDescriptionWriter.isPlaceholder(row.description()))) {
+            placeholders.add(FAMILY);
+        }
+        List<PlantOrder> orders = plantQuery.orders().findByNameSet(Set.of(names.orderName())).stream().toList();
+        if (orders.stream()
+                .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedOrder")))
+                .anyMatch(row -> RankDescriptionWriter.isPlaceholder(row.description()))) {
+            placeholders.add(ORDER);
+        }
+        boolean genus = !genera.isEmpty();
+        boolean family = !families.isEmpty();
+        boolean order = !orders.isEmpty();
+        return new Catalogued(species ? SPECIES : genus ? GENUS : family ? FAMILY : order ? ORDER : -1, placeholders);
     }
 
     // ----- descriptions, the growth habit and the life cycle -----
