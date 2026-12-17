@@ -21,7 +21,7 @@ public final class EcologyCatalogueSeeder {
     public static void seed(DataSource dataSource, NaturalistDatabase database) {
         SqlSessionFactory factory = MyBatisSupport.sessionFactory(dataSource,
                 EcologySightingMapper.class, EcologyStakeoutInfoMapper.class, EcologyStakeoutFindMapper.class,
-                EcologySightingPhotoMapper.class, EcologyStoryMapper.class);
+                EcologySightingPhotoMapper.class, EcologyStoryMapper.class, EcologyPendingIdentificationMapper.class);
         try (SqlSession session = factory.openSession(false)) {
             ParticipantRefCodec codec = new EcologyParticipantRefCodecMock();
             EcologySightingMapper sightingMapper = session.getMapper(EcologySightingMapper.class);
@@ -42,6 +42,11 @@ public final class EcologyCatalogueSeeder {
             database.getNamed(EcologySightingPhotoTestEntitySource.class).entityStream().forEach(photos::insert);
             database.getNamed(EcologyStakeoutFindTestEntitySource.class).entityStream().forEach(finds::insert);
             database.getNamed(EcologyStoryTestEntitySource.class).entityStream().forEach(stories::insert);
+            EcologyPendingIdentificationEntityRepositoryRdbms pendingIdentifications =
+                    new EcologyPendingIdentificationEntityRepositoryRdbms(
+                            session.getMapper(EcologyPendingIdentificationMapper.class), codec);
+            database.getNamed(EcologyPendingIdentificationTestEntitySource.class).entityStream()
+                    .forEach(pendingIdentifications::insert);
             session.commit();
         }
     }

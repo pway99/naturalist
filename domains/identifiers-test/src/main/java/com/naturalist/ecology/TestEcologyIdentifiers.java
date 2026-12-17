@@ -50,6 +50,39 @@ public final class TestEcologyIdentifiers {
                 SightingPhotoId.of(UUID.fromString("026ec000-ffff-7000-8000-ec040000ffff"));
         public static final StakeoutFindId find =
                 StakeoutFindId.of(UUID.fromString("026ec000-ffff-7000-8000-ec050000ffff"));
+        public static final PendingIdentificationId pending =
+                PendingIdentificationId.of(UUID.fromString("026ec000-ffff-7000-8000-ec060000ffff"));
+    }
+
+    /** Identification requests: Patrick's three (waiting, not kept, failed) and Delia's one, waiting. */
+    public static final class PendingIdentifications {
+
+        private PendingIdentifications() {
+        }
+
+        /** Patrick, submitted 2026-04-07 10:00, claimed 10:01 (a worker holds it). */
+        public static final class Waiting {
+            public static final PendingIdentificationId id =
+                    PendingIdentificationId.of(UUID.fromString("026ec000-0001-7000-8000-ec0600000001"));
+        }
+
+        /** Patrick, submitted 2026-04-08 09:00: the model found no receiver; the photo is kept. */
+        public static final class NotKept {
+            public static final PendingIdentificationId id =
+                    PendingIdentificationId.of(UUID.fromString("026ec000-0002-7000-8000-ec0600000002"));
+        }
+
+        /** Patrick, submitted 2026-04-09 08:00: the vision call timed out. */
+        public static final class Failed {
+            public static final PendingIdentificationId id =
+                    PendingIdentificationId.of(UUID.fromString("026ec000-0003-7000-8000-ec0600000003"));
+        }
+
+        /** Delia, submitted 2026-04-07 11:00, not yet claimed. */
+        public static final class DeliaWaiting {
+            public static final PendingIdentificationId id =
+                    PendingIdentificationId.of(UUID.fromString("026ec000-0004-7000-8000-ec0600000004"));
+        }
     }
 
     public static final class Sightings {

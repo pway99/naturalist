@@ -5,6 +5,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.EntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.StoryId;
@@ -15,6 +16,7 @@ import com.naturalist.zone.ZoneId;
 
 import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 
@@ -28,6 +30,7 @@ import java.util.Set;
  *   <li>{@link StakeoutFindRepository} — {@link StakeoutFind} entities, their finds.</li>
  *   <li>{@link StoryRepository} — {@link Story} entities.</li>
  *   <li>{@link SightingPhotoRepository} — {@link SightingPhoto} entities, each with the participants of its sighting it shows; that they are participants is the photo command's check.</li>
+ *   <li>{@link PendingIdentificationRepository} — {@link PendingIdentification} entities, a naturalist's identification requests still to settle.</li>
  * </ul>
  *
  * Every read of a naturalist's entries is scoped to that naturalist: the journal is private to its owner.
@@ -149,5 +152,39 @@ class JournalRepository {
 
         /** Removes every photo row of the sighting, in one statement; a sighting with none is a no-op. */
         void deleteBySighting(SightingId sighting);
+    }
+
+    protected interface PendingIdentificationRepository extends EntityRepository<PendingIdentificationId, PendingIdentification> {
+
+        /** One page of the naturalist's requests, newest submitted first, then by id. */
+        Page<PendingIdentification> forNaturalist(NaturalistName naturalist, PageRequest request);
+
+        /** How many of the naturalist's requests are {@code WAITING}. */
+        Integer countWaiting(NaturalistName naturalist);
+
+        /**
+         * Claims the request for a worker, atomically: sets {@code attemptedAt} to {@code now} and answers true only
+         * when the request is {@code WAITING} and either unclaimed or last claimed before {@code staleBefore}. Any
+         * other request, a settled or unknown one included, answers false and is left as it was.
+         */
+        boolean claim(PendingIdentificationId id, Instant now, Instant staleBefore);
+
+        /** Gives a claim back: clears {@code attemptedAt} of the request, if it is {@code WAITING}; otherwise a no-op. */
+        void releaseClaim(PendingIdentificationId id);
+
+        /**
+         * One page of the {@code WAITING} requests a worker may claim now (unclaimed, or last claimed before
+         * {@code staleBefore}), oldest submitted first, then by id, across every naturalist.
+         */
+        Page<PendingIdentification> claimable(Instant staleBefore, PageRequest request);
+
+        /**
+         * One page of the settled ({@code NOT_KEPT} or {@code FAILED}) requests submitted strictly before {@code before},
+         * oldest first, then by id, across every naturalist: the clean-up's read.
+         */
+        Page<PendingIdentification> settledBefore(Instant before, PageRequest request);
+
+        /** Removes the request; an unknown id is a no-op. */
+        void delete(PendingIdentificationId id);
     }
 }
