@@ -740,7 +740,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         RankDescription written = rankDescriptionWriter.describe(rung.name(), EXPERT_WORD, source,
                 EXTRAS_FOR_DESCRIPTIONS);
         return new PlantRankDescriber.DescribedRank(written,
-                found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations());
+                found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations(), pageId);
     }
 
     /**

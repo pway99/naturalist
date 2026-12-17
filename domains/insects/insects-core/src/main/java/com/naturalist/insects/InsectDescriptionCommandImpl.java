@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
@@ -19,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.BiFunction;
 
 /**
  * Describes the orders, families, genera and species that still hold the placeholder: reads the ranks (one read per
@@ -34,6 +34,9 @@ import java.util.function.BiFunction;
  * the placeholder, and the next rank is still written. None of those throws: the work runs in the background and has
  * no caller to answer. The identification receivers never queue a species (they describe it inline); a species
  * arrives only from the admin's Redescribe button.
+ *
+ * <p>Each rank is saved with the EOL page its lineage step placed it on; a page another catalogued rank already holds is
+ * counted at WARN ({@code pageHeldByAnotherRank}) and left off, so the description still lands.
  */
 @DomainService
 class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
@@ -47,11 +50,16 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
 
     /**
      * What the catalogue holds of a rank: its name for the writer, its description, the names it contributes to the
-     * lineage, and the write of a new description with its features.
+     * lineage, and the write of a new description with its features and its EOL page.
      */
     private record Stored(String displayName, Description description, @Nullable String order, @Nullable String family,
-                          @Nullable String genus, @Nullable String species,
-                          BiFunction<Description, List<String>, DescribedInsectRank> described) {
+                          @Nullable String genus, @Nullable String species, Described described) {
+    }
+
+    /** The rank's write: a new description, its features, and its EOL page (none keeps the page it holds). */
+    @FunctionalInterface
+    private interface Described {
+        DescribedInsectRank apply(Description description, List<String> features, @Nullable EolPageId page);
     }
 
     private final InsectRankDescriber describer;
@@ -95,6 +103,7 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
         placeholders.forEach((rank, found) -> names.put(rank, found.displayName()));
         Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
                 describer.describe(names, lineageOf(placeholders), null);
+        Map<InsectRankName, EolPageId> pages = pagesToWrite(described, methodObserver);
 
         for (Map.Entry<InsectRankName, Stored> entry : placeholders.entrySet()) {
             InsectRankName rank = entry.getKey();
@@ -109,7 +118,7 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
                 continue;
             }
             DescribedInsectRank describedRank = entry.getValue().described()
-                    .apply(result.written().description(), featureValues(result.written().features()));
+                    .apply(result.written().description(), featureValues(result.written().features()), pages.get(rank));
             // a rank the write would refuse keeps the placeholder, counted at WARN; the batch goes on
             if (methodObserver.state(s -> s
                     .aggregate(describedRank, "describedRank"))
@@ -127,6 +136,37 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
             // Cited after the description is saved: a citation never describes text that was not kept.
             describer.cite(rank, result.citations());
         }
+    }
+
+    /**
+     * The EOL page each written rank is saved with: the page its lineage step placed it on, read with one batched read
+     * of which ranks already hold those pages. A page another catalogued rank holds is our own data out of step: counted
+     * at WARN ({@code pageHeldByAnotherRank}), and the rank is saved without it, so its description still lands.
+     */
+    private Map<InsectRankName, EolPageId> pagesToWrite(Map<InsectRankName, InsectRankDescriber.DescribedRank> described,
+                                                        MethodObserver methodObserver) {
+        Map<InsectRankName, EolPageId> pages = new LinkedHashMap<InsectRankName, EolPageId>();
+        described.forEach((rank, result) -> {
+            if (result.page() != null && !Boolean.TRUE.equals(result.written().fallback())) {
+                pages.put(rank, result.page());
+            }
+        });
+        if (pages.isEmpty()) {
+            return pages;
+        }
+        Map<EolPageId, InsectRankName> holders =
+                insectQuery.eolPages().ranksOnPages(new LinkedHashSet<EolPageId>(pages.values()));
+        Map<InsectRankName, EolPageId> free = new LinkedHashMap<InsectRankName, EolPageId>();
+        pages.forEach((rank, page) -> {
+            InsectRankName holder = holders.get(page);
+            if (!methodObserver.state(s -> s
+                    .isTrue(holder == null || holder.equals(rank), "pageHeldByAnotherRank"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                free.put(rank, page);
+            }
+        });
+        return free;
     }
 
     /**
@@ -180,24 +220,24 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
                     .filter(methodObserver.validState(Level.WARN, (s, info) -> s.namedEntity(info, "orderInfo")))
                     .forEach(info -> stored.put(info.name(), new Stored(info.displayName(), info.description(),
                             NamedValues.value(info.order()), null, null, null,
-                            (description, features) -> DescribedInsectRank.of(info.withDescription(description),
-                                    features))));
+                            (description, features, page) -> DescribedInsectRank.of(info.withDescription(description)
+                                    .withEolPage(page == null ? info.eolPage() : page), features))));
         }
         if (!families.isEmpty()) {
             insectQuery.families().findByNameSet(families).stream()
                     .filter(methodObserver.validState(Level.WARN, (s, info) -> s.namedEntity(info, "familyInfo")))
                     .forEach(info -> stored.put(info.name(), new Stored(info.displayName(), info.description(),
                             scientific(info.orderName()), NamedValues.value(info.family()), null, null,
-                            (description, features) -> DescribedInsectRank.of(info.withDescription(description),
-                                    features))));
+                            (description, features, page) -> DescribedInsectRank.of(info.withDescription(description)
+                                    .withEolPage(page == null ? info.eolPage() : page), features))));
         }
         if (!genera.isEmpty()) {
             insectQuery.genera().findByNameSet(genera).stream()
                     .filter(methodObserver.validState(Level.WARN, (s, info) -> s.namedEntity(info, "genusInfo")))
                     .forEach(info -> stored.put(info.name(), new Stored(info.displayName(), info.description(), null,
                             scientific(info.familyName()), NamedValues.value(info.genus()), null,
-                            (description, features) -> DescribedInsectRank.of(info.withDescription(description),
-                                    features))));
+                            (description, features, page) -> DescribedInsectRank.of(info.withDescription(description)
+                                    .withEolPage(page == null ? info.eolPage() : page), features))));
         }
         if (!species.isEmpty()) {
             // a species names its genus by slug and keeps its epithet: its binomial places its page
@@ -206,8 +246,8 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
                     .forEach(info -> stored.put(info.name(), new Stored(info.displayName(), info.description(), null,
                             null, scientific(info.genusName()),
                             scientific(info.genusName()) + " " + NamedValues.value(info.epithet()),
-                            (description, features) -> DescribedInsectRank.of(info.withDescription(description),
-                                    features))));
+                            (description, features, page) -> DescribedInsectRank.of(info.withDescription(description)
+                                    .withEolPage(page == null ? info.eolPage() : page), features))));
         }
         return stored;
     }

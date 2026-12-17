@@ -54,8 +54,11 @@ class InsectRankDescriber {
 
     private static final Observer observer = Observer.forClass(InsectRankDescriber.class);
 
-    /** A rank's written description, with the citations of the facts it states. */
-    record DescribedRank(RankDescription written, List<OnlineSource> citations) {
+    /**
+     * A rank's written description, with the citations of the facts it states, and the EOL page its lineage step
+     * placed it on: null when EOL did not place it, or placed it on a step with no page.
+     */
+    record DescribedRank(RankDescription written, List<OnlineSource> citations, @Nullable EolPageId page) {
     }
 
     private final EolHierarchyQuery hierarchy;
@@ -172,7 +175,7 @@ class InsectRankDescriber {
         String source = found == null ? lineageSummary(steps, index) : found.text();
         RankDescription written = rankDescriptionWriter.describe(displayName, EXPERT_WORD, source, null);
         return new DescribedRank(written,
-                found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations());
+                found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations(), page);
     }
 
     /**
@@ -264,6 +267,6 @@ class InsectRankDescriber {
     private static DescribedRank placeholder() {
         return new DescribedRank(
                 new RankDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION, List.of(), null, Boolean.TRUE),
-                List.of());
+                List.of(), null);
     }
 }

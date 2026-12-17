@@ -100,6 +100,36 @@ class InsectDescriptionCommandImplTest {
     }
 
     @Test
+    void describe_writesThePagePlacementPutsTheRankOn() {
+        InsectCommand.DescriptionCommand command = command(true);
+        InsectFamilyInfo family = nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow();
+        nte.get(InsectCommand.class).families().update(family.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+                .withEolPage(null));
+
+        command.describe(Set.of(FAMILY));
+
+        assertThat(nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("677"));
+    }
+
+    @Test
+    void describe_aPageAnotherRankHolds_isCountedAndLeftOff_andTheDescriptionStillLands() {
+        InsectCommand.DescriptionCommand command = command(true);
+        InsectFamilyInfo family = nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow();
+        nte.get(InsectCommand.class).families().update(family.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+                .withEolPage(null));
+        InsectGenusInfo genus = nte.get(InsectQuery.class).genera().getByName(GENUS).orElseThrow();
+        nte.get(InsectCommand.class).genera().update(genus.withEolPage(EolPageId.of("677")));
+
+        command.describe(Set.of(FAMILY));
+
+        InsectFamilyInfo stored = nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow();
+        assertThat(stored.description().preschool()).isEqualTo("A bee.");
+        assertThat(stored.eolPage()).isNull();
+        assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.pageHeldByAnotherRank")).hasSize(1);
+    }
+
+    @Test
     void describe_writesTheRanksFeatures() {
         InsectCommand.DescriptionCommand command = command(true);
         storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);

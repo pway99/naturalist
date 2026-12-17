@@ -89,6 +89,36 @@ class ArachnidDescriptionCommandImplTest {
     }
 
     @Test
+    void describe_writesThePagePlacementPutsTheRankOn() {
+        ArachnidCommand.DescriptionCommand command = command(true);
+        ArachnidOrder order = nte.get(ArachnidQuery.class).orders().getByName(ARANEAE).orElseThrow();
+        nte.get(ArachnidCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+                .withEolPage(null));
+
+        command.describe(Set.of(ARANEAE));
+
+        assertThat(nte.get(ArachnidQuery.class).orders().getByName(ARANEAE).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("166"));
+    }
+
+    @Test
+    void describe_aPageAnotherRankHolds_isCountedAndLeftOff_andTheDescriptionStillLands() {
+        ArachnidCommand.DescriptionCommand command = command(true);
+        ArachnidOrder order = nte.get(ArachnidQuery.class).orders().getByName(ARANEAE).orElseThrow();
+        nte.get(ArachnidCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+                .withEolPage(null));
+        ArachnidFamily family = nte.get(ArachnidQuery.class).families().getByName(THOMISIDAE).orElseThrow();
+        nte.get(ArachnidCommand.class).families().update(family.withEolPage(EolPageId.of("166")));
+
+        command.describe(Set.of(ARANEAE));
+
+        ArachnidOrder stored = nte.get(ArachnidQuery.class).orders().getByName(ARANEAE).orElseThrow();
+        assertThat(stored.description().preschool()).isNotEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION.preschool());
+        assertThat(stored.eolPage()).isNull();
+        assertThat(nte.counts().violations("ArachnidDescriptionCommandImpl.describe.pageHeldByAnotherRank")).hasSize(1);
+    }
+
+    @Test
     void describe_ranksOfSeveralKinds_areReadPerKind_andOnlyThoseEolPlacesAreWritten() {
         ArachnidCommand.DescriptionCommand command = command(true);
         storeOrderDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);

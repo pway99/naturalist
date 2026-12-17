@@ -84,6 +84,36 @@ class PlantDescriptionCommandImplTest {
     }
 
     @Test
+    void describe_writesThePagePlacementPutsTheRankOn() {
+        PlantCommand.DescriptionCommand command = command(true);
+        PlantOrder order = nte.get(PlantQuery.class).orders().getByName(LAMIALES).orElseThrow();
+        nte.get(PlantCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+                .withEolPage(null));
+
+        command.describe(Set.of(LAMIALES));
+
+        assertThat(nte.get(PlantQuery.class).orders().getByName(LAMIALES).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("4300"));
+    }
+
+    @Test
+    void describe_aPageAnotherRankHolds_isCountedAndLeftOff_andTheDescriptionStillLands() {
+        PlantCommand.DescriptionCommand command = command(true);
+        PlantOrder order = nte.get(PlantQuery.class).orders().getByName(LAMIALES).orElseThrow();
+        nte.get(PlantCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+                .withEolPage(null));
+        PlantFamily family = nte.get(PlantQuery.class).families().getByName(LAMIACEAE).orElseThrow();
+        nte.get(PlantCommand.class).families().update(family.withEolPage(EolPageId.of("4300")));
+
+        command.describe(Set.of(LAMIALES));
+
+        PlantOrder stored = nte.get(PlantQuery.class).orders().getByName(LAMIALES).orElseThrow();
+        assertThat(stored.description().preschool()).isNotEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION.preschool());
+        assertThat(stored.eolPage()).isNull();
+        assertThat(nte.counts().violations("PlantDescriptionCommandImpl.describe.pageHeldByAnotherRank")).hasSize(1);
+    }
+
+    @Test
     void describe_ranksOfSeveralKinds_areReadPerKind_andOnlyThoseEolPlacesAreWritten() {
         PlantCommand.DescriptionCommand command = command(true);
         storeOrderDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);

@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.NamedValues;
@@ -18,8 +19,8 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
-import java.util.function.Function;
 
 /**
  * Describes the orders, families, genera and species that still hold the placeholder: reads the ranks (one read per
@@ -33,6 +34,9 @@ import java.util.function.Function;
  * those throws: the work runs in the background and has no caller to answer. Plants keeps no features, so only
  * descriptions and citations are written. The identification receivers never queue a species (they describe it
  * inline); a species arrives only from the admin's Redescribe button.
+ *
+ * <p>Each rank is saved with the EOL page its lineage step placed it on; a page another catalogued rank already holds is
+ * counted at WARN ({@code pageHeldByAnotherRank}) and left off, so the description still lands.
  */
 @DomainService
 class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
@@ -44,13 +48,13 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
 
     /**
      * What the catalogue holds of a rank that still has the placeholder: its name for the writer, the names it
-     * contributes to the lineage, the counted name of its kind, how to build its record with a new description, and how
-     * to store that record.
+     * contributes to the lineage, the counted name of its kind, how to build its record with a new description and
+     * its EOL page (none keeps the page it holds), and how to store that record.
      */
     private record Stored<R extends NamedEntity<?>>(String displayName, Description description, @Nullable String order,
                                                     @Nullable String family, @Nullable String genus,
                                                     @Nullable String species, String kind,
-                                                    Function<Description, R> build, Consumer<R> update) {
+                                                    BiFunction<Description, @Nullable EolPageId, R> build, Consumer<R> update) {
     }
 
     private final PlantRankDescriber describer;
@@ -93,6 +97,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
         placeholders.forEach((rank, found) -> names.put(rank, found.displayName()));
         Map<PlantRankName, PlantRankDescriber.DescribedRank> described =
                 describer.describe(names, lineageOf(placeholders), null);
+        Map<PlantRankName, EolPageId> pages = pagesToWrite(described, methodObserver);
 
         for (Map.Entry<PlantRankName, Stored<?>> entry : placeholders.entrySet()) {
             PlantRankName rank = entry.getKey();
@@ -106,7 +111,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                     .isNotValid()) {
                 continue;
             }
-            if (!save(entry.getValue(), result.written().description(), methodObserver)) {
+            if (!save(entry.getValue(), result.written().description(), pages.get(rank), methodObserver)) {
                 continue;
             }
             // Cited after the description is saved: a citation never describes text that was not kept.
@@ -115,13 +120,44 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
     }
 
     /**
-     * Stores {@code stored}'s rank with {@code description}; true when it was stored. The record is built and observed
+     * The EOL page each written rank is saved with: the page its lineage step placed it on, read with one batched read
+     * of which ranks already hold those pages. A page another catalogued rank holds is our own data out of step: counted
+     * at WARN ({@code pageHeldByAnotherRank}), and the rank is saved without it, so its description still lands.
+     */
+    private Map<PlantRankName, EolPageId> pagesToWrite(Map<PlantRankName, PlantRankDescriber.DescribedRank> described,
+                                                     MethodObserver methodObserver) {
+        Map<PlantRankName, EolPageId> pages = new LinkedHashMap<PlantRankName, EolPageId>();
+        described.forEach((rank, result) -> {
+            if (result.page() != null && !Boolean.TRUE.equals(result.written().fallback())) {
+                pages.put(rank, result.page());
+            }
+        });
+        if (pages.isEmpty()) {
+            return pages;
+        }
+        Map<EolPageId, PlantRankName> holders = plantQuery.eolPages().ranksOnPages(new LinkedHashSet<EolPageId>(pages.values()));
+        Map<PlantRankName, EolPageId> free = new LinkedHashMap<PlantRankName, EolPageId>();
+        pages.forEach((rank, page) -> {
+            PlantRankName holder = holders.get(page);
+            if (!methodObserver.state(s -> s
+                    .isTrue(holder == null || holder.equals(rank), "pageHeldByAnotherRank"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                free.put(rank, page);
+            }
+        });
+        return free;
+    }
+
+    /**
+     * Stores {@code stored}'s rank with {@code description} and {@code page} (none keeps the page it holds); true when
+     * it was stored. The record is built and observed
      * first: one that breaks its rules is counted at WARN under its kind and never stored. A store that fails is
      * noticed, and the rank keeps the placeholder; the batch goes on to the next rank either way.
      */
     private static <R extends NamedEntity<?>> boolean save(Stored<R> stored, Description description,
-                                                           MethodObserver methodObserver) {
-        R updated = stored.build().apply(description);
+                                                           @Nullable EolPageId page, MethodObserver methodObserver) {
+        R updated = stored.build().apply(description, page);
         if (methodObserver.state(s -> s
                 .namedEntity(updated, stored.kind()))
                 .observe(Level.WARN)
@@ -189,7 +225,8 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                     .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedOrder")))
                     .forEach(order -> stored.put(order.name(),
                             new Stored<PlantOrder>(NamedValues.value(order.order()), order.description(), NamedValues.value(order.order()),
-                                    null, null, null, "order", order::withDescription,
+                                    null, null, null, "order", (description, page) -> order.withDescription(description)
+                                    .withEolPage(page == null ? order.eolPage() : page),
                                     updated -> commands.orders().update(updated))));
         }
         if (!families.isEmpty()) {
@@ -198,7 +235,8 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                     .forEach(family -> stored.put(family.name(),
                             new Stored<PlantFamily>(NamedValues.value(family.family()), family.description(),
                                     StringUtils.capitalize(NamedValues.value(family.orderName())),
-                                    NamedValues.value(family.family()), null, null, "family", family::withDescription,
+                                    NamedValues.value(family.family()), null, null, "family", (description, page) -> family.withDescription(description)
+                                    .withEolPage(page == null ? family.eolPage() : page),
                                     updated -> commands.families().update(updated))));
         }
         if (!genera.isEmpty()) {
@@ -207,7 +245,8 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                     .forEach(genus -> stored.put(genus.name(),
                             new Stored<PlantGenus>(NamedValues.value(genus.genus()), genus.description(), null,
                                     NamedValues.value(genus.family()), NamedValues.value(genus.genus()), null, "genus",
-                                    genus::withDescription, updated -> commands.genera().update(updated))));
+                                    (description, page) -> genus.withDescription(description)
+                                    .withEolPage(page == null ? genus.eolPage() : page), updated -> commands.genera().update(updated))));
         }
         if (!species.isEmpty()) {
             // a species names its genus by slug and keeps its epithet: its binomial places its page
@@ -217,7 +256,8 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                         String genus = StringUtils.capitalize(NamedValues.value(one.genusName()));
                         String binomial = genus + " " + NamedValues.value(one.epithet());
                         stored.put(one.name(), new Stored<PlantSpecies>(binomial, one.description(), null, null,
-                                genus, binomial, "species", one::withDescription,
+                                genus, binomial, "species", (description, page) -> one.withDescription(description)
+                                    .withEolPage(page == null ? one.eolPage() : page),
                                 updated -> commands.species().update(updated)));
                     });
         }

@@ -130,6 +130,9 @@ class InsectRankDescriberTest {
         assertThat(prompts).anySatisfy(prompt -> assertThat(prompt).startsWith("Taxon: Mantodea")
                 .contains(facts.forPage(EolPageId.of("416")).orElseThrow().text()));
         assertThat(described.get(MANTODEA).written().description().preschool()).isEqualTo("A mantis.");
+        assertThat(described.get(MANTODEA).page()).as("the page of the order's own step").isEqualTo(EolPageId.of("416"));
+        assertThat(described.get(MANTIDAE).page()).isEqualTo(EolPageId.of("418"));
+        assertThat(described.get(STAGMOMANTIS).page()).isEqualTo(EolPageId.of("50565"));
         assertThat(described.get(MANTODEA).citations()).as("the facts of the order's own page")
                 .isNotEmpty()
                 .containsExactlyElementsOf(facts.forPage(EolPageId.of("416")).orElseThrow().citations());
@@ -182,6 +185,7 @@ class InsectRankDescriberTest {
         assertThat(described.written().fallback()).isTrue();
         assertThat(described.citations()).isEmpty();
         assertThat(prompts).isEmpty();
+        assertThat(described.page()).as("EOL placed it nowhere").isNull();
     }
 
     @Test
