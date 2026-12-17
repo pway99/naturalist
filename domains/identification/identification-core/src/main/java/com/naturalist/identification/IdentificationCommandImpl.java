@@ -193,6 +193,13 @@ class IdentificationCommandImpl implements IdentificationCommand {
         } catch (RuntimeException e) {
             // a vision failure, a reply that does not parse, or a routing defect: the staged photo goes
             methodObserver.noticeError("decide", e, Handling.RETHROWN);
+            // the call failed, so the identification is given back; only this path releases
+            try {
+                budget.release(request.naturalist());
+            } catch (RuntimeException releaseFailure) {
+                methodObserver.noticeError("budgetRelease", releaseFailure, Handling.SWALLOWED);
+                e.addSuppressed(releaseFailure);
+            }
             throw discardStored(methodObserver, STAGING_SPACE, staged, e);
         }
 

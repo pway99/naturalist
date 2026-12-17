@@ -27,6 +27,11 @@ class IdentificationBudgetImpl implements IdentificationBudget {
     }
 
     @Override
+    public void release(NaturalistName naturalist) {
+        usageCommand.release(naturalist);
+    }
+
+    @Override
     public void refused(NaturalistName naturalist) {
         usageCommand.refused(naturalist);
     }

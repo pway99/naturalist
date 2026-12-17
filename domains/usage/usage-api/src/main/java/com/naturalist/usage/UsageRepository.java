@@ -61,5 +61,11 @@ class UsageRepository {
         List<UsageEvent> findByCounterSince(UsageCounterName counter,
                                             @Nullable NaturalistName naturalist,
                                             Instant since);
+
+        /**
+         * Removes and returns {@code naturalist}'s most recent event on {@code counter}; empty, with nothing
+         * removed, when that naturalist has none.
+         */
+        Optional<UsageEvent> deleteLatest(UsageCounterName counter, NaturalistName naturalist);
     }
 }

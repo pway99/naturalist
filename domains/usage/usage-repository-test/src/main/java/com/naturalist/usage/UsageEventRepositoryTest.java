@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -164,5 +165,50 @@ interface UsageEventRepositoryTest extends EntityRepositoryTest<UsageEventId, Us
         assertThat(result)
                 .extracting(UsageEvent::id)
                 .contains(TestUsageIdentifiers.UsageEvents.Known1);
+    }
+
+    // =========================================================================
+    // deleteLatest
+    // =========================================================================
+
+    @Test
+    default void deleteLatest_nullCounter_throwsInvariantViolationException() {
+        assertThatThrownBy(() -> repository().deleteLatest(null, KnownNaturalist))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("counter");
+    }
+
+    @Test
+    default void deleteLatest_nullNaturalist_throwsInvariantViolationException() {
+        assertThatThrownBy(() -> repository().deleteLatest(TestUsageIdentifiers.UsageCounters.Identification, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("naturalist");
+    }
+
+    @Test
+    default void deleteLatest_removesOnlyTheNewestEventOfThatNaturalist() {
+        UsageEvent newer = new UsageEvent(UsageEventId.create(),
+                TestUsageIdentifiers.UsageCounters.Identification, KnownNaturalist,
+                Instant.parse("2026-08-25T12:00:00Z"));
+        repository().insert(newer);
+
+        Optional<UsageEvent> removed = repository().deleteLatest(
+                TestUsageIdentifiers.UsageCounters.Identification, KnownNaturalist);
+
+        assertThat(removed).map(UsageEvent::id).contains(newer.id());
+        assertThat(repository().findByCounterSince(TestUsageIdentifiers.UsageCounters.Identification,
+                null, Instant.parse("2026-08-25T00:00:00Z")))
+                .extracting(UsageEvent::id)
+                .containsExactlyInAnyOrder(TestUsageIdentifiers.UsageEvents.Known1, TestUsageIdentifiers.UsageEvents.Known2);
+    }
+
+    @Test
+    default void deleteLatest_noEventForTheNaturalist_returnsEmptyAndChangesNothing() {
+        Optional<UsageEvent> removed = repository().deleteLatest(
+                TestUsageIdentifiers.UsageCounters.Identification, NaturalistName.of("nobody-here"));
+
+        assertThat(removed).isEmpty();
+        assertThat(repository().findByCounterSince(TestUsageIdentifiers.UsageCounters.Identification,
+                null, Instant.parse("2026-08-25T00:00:00Z"))).hasSize(2);
     }
 }

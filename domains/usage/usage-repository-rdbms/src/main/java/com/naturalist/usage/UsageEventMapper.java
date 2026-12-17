@@ -45,6 +45,14 @@ interface UsageEventMapper {
     List<UsageEventDbo> findByCounterSince(
             @Param("counter") String counter, @Param("naturalist") String naturalist, @Param("since") java.time.Instant since);
 
+    @Select("""
+            DELETE FROM usage_event WHERE id = (
+                SELECT id FROM usage_event WHERE counter_name = #{counter} AND naturalist = #{naturalist}
+                ORDER BY instant DESC, id DESC LIMIT 1)
+            RETURNING id, counter_name, naturalist, instant
+            """)
+    UsageEventDbo deleteLatest(@Param("counter") String counter, @Param("naturalist") String naturalist);
+
     @Insert("""
             INSERT INTO usage_event (id, counter_name, naturalist, instant)
             VALUES (#{id}::uuid, #{counterName}, #{naturalist}, #{instant})
