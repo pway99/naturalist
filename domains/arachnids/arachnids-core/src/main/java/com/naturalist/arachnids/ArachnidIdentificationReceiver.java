@@ -12,6 +12,7 @@ import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
+import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
@@ -58,6 +59,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -83,6 +85,11 @@ import java.util.stream.Collectors;
  * ({@link ArachnidRanksToDescribe}); the identified rank keeps the model's own description. A new
  * order is placed at the deepest clade on its EOL lineage, else at the Arachnida floor. Each new rank whose lineage
  * step has an EOL page id is cited to that page. {@link #commit} writes everything in one arachnids transaction.
+ *
+ * <p>An EOL page a naturalist named takes the other entry point, {@link #prepare(PagePlacement)}: no model answer, the
+ * names are the page's lineage down to its own rank, ranks the catalogue holds win, and the identified rank is described
+ * inline from its page (a new family with its hunting strategy, or the page is refused).
+ * {@link #catalogued(EolPlacement)} answers whether the catalogue already holds the page's rank.
  */
 @DomainService
 class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidCatalogIdentification> {
@@ -138,6 +145,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     private final EolRankSource rankSource;
     private final ArachnidCatalogIdentificationTransaction transaction;
     private final DomainEvents events;
+    // Describes the rank an EOL page names, inline, and cites after the write the EOL facts its description states.
+    private final ArachnidRankDescriber describer;
 
     ArachnidIdentificationReceiver(TextGenerationService textGenerationService,
                                    LibraryCommand libraryCommand,
@@ -145,7 +154,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                                    TreeOfLifeQuery treeOfLifeQuery,
                                    ArachnidCatalogIdentificationTransaction transaction,
                                    EolRankSource rankSource,
-                                   DomainEvents events) {
+                                   DomainEvents events,
+                                   ArachnidRankDescriber describer) {
         Objects.requireNonNull(textGenerationService, "textGenerationService");
         Objects.requireNonNull(libraryCommand, "libraryCommand");
         Objects.requireNonNull(arachnidQuery, "arachnidQuery");
@@ -153,6 +163,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         Objects.requireNonNull(transaction, "transaction");
         Objects.requireNonNull(rankSource, "rankSource");
         Objects.requireNonNull(events, "events");
+        Objects.requireNonNull(describer, "describer");
         this.rankDescriptionWriter = new RankDescriptionWriter(textGenerationService);
         this.libraryCommand = libraryCommand;
         this.arachnidQuery = arachnidQuery;
@@ -160,6 +171,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         this.transaction = transaction;
         this.rankSource = rankSource;
         this.events = events;
+        this.describer = describer;
     }
 
     @Override
@@ -327,16 +339,165 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         return new ArachnidCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified, toDescribe);
     }
 
-    /** Stub until the EOL-page cataloguing task for this domain. */
+    /**
+     * The rank the catalogue holds for the placed taxon, by the slug of its EOL name: one read, of that rank's kind.
+     * A page of a rank the catalogue does not keep is refused, counted ({@code identifiableRank}).
+     */
     @Override
     public Optional<EntityRef> catalogued(EolPlacement placement) {
-        throw new UnsupportedOperationException("EOL-page cataloguing: Task 5");
+        MethodObserver methodObserver = observer.forMethod("catalogued");
+        methodObserver.arguments(i -> i
+                .readModel(placement, "placement")
+                .whenNotNull(placement, c -> c.isTrue(placement.isPlaced(), "pagePlaced")))
+                .throwWhenInvalid();
+        EolTaxon placed = placement.placed();
+        LinealRank rank = identifiableRank(methodObserver, placed);
+        String slug = slugOf(placed.canonicalName());
+        ArachnidRankName name;
+        boolean held;
+        switch (rank) {
+            case SPECIES -> {
+                ArachnidSpeciesName species = ArachnidSpeciesName.of(slug);
+                name = species;
+                held = arachnidQuery.species().getByName(species).isPresent();
+            }
+            case GENUS -> {
+                ArachnidGenusName genus = ArachnidGenusName.of(slug);
+                name = genus;
+                held = arachnidQuery.genera().getByName(genus).isPresent();
+            }
+            case FAMILY -> {
+                ArachnidFamilyName family = ArachnidFamilyName.of(slug);
+                name = family;
+                held = arachnidQuery.families().getByName(family).isPresent();
+            }
+            default -> {
+                ArachnidOrderName order = ArachnidOrderName.of(slug);
+                name = order;
+                held = arachnidQuery.orders().getByName(order).isPresent();
+            }
+        }
+        return held ? Optional.of(new EntityRef(ARACHNIDS_DOMAIN, (EntityName) name)) : Optional.empty();
     }
 
-    /** Stub until the EOL-page cataloguing task for this domain. */
+    /**
+     * The catalogue write for an EOL page a naturalist named, with no model answer. The names are EOL's lineage down
+     * to the page's own rank; a lineage that does not reach it is refused, counted ({@code pageRankReached}): the
+     * correction never lands on a rank the naturalist did not give. Ranks the catalogue already holds win (one read
+     * per rank query, as for a vision identification): only the ranks below the deepest catalogued one are created.
+     * The identified rank has no common name and no sighting notes, and is described here from its page in one
+     * text-generation call ({@link ArachnidRankDescriber}). A new family needs its hunting strategy from its own
+     * description call, as for a vision identification: the identified family's call, else one for the new family
+     * above the identified rank, which keeps that description and is not queued; a family whose call names none is
+     * refused, counted ({@code huntingStrategyNamed}), never cut to the order. The identified rank is never queued;
+     * other new parent ranks are saved with the placeholder and queued, with the catalogued parents still holding it.
+     * No EOL page is cited here (there was no vision identification); the EOL facts the descriptions state travel with
+     * the prepared write and are cited by {@link #commit} after it, and the naturalist's own links are the caller's.
+     */
     @Override
     public ArachnidCatalogIdentification prepare(PagePlacement page) {
-        throw new UnsupportedOperationException("EOL-page cataloguing: Task 5");
+        MethodObserver methodObserver = observer.forMethod("prepare");
+        methodObserver.arguments(i -> i
+                .valueObject(page, "page"))
+                .throwWhenInvalid();
+        EolPlacement placement = page.placement();
+        LinealRank pageRank = identifiableRank(methodObserver, placement.placed());
+        EolLineage lineage = placement.lineage();
+
+        // 1. THE NAMES -- EOL's lineage down to the page's rank; a gap above it refuses the page
+        List<Rung> rungs = rungsOf(lineage, pageRank, methodObserver);
+        boolean orderPlaced = !rungs.isEmpty();
+        boolean pageRankReached = orderPlaced && rungs.getLast().rank() == pageRank;
+        methodObserver.state(s -> s
+                .isTrue(orderPlaced, "orderPlaced")
+                .isTrue(pageRankReached, "pageRankReached")
+                .isTrue(binomialStartsWithGenus(rungs), "binomialStartsWithGenus"))
+                .throwWhenInvalid();
+        Names names = Names.of(rungs);
+        int deepest = rungs.size() - 1;
+        ArachnidRankName identified = names.rankName(deepest);
+
+        // 2. WHICH RANKS ARE NEW -- one read per rank query: ranks the catalogue holds win
+        Catalogued held = catalogued(names, rungs.size(), methodObserver);
+        int catalogued = held.deepest();
+
+        // 3. THE DESCRIPTIONS -- the identified rank's, and a new family's above it for its hunting strategy: one
+        // describer call, each family asked for its strategy
+        boolean newFamily = catalogued < FAMILY && deepest >= FAMILY;
+        Map<ArachnidRankName, String> toWrite = new LinkedHashMap<ArachnidRankName, String>();
+        if (newFamily && deepest > FAMILY) {
+            toWrite.put(names.familyName(), rungs.get(FAMILY).name());
+        }
+        if (catalogued < deepest) {
+            toWrite.put(identified, rungs.get(deepest).name());
+        }
+        Map<ArachnidRankName, ArachnidRankDescriber.DescribedRank> described = toWrite.isEmpty()
+                ? Map.of()
+                : describer.describe(toWrite, proposedLineageOf(rungs), placement, EXTRAS_FOR_DESCRIPTIONS);
+        Map<Integer, RankDescription> written = new HashMap<Integer, RankDescription>();
+        Map<ArachnidRankName, List<OnlineSource>> factCitations =
+                new LinkedHashMap<ArachnidRankName, List<OnlineSource>>();
+        for (int i = ORDER; i <= deepest; i++) {
+            ArachnidRankDescriber.DescribedRank rank = described.get(names.rankName(i));
+            if (rank == null) {
+                continue;
+            }
+            written.put(i, rank.written());
+            if (!rank.citations().isEmpty()) {
+                factCitations.put(names.rankName(i), rank.citations());
+            }
+        }
+        @Nullable HuntingStrategy strategy = null;
+        if (newFamily) {
+            RankDescription family = written.get(FAMILY);
+            strategy = family == null ? null : strategyIn(family.extrasJson(), methodObserver);
+            boolean strategyNamed = strategy != null;
+            methodObserver.state(s -> s
+                    .isTrue(strategyNamed, "huntingStrategyNamed"))
+                    .throwWhenInvalid();
+        }
+
+        // 4. RANKS TO DESCRIBE -- the parents above the identified rank: new ones saved with the placeholder (a new
+        // family holds its call's text and is not), and catalogued ones still holding it; never the identified rank
+        Set<ArachnidRankName> toDescribe = new LinkedHashSet<ArachnidRankName>();
+        for (int i : held.placeholders()) {
+            if (i < deepest) {
+                toDescribe.add(names.rankName(i));
+            }
+        }
+        for (int i = catalogued + 1; i < deepest; i++) {
+            if (!written.containsKey(i)) {
+                toDescribe.add(names.rankName(i));
+            }
+        }
+
+        // 5. THE NEW RANKS -- no common names and no sighting notes; the parents hold the placeholder or their call's
+        // text, the identified rank its description
+        @Nullable ArachnidOrder order = null;
+        @Nullable ArachnidFamily family = null;
+        @Nullable ArachnidGenus genus = null;
+        @Nullable ArachnidSpecies species = null;
+        if (catalogued < ORDER) {
+            order = new ArachnidOrder(names.orderName(), names.order(), pageDescriptionOf(ORDER, written), Set.of(),
+                    placementOf(lineage, rungs.get(ORDER), methodObserver));
+        }
+        if (newFamily) {
+            family = new ArachnidFamily(names.familyName(), names.orderName(), names.family(),
+                    pageDescriptionOf(FAMILY, written), Set.of(), strategy, null);
+        }
+        if (catalogued < GENUS && deepest >= GENUS) {
+            genus = new ArachnidGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
+                    pageDescriptionOf(GENUS, written), Set.of());
+        }
+        if (catalogued < SPECIES && deepest >= SPECIES) {
+            species = new ArachnidSpecies(names.speciesName(), names.genusName(), names.species(),
+                    pageDescriptionOf(SPECIES, written), Set.of(), null, null);
+        }
+
+        // 6. THE CATALOGUE WRITE, PREPARED -- names and ranks only; the facts the descriptions state are cited by
+        // commit, after the write
+        return new ArachnidCatalogIdentification(order, family, genus, species, identified, toDescribe,
+                factCitations);
     }
 
     /** Writes the prepared catalogue in one arachnids transaction; returns the identified rank. */
@@ -346,11 +507,47 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 .aggregate(prepared, "prepared"))
                 .throwWhenInvalid();
         transaction.execute(prepared);
+        // Cited after the ranks are saved, as the background description does: a citation never describes text that
+        // was not kept. Each failing attribution is noticed by the describer and the others go on; the ranks stand.
+        prepared.factCitations().forEach(describer::cite);
         // after the commit: a worker that reads the ranks finds them
         if (!prepared.toDescribe().isEmpty()) {
             events.publish(ArachnidRanksToDescribe.of(prepared.toDescribe()));
         }
         return new EntityRef(ARACHNIDS_DOMAIN, (EntityName) prepared.identified());
+    }
+
+    // ----- an EOL page's names -----
+
+    /**
+     * The page's rank as the catalogue keeps it (order, family, genus or species); any other rank, or none, is
+     * refused, counted.
+     */
+    private static LinealRank identifiableRank(MethodObserver methodObserver, EolTaxon placed) {
+        @Nullable LinealRank rank = placed.rank() == null ? null : rungRank(NamedValues.value(placed.rank()));
+        methodObserver.state(s -> s
+                .isTrue(rank != null, "identifiableRank"))
+                .throwWhenInvalid();
+        return rank;
+    }
+
+    /** A canonical name as the catalogue slugs it: lower-cased, whitespace runs joined by single hyphens. */
+    private static String slugOf(String canonicalName) {
+        return canonicalName.strip().toLowerCase(Locale.ROOT).replaceAll("[\\s_]+", "-");
+    }
+
+    /** The chain as the describer's lineage: the Arachnida class and EOL's names of its ranks. */
+    private static EolProposedLineage proposedLineageOf(List<Rung> rungs) {
+        return new EolProposedLineage(null, ANCHOR, rungs.get(ORDER).name(),
+                rungs.size() > FAMILY ? rungs.get(FAMILY).name() : null,
+                rungs.size() > GENUS ? rungs.get(GENUS).name() : null,
+                rungs.size() > SPECIES ? rungs.get(SPECIES).name() : null);
+    }
+
+    /** The description written for a rung from its page; the placeholder for one not described here. */
+    private static Description pageDescriptionOf(int rung, Map<Integer, RankDescription> written) {
+        RankDescription description = written.get(rung);
+        return description != null ? description.description() : RankDescriptionWriter.FALLBACK_DESCRIPTION;
     }
 
     // ----- the names -----

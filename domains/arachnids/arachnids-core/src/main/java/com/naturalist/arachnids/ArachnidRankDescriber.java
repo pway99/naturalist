@@ -15,6 +15,7 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.identification.RankDescription;
 import com.naturalist.identification.RankDescriptionWriter;
+import com.naturalist.identification.ReceiverExtrasSchema;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.LibraryCommand;
@@ -35,11 +36,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Describes arachnid orders, families and genera from what EOL knows of their pages, and cites the facts each
+ * Describes arachnid orders, families, genera and species from what EOL knows of their pages, and cites the facts each
  * description uses. The ranks' pages come from one placement of the lineage they sit on (EOL's
  * {@link EolHierarchyQuery.TaxonQuery#place}, which tells homonyms apart by their lineage), and the facts of every page
  * from one {@link EolRankSource} call, however many ranks. The description command describes the parent ranks
- * identification saved as placeholders through here.
+ * identification saved as placeholders through here (never a species), and the receiver describes inline the rank an
+ * EOL page a naturalist named creates, a species included.
  */
 @DomainService
 class ArachnidRankDescriber {
@@ -84,6 +86,17 @@ class ArachnidRankDescriber {
      */
     Map<ArachnidRankName, DescribedRank> describe(Map<ArachnidRankName, String> ranks, EolProposedLineage lineage,
                                                   @Nullable EolPlacement placed) {
+        return describe(ranks, lineage, placed, null);
+    }
+
+    /**
+     * As {@link #describe(Map, EolProposedLineage, EolPlacement)}, asking each family's call also for
+     * {@code familyExtras} (a new family's required hunting strategy), answered in its description's extras; the other
+     * ranks' calls ask for none.
+     */
+    Map<ArachnidRankName, DescribedRank> describe(Map<ArachnidRankName, String> ranks, EolProposedLineage lineage,
+                                                  @Nullable EolPlacement placed,
+                                                  @Nullable ReceiverExtrasSchema familyExtras) {
         MethodObserver methodObserver = observer.forMethod("describe");
         methodObserver.arguments(i -> i
                 .notNull(ranks, "ranks")
@@ -130,7 +143,8 @@ class ArachnidRankDescriber {
                 described.put(rank.getKey(), placeholder());
                 continue;
             }
-            described.put(rank.getKey(), describe(methodObserver, rank.getValue(), steps, index, facts));
+            described.put(rank.getKey(), describe(methodObserver, rank.getValue(), steps, index, facts,
+                    rank.getKey() instanceof ArachnidFamilyName ? familyExtras : null));
         }
         return described;
     }
@@ -161,7 +175,7 @@ class ArachnidRankDescriber {
      * back to the placeholder states none of the facts, so it cites none.
      */
     private DescribedRank describe(MethodObserver methodObserver, String displayName, List<EolLineage.Step> steps,
-                                   int index, RankFactsCollection facts) {
+                                   int index, RankFactsCollection facts, @Nullable ReceiverExtrasSchema extras) {
         @Nullable EolPageId page = steps.get(index).pageId();
         @Nullable EolRankFacts read = page == null ? null : facts.forPage(page).orElse(null);
         // facts that fail their own rules are not stated: the rank is described from its lineage and cites nothing
@@ -170,7 +184,7 @@ class ArachnidRankDescriber {
                 .observe(Level.WARN)
                 .isNotValid() ? null : read;
         String source = found == null ? lineageSummary(steps, index) : found.text();
-        RankDescription written = rankDescriptionWriter.describe(displayName, EXPERT_WORD, source, null);
+        RankDescription written = rankDescriptionWriter.describe(displayName, EXPERT_WORD, source, extras);
         return new DescribedRank(written,
                 found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations());
     }
@@ -220,18 +234,26 @@ class ArachnidRankDescriber {
         }
     }
 
-    /** The index of the lineage step that is {@code rank}: its rank, and its name as the rank's slug; -1 when none. */
+    /**
+     * The index of the lineage step that is {@code rank}: its rank, and its name as the rank's slug (a species'
+     * binomial with its words joined by hyphens, as the catalogue names it); -1 when none.
+     */
     private static int stepIndex(List<EolLineage.Step> steps, ArachnidRankName rank) {
         String word = rankWord(rank);
         String slug = NamedValues.value((EntityName) rank);
         for (int i = 0; i < steps.size(); i++) {
             EolLineage.Step step = steps.get(i);
             if (step.rank() != null && word != null && word.equals(NamedValues.value(step.rank()))
-                    && step.canonicalName().toLowerCase(Locale.ROOT).equals(slug)) {
+                    && slugOf(step.canonicalName()).equals(slug)) {
                 return i;
             }
         }
         return -1;
+    }
+
+    /** A canonical name as a catalogue slug: lower-cased, its whitespace runs joined by single hyphens. */
+    private static String slugOf(String canonicalName) {
+        return canonicalName.strip().toLowerCase(Locale.ROOT).replaceAll("[\\s_]+", "-");
     }
 
     /** EOL's word for the rank; null for a rank this describer does not describe. */
@@ -240,6 +262,7 @@ class ArachnidRankDescriber {
             case ArachnidOrderName order -> "order";
             case ArachnidFamilyName family -> "family";
             case ArachnidGenusName genus -> "genus";
+            case ArachnidSpeciesName species -> "species";
             case null, default -> null;
         };
     }

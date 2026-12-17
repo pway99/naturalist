@@ -1,10 +1,13 @@
 package com.naturalist.arachnids;
 
+import com.naturalist.authority.OnlineSource;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -22,6 +25,10 @@ import java.util.function.Consumer;
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under
  * a new one cannot exist, so a new rank never sits above a gap.
+ *
+ * <p>{@code factCitations} are, by new rank, the EOL facts its description states when that description was written
+ * from an EOL page a naturalist named (a correction): the identified rank, and a new family above it described for its
+ * hunting strategy. They are attributed to the ranks after the write. A vision identification carries none here.
  */
 record ArachnidCatalogIdentification(
         @Nullable ArachnidOrder newOrder,
@@ -29,8 +36,20 @@ record ArachnidCatalogIdentification(
         @Nullable ArachnidGenus newGenus,
         @Nullable ArachnidSpecies newSpecies,
         ArachnidRankName identified,
-        Set<ArachnidRankName> toDescribe
+        Set<ArachnidRankName> toDescribe,
+        Map<ArachnidRankName, List<OnlineSource>> factCitations
 ) implements Aggregate {
+
+    /** An identification whose citations, if any, the receiver wrote itself: the vision identification. */
+    ArachnidCatalogIdentification(
+            @Nullable ArachnidOrder newOrder,
+            @Nullable ArachnidFamily newFamily,
+            @Nullable ArachnidGenus newGenus,
+            @Nullable ArachnidSpecies newSpecies,
+            ArachnidRankName identified,
+            Set<ArachnidRankName> toDescribe) {
+        this(newOrder, newFamily, newGenus, newSpecies, identified, toDescribe, Map.of());
+    }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
@@ -49,7 +68,15 @@ record ArachnidCatalogIdentification(
                 .isTrue(newGenusUnderNewFamily(), "newGenusUnderNewFamily")
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")
                 .isTrue(newRanksUnbroken(), "newRanksUnbroken")
-                .isTrue(identifiedIsDeepestNewRank(), "identifiedIsDeepestNewRank");
+                .isTrue(identifiedIsDeepestNewRank(), "identifiedIsDeepestNewRank")
+                .notNull(factCitations, "factCitations")
+                .whenNotNull(factCitations, c -> c
+                        .entityNameCollection(factCitations.keySet().stream().map(rank -> (EntityName) rank).toList(),
+                                "factCitations")
+                        .observableCollection(factCitations.values().stream()
+                                .filter(Objects::nonNull)
+                                .flatMap(List::stream)
+                                .toList(), "factCitations"));
     }
 
     private boolean newFamilyUnderNewOrder() {
