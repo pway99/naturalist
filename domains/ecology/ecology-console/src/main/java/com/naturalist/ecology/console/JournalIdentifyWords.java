@@ -122,7 +122,7 @@ final class JournalIdentifyWords {
                     ? "You've reached your daily identification limit. It resets " + resets(failure.resetAt())
                     + " -- try again then."
                     : "Identification is temporarily unavailable due to high demand. Please try again later.";
-            case PHOTO_UNUSABLE -> "The identifier could not read this photo. Discard it and choose another photo.";
+            case PHOTO_UNUSABLE -> "The identifier could not read this photo. Try again with another photo.";
             case NOT_RECORDABLE -> "The answer could not be recorded: the zone, the sub-zone or the sighting it was "
                     + "for has changed or is gone. Try again to identify it afresh.";
         };

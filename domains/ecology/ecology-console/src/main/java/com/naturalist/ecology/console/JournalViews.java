@@ -36,7 +36,7 @@ public interface JournalViews {
      * One identification request's page. {@code status} is its line as {@code /journal} words it, {@code sentence}
      * the longer reason a settled one gives (empty while waiting), {@code answer} the model's words when it answered,
      * {@code tileHref} its photo's tile (empty once the photo is gone). {@code settled} offers Try again, whose target
-     * field holds {@code target}; {@code needsPhoto} asks for a new photo with it. {@code errors} are a refused
+     * field holds {@code target}; a new photo is offered with it, and {@code needsPhoto} requires one. {@code errors} are a refused
      * Try again's, {@code notices} the rate limit's.
      */
     record RequestPage(String target, String status, String sentence, @Nullable ModelAnswer answer, String tileHref,

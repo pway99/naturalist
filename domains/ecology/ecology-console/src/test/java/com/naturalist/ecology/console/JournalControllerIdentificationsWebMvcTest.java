@@ -105,7 +105,8 @@ class JournalControllerIdentificationsWebMvcTest {
                 .contains("name=\"target\"").contains("value=\"the bee on the borage\"")
                 .contains("Try again")
                 .contains("action=\"/journal/identifications/" + notKept + "/discard\"")
-                .doesNotContain("name=\"photo\"");
+                .as("another photo is offered, not required, while the stored one is kept")
+                .contains("<input type=\"file\" name=\"photo\" accept=\"image/*\">");
     }
 
     @Test
@@ -180,6 +181,38 @@ class JournalControllerIdentificationsWebMvcTest {
 
         assertThat(requestPage(notKept, "vision")).contains("Identifying from a photo needs identification access.");
         assertThat(mine(notKept).orElseThrow().waiting()).isFalse();
+    }
+
+    @Test
+    void retry_photoUnusable_usesTheNewPhoto() throws Exception {
+        PendingIdentification failed = mine(TestEcologyIdentifiers.PendingIdentifications.Failed.id).orElseThrow();
+        PendingIdentificationId id = PendingIdentificationId.create();
+        database.getNamed(EcologyPendingIdentificationTestEntitySource.class).insert(
+                new PendingIdentification(id, failed.naturalist(), failed.searched(), failed.interactions(),
+                        failed.observedOn(), failed.zone(), failed.subZone(), failed.area(), failed.notes(),
+                        failed.target(), failed.count(), failed.stage(), failed.location(), failed.correcting(),
+                        failed.photo(), failed.status(), Instant.parse("2026-04-10T08:00:00Z"), failed.attemptedAt(),
+                        null, new PendingIdentification.Failure(
+                                PendingIdentification.Failure.Reason.PHOTO_UNUSABLE, null, null)));
+
+        String page = mockMvc.perform(get("/journal/identifications/" + id(id))
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(page).contains("The identifier could not read this photo. Try again with another photo.")
+                .contains("<input type=\"file\" name=\"photo\" accept=\"image/*\">");
+
+        mockMvc.perform(multipart("/journal/identifications/" + id(id) + "/retry")
+                .file(new MockMultipartFile("photo", "bee.jpg", "image/jpeg", ImageFixtures.decodableJpeg()))
+                .param("target", failed.target())
+                .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                .andExpect(redirectedUrl("/journal"));
+
+        PendingIdentification retried = mine(id).orElseThrow();
+        assertThat(retried.waiting()).isTrue();
+        assertThat(retried.photo()).isNotNull().isNotEqualTo(failed.photo());
+        mockMvc.perform(get("/journal/identifications/" + id(id) + "/tile").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk());
     }
 
     @Test

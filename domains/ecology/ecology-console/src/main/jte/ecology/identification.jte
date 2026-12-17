@@ -51,6 +51,10 @@
                 <label>A new photo
                     <input type="file" name="photo" accept="image/*" required>
                 </label>
+            @else
+                <label>Another photo (optional: leave empty to use the same one)
+                    <input type="file" name="photo" accept="image/*">
+                </label>
             @endif
             <button type="submit">Try again</button>
         </form>
