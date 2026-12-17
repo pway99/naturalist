@@ -71,9 +71,9 @@ class InsectRankDescriber {
                 return placeholder();
             }
             AuthorityContent content = externalAuthority.fetchContent(refs.iterator().next());
-            return new DescribedRank(
-                    rankDescriptionWriter.describe(displayName, EXPERT_WORD, content.content(), null),
-                    content.citations());
+            RankDescription written = rankDescriptionWriter.describe(displayName, EXPERT_WORD, content.content(), null);
+            // a placeholder states none of the facts, so it cites none
+            return new DescribedRank(written, Boolean.TRUE.equals(written.fallback()) ? List.of() : content.citations());
         } catch (Exception e) {
             observer.noticeError("describe", "authorityEnrich", e, Handling.SWALLOWED);
             return placeholder();

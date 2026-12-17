@@ -113,6 +113,20 @@ class InsectRankDescriberTest {
     }
 
     @Test
+    void describe_whenTheWriterFallsBack_citesNothing() {
+        TextGenerationService failing = (tool, system, user) -> {
+            throw new IllegalStateException("model is down");
+        };
+        InsectRankDescriber describer = new InsectRankDescriber(
+                authority(Set.of(REF), List.of(citation("fact-a"))), failing, recording(new ArrayList<>(), false));
+
+        InsectRankDescriber.DescribedRank described = describer.describe(RANK, "Syrphidae");
+
+        assertThat(described.written().fallback()).isTrue();
+        assertThat(described.citations()).isEmpty();
+    }
+
+    @Test
     void cite_attributesEachCitationToTheRankWithTheFactNote() {
         List<CitationAttribution> received = new ArrayList<CitationAttribution>();
         InsectRankDescriber describer = new InsectRankDescriber(

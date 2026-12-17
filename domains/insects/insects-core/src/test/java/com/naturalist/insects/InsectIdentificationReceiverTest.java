@@ -428,6 +428,11 @@ class InsectIdentificationReceiverTest {
             }
         };
         nte.context(InsectsTestContextInternal.class).fake(ExternalAuthority.class, withFacts);
+        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class,
+                (tool, systemPrompt, userPrompt) -> new ToolResult("describe_taxon", """
+                        {"descriptionPreschool": "p", "descriptionElementary": "e",
+                         "descriptionSecondary": "s", "descriptionUniversity": "u", "features": []}
+                        """));
         EolProposedLineage lineage = new EolProposedLineage("Animalia", "Insecta", "Diptera", "Newfamilidae",
                 "Testus", "Testus fabricatus");
 
