@@ -44,7 +44,8 @@ class PendingIdentificationJobs {
         resume();
     }
 
-    @Scheduled(fixedDelayString = "${naturalist.identification.resume-ms:300000}")
+    @Scheduled(fixedDelayString = "${naturalist.identification.resume-ms:300000}",
+            initialDelayString = "${naturalist.identification.resume-ms:300000}")
     void resumeOnSchedule() {
         resume();
     }
@@ -54,7 +55,7 @@ class PendingIdentificationJobs {
         try {
             command.purgeSettled(Instant.now(clock).minus(SETTLED_KEPT));
         } catch (RuntimeException unexpected) {
-            /*~~(notices as "purgeSettled", a past-tense result: name the call that failed (sqlInsert, fileRead, jsonSerialize) (J3))~~>*/observer.noticeError("purgeOnSchedule", "purgeSettled", unexpected, Handling.SWALLOWED);
+            observer.noticeError("purgeOnSchedule", "purgeSettledCommand", unexpected, Handling.SWALLOWED);
         }
     }
 
