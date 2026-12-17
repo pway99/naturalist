@@ -54,7 +54,7 @@ class EolTraitsImporterIT {
     private static final String PALEOBIOLOGY = "The Paleobiology Database, https://paleobiodb.org";
     private static final String UNKNOWN_TERM = "http://example.org/terms/unknown-value";
     private static final String FOSSIL_FIRST = "http://eol.org/schema/terms/FossilFirst";
-    private static final int SEEDED_TRAITS = 37;
+    private static final int SEEDED_TRAITS = 38;
     /** The sample's records, R9-PK7 and R9-PK9. */
     private static final int LOADED_TRAITS = SEEDED_TRAITS + 2;
 
