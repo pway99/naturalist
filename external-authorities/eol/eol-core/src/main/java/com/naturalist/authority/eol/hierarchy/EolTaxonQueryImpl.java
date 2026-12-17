@@ -172,6 +172,20 @@ class EolTaxonQueryImpl
         return repository().countChildren(found.get().name());
     }
 
+    @Override
+    public Map<EolPageId, Integer> childCounts(Set<EolPageId> parents) {
+        MethodObserver methodObserver = observer().forMethod("childCounts");
+        methodObserver.arguments(i -> i
+                .notNull(parents, "parents")
+                .noNullElements(parents, "parents"))
+                .throwWhenInvalid();
+        for (EolPageId parent : parents) {
+            methodObserver.arguments(i -> i.namedValue(parent, "parents"))
+                    .throwWhenInvalid();
+        }
+        return parents.isEmpty() ? new LinkedHashMap<>() : repository().countChildrenByPageIds(parents);
+    }
+
     /** As {@link #matching}: three selects at most. A homonym is counted, and answered empty. */
     @Override
     public Optional<EolPageId> pageFor(EolSearchName name) {

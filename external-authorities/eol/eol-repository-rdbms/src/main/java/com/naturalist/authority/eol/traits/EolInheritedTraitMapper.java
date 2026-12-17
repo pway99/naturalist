@@ -33,6 +33,11 @@ interface EolInheritedTraitMapper {
     @Select("SELECT" + COLUMNS + FROM + "WHERE i.page_id = #{pageId} ORDER BY t.trait_pk")
     List<EolInheritedTraitDbo> selectByPage(@Param("pageId") Long pageId);
 
+    @Select("<script>SELECT" + COLUMNS + FROM + "WHERE i.page_id IN"
+            + " <foreach item='p' collection='pageIds' open='(' separator=',' close=')'>#{p}</foreach>"
+            + " ORDER BY i.page_id, t.trait_pk</script>")
+    List<EolInheritedTraitDbo> selectByPages(@Param("pageIds") Collection<Long> pageIds);
+
     @Select("SELECT" + COLUMNS + FROM + "ORDER BY i.page_id, t.trait_pk LIMIT #{limit} OFFSET #{offset}")
     List<EolInheritedTraitDbo> selectPage(@Param("limit") int limit, @Param("offset") int offset);
 

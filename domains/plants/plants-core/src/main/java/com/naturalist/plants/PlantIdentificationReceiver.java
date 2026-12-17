@@ -55,6 +55,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -224,6 +225,9 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         // 2. WHICH RANKS ARE NEW -- one read per rank query (C1: the deepest catalogued rank is joined as it is)
         int catalogued = deepestCatalogued(names, rungs.size());
 
+        // EOL's facts for every new rung's page, in one read
+        Map<EolPageId, EolRankFacts> facts = factsOf(rungs.subList(catalogued + 1, rungs.size()));
+
         // 3. THE REQUIRED GROWTH HABIT AND LIFE CYCLE -- a new species takes the model's, else its own description
         // call's; without both, the catalogue is cut to the genus
         Map<Integer, RankDescription> written = new HashMap<Integer, RankDescription>();
@@ -242,7 +246,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             // description and its own call fills only the fields
             if (habit == null || cycle == null) {
                 // the species keeps the model's description, so the facts this call read are not cited
-                RankDescription species = describe(rungs.get(SPECIES), lineage).written();
+                RankDescription species = describe(rungs.get(SPECIES), lineage, facts).written();
                 @Nullable JsonNode describedBlock = blockOf(species.extrasJson(), methodObserver);
                 if (habit == null) {
                     habit = constantIn(describedBlock, GROWTH_HABIT, GrowthHabit.class, methodObserver);
@@ -266,7 +270,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         boolean modelDescribesDeepest = modelRankReached && deepest == rungs.size() - 1;
         for (int i = catalogued + 1; i <= deepest; i++) {
             if (!written.containsKey(i) && !(i == deepest && modelDescribesDeepest)) {
-                Described described = describe(rungs.get(i), lineage);
+                Described described = describe(rungs.get(i), lineage, facts);
                 written.put(i, described.written());
                 cited.put(rungs.get(i).rank(), described.citations());
             }
@@ -480,32 +484,40 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
     }
 
     /**
-     * Writes the rung's description from EOL's facts for its page when there are any, else from its lineage. A
-     * description that fell back to the placeholder states none of the facts, so it cites none.
+     * Writes the rung's description from EOL's facts for its page when {@code facts} has them, else from its lineage.
+     * A description that fell back to the placeholder states none of the facts, so it cites none.
      */
-    private Described describe(Rung rung, @Nullable EolLineage lineage) {
-        @Nullable EolRankFacts facts = factsOf(rung);
-        String source = facts == null ? lineageSummary(lineage, rung) : facts.text();
+    private Described describe(Rung rung, @Nullable EolLineage lineage, Map<EolPageId, EolRankFacts> facts) {
+        @Nullable EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
+        @Nullable EolRankFacts found = pageId == null ? null : facts.get(pageId);
+        String source = found == null ? lineageSummary(lineage, rung) : found.text();
         RankDescription written = rankDescriptionWriter.describe(rung.name(), EXPERT_WORD, source,
                 EXTRAS_FOR_DESCRIPTIONS);
         return new Described(written,
-                facts == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : facts.citations());
+                found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations());
     }
 
-    /** What EOL says of the rung's page; null for a rung with no page, or one EOL cannot answer for. */
-    @SuppressRepeatedSelect(reason = "EolRankSource answers one page at a time, so each new rank reads its own page's "
-            + "lineage and facts; the port has no batch form.")
-    private @Nullable EolRankFacts factsOf(Rung rung) {
-        @Nullable EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
-        if (pageId == null) {
-            return null;
+    /**
+     * What EOL says of the page of each rung, read together: one call, however many rungs. A rung with no page, or
+     * one EOL cannot answer for, is absent. A failing source is noticed and answers none: the rungs are described
+     * from their lineage and identification goes on.
+     */
+    private Map<EolPageId, EolRankFacts> factsOf(List<Rung> rungs) {
+        Set<EolPageId> pageIds = new LinkedHashSet<EolPageId>();
+        for (Rung rung : rungs) {
+            if (rung.step() != null && rung.step().pageId() != null) {
+                pageIds.add(rung.step().pageId());
+            }
+        }
+        if (pageIds.isEmpty()) {
+            return Map.of();
         }
         try {
-            return rankSource.factsFor(pageId).orElse(null);
+            return rankSource.factsFor(pageIds);
         } catch (Exception e) {
-            // degraded: the rank is described from its lineage instead and identification goes on
-            observer.noticeError("describe", "rankSource", e, Handling.SWALLOWED);
-            return null;
+            // degraded: the rungs are described from their lineage instead and identification goes on
+            observer.noticeError("factsOf", "rankSource", e, Handling.SWALLOWED);
+            return Map.of();
         }
     }
 

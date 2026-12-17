@@ -21,6 +21,8 @@ import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.PlacedAnswer;
+import com.naturalist.library.LibraryCommand;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.identification.ProposedAnswer;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.library.CitationAssociationQuery;
@@ -319,6 +321,7 @@ class PlantIdentificationReceiverTest {
 
         receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
 
+        assertThat(seededFacts().text()).isNotBlank();
         assertThat(prompts).as("the order's page is in the Dynamic Hierarchy, so its description is written from EOL's facts")
                 .anySatisfy(prompt -> assertThat(prompt).contains(seededFacts().text()));
     }
@@ -345,6 +348,25 @@ class PlantIdentificationReceiverTest {
         assertThat(prompts).filteredOn(prompt -> prompt.startsWith("Taxon: Quercus"))
                 .singleElement().satisfies(prompt -> assertThat(prompt)
                         .contains("Lineage in the Encyclopedia of Life, root first: "));
+    }
+
+    @Test
+    void prepare_whenTheRankSourceFails_describesFromTheLineageAndNotesTheFailure() {
+        List<String> prompts = new ArrayList<String>();
+        EolRankSource failing = pages -> {
+            throw new IllegalStateException("EOL is down");
+        };
+        PlantIdentificationReceiver receiver = new PlantIdentificationReceiver(describing(null, null, prompts),
+                nte.get(LibraryCommand.class), nte.get(PlantQuery.class), nte.get(TreeOfLifeQuery.class),
+                nte.get(PlantCatalogIdentificationTransaction.class), failing);
+
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
+
+        assertThat(prompts).as("every new rung is described from its lineage")
+                .isNotEmpty()
+                .allSatisfy(prompt -> assertThat(prompt)
+                        .contains("Lineage in the Encyclopedia of Life, root first: "));
+        assertThat(violations("factsOf.rankSource", Level.ERROR)).as("the failure is noticed once").isEqualTo(1.0);
     }
 
     @Test

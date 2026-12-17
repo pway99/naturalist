@@ -10,6 +10,7 @@ import com.naturalist.data.EntityQuery;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -43,6 +44,12 @@ public interface EolTraitQuery {
          * of each with its attribution; empty when the page has no facts at all.
          */
         Optional<EolPageTraits> forPage(EolPageId page);
+
+        /**
+         * Batched sibling of {@link #forPage}: each page that has facts maps to exactly what {@code forPage} gives for
+         * it; a page with none is absent. A fixed number of reads, however many pages.
+         */
+        Map<EolPageId, EolPageTraits> forPages(Set<EolPageId> pages);
     }
 
     interface TraitQuery extends EntityQuery<EolTraitName, EolTrait, TraitCollection> {

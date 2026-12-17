@@ -64,6 +64,12 @@ public interface EolHierarchyQuery {
         int childCount(EolPageId parent);
 
         /**
+         * Batched sibling of {@link #childCount}: each page id that has a taxon maps to its direct child count; page
+         * ids with no taxon are absent. A fixed number of reads, however many page ids.
+         */
+        Map<EolPageId, Integer> childCounts(Set<EolPageId> parents);
+
+        /**
          * The accepted taxa a name reaches, directly or through a synonym, each taxon once. Accepted-name
          * matches come first (by canonical name, then name), then the taxa reached only through a synonym.
          * A non-null {@code rank} must equal the matched taxon's or synonym's rank.

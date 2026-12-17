@@ -8,6 +8,8 @@ import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -80,6 +82,31 @@ interface EolInheritedTraitRepositoryTest extends EntityRepositoryTest<EolInheri
     default void getByPage_metazoa_isEmpty() {
         // Metazoa's record is inherited by other pages; nothing is inherited by Metazoa itself.
         assertThat(repository().getByPage(TestEolTraitIdentifiers.Pages.Metazoa)).isEmpty();
+    }
+
+    @Test
+    default void getByPages_rejectsNull() {
+        assertThatThrownBy(() -> repository().getByPages(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
+    }
+
+    @Test
+    default void getByPages_empty_isEmpty() {
+        assertThat(repository().getByPages(Set.of())).isEmpty();
+    }
+
+    @Test
+    default void getByPages_twoPages_areAnsweredTogetherAsEachIsAlone() {
+        Map<EolPageId, List<EolInheritedTrait>> links = repository().getByPages(Set.of(
+                TestEolTraitIdentifiers.Pages.DanausPlexippus, TestEolTraitIdentifiers.Pages.Metazoa));
+
+        assertThat(links).containsOnlyKeys(TestEolTraitIdentifiers.Pages.DanausPlexippus,
+                TestEolTraitIdentifiers.Pages.Metazoa);
+        assertThat(links.get(TestEolTraitIdentifiers.Pages.DanausPlexippus))
+                .isEqualTo(repository().getByPage(TestEolTraitIdentifiers.Pages.DanausPlexippus))
+                .hasSize(4);
+        assertThat(links.get(TestEolTraitIdentifiers.Pages.Metazoa)).isEmpty();
     }
 
     @Test

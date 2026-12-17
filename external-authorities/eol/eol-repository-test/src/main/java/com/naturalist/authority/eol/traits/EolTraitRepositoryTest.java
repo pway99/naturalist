@@ -178,6 +178,70 @@ interface EolTraitRepositoryTest extends EntityRepositoryTest<EolTraitName, EolT
     }
 
     @Test
+    default void getPredicateCountsByPages_rejectsNull() {
+        assertThatThrownBy(() -> repository().getPredicateCountsByPages(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
+    }
+
+    @Test
+    default void getPredicateCountsByPages_empty_isEmpty() {
+        assertThat(repository().getPredicateCountsByPages(Set.of())).isEmpty();
+    }
+
+    @Test
+    default void getPredicateCountsByPages_twoPages_areAnsweredTogetherAsEachIsAlone() {
+        Map<EolPageId, Map<EolTermUri, Integer>> counts = repository().getPredicateCountsByPages(Set.of(
+                TestEolTraitIdentifiers.Pages.ApisMellifera, TestEolTraitIdentifiers.Pages.Stagmomantis,
+                TestEolTraitIdentifiers.Pages.NotFound));
+
+        assertThat(counts).containsOnlyKeys(TestEolTraitIdentifiers.Pages.ApisMellifera,
+                TestEolTraitIdentifiers.Pages.Stagmomantis, TestEolTraitIdentifiers.Pages.NotFound);
+        assertThat(counts.get(TestEolTraitIdentifiers.Pages.ApisMellifera))
+                .isEqualTo(repository().getPredicateCounts(TestEolTraitIdentifiers.Pages.ApisMellifera));
+        assertThat(counts.get(TestEolTraitIdentifiers.Pages.Stagmomantis))
+                .isEqualTo(repository().getPredicateCounts(TestEolTraitIdentifiers.Pages.Stagmomantis))
+                .isNotEmpty();
+        assertThat(counts.get(TestEolTraitIdentifiers.Pages.NotFound)).isEmpty();
+    }
+
+    @Test
+    default void getFirstPerPredicateByPages_rejectsNull() {
+        assertThatThrownBy(() -> repository().getFirstPerPredicateByPages(null, 1))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
+    }
+
+    @Test
+    default void getFirstPerPredicateByPages_zero_isRefused() {
+        assertThatThrownBy(() -> repository().getFirstPerPredicateByPages(
+                Set.of(TestEolTraitIdentifiers.Pages.ApisMellifera), 0))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("perPredicate");
+    }
+
+    @Test
+    default void getFirstPerPredicateByPages_empty_isEmpty() {
+        assertThat(repository().getFirstPerPredicateByPages(Set.of(), 1)).isEmpty();
+    }
+
+    @Test
+    default void getFirstPerPredicateByPages_twoPages_areAnsweredTogetherAsEachIsAlone() {
+        Map<EolPageId, List<EolTrait>> first = repository().getFirstPerPredicateByPages(Set.of(
+                TestEolTraitIdentifiers.Pages.ApisMellifera, TestEolTraitIdentifiers.Pages.Stagmomantis,
+                TestEolTraitIdentifiers.Pages.NotFound), 2);
+
+        assertThat(first).containsOnlyKeys(TestEolTraitIdentifiers.Pages.ApisMellifera,
+                TestEolTraitIdentifiers.Pages.Stagmomantis, TestEolTraitIdentifiers.Pages.NotFound);
+        assertThat(first.get(TestEolTraitIdentifiers.Pages.ApisMellifera))
+                .isEqualTo(repository().getFirstPerPredicate(TestEolTraitIdentifiers.Pages.ApisMellifera, 2));
+        assertThat(first.get(TestEolTraitIdentifiers.Pages.Stagmomantis))
+                .isEqualTo(repository().getFirstPerPredicate(TestEolTraitIdentifiers.Pages.Stagmomantis, 2))
+                .isNotEmpty();
+        assertThat(first.get(TestEolTraitIdentifiers.Pages.NotFound)).isEmpty();
+    }
+
+    @Test
     default void getByPageAndPredicate_stagmomantisDistribution_pagesByName() {
         Page<EolTrait> first = repository().getByPageAndPredicate(TestEolTraitIdentifiers.Pages.Stagmomantis,
                 TestEolTraitIdentifiers.Terms.GeographicDistribution.uri, PageRequest.of(0, 2));

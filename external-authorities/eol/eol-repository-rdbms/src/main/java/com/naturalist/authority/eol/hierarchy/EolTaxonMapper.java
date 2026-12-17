@@ -133,6 +133,13 @@ interface EolTaxonMapper {
             """)
     int countChildren(@Param("parent") String parent);
 
+    /** The child count of each taxon with one of the page ids, in one read; a leaf counts zero. */
+    @Select("<script>SELECT p.page_id AS page_id, count(c.id) AS children FROM eol_hierarchy.taxon p"
+            + " LEFT JOIN eol_hierarchy.taxon c ON c.parent_id = p.id"
+            + " WHERE p.page_id IN <foreach item='n' collection='parents' open='(' separator=',' close=')'>#{n}</foreach>"
+            + " GROUP BY p.page_id</script>")
+    List<EolChildCount> selectChildCounts(@Param("parents") Collection<Long> parents);
+
     @Select("SELECT " + COLUMNS + FROM + " WHERE t.match_key = #{matchKey}"
             + " AND (CAST(#{rank} AS VARCHAR) IS NULL OR t.rank = #{rank}) ORDER BY t.taxon_id")
     List<EolTaxonDbo> selectBySearchName(@Param("matchKey") String matchKey, @Param("rank") String rank);

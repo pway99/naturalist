@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -69,12 +70,13 @@ class EolRankSourceImplTest {
         Set<EolPageId> seeded = Set.of(PageIds.ApisMellifera, PageIds.Metazoa, PageIds.Araneae,
                 PageIds.DanausPlexippus, PageIds.StagmomantisCalifornica);
         int checked = 0;
+        Map<EolPageId, EolRankFacts> together = source.factsFor(seeded);
         for (EolPageId page : seeded) {
             Optional<EolPageTraits> pageTraits = traits.pageTraits().forPage(page);
             if (pageTraits.isEmpty()) {
                 continue;
             }
-            String text = source.factsFor(page).orElseThrow().text();
+            String text = together.get(page).text();
             for (EolPageTraits.Group group : pageTraits.get().groups()) {
                 if (EolRankSourceImpl.BOOKKEEPING.contains(group.predicate().uri())) {
                     String label = group.predicate().label() != null
@@ -85,7 +87,7 @@ class EolRankSourceImplTest {
                 }
             }
         }
-        assertThat(seeded).allSatisfy(page -> assertThat(source.factsFor(page)).isPresent());
+        assertThat(together).containsOnlyKeys(seeded);
         assertThat(checked).as("bookkeeping groups the seed holds").isPositive();
     }
 
@@ -111,12 +113,40 @@ class EolRankSourceImplTest {
     }
 
     @Test
+    void factsFor_severalPages_areAnsweredTogether_andThoseNotInTheHierarchyAreLeftOut() {
+        Set<EolPageId> asked = Set.of(PageIds.ApisMellifera, PageIds.Araneae, PageIds.Insecta, PageIds.NotFound);
+
+        Map<EolPageId, EolRankFacts> together = source.factsFor(asked);
+
+        assertThat(together).containsOnlyKeys(PageIds.ApisMellifera, PageIds.Araneae, PageIds.Insecta);
+        assertThat(together.get(PageIds.ApisMellifera).text()).startsWith("Apis mellifera is a species");
+        assertThat(together.get(PageIds.Araneae).text()).startsWith("Araneae is a ");
+        assertThat(together.get(PageIds.Insecta).citations()).isEmpty();
+        List<OnlineSource> expected = traits.pageTraits().forPage(PageIds.ApisMellifera).orElseThrow().groups().stream()
+                .filter(group -> !EolRankSourceImpl.BOOKKEEPING.contains(group.predicate().uri()))
+                .flatMap(group -> group.first().stream())
+                .map(entry -> entry.attribution().citation())
+                .toList();
+        assertThat(together.get(PageIds.ApisMellifera).citations()).containsExactlyElementsOf(expected);
+    }
+
+    @Test
+    void factsFor_aNullSet_isRefused() {
+        assertThatThrownBy(() -> source.factsFor((Set<EolPageId>) null)).isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void factsFor_noPages_isEmpty() {
+        assertThat(source.factsFor(Set.<EolPageId>of())).isEmpty();
+    }
+
+    @Test
     void factsFor_aPageNotInTheHierarchy_isEmpty() {
         assertThat(source.factsFor(EolPageId.of("999999999"))).isEmpty();
     }
 
     @Test
     void factsFor_null_isRefused() {
-        assertThatThrownBy(() -> source.factsFor(null)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> source.factsFor((EolPageId) null)).isInstanceOf(InvariantViolationException.class);
     }
 }

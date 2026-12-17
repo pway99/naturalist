@@ -269,6 +269,32 @@ interface EolTaxonRepositoryTest extends EntityRepositoryTest<EolTaxonName, EolT
     }
 
     @Test
+    default void countChildrenByPageIds_rejectsNull() {
+        assertThatThrownBy(() -> repository().countChildrenByPageIds(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("parents");
+    }
+
+    @Test
+    default void countChildrenByPageIds_empty_isEmpty() {
+        assertThat(repository().countChildrenByPageIds(Set.of())).isEmpty();
+    }
+
+    @Test
+    default void countChildrenByPageIds_twoPages_areAnsweredTogetherAsEachIsAlone() {
+        EolPageId danaus = repository().getByName(TestEolHierarchyIdentifiers.Taxa.Danaus.name).orElseThrow().pageId();
+
+        Map<EolPageId, Integer> counts = repository().countChildrenByPageIds(Set.of(danaus,
+                TestEolHierarchyIdentifiers.PageIds.DanausPlexippus, TestEolHierarchyIdentifiers.PageIds.NotFound));
+
+        assertThat(counts).containsOnlyKeys(danaus, TestEolHierarchyIdentifiers.PageIds.DanausPlexippus);
+        assertThat(counts.get(danaus))
+                .isEqualTo(repository().countChildren(TestEolHierarchyIdentifiers.Taxa.Danaus.name))
+                .isEqualTo(5);
+        assertThat(counts.get(TestEolHierarchyIdentifiers.PageIds.DanausPlexippus)).isZero();
+    }
+
+    @Test
     default void getBySearchName_rejectsNull() {
         assertThatThrownBy(() -> repository().getBySearchName(null, null))
                 .isInstanceOf(InvariantViolationException.class)

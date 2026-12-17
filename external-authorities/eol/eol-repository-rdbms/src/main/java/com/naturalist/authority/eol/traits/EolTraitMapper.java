@@ -85,6 +85,20 @@ interface EolTraitMapper {
             + " WHERE t.page_id = #{pageId} GROUP BY pt.uri ORDER BY pt.uri")
     List<EolPredicateCount> selectPredicateCounts(@Param("pageId") Long pageId);
 
+    @Select("<script>SELECT t.page_id, pt.uri, count(*) AS records FROM eol_traits.trait t"
+            + " JOIN eol_traits.term pt ON pt.id = t.predicate_id"
+            + " WHERE t.page_id IN <foreach item='p' collection='pageIds' open='(' separator=',' close=')'>#{p}</foreach>"
+            + " GROUP BY t.page_id, pt.uri ORDER BY t.page_id, pt.uri</script>")
+    List<EolPredicateCount> selectPredicateCountsByPages(@Param("pageIds") Collection<Long> pageIds);
+
+    /** The records of each page numbered within each predicate by {@code trait_pk}, keeping the first few of each. */
+    @Select("<script>SELECT" + COLUMNS + " FROM (SELECT *, row_number() OVER (PARTITION BY page_id, predicate_id"
+            + " ORDER BY trait_pk) AS rn FROM eol_traits.trait WHERE page_id IN"
+            + " <foreach item='p' collection='pageIds' open='(' separator=',' close=')'>#{p}</foreach>) t" + JOINS
+            + "WHERE t.rn &lt;= #{perPredicate} ORDER BY t.page_id, pt.uri, t.trait_pk</script>")
+    List<EolTraitDbo> selectFirstPerPredicateByPages(@Param("pageIds") Collection<Long> pageIds,
+                                                     @Param("perPredicate") int perPredicate);
+
     /** The page's records numbered within each predicate by {@code trait_pk}, keeping the first few. */
     @Select("SELECT" + COLUMNS + " FROM (SELECT *, row_number() OVER (PARTITION BY predicate_id ORDER BY trait_pk)"
             + " AS rn FROM eol_traits.trait WHERE page_id = #{pageId}) t" + JOINS

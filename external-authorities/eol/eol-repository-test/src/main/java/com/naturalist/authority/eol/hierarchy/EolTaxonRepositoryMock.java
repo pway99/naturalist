@@ -111,6 +111,33 @@ class EolTaxonRepositoryMock
     }
 
     @Override
+    public Map<EolPageId, Integer> countChildrenByPageIds(Set<EolPageId> parents) {
+        MethodObserver methodObserver = observer().forMethod("countChildrenByPageIds");
+        methodObserver.arguments(i -> i
+                .notNull(parents, "parents")
+                .noNullElements(parents, "parents"))
+                .throwWhenInvalid();
+        for (EolPageId parent : parents) {
+            methodObserver.arguments(i -> i.namedValue(parent, "parents"))
+                    .throwWhenInvalid();
+        }
+        // one pass over the taxa, as the one select it stands for
+        Map<EolTaxonName, EolPageId> parentByName = new LinkedHashMap<>();
+        Map<EolTaxonName, Integer> childrenByParent = new LinkedHashMap<>();
+        testEntitySource().entityStream().forEach(taxon -> {
+            if (taxon.pageId() != null && parents.contains(taxon.pageId())) {
+                parentByName.put(taxon.name(), taxon.pageId());
+            }
+            if (taxon.parent() != null) {
+                childrenByParent.merge(taxon.parent(), 1, Integer::sum);
+            }
+        });
+        Map<EolPageId, Integer> counts = new LinkedHashMap<>();
+        parentByName.forEach((name, page) -> counts.put(page, childrenByParent.getOrDefault(name, 0)));
+        return counts;
+    }
+
+    @Override
     public int countChildren(EolTaxonName parent) {
         observer().arguments("countChildren", i -> i
                 .entityName(parent, "parent"))

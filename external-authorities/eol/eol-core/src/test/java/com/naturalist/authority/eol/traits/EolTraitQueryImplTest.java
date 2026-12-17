@@ -16,6 +16,7 @@ import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -39,6 +40,30 @@ class EolTraitQueryImplTest {
                 .filter(group -> group.predicate().uri().equals(predicate))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    void pageTraits_forPages_rejectsNull() {
+        assertThatThrownBy(() -> query.pageTraits().forPages(null)).isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void pageTraits_forPages_empty_isEmpty() {
+        assertThat(query.pageTraits().forPages(Set.of())).isEmpty();
+    }
+
+    @Test
+    void pageTraits_forPages_giveEachPageWhatForPageGives_andLeaveOutThoseWithNoFacts() {
+        Set<EolPageId> asked = Set.of(Pages.ApisMellifera, Pages.DanausPlexippus, Pages.Stagmomantis, BOMBUS,
+                Pages.NotFound);
+
+        Map<EolPageId, EolPageTraits> together = query.pageTraits().forPages(asked);
+
+        assertThat(together).containsOnlyKeys(Pages.ApisMellifera, Pages.DanausPlexippus, Pages.Stagmomantis);
+        for (EolPageId page : together.keySet()) {
+            assertThat(together.get(page)).isEqualTo(query.pageTraits().forPage(page).orElseThrow());
+        }
+        assertThat(query.pageTraits().forPage(BOMBUS)).isEmpty();
     }
 
     @Test

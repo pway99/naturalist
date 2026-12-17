@@ -190,6 +190,26 @@ class EolTaxonEntityRepositoryRdbms
     }
 
     @Override
+    public Map<EolPageId, Integer> countChildrenByPageIds(Set<EolPageId> parents) {
+        MethodObserver methodObserver = observer().forMethod("countChildrenByPageIds");
+        methodObserver.arguments(i -> i
+                .notNull(parents, "parents")
+                .noNullElements(parents, "parents"))
+                .throwWhenInvalid();
+        for (EolPageId parent : parents) {
+            methodObserver.arguments(i -> i.namedValue(parent, "parents"))
+                    .throwWhenInvalid();
+        }
+        Map<EolPageId, Integer> counts = new LinkedHashMap<>();
+        if (parents.isEmpty()) return counts;
+        Set<Long> ids = parents.stream().map(id -> Long.valueOf(NamedValues.value(id))).collect(Collectors.toSet());
+        for (EolChildCount row : mapper.selectChildCounts(ids)) {
+            counts.put(EolPageId.of(String.valueOf(row.pageId)), row.children);
+        }
+        return counts;
+    }
+
+    @Override
     public int countChildren(EolTaxonName parent) {
         observer().arguments("countChildren", i -> i
                 .entityName(parent, "parent"))

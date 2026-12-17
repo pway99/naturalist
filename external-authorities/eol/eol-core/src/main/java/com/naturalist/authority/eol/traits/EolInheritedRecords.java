@@ -8,7 +8,10 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -43,16 +46,46 @@ class EolInheritedRecords {
         methodObserver.arguments(i -> i
                 .namedValue(page, "page"))
                 .throwWhenInvalid();
-        Set<EolTraitName> names = links.getByPage(page).stream()
-                .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "inheritedTrait")))
-                .map(EolInheritedTrait::trait)
-                .collect(Collectors.toSet());
-        if (names.isEmpty()) {
-            return List.of();
+        return ofPages(Set.of(page)).get(page);
+    }
+
+    /**
+     * The records each page inherits, by name, each once: two selects for all the pages together, one when none
+     * inherits anything. Every requested page is in the map, with an empty list when it inherits nothing.
+     */
+    Map<EolPageId, List<EolTrait>> ofPages(Set<EolPageId> pages) {
+        MethodObserver methodObserver = observer.forMethod("ofPages");
+        methodObserver.arguments(i -> i
+                .notNull(pages, "pages")
+                .noNullElements(pages, "pages"))
+                .throwWhenInvalid();
+        for (EolPageId page : pages) {
+            methodObserver.arguments(i -> i.namedValue(page, "pages"))
+                    .throwWhenInvalid();
         }
-        return traits.getByEntityNameSet(names).stream()
+        Map<EolPageId, List<EolTrait>> byPage = new LinkedHashMap<>();
+        pages.forEach(page -> byPage.put(page, List.of()));
+        if (pages.isEmpty()) {
+            return byPage;
+        }
+        Map<EolPageId, Set<EolTraitName>> namesByPage = new LinkedHashMap<>();
+        links.getByPages(pages).forEach((page, found) -> namesByPage.put(page, found.stream()
+                .filter(methodObserver.validState(Level.WARN, (i, link) -> i.namedEntity(link, "inheritedTrait")))
+                .map(EolInheritedTrait::trait)
+                .collect(Collectors.toSet())));
+        Set<EolTraitName> names = namesByPage.values().stream().flatMap(Set::stream).collect(Collectors.toSet());
+        if (names.isEmpty()) {
+            return byPage;
+        }
+        Map<EolTraitName, EolTrait> byName = new HashMap<>();
+        traits.getByEntityNameSet(names).stream()
                 .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "trait")))
+                .forEach(found -> byName.put(found.name(), found));
+        namesByPage.forEach((page, pageNames) -> byPage.put(page, pageNames.stream()
+                .map(byName::get)
+                .filter(Objects::nonNull)
                 .sorted(BY_NAME)
-                .toList();
+                .toList()));
+        return byPage;
     }
 }

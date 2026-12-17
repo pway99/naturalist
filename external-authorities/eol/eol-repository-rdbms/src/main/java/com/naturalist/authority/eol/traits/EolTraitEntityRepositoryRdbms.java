@@ -15,6 +15,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -98,6 +99,57 @@ class EolTraitEntityRepositoryRdbms
                 .throwWhenInvalid();
         return mapper.selectFirstPerPredicate(pageIdOf(page), perPredicate).stream()
                 .map(EolTraitDbo::toEntity).toList();
+    }
+
+    @Override
+    public Map<EolPageId, Map<EolTermUri, Integer>> getPredicateCountsByPages(Set<EolPageId> pages) {
+        MethodObserver methodObserver = observer().forMethod("getPredicateCountsByPages");
+        checkPages(methodObserver, pages);
+        Map<EolPageId, Map<EolTermUri, Integer>> counts = new LinkedHashMap<>();
+        if (pages.isEmpty()) return counts;
+        pages.forEach(page -> counts.put(page, new LinkedHashMap<>()));
+        for (EolPredicateCount row : mapper.selectPredicateCountsByPages(pageIdsOf(pages))) {
+            // a row read is observed, then handed on as stored
+            EolTermUri predicate = EolTermUri.of(row.uri);
+            methodObserver.state(i -> i
+                    .namedValue(predicate, "predicate")
+                    .atLeast(row.records, 1, "records"))
+                    .observe(Level.WARN);
+            counts.get(EolPageId.of(String.valueOf(row.pageId))).put(predicate, row.records);
+        }
+        return counts;
+    }
+
+    @Override
+    public Map<EolPageId, List<EolTrait>> getFirstPerPredicateByPages(Set<EolPageId> pages, Integer perPredicate) {
+        MethodObserver methodObserver = observer().forMethod("getFirstPerPredicateByPages");
+        checkPages(methodObserver, pages);
+        methodObserver.arguments(i -> i
+                .atLeast(perPredicate, 1, "perPredicate"))
+                .throwWhenInvalid();
+        Map<EolPageId, List<EolTrait>> first = new LinkedHashMap<>();
+        if (pages.isEmpty()) return first;
+        pages.forEach(page -> first.put(page, new ArrayList<>()));
+        for (EolTrait trait : mapper.selectFirstPerPredicateByPages(pageIdsOf(pages), perPredicate).stream()
+                .map(EolTraitDbo::toEntity).toList()) {
+            first.get(trait.page()).add(trait);
+        }
+        return first;
+    }
+
+    private static void checkPages(MethodObserver methodObserver, Set<EolPageId> pages) {
+        methodObserver.arguments(i -> i
+                .notNull(pages, "pages")
+                .noNullElements(pages, "pages"))
+                .throwWhenInvalid();
+        for (EolPageId page : pages) {
+            methodObserver.arguments(i -> i.namedValue(page, "pages"))
+                    .throwWhenInvalid();
+        }
+    }
+
+    private static Set<Long> pageIdsOf(Set<EolPageId> pages) {
+        return pages.stream().map(EolTraitEntityRepositoryRdbms::pageIdOf).collect(Collectors.toSet());
     }
 
     @Override

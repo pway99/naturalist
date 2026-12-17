@@ -20,7 +20,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Composes one page's facts in a fixed number of selects, however many it has: the page's counts per predicate,
+ * Composes the facts of one page or many in a fixed number of selects, however many pages and facts there are: the page's counts per predicate,
  * its inherited links and their records, the first few own records of each predicate, the predicates' terms, and
  * the shown records' resources and metadata.
  */
@@ -58,89 +58,143 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
         methodObserver.arguments(i -> i
                 .namedValue(page, "page"))
                 .throwWhenInvalid();
-        Map<EolTermUri, Integer> ownCounts = new LinkedHashMap<>();
-        for (Map.Entry<EolTermUri, Integer> counted : traits.getPredicateCounts(page).entrySet()) {
-            // a count row that cannot name a term is left out
-            if (methodObserver.state(i -> i
-                    .namedValue(counted.getKey(), "predicate")
-                    .atLeast(counted.getValue(), 1, "records"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
+        return Optional.ofNullable(forPages(Set.of(page)).get(page));
+    }
+
+    @Override
+    public Map<EolPageId, EolPageTraits> forPages(Set<EolPageId> pages) {
+        MethodObserver methodObserver = observer.forMethod("forPages");
+        methodObserver.arguments(i -> i
+                .notNull(pages, "pages")
+                .noNullElements(pages, "pages"))
+                .throwWhenInvalid();
+        for (EolPageId page : pages) {
+            methodObserver.arguments(i -> i.namedValue(page, "pages"))
+                    .throwWhenInvalid();
+        }
+        Map<EolPageId, EolPageTraits> views = new LinkedHashMap<>();
+        if (pages.isEmpty()) {
+            return views;
+        }
+        Map<EolPageId, Map<EolTermUri, Integer>> ownCountsByPage = new LinkedHashMap<>();
+        traits.getPredicateCountsByPages(pages).forEach((page, found) -> {
+            Map<EolTermUri, Integer> ownCounts = new LinkedHashMap<>();
+            for (Map.Entry<EolTermUri, Integer> counted : found.entrySet()) {
+                // a count row that cannot name a term is left out
+                if (methodObserver.state(i -> i
+                        .namedValue(counted.getKey(), "predicate")
+                        .atLeast(counted.getValue(), 1, "records"))
+                        .observe(Level.WARN)
+                        .isNotValid()) {
+                    continue;
+                }
+                ownCounts.put(counted.getKey(), counted.getValue());
+            }
+            ownCountsByPage.put(page, ownCounts);
+        });
+        Map<EolPageId, List<EolTrait>> inheritedByPage = inherited.ofPages(pages);
+        Set<EolPageId> withOwn = ownCountsByPage.entrySet().stream()
+                .filter(counted -> !counted.getValue().isEmpty())
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Map<EolPageId, List<EolTrait>> ownFirstByPage = withOwn.isEmpty()
+                ? Map.of()
+                : traits.getFirstPerPredicateByPages(withOwn, EolPageTraits.FIRST_PER_GROUP);
+
+        // what each page with any fact shows, by predicate
+        Map<EolPageId, Map<EolTermUri, List<EolTrait>>> shownByPage = new LinkedHashMap<>();
+        Map<EolPageId, Map<EolTermUri, List<EolTrait>>> inheritedByPredicateByPage = new LinkedHashMap<>();
+        Map<EolPageId, Set<EolTermUri>> predicatesByPage = new LinkedHashMap<>();
+        for (EolPageId page : pages) {
+            Map<EolTermUri, Integer> ownCounts = ownCountsByPage.getOrDefault(page, Map.of());
+            List<EolTrait> inheritedRecords = inheritedByPage.getOrDefault(page, List.of());
+            if (ownCounts.isEmpty() && inheritedRecords.isEmpty()) {
                 continue;
             }
-            ownCounts.put(counted.getKey(), counted.getValue());
-        }
-        List<EolTrait> inheritedRecords = inherited.of(page);
-        if (ownCounts.isEmpty() && inheritedRecords.isEmpty()) {
-            return Optional.empty();
-        }
-        List<EolTrait> ownFirst = ownCounts.isEmpty()
-                ? List.of()
-                : traits.getFirstPerPredicate(page, EolPageTraits.FIRST_PER_GROUP).stream()
-                .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "trait")))
-                .toList();
+            List<EolTrait> ownFirst = ownFirstByPage.getOrDefault(page, List.of()).stream()
+                    .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "trait")))
+                    .toList();
+            Map<EolTermUri, List<EolTrait>> ownByPredicate = byPredicate(methodObserver, ownFirst);
+            Map<EolTermUri, List<EolTrait>> inheritedByPredicate = byPredicate(methodObserver, inheritedRecords);
+            Set<EolTermUri> predicates = new LinkedHashSet<>(ownCounts.keySet());
+            predicates.addAll(inheritedByPredicate.keySet());
 
-        Map<EolTermUri, List<EolTrait>> ownByPredicate = byPredicate(methodObserver, ownFirst);
-        Map<EolTermUri, List<EolTrait>> inheritedByPredicate = byPredicate(methodObserver, inheritedRecords);
-        Set<EolTermUri> predicates = new LinkedHashSet<>(ownCounts.keySet());
-        predicates.addAll(inheritedByPredicate.keySet());
-
-        Map<EolTermUri, List<EolTrait>> shown = new LinkedHashMap<>();
-        for (EolTermUri predicate : predicates) {
-            List<EolTrait> first = new ArrayList<>(ownByPredicate.getOrDefault(predicate, List.of()));
-            for (EolTrait trait : inheritedByPredicate.getOrDefault(predicate, List.of())) {
-                if (first.size() >= EolPageTraits.FIRST_PER_GROUP) {
-                    break;
+            Map<EolTermUri, List<EolTrait>> shown = new LinkedHashMap<>();
+            for (EolTermUri predicate : predicates) {
+                List<EolTrait> first = new ArrayList<>(ownByPredicate.getOrDefault(predicate, List.of()));
+                for (EolTrait trait : inheritedByPredicate.getOrDefault(predicate, List.of())) {
+                    if (first.size() >= EolPageTraits.FIRST_PER_GROUP) {
+                        break;
+                    }
+                    first.add(trait);
                 }
-                first.add(trait);
+                shown.put(predicate, first);
             }
-            shown.put(predicate, first);
+            shownByPage.put(page, shown);
+            inheritedByPredicateByPage.put(page, inheritedByPredicate);
+            predicatesByPage.put(page, predicates);
+        }
+        if (shownByPage.isEmpty()) {
+            return views;
         }
 
-        // one read of every term the page shows: the predicates, and what the shown records use beside them
-        Set<EolTermUri> used = new LinkedHashSet<>(predicates);
-        shown.values().stream().flatMap(List::stream).forEach(trait -> used.addAll(trait.termsUsed()));
+        // one read of every term the pages show: the predicates, and what the shown records use beside them
+        Set<EolTermUri> used = new LinkedHashSet<>();
+        predicatesByPage.values().forEach(used::addAll);
+        List<EolTrait> allShown = shownByPage.values().stream()
+                .flatMap(shown -> shown.values().stream())
+                .flatMap(List::stream)
+                .toList();
+        allShown.forEach(trait -> used.addAll(trait.termsUsed()));
         Map<EolTermUri, EolTerm> termsByUri = terms.getByEntityNameSet(used.stream()
                 .map(EolTermName::forUri).collect(Collectors.toSet())).stream()
                 .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "term")))
                 .collect(Collectors.toMap(EolTerm::uri, Function.identity(), (one, other) -> one));
-        Map<EolTraitName, EolAttribution> attributed = attributions.of(shown.values().stream()
-                .flatMap(List::stream).toList());
+        Map<EolTraitName, EolAttribution> attributed = attributions.of(allShown);
 
-        List<EolPageTraits.Group> groups = new ArrayList<>();
-        for (EolTermUri predicate : predicates) {
-            EolTerm term = termsByUri.get(predicate);
-            // a predicate with no stored term is our own data out of step (storage holds the foreign key)
-            if (methodObserver.state(i -> i.notNull(term, "predicateTermFound"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
+        for (EolPageId page : pages) {
+            if (!shownByPage.containsKey(page)) {
                 continue;
             }
-            List<EolPageTraits.Entry> entries = new ArrayList<>();
-            for (EolTrait trait : shown.get(predicate)) {
-                EolAttribution attribution = attributed.get(trait.name());
-                // EolTraitAttributions counted why a record has none
-                if (!methodObserver.state(i -> i.notNull(attribution, "attributionFound"))
+            Map<EolTermUri, List<EolTrait>> shown = shownByPage.get(page);
+            Map<EolTermUri, List<EolTrait>> inheritedByPredicate = inheritedByPredicateByPage.get(page);
+            Map<EolTermUri, Integer> ownCounts = ownCountsByPage.getOrDefault(page, Map.of());
+            List<EolPageTraits.Group> groups = new ArrayList<>();
+            for (EolTermUri predicate : predicatesByPage.get(page)) {
+                EolTerm term = termsByUri.get(predicate);
+                // a predicate with no stored term is our own data out of step (storage holds the foreign key)
+                if (methodObserver.state(i -> i.notNull(term, "predicateTermFound"))
                         .observe(Level.WARN)
                         .isNotValid()) {
-                    entries.add(new EolPageTraits.Entry(trait, page.equals(trait.page()) ? null : trait.page(),
-                            attribution));
+                    continue;
                 }
+                List<EolPageTraits.Entry> entries = new ArrayList<>();
+                for (EolTrait trait : shown.get(predicate)) {
+                    EolAttribution attribution = attributed.get(trait.name());
+                    // EolTraitAttributions counted why a record has none
+                    if (!methodObserver.state(i -> i.notNull(attribution, "attributionFound"))
+                            .observe(Level.WARN)
+                            .isNotValid()) {
+                        entries.add(new EolPageTraits.Entry(trait, page.equals(trait.page()) ? null : trait.page(),
+                                attribution));
+                    }
+                }
+                groups.add(new EolPageTraits.Group(term, ownCounts.getOrDefault(predicate, 0),
+                        inheritedByPredicate.getOrDefault(predicate, List.of()).size(), entries));
             }
-            groups.add(new EolPageTraits.Group(term, ownCounts.getOrDefault(predicate, 0),
-                    inheritedByPredicate.getOrDefault(predicate, List.of()).size(), entries));
+            groups.sort(GROUP_ORDER);
+            Map<EolTermUri, EolTerm> usedTerms = new LinkedHashMap<>(termsByUri);
+            usedTerms.keySet().retainAll(groups.stream()
+                    .flatMap(group -> group.first().stream())
+                    .flatMap(entry -> entry.trait().termsUsed().stream())
+                    .collect(Collectors.toSet()));
+            EolPageTraits view = new EolPageTraits(page, groups, usedTerms);
+            // handed on as composed; its consumer decides
+            methodObserver.state(i -> i.readModel(view, "pageTraits"))
+                    .observe(Level.WARN);
+            views.put(page, view);
         }
-        groups.sort(GROUP_ORDER);
-        Map<EolTermUri, EolTerm> usedTerms = new LinkedHashMap<>(termsByUri);
-        usedTerms.keySet().retainAll(groups.stream()
-                .flatMap(group -> group.first().stream())
-                .flatMap(entry -> entry.trait().termsUsed().stream())
-                .collect(Collectors.toSet()));
-        EolPageTraits view = new EolPageTraits(page, groups, usedTerms);
-        // handed on as composed; its consumer decides
-        methodObserver.state(i -> i.readModel(view, "pageTraits"))
-                .observe(Level.WARN);
-        return Optional.of(view);
+        return views;
     }
 
     /** The records by predicate, in their order; a guard leaves out (and counts) one with no predicate. */

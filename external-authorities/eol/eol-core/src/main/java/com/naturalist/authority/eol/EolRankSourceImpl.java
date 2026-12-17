@@ -20,11 +20,11 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -73,33 +73,66 @@ class EolRankSourceImpl implements EolRankSource {
     }
 
     @Override
-    public Optional<EolRankFacts> factsFor(EolPageId page) {
+    public Map<EolPageId, EolRankFacts> factsFor(Set<EolPageId> pages) {
         MethodObserver methodObserver = observer.forMethod("factsFor");
         methodObserver.arguments(i -> i
-                .namedValue(page, "page"))
+                .notNull(pages, "pages")
+                .noNullElements(pages, "pages"))
                 .throwWhenInvalid();
-        Optional<EolLineage> lineage = hierarchy.taxa().lineage(page);
-        if (methodObserver.state(s -> s
-                .isPresent(lineage, "pageInHierarchy"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return Optional.empty();
+        for (EolPageId page : pages) {
+            methodObserver.arguments(i -> i.namedValue(page, "pages"))
+                    .throwWhenInvalid();
         }
-        int childCount = hierarchy.taxa().childCount(page);
-        StringBuilder text = new StringBuilder(describe(page, lineage.get()))
-                .append("\nIt has ").append(childCount).append(" direct child taxa in the hierarchy.");
-        List<OnlineSource> citations = new ArrayList<>();
-        Optional<EolPageTraits> pageTraits = traits.pageTraits().forPage(page);
-        if (methodObserver.state(s -> s
-                .isPresent(pageTraits, "pageTraits"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return Optional.of(new EolRankFacts(text.toString(), citations));
+        Map<EolPageId, EolRankFacts> facts = new LinkedHashMap<>();
+        if (pages.isEmpty()) {
+            return facts;
         }
-        List<EolPageTraits.Group> groups = pageTraits.get().groups().stream()
-                .filter(group -> !BOOKKEEPING.contains(group.predicate().uri()))
-                .toList();
-        Map<EolPageId, EolTaxon> names = pageNames(groups);
+        // one read each for the lineages, the child counts and the facts of every page, then one for the names
+        Map<EolPageId, EolLineage> lineages = hierarchy.taxa().lineages(pages);
+        Set<EolPageId> inHierarchy = new LinkedHashSet<>();
+        for (EolPageId page : pages) {
+            if (!methodObserver.state(s -> s
+                    .isTrue(lineages.containsKey(page), "pageInHierarchy"))
+                    .observe(Level.INFO)
+                    .isNotValid()) {
+                inHierarchy.add(page);
+            }
+        }
+        if (inHierarchy.isEmpty()) {
+            return facts;
+        }
+        Map<EolPageId, Integer> childCounts = hierarchy.taxa().childCounts(inHierarchy);
+        Map<EolPageId, EolPageTraits> pageTraits = traits.pageTraits().forPages(inHierarchy);
+        Map<EolPageId, List<EolPageTraits.Group>> groups = new LinkedHashMap<>();
+        for (EolPageId page : inHierarchy) {
+            if (methodObserver.state(s -> s
+                    .isTrue(pageTraits.containsKey(page), "pageTraits"))
+                    .observe(Level.INFO)
+                    .isNotValid()) {
+                continue;
+            }
+            groups.put(page, pageTraits.get(page).groups().stream()
+                    .filter(group -> !BOOKKEEPING.contains(group.predicate().uri()))
+                    .toList());
+        }
+        Map<EolPageId, EolTaxon> names = pageNames(groups.values().stream().flatMap(List::stream).toList());
+        for (EolPageId page : inHierarchy) {
+            StringBuilder text = new StringBuilder(describe(page, lineages.get(page)))
+                    .append("\nIt has ").append(childCounts.getOrDefault(page, 0))
+                    .append(" direct child taxa in the hierarchy.");
+            List<OnlineSource> citations = new ArrayList<>();
+            if (groups.containsKey(page)) {
+                appendFacts(methodObserver, text, citations, groups.get(page), pageTraits.get(page), names);
+            }
+            facts.put(page, new EolRankFacts(text.toString(), citations));
+        }
+        return facts;
+    }
+
+    /** The page's TraitBank facts as lines of the text, with the citation of each value stated. */
+    private static void appendFacts(MethodObserver methodObserver, StringBuilder text, List<OnlineSource> citations,
+                                    List<EolPageTraits.Group> groups, EolPageTraits pageTraits,
+                                    Map<EolPageId, EolTaxon> names) {
         List<String> lines = new ArrayList<>();
         for (EolPageTraits.Group group : groups) {
             List<String> values = new ArrayList<>();
@@ -110,7 +143,7 @@ class EolRankSourceImpl implements EolRankSource {
                         .isNotValid()) {
                     continue;
                 }
-                String value = render(entry.trait().value(), pageTraits.get().terms(), names);
+                String value = render(entry.trait().value(), pageTraits.terms(), names);
                 if (entry.inheritedFrom() != null) {
                     value += " (inherited from " + pageName(entry.inheritedFrom(), names) + ")";
                 }
@@ -124,7 +157,6 @@ class EolRankSourceImpl implements EolRankSource {
         if (!lines.isEmpty()) {
             text.append("\nFacts from EOL TraitBank:\n").append(String.join("\n", lines));
         }
-        return Optional.of(new EolRankFacts(text.toString(), citations));
     }
 
     /** The taxon of every page the facts name, read together. */
