@@ -6,23 +6,29 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
- * Redescribes an order, family or genus whose description is still the placeholder: reads the rank, checks it, has
- * {@link InsectRankDescriber} write the description from EOL's facts for the rank's page, found by placing the lineage
- * the rank holds (its own name, its parent's, and Insecta), outside any transaction as it calls a model; saves a real
- * description, then cites the facts it states. Each refusal throws its own exception, counted at ERROR where it is
- * thrown, so a caller answers it from the type alone: {@link RankNotCataloguedException},
- * {@link DescriptionNotAPlaceholderException}, {@link DescriptionNotWrittenException} (EOL does not know the rank, or
- * the writer fell back to the placeholder: the rank keeps what it had and nothing is cited).
+ * Describes the orders, families and genera that still hold the placeholder: reads the ranks (one read per kind),
+ * keeps the placeholders, has {@link InsectRankDescriber} write every description from EOL's facts for the ranks'
+ * pages, found by placing the one lineage the ranks hold between them (Insecta, an order, a family, a genus),
+ * outside any transaction as it calls a model; then saves each real description with its features and cites the
+ * facts it states. A rank gone from the catalogue or no longer the placeholder is skipped and counted at INFO
+ * ({@code rankCatalogued}, {@code isPlaceholder}); a rank the writer fell back on keeps the placeholder, cites
+ * nothing and is counted at WARN. None of those throws: the work runs in the background and has no caller to answer.
  */
 @DomainService
 class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
@@ -33,111 +39,177 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
     private static final String INSECTA = "Insecta";
 
     /**
-     * What the catalogue holds of a rank: its name for the writer, the lineage it holds, its description, and how to
-     * save a new one.
+     * What the catalogue holds of a rank that still has the placeholder: its name for the writer, the names it
+     * contributes to the lineage, and how to save a new description.
      */
-    private record Stored(String displayName, EolProposedLineage lineage, Description description,
+    private record Stored(String displayName, Description description, @Nullable String order, @Nullable String family, @Nullable String genus,
                           BiConsumer<Description, MethodObserver> save) {
     }
 
     private final InsectRankDescriber describer;
     private final InsectQuery insectQuery;
-    private final InsectCommand.OrderCommand orders;
-    private final InsectCommand.FamilyCommand families;
-    private final InsectCommand.GenusCommand genera;
+    private final InsectEntityCommands commands;
 
     InsectDescriptionCommandImpl(InsectRankDescriber describer, InsectQuery insectQuery,
-                                 InsectCommand.OrderCommand orders, InsectCommand.FamilyCommand families,
-                                 InsectCommand.GenusCommand genera) {
+                                 InsectEntityCommands commands) {
         Objects.requireNonNull(describer, "describer");
         Objects.requireNonNull(insectQuery, "insectQuery");
-        Objects.requireNonNull(orders, "orders");
-        Objects.requireNonNull(families, "families");
-        Objects.requireNonNull(genera, "genera");
+        Objects.requireNonNull(commands, "commands");
         this.describer = describer;
         this.insectQuery = insectQuery;
-        this.orders = orders;
-        this.families = families;
-        this.genera = genera;
+        this.commands = commands;
     }
 
     @Override
-    public Description redescribe(InsectRankName rank) {
-        MethodObserver methodObserver = observer.forMethod("redescribe");
+    public void describe(Set<InsectRankName> ranks) {
+        MethodObserver methodObserver = observer.forMethod("describe");
         methodObserver.arguments(i -> i
-                .observable(rank, "rank")
-                .isTrue(rank instanceof InsectOrderName || rank instanceof InsectFamilyName
-                        || rank instanceof InsectGenusName, "rankDescribable"))
+                .notNull(ranks, "ranks"))
                 .throwWhenInvalid();
-        Optional<Stored> found = stored(rank);
-        methodObserver.state(s -> s
-                .isPresent(found, "rankCatalogued"))
-                .throwWhenInvalid(RankNotCataloguedException::new);
-        Stored stored = found.get();
-        methodObserver.state(s -> s
-                .isTrue(RankDescriptionWriter.isPlaceholder(stored.description()), "isPlaceholder"))
-                .throwWhenInvalid(DescriptionNotAPlaceholderException::new);
+        for (InsectRankName rank : ranks) {
+            methodObserver.arguments(i -> i
+                    .observable(rank, "ranks")
+                    .isTrue(rank instanceof InsectOrderName || rank instanceof InsectFamilyName
+                            || rank instanceof InsectGenusName, "rankDescribable"))
+                    .throwWhenInvalid();
+        }
+        if (ranks.isEmpty()) {
+            return;
+        }
 
-        InsectRankDescriber.DescribedRank described = describer.describe(Map.of(rank, stored.displayName()),
-                stored.lineage(), null).get(rank);
-        // The placeholder states no fact and is no description: a refusal that throws, counted at ERROR under the
-        // kind of rank.
-        methodObserver.state(s -> s
-                .isTrue(!Boolean.TRUE.equals(described.written().fallback()), descriptionWritten(rank)))
-                .throwWhenInvalid(DescriptionNotWrittenException::new);
+        Map<InsectRankName, Stored> stored = stored(ranks);
+        Map<InsectRankName, Stored> placeholders = new LinkedHashMap<InsectRankName, Stored>();
+        for (InsectRankName rank : ranks) {
+            Stored found = stored.get(rank);
+            if (methodObserver.state(s -> s
+                    .notNull(found, "rankCatalogued"))
+                    .observe(Level.INFO)
+                    .isNotValid()) {
+                continue;
+            }
+            if (methodObserver.state(s -> s
+                    .isTrue(RankDescriptionWriter.isPlaceholder(found.description()), "isPlaceholder"))
+                    .observe(Level.INFO)
+                    .isNotValid()) {
+                continue;
+            }
+            placeholders.put(rank, found);
+        }
+        if (placeholders.isEmpty()) {
+            return;
+        }
 
-        Description description = described.written().description();
-        stored.save().accept(description, methodObserver);
-        // Cited after the description is saved: a citation never describes text that was not kept.
-        describer.cite(rank, described.citations());
-        return description;
+        Map<InsectRankName, String> names = new LinkedHashMap<InsectRankName, String>();
+        placeholders.forEach((rank, found) -> names.put(rank, found.displayName()));
+        Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
+                describer.describe(names, lineageOf(placeholders), null);
+
+        for (Map.Entry<InsectRankName, Stored> entry : placeholders.entrySet()) {
+            InsectRankName rank = entry.getKey();
+            InsectRankDescriber.DescribedRank result = described.get(rank);
+            // The placeholder states no fact and is no description: the rank keeps it, counted at WARN under the
+            // kind of rank.
+            if (methodObserver.state(s -> s
+                    .isTrue(result != null && !Boolean.TRUE.equals(result.written().fallback()),
+                            descriptionWritten(rank)))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
+            }
+            entry.getValue().save().accept(result.written().description(), methodObserver);
+            saveFeatures(methodObserver, rank, result.written().features());
+            // Cited after the description is saved: a citation never describes text that was not kept.
+            describer.cite(rank, result.citations());
+        }
     }
 
-    private Optional<Stored> stored(InsectRankName rank) {
-        return switch (rank) {
-            case InsectOrderName order -> insectQuery.orders().getByName(order)
-                    .map(info -> new Stored(info.displayName(), lineageOf(info), info.description(),
+    /** The catalogued ranks among {@code ranks}: one read per kind present. */
+    private Map<InsectRankName, Stored> stored(Set<InsectRankName> ranks) {
+        Set<InsectOrderName> orders = new LinkedHashSet<InsectOrderName>();
+        Set<InsectFamilyName> families = new LinkedHashSet<InsectFamilyName>();
+        Set<InsectGenusName> genera = new LinkedHashSet<InsectGenusName>();
+        for (InsectRankName rank : ranks) {
+            switch (rank) {
+                case InsectOrderName order -> orders.add(order);
+                case InsectFamilyName family -> families.add(family);
+                case InsectGenusName genus -> genera.add(genus);
+                default -> {
+                }
+            }
+        }
+        Map<InsectRankName, Stored> stored = new LinkedHashMap<InsectRankName, Stored>();
+        if (!orders.isEmpty()) {
+            insectQuery.orders().findByNameSet(orders).stream().forEach(info -> stored.put(info.name(),
+                    new Stored(info.displayName(), info.description(), NamedValues.value(info.order()), null, null,
                             (description, methodObserver) -> {
                                 // The record the save builds is observed before it is stored.
                                 InsectOrderInfo updated = info.withDescription(description);
                                 methodObserver.state(s -> s.namedEntity(updated, "orderInfo")).throwWhenInvalid();
-                                orders.update(updated);
-                            }));
-            case InsectFamilyName family -> insectQuery.families().getByName(family)
-                    .map(info -> new Stored(info.displayName(), lineageOf(info), info.description(),
-                            (description, methodObserver) -> {
+                                commands.orders().update(updated);
+                            })));
+        }
+        if (!families.isEmpty()) {
+            insectQuery.families().findByNameSet(families).stream().forEach(info -> stored.put(info.name(),
+                    new Stored(info.displayName(), info.description(), scientific(info.orderName()), NamedValues.value(info.family()),
+                            null, (description, methodObserver) -> {
                                 // The record the save builds is observed before it is stored.
                                 InsectFamilyInfo updated = info.withDescription(description);
                                 methodObserver.state(s -> s.namedEntity(updated, "familyInfo")).throwWhenInvalid();
-                                families.update(updated);
-                            }));
-            case InsectGenusName genus -> insectQuery.genera().getByName(genus)
-                    .map(info -> new Stored(info.displayName(), lineageOf(info), info.description(),
+                                commands.families().update(updated);
+                            })));
+        }
+        if (!genera.isEmpty()) {
+            insectQuery.genera().findByNameSet(genera).stream().forEach(info -> stored.put(info.name(),
+                    new Stored(info.displayName(), info.description(), null, scientific(info.familyName()), NamedValues.value(info.genus()),
                             (description, methodObserver) -> {
                                 // The record the save builds is observed before it is stored.
                                 InsectGenusInfo updated = info.withDescription(description);
                                 methodObserver.state(s -> s.namedEntity(updated, "genusInfo")).throwWhenInvalid();
-                                genera.update(updated);
-                            }));
-            default -> Optional.empty();
-        };
+                                commands.genera().update(updated);
+                            })));
+        }
+        return stored;
     }
 
-    /** An order's lineage: Insecta and the order. */
-    private static EolProposedLineage lineageOf(InsectOrderInfo order) {
-        return new EolProposedLineage(null, INSECTA, NamedValues.value(order.order()), null, null, null);
+    /**
+     * Saves the writer's features for {@code rank}, in the writer's order: a value the catalogue already holds is
+     * reused (save, not insert, as identification does), and the rank is assigned each in turn.
+     */
+    private void saveFeatures(MethodObserver methodObserver, InsectRankName rank, @Nullable List<String> features) {
+        if (features == null) {
+            return;
+        }
+        Set<String> values = new LinkedHashSet<String>();
+        for (String feature : features) {
+            if (feature != null && !feature.isBlank()) {
+                values.add(feature.trim().toLowerCase());
+            }
+        }
+        int ordinal = 0;
+        for (String value : values) {
+            InsectFeature feature = InsectFeature.of(InsectFeatureId.create(), value);
+            methodObserver.state(s -> s.namedEntity(feature, "feature")).throwWhenInvalid();
+            InsectFeature persisted = commands.features().save(feature);
+            OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> assignment =
+                    OrganismFeatureAssignment.of(InsectFeatureAssignmentId.create(), persisted.id(), rank, ordinal++);
+            methodObserver.state(s -> s.namedEntity(assignment, "featureAssignment")).throwWhenInvalid();
+            commands.featureAssignments().save(assignment);
+        }
     }
 
-    /** A family's lineage: Insecta, its order (by the name the family holds) and the family. */
-    private static EolProposedLineage lineageOf(InsectFamilyInfo family) {
-        return new EolProposedLineage(null, INSECTA, scientific(family.orderName()), NamedValues.value(family.family()),
-                null, null);
-    }
-
-    /** A genus's lineage: Insecta, its family (by the name the genus holds) and the genus. */
-    private static EolProposedLineage lineageOf(InsectGenusInfo genus) {
-        return new EolProposedLineage(null, INSECTA, null, scientific(genus.familyName()),
-                NamedValues.value(genus.genus()), null);
+    /**
+     * The one lineage the ranks hold between them: Insecta, and the first order, family and genus any of them names.
+     */
+    private static EolProposedLineage lineageOf(Map<InsectRankName, Stored> ranks) {
+        @Nullable String order = null;
+        @Nullable String family = null;
+        @Nullable String genus = null;
+        for (Stored stored : ranks.values()) {
+            order = order != null ? order : stored.order();
+            family = family != null ? family : stored.family();
+            genus = genus != null ? genus : stored.genus();
+        }
+        return new EolProposedLineage(null, INSECTA, order, family, genus, null);
     }
 
     /** A rank's scientific name from its slug: an order's or family's slug is its one-word name, lowercased. */

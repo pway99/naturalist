@@ -1,7 +1,6 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.EntityCommand;
-import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
@@ -10,6 +9,7 @@ import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.Set;
 
 /**
  * Namespace command for the insects bounded context — the single discoverable entry
@@ -60,25 +60,22 @@ public interface InsectCommand {
     DescriptionCommand descriptions();
 
     /**
-     * Use-case command: an admin has an order, family or genus described again from what the authority says of it.
+     * Use-case command: orders, families and genera holding the placeholder are described from what the authority says
+     * of them.
      */
     interface DescriptionCommand {
 
         /**
-         * Writes {@code rank}'s description anew from EOL's facts for its page, saves it, cites the facts it states,
-         * and answers it. Only a rank still holding the placeholder is redescribed; text a person wrote is never
-         * overwritten. Each refusal is counted where it is thrown.
+         * Writes each rank's description anew from EOL's facts for its page (the ranks placed together from one
+         * lineage, their facts read once), saves it with its features, and cites the facts it states. Only a rank
+         * still holding the placeholder is described: a rank gone from the catalogue, or no longer the placeholder, is
+         * skipped and counted at INFO ({@code rankCatalogued}, {@code isPlaceholder}), and one the writer falls back
+         * on keeps the placeholder, cites nothing and is counted at WARN. None of those throws.
          *
-         * @throws com.naturalist.exception.InvariantViolationException when {@code rank} is null or not an order,
-         *         family or genus name, or the description built at save fails its rules
-         * @throws RankNotCataloguedException when the catalogue holds no such rank (counted as {@code rankCatalogued});
-         *         nothing is written and no model is called
-         * @throws DescriptionNotAPlaceholderException when its description is not the placeholder (counted as
-         *         {@code isPlaceholder}); nothing is written and no model is called
-         * @throws DescriptionNotWrittenException when EOL does not know the rank or the writer fell back to the
-         *         placeholder; nothing is written or cited
+         * @throws com.naturalist.exception.InvariantViolationException when {@code ranks} is null or holds anything but
+         *         an order, family or genus name, or a description built at save fails its rules
          */
-        Description redescribe(InsectRankName rank);
+        void describe(Set<InsectRankName> ranks);
     }
 
     /**
