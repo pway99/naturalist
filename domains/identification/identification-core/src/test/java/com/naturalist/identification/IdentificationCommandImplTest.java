@@ -268,6 +268,7 @@ class IdentificationCommandImplTest {
         private final AtomicInteger respondCalls = new AtomicInteger();
         private final AtomicReference<String> sentToolResult = new AtomicReference<String>();
         private String followUpReply = "{\"resolutions\": []}";
+        private @Nullable RuntimeException followUpFailure;
 
         ScriptedVision(String reply) {
             this.reply = reply;
@@ -286,6 +287,9 @@ class IdentificationCommandImplTest {
                 public VisionExchange respond(String toolResultJson, ToolSchema nextTool) {
                     respondCalls.incrementAndGet();
                     sentToolResult.set(toolResultJson);
+                    if (followUpFailure != null) {
+                        throw followUpFailure;
+                    }
                     return new VisionExchange() {
                         @Override
                         public ToolResult result() {
@@ -690,6 +694,7 @@ class IdentificationCommandImplTest {
         assertThat(store.in("arachnids")).isEmpty();
         assertThat(store.in("identification")).isEmpty();
         assertThat(store.calls).containsExactly("requireStorable", "store identification", "delete identification");
+        assertThat(budget.releasedWho).as("the model replied: a commit failure keeps the charge").isEmpty();
     }
 
     @Test
@@ -801,6 +806,38 @@ class IdentificationCommandImplTest {
 
         assertThatThrownBy(() -> identify(command(failing, placing(SPIDER_PLACED))))
                 .hasMessage("model unavailable")
+                .hasSuppressedException(new IllegalStateException("usage store down"));
+
+        assertThat(budget.releasedWho).containsExactly(PAT);
+        assertThat(store.in("identification")).isEmpty();
+    }
+
+    @Test
+    void followUpFailureReleasesTheReservation() {
+        arachnids.followUp = new FollowUpTurn("{\"features\": []}",
+                new FollowUpTurn.ToolSchemaText("resolve_features", "Resolve features", "{\"type\": \"object\"}"));
+        ScriptedVision vision = new ScriptedVision(SPIDER);
+        vision.followUpFailure = new IllegalStateException("second turn failed");
+
+        assertThatThrownBy(() -> identify(command(vision, placing(SPIDER_PLACED))))
+                .hasMessage("second turn failed");
+
+        assertThat(budget.reserved).hasValue(1);
+        assertThat(budget.releasedWho).containsExactly(PAT);
+        assertThat(arachnids.prepared).isEmpty();
+        assertThat(store.in("identification")).isEmpty();
+    }
+
+    @Test
+    void aFailingReleaseIsSuppressedOnTheFollowUpFailure() {
+        arachnids.followUp = new FollowUpTurn("{\"features\": []}",
+                new FollowUpTurn.ToolSchemaText("resolve_features", "Resolve features", "{\"type\": \"object\"}"));
+        budget.releaseFails = true;
+        ScriptedVision vision = new ScriptedVision(SPIDER);
+        vision.followUpFailure = new IllegalStateException("second turn failed");
+
+        assertThatThrownBy(() -> identify(command(vision, placing(SPIDER_PLACED))))
+                .hasMessage("second turn failed")
                 .hasSuppressedException(new IllegalStateException("usage store down"));
 
         assertThat(budget.releasedWho).containsExactly(PAT);

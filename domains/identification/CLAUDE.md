@@ -35,8 +35,8 @@ each receiver brings its anchor and its writes. Design:
 Not a request thread. `POST /identify` and the journal's identify rows save a `PendingIdentification` and publish
 `IdentificationSubmitted`; ecology's `EcologyIdentificationWorker` calls `IdentificationCommand.identify` in the
 background (the flow, jobs and release are in [`../ecology/CLAUDE.md`](../ecology/CLAUDE.md)). `vision.identification`
-therefore runs on the `BACKGROUND` 60 s timeout, and a failed vision call releases the budget reservation
-(`IdentificationBudget.release`), so only a reply the model gave costs an identification.
+therefore runs on the `BACKGROUND` 60 s timeout, and a failed vision call (the first turn or a receiver's follow-up
+turn) releases the budget reservation (`IdentificationBudget.release`), so only a reply the model gave costs an identification.
 
 ## Failure contract
 

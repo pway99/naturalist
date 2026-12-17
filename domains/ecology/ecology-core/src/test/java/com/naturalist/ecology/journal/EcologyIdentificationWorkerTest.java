@@ -9,7 +9,10 @@ import com.naturalist.authority.eol.hierarchy.EolReleaseName;
 import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.Catalog;
+import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.SearchResults;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ecology.PendingIdentificationId;
@@ -52,6 +55,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -74,8 +78,9 @@ class EcologyIdentificationWorkerTest {
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
+    FailingCatalog failingCatalog = new FailingCatalog(EcologyTestCatalog.create());
     @Fake
-    Catalog catalog = EcologyTestCatalog.create();
+    Catalog catalog = failingCatalog;
     EcologyRecordingImageStore store = new EcologyRecordingImageStore(
             new FilesystemImageStore(newImageRoot(), Resilience.noOp()));
     @Fake
@@ -183,6 +188,34 @@ class EcologyIdentificationWorkerTest {
         assertThat(failure(request.id()).reason()).isEqualTo(PendingIdentification.Failure.Reason.NOT_RECORDABLE);
     }
 
+    /** Charged once the model answered: a failing write fails the request, and no sweep asks the model again. */
+    @Test
+    void keptButTheWriteFails_failsNotRecordable_andIsNotIdentifiedAgain() {
+        identification.answer(received(EcologyFixtureRefs.HONEY_BEE));
+        // a searched participant, so the kept write asks the catalogue again before anything is written
+        PendingIdentification request = waiting(List.of(new Participant(EcologyFixtureRefs.BORAGE, null, null)), null,
+                null);
+        failingCatalog.failure = new IllegalStateException("The catalogue is unreachable.");
+        Set<SightingId> before = sightingsShowing(EcologyFixtureRefs.HONEY_BEE);
+
+        worker.work(request.id());
+
+        assertThat(failure(request.id()).reason()).isEqualTo(PendingIdentification.Failure.Reason.NOT_RECORDABLE);
+        assertThat(repository.getByName(request.id()).orElseThrow().isClaimableAt(Instant.now().plusSeconds(3600)))
+                .as("settled, so no sweep claims it").isFalse();
+        assertThat(identification.calls()).isEqualTo(1);
+        assertThat(sightingsShowing(EcologyFixtureRefs.HONEY_BEE)).isEqualTo(before);
+        assertThat(store.read(PENDING_SPACE, request.photo())).as("kept for a retry").isPresent();
+        assertThat(nte.counts().checks("EcologyIdentificationWorker.work.sightingRecord"))
+                .filteredOn(count -> "swallowed".equals(count.handling())
+                        && "IllegalStateException".equals(count.exception()))
+                .hasSize(1);
+
+        failingCatalog.failure = null;
+        worker.work(request.id());
+        assertThat(identification.calls()).as("a settled request is not identified again").isEqualTo(1);
+    }
+
     @Test
     void notKept_settlesWithTheAnswer() {
         identification.answer(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NO_RECEIVER,
@@ -241,6 +274,10 @@ class EcologyIdentificationWorkerTest {
         assertThat(settled.answer()).isEqualTo(
                 new PendingIdentification.Answer("UNPLACEABLE", null, null, null, null, null, null));
         assertThat(store.read(PENDING_SPACE, request.photo())).isPresent();
+        assertThat(nte.counts().violations("EcologyIdentificationWorker.work.identificationKept"))
+                .as("a not-kept answer, counted at INFO").hasSize(1)
+                .allSatisfy(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(nte.counts().checks("EcologyIdentificationWorker.work.identify")).isEmpty();
     }
 
     @Test
@@ -254,10 +291,10 @@ class EcologyIdentificationWorkerTest {
 
         assertThat(failure(request.id())).isEqualTo(new PendingIdentification.Failure(
                 PendingIdentification.Failure.Reason.BUDGET_EXHAUSTED, "DAILY", resetAt));
-        assertThat(nte.counts().checks("EcologyIdentificationWorker.work.identify"))
-                .filteredOn(count -> "swallowed".equals(count.handling())
-                        && "IdentificationRefused".equals(count.exception()))
-                .hasSize(1);
+        assertThat(nte.counts().violations("EcologyIdentificationWorker.work.withinBudget"))
+                .as("a decision, counted at INFO").hasSize(1)
+                .allSatisfy(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(nte.counts().checks("EcologyIdentificationWorker.work.identify")).isEmpty();
     }
 
     @Test
@@ -478,6 +515,40 @@ class EcologyIdentificationWorkerTest {
     private static EolTaxon taxon(int id, String canonicalName) {
         return new EolTaxon(EolTaxonName.fromTaxonId("EOL-%012d".formatted(id)), null, canonicalName,
                 canonicalName, null, null, EolPageId.of("1"), null, new EolProvenance("dh", "test", null));
+    }
+
+    /** A catalogue that throws {@link #failure} from every slug lookup while it is set. */
+    private static final class FailingCatalog implements Catalog {
+        private final Catalog delegate;
+        @Nullable
+        RuntimeException failure;
+
+        FailingCatalog(Catalog delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public SearchResults search(String text) {
+            return delegate.search(text);
+        }
+
+        @Override
+        public Set<DomainId> domainsReferencing(Class<? extends EntityName> referenceType) {
+            return delegate.domainsReferencing(referenceType);
+        }
+
+        @Override
+        public Map<DomainId, List<EntityRef>> findReferencesTo(EntityName target) {
+            return delegate.findReferencesTo(target);
+        }
+
+        @Override
+        public Optional<EntityRef> findBySlug(String slug) {
+            if (failure != null) {
+                throw failure;
+            }
+            return delegate.findBySlug(slug);
+        }
     }
 
     private static Path newImageRoot() {

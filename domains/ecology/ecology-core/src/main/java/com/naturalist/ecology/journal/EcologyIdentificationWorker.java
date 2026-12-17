@@ -3,7 +3,6 @@ package com.naturalist.ecology.journal;
 import com.naturalist.data.FileName;
 import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.events.DomainEvents;
-import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
@@ -42,7 +41,8 @@ import java.util.concurrent.TimeoutException;
  *
  * <ul>
  *   <li>a kept answer becomes the sighting ({@link EcologySightingCommandImpl#recordKept}), and the request and its
- *       photo go; one that can no longer be recorded fails the request {@code NOT_RECORDABLE};</li>
+ *       photo go; one that can no longer be recorded, or whose write fails, fails the request
+ *       {@code NOT_RECORDABLE};</li>
  *   <li>an answer not kept, or refused {@code UNPLACEABLE}, settles the request {@code NOT_KEPT} with the model's words;
  *       a photo that revealed an address is deleted at once;</li>
  *   <li>a refusal for the budget, a timeout, an unusable photo or any other failure fails the request with its reason;
@@ -51,6 +51,8 @@ import java.util.concurrent.TimeoutException;
  * </ul>
  *
  * Every failure is noticed as swallowed: the request carries it to the naturalist, and nothing is retried on its own.
+ * Once the model has answered, the identification is charged: any later failure settles the request {@code FAILED}
+ * rather than leave it claimed for a sweep to identify, and charge, again.
  * Every write after the model call is conditional on the request still waiting ({@code settle}, {@code deleteWaiting}),
  * so a request discarded while the model worked is left gone, counted at INFO, and nothing is written for it.
  */
@@ -93,11 +95,12 @@ class EcologyIdentificationWorker implements AutoCloseable {
     }
 
     private void workWithPermit(PendingIdentificationId id) {
+        MethodObserver methodObserver = observer.forMethod("workWithPermit");
         try {
             permits.acquire();
         } catch (InterruptedException e) {
             // shut down while queued: the request is unclaimed and waits for the next sweep
-            observer.noticeError("workWithPermit", "permitAcquire", e, Handling.SWALLOWED);
+            methodObserver.noticeError("permitAcquire", e, Handling.SWALLOWED);
             Thread.currentThread().interrupt();
             return;
         }
@@ -105,7 +108,7 @@ class EcologyIdentificationWorker implements AutoCloseable {
             work(id);
         } catch (RuntimeException e) {
             // the request's own reads and writes failed: it stays waiting, and a sweep resumes it once its claim is stale
-            observer.noticeError("workWithPermit", "requestWork", e, Handling.SWALLOWED);
+            methodObserver.noticeError("requestWork", e, Handling.SWALLOWED);
         } finally {
             permits.release();
         }
@@ -147,27 +150,44 @@ class EcologyIdentificationWorker implements AutoCloseable {
                 requests.releaseClaim(id);
                 return;
             }
-            methodObserver.noticeError("identify", refused, Handling.SWALLOWED);
             answerRefusal(methodObserver, request, refused);
             return;
         } catch (RuntimeException e) {
             methodObserver.noticeError("identify", e, Handling.SWALLOWED);
             if (threads.isShutdown()) {
                 // the app is stopping and interrupted the call: the request is not the naturalist's to retry, so it
-                // waits for the sweep after the restart
+                // waits for the sweep after the restart. The flag is cleared first, so the write is not refused on
+                // an interrupted thread; the thread ends with this request, so nothing restores it
+                Thread.interrupted();
                 requests.releaseClaim(id);
                 return;
             }
             settle(methodObserver, request.asFailed(failure(reasonFor(e))));
             return;
         }
+        // the identification is charged from here: an interrupt that came while the model answered must not refuse
+        // the writes that record it, and the thread ends with this request, so the flag is cleared and not restored
+        Thread.interrupted();
+        try {
+            answer(methodObserver, request, outcome, photo.get());
+        } catch (RuntimeException e) {
+            // a request left claimed would be identified, and charged, again by the sweep: it fails instead
+            methodObserver.noticeError("answerRecord", e, Handling.SWALLOWED);
+            settleCharged(methodObserver,
+                    request.asFailed(failure(PendingIdentification.Failure.Reason.VENDOR_ERROR)));
+        }
+    }
+
+    /** Turns the model's answer into the request's outcome: a sighting, a not-kept answer or the vendor's failure. */
+    private void answer(MethodObserver methodObserver, PendingIdentification request, IdentificationOutcome outcome,
+                        ImageUpload photo) {
         if (methodObserver.state(s -> s.valueObject(outcome, "outcome")).observe(Level.WARN).isNotValid()) {
             // the pipeline answered something it should not: the naturalist sees it as the vendor's failure
             settle(methodObserver, request.asFailed(failure(PendingIdentification.Failure.Reason.VENDOR_ERROR)));
             return;
         }
         switch (outcome) {
-            case IdentificationOutcome.Received received -> recordKept(methodObserver, request, received, photo.get());
+            case IdentificationOutcome.Received received -> recordKept(methodObserver, request, received, photo);
             case IdentificationOutcome.NotKept notKept -> {
                 methodObserver.refused("identificationKept").observe(Level.INFO);
                 settleNotKept(methodObserver, request, answerOf(methodObserver, notKept));
@@ -177,8 +197,9 @@ class EcologyIdentificationWorker implements AutoCloseable {
 
     /**
      * Records the kept answer's sighting, which deletes the request in the same transaction, then deletes the waiting
-     * photo; the sighting keeps its own copy. A request that can no longer be recorded fails {@code NOT_RECORDABLE} and
-     * keeps its photo for a retry; one discarded while the model worked is left gone, with nothing written.
+     * photo; the sighting keeps its own copy. A request that can no longer be recorded, or whose write fails, fails
+     * {@code NOT_RECORDABLE} and keeps its photo for a retry; one discarded while the model worked is left gone, with
+     * nothing written.
      */
     private void recordKept(MethodObserver methodObserver, PendingIdentification request,
                             IdentificationOutcome.Received received, ImageUpload photo) {
@@ -188,9 +209,11 @@ class EcologyIdentificationWorker implements AutoCloseable {
             // nothing was written, and the discard took the photo
             methodObserver.refused("requestStillPresent").observe(Level.INFO);
             return;
-        } catch (InvariantViolationException notRecordable) {
+        } catch (RuntimeException notRecordable) {
+            // a check the answer no longer passes, or the write failing: charged, so the request fails, never waits
             methodObserver.noticeError("sightingRecord", notRecordable, Handling.SWALLOWED);
-            settle(methodObserver, request.asFailed(failure(PendingIdentification.Failure.Reason.NOT_RECORDABLE)));
+            settleCharged(methodObserver,
+                    request.asFailed(failure(PendingIdentification.Failure.Reason.NOT_RECORDABLE)));
             return;
         }
         if (request.photo() != null) {
@@ -198,14 +221,19 @@ class EcologyIdentificationWorker implements AutoCloseable {
         }
     }
 
-    /** A refusal of the pipeline's own after the reservation, settled by its reason. */
+    /**
+     * A refusal of the pipeline's own after the reservation, settled by its reason: {@code UNPLACEABLE} is a not-kept
+     * answer, and a reached budget fails the request with its limit. Both are decisions, counted at INFO.
+     */
     private void answerRefusal(MethodObserver methodObserver, PendingIdentification request,
                                IdentificationRefused refused) {
         if (refused.reason() == IdentificationRefused.Reason.UNPLACEABLE) {
+            methodObserver.refused("identificationKept").observe(Level.INFO);
             settleNotKept(methodObserver, request, new PendingIdentification.Answer(
                     IdentificationRefused.Reason.UNPLACEABLE.name(), null, null, null, null, null, null));
             return;
         }
+        methodObserver.refused("withinBudget").observe(Level.INFO);
         settle(methodObserver, request.asFailed(new PendingIdentification.Failure(
                 PendingIdentification.Failure.Reason.BUDGET_EXHAUSTED,
                 StringUtils.defaultIfBlank(refused.detail(), null), refused.resetAt())));
@@ -226,14 +254,39 @@ class EcologyIdentificationWorker implements AutoCloseable {
 
     /**
      * Writes the settled request over the waiting one. A request no longer waiting (its naturalist discarded it while
-     * the model worked) is counted at INFO and left as it is; answers whether it was written.
+     * the model worked) is counted at INFO and left as it is; answers whether it was written. A settled request that
+     * is not valid is written as the vendor's failure instead; when that is not valid either, nothing is written and
+     * the claim is given back for the sweep.
      */
     private boolean settle(MethodObserver methodObserver, PendingIdentification settled) {
-        boolean written = requests.settle(settled);
-        if (!written) {
+        PendingIdentification written = settled;
+        if (methodObserver.state(s -> s.namedEntity(settled, "settled")).observe(Level.WARN).isNotValid()) {
+            PendingIdentification failed =
+                    settled.asFailed(failure(PendingIdentification.Failure.Reason.VENDOR_ERROR));
+            if (methodObserver.state(s -> s.namedEntity(failed, "settledAsFailed")).observe(Level.WARN)
+                    .isNotValid()) {
+                requests.releaseClaim(settled.id());
+                return false;
+            }
+            written = failed;
+        }
+        boolean stored = requests.settle(written);
+        if (!stored) {
             methodObserver.refused("requestStillPresent").observe(Level.INFO);
         }
-        return written;
+        return stored;
+    }
+
+    /**
+     * Settles a request whose identification was charged. A settle that fails (the database is down) is counted and
+     * left: the request stays claimed, and the sweep takes it again once the claim is stale.
+     */
+    private void settleCharged(MethodObserver methodObserver, PendingIdentification settled) {
+        try {
+            settle(methodObserver, settled);
+        } catch (RuntimeException e) {
+            methodObserver.noticeError("requestSettle", e, Handling.SWALLOWED);
+        }
     }
 
     /** The stored photo as an upload, or empty (counted) when it is gone or cannot be read. */
@@ -246,7 +299,7 @@ class EcologyIdentificationWorker implements AutoCloseable {
         try {
             stored = imageStore.read(EcologyPendingIdentifications.PHOTO_SPACE, photo);
         } catch (RuntimeException e) {
-            methodObserver.noticeError("photoRead", e, Handling.SWALLOWED);
+            methodObserver.noticeError("photoStoreRead", e, Handling.SWALLOWED);
             return Optional.empty();
         }
         if (stored.isEmpty()) {
@@ -256,7 +309,7 @@ class EcologyIdentificationWorker implements AutoCloseable {
         try {
             return Optional.of(ImageUpload.of(stored.get().readAllBytes()));
         } catch (RuntimeException e) {
-            methodObserver.noticeError("photoRead", e, Handling.SWALLOWED);
+            methodObserver.noticeError("photoBytesRead", e, Handling.SWALLOWED);
             return Optional.empty();
         }
     }
@@ -327,13 +380,14 @@ class EcologyIdentificationWorker implements AutoCloseable {
      */
     @Override
     public void close() {
+        MethodObserver methodObserver = observer.forMethod("close");
         threads.shutdownNow();
         try {
             if (!threads.awaitTermination(CLOSE_WAIT.toMillis(), TimeUnit.MILLISECONDS)) {
-                observer.refused("close", "threadsStopped").observe(Level.WARN);
+                methodObserver.refused("threadsStopped").observe(Level.WARN);
             }
         } catch (InterruptedException e) {
-            observer.noticeError("close", "threadsAwait", e, Handling.SWALLOWED);
+            methodObserver.noticeError("threadsAwait", e, Handling.SWALLOWED);
             Thread.currentThread().interrupt();
         }
     }
