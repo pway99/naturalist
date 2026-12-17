@@ -3,6 +3,8 @@ package com.naturalist.arachnids;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankFacts;
+import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
@@ -325,6 +327,57 @@ class ArachnidIdentificationReceiverTest {
                 .isEqualTo(1.0);
     }
 
+    // ----- the rank source -----
+
+    @Test
+    void prepare_aNewRankWithAPage_describesFromTheRankSource() {
+        List<String> prompts = new ArrayList<String>();
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, prompts));
+
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")), solifugidPlacement("166", "900000012")), null);
+
+        assertThat(prompts).as("the new order's page is in the Dynamic Hierarchy, so its description is written from EOL's facts")
+                .anySatisfy(prompt -> assertThat(prompt).contains(seededFacts().text()));
+    }
+
+    @Test
+    void prepare_aNewRankWithFacts_citesThemOnThatRank() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")), solifugidPlacement("166", "900000012")), null);
+
+        assertThat(seededFacts().citations()).isNotEmpty();
+        assertThat(seededFacts().citations()).allSatisfy(citation -> assertThat(nte.get(CitationAssociationQuery.class)
+                .findByCitationName(citation.name()).size()).as("attributed to the rank whose page it came from")
+                .isEqualTo(1));
+    }
+
+    @Test
+    void prepare_aRungWithNoPageId_keepsTheLineageSummary() {
+        List<String> prompts = new ArrayList<String>();
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, prompts));
+
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")), solifugidPlacement("166", null)), null);
+
+        assertThat(prompts).filteredOn(prompt -> prompt.startsWith("Taxon: Testsolus"))
+                .singleElement().satisfies(prompt -> assertThat(prompt)
+                        .contains("Lineage in the Encyclopedia of Life, root first: "));
+    }
+
+    @Test
+    void prepare_aRungWhoseDescriptionFellBack_citesNoFacts() {
+        TextGenerationService failing = (tool, systemPrompt, userPrompt) -> {
+            throw new IllegalStateException("model is down");
+        };
+        ArachnidIdentificationReceiver receiver = receiver(failing);
+
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")), solifugidPlacement("166", "900000012")), null);
+
+        assertThat(seededFacts().citations()).isNotEmpty();
+        assertThat(seededFacts().citations()).allSatisfy(citation -> assertThat(nte.get(CitationAssociationQuery.class)
+                .findByCitationName(citation.name()).size()).as("a placeholder states none of the facts").isZero());
+    }
+
     // ----- the catalogue write -----
 
     @Test
@@ -362,6 +415,11 @@ class ArachnidIdentificationReceiverTest {
     private ArachnidIdentificationReceiver receiver(TextGenerationService textGeneration) {
         nte.context(ArachnidsTestContextInternal.class).fake(TextGenerationService.class, textGeneration);
         return nte.get(ArachnidIdentificationReceiver.class);
+    }
+
+    /** EOL's facts for the seeded page the order step points at: what the real rank source answers. */
+    private EolRankFacts seededFacts() {
+        return nte.get(EolRankSource.class).factsFor(EolPageId.of("166")).orElseThrow();
     }
 
     /** A description writer's model: names each taxon in its preschool line, with {@code strategy} when given. */
@@ -440,6 +498,16 @@ class ArachnidIdentificationReceiverTest {
         taxa.add(taxon(7, "Testomisidae", "family", "900000001"));
         taxa.add(taxon(8, "Misumena", "genus", genusPage));
         taxa.add(taxon(9, "Misumena vatia", "species", speciesPage));
+        return placement(taxa);
+    }
+
+    /** A new order of solifuges, on the given page, with a new family, genus and species under it. */
+    private static EolPlacement solifugidPlacement(String orderPage, @Nullable String genusPage) {
+        List<EolTaxon> taxa = new ArrayList<EolTaxon>(arachnidaTaxa());
+        taxa.add(taxon(6, "Solifugae", "order", orderPage));
+        taxa.add(taxon(7, "Testsolidae", "family", "900000011"));
+        taxa.add(taxon(8, "Testsolus", "genus", genusPage));
+        taxa.add(taxon(9, "Testsolus minimus", "species", "900000013"));
         return placement(taxa);
     }
 

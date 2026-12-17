@@ -3,6 +3,8 @@ package com.naturalist.plants;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankFacts;
+import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
@@ -130,11 +132,12 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newSpecies().lifeCycle()).isEqualTo(LifeCycle.PERENNIAL);
         assertThat(prepared.newSpecies().nativeBioregions()).isEmpty();
         assertThat(prepared.identified()).isEqualTo(species);
-        assertThat(prompts).as("the order, family and genus are described, each from its EOL lineage")
+        assertThat(prompts).as("the order, family and genus are described, each from what EOL says of its page")
                 .hasSize(3)
                 .first().satisfies(prompt -> assertThat(prompt)
                 .startsWith("Taxon: Fagales")
-                .contains("Rosids > Fagales (order)"));
+                .contains("Its lineage, from Life down: ")
+                .contains("Rosids > Fagales."));
     }
 
     @Test
@@ -307,6 +310,57 @@ class PlantIdentificationReceiverTest {
                 .isEqualTo(1.0);
     }
 
+    // ----- the rank source -----
+
+    @Test
+    void prepare_aNewRankWithAPage_describesFromTheRankSource() {
+        List<String> prompts = new ArrayList<String>();
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, prompts));
+
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
+
+        assertThat(prompts).as("the order's page is in the Dynamic Hierarchy, so its description is written from EOL's facts")
+                .anySatisfy(prompt -> assertThat(prompt).contains(seededFacts().text()));
+    }
+
+    @Test
+    void prepare_aNewRankWithFacts_citesThemOnThatRank() {
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
+
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
+
+        assertThat(seededFacts().citations()).isNotEmpty();
+        assertThat(seededFacts().citations()).allSatisfy(citation -> assertThat(nte.get(CitationAssociationQuery.class)
+                .findByCitationName(citation.name()).size()).as("attributed to the rank whose page it came from")
+                .isEqualTo(1));
+    }
+
+    @Test
+    void prepare_aRungWithNoPageId_keepsTheLineageSummary() {
+        List<String> prompts = new ArrayList<String>();
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, prompts));
+
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", null)), null);
+
+        assertThat(prompts).filteredOn(prompt -> prompt.startsWith("Taxon: Quercus"))
+                .singleElement().satisfies(prompt -> assertThat(prompt)
+                        .contains("Lineage in the Encyclopedia of Life, root first: "));
+    }
+
+    @Test
+    void prepare_aRungWhoseDescriptionFellBack_citesNoFacts() {
+        TextGenerationService failing = (tool, systemPrompt, userPrompt) -> {
+            throw new IllegalStateException("model is down");
+        };
+        PlantIdentificationReceiver receiver = receiver(failing);
+
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
+
+        assertThat(seededFacts().citations()).isNotEmpty();
+        assertThat(seededFacts().citations()).allSatisfy(citation -> assertThat(nte.get(CitationAssociationQuery.class)
+                .findByCitationName(citation.name()).size()).as("a placeholder states none of the facts").isZero());
+    }
+
     // ----- the catalogue write -----
 
     @Test
@@ -344,6 +398,11 @@ class PlantIdentificationReceiverTest {
     private PlantIdentificationReceiver receiver(TextGenerationService textGeneration) {
         nte.context(PlantsTestContextInternal.class).fake(TextGenerationService.class, textGeneration);
         return nte.get(PlantIdentificationReceiver.class);
+    }
+
+    /** EOL's facts for the seeded page the order step points at: what the real rank source answers. */
+    private EolRankFacts seededFacts() {
+        return nte.get(EolRankSource.class).factsFor(EolPageId.of("1151806")).orElseThrow();
     }
 
     private static List<String> constants(ReceiverExtras extras, String property) throws Exception {
@@ -426,8 +485,13 @@ class PlantIdentificationReceiverTest {
 
     /** The coast live oak as EOL places it: Fagales, Fagaceae, Quercus. */
     private static EolPlacement oakPlacement(@Nullable String genusPage) {
+        return oakPlacement("4072", genusPage);
+    }
+
+    /** The same oak, with Fagales on the given page (one the Dynamic Hierarchy seed holds, to have facts). */
+    private static EolPlacement oakPlacement(String orderPage, @Nullable String genusPage) {
         List<EolTaxon> taxa = new ArrayList<EolTaxon>(rosidTaxa());
-        taxa.add(taxon(20, "Fagales", "order", "4072"));
+        taxa.add(taxon(20, "Fagales", "order", orderPage));
         taxa.add(taxon(21, "Fagaceae", "family", "4197"));
         taxa.add(taxon(22, "Quercus", "genus", genusPage));
         taxa.add(taxon(23, "Quercus agrifolia", "species", "1151806"));

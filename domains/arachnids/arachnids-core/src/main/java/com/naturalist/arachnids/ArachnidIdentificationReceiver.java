@@ -6,6 +6,8 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankFacts;
+import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
@@ -79,6 +81,9 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
     private static final String ANCHOR = "Arachnida";
 
+    /** The note on a citation attributed for a fact a rank's description uses. */
+    private static final String FACT_NOTE = "A TraitBank fact its description uses";
+
     private static final String EXPERT_WORD = "arachnologist";
 
     private static final String HUNTING_STRATEGY = "huntingStrategy";
@@ -122,23 +127,27 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     private final LibraryCommand libraryCommand;
     private final ArachnidQuery arachnidQuery;
     private final TreeOfLifeQuery treeOfLifeQuery;
+    private final EolRankSource rankSource;
     private final ArachnidCatalogIdentificationTransaction transaction;
 
     ArachnidIdentificationReceiver(TextGenerationService textGenerationService,
                                    LibraryCommand libraryCommand,
                                    ArachnidQuery arachnidQuery,
                                    TreeOfLifeQuery treeOfLifeQuery,
-                                   ArachnidCatalogIdentificationTransaction transaction) {
+                                   ArachnidCatalogIdentificationTransaction transaction,
+                                   EolRankSource rankSource) {
         Objects.requireNonNull(textGenerationService, "textGenerationService");
         Objects.requireNonNull(libraryCommand, "libraryCommand");
         Objects.requireNonNull(arachnidQuery, "arachnidQuery");
         Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(transaction, "transaction");
+        Objects.requireNonNull(rankSource, "rankSource");
         this.rankDescriptionWriter = new RankDescriptionWriter(textGenerationService);
         this.libraryCommand = libraryCommand;
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.transaction = transaction;
+        this.rankSource = rankSource;
     }
 
     @Override
@@ -218,6 +227,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         // 3. THE REQUIRED HUNTING STRATEGY -- a new family takes the model's, else its description call's; with
         // neither, the catalogue is cut to the order
         Map<Integer, RankDescription> written = new HashMap<Integer, RankDescription>();
+        // the citations of the EOL facts each described rung's text states
+        Map<LinealRank, List<OnlineSource>> cited = new HashMap<LinealRank, List<OnlineSource>>();
         int deepest = rungs.size() - 1;
         // the chain reached the model's rank, so its deepest rung is the one the model identified and described
         boolean modelRankReached = rungs.getLast().rank() == modelRank;
@@ -226,9 +237,11 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
             strategy = strategyIn(proposed.extrasJson().get(EXTRAS.key()), methodObserver);
             boolean familyByModel = modelRankReached && deepest == FAMILY;
             if (strategy == null || !familyByModel) {
-                RankDescription family = describe(rungs.get(FAMILY), lineage);
+                Described described = describe(rungs.get(FAMILY), lineage);
+                RankDescription family = described.written();
                 if (!familyByModel) {
                     written.put(FAMILY, family);
+                    cited.put(rungs.get(FAMILY).rank(), described.citations());
                 }
                 if (strategy == null) {
                     strategy = strategyIn(family.extrasJson(), methodObserver);
@@ -246,7 +259,9 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         boolean modelDescribesDeepest = modelRankReached && deepest == rungs.size() - 1;
         for (int i = catalogued + 1; i <= deepest; i++) {
             if (!written.containsKey(i) && !(i == deepest && modelDescribesDeepest)) {
-                written.put(i, describe(rungs.get(i), lineage));
+                Described described = describe(rungs.get(i), lineage);
+                written.put(i, described.written());
+                cited.put(rungs.get(i).rank(), described.citations());
             }
         }
         ArachnidRankName identified = names.rankName(deepest);
@@ -282,7 +297,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
         // 6. CITATIONS -- EOL's page for each new rank whose lineage step has one; best-effort
         if (lineage != null) {
-            writeCitations(rungs.subList(catalogued + 1, deepest + 1), names);
+            writeCitations(rungs.subList(catalogued + 1, deepest + 1), names, cited);
         }
 
         // 7. THE CATALOGUE WRITE, PREPARED -- names and ranks only: no photo and no observation
@@ -454,9 +469,38 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
     // ----- descriptions and the hunting strategy -----
 
-    private RankDescription describe(Rung rung, @Nullable EolLineage lineage) {
-        return rankDescriptionWriter.describe(rung.name(), EXPERT_WORD, lineageSummary(lineage, rung),
+    /** A rung's written description, with the citations of the EOL facts it states. */
+    private record Described(RankDescription written, List<OnlineSource> citations) {
+    }
+
+    /**
+     * Writes the rung's description from EOL's facts for its page when there are any, else from its lineage. A
+     * description that fell back to the placeholder states none of the facts, so it cites none.
+     */
+    private Described describe(Rung rung, @Nullable EolLineage lineage) {
+        @Nullable EolRankFacts facts = factsOf(rung);
+        String source = facts == null ? lineageSummary(lineage, rung) : facts.text();
+        RankDescription written = rankDescriptionWriter.describe(rung.name(), EXPERT_WORD, source,
                 EXTRAS_FOR_DESCRIPTIONS);
+        return new Described(written,
+                facts == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : facts.citations());
+    }
+
+    /** What EOL says of the rung's page; null for a rung with no page, or one EOL cannot answer for. */
+    @SuppressRepeatedSelect(reason = "EolRankSource answers one page at a time, so each new rank reads its own page's "
+            + "lineage and facts; the port has no batch form.")
+    private @Nullable EolRankFacts factsOf(Rung rung) {
+        @Nullable EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
+        if (pageId == null) {
+            return null;
+        }
+        try {
+            return rankSource.factsFor(pageId).orElse(null);
+        } catch (Exception e) {
+            // degraded: the rank is described from its lineage instead and identification goes on
+            observer.noticeError("describe", "rankSource", e, Handling.SWALLOWED);
+            return null;
+        }
     }
 
     /**
@@ -561,7 +605,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
      */
     @SuppressRepeatedSelect(reason = "Each citation attributes in its own library transaction, so one failure leaves "
             + "the others standing.")
-    private void writeCitations(List<Rung> newRungs, Names names) {
+    private void writeCitations(List<Rung> newRungs, Names names, Map<LinealRank, List<OnlineSource>> cited) {
         MethodObserver methodObserver = observer.forMethod("writeCitations");
         for (Rung rung : newRungs) {
             EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
@@ -581,6 +625,15 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 // degraded: attributeCitation is library's own transaction and the arachnids one has not started, so
                 // the identification goes on without this citation
                 methodObserver.noticeError("citationAttribute", e, Handling.SWALLOWED);
+            }
+            for (OnlineSource fact : cited.getOrDefault(rung.rank(), List.of())) {
+                try {
+                    libraryCommand.attributeCitation(new CitationAttribution(fact,
+                            new EntityRef(ARACHNIDS_DOMAIN, (EntityName) rankName), FACT_NOTE));
+                } catch (Exception e) {
+                    // degraded: its own library transaction, so the other citations and the description stand
+                    methodObserver.noticeError("factCitationAttribute", e, Handling.SWALLOWED);
+                }
             }
         }
     }
