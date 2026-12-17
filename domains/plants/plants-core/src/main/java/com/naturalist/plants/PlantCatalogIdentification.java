@@ -1,10 +1,12 @@
 package com.naturalist.plants;
 
+import com.naturalist.authority.OnlineSource;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -21,6 +23,10 @@ import java.util.function.Consumer;
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under
  * a new one cannot exist, so a new rank never sits above a gap.
+ *
+ * <p>{@code factCitations} are the EOL facts the identified rank's description states when that description was
+ * written from its EOL page (a naturalist's correction to a page); they are attributed to the rank after the write.
+ * A vision identification carries none.
  */
 record PlantCatalogIdentification(
         @Nullable PlantOrder newOrder,
@@ -28,8 +34,20 @@ record PlantCatalogIdentification(
         @Nullable PlantGenus newGenus,
         @Nullable PlantSpecies newSpecies,
         PlantRankName identified,
-        Set<PlantRankName> toDescribe
+        Set<PlantRankName> toDescribe,
+        List<OnlineSource> factCitations
 ) implements Aggregate {
+
+    /** An identification whose description states no EOL facts: the vision identification. */
+    PlantCatalogIdentification(
+            @Nullable PlantOrder newOrder,
+            @Nullable PlantFamily newFamily,
+            @Nullable PlantGenus newGenus,
+            @Nullable PlantSpecies newSpecies,
+            PlantRankName identified,
+            Set<PlantRankName> toDescribe) {
+        this(newOrder, newFamily, newGenus, newSpecies, identified, toDescribe, List.of());
+    }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
@@ -48,7 +66,8 @@ record PlantCatalogIdentification(
                 .isTrue(newGenusUnderNewFamily(), "newGenusUnderNewFamily")
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")
                 .isTrue(newRanksUnbroken(), "newRanksUnbroken")
-                .isTrue(identifiedIsDeepestNewRank(), "identifiedIsDeepestNewRank");
+                .isTrue(identifiedIsDeepestNewRank(), "identifiedIsDeepestNewRank")
+                .observableCollection(factCitations, "factCitations");
     }
 
     private boolean newFamilyUnderNewOrder() {

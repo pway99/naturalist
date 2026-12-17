@@ -12,6 +12,7 @@ import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
+import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
@@ -82,6 +83,11 @@ import java.util.stream.Collectors;
  * own description. A new order is placed at the deepest clade above it on its EOL lineage, else at the
  * Plantae floor; plants places nothing below the order. Each new rank whose lineage step has an EOL page id is cited
  * to that page. {@link #commit} writes everything in one plants transaction.
+ *
+ * <p>An EOL page a naturalist named takes the other entry point, {@link #prepare(PagePlacement)}: no model answer, the
+ * names are the page's lineage down to its own rank, ranks the catalogue holds win, and the identified rank is described
+ * inline from its page (for a species, with its growth habit and life cycle, or the page is refused).
+ * {@link #catalogued(EolPlacement)} answers whether the catalogue already holds the page's rank.
  */
 @DomainService
 class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalogIdentification> {
@@ -140,6 +146,8 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
     private final EolRankSource rankSource;
     private final PlantCatalogIdentificationTransaction transaction;
     private final DomainEvents events;
+    // Cites, after the write, the EOL facts a page-described rank's description states.
+    private final PlantRankDescriber describer;
 
     PlantIdentificationReceiver(TextGenerationService textGenerationService,
                                 LibraryCommand libraryCommand,
@@ -147,7 +155,8 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
                                 TreeOfLifeQuery treeOfLifeQuery,
                                 PlantCatalogIdentificationTransaction transaction,
                                 EolRankSource rankSource,
-                                DomainEvents events) {
+                                DomainEvents events,
+                                PlantRankDescriber describer) {
         Objects.requireNonNull(textGenerationService, "textGenerationService");
         Objects.requireNonNull(libraryCommand, "libraryCommand");
         Objects.requireNonNull(plantQuery, "plantQuery");
@@ -155,6 +164,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         Objects.requireNonNull(transaction, "transaction");
         Objects.requireNonNull(rankSource, "rankSource");
         Objects.requireNonNull(events, "events");
+        Objects.requireNonNull(describer, "describer");
         this.rankDescriptionWriter = new RankDescriptionWriter(textGenerationService);
         this.libraryCommand = libraryCommand;
         this.plantQuery = plantQuery;
@@ -162,6 +172,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         this.transaction = transaction;
         this.rankSource = rankSource;
         this.events = events;
+        this.describer = describer;
     }
 
     @Override
@@ -249,7 +260,8 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             if (habit == null || cycle == null) {
                 // the species keeps the model's description, so the facts this call read are not cited; EOL's facts
                 // for its page are read for this call alone
-                RankDescription species = describe(rungs.get(SPECIES), lineage, factsOf(List.of(rungs.get(SPECIES))));
+                RankDescription species = describe(rungs.get(SPECIES), lineage, factsOf(List.of(rungs.get(SPECIES))))
+                        .written();
                 @Nullable JsonNode describedBlock = blockOf(species.extrasJson(), methodObserver);
                 if (habit == null) {
                     habit = constantIn(describedBlock, GROWTH_HABIT, GrowthHabit.class, methodObserver);
@@ -325,16 +337,149 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         return new PlantCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified, toDescribe);
     }
 
-    /** Stub until the EOL-page cataloguing task for this domain. */
+    /**
+     * The rank the catalogue holds for the placed taxon, by the slug of its EOL name: one read, of that rank's kind.
+     * A page of a rank the catalogue does not keep is refused, counted ({@code identifiableRank}).
+     */
     @Override
     public Optional<EntityRef> catalogued(EolPlacement placement) {
-        throw new UnsupportedOperationException("EOL-page cataloguing: Task 4");
+        MethodObserver methodObserver = observer.forMethod("catalogued");
+        methodObserver.arguments(i -> i
+                .readModel(placement, "placement")
+                .whenNotNull(placement, c -> c.isTrue(placement.isPlaced(), "pagePlaced")))
+                .throwWhenInvalid();
+        EolTaxon placed = placement.placed();
+        LinealRank rank = identifiableRank(methodObserver, placed);
+        String slug = slugOf(placed.canonicalName());
+        PlantRankName name;
+        boolean held;
+        switch (rank) {
+            case SPECIES -> {
+                PlantSpeciesName species = PlantSpeciesName.of(slug);
+                name = species;
+                held = plantQuery.species().getByName(species).isPresent();
+            }
+            case GENUS -> {
+                PlantGenusName genus = PlantGenusName.of(slug);
+                name = genus;
+                held = plantQuery.genera().getByName(genus).isPresent();
+            }
+            case FAMILY -> {
+                PlantFamilyName family = PlantFamilyName.of(slug);
+                name = family;
+                held = plantQuery.families().getByName(family).isPresent();
+            }
+            default -> {
+                PlantOrderName order = PlantOrderName.of(slug);
+                name = order;
+                held = plantQuery.orders().getByName(order).isPresent();
+            }
+        }
+        return held ? Optional.of(new EntityRef(PLANTS_DOMAIN, (EntityName) name)) : Optional.empty();
     }
 
-    /** Stub until the EOL-page cataloguing task for this domain. */
+    /**
+     * The catalogue write for an EOL page a naturalist named, with no model answer. The names are EOL's lineage down
+     * to the page's own rank; a lineage that does not reach it is refused, counted ({@code pageRankReached}): the
+     * correction never lands on a rank the naturalist did not give. Ranks the catalogue already holds win (one read
+     * per rank query, as for a vision identification): only the ranks below the deepest catalogued one are created.
+     * The identified rank has no common name and is described here from its page in one text-generation call, which
+     * for a species also names its growth habit and life cycle; a species whose call names either not is refused,
+     * counted ({@code growthHabitNamed}, {@code lifeCycleNamed}), never cut to the genus. It is never queued. New
+     * parent ranks are saved with the placeholder and queued, with the catalogued parents still holding it. No EOL
+     * page is cited here (there was no vision identification); the EOL facts the description states travel with the
+     * prepared write and are cited by {@link #commit} after it, and the naturalist's own links are the caller's.
+     */
     @Override
     public PlantCatalogIdentification prepare(PagePlacement page) {
-        throw new UnsupportedOperationException("EOL-page cataloguing: Task 4");
+        MethodObserver methodObserver = observer.forMethod("prepare");
+        methodObserver.arguments(i -> i
+                .valueObject(page, "page"))
+                .throwWhenInvalid();
+        EolPlacement placement = page.placement();
+        LinealRank pageRank = identifiableRank(methodObserver, placement.placed());
+        EolLineage lineage = placement.lineage();
+
+        // 1. THE NAMES -- EOL's lineage down to the page's rank; a gap above it refuses the page
+        List<Rung> rungs = rungsOf(lineage, pageRank, methodObserver);
+        boolean orderPlaced = !rungs.isEmpty();
+        boolean pageRankReached = orderPlaced && rungs.getLast().rank() == pageRank;
+        methodObserver.state(s -> s
+                .isTrue(orderPlaced, "orderPlaced")
+                .isTrue(pageRankReached, "pageRankReached")
+                .isTrue(binomialStartsWithGenus(rungs), "binomialStartsWithGenus"))
+                .throwWhenInvalid();
+        Names names = Names.of(rungs);
+        int deepest = rungs.size() - 1;
+
+        // 2. WHICH RANKS ARE NEW -- one read per rank query: ranks the catalogue holds win
+        Catalogued held = catalogued(names, rungs.size(), methodObserver);
+        int catalogued = held.deepest();
+
+        // 3. THE IDENTIFIED RANK, DESCRIBED INLINE -- one call, from its page's facts; for a species it also names
+        // the growth habit and life cycle, and without both the page is refused
+        Description description = RankDescriptionWriter.FALLBACK_DESCRIPTION;
+        List<OnlineSource> factCitations = List.of();
+        @Nullable GrowthHabit habit = null;
+        @Nullable LifeCycle cycle = null;
+        if (catalogued < deepest) {
+            Rung identifiedRung = rungs.get(deepest);
+            PlantRankDescriber.DescribedRank described =
+                    describe(identifiedRung, lineage, factsOf(List.of(identifiedRung)));
+            description = described.written().description();
+            factCitations = described.citations();
+            if (deepest == SPECIES) {
+                @Nullable JsonNode block = blockOf(described.written().extrasJson(), methodObserver);
+                habit = constantIn(block, GROWTH_HABIT, GrowthHabit.class, methodObserver);
+                cycle = constantIn(block, LIFE_CYCLE, LifeCycle.class, methodObserver);
+                boolean habitNamed = habit != null;
+                boolean cycleNamed = cycle != null;
+                methodObserver.state(s -> s
+                        .isTrue(habitNamed, "growthHabitNamed")
+                        .isTrue(cycleNamed, "lifeCycleNamed"))
+                        .throwWhenInvalid();
+            }
+        }
+
+        // 4. RANKS TO DESCRIBE -- the parents above the identified rank: new ones saved with the placeholder, and
+        // catalogued ones still holding it; never the identified rank
+        Set<PlantRankName> toDescribe = new LinkedHashSet<PlantRankName>();
+        for (int i : held.placeholders()) {
+            if (i < deepest) {
+                toDescribe.add(names.rankName(i));
+            }
+        }
+        for (int i = catalogued + 1; i < deepest; i++) {
+            toDescribe.add(names.rankName(i));
+        }
+
+        // 5. THE NEW RANKS -- no common names; the parents hold the placeholder, the identified rank its description
+        @Nullable PlantOrder newOrder = null;
+        @Nullable PlantFamily newFamily = null;
+        @Nullable PlantGenus newGenus = null;
+        @Nullable PlantSpecies newSpecies = null;
+        if (catalogued < ORDER) {
+            newOrder = new PlantOrder(names.orderName(), names.order(), pageDescriptionOf(ORDER, deepest, description),
+                    Set.of(), placementOf(lineage, rungs.get(ORDER), methodObserver));
+        }
+        if (catalogued < FAMILY && deepest >= FAMILY) {
+            newFamily = new PlantFamily(names.familyName(), names.orderName(), names.family(),
+                    pageDescriptionOf(FAMILY, deepest, description), Set.of());
+        }
+        if (catalogued < GENUS && deepest >= GENUS) {
+            newGenus = new PlantGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
+                    pageDescriptionOf(GENUS, deepest, description), Set.of());
+        }
+        if (catalogued < SPECIES && deepest >= SPECIES) {
+            // no native range is asserted: an empty set claims none
+            newSpecies = new PlantSpecies(names.speciesName(), names.genusName(), names.species(), description, habit,
+                    cycle, Set.of(), Set.of());
+        }
+
+        // 6. THE CATALOGUE WRITE, PREPARED -- names and ranks only; the facts the description states are cited by
+        // commit, after the write
+        return new PlantCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, names.rankName(deepest),
+                toDescribe, factCitations);
     }
 
     /** Writes the prepared catalogue in one plants transaction; returns the identified rank. */
@@ -344,11 +489,40 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
                 .aggregate(prepared, "prepared"))
                 .throwWhenInvalid();
         transaction.execute(prepared);
+        // Cited after the rank is saved, as the background description does: a citation never describes text that was
+        // not kept. Each failing attribution is noticed by the describer and the others go on; the rank stands.
+        if (!prepared.factCitations().isEmpty()) {
+            describer.cite(prepared.identified(), prepared.factCitations());
+        }
         // after the commit: a worker that reads the ranks finds them
         if (!prepared.toDescribe().isEmpty()) {
             events.publish(PlantRanksToDescribe.of(prepared.toDescribe()));
         }
         return new EntityRef(PLANTS_DOMAIN, (EntityName) prepared.identified());
+    }
+
+    // ----- an EOL page's names -----
+
+    /**
+     * The page's rank as the catalogue keeps it (order, family, genus or species); any other rank, or none, is
+     * refused, counted.
+     */
+    private static LinealRank identifiableRank(MethodObserver methodObserver, EolTaxon placed) {
+        @Nullable LinealRank rank = placed.rank() == null ? null : rungRank(NamedValues.value(placed.rank()));
+        methodObserver.state(s -> s
+                .isTrue(rank != null, "identifiableRank"))
+                .throwWhenInvalid();
+        return rank;
+    }
+
+    /** A canonical name as the catalogue slugs it: lower-cased, whitespace runs joined by single hyphens. */
+    private static String slugOf(String canonicalName) {
+        return canonicalName.strip().toLowerCase(Locale.ROOT).replaceAll("[\\s_]+", "-");
+    }
+
+    /** The page's description for the identified rank; the placeholder for a parent above it. */
+    private static Description pageDescriptionOf(int rung, int deepest, Description identified) {
+        return rung == deepest ? identified : RankDescriptionWriter.FALLBACK_DESCRIPTION;
     }
 
     // ----- the names -----
@@ -533,9 +707,12 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
     // ----- descriptions, the growth habit and the life cycle -----
 
     /**
-     * Writes the rung's description from EOL's facts for its page when {@code facts} has them, else from its lineage.
+     * Writes the rung's description from EOL's facts for its page when {@code facts} has them, else from its lineage,
+     * with the citations of the facts it states: none when it was written from the lineage or fell back to the
+     * placeholder.
      */
-    private RankDescription describe(Rung rung, @Nullable EolLineage lineage, RankFactsCollection facts) {
+    private PlantRankDescriber.DescribedRank describe(Rung rung, @Nullable EolLineage lineage,
+                                                      RankFactsCollection facts) {
         @Nullable EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
         @Nullable EolRankFacts read = pageId == null ? null : facts.forPage(pageId).orElse(null);
         // facts that fail their own rules are not stated: the rung is described from its lineage and cites nothing
@@ -543,7 +720,10 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
                 .observe(Level.WARN)
                 .isNotValid() ? null : read;
         String source = found == null ? lineageSummary(lineage, rung) : found.text();
-        return rankDescriptionWriter.describe(rung.name(), EXPERT_WORD, source, EXTRAS_FOR_DESCRIPTIONS);
+        RankDescription written = rankDescriptionWriter.describe(rung.name(), EXPERT_WORD, source,
+                EXTRAS_FOR_DESCRIPTIONS);
+        return new PlantRankDescriber.DescribedRank(written,
+                found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations());
     }
 
     /**
