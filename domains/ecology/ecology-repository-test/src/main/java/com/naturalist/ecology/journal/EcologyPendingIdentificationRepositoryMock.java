@@ -17,8 +17,8 @@ import java.util.Set;
 
 /**
  * In-memory {@link JournalRepository.PendingIdentificationRepository} backed by
- * {@link EcologyPendingIdentificationTestEntitySource}. A claim, a settle and a guarded delete are each made under the
- * repository's lock, standing in for the rdbms adapter's single guarded {@code UPDATE} or {@code DELETE}.
+ * {@link EcologyPendingIdentificationTestEntitySource}. A claim, a settle, a resubmit and a guarded delete are each made
+ * under the repository's lock, standing in for the rdbms adapter's single guarded {@code UPDATE} or {@code DELETE}.
  */
 @MockDomainService
 class EcologyPendingIdentificationRepositoryMock
@@ -113,6 +113,34 @@ class EcologyPendingIdentificationRepositoryMock
         boolean waiting = testEntitySource().entityStream()
                 .anyMatch(pending -> id.equals(pending.id()) && pending.waiting());
         if (!waiting) {
+            return false;
+        }
+        testEntitySource().delete(Set.of(id));
+        return true;
+    }
+
+    @Override
+    public synchronized boolean resubmit(PendingIdentification request) {
+        observer().arguments("resubmit", i -> i
+                .namedEntity(request, "request"))
+                .throwWhenInvalid();
+        boolean settled = testEntitySource().entityStream()
+                .anyMatch(pending -> request.id().equals(pending.id()) && !pending.waiting());
+        if (!settled) {
+            return false;
+        }
+        testEntitySource().update(request);
+        return true;
+    }
+
+    @Override
+    public synchronized boolean deleteSettled(PendingIdentificationId id) {
+        observer().arguments("deleteSettled", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        boolean settled = testEntitySource().entityStream()
+                .anyMatch(pending -> id.equals(pending.id()) && !pending.waiting());
+        if (!settled) {
             return false;
         }
         testEntitySource().delete(Set.of(id));

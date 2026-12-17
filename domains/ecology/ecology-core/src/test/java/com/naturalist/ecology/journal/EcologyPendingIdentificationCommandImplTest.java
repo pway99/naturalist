@@ -10,6 +10,8 @@ import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -35,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** A naturalist's identification requests once submitted: try again, discard, resume and purge. */
 class EcologyPendingIdentificationCommandImplTest {
 
+    private static final Observer observer = Observer.forClass(EcologyPendingIdentificationCommandImplTest.class);
     private static final NaturalistName PATRICK = TestEcologyIdentifiers.Naturalists.Patrick.name;
     private static final NaturalistName DELIA = TestEcologyIdentifiers.Naturalists.Delia.name;
     private static final Instant WHEN = Instant.parse("2026-06-01T10:00:00Z");
@@ -66,6 +69,8 @@ class EcologyPendingIdentificationCommandImplTest {
     JournalQuery query;
     @Wired
     JournalRepository.PendingIdentificationRepository repository;
+    @Wired
+    EcologyPendingIdentifications pendingIdentifications;
 
     private final List<IdentificationSubmitted> published = new ArrayList<>();
 
@@ -139,6 +144,55 @@ class EcologyPendingIdentificationCommandImplTest {
         assertThatThrownBy(() -> journalCommand.identifications().retry(PATRICK, WAITING, "the larva", null))
                 .isInstanceOf(InvariantViolationException.class);
         assertThat(nte.counts().violations("EcologyPendingIdentificationCommandImpl.retry.settled")).hasSize(1);
+    }
+
+    /** Two retries at once: the one that loses finds the request waiting again, so its new photo goes. */
+    @Test
+    void retry_racedByAnotherRetry_deletesItsNewPhotoAndIsRefused() {
+        PendingIdentification before = repository.getByName(FAILED).orElseThrow();
+        PendingIdentification racing = before.withStatus(PendingIdentification.Status.WAITING).withFailure(null);
+        store.afterStore = () -> repository.update(racing);
+        events.subscribe(IdentificationSubmitted.class, published::add);
+
+        assertThatThrownBy(() -> journalCommand.identifications().retry(PATRICK, FAILED, "the wasp", photo()))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologyPendingIdentificationCommandImpl.retry.settled")).hasSize(1);
+        assertThat(repository.getByName(FAILED)).contains(racing);
+        assertThat(store.stored).hasSize(1);
+        assertThat(store.deleted).as("the losing retry's new photo, not the stored one")
+                .containsExactly(store.stored.getFirst());
+        assertThat(store.read(PENDING_SPACE, store.stored.getFirst())).isEmpty();
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void submitNew_aRefusedRequest_deletesItsStoredPhoto() {
+        FileName stored = store.store(PENDING_SPACE, photo());
+        PendingIdentification refused = waitingRequest(stored).withTarget(" ");
+
+        MethodObserver methodObserver = observer.forMethod("submitNew_aRefusedRequest_deletesItsStoredPhoto");
+
+        assertThatThrownBy(() -> pendingIdentifications.submitNew(methodObserver, refused))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(repository.getByName(refused.id())).isEmpty();
+        assertThat(store.deleted).containsExactly(stored);
+        assertThat(store.read(PENDING_SPACE, stored)).isEmpty();
+    }
+
+    @Test
+    void resubmit_aRefusedRequest_deletesItsNewPhoto() {
+        FileName stored = store.store(PENDING_SPACE, photo());
+        PendingIdentification refused = waitingRequest(stored).withTarget(" ");
+
+        MethodObserver methodObserver = observer.forMethod("resubmit_aRefusedRequest_deletesItsNewPhoto");
+
+        assertThatThrownBy(() -> pendingIdentifications.resubmit(methodObserver, refused, true))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(store.deleted).containsExactly(stored);
+        assertThat(store.read(PENDING_SPACE, stored)).isEmpty();
     }
 
     @Test
@@ -241,6 +295,31 @@ class EcologyPendingIdentificationCommandImplTest {
 
         assertThat(repository.getByName(NOT_KEPT)).isEmpty();
         assertThat(repository.getByName(FAILED)).as("submitted after the bound").isPresent();
+    }
+
+    /** A settled request retried between the purge's read and its delete is waiting again, and keeps its photo. */
+    @Test
+    void purgeSkipsARowRetriedSinceTheRead() {
+        FileName notKeptPhoto = repository.getByName(NOT_KEPT).orElseThrow().photo();
+        PendingIdentification failed = repository.getByName(FAILED).orElseThrow();
+        PendingIdentification retried = failed.withStatus(PendingIdentification.Status.WAITING).withFailure(null);
+        // the purge reads both settled fixtures, deletes the older one, and the newer is retried as its photo goes
+        store.beforeDelete = () -> repository.update(retried);
+
+        journalCommand.identifications().purgeSettled(Instant.parse("2026-05-01T00:00:00Z"));
+
+        assertThat(repository.getByName(NOT_KEPT)).isEmpty();
+        assertThat(repository.getByName(FAILED)).contains(retried);
+        assertThat(store.deleted).as("the retried request keeps its photo").containsExactly(notKeptPhoto);
+        assertThat(nte.counts().violations("EcologyPendingIdentificationCommandImpl.purgeSettled.requestSettled"))
+                .hasSize(1)
+                .allSatisfy(count -> assertThat(count.level()).isEqualTo("info"));
+    }
+
+    private PendingIdentification waitingRequest(FileName photo) {
+        return new PendingIdentification(PendingIdentificationId.create(), PATRICK, List.of(), List.of(), WHEN, null,
+                null, null, null, "the bee", null, null, null, null, photo, PendingIdentification.Status.WAITING,
+                WHEN, null, null, null);
     }
 
     private PendingIdentificationId submit(NaturalistName naturalist) {

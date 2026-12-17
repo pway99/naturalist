@@ -12,7 +12,8 @@ import java.util.Optional;
 
 /**
  * An {@link ImageStore} that delegates to a real one and records what was stored and what was deleted; a test may set
- * {@link #storeFailure} to make every store throw it, and {@link #deleteFailure} to make every delete throw it.
+ * {@link #storeFailure} to make every store throw it, and {@link #deleteFailure} to make every delete throw it; and
+ * {@link #afterStore} or {@link #beforeDelete} to run something once, after the next store or before the next delete.
  */
 final class EcologyRecordingImageStore implements ImageStore {
 
@@ -21,6 +22,8 @@ final class EcologyRecordingImageStore implements ImageStore {
     final List<FileName> deleted = new ArrayList<>();
     RuntimeException storeFailure;
     RuntimeException deleteFailure;
+    Runnable afterStore;
+    Runnable beforeDelete;
 
     EcologyRecordingImageStore(ImageStore delegate) {
         this.delegate = delegate;
@@ -33,6 +36,11 @@ final class EcologyRecordingImageStore implements ImageStore {
         }
         FileName name = delegate.store(space, upload);
         stored.add(name);
+        if (afterStore != null) {
+            Runnable once = afterStore;
+            afterStore = null;
+            once.run();
+        }
         return name;
     }
 
@@ -48,6 +56,11 @@ final class EcologyRecordingImageStore implements ImageStore {
 
     @Override
     public void delete(String space, FileName name) {
+        if (beforeDelete != null) {
+            Runnable once = beforeDelete;
+            beforeDelete = null;
+            once.run();
+        }
         if (deleteFailure != null) {
             throw deleteFailure;
         }

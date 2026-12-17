@@ -140,10 +140,14 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   searched one as before, the sighting carries the model's `Identification`, and a photo that cannot be kept is counted
   and left out. A reply not kept (or `UNPLACEABLE`) settles `NOT_KEPT` with the model's words, and a photo that
   `REVEALS_ADDRESS` is deleted at once; a budget refusal, a timeout, an unusable photo, a vendor error or a sighting
-  that can no longer be recorded settles `FAILED`. `RATE_LIMITED` and `BUSY` are refused before anything is charged:
+  that can no longer be recorded (or whose write fails) settles `FAILED`. Once the model has answered the identification
+  is charged, so any later failure settles the request `FAILED` rather than leave it claimed for the sweep to identify
+  and charge again. `RATE_LIMITED` and `BUSY` are refused before anything is charged:
   the worker releases the claim and the request waits for the sweep. Every settling write (`settle`, `deleteWaiting`)
   is conditional on the row still `WAITING`, so a request discarded while the model worked is not resurrected
-  (counted at INFO, nothing written). Nothing retries on its own. A sighting carries one identification:
+  (counted at INFO, nothing written; the kept-answer transaction's own throw is counted at ERROR, since
+  `Transaction.execute` cannot answer "not written"). A retry's write (`resubmit`) is conditional on the row not
+  `WAITING`, so of two retries at once one wins and the other's new photo is deleted. Nothing retries on its own. A sighting carries one identification:
   `correctIdentified` refuses one that already has it (`notYetIdentified`, `AlreadyIdentifiedException`) before a
   request is saved. A correction asks the catalogue only about the participants it adds. Tests script the identification
   with `EcologyScriptedIdentificationCommand`, which `EcologyTestContextInternal` provides unscripted and
@@ -155,7 +159,8 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   `ApplicationReadyEvent` and every 5 minutes (`naturalist.identification.resume-ms`, first run one interval after
   startup), which hands every claimable `WAITING` request (left by a restart, a released claim or a stale claim) back
   to the worker, and `purgeSettled` daily (`naturalist.identification.purge-cron`, 03:41) for `NOT_KEPT`/`FAILED` rows
-  submitted over 30 days ago, with their photos. A failure in either is noticed and swallowed. `IdentifyRateLimitFilter`
+  submitted over 30 days ago, with their photos; each row is deleted only while still settled (`deleteSettled`), so
+  one retried since the purge read it stays, with its photo. A failure in either is noticed and swallowed. `IdentifyRateLimitFilter`
   limits the journal's identify submits and retries as it does `/identify`. A hosted database needs
   `deploy/migrations/2026-12-17-add-pending-identification.sql` run before this ships.
 - **The sighting form's toggle.** Each "Who took part" row posts a `participantMode` (`search` | `identify`) aligned

@@ -187,6 +187,19 @@ class JournalRepository {
         boolean deleteWaiting(PendingIdentificationId id);
 
         /**
+         * Writes a settled request again as a new submit, atomically, only while the stored request is not
+         * {@code WAITING}: answers true when it was written, false when it is gone or already waiting again (a retry
+         * that won the race), which are left as they are.
+         */
+        boolean resubmit(PendingIdentification request);
+
+        /**
+         * Deletes the request, atomically, only while it is settled (not {@code WAITING}): answers true when it was
+         * deleted, false when it is gone or waiting again (retried since it was read), which are left as they are.
+         */
+        boolean deleteSettled(PendingIdentificationId id);
+
+        /**
          * One page of the {@code WAITING} requests a worker may claim now (unclaimed, or last claimed before
          * {@code staleBefore}), oldest submitted first, then by id, across every naturalist.
          */

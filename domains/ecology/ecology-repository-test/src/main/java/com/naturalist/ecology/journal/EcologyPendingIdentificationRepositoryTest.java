@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Behavioral contract for {@link JournalRepository.PendingIdentificationRepository}: the inherited
  * {@link EntityRepositoryTest} cases (ADR-002), the owner-scoped read, the waiting count, the atomic claim and its
- * release, the worker's and the clean-up's reads, and the delete. The fixtures: Patrick's waiting request, claimed at
+ * release, the guarded resubmit and deletes, the worker's and the clean-up's reads, and the delete. The fixtures: Patrick's waiting request, claimed at
  * 2026-04-07T10:01Z; his not-kept and failed ones; Delia's waiting, unclaimed one.
  */
 interface EcologyPendingIdentificationRepositoryTest extends EntityRepositoryTest<PendingIdentificationId, PendingIdentification> {
@@ -369,6 +369,90 @@ interface EcologyPendingIdentificationRepositoryTest extends EntityRepositoryTes
 
         assertThat(repository().getByName(id)).isEmpty();
         assertThat(repository().getByName(TestEcologyIdentifiers.PendingIdentifications.Waiting.id)).isPresent();
+    }
+
+    // =========================================================================
+    // resubmit
+    // =========================================================================
+
+    @Test
+    default void resubmit_nullRequest() {
+        assertThatThrownBy(() -> repository().resubmit(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("request");
+    }
+
+    @Test
+    default void resubmit_unknownRequest_isFalse_andWritesNothing() {
+        long before = source().entityStream().count();
+
+        assertThat(repository().resubmit(ghostEntity())).isFalse();
+
+        assertThat(repository().getByName(ghostEntity().id())).isEmpty();
+        assertThat(source().entityStream().count()).isEqualTo(before);
+    }
+
+    @Test
+    default void resubmit_aSettledRequest_isTrue_andWritesItWaiting() {
+        PendingIdentification failed = repository().getByName(TestEcologyIdentifiers.PendingIdentifications.Failed.id)
+                .orElseThrow();
+        PendingIdentification again = failed.withStatus(PendingIdentification.Status.WAITING).withFailure(null)
+                .withTarget("the wasp again");
+
+        assertThat(repository().resubmit(again)).isTrue();
+
+        assertThat(repository().getByName(again.id())).contains(again);
+    }
+
+    /** Two retries of one settled request: the first writes it waiting, the second finds it waiting and writes nothing. */
+    @Test
+    default void resubmit_aWaitingRequest_isFalse_andLeavesItAsItWas() {
+        PendingIdentification waiting = repository().getByName(TestEcologyIdentifiers.PendingIdentifications.Waiting.id)
+                .orElseThrow();
+
+        assertThat(repository().resubmit(waiting.withTarget("a second retry"))).isFalse();
+
+        assertThat(repository().getByName(waiting.id())).contains(waiting);
+    }
+
+    // =========================================================================
+    // deleteSettled
+    // =========================================================================
+
+    @Test
+    default void deleteSettled_nullId() {
+        assertThatThrownBy(() -> repository().deleteSettled(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("id");
+    }
+
+    @Test
+    default void deleteSettled_unknownId_isFalse() {
+        long before = source().entityStream().count();
+
+        assertThat(repository().deleteSettled(notFoundName())).isFalse();
+
+        assertThat(source().entityStream().count()).isEqualTo(before);
+    }
+
+    @Test
+    default void deleteSettled_aWaitingRequest_isFalse_andKeepsIt() {
+        PendingIdentificationId id = TestEcologyIdentifiers.PendingIdentifications.Waiting.id;
+        PendingIdentification before = repository().getByName(id).orElseThrow();
+
+        assertThat(repository().deleteSettled(id)).isFalse();
+
+        assertThat(repository().getByName(id)).contains(before);
+    }
+
+    @Test
+    default void deleteSettled_aSettledRequest_isTrue_andRemovesIt() {
+        PendingIdentificationId id = TestEcologyIdentifiers.PendingIdentifications.NotKept.id;
+
+        assertThat(repository().deleteSettled(id)).isTrue();
+
+        assertThat(repository().getByName(id)).isEmpty();
+        assertThat(repository().getByName(TestEcologyIdentifiers.PendingIdentifications.Failed.id)).isPresent();
     }
 
     // =========================================================================

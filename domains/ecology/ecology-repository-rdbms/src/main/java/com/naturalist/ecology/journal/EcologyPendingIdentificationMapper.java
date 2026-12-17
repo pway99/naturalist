@@ -141,6 +141,24 @@ interface EcologyPendingIdentificationMapper {
             """)
     int settleById(EcologyPendingIdentificationDbo dbo);
 
+    /** A retry, written only over a row no longer {@code WAITING}: affected rows are 1 when it was written. */
+    @Update("""
+            UPDATE pending_identification SET naturalist = #{naturalist}, searched = #{searched}::jsonb,
+                interactions = #{interactions}::jsonb, observed_on = #{observedOn}, zone_id = #{zoneId}::uuid,
+                sub_zone_name = #{subZoneName}, area_lat = #{areaLat}, area_lon = #{areaLon}, notes = #{notes},
+                target = #{target}, count = #{count}, stage = #{stage}, location = #{location},
+                correcting = #{correcting}::uuid, photo = #{photo}, status = #{status},
+                submitted_at = #{submittedAt}, attempted_at = #{attemptedAt}, answer = #{answer}::jsonb,
+                failure_reason = #{failureReason}, failure_limit = #{failureLimit},
+                failure_reset_at = #{failureResetAt}
+            WHERE id = #{id}::uuid AND status <> 'WAITING'
+            """)
+    int resubmitById(EcologyPendingIdentificationDbo dbo);
+
+    /** Deletes the row only while it is settled: affected rows are 1 when it was deleted. */
+    @Delete("DELETE FROM pending_identification WHERE id = #{id}::uuid AND status <> 'WAITING'")
+    int deleteSettledById(String id);
+
     /** Deletes the row only while it is {@code WAITING}: affected rows are 1 when it was deleted. */
     @Delete("DELETE FROM pending_identification WHERE id = #{id}::uuid AND status = 'WAITING'")
     int deleteWaitingById(String id);

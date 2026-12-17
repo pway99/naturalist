@@ -93,7 +93,7 @@ class EcologyPendingIdentificationCommandImpl implements JournalCommand.PendingI
         // every id is read before any is published: a worker that claims one as it hears it moves it out of the pages
         List<PendingIdentificationId> claimable = Pages.stream(PAGE_SIZE,
                 request -> requests.claimable(staleBefore, request))
-                .filter(methodObserver.validState(Level.WARN, (s, request) -> s.notNull(request, "request")))
+                .filter(methodObserver.validState(Level.WARN, (s, request) -> s.namedEntity(request, "request")))
                 .map(PendingIdentification::id)
                 .toList();
         claimable.forEach(id -> events.publish(new IdentificationSubmitted(id)));
@@ -112,12 +112,25 @@ class EcologyPendingIdentificationCommandImpl implements JournalCommand.PendingI
         }
     }
 
-    /** One settled request of a purge: a request that cannot be removed is counted and left for the next purge. */
+    /**
+     * One settled request of a purge, deleted only while it is still settled, then its photo. A request retried since
+     * the read is waiting again with its photo and is left as it is, counted at INFO; one that cannot be removed is
+     * counted and left for the next purge.
+     */
     private void purge(MethodObserver methodObserver, PendingIdentification request) {
+        boolean deleted;
         try {
-            remove(methodObserver, request);
+            deleted = requests.deleteSettled(request.id());
         } catch (RuntimeException e) {
             methodObserver.noticeError("requestDelete", e, Handling.SWALLOWED);
+            return;
+        }
+        if (!deleted) {
+            methodObserver.refused("requestSettled").observe(Level.INFO);
+            return;
+        }
+        if (request.photo() != null) {
+            pendingIdentifications.deletePhoto(methodObserver, request.photo());
         }
     }
 

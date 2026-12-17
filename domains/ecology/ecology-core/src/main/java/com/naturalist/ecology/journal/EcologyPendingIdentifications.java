@@ -67,16 +67,16 @@ class EcologyPendingIdentifications {
     }
 
     /**
-     * Writes the new request, then publishes it for the worker. A failed write deletes the photo stored for it and is
-     * rethrown: nothing is left waiting that no request refers to.
+     * Writes the new request, then publishes it for the worker. A refused request or a failed write deletes the photo
+     * stored for it and is rethrown: nothing is left waiting that no request refers to.
      */
     void submitNew(MethodObserver methodObserver, PendingIdentification request) {
-        methodObserver.state(s -> s.namedEntity(request, "request")).throwWhenInvalid();
         try {
+            methodObserver.state(s -> s.namedEntity(request, "request")).throwWhenInvalid();
             requests.insert(request);
         } catch (RuntimeException e) {
             methodObserver.noticeError("requestInsert", e, Handling.RETHROWN);
-            if (request.photo() != null) {
+            if (request != null && request.photo() != null) {
                 deletePhoto(methodObserver, request.photo());
             }
             throw e;
@@ -85,21 +85,32 @@ class EcologyPendingIdentifications {
     }
 
     /**
-     * Writes the request again, as {@code WAITING}, then publishes it for the worker. A failed write deletes
-     * {@code newPhoto} when one was stored for it, and is rethrown.
+     * Writes the request again, as {@code WAITING}, then publishes it for the worker; the write is made only while the
+     * stored request is settled, so of two retries at once one wins. A refused request, a failed write or a request
+     * already waiting again deletes {@code newPhoto} when one was stored for it; the last is refused as a retry of a
+     * waiting request is ({@code settled}).
      */
     void resubmit(MethodObserver methodObserver, PendingIdentification request, boolean newPhoto) {
-        methodObserver.state(s -> s.namedEntity(request, "request")).throwWhenInvalid();
+        boolean written;
         try {
-            requests.update(request);
+            methodObserver.state(s -> s.namedEntity(request, "request")).throwWhenInvalid();
+            written = requests.resubmit(request);
         } catch (RuntimeException e) {
             methodObserver.noticeError("requestUpdate", e, Handling.RETHROWN);
-            if (newPhoto && request.photo() != null) {
-                deletePhoto(methodObserver, request.photo());
-            }
+            deleteNewPhoto(methodObserver, request, newPhoto);
             throw e;
         }
+        if (!written) {
+            deleteNewPhoto(methodObserver, request, newPhoto);
+        }
+        methodObserver.state(s -> s.isTrue(written, "settled")).throwWhenInvalid();
         events.publish(new IdentificationSubmitted(request.id()));
+    }
+
+    private void deleteNewPhoto(MethodObserver methodObserver, PendingIdentification request, boolean newPhoto) {
+        if (newPhoto && request != null && request.photo() != null) {
+            deletePhoto(methodObserver, request.photo());
+        }
     }
 
     /** Deletes a request's photo; a delete that fails is counted and the file left behind, never thrown. */

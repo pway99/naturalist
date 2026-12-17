@@ -138,6 +138,7 @@ public record PendingIdentification(
                 .valueObjectOrNull(area, "area")
                 .whenNotNull(notes, c -> c.maxLength(notes, Sighting.MAX_NOTES_LENGTH, "notes"))
                 .notBlank(target, "target")
+                .whenNotNull(target, c -> c.maxLength(target, IdentifyRow.MAX_TARGET_LENGTH, "target"))
                 .atLeastOrNull(count, 1, "countPositive")
                 .whenNotNull(stage, c -> c
                         .notBlank(stage, "stage")

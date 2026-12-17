@@ -110,6 +110,15 @@ class PendingIdentificationTest {
     }
 
     @Test
+    void overlongTarget_isRefused() {
+        assertThat(violations("overlongTarget_isRefused", waiting().withTarget("x".repeat(IdentifyRow.MAX_TARGET_LENGTH))))
+                .isEmpty();
+        assertThat(violations("overlongTarget_isRefused",
+                waiting().withTarget("x".repeat(IdentifyRow.MAX_TARGET_LENGTH + 1))))
+                .containsExactly(".subject.target");
+    }
+
+    @Test
     void subZoneWithoutZone_isRefused() {
         assertThat(violations("subZoneWithoutZone_isRefused", waiting().withSubZone(SubZoneName.of("north-end"))))
                 .containsExactly(".subject.subZoneHasZone");
