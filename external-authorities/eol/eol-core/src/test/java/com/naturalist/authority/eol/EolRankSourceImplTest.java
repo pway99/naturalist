@@ -1,7 +1,9 @@
 package com.naturalist.authority.eol;
 
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
+import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.PageIds;
 import com.naturalist.authority.eol.traits.EolInheritedTrait;
 import com.naturalist.authority.eol.traits.EolInheritedTraitName;
@@ -19,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -83,13 +84,13 @@ class EolRankSourceImplTest {
         Set<EolPageId> seeded = Set.of(PageIds.ApisMellifera, PageIds.Metazoa, PageIds.Araneae,
                 PageIds.DanausPlexippus, PageIds.StagmomantisCalifornica);
         int checked = 0;
-        Map<EolPageId, EolRankFacts> together = source.factsFor(seeded);
+        RankFactsCollection together = source.factsFor(seeded);
         for (EolPageId page : seeded) {
             Optional<EolPageTraits> pageTraits = traits.pageTraits().forPage(page);
             if (pageTraits.isEmpty()) {
                 continue;
             }
-            String text = together.get(page).text();
+            String text = together.forPage(page).orElseThrow().text();
             for (EolPageTraits.Group group : pageTraits.get().groups()) {
                 if (EolRankSourceImpl.BOOKKEEPING.contains(group.predicate().uri())) {
                     String label = group.predicate().label() != null
@@ -100,7 +101,7 @@ class EolRankSourceImplTest {
                 }
             }
         }
-        assertThat(together).containsOnlyKeys(seeded);
+        assertThat(together.stream().map(EolRankFacts::page).toList()).containsExactlyInAnyOrderElementsOf(seeded);
         assertThat(checked).as("bookkeeping groups the seed holds").isPositive();
     }
 
@@ -129,19 +130,42 @@ class EolRankSourceImplTest {
     void factsFor_severalPages_areAnsweredTogether_andThoseNotInTheHierarchyAreLeftOut() {
         Set<EolPageId> asked = Set.of(PageIds.ApisMellifera, PageIds.Araneae, PageIds.Insecta, PageIds.NotFound);
 
-        Map<EolPageId, EolRankFacts> together = source.factsFor(asked);
+        RankFactsCollection together = source.factsFor(asked);
 
-        assertThat(together).containsOnlyKeys(PageIds.ApisMellifera, PageIds.Araneae, PageIds.Insecta);
-        assertThat(together.get(PageIds.ApisMellifera).text()).startsWith("Apis mellifera is a species");
-        assertThat(together.get(PageIds.Araneae).text()).startsWith("Araneae is a ");
-        assertThat(together.get(PageIds.Insecta).citations()).isEmpty();
+        assertThat(together.stream().map(EolRankFacts::page).toList())
+                .containsExactlyInAnyOrder(PageIds.ApisMellifera, PageIds.Araneae, PageIds.Insecta);
+        assertThat(together.forPage(PageIds.ApisMellifera).orElseThrow().text()).startsWith("Apis mellifera is a species");
+        assertThat(together.forPage(PageIds.Araneae).orElseThrow().text()).startsWith("Araneae is a ");
+        assertThat(together.forPage(PageIds.Insecta).orElseThrow().citations()).isEmpty();
+        assertThat(together.forPage(PageIds.NotFound)).as("a page the collection holds no facts for").isEmpty();
         List<OnlineSource> expected = traits.pageTraits().forPage(PageIds.ApisMellifera).orElseThrow().groups().stream()
                 .filter(group -> !EolRankSourceImpl.BOOKKEEPING.contains(group.predicate().uri()))
                 .flatMap(group -> group.first().stream())
                 .map(entry -> entry.attribution().citation())
                 .distinct()
                 .toList();
-        assertThat(together.get(PageIds.ApisMellifera).citations()).containsExactlyElementsOf(expected);
+        assertThat(together.forPage(PageIds.ApisMellifera).orElseThrow().citations()).containsExactlyElementsOf(expected);
+    }
+
+    @Test
+    void factsFor_onALineageAlreadyRead_answersWhatTheSetFormDoes_forThePagesOnIt() {
+        EolLineage lineage = hierarchy.taxa().lineage(PageIds.ApisMellifera).orElseThrow();
+        Set<EolPageId> asked = Set.of(PageIds.ApisMellifera, PageIds.Insecta, PageIds.Araneae);
+
+        RankFactsCollection onLineage = source.factsFor(lineage, asked);
+
+        assertThat(onLineage.stream().map(EolRankFacts::page).toList()).as("Araneae is not on the bee's lineage")
+                .containsExactlyInAnyOrder(PageIds.ApisMellifera, PageIds.Insecta);
+        RankFactsCollection read = source.factsFor(Set.of(PageIds.ApisMellifera, PageIds.Insecta));
+        assertThat(onLineage.forPage(PageIds.ApisMellifera)).isEqualTo(read.forPage(PageIds.ApisMellifera));
+        assertThat(onLineage.forPage(PageIds.Insecta)).isEqualTo(read.forPage(PageIds.Insecta));
+        assertThat(onLineage.forPage(PageIds.Araneae)).isEmpty();
+    }
+
+    @Test
+    void factsFor_aNullLineage_isRefused() {
+        assertThatThrownBy(() -> source.factsFor(null, Set.of(PageIds.Insecta)))
+                .isInstanceOf(InvariantViolationException.class);
     }
 
     @Test
@@ -151,7 +175,7 @@ class EolRankSourceImplTest {
 
     @Test
     void factsFor_noPages_isEmpty() {
-        assertThat(source.factsFor(Set.<EolPageId>of())).isEmpty();
+        assertThat(source.factsFor(Set.<EolPageId>of()).isEmpty()).isTrue();
     }
 
     @Test

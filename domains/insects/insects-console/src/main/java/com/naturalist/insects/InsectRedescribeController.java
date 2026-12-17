@@ -1,6 +1,5 @@
 package com.naturalist.insects;
 
-import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
@@ -23,8 +22,9 @@ import java.util.function.Supplier;
  * notice saying what happened. Admin-only by its {@code /admin/} path (the app's security chain); the pages show the
  * button only to an admin. The edge checks what it can before calling the command: a malformed name, a rank the
  * catalogue does not hold, or a description that is not a placeholder is answered with a notice here and counted at
- * INFO. A refusal only the command could detect (the text changed since the read, a description not written) was counted where the command threw it; it is caught here and
- * answered with a notice, not counted again.
+ * INFO. A refusal only the command could detect (the rank gone or its text changed since the read, a description not
+ * written or refused at save) was counted where the command threw it; it is caught here and answered from its type
+ * alone, with no second read, and not counted again.
  */
 @Controller
 public class InsectRedescribeController {
@@ -95,8 +95,6 @@ public class InsectRedescribeController {
         return "redirect:" + listPage;
     }
 
-    @SuppressRepeatedSelect(reason = "When the command refuses, the rank is read once more to say why (gone, no longer a "
-            + "placeholder, or refused at save); the first read happened before the command wrote or refused.")
     private String redescribe(MethodObserver methodObserver, InsectRankName rank,
                               Supplier<Optional<Description>> read,
                               String page,
@@ -118,18 +116,19 @@ public class InsectRedescribeController {
         try {
             insectCommand.descriptions().redescribe(rank);
             redirect.addFlashAttribute(NOTICE, REDESCRIBED);
-        } catch (InvariantViolationException refused) {
-            // refused by the command, which counted it where it threw: the rank may be gone (a race), no longer a
-            // placeholder, or the save refused; one read says which, and the page answers it
-            Optional<Description> now = read.get();
-            if (now.isEmpty()) {
-                return notFound(listPage, redirect);
-            }
-            redirect.addFlashAttribute(NOTICE,
-                    RankDescriptionWriter.isPlaceholder(now.get()) ? NOT_WRITTEN : NOT_A_PLACEHOLDER);
+        } catch (RankNotCataloguedException gone) {
+            // gone since the read (counted by the command where it threw)
+            return notFound(listPage, redirect);
+        } catch (DescriptionNotAPlaceholderException written) {
+            // given real text since the read (counted by the command where it threw)
+            redirect.addFlashAttribute(NOTICE, NOT_A_PLACEHOLDER);
             return "redirect:" + page;
         } catch (DescriptionNotWrittenException notWritten) {
             // the placeholder stays (counted by the command where it threw): the page says so
+            redirect.addFlashAttribute(NOTICE, NOT_WRITTEN);
+            return "redirect:" + page;
+        } catch (InvariantViolationException refused) {
+            // the description refused at save (counted where it was refused): the placeholder stays
             redirect.addFlashAttribute(NOTICE, NOT_WRITTEN);
             return "redirect:" + page;
         }

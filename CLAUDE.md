@@ -125,7 +125,8 @@ bootstrap                   →  application
 <organism>-api              →  the same, plus taxonomy
 <organism>-core             →  <organism>-api, identification-api; a core that receives identifications
                                (insects, arachnids, plants) also identification, text-generation,
-                               authority and library-api, and arachnids and plants declare eol-api
+                               authority and library-api; any <domain>-core may depend on eol-api
+                               (Pat, 2026-12-16), and insects, plants and arachnids declare it
 identifiers                 →  framework
 field-notes                 →  framework
 taxonomy                    →  framework

@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.AttributionCollection;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PageTraitsCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.ResourceCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TermCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
@@ -10,7 +11,6 @@ import com.naturalist.data.EntityQuery;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -46,10 +46,10 @@ public interface EolTraitQuery {
         Optional<EolPageTraits> forPage(EolPageId page);
 
         /**
-         * Batched sibling of {@link #forPage}: each page that has facts maps to exactly what {@code forPage} gives for
-         * it; a page with none is absent. A fixed number of reads, however many pages.
+         * Batched sibling of {@link #forPage}: each page that has facts has exactly what {@code forPage} gives for it;
+         * a page with none has nothing in the collection. A fixed number of reads, however many pages.
          */
-        Map<EolPageId, EolPageTraits> forPages(Set<EolPageId> pages);
+        PageTraitsCollection forPages(Set<EolPageId> pages);
     }
 
     interface TraitQuery extends EntityQuery<EolTraitName, EolTrait, TraitCollection> {

@@ -65,16 +65,18 @@ public interface InsectCommand {
     interface DescriptionCommand {
 
         /**
-         * Writes {@code rank}'s description anew from the authority's facts, saves it, cites the facts it states,
+         * Writes {@code rank}'s description anew from EOL's facts for its page, saves it, cites the facts it states,
          * and answers it. Only a rank still holding the placeholder is redescribed; text a person wrote is never
-         * overwritten.
+         * overwritten. Each refusal is counted where it is thrown.
          *
          * @throws com.naturalist.exception.InvariantViolationException when {@code rank} is null or not an order,
-         *         family or genus name, the catalogue holds no such rank (counted as {@code rankCatalogued}), or its
-         *         description is not the placeholder (counted as {@code isPlaceholder}); nothing is written and no
-         *         model is called
-         * @throws DescriptionNotWrittenException when the authority knows nothing of the rank or the writer fell
-         *         back to the placeholder; nothing is written or cited
+         *         family or genus name, or the description built at save fails its rules
+         * @throws RankNotCataloguedException when the catalogue holds no such rank (counted as {@code rankCatalogued});
+         *         nothing is written and no model is called
+         * @throws DescriptionNotAPlaceholderException when its description is not the placeholder (counted as
+         *         {@code isPlaceholder}); nothing is written and no model is called
+         * @throws DescriptionNotWrittenException when EOL does not know the rank or the writer fell back to the
+         *         placeholder; nothing is written or cited
          */
         Description redescribe(InsectRankName rank);
     }

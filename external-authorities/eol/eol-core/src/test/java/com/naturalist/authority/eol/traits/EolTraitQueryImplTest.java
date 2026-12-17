@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PageTraitsCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.AttributionCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Pages;
@@ -16,7 +17,7 @@ import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -49,7 +50,7 @@ class EolTraitQueryImplTest {
 
     @Test
     void pageTraits_forPages_empty_isEmpty() {
-        assertThat(query.pageTraits().forPages(Set.of())).isEmpty();
+        assertThat(query.pageTraits().forPages(Set.of()).isEmpty()).isTrue();
     }
 
     @Test
@@ -57,12 +58,15 @@ class EolTraitQueryImplTest {
         Set<EolPageId> asked = Set.of(Pages.ApisMellifera, Pages.DanausPlexippus, Pages.Stagmomantis, BOMBUS,
                 Pages.NotFound);
 
-        Map<EolPageId, EolPageTraits> together = query.pageTraits().forPages(asked);
+        PageTraitsCollection together = query.pageTraits().forPages(asked);
 
-        assertThat(together).containsOnlyKeys(Pages.ApisMellifera, Pages.DanausPlexippus, Pages.Stagmomantis);
-        for (EolPageId page : together.keySet()) {
-            assertThat(together.get(page)).isEqualTo(query.pageTraits().forPage(page).orElseThrow());
+        assertThat(together.stream().map(EolPageTraits::page).toList())
+                .containsExactlyInAnyOrder(Pages.ApisMellifera, Pages.DanausPlexippus, Pages.Stagmomantis);
+        for (EolPageId page : List.of(Pages.ApisMellifera, Pages.DanausPlexippus, Pages.Stagmomantis)) {
+            assertThat(together.forPage(page)).as("the page's facts, found by page")
+                    .contains(query.pageTraits().forPage(page).orElseThrow());
         }
+        assertThat(together.forPage(BOMBUS)).as("a page with no facts has none in the collection").isEmpty();
         assertThat(query.pageTraits().forPage(BOMBUS)).isEmpty();
     }
 

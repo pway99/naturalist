@@ -1,28 +1,45 @@
 package com.naturalist.insects;
 
-import com.naturalist.authority.AuthorityContent;
-import com.naturalist.authority.AuthorityReference;
-import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
+import com.naturalist.authority.eol.EolRankFacts;
+import com.naturalist.authority.eol.EolRankSource;
+import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
+import com.naturalist.authority.eol.hierarchy.EolLineage;
+import com.naturalist.authority.eol.hierarchy.EolPlacement;
+import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.identification.RankDescription;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.textgeneration.TextGenerationService;
+import org.jspecify.annotations.Nullable;
 
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Describes an insect rank from what the authority says of it, and cites the facts that description uses.
- * The receiver describes the parent ranks it creates through here; a redescribe command reuses the same two steps.
+ * Describes insect orders, families and genera from what EOL knows of their pages, and cites the facts each
+ * description uses. The ranks' pages come from one placement of the lineage they sit on (EOL's
+ * {@link EolHierarchyQuery.TaxonQuery#place}, which tells homonyms apart by their lineage), and the facts of every page
+ * from one {@link EolRankSource} call, however many ranks. The receiver describes the parent ranks it creates through
+ * here; the redescribe command reuses the same steps for its one rank.
  */
 @DomainService
 class InsectRankDescriber {
@@ -40,43 +57,82 @@ class InsectRankDescriber {
     record DescribedRank(RankDescription written, List<OnlineSource> citations) {
     }
 
-    private final ExternalAuthority externalAuthority;
+    private final EolHierarchyQuery hierarchy;
+    private final EolRankSource rankSource;
     private final RankDescriptionWriter rankDescriptionWriter;
     private final LibraryCommand libraryCommand;
 
-    InsectRankDescriber(ExternalAuthority externalAuthority,
+    InsectRankDescriber(EolHierarchyQuery hierarchy,
+                        EolRankSource rankSource,
                         TextGenerationService textGeneration,
                         LibraryCommand libraryCommand) {
-        Objects.requireNonNull(externalAuthority, "externalAuthority");
+        Objects.requireNonNull(hierarchy, "hierarchy");
+        Objects.requireNonNull(rankSource, "rankSource");
         Objects.requireNonNull(textGeneration, "textGeneration");
         Objects.requireNonNull(libraryCommand, "libraryCommand");
-        this.externalAuthority = externalAuthority;
+        this.hierarchy = hierarchy;
+        this.rankSource = rankSource;
         this.rankDescriptionWriter = new RankDescriptionWriter(textGeneration);
         this.libraryCommand = libraryCommand;
     }
 
     /**
-     * Writes {@code rank}'s description from the authority's content for it. A rank the authority does not know,
-     * or any failure on the way, answers the placeholder and no citations: identification never waits on this.
+     * Writes each rank's description, under the name {@code ranks} gives it, from EOL's facts for its page on
+     * {@code lineage}, placed here, or on {@code placed} when the caller already has the lineage's placement. A rank
+     * whose page has no facts is written from its EOL lineage and cites nothing. A rank EOL does not place on the
+     * lineage, or any failure on the way, answers the placeholder and no citations: identification never waits on this.
      */
-    DescribedRank describe(InsectRankName rank, String displayName) {
-        observer.arguments("describe", i -> i
-                .observable(rank, "rank")
-                .notBlank(displayName, "displayName"))
+    Map<InsectRankName, DescribedRank> describe(Map<InsectRankName, String> ranks, EolProposedLineage lineage,
+                                                @Nullable EolPlacement placed) {
+        MethodObserver methodObserver = observer.forMethod("describe");
+        methodObserver.arguments(i -> i
+                .notNull(ranks, "ranks")
+                .valueObject(lineage, "lineage")
+                .readModelOrNull(placed, "placed"))
                 .throwWhenInvalid();
-        try {
-            Set<AuthorityReference> refs = externalAuthority.lookup((EntityName) rank);
-            if (refs.isEmpty()) {
-                return placeholder();
-            }
-            AuthorityContent content = externalAuthority.fetchContent(refs.iterator().next());
-            RankDescription written = rankDescriptionWriter.describe(displayName, EXPERT_WORD, content.content(), null);
-            // a placeholder states none of the facts, so it cites none
-            return new DescribedRank(written, Boolean.TRUE.equals(written.fallback()) ? List.of() : content.citations());
-        } catch (Exception e) {
-            observer.noticeError("describe", "authorityEnrich", e, Handling.SWALLOWED);
-            return placeholder();
+        for (Map.Entry<InsectRankName, String> rank : ranks.entrySet()) {
+            methodObserver.arguments(i -> i
+                    .observable(rank.getKey(), "ranks")
+                    .isTrue(rankWord(rank.getKey()) != null, "rankDescribable")
+                    .notBlank(rank.getValue(), "ranks"))
+                    .throwWhenInvalid();
         }
+        Map<InsectRankName, DescribedRank> described = new LinkedHashMap<InsectRankName, DescribedRank>();
+        if (ranks.isEmpty()) {
+            return described;
+        }
+
+        // one placement of the lineage gives every rank's page
+        @Nullable EolLineage placedLineage = placed != null ? placedLineage(placed) : placedLineage(methodObserver, lineage);
+        List<EolLineage.Step> steps = placedLineage == null ? List.of() : placedLineage.steps();
+        Map<InsectRankName, Integer> stepOf = new LinkedHashMap<InsectRankName, Integer>();
+        Set<EolPageId> pages = new LinkedHashSet<EolPageId>();
+        for (InsectRankName rank : ranks.keySet()) {
+            int index = stepIndex(steps, rank);
+            if (index >= 0) {
+                stepOf.put(rank, index);
+                if (steps.get(index).pageId() != null) {
+                    pages.add(steps.get(index).pageId());
+                }
+            }
+        }
+        // and one read the facts of every page, from the lineage the placement read
+        RankFactsCollection facts = placedLineage == null ? RankFactsCollection.empty()
+                : factsOf(methodObserver, placedLineage, pages);
+
+        for (Map.Entry<InsectRankName, String> rank : ranks.entrySet()) {
+            Integer index = stepOf.get(rank.getKey());
+            // a rank EOL does not place on the lineage has nothing to be described from: it keeps the placeholder
+            if (methodObserver.state(s -> s
+                    .notNull(index, "rankPlaced"))
+                    .observe(Level.INFO)
+                    .isNotValid()) {
+                described.put(rank.getKey(), placeholder());
+                continue;
+            }
+            described.put(rank.getKey(), describe(methodObserver, rank.getValue(), steps, index, facts));
+        }
+        return described;
     }
 
     /** Attributes each citation to {@code rank}; one that fails is counted and the others still go on. */
@@ -97,6 +153,102 @@ class InsectRankDescriber {
                 observer.noticeError("cite", "citationAttribute", e, Handling.SWALLOWED);
             }
         }
+    }
+
+    /**
+     * Writes one placed rank from its page's facts when EOL has them, else from its lineage. A description that fell
+     * back to the placeholder states none of the facts, so it cites none.
+     */
+    private DescribedRank describe(MethodObserver methodObserver, String displayName, List<EolLineage.Step> steps,
+                                   int index, RankFactsCollection facts) {
+        @Nullable EolPageId page = steps.get(index).pageId();
+        @Nullable EolRankFacts read = page == null ? null : facts.forPage(page).orElse(null);
+        // facts that fail their own rules are not stated: the rank is described from its lineage and cites nothing
+        @Nullable EolRankFacts found = read != null && methodObserver.state(s -> s
+                .valueObject(read, "facts"))
+                .observe(Level.WARN)
+                .isNotValid() ? null : read;
+        String source = found == null ? lineageSummary(steps, index) : found.text();
+        RankDescription written = rankDescriptionWriter.describe(displayName, EXPERT_WORD, source, null);
+        return new DescribedRank(written,
+                found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations());
+    }
+
+    /**
+     * EOL's lineage for where {@code lineage} lands; null when it lands nowhere. A failing placement is noticed and
+     * answers none: every rank keeps the placeholder and identification goes on.
+     */
+    private @Nullable EolLineage placedLineage(MethodObserver methodObserver, EolProposedLineage lineage) {
+        EolPlacement placement;
+        try {
+            placement = hierarchy.taxa().place(lineage);
+        } catch (Exception e) {
+            // degraded: the ranks keep the placeholder
+            methodObserver.noticeError("placement", e, Handling.SWALLOWED);
+            return null;
+        }
+        // a placement that fails its own rules is treated as none
+        if (methodObserver.state(s -> s
+                .readModel(placement, "placement"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
+        return placedLineage(placement);
+    }
+
+    private static @Nullable EolLineage placedLineage(EolPlacement placement) {
+        return placement.isPlaced() ? placement.lineage() : null;
+    }
+
+    /**
+     * What EOL says of each page on the lineage, read together: one call, however many pages, and the lineage is not
+     * read again. A failing source is noticed and answers none: the ranks are described from their lineage and
+     * identification goes on.
+     */
+    private RankFactsCollection factsOf(MethodObserver methodObserver, EolLineage lineage, Set<EolPageId> pages) {
+        if (pages.isEmpty()) {
+            return RankFactsCollection.empty();
+        }
+        try {
+            return rankSource.factsFor(lineage, pages);
+        } catch (Exception e) {
+            // degraded: the ranks are described from their lineage instead
+            methodObserver.noticeError("factsLookup", e, Handling.SWALLOWED);
+            return RankFactsCollection.empty();
+        }
+    }
+
+    /** The index of the lineage step that is {@code rank}: its rank, and its name as the rank's slug; -1 when none. */
+    private static int stepIndex(List<EolLineage.Step> steps, InsectRankName rank) {
+        String word = rankWord(rank);
+        String slug = NamedValues.value((EntityName) rank);
+        for (int i = 0; i < steps.size(); i++) {
+            EolLineage.Step step = steps.get(i);
+            if (step.rank() != null && word != null && word.equals(NamedValues.value(step.rank()))
+                    && step.canonicalName().toLowerCase(Locale.ROOT).equals(slug)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** EOL's word for the rank; null for a rank this describer does not describe. */
+    private static @Nullable String rankWord(InsectRankName rank) {
+        return switch (rank) {
+            case InsectOrderName order -> "order";
+            case InsectFamilyName family -> "family";
+            case InsectGenusName genus -> "genus";
+            case null, default -> null;
+        };
+    }
+
+    /** The rank's EOL lineage as the description's source text, root first, each step with its rank where EOL gives one. */
+    private static String lineageSummary(List<EolLineage.Step> steps, int index) {
+        return "Lineage in the Encyclopedia of Life, root first: " + steps.subList(0, index + 1).stream()
+                .map(step -> step.rank() == null
+                        ? step.canonicalName() : step.canonicalName() + " (" + NamedValues.value(step.rank()) + ")")
+                .collect(Collectors.joining(" > "));
     }
 
     private static DescribedRank placeholder() {

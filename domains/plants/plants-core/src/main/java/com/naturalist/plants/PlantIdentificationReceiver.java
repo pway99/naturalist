@@ -6,6 +6,7 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
 import com.naturalist.authority.eol.EolRankFacts;
 import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
@@ -226,7 +227,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         int catalogued = deepestCatalogued(names, rungs.size());
 
         // EOL's facts for every new rung's page, in one read
-        Map<EolPageId, EolRankFacts> facts = factsOf(rungs.subList(catalogued + 1, rungs.size()));
+        RankFactsCollection facts = factsOf(rungs.subList(catalogued + 1, rungs.size()));
 
         // 3. THE REQUIRED GROWTH HABIT AND LIFE CYCLE -- a new species takes the model's, else its own description
         // call's; without both, the catalogue is cut to the genus
@@ -487,9 +488,9 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
      * Writes the rung's description from EOL's facts for its page when {@code facts} has them, else from its lineage.
      * A description that fell back to the placeholder states none of the facts, so it cites none.
      */
-    private Described describe(Rung rung, @Nullable EolLineage lineage, Map<EolPageId, EolRankFacts> facts) {
+    private Described describe(Rung rung, @Nullable EolLineage lineage, RankFactsCollection facts) {
         @Nullable EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
-        @Nullable EolRankFacts read = pageId == null ? null : facts.get(pageId);
+        @Nullable EolRankFacts read = pageId == null ? null : facts.forPage(pageId).orElse(null);
         // facts that fail their own rules are not stated: the rung is described from its lineage and cites nothing
         @Nullable EolRankFacts found = read != null && observer.state("describe", s -> s.valueObjectOrNull(read, "facts"))
                 .observe(Level.WARN)
@@ -506,7 +507,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
      * one EOL cannot answer for, is absent. A failing source is noticed and answers none: the rungs are described
      * from their lineage and identification goes on.
      */
-    private Map<EolPageId, EolRankFacts> factsOf(List<Rung> rungs) {
+    private RankFactsCollection factsOf(List<Rung> rungs) {
         Set<EolPageId> pageIds = new LinkedHashSet<EolPageId>();
         for (Rung rung : rungs) {
             if (rung.step() != null && rung.step().pageId() != null) {
@@ -514,14 +515,14 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             }
         }
         if (pageIds.isEmpty()) {
-            return Map.of();
+            return RankFactsCollection.empty();
         }
         try {
             return rankSource.factsFor(pageIds);
         } catch (Exception e) {
             // degraded: the rungs are described from their lineage instead and identification goes on
             observer.noticeError("factsOf", "factsLookup", e, Handling.SWALLOWED);
-            return Map.of();
+            return RankFactsCollection.empty();
         }
     }
 

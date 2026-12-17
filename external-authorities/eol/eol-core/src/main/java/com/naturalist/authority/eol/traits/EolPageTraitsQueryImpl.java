@@ -1,6 +1,7 @@
 package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PageTraitsCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
@@ -59,11 +60,11 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
         methodObserver.arguments(i -> i
                 .namedValue(page, "page"))
                 .throwWhenInvalid();
-        return Optional.ofNullable(forPages(Set.of(page)).get(page));
+        return forPages(Set.of(page)).forPage(page);
     }
 
     @Override
-    public Map<EolPageId, EolPageTraits> forPages(Set<EolPageId> pages) {
+    public PageTraitsCollection forPages(Set<EolPageId> pages) {
         MethodObserver methodObserver = observer.forMethod("forPages");
         methodObserver.arguments(i -> i
                 .notNull(pages, "pages")
@@ -73,9 +74,9 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
             methodObserver.arguments(i -> i.namedValue(page, "pages"))
                     .throwWhenInvalid();
         }
-        Map<EolPageId, EolPageTraits> views = new LinkedHashMap<>();
+        List<EolPageTraits> views = new ArrayList<>();
         if (pages.isEmpty()) {
-            return views;
+            return PageTraitsCollection.empty();
         }
         Map<EolPageId, Map<EolTermUri, Integer>> ownCountsByPage = new LinkedHashMap<>();
         traits.getPredicateCountsByPages(pages).forEach((page, found) -> {
@@ -136,7 +137,7 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
             predicatesByPage.put(page, predicates);
         }
         if (shownByPage.isEmpty()) {
-            return views;
+            return PageTraitsCollection.empty();
         }
 
         // one read of every term the pages show: the predicates, and what the shown records use beside them
@@ -193,9 +194,9 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
             // handed on as composed; its consumer decides
             methodObserver.state(i -> i.readModel(view, "pageTraits"))
                     .observe(Level.WARN);
-            views.put(page, view);
+            views.add(view);
         }
-        return views;
+        return PageTraitsCollection.of(views);
     }
 
     /** The records by predicate, in their order; a guard leaves out (and counts) one with no predicate. */

@@ -7,6 +7,7 @@ import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
@@ -201,7 +202,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         }
 
         // 3. PARENT RANK DESCRIPTIONS -- external calls, only for new ranks
-        Map<InsectRankName, InsectRankDescriber.DescribedRank> parentDescriptions = describeNewParentRanks(taxonomy);
+        Map<InsectRankName, InsectRankDescriber.DescribedRank> parentDescriptions = describeNewParentRanks(taxonomy, proposed.lineage(), answer.placement());
 
         // 4. FEATURE RESOLUTION -- queries only; the reuse the model chose in the follow-up turn, if it ran
         List<RankFeatures> combined = new ArrayList<RankFeatures>();
@@ -437,42 +438,35 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     // ----- parent rank descriptions -----
 
-    private Map<InsectRankName, InsectRankDescriber.DescribedRank> describeNewParentRanks(TaxonomicClassification taxonomy) {
-        Map<InsectRankName, InsectRankDescriber.DescribedRank> descriptions =
-                new LinkedHashMap<InsectRankName, InsectRankDescriber.DescribedRank>();
-
-        // Check each parent rank -- only describe it if it doesn't already exist
+    /**
+     * Describes the parent ranks the catalogue does not hold yet, together: one placement of the lineage (the
+     * pipeline's, when it placed the answer) and one read of EOL's facts for all of them (see
+     * {@link InsectRankDescriber#describe}).
+     */
+    private Map<InsectRankName, InsectRankDescriber.DescribedRank> describeNewParentRanks(TaxonomicClassification taxonomy,
+                                                                                          EolProposedLineage lineage,
+                                                                                          @Nullable EolPlacement placed) {
+        Map<InsectRankName, String> newRanks = new LinkedHashMap<InsectRankName, String>();
         if (taxonomy.genus() != null) {
             InsectGenusName genusName = InsectGenusName.of(
                     NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT));
-            describeIfNew(genusName, NamedValues.value(taxonomy.genus()), descriptions);
+            if (insectQuery.genera().getByName(genusName).isEmpty()) {
+                newRanks.put(genusName, NamedValues.value(taxonomy.genus()));
+            }
         }
         if (taxonomy.family() != null) {
             InsectFamilyName familyName = InsectFamilyName.of(
                     NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT));
-            describeIfNew(familyName, NamedValues.value(taxonomy.family()), descriptions);
+            if (insectQuery.families().getByName(familyName).isEmpty()) {
+                newRanks.put(familyName, NamedValues.value(taxonomy.family()));
+            }
         }
         InsectOrderName orderName = InsectOrderName.of(
                 NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
-        describeIfNew(orderName, NamedValues.value(taxonomy.order()), descriptions);
-
-        return descriptions;
-    }
-
-    @SuppressRepeatedSelect(reason = "Checks before spending on the model; the transaction checks again because "
-            + "a concurrent identify may have added the rank meanwhile.")
-    private void describeIfNew(InsectRankName rankName, String displayName,
-                               Map<InsectRankName, InsectRankDescriber.DescribedRank> descriptions) {
-        // Check existence by querying the appropriate rank
-        boolean exists = switch (rankName) {
-            case InsectOrderName n -> insectQuery.orders().getByName(n).isPresent();
-            case InsectFamilyName n -> insectQuery.families().getByName(n).isPresent();
-            case InsectGenusName n -> insectQuery.genera().getByName(n).isPresent();
-            default -> true; // species/subspecies not parent ranks
-        };
-        if (exists) return;
-
-        descriptions.put(rankName, describer.describe(rankName, displayName));
+        if (insectQuery.orders().getByName(orderName).isEmpty()) {
+            newRanks.put(orderName, NamedValues.value(taxonomy.order()));
+        }
+        return describer.describe(newRanks, lineage, placed);
     }
 
     // ----- feature resolution -----

@@ -138,6 +138,30 @@ class InsectRedescribeWebMvcTest {
     }
 
     @Test
+    void redescribe_refusedAsNotCatalogued_isAnsweredNotFoundFromTheRefusalAlone() throws Exception {
+        // aeshnidae is in the catalogue: only the refusal's type, never a second read, says it is gone
+        InsectsControllerTestConfig.redescribe = rank -> {
+            throw new RankNotCataloguedException();
+        };
+
+        mockMvc.perform(post("/admin/insects/families/aeshnidae/redescribe"))
+                .andExpect(redirectedUrl("/insects/families"))
+                .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
+    }
+
+    @Test
+    void redescribe_refusedAsNotAPlaceholder_isAnsweredNotAPlaceholderFromTheRefusalAlone() throws Exception {
+        // aeshnidae still holds the placeholder: only the refusal's type, never a second read, says it is not one
+        InsectsControllerTestConfig.redescribe = rank -> {
+            throw new DescriptionNotAPlaceholderException();
+        };
+
+        mockMvc.perform(post("/admin/insects/families/aeshnidae/redescribe"))
+                .andExpect(redirectedUrl("/insects/families/aeshnidae"))
+                .andExpect(flash().attribute("redescribeNotice", REFUSED));
+    }
+
+    @Test
     void ordersList_afterANotFoundRedirect_showsTheNotice() throws Exception {
         String notice = mockMvc.perform(post("/admin/insects/orders/not-an-order/redescribe"))
                 .andExpect(redirectedUrl("/insects/orders"))

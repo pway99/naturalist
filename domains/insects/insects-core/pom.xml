@@ -33,6 +33,11 @@
             <groupId>com.naturalist</groupId>
             <artifactId>catalog</artifactId>
         </dependency>
+        <!-- EolRankSource and EolHierarchyQuery: a rank's description is written from EOL's facts for its page. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>eol-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>feature-search</artifactId>

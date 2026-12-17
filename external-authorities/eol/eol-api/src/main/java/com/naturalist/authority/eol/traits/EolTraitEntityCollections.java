@@ -72,6 +72,35 @@ public interface EolTraitEntityCollections {
         }
     }
 
+    /** The facts of some pages, one view per page that has any. */
+    final class PageTraitsCollection extends BehavioralCollection<EolPageTraits> {
+
+        private static final Observer observer = Observer.forClass(PageTraitsCollection.class);
+
+        PageTraitsCollection(Collection<EolPageTraits> items) {
+            super(items);
+        }
+
+        public static PageTraitsCollection of(Collection<EolPageTraits> items) {
+            return new PageTraitsCollection(items);
+        }
+
+        public static PageTraitsCollection empty() {
+            return new PageTraitsCollection(List.of());
+        }
+
+        /** The facts of the page; empty when this collection holds none for it. */
+        public Optional<EolPageTraits> forPage(EolPageId page) {
+            if (observer.arguments("forPage", i -> i
+                    .namedValue(page, "page"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return Optional.empty();
+            }
+            return stream().filter(traits -> Objects.equals(traits.page(), page)).findFirst();
+        }
+    }
+
     final class TermCollection extends BehavioralCollection<EolTerm> {
 
         TermCollection(Collection<EolTerm> items) {

@@ -1,6 +1,7 @@
 package com.naturalist.authority.eol;
 
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyEntityCollections.TaxonCollection;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
@@ -8,6 +9,7 @@ import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.authority.eol.traits.EolPageTraits;
 import com.naturalist.authority.eol.traits.EolTerm;
 import com.naturalist.authority.eol.traits.EolTermUri;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PageTraitsCollection;
 import com.naturalist.authority.eol.traits.EolTraitQuery;
 import com.naturalist.authority.eol.traits.EolTraitValue;
 import com.naturalist.ddd.NamedValues;
@@ -25,6 +27,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -76,8 +79,40 @@ class EolRankSourceImpl implements EolRankSource {
     }
 
     @Override
-    public Map<EolPageId, EolRankFacts> factsFor(Set<EolPageId> pages) {
+    public RankFactsCollection factsFor(Set<EolPageId> pages) {
         MethodObserver methodObserver = observer.forMethod("factsFor");
+        checkPages(methodObserver, pages);
+        if (pages.isEmpty()) {
+            return RankFactsCollection.empty();
+        }
+        // one read each for the lineages, the child counts and the facts of every page, then one for the names
+        return facts(methodObserver, pages, hierarchy.taxa().lineages(pages));
+    }
+
+    /** Reads no lineage: each page's is {@code lineage} cut at its step; a page with no step on it is left out. */
+    @Override
+    public RankFactsCollection factsFor(EolLineage lineage, Set<EolPageId> pages) {
+        MethodObserver methodObserver = observer.forMethod("factsFor");
+        methodObserver.arguments(i -> i
+                .readModel(lineage, "lineage"))
+                .throwWhenInvalid();
+        checkPages(methodObserver, pages);
+        Map<EolPageId, EolLineage> lineages = new LinkedHashMap<>();
+        List<EolLineage.Step> steps = lineage.steps();
+        for (int i = 0; i < steps.size(); i++) {
+            EolPageId page = steps.get(i).pageId();
+            if (page != null && pages.contains(page)) {
+                lineages.putIfAbsent(page, new EolLineage(List.copyOf(steps.subList(0, i + 1))));
+            }
+        }
+        if (lineages.isEmpty()) {
+            return RankFactsCollection.empty();
+        }
+        // one read each for the child counts and the facts of every page, then one for the names
+        return facts(methodObserver, lineages.keySet(), lineages);
+    }
+
+    private static void checkPages(MethodObserver methodObserver, Set<EolPageId> pages) {
         methodObserver.arguments(i -> i
                 .notNull(pages, "pages")
                 .noNullElements(pages, "pages"))
@@ -86,12 +121,12 @@ class EolRankSourceImpl implements EolRankSource {
             methodObserver.arguments(i -> i.namedValue(page, "pages"))
                     .throwWhenInvalid();
         }
-        Map<EolPageId, EolRankFacts> facts = new LinkedHashMap<>();
-        if (pages.isEmpty()) {
-            return facts;
-        }
-        // one read each for the lineages, the child counts and the facts of every page, then one for the names
-        Map<EolPageId, EolLineage> lineages = hierarchy.taxa().lineages(pages);
+    }
+
+    /** The facts of the pages, from their lineages as read or cut. */
+    private RankFactsCollection facts(MethodObserver methodObserver, Set<EolPageId> pages,
+                                      Map<EolPageId, EolLineage> lineages) {
+        List<EolRankFacts> facts = new ArrayList<>();
         Set<EolPageId> inHierarchy = new LinkedHashSet<>();
         for (EolPageId page : pages) {
             if (methodObserver.state(s -> s
@@ -109,18 +144,21 @@ class EolRankSourceImpl implements EolRankSource {
             }
         }
         if (inHierarchy.isEmpty()) {
-            return facts;
+            return RankFactsCollection.empty();
         }
         Map<EolPageId, Integer> childCounts = hierarchy.taxa().childCounts(inHierarchy);
-        Map<EolPageId, EolPageTraits> pageTraits = traits.pageTraits().forPages(inHierarchy);
+        PageTraitsCollection read = traits.pageTraits().forPages(inHierarchy);
+        Map<EolPageId, EolPageTraits> pageTraits = new LinkedHashMap<>();
         Map<EolPageId, List<EolPageTraits.Group>> groups = new LinkedHashMap<>();
         for (EolPageId page : inHierarchy) {
+            Optional<EolPageTraits> ofPage = read.forPage(page);
             if (methodObserver.state(s -> s
-                    .isTrue(pageTraits.containsKey(page), "pageTraits"))
+                    .isPresent(ofPage, "pageTraits"))
                     .observe(Level.INFO)
                     .isNotValid()) {
                 continue;
             }
+            pageTraits.put(page, ofPage.get());
             // a page whose views disagree (terms not under their own URI, an inherited entry on the wrong page) states
             // no facts: its groups are not read, and the page keeps its lineage and child count
             if (methodObserver.state(s -> s
@@ -154,9 +192,9 @@ class EolRankSourceImpl implements EolRankSource {
             if (groups.containsKey(page)) {
                 appendFacts(methodObserver, text, citations, groups.get(page), pageTraits.get(page), names);
             }
-            facts.put(page, new EolRankFacts(text.toString(), distinct(citations)));
+            facts.add(new EolRankFacts(page, text.toString(), distinct(citations)));
         }
-        return facts;
+        return RankFactsCollection.of(facts);
     }
 
     /** The citations once each, in the order first met: facts of one resource share its citation. */

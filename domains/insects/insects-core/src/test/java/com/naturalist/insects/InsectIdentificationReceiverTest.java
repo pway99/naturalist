@@ -7,6 +7,9 @@ import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankSource;
+import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
@@ -19,6 +22,7 @@ import com.naturalist.identification.FollowUpTurn;
 import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.library.CitationAssociationCollection;
 import com.naturalist.library.CitationAssociationQuery;
@@ -407,70 +411,94 @@ class InsectIdentificationReceiverTest {
         assertThat(associations.size()).isEqualTo(1);
     }
 
+    // ----- parent rank descriptions from EOL's facts -----
+
+    /** A Californian mantis: EOL's hierarchy holds Mantodea, Mantidae and Stagmomantis, the catalogue none of them. */
+    private static final EolProposedLineage MANTIS = new EolProposedLineage("Animalia", "Insecta", "Mantodea",
+            "Mantidae", "Stagmomantis", "Stagmomantis californica");
+
     @Test
-    void prepare_aNewFamilyWithFacts_citesThemOnTheFamily() {
-        CitationName factName = CitationName.of("fact-newfamilidae");
-        ExternalAuthority withFacts = new ExternalAuthority() {
-            @Override
-            public AuthoritySource source() {
-                return STUB_AUTHORITY.source();
-            }
+    void prepare_newParentRanksWithPages_describeEachFromTheRankSourcesFactsForItsPage() {
+        List<String> prompts = new ArrayList<String>();
+        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
+            prompts.add(user);
+            return new ToolResult("describe_taxon", """
+                    {"descriptionPreschool": "p", "descriptionElementary": "e",
+                     "descriptionSecondary": "s", "descriptionUniversity": "u", "features": []}
+                    """);
+        });
+        RankFactsCollection facts = nte.get(EolRankSource.class).factsFor(
+                Set.of(EolPageId.of("416"), EolPageId.of("418"), EolPageId.of("50565")));
 
-            @Override
-            public Set<AuthorityReference> lookup(EntityName subject) {
-                return STUB_AUTHORITY.lookup(subject);
-            }
+        // one call from the test: the armed select gate fails it if the facts are read once per rank
+        receiver().prepare(placed(withRank(SAMPLE, "SPECIES", MANTIS)), null);
 
-            @Override
-            public AuthorityContent fetchContent(AuthorityReference ref) {
-                OnlineSource fact = new OnlineSource(factName, ref, "A fact", null, null, null);
-                return new AuthorityContent(ref, "Stub content", List.of(fact));
-            }
-        };
-        nte.context(InsectsTestContextInternal.class).fake(ExternalAuthority.class, withFacts);
+        assertThat(prompts).as("the order, family and genus are new, each described from its page's facts").hasSize(3);
+        assertThat(prompts).anySatisfy(prompt -> assertThat(prompt).startsWith("Taxon: Mantodea")
+                .contains(facts.forPage(EolPageId.of("416")).orElseThrow().text()));
+        assertThat(prompts).anySatisfy(prompt -> assertThat(prompt).startsWith("Taxon: Mantidae")
+                .contains(facts.forPage(EolPageId.of("418")).orElseThrow().text()));
+        assertThat(prompts).anySatisfy(prompt -> assertThat(prompt).startsWith("Taxon: Stagmomantis")
+                .contains(facts.forPage(EolPageId.of("50565")).orElseThrow().text()));
+    }
+
+    @Test
+    void prepare_aNewOrderWithFacts_citesThemOnTheOrder() {
         nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class,
                 (tool, systemPrompt, userPrompt) -> new ToolResult("describe_taxon", """
                         {"descriptionPreschool": "p", "descriptionElementary": "e",
                          "descriptionSecondary": "s", "descriptionUniversity": "u", "features": []}
                         """));
-        EolProposedLineage lineage = new EolProposedLineage("Animalia", "Insecta", "Diptera", "Newfamilidae",
-                "Testus", "Testus fabricatus");
+        List<OnlineSource> cited = nte.get(EolRankSource.class).factsFor(EolPageId.of("416")).orElseThrow().citations();
+        assertThat(cited).as("TraitBank holds facts for Mantodea's page").isNotEmpty();
 
-        keep(nte.get(InsectIdentificationReceiver.class), placed(withRank(SAMPLE, "SPECIES", lineage)));
+        keep(receiver(), placed(withRank(SAMPLE, "SPECIES", MANTIS)));
 
-        assertThat(query.families().getByName(InsectFamilyName.of("newfamilidae"))).isPresent();
-        assertThat(nte.get(CitationAssociationQuery.class).findByCitationName(factName).stream()
-                .map(a -> a.subject())
-                .toList())
-                .contains(new EntityRef(new InsectsDomain(), InsectFamilyName.of("newfamilidae")));
+        assertThat(cited).allSatisfy(citation -> assertThat(nte.get(CitationAssociationQuery.class)
+                .findByCitationName(citation.name()).stream().map(a -> a.subject()).toList())
+                .contains(new EntityRef(new InsectsDomain(), InsectOrderName.of("mantodea"))));
     }
 
     // ----- parent rank enrichment -----
 
     @Test
-    void identify_newParentRanks_takeTheirDescriptionsFromTheWriter_groundedInTheAuthority() {
+    void identify_newParentRanks_takeTheirDescriptionsFromTheWriter_groundedInEol() {
         List<String> userPrompts = new ArrayList<String>();
         List<String> systemPrompts = new ArrayList<String>();
         TextGenerationService describing = (tool, systemPrompt, userPrompt) -> {
             systemPrompts.add(systemPrompt);
             userPrompts.add(userPrompt);
             return new ToolResult("describe_taxon", """
-                    {"descriptionPreschool": "A written genus.", "descriptionElementary": "e",
+                    {"descriptionPreschool": "A written rank.", "descriptionElementary": "e",
                      "descriptionSecondary": "s", "descriptionUniversity": "u", "features": ["written feature"]}
                     """);
         };
         nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, describing);
 
-        keep(receiver(), placed(SAMPLE));
+        keep(receiver(), placed(withRank(SAMPLE, "SPECIES", MANTIS)));
 
-        assertThat(query.genera().getByName(InsectGenusName.of("testus")).orElseThrow().description().preschool())
-                .isEqualTo("A written genus.");
-        assertThat(userPrompts).as("only the genus is new: Diptera and Syrphidae are in the catalogue").hasSize(1)
-                .singleElement().satisfies(prompt -> assertThat(prompt)
-                .startsWith("Taxon: Testus")
-                .contains("Stub content for https://test.example.com/testus"));
+        assertThat(query.genera().getByName(InsectGenusName.of("stagmomantis")).orElseThrow().description().preschool())
+                .isEqualTo("A written rank.");
+        assertThat(userPrompts).filteredOn(prompt -> prompt.startsWith("Taxon: Stagmomantis")).singleElement()
+                .satisfies(prompt -> assertThat(prompt).contains("Stagmomantis is a genus in the Encyclopedia of Life"));
         assertThat(systemPrompts).allSatisfy(prompt -> assertThat(prompt).contains("expert entomologist"));
         assertThat(nte.getNamed(InsectFeatureTestEntitySource.class).entityStream().map(InsectFeature::value).toList())
                 .contains("written feature");
+    }
+
+    @Test
+    void identify_aNewParentRankEolDoesNotPlace_keepsThePlaceholderWithNoModelCall() {
+        List<String> userPrompts = new ArrayList<String>();
+        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, (tool, systemPrompt, userPrompt) -> {
+            userPrompts.add(userPrompt);
+            return new ToolResult("describe_taxon", "{}");
+        });
+
+        keep(receiver(), placed(SAMPLE));
+
+        assertThat(RankDescriptionWriter.isPlaceholder(
+                query.genera().getByName(InsectGenusName.of("testus")).orElseThrow().description()))
+                .as("EOL's hierarchy holds no Testus").isTrue();
+        assertThat(userPrompts).isEmpty();
     }
 }
