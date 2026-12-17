@@ -4,6 +4,8 @@ import com.naturalist.authority.AuthorityContent;
 import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankFacts;
+import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.PageIds;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.WebAddress;
@@ -25,6 +27,9 @@ class EolHierarchyAuthorityTest {
 
     @Wired
     EolHierarchyAuthority authority;
+
+    @Wired
+    EolRankSource rankSource;
 
     @Test
     void lookup_aFamilyEolKnows_citesItsPage() {
@@ -77,6 +82,17 @@ class EolHierarchyAuthorityTest {
                 .contains("species")
                 .contains("Hymenoptera")
                 .doesNotContain("placeholder");
+    }
+
+    @Test
+    void fetchContent_anEolPageWithFacts_carriesTheirCitations() {
+        AuthorityReference ref = new AuthorityReference(Eol.SOURCE, Eol.deepLink(PageIds.ApisMellifera));
+        EolRankFacts facts = rankSource.factsFor(PageIds.ApisMellifera).orElseThrow();
+
+        AuthorityContent content = authority.fetchContent(ref);
+
+        assertThat(content.citations()).isEqualTo(facts.citations());
+        assertThat(content.content()).isEqualTo(facts.text());
     }
 
     @Test

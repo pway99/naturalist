@@ -6,6 +6,8 @@ import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankFacts;
+import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
@@ -16,7 +18,6 @@ import com.naturalist.resilience.ResilienceExempt;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * The EOL {@link ExternalAuthority}, answered from our own import of EOL's Dynamic Hierarchy through
@@ -25,8 +26,9 @@ import java.util.stream.Collectors;
  * <p>{@link #lookup} reads a catalogue slug as a name ({@code apis-mellifera} is "apis mellifera") and cites the EOL
  * page {@link EolHierarchyQuery.TaxonQuery#pageFor} finds for it; a name with no page, or a homonym, cites nothing.
  *
- * <p>{@link #fetchContent} answers with what the hierarchy knows about the page's taxon: its name, its rank and its
- * lineage from Life. It is the only source description generation is given, so it holds facts and nothing else.
+ * <p>{@link #fetchContent} answers with {@link EolRankSource}'s source text for the page's taxon (its name, rank, lineage,
+ * child count and TraitBank facts) and the citation of every fact it states. It is the only source description
+ * generation is given, so it holds facts and nothing else.
  */
 @DomainService
 @ResilienceExempt(reason = "reads our own Postgres import of EOL's Dynamic Hierarchy; makes no network call")
@@ -35,10 +37,13 @@ class EolHierarchyAuthority implements ExternalAuthority {
     private static final Observer observer = Observer.forClass(EolHierarchyAuthority.class);
 
     private final EolHierarchyQuery query;
+    private final EolRankSource rankSource;
 
-    EolHierarchyAuthority(EolHierarchyQuery query) {
+    EolHierarchyAuthority(EolHierarchyQuery query, EolRankSource rankSource) {
         Objects.requireNonNull(query, "query");
+        Objects.requireNonNull(rankSource, "rankSource");
         this.query = query;
+        this.rankSource = rankSource;
     }
 
     @Override
@@ -67,24 +72,13 @@ class EolHierarchyAuthority implements ExternalAuthority {
         methodObserver.state(s -> s
                 .isPresent(pageId, "eolPage"))
                 .throwWhenInvalid();
-        Optional<EolLineage> lineage = query.taxa().lineage(pageId.get());
+        Optional<EolRankFacts> facts = rankSource.factsFor(pageId.get());
         methodObserver.state(s -> s
-                .isPresent(lineage, "pageFound"))
+                .isPresent(facts, "pageFound"))
                 .throwWhenInvalid();
         methodObserver.state(s -> s
-                .readModel(lineage.get(), "lineage"))
+                .valueObject(facts.get(), "facts"))
                 .throwWhenInvalid();
-        return new AuthorityContent(ref, describe(pageId.get(), lineage.get()));
-    }
-
-    /** The facts the hierarchy holds about a page's taxon, as plain sentences. */
-    private static String describe(EolPageId pageId, EolLineage lineage) {
-        EolLineage.Step taxon = lineage.steps().getLast();
-        String rank = taxon.rank() != null ? NamedValues.value(taxon.rank()) : "unranked taxon";
-        String path = lineage.steps().stream()
-                .map(EolLineage.Step::canonicalName)
-                .collect(Collectors.joining(" > "));
-        return taxon.canonicalName() + " is a " + rank + " in the Encyclopedia of Life's Dynamic Hierarchy (EOL page "
-                + NamedValues.value(pageId) + ").\nIts lineage, from Life down: " + path + ".";
+        return new AuthorityContent(ref, facts.get().text(), facts.get().citations());
     }
 }
