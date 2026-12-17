@@ -4,7 +4,6 @@ import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
-import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyRelease;
@@ -187,7 +186,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
         }
 
         // CITE -- every link, the EOL page included, for the landed rank
-        cite(methodObserver, landed, links, taxon);
+        cite(methodObserver, receiver, landed, placement, links);
         return landed;
     }
 
@@ -229,20 +228,21 @@ class IdentificationCommandImpl implements IdentificationCommand {
     }
 
     /**
-     * Cites every link of the correction for {@code landed}, each in its own library transaction: the EOL page under
-     * {@link Eol#SOURCE} with the slug EOL citations of a rank already carry, so it is never cited twice; every other
-     * link under a source named for its host. A citation that fails to write is counted and the rest proceed: the
+     * Cites every link of the correction for {@code landed}, each in its own library transaction: the EOL page as the
+     * receiver's own identifications cite it ({@link IdentificationReceiver#pageCitation}), so it is never cited twice;
+     * every other link under a source named for its host. A citation that fails to write is counted and the rest proceed: the
      * rank is landed either way.
      */
     @SuppressRepeatedSelect(reason = "Each citation attributes in its own transaction, so one failure leaves the "
             + "others standing; a correction carries at most CorrectionLinks.MAX_LINKS links.")
-    private void cite(MethodObserver methodObserver, EntityRef landed, CorrectionLinks links, EolTaxon taxon) {
+    private void cite(MethodObserver methodObserver, IdentificationReceiver<?> receiver, EntityRef landed,
+                      EolPlacement placement, CorrectionLinks links) {
         String rankSlug = NamedValues.value(landed.name());
+        String canonicalName = placement.placed() == null ? rankSlug : placement.placed().canonicalName();
         List<Supplier<OnlineSource>> citations = new ArrayList<Supplier<OnlineSource>>();
-        citations.add(() -> Eol.citation(CitationName.of(Eol.SOURCE.id() + "-" + rankSlug), links.page(),
-                taxon.canonicalName() + " -- " + Eol.SOURCE.displayName(), null, null, null));
+        citations.add(() -> receiver.pageCitation(landed, placement));
         for (WebAddress link : links.citations()) {
-            citations.add(() -> linkCitation(link, rankSlug, taxon.canonicalName()));
+            citations.add(() -> linkCitation(link, rankSlug, canonicalName));
         }
         for (Supplier<OnlineSource> citation : citations) {
             try {

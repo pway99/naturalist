@@ -2,6 +2,7 @@ package com.naturalist.identification;
 
 import com.naturalist.arachnids.ArachnidOrderName;
 import com.naturalist.authority.Citation;
+import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
@@ -228,6 +229,11 @@ class IdentificationCommandImplTest {
 
         @Override
         public PlacedAnswer prepare(PagePlacement page) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
             throw new UnsupportedOperationException();
         }
 
@@ -1148,6 +1154,8 @@ class IdentificationCommandImplTest {
     private static final EolTaxon POLISTES = page("eol-000002000003", EUMENIDAE, "Polistes", "genus", "31072");
     private static final EolTaxon POLISTES_AURIFER = page("eol-000002000004", POLISTES, "Polistes aurifer", "species",
             "985049");
+    private static final EolTaxon ARACHNIDA = page("eol-000000890725", ARTHROPODA, "Arachnida", "class", "165");
+    private static final EolTaxon ARANEAE = page("eol-000000890726", ARACHNIDA, "Araneae", "order", "166");
     private static final EolTaxon CHORDATA = page("eol-000000580649", LIFE, "Chordata", "phylum", "694");
     private static final EolTaxon AVES = page("eol-000000660136", CHORDATA, "Aves", "class", "695");
     private static final EolTaxon SULIFORMES = page("eol-000000690016", AVES, "Suliformes", "order", null);
@@ -1159,7 +1167,8 @@ class IdentificationCommandImplTest {
             List.of(LIFE, ARTHROPODA, INSECTA, HYMENOPTERA, VESPOIDEA),
             List.of(LIFE, ARTHROPODA, INSECTA, HYMENOPTERA, VESPOIDEA, EUMENIDAE, POLISTES),
             List.of(LIFE, ARTHROPODA, INSECTA, HYMENOPTERA, VESPOIDEA, EUMENIDAE, POLISTES, POLISTES_AURIFER),
-            List.of(LIFE, CHORDATA, AVES, SULIFORMES, SULIDAE, MORUS_GANNET));
+            List.of(LIFE, CHORDATA, AVES, SULIFORMES, SULIDAE, MORUS_GANNET),
+            List.of(LIFE, ARTHROPODA, ARACHNIDA, ARANEAE));
 
     /** The EOL import over {@link #LINEAGES}, each page found by id; no release at all when {@code released} is false. */
     private static EolHierarchyQuery pages(boolean released) {
@@ -1232,10 +1241,17 @@ class IdentificationCommandImplTest {
         private final List<PagePlacement> prepared = new ArrayList<PagePlacement>();
         private int commits;
 
-        PageReceiver(String slug, String anchor, EntityName lands) {
+        private final boolean pageIdInSlug;
+
+        /**
+         * {@code pageIdInSlug}: the receiver names its EOL page citations {@code eol-<rank>-<page id>}, as plants and
+         * arachnids do, else {@code eol-<rank>}, as insects do.
+         */
+        PageReceiver(String slug, String anchor, EntityName lands, boolean pageIdInSlug) {
             this.slug = slug;
             this.anchor = anchor;
             this.lands = lands;
+            this.pageIdInSlug = pageIdInSlug;
         }
 
         EntityRef ref() {
@@ -1293,6 +1309,13 @@ class IdentificationCommandImplTest {
         }
 
         @Override
+        public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
+            EolPageId pageId = placement.placed().pageId();
+            String name = "eol-" + landed.name().value() + (pageIdInSlug ? "-" + pageId.value() : "");
+            return Eol.citation(CitationName.of(name), pageId, slug + " page", null, null, null);
+        }
+
+        @Override
         public EntityRef commit(PagePlacement page) {
             commits++;
             held = true;
@@ -1301,9 +1324,9 @@ class IdentificationCommandImplTest {
     }
 
     private final PageReceiver insectPages = new PageReceiver("insects", "Insecta",
-            InsectSpeciesName.of("polistes-aurifer"));
+            InsectSpeciesName.of("polistes-aurifer"), false);
     private final PageReceiver arachnidPages = new PageReceiver("arachnids", "Arachnida",
-            ArachnidOrderName.of("araneae"));
+            ArachnidOrderName.of("araneae"), true);
     private final ScriptedVision noVision = new ScriptedVision(SPIDER);
 
     private IdentificationCommand pageCommand(EolHierarchyQuery eol) {
@@ -1484,5 +1507,29 @@ class IdentificationCommandImplTest {
                 .isSameAs(refusedByReceiver);
         assertThat(insectPages.commits).isZero();
         assertThat(library.attributed).isEmpty();
+    }
+
+    @Test
+    void pageCitation_isTheLandedReceiversOwnScheme() {
+        arachnidPages.held = true;
+
+        EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("166"), false);
+
+        assertThat(landed).isEqualTo(arachnidPages.ref());
+        assertThat(library.attributed).hasSize(3);
+        assertThat(library.attributed.getFirst().citation().name().value())
+                .as("plants and arachnids name an EOL page citation eol-<rank>-<page id>")
+                .isEqualTo("eol-araneae-166");
+        assertThat(library.attributed.get(1).citation().name().value())
+                .isEqualTo("bugguide-net-araneae-" + sha256PrefixUnchecked(BUGGUIDE));
+        assertThat(insectPages.asked).isEmpty();
+    }
+
+    private static String sha256PrefixUnchecked(String url) {
+        try {
+            return sha256Prefix(url);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

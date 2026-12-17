@@ -852,6 +852,30 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
     // ----- citations -----
 
     /**
+     * EOL's page {@code pageId} as the citation of the rank {@code rankName}, named {@code eol-<rank slug>-<page id>}:
+     * the one scheme both the identification path and {@link #pageCitation} write, so they never drift.
+     */
+    private static OnlineSource eolPageCitation(EntityName rankName, EolPageId pageId, String canonicalName) {
+        return Eol.citation(
+                CitationName.of("eol-" + NamedValues.value(rankName) + "-" + NamedValues.value(pageId)),
+                pageId, canonicalName + " -- " + Eol.SOURCE.displayName(), null, null, null);
+    }
+
+    @Override
+    public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
+        observer.arguments("pageCitation", i -> i
+                .valueObject(landed, "landed")
+                .whenNotNull(landed, c -> c.isTrue(PLANTS_DOMAIN.equals(landed.domain()), "landedHere"))
+                .readModel(placement, "placement")
+                .whenNotNull(placement, c -> c
+                        .isTrue(placement.isPlaced(), "pagePlaced")
+                        .whenNotNull(placement.placed(), d -> d.namedValue(placement.placed().pageId(), "pageId"))))
+                .throwWhenInvalid();
+        EolTaxon placed = placement.placed();
+        return eolPageCitation(landed.name(), placed.pageId(), placed.canonicalName());
+    }
+
+    /**
      * EOL's page as a citation for each new rank, attributed to it. A step without a page id is skipped and counted at
      * INFO (outside data that is fine as it is). Best-effort: a failed attribution is noticed and the rest go on.
      */
@@ -867,10 +891,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             }
             PlantRankName rankName = names.rankName(RUNGS.indexOf(rung.rank()));
             try {
-                OnlineSource citation = Eol.citation(
-                        CitationName.of("eol-" + NamedValues.value((EntityName) rankName) + "-"
-                                + NamedValues.value(pageId)),
-                        pageId, rung.name() + " -- " + Eol.SOURCE.displayName(), null, null, null);
+                OnlineSource citation = eolPageCitation((EntityName) rankName, pageId, rung.name());
                 libraryCommand.attributeCitation(new CitationAttribution(citation,
                         new EntityRef(PLANTS_DOMAIN, (EntityName) rankName), "Placed by the Encyclopedia of Life"));
             } catch (Exception e) {

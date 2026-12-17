@@ -1,5 +1,6 @@
 package com.naturalist.identification;
 
+import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
@@ -67,6 +68,13 @@ public interface IdentificationReceiver<P> {
      * transaction, like {@link #prepare(PlacedAnswer, String)}; {@link #commit} then writes it.
      */
     P prepare(PagePlacement page);
+
+    /**
+     * The citation of the placed taxon's EOL page for {@code landed}, the rank this receiver holds for it, named and
+     * titled as this receiver's own identifications cite EOL pages, so citing it again is idempotent. Builds the
+     * citation only: nothing is written.
+     */
+    OnlineSource pageCitation(EntityRef landed, EolPlacement placement);
 
     /** Writes the prepared catalogue in one domain transaction; returns the identified rank. */
     EntityRef commit(P prepared);

@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.library.CitationQuery;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
@@ -308,6 +309,20 @@ class PlantIdentificationReceiverTest {
     }
 
     // ----- citations -----
+
+    @Test
+    void pageCitation_isTheCitationTheIdentificationPathWrites() {
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
+        EolPlacement oak = oakPlacement(null);
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oak), null);
+
+        OnlineSource cited = receiver.pageCitation(
+                new EntityRef(new PlantsDomain(), PlantSpeciesName.of("quercus-agrifolia")), oak);
+
+        assertThat(cited.name()).isEqualTo(CitationName.of("eol-quercus-agrifolia-1151806"));
+        assertThat(nte.get(CitationQuery.class).getByName(cited.name()))
+                .as("the identification path wrote the same citation").contains(cited);
+    }
 
     @Test
     void prepare_stepWithoutPageId_noCitation_counted() {

@@ -3,6 +3,7 @@ package com.naturalist.identification;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolFinding;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
+import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.authority.eol.hierarchy.EolProvenance;
@@ -68,6 +69,11 @@ class ReceiverRoutingTest {
 
         @Override
         public Object prepare(PagePlacement page) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
             throw new UnsupportedOperationException();
         }
 

@@ -1,5 +1,13 @@
 package com.naturalist.insects;
 
+import com.naturalist.authority.eol.hierarchy.EolReleaseName;
+import com.naturalist.authority.eol.hierarchy.EolLineage;
+import com.naturalist.authority.eol.hierarchy.EolProvenance;
+import com.naturalist.authority.eol.hierarchy.EolRank;
+import com.naturalist.authority.eol.hierarchy.EolTaxonName;
+import com.naturalist.authority.eol.hierarchy.EolTaxon;
+import com.naturalist.authority.eol.Eol;
+import com.naturalist.library.CitationQuery;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.AuthorityContent;
 import com.naturalist.authority.AuthorityReference;
@@ -389,6 +397,42 @@ class InsectIdentificationReceiverTest {
     }
 
     // ----- citations -----
+
+    /** As production's EOL authority: every name it is asked about cites one EOL page, under {@link Eol#SOURCE}. */
+    private static final EolPageId TESTUS_PAGE = EolPageId.of("900000004");
+
+    @Test
+    void pageCitation_isTheCitationTheIdentificationPathWrites() {
+        nte.context(InsectsTestContextInternal.class).fake(ExternalAuthority.class, new ExternalAuthority() {
+            @Override
+            public AuthoritySource source() {
+                return Eol.SOURCE;
+            }
+
+            @Override
+            public Set<AuthorityReference> lookup(EntityName subject) {
+                return Set.of(new AuthorityReference(Eol.SOURCE, Eol.deepLink(TESTUS_PAGE)));
+            }
+
+            @Override
+            public AuthorityContent fetchContent(AuthorityReference ref) {
+                return new AuthorityContent(ref, "Stub content");
+            }
+        });
+        InsectIdentificationReceiver receiver = nte.get(InsectIdentificationReceiver.class);
+        EntityRef landed = keep(receiver, placed(SAMPLE));
+        EolTaxon testus = new EolTaxon(EolTaxonName.fromTaxonId("EOL-000900000004"), null, "Testus fabricatus",
+                "Testus fabricatus", null, EolRank.of("species"), TESTUS_PAGE, null,
+                new EolProvenance("dh-3-2", "EOL", null));
+        EolPlacement placement = new EolPlacement(testus, EolLineage.of(List.of(testus)), List.of(),
+                EolReleaseName.of("dh-3-2"));
+
+        OnlineSource cited = receiver.pageCitation(landed, placement);
+
+        assertThat(cited.name()).isEqualTo(CitationName.of("eol-testus-fabricatus"));
+        assertThat(nte.get(CitationQuery.class).getByName(cited.name()))
+                .as("the identification path wrote the same citation").contains(cited);
+    }
 
     @Test
     void identify_persistsCitationAssociationWhenCitationAlreadyExists() {

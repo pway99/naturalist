@@ -7,6 +7,7 @@ import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
@@ -753,6 +754,30 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     // ----- citation creation -----
 
+    /**
+     * {@code ref} as the citation of the rank {@code rankName}, named {@code <source id>-<rank slug>}: the one scheme
+     * both the identification path and {@link #pageCitation} write, so they never drift.
+     */
+    private static OnlineSource rankCitation(EntityName rankName, AuthorityReference ref) {
+        String rankSlug = NamedValues.value(rankName);
+        return new OnlineSource(CitationName.of(ref.source().id() + "-" + rankSlug), ref,
+                StringUtils.capitalize(rankSlug) + " -- " + ref.source().displayName(), null, null, null);
+    }
+
+    @Override
+    public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
+        observer.arguments("pageCitation", i -> i
+                .valueObject(landed, "landed")
+                .whenNotNull(landed, c -> c.isTrue(INSECTS_DOMAIN.equals(landed.domain()), "landedHere"))
+                .readModel(placement, "placement")
+                .whenNotNull(placement, c -> c
+                        .isTrue(placement.isPlaced(), "pagePlaced")
+                        .whenNotNull(placement.placed(), d -> d.namedValue(placement.placed().pageId(), "pageId"))))
+                .throwWhenInvalid();
+        return rankCitation(landed.name(),
+                new AuthorityReference(Eol.SOURCE, Eol.deepLink(placement.placed().pageId())));
+    }
+
     @SuppressRepeatedSelect(reason = "Each citation attributes in its own transaction, so one failure leaves the "
             + "others standing.")
     private void writeCitations(Map<InsectRankName, Set<AuthorityReference>> authorityRefs) {
@@ -760,11 +785,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
             InsectRankName rankName = entry.getKey();
             for (AuthorityReference ref : entry.getValue()) {
                 try {
-                    String citationSlug = ref.source().id() + "-" + rankName.value();
-                    CitationName citationName = CitationName.of(citationSlug);
-                    String title = StringUtils.capitalize(rankName.value()) + " -- " + ref.source().displayName();
-                    OnlineSource citation = new OnlineSource(
-                            citationName, ref, title, null, null, null);
+                    OnlineSource citation = rankCitation((EntityName) rankName, ref);
                     CitationAttribution attribution = new CitationAttribution(
                             citation,
                             new EntityRef(INSECTS_DOMAIN, (EntityName) rankName),

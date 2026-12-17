@@ -1,5 +1,6 @@
 package com.naturalist.arachnids;
 
+import com.naturalist.library.CitationQuery;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
@@ -323,6 +324,21 @@ class ArachnidIdentificationReceiverTest {
     }
 
     // ----- citations -----
+
+    @Test
+    void pageCitation_isTheCitationTheIdentificationPathWrites() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        EolPlacement misumena = misumenaPlacement("1153", null, "900000003");
+        receiver.prepare(placed(proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
+                misumena), null);
+
+        OnlineSource cited = receiver.pageCitation(
+                new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("misumena-vatia")), misumena);
+
+        assertThat(cited.name()).isEqualTo(CitationName.of("eol-misumena-vatia-900000003"));
+        assertThat(nte.get(CitationQuery.class).getByName(cited.name()))
+                .as("the identification path wrote the same citation").contains(cited);
+    }
 
     @Test
     void prepare_stepWithoutPageId_noCitation_counted() {
