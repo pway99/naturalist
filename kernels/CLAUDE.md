@@ -116,7 +116,7 @@ import com.naturalist.fieldnotes.Description;
 ### identification  (`com.naturalist.identification`)
 
 Shared identification vocabulary (framework, field-notes, text-generation, vision). `IdentificationRefused`
-(`Reason` = `RATE_LIMITED` | `BUDGET_EXHAUSTED` | `BUSY`, plus a `detail` string carrying the budget's
+(`Reason` = `RATE_LIMITED` | `BUDGET_EXHAUSTED` | `BUSY` | `UNPLACEABLE`, and for a correction to an EOL page `UNKNOWN_PAGE` | `RANK_NOT_IDENTIFIABLE` | `NO_RECEIVER` | `NEEDS_VISION`, plus a `detail` string carrying the budget's
 limit-kind name and an optional `resetAt`): the port-level refusal any adapter can catch
 without depending on `usage-api` or the resilience kernel. `RankDescriptionWriter` writes a new
 rank's four Durrell descriptions and features with one text-generation call, worded for the receiving

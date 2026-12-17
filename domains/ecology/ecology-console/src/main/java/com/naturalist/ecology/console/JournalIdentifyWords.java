@@ -51,6 +51,14 @@ final class JournalIdentifyWords {
             case BUSY -> "Two identifications are already running. Please wait a few seconds and try again.";
             case UNPLACEABLE -> "The answer for " + target + " could not be placed in a part of the tree of life this "
                     + "site keeps, so nothing was kept.";
+            case UNKNOWN_PAGE -> "That EOL page is not in the tree of life this site has imported, so nothing was "
+                    + "changed.";
+            case RANK_NOT_IDENTIFIABLE -> "That EOL page is " + (refused.detail() == null ? "unranked"
+                    : "a " + refused.detail()) + ", not an order, family, genus or species, so nothing was changed.";
+            case NO_RECEIVER -> "EOL places that page outside the insects, arachnids and plants this site keeps, so "
+                    + "nothing was changed.";
+            case NEEDS_VISION -> "Adding a new organism to the catalogue needs identification access, which this "
+                    + "account does not have, so nothing was changed.";
         };
     }
 

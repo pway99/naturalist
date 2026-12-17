@@ -1,5 +1,7 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.identification.CorrectionLinks;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
@@ -61,5 +63,10 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
             throw new IllegalStateException("no identification outcome was scripted");
         }
         return outcome;
+    }
+
+    @Override
+    public EntityRef catalogue(NaturalistName naturalist, CorrectionLinks links, boolean visionEntitled) {
+        throw new IllegalStateException("no catalogue was scripted");
     }
 }

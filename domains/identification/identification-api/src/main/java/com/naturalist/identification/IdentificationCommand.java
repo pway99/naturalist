@@ -1,5 +1,6 @@
 package com.naturalist.identification;
 
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageUpload;
@@ -28,4 +29,25 @@ public interface IdentificationCommand {
      */
     IdentificationOutcome identify(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist,
                                    String target, @Nullable String notes, @Nullable GridCell area);
+
+    /**
+     * The catalogue rank for the EOL page a naturalist named, cataloguing it first when no receiver holds it yet.
+     * No vision call, photo or staging. Read the page from the EOL import, check its rank is one the receivers
+     * identify to, route it by its lineage; a rank the catalogue already holds is returned as it is, nothing charged
+     * and no model called. Otherwise the naturalist must hold VISION ({@code visionEntitled}) and one unit of the
+     * identification budget is reserved before the receiver prepares (one text-generation call) and commits it.
+     *
+     * <p>Either way, every link in {@code links}, the EOL page included, is then cited for the landed rank with the
+     * note "Cited by a naturalist's correction"; a citation that fails to write is counted and the rest proceed.
+     *
+     * @return the landed rank
+     * @throws IdentificationRefused {@code UNKNOWN_PAGE}, {@code RANK_NOT_IDENTIFIABLE}, {@code NO_RECEIVER},
+     *                               {@code NEEDS_VISION} or {@code BUDGET_EXHAUSTED}; nothing is written
+     * @throws com.naturalist.exception.InvariantViolationException when the receiver refuses the page while
+     *                               preparing or committing it (for example {@code growthHabitNamed},
+     *                               {@code lifeCycleNamed}, {@code huntingStrategyNamed}, {@code pageRankReached},
+     *                               {@code cataloguedFamily}, {@code cataloguedOrder}); the budget unit is spent and
+     *                               nothing is written
+     */
+    EntityRef catalogue(NaturalistName naturalist, CorrectionLinks links, boolean visionEntitled);
 }

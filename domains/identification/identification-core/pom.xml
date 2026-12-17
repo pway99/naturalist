@@ -29,6 +29,11 @@
             <groupId>com.naturalist</groupId>
             <artifactId>usage-api</artifactId>
         </dependency>
+        <!-- LibraryCommand.attributeCitation: the links a naturalist's correction cites -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>library-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>observation</artifactId>

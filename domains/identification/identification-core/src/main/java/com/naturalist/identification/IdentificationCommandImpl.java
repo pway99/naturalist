@@ -1,11 +1,25 @@
 package com.naturalist.identification;
 
+import com.naturalist.authority.AuthorityReference;
+import com.naturalist.authority.AuthoritySource;
+import com.naturalist.authority.CitationName;
+import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.Eol;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyRelease;
+import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
+import com.naturalist.authority.eol.hierarchy.EolRank;
+import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.FileName;
+import com.naturalist.data.SuppressRepeatedSelect;
+import com.naturalist.ddd.NamedValues;
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.library.CitationAttribution;
+import com.naturalist.library.LibraryCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -30,10 +44,18 @@ import com.naturalist.vision.VisionService;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * The one identification pipeline: storable check → rate gate → bulkhead → store the stripped upload in staging →
@@ -68,6 +90,12 @@ class IdentificationCommandImpl implements IdentificationCommand {
     /** The image-store space a photo waits in until a receiver takes it. */
     static final String STAGING_SPACE = "identification";
 
+    /** The note every citation a naturalist's correction writes carries. */
+    static final String CORRECTION_NOTE = "Cited by a naturalist's correction";
+
+    /** {@link CitationName}'s longest slug. */
+    private static final int CITATION_NAME_LENGTH = 200;
+
     private static final Observer observer = Observer.forClass(IdentificationCommandImpl.class);
 
     private final RateLimiter rateLimiter;
@@ -77,19 +105,22 @@ class IdentificationCommandImpl implements IdentificationCommand {
     private final EolHierarchyQuery eol;
     private final ImageStore imageStore;
     private final List<IdentificationReceiver<?>> receivers;
+    private final LibraryCommand libraryCommand;
 
     IdentificationCommandImpl(Resilience resilience,
                               IdentificationBudget budget,
                               VisionService visionService,
                               EolHierarchyQuery eol,
                               ImageStore imageStore,
-                              List<IdentificationReceiver<?>> receivers) {
+                              List<IdentificationReceiver<?>> receivers,
+                              LibraryCommand libraryCommand) {
         Objects.requireNonNull(resilience, "resilience");
         Objects.requireNonNull(budget, "budget");
         Objects.requireNonNull(visionService, "visionService");
         Objects.requireNonNull(eol, "eol");
         Objects.requireNonNull(imageStore, "imageStore");
         Objects.requireNonNull(receivers, "receivers");
+        Objects.requireNonNull(libraryCommand, "libraryCommand");
         this.rateLimiter = resilience.rateLimiter(RATE_STRATEGY);
         this.bulkhead = resilience.bulkhead(RATE_STRATEGY);
         this.budget = budget;
@@ -97,6 +128,162 @@ class IdentificationCommandImpl implements IdentificationCommand {
         this.eol = eol;
         this.imageStore = imageStore;
         this.receivers = List.copyOf(receivers);
+        this.libraryCommand = libraryCommand;
+    }
+
+    @Override
+    public EntityRef catalogue(NaturalistName naturalist, CorrectionLinks links, boolean visionEntitled) {
+        MethodObserver methodObserver = observer.forMethod("catalogue");
+        methodObserver.arguments(i -> i
+                .entityName(naturalist, "naturalist")
+                .valueObject(links, "links"))
+                .throwWhenInvalid();
+
+        // READ -- the page, its lineage and the release they come from; no release or no such page is refused
+        EolPlacement placement = pagePlacement(links.page())
+                .orElseThrow(() -> refused(methodObserver, "pageKnown",
+                        new IdentificationRefused(IdentificationRefused.Reason.UNKNOWN_PAGE,
+                                NamedValues.value(links.page()), null)));
+        EolTaxon taxon = placement.placed();
+        methodObserver.state(s -> s
+                .readModel(placement, "placement")
+                .notNull(taxon, "placed"))
+                .throwWhenInvalid();
+
+        // RANK -- one the receivers identify to; checked before any receiver is asked, which refuses any other rank
+        if (!isIdentifiableRank(taxon.rank())) {
+            throw refused(methodObserver, "identifiableRank",
+                    new IdentificationRefused(IdentificationRefused.Reason.RANK_NOT_IDENTIFIABLE,
+                            taxon.rank() == null ? null : NamedValues.value(taxon.rank()), null));
+        }
+
+        // ROUTE -- by the page's own lineage: it is EOL's page, so there is no homonym to guess between
+        IdentificationReceiver<?> receiver = ReceiverRouting.route(placement, receivers)
+                .orElseThrow(() -> refused(methodObserver, "pageRoutable",
+                        new IdentificationRefused(IdentificationRefused.Reason.NO_RECEIVER, null, null)));
+
+        // ALREADY CATALOGUED -- nothing written, charged or called; the links are still cited
+        Optional<EntityRef> catalogued = receiver.catalogued(placement);
+        methodObserver.state(s -> s.isTrue(catalogued.isEmpty(), "notYetCatalogued")).observe(Level.INFO);
+        EntityRef landed;
+        if (catalogued.isPresent()) {
+            landed = catalogued.get();
+        } else {
+            // VISION -- creating a rank calls a model, so only a naturalist entitled to one may set it off
+            if (!visionEntitled) {
+                throw refused(methodObserver, "visionEntitled",
+                        new IdentificationRefused(IdentificationRefused.Reason.NEEDS_VISION, null, null));
+            }
+            // BUDGET -- one unit, reserved before the receiver's description call
+            try {
+                budget.reserve(naturalist);
+            } catch (BudgetExceededException over) {
+                throw refuse(methodObserver, naturalist, "withinBudget",
+                        new IdentificationRefused(IdentificationRefused.Reason.BUDGET_EXHAUSTED,
+                                over.limitKind().name(), over.resetAt()));
+            }
+            // CREATE -- a receiver's refusal of the page (an InvariantViolationException) reaches the caller as it is
+            landed = create(receiver, new PagePlacement(placement, naturalist));
+        }
+
+        // CITE -- every link, the EOL page included, for the landed rank
+        cite(methodObserver, landed, links, taxon);
+        return landed;
+    }
+
+    /** The page's placement in the current release: empty when no release is imported or it holds no such page. */
+    private Optional<EolPlacement> pagePlacement(EolPageId page) {
+        Optional<EolHierarchyRelease> release = eol.releases().current();
+        if (release.isEmpty()) {
+            return Optional.empty();
+        }
+        Optional<EolTaxon> taxon = eol.taxa().byPageId(page);
+        Optional<EolLineage> lineage = eol.taxa().lineage(page);
+        if (taxon.isEmpty() || lineage.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new EolPlacement(taxon.get(), lineage.get(), List.of(), release.get().name()));
+    }
+
+    /** True when EOL's rank is one of the ranks the receivers identify to. */
+    private static boolean isIdentifiableRank(@Nullable EolRank rank) {
+        return rank != null && rank.isValid()
+                && ProposedAnswer.IDENTIFIABLE_RANKS.contains(NamedValues.value(rank).toUpperCase(Locale.ROOT));
+    }
+
+    /**
+     * Counts a correction's refusal as a decision of {@code catalogue} (ERROR, J2) and returns it to throw. A refusal
+     * of the page itself spends nothing, so no usage event is written: only the budget gate goes through
+     * {@link #refuse}.
+     */
+    private static IdentificationRefused refused(MethodObserver methodObserver, String check,
+                                                 IdentificationRefused refused) {
+        methodObserver.refused(check).throwWhenInvalid(() -> refused);
+        return refused;
+    }
+
+    /** The receiver's page write: prepare outside any transaction (its one description call), then commit. */
+    private static <P> EntityRef create(IdentificationReceiver<P> receiver, PagePlacement page) {
+        P prepared = receiver.prepare(page);
+        return receiver.commit(prepared);
+    }
+
+    /**
+     * Cites every link of the correction for {@code landed}, each in its own library transaction: the EOL page under
+     * {@link Eol#SOURCE} with the slug EOL citations of a rank already carry, so it is never cited twice; every other
+     * link under a source named for its host. A citation that fails to write is counted and the rest proceed: the
+     * rank is landed either way.
+     */
+    @SuppressRepeatedSelect(reason = "Each citation attributes in its own transaction, so one failure leaves the "
+            + "others standing; a correction carries at most CorrectionLinks.MAX_LINKS links.")
+    private void cite(MethodObserver methodObserver, EntityRef landed, CorrectionLinks links, EolTaxon taxon) {
+        String rankSlug = NamedValues.value(landed.name());
+        List<Supplier<OnlineSource>> citations = new ArrayList<Supplier<OnlineSource>>();
+        citations.add(() -> Eol.citation(CitationName.of(Eol.SOURCE.id() + "-" + rankSlug), links.page(),
+                taxon.canonicalName() + " -- " + Eol.SOURCE.displayName(), null, null, null));
+        for (WebAddress link : links.citations()) {
+            citations.add(() -> linkCitation(link, rankSlug, taxon.canonicalName()));
+        }
+        for (Supplier<OnlineSource> citation : citations) {
+            try {
+                libraryCommand.attributeCitation(new CitationAttribution(citation.get(), landed, CORRECTION_NOTE));
+            } catch (RuntimeException e) {
+                methodObserver.noticeError("citationAttribute", e, Handling.SWALLOWED);
+            }
+        }
+    }
+
+    /**
+     * A link other than the EOL page, as a citation: its source is its host (lowercased, without {@code www.}), and
+     * its slug {@code <host slug>-<rank slug>-<first 8 hex of the link's SHA-256>}, so each link is cited once per rank.
+     */
+    static OnlineSource linkCitation(WebAddress link, String rankSlug, String title) {
+        String address = NamedValues.value(link);
+        String host = StringUtils.removeStartIgnoreCase(URI.create(address).getHost(), "www.");
+        observer.state("linkCitation", s -> s.notBlank(host, "host")).throwWhenInvalid();
+        String hostSlug = slug(host.toLowerCase(Locale.ROOT), AuthoritySource.MAX_ID_LENGTH);
+        String hash = HexFormat.of().formatHex(sha256(address)).substring(0, 8);
+        String name = slug(hostSlug + "-" + rankSlug, CITATION_NAME_LENGTH - hash.length() - 1) + "-" + hash;
+        AuthoritySource source = new AuthoritySource(hostSlug,
+                StringUtils.truncate(host, AuthoritySource.MAX_DISPLAY_NAME_LENGTH));
+        return new OnlineSource(CitationName.of(name), new AuthorityReference(source, link),
+                title + " -- " + host, null, null, null);
+    }
+
+    /** {@code text} as a kebab-case slug of at most {@code maxLength} characters. */
+    private static String slug(String text, int maxLength) {
+        String kebab = StringUtils.strip(text.replaceAll("[^a-z0-9]+", "-"), "-");
+        return StringUtils.stripEnd(StringUtils.truncate(kebab, maxLength), "-");
+    }
+
+    private static byte[] sha256(String text) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException e) {
+            // every Java platform must provide SHA-256
+            observer.noticeError("sha256", "messageDigest", e, Handling.WRAPPED);
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
     }
 
     @Override
@@ -153,7 +340,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
      * Records who was refused -- the naturalist and nothing else -- through the budget seam, which writes one
      * {@code identification-refused} usage event for client relations (a usage event that fails to write is counted
      * and the refusal still stands), then throws {@code refused} as a decision named {@code check}, under
-     * {@code identify}'s method observer: every refusal is a decision of the identification, counted at ERROR (J2).
+     * the method observer of {@code identify} (or {@code catalogue}, for its budget refusal): every refusal is a decision of the identification, counted at ERROR (J2).
      * Returns only for the compiler; the caller writes {@code throw refuse(...)}.
      */
     private IdentificationRefused refuse(MethodObserver methodObserver, NaturalistName naturalist, String check,

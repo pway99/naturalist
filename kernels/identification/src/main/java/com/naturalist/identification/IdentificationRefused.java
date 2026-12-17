@@ -31,7 +31,27 @@ public final class IdentificationRefused extends RuntimeException {
          * EOL disagree on what the organism is, so nothing is kept. Raised after the vision call, so it costs
          * one identification.
          */
-        UNPLACEABLE
+        UNPLACEABLE,
+        /**
+         * A correction named an EOL page the imported hierarchy does not hold, or no release is imported. Nothing is
+         * written or charged.
+         */
+        UNKNOWN_PAGE,
+        /**
+         * A correction named an EOL page whose rank is not one the receivers identify to (order, family, genus or
+         * species); {@code detail} carries EOL's rank, if it has one. Nothing is written or charged.
+         */
+        RANK_NOT_IDENTIFIABLE,
+        /**
+         * A correction named an EOL page whose lineage holds no receiver's anchor: EOL places it outside the
+         * organisms the app keeps. Nothing is written or charged.
+         */
+        NO_RECEIVER,
+        /**
+         * A correction would create a rank, which calls a model, and the naturalist does not hold VISION. Nothing is
+         * written or charged.
+         */
+        NEEDS_VISION
     }
 
     private final Reason reason;

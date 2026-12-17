@@ -1,6 +1,9 @@
 package com.naturalist.identification;
 
 import com.naturalist.arachnids.ArachnidOrderName;
+import com.naturalist.authority.Citation;
+import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolFinding;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
@@ -15,7 +18,12 @@ import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.FileName;
+import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.WebAddress;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.insects.InsectSpeciesName;
+import com.naturalist.library.CitationAttribution;
+import com.naturalist.library.LibraryCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
@@ -60,11 +68,15 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -487,6 +499,7 @@ class IdentificationCommandImplTest {
                 .sum();
     }
     private final CountingBudget budget = new CountingBudget();
+    private final RecordingLibrary library = new RecordingLibrary();
 
     private IdentificationCommand command(Resilience resilience, VisionService vision, EolHierarchyQuery eol) {
         return command(resilience, vision, eol, store);
@@ -495,7 +508,7 @@ class IdentificationCommandImplTest {
     private IdentificationCommand command(Resilience resilience, VisionService vision, EolHierarchyQuery eol,
                                           ImageStore imageStore) {
         return new IdentificationCommandImpl(resilience, budget, vision, eol, imageStore,
-                List.of(insects, arachnids, plants));
+                List.of(insects, arachnids, plants), library);
     }
 
     private IdentificationCommand command(VisionService vision, EolHierarchyQuery eol) {
@@ -1110,5 +1123,366 @@ class IdentificationCommandImplTest {
         try (Stream<Path> walk = Files.walk(root)) {
             return walk.filter(Files::isRegularFile).toList();
         }
+    }
+
+    // ----- cataloguing from an EOL page -----
+
+    private static final String CORRECTION_NOTE = "Cited by a naturalist's correction";
+    private static final String BUGGUIDE = "https://bugguide.net/node/view/1838146";
+    private static final String INATURALIST = "https://www.inaturalist.org/taxa/129513";
+
+    /** A rank of EOL's seed slice, with its real page id, rank and taxon id. */
+    private static EolTaxon page(String taxonId, @Nullable EolTaxon parent, String canonicalName,
+                                 @Nullable String rank, @Nullable String pageId) {
+        return new EolTaxon(EolTaxonName.of(taxonId), parent == null ? null : parent.name(), canonicalName,
+                canonicalName, null, rank == null ? null : EolRank.of(rank),
+                pageId == null ? null : EolPageId.of(pageId), null, PROVENANCE);
+    }
+
+    private static final EolTaxon LIFE = page("eol-000000000001", null, "Life", null, "2913056");
+    private static final EolTaxon ARTHROPODA = page("eol-000000884395", LIFE, "Arthropoda", "phylum", "164");
+    private static final EolTaxon INSECTA = page("eol-000000976489", ARTHROPODA, "Insecta", "class", "344");
+    private static final EolTaxon HYMENOPTERA = page("eol-000000987355", INSECTA, "Hymenoptera", "order", "648");
+    private static final EolTaxon VESPOIDEA = page("eol-000002000001", HYMENOPTERA, "Vespoidea", "superfamily", "698");
+    private static final EolTaxon EUMENIDAE = page("eol-000002000002", VESPOIDEA, "Eumenidae", "family", "51384155");
+    private static final EolTaxon POLISTES = page("eol-000002000003", EUMENIDAE, "Polistes", "genus", "31072");
+    private static final EolTaxon POLISTES_AURIFER = page("eol-000002000004", POLISTES, "Polistes aurifer", "species",
+            "985049");
+    private static final EolTaxon CHORDATA = page("eol-000000580649", LIFE, "Chordata", "phylum", "694");
+    private static final EolTaxon AVES = page("eol-000000660136", CHORDATA, "Aves", "class", "695");
+    private static final EolTaxon SULIFORMES = page("eol-000000690016", AVES, "Suliformes", "order", null);
+    private static final EolTaxon SULIDAE = page("eol-000000690045", SULIFORMES, "Sulidae", "family", "7984");
+    private static final EolTaxon MORUS_GANNET = page("eol-000000690046", SULIDAE, "Morus", "genus", "45509064");
+
+    private static final List<List<EolTaxon>> LINEAGES = List.of(
+            List.of(LIFE),
+            List.of(LIFE, ARTHROPODA, INSECTA, HYMENOPTERA, VESPOIDEA),
+            List.of(LIFE, ARTHROPODA, INSECTA, HYMENOPTERA, VESPOIDEA, EUMENIDAE, POLISTES),
+            List.of(LIFE, ARTHROPODA, INSECTA, HYMENOPTERA, VESPOIDEA, EUMENIDAE, POLISTES, POLISTES_AURIFER),
+            List.of(LIFE, CHORDATA, AVES, SULIFORMES, SULIDAE, MORUS_GANNET));
+
+    /** The EOL import over {@link #LINEAGES}, each page found by id; no release at all when {@code released} is false. */
+    private static EolHierarchyQuery pages(boolean released) {
+        Map<EolPageId, List<EolTaxon>> byPage = new LinkedHashMap<EolPageId, List<EolTaxon>>();
+        for (List<EolTaxon> lineage : LINEAGES) {
+            byPage.put(lineage.getLast().pageId(), lineage);
+        }
+        EolHierarchyQuery.TaxonQuery taxa = (EolHierarchyQuery.TaxonQuery) Proxy.newProxyInstance(
+                EolHierarchyQuery.class.getClassLoader(), new Class<?>[]{EolHierarchyQuery.TaxonQuery.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("byPageId")) {
+                        return Optional.ofNullable(byPage.get((EolPageId) args[0])).map(List::getLast);
+                    }
+                    if (method.getName().equals("lineage") && args[0] instanceof EolPageId pageId) {
+                        return Optional.ofNullable(byPage.get(pageId)).map(EolLineage::of);
+                    }
+                    throw new AssertionError("unexpected " + method.getName());
+                });
+        EolHierarchyQuery.ReleaseQuery releases = (EolHierarchyQuery.ReleaseQuery) Proxy.newProxyInstance(
+                EolHierarchyQuery.class.getClassLoader(), new Class<?>[]{EolHierarchyQuery.ReleaseQuery.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("current")) {
+                        return released ? Optional.of(new EolHierarchyRelease(RELEASE, "3.2", "1",
+                                "0123456789abcdef0123456789abcdef", Instant.EPOCH, 1L, 0L)) : Optional.empty();
+                    }
+                    throw new AssertionError("unexpected " + method.getName());
+                });
+        return (EolHierarchyQuery) Proxy.newProxyInstance(EolHierarchyQuery.class.getClassLoader(),
+                new Class<?>[]{EolHierarchyQuery.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "taxa" -> taxa;
+                    case "releases" -> releases;
+                    default -> throw new AssertionError("unexpected " + method.getName());
+                });
+    }
+
+    /** A library that records each attribution, failing the first {@code failuresLeft}. */
+    private static final class RecordingLibrary implements LibraryCommand {
+        private final List<CitationAttribution> attributed = new ArrayList<CitationAttribution>();
+        private int failuresLeft;
+
+        @Override
+        public CitationCommand citations() {
+            throw new AssertionError("the correction attributes; it never writes a citation alone");
+        }
+
+        @Override
+        public CitationAssociationCommand citationAssociations() {
+            throw new AssertionError("the correction attributes; it never writes an association alone");
+        }
+
+        @Override
+        public void attributeCitation(CitationAttribution attribution) {
+            if (failuresLeft > 0) {
+                failuresLeft--;
+                throw new IllegalStateException("library unavailable");
+            }
+            attributed.add(attribution);
+        }
+    }
+
+    /** A receiver of EOL pages: holds its rank once committed, and records what it prepared. */
+    private static final class PageReceiver implements IdentificationReceiver<PagePlacement> {
+        private final String slug;
+        private final String anchor;
+        private final EntityName lands;
+        private boolean held;
+        private @Nullable RuntimeException prepareFailure;
+        private final List<EolPlacement> asked = new ArrayList<EolPlacement>();
+        private final List<PagePlacement> prepared = new ArrayList<PagePlacement>();
+        private int commits;
+
+        PageReceiver(String slug, String anchor, EntityName lands) {
+            this.slug = slug;
+            this.anchor = anchor;
+            this.lands = lands;
+        }
+
+        EntityRef ref() {
+            return new EntityRef(domain(), lands);
+        }
+
+        @Override
+        public DomainId domain() {
+            return new Domain(slug);
+        }
+
+        @Override
+        public String anchor() {
+            return anchor;
+        }
+
+        @Override
+        public Set<String> anchorAliases() {
+            return Set.of(anchor);
+        }
+
+        @Override
+        public String expertWord() {
+            return slug + "-expert";
+        }
+
+        @Override
+        public Optional<ReceiverExtras> extras() {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<FollowUpTurn> followUp(PlacedAnswer answer) {
+            throw new AssertionError("a correction has no model answer");
+        }
+
+        @Override
+        public PagePlacement prepare(PlacedAnswer answer, @Nullable String followUpReplyJson) {
+            throw new AssertionError("a correction has no model answer");
+        }
+
+        @Override
+        public Optional<EntityRef> catalogued(EolPlacement placement) {
+            asked.add(placement);
+            return held ? Optional.of(ref()) : Optional.empty();
+        }
+
+        @Override
+        public PagePlacement prepare(PagePlacement page) {
+            if (prepareFailure != null) {
+                throw prepareFailure;
+            }
+            prepared.add(page);
+            return page;
+        }
+
+        @Override
+        public EntityRef commit(PagePlacement page) {
+            commits++;
+            held = true;
+            return ref();
+        }
+    }
+
+    private final PageReceiver insectPages = new PageReceiver("insects", "Insecta",
+            InsectSpeciesName.of("polistes-aurifer"));
+    private final PageReceiver arachnidPages = new PageReceiver("arachnids", "Arachnida",
+            ArachnidOrderName.of("araneae"));
+    private final ScriptedVision noVision = new ScriptedVision(SPIDER);
+
+    private IdentificationCommand pageCommand(EolHierarchyQuery eol) {
+        return new IdentificationCommandImpl(GateResilience.open(), budget, noVision, eol, store,
+                List.of(insectPages, arachnidPages), library);
+    }
+
+    private static CorrectionLinks links(String page) {
+        return CorrectionLinks.parse("https://eol.org/pages/" + page + "\n" + BUGGUIDE + "\n" + INATURALIST);
+    }
+
+    private static String sha256Prefix(String url) throws NoSuchAlgorithmException {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(url.getBytes(StandardCharsets.UTF_8));
+        return HexFormat.of().formatHex(digest).substring(0, 8);
+    }
+
+    private static IdentificationRefused.Reason refusal(Runnable call) {
+        try {
+            call.run();
+        } catch (IdentificationRefused refused) {
+            return refused.reason();
+        }
+        throw new AssertionError("not refused");
+    }
+
+    @Test
+    void newPage_withVision_createsChargesOnceAndCites() throws NoSuchAlgorithmException {
+        EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("985049"), true);
+
+        assertThat(landed).isEqualTo(new EntityRef(new Domain("insects"), InsectSpeciesName.of("polistes-aurifer")));
+        assertThat(budget.reserved).hasValue(1);
+        assertThat(insectPages.prepared).singleElement().satisfies(page -> {
+            assertThat(page.naturalist()).isEqualTo(PAT);
+            assertThat(page.placement().placed()).isEqualTo(POLISTES_AURIFER);
+            assertThat(page.placement().lineage()).isEqualTo(EolLineage.of(LINEAGES.get(3)));
+            assertThat(page.placement().release()).isEqualTo(RELEASE);
+        });
+        assertThat(insectPages.commits).isEqualTo(1);
+        assertThat(arachnidPages.asked).isEmpty();
+        assertThat(noVision.identifyCalls).hasValue(0);
+        assertThat(store.calls).isEmpty();
+
+        assertThat(library.attributed).hasSize(3).allSatisfy(attribution -> {
+            assertThat(attribution.subject()).isEqualTo(landed);
+            assertThat(attribution.note()).isEqualTo(CORRECTION_NOTE);
+        });
+        List<Citation> citations = library.attributed.stream().map(CitationAttribution::citation).toList();
+        assertThat(citations).extracting(c -> c.name().value()).containsExactly(
+                "eol-polistes-aurifer",
+                "bugguide-net-polistes-aurifer-" + sha256Prefix(BUGGUIDE),
+                "inaturalist-org-polistes-aurifer-" + sha256Prefix(INATURALIST));
+        assertThat(citations).allSatisfy(c -> assertThat(c).isInstanceOf(OnlineSource.class));
+        OnlineSource eolPage = (OnlineSource) citations.get(0);
+        assertThat(eolPage.authorityReference().source()).isEqualTo(Eol.SOURCE);
+        assertThat(eolPage.authorityReference().url()).isEqualTo(Eol.deepLink(EolPageId.of("985049")));
+        OnlineSource bugguide = (OnlineSource) citations.get(1);
+        assertThat(bugguide.authorityReference().source().id()).isEqualTo("bugguide-net");
+        assertThat(bugguide.authorityReference().source().displayName()).isEqualTo("bugguide.net");
+        assertThat(bugguide.authorityReference().url()).isEqualTo(WebAddress.of(BUGGUIDE));
+        OnlineSource inaturalist = (OnlineSource) citations.get(2);
+        assertThat(inaturalist.authorityReference().source().id()).isEqualTo("inaturalist-org");
+        assertThat(inaturalist.authorityReference().source().displayName()).isEqualTo("inaturalist.org");
+    }
+
+    @Test
+    void newPage_withoutVision_refusedNothingWritten() {
+        IdentificationCommand command = pageCommand(pages(true));
+
+        assertThat(refusal(() -> command.catalogue(PAT, links("985049"), false)))
+                .isEqualTo(IdentificationRefused.Reason.NEEDS_VISION);
+        assertThat(budget.reserved).hasValue(0);
+        assertThat(insectPages.prepared).isEmpty();
+        assertThat(insectPages.commits).isZero();
+        assertThat(library.attributed).isEmpty();
+    }
+
+    @Test
+    void cataloguedPage_withoutVision_citesAndChargesNothing() {
+        insectPages.held = true;
+
+        EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("985049"), false);
+
+        assertThat(landed).isEqualTo(insectPages.ref());
+        assertThat(budget.reserved).hasValue(0);
+        assertThat(insectPages.prepared).isEmpty();
+        assertThat(insectPages.commits).isZero();
+        assertThat(library.attributed).hasSize(3)
+                .allSatisfy(attribution -> assertThat(attribution.subject()).isEqualTo(landed));
+    }
+
+    @Test
+    void samePageTwice_chargesOnce() {
+        IdentificationCommand command = pageCommand(pages(true));
+
+        EntityRef first = command.catalogue(PAT, links("985049"), true);
+        EntityRef second = command.catalogue(PAT, links("985049"), true);
+
+        assertThat(second).isEqualTo(first);
+        assertThat(budget.reserved).hasValue(1);
+        assertThat(insectPages.prepared).hasSize(1);
+        assertThat(insectPages.commits).isEqualTo(1);
+        // the library keeps each citation once: re-attributing is its no-op
+        assertThat(library.attributed).hasSize(6);
+    }
+
+    @Test
+    void unknownPage_refused() {
+        assertThat(refusal(() -> pageCommand(pages(true)).catalogue(PAT, links("999999999"), true)))
+                .isEqualTo(IdentificationRefused.Reason.UNKNOWN_PAGE);
+        assertThat(refusal(() -> pageCommand(pages(false)).catalogue(PAT, links("985049"), true)))
+                .as("no release imported: no page is known")
+                .isEqualTo(IdentificationRefused.Reason.UNKNOWN_PAGE);
+        assertThat(budget.reserved).hasValue(0);
+        assertThat(insectPages.asked).isEmpty();
+        assertThat(library.attributed).isEmpty();
+    }
+
+    @Test
+    void unrankedPage_refused() {
+        IdentificationCommand command = pageCommand(pages(true));
+
+        assertThat(refusal(() -> command.catalogue(PAT, links("698"), true)))
+                .as("Vespoidea is a superfamily")
+                .isEqualTo(IdentificationRefused.Reason.RANK_NOT_IDENTIFIABLE);
+        assertThat(refusal(() -> command.catalogue(PAT, links("2913056"), true)))
+                .as("Life has no rank")
+                .isEqualTo(IdentificationRefused.Reason.RANK_NOT_IDENTIFIABLE);
+        assertThat(insectPages.asked).isEmpty();
+        assertThat(budget.reserved).hasValue(0);
+        assertThat(library.attributed).isEmpty();
+    }
+
+    @Test
+    void pageOutsideReceivers_refused() {
+        assertThat(refusal(() -> pageCommand(pages(true)).catalogue(PAT, links("45509064"), true)))
+                .as("Morus the gannet is a bird")
+                .isEqualTo(IdentificationRefused.Reason.NO_RECEIVER);
+        assertThat(insectPages.asked).isEmpty();
+        assertThat(arachnidPages.asked).isEmpty();
+        assertThat(budget.reserved).hasValue(0);
+        assertThat(library.attributed).isEmpty();
+    }
+
+    @Test
+    void budgetExhausted_refusedBeforePrepare() {
+        budget.exhausted = true;
+
+        IdentificationCommand command = pageCommand(pages(true));
+        assertThatThrownBy(() -> command.catalogue(PAT, links("31072"), true))
+                .isInstanceOfSatisfying(IdentificationRefused.class, refused -> {
+                    assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.BUDGET_EXHAUSTED);
+                    assertThat(refused.detail()).isEqualTo(LimitKind.DAILY.name());
+                    assertThat(refused.resetAt()).isEqualTo(Instant.EPOCH);
+                });
+        assertThat(insectPages.prepared).isEmpty();
+        assertThat(insectPages.commits).isZero();
+        assertThat(library.attributed).isEmpty();
+        assertThat(budget.refusedWho).as("the refusal is recorded as a usage event").containsExactly(PAT);
+    }
+
+    @Test
+    void citationFailure_stillReturnsRank() {
+        library.failuresLeft = 1;
+
+        EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("985049"), true);
+
+        assertThat(landed).isEqualTo(insectPages.ref());
+        assertThat(insectPages.commits).isEqualTo(1);
+        assertThat(library.attributed).as("the EOL page failed; the other two links are cited").hasSize(2);
+    }
+
+    @Test
+    void receiverRefusal_propagatesUnchanged() {
+        RuntimeException refusedByReceiver = new IllegalStateException("growthHabitNamed");
+        insectPages.prepareFailure = refusedByReceiver;
+
+        assertThatThrownBy(() -> pageCommand(pages(true)).catalogue(PAT, links("985049"), true))
+                .isSameAs(refusedByReceiver);
+        assertThat(insectPages.commits).isZero();
+        assertThat(library.attributed).isEmpty();
     }
 }

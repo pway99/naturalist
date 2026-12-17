@@ -158,7 +158,8 @@ observation                 →  framework, identifiers, taxonomy
 identification              →  framework, field-notes, text-generation, vision
 identification-api          →  framework, identifiers, field-notes, observation, catalog, identification,
                                eol-api, vision
-identification-core         →  identification-api, vision, usage-api, eol-api, observation, catalog, framework
+identification-core         →  identification-api, vision, usage-api, eol-api, library-api (LibraryCommand: a correction's
+                               citations), observation, catalog, framework
 identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification,
                                observation, vision, identifiers, framework, spring-web, spring-webmvc,
                                spring-context

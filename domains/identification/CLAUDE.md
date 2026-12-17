@@ -30,6 +30,18 @@ each receiver brings its anchor and its writes. Design:
 8. the receiver's optional **follow-up** turn on the open vision exchange, then **prepare** and **commit**: the receiver writes ranks only, new parent ranks with the placeholder description that a background worker replaces after commit. The staged photo is deleted when the hand-off
    ends, kept or failed.
 
+## Cataloguing from an EOL page
+
+`IdentificationCommandImpl.catalogue(naturalist, CorrectionLinks, visionEntitled)` lands a naturalist's correction on
+a catalogue rank with no vision call, photo or staging: read the page and its lineage from the current release
+(`UNKNOWN_PAGE`), check its rank is order, family, genus or species (`RANK_NOT_IDENTIFIABLE`), route by its lineage
+(`NO_RECEIVER`). A rank the receiver already holds (`catalogued`) is returned uncharged; otherwise VISION is required
+(`NEEDS_VISION`), one budget unit is reserved (`BUDGET_EXHAUSTED`, with its usage event), and the receiver's
+`prepare(PagePlacement)` and `commit` create it (their page refusals propagate unchanged). Every link, the EOL page
+included, is then cited for the landed rank through `LibraryCommand.attributeCitation`, note "Cited by a naturalist's
+correction"; the EOL page under `eol-<rank slug>`, every other link under its host's source and
+`<host slug>-<rank slug>-<8 hex of sha256(url)>`. A citation that fails is noticed and the rest proceed.
+
 ## Failure contract
 
 - The gates refuse before anything is stored: `RATE_LIMITED`, `BUSY` (`IdentificationRefused`).
