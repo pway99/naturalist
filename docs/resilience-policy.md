@@ -67,11 +67,13 @@ A `TimeoutConfig` names who waits on the call, and that sets its ceiling
 | Class | Ceiling | Use for |
 | --- | --- | --- |
 | `REQUEST` (default) | 2 s (`MAX_TIMEOUT`) | Anything on a visitor's request path. |
-| `UPLOAD` | 30 s (`MAX_UPLOAD_TIMEOUT`) | A request-path call that ships a binary payload (vision upload, photo store), and the one request-path text call that fills a new rank's required field (Pat, 2026-12-16); the background description calls share the strategy. |
-| `BACKGROUND` | 60 s (`MAX_BACKGROUND_TIMEOUT`) | Scheduled or batch work with no visitor waiting: a release watch, an importer, a nightly job. |
+| `UPLOAD` | 30 s (`MAX_UPLOAD_TIMEOUT`) | A request-path call that ships a binary payload (photo store), and the one text call that fills a new rank's required field (Pat, 2026-12-16); the background description calls share the strategy. |
+| `BACKGROUND` | 60 s (`MAX_BACKGROUND_TIMEOUT`) | Scheduled or batch work with no visitor waiting: a release watch, an importer, a nightly job, the identification worker. |
 
-`/identify`'s worst case is now about 60 s: the 30 s vision call, then the 30 s inline required-field text call when a
-new rank needs it. That stays under Cloudflare's 100 s origin limit.
+`vision.identification` is `BACKGROUND` (60 s) since identification became asynchronous (2026-12-16): `POST /identify`
+and the journal's identify rows save the request and answer at once, and the vision call runs only on ecology's
+identification worker (`EcologyIdentificationWorker`), so no request waits on it. A timeout fails the request
+`TIMED_OUT` and gives its charge back; the naturalist tries again from the request page.
 
 Use `BACKGROUND` only where no request thread can ever reach the call: the
 work runs on a scheduler or a worker of its own, and a slow upstream holds

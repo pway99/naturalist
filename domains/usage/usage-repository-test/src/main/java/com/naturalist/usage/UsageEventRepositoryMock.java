@@ -7,7 +7,10 @@ import com.naturalist.naturalist.NaturalistName;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 @MockDomainService
 class UsageEventRepositoryMock
@@ -32,5 +35,18 @@ class UsageEventRepositoryMock
                         && !e.instant().isBefore(since)
                         && (naturalist == null || e.naturalist().equals(naturalist)))
                 .toList();
+    }
+
+    @Override
+    public Optional<UsageEvent> deleteLatest(UsageCounterName counter, NaturalistName naturalist) {
+        observer().arguments("deleteLatest", i -> i
+                .identifier(counter, "counter")
+                .identifier(naturalist, "naturalist"))
+                .throwWhenInvalid();
+        Optional<UsageEvent> latest = testEntitySource().entityStream()
+                .filter(e -> e.counterName().equals(counter) && e.naturalist().equals(naturalist))
+                .max(Comparator.comparing(UsageEvent::instant));
+        latest.ifPresent(e -> testEntitySource().delete(Set.of(e.id())));
+        return latest;
     }
 }

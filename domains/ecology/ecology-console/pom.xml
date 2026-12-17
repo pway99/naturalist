@@ -57,17 +57,12 @@
             <groupId>com.naturalist</groupId>
             <artifactId>taxonomy</artifactId>
         </dependency>
-        <!-- an identify row's refusals: IdentificationRefused (identification) and a photo the model cannot read
-             (vision), caught as the identify page catches them -->
+        <!-- "Correct the identification" to an EOL page: IdentificationCommand.catalogue and CorrectionLinks
+             (identification-api), and the IdentificationRefused it throws (identification) -->
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>identification</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>vision</artifactId>
-        </dependency>
-        <!-- IdentificationCommand.catalogue and CorrectionLinks: "Correct the identification" to an EOL page -->
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>identification-api</artifactId>

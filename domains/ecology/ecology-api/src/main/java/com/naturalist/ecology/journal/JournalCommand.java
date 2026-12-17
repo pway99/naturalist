@@ -1,6 +1,7 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.StoryId;
@@ -13,6 +14,7 @@ import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.function.Supplier;
@@ -37,6 +39,54 @@ public interface JournalCommand {
 
     PhotoCommand photos();
 
+    PendingIdentificationCommand identifications();
+
+    /**
+     * A naturalist's identification requests once submitted: try again, discard, and the upkeep the app runs (resume
+     * after a restart, purge of old settled requests). Every command on one request is owner-only: a missing id and
+     * another naturalist's id give the same {@link EntryNotFoundException}.
+     */
+    interface PendingIdentificationCommand {
+
+        /** The most requests one naturalist may have {@code WAITING} at once; a submit beyond it is refused. */
+        int MAX_WAITING = 3;
+
+        /** How long a worker's claim holds before {@link #resume} hands the request out again. */
+        Duration STALE_CLAIM = Duration.ofMinutes(10);
+
+        /**
+         * Asks again about a settled request ({@code NOT_KEPT} or {@code FAILED}) with {@code target}, as a new
+         * submit: the request goes back to {@code WAITING} with its answer or failure cleared, and an
+         * {@link IdentificationSubmitted} is published. It reuses the stored photo unless {@code newPhoto} is given,
+         * which is stored stripped in its place; a request whose photo was deleted because it revealed an address
+         * needs a new one ({@code photoGiven}).
+         *
+         * @throws EntryNotFoundException                 if no request has the id, or it is not the viewer's
+         * @throws TooManyPendingIdentificationsException if the viewer already has {@link #MAX_WAITING} waiting
+         * @throws InvariantViolationException            if the request is still waiting ({@code settled}), or has
+         *                                                no photo and none is given ({@code photoGiven})
+         */
+        PendingIdentificationId retry(NaturalistName viewer, PendingIdentificationId id, String target,
+                                      @Nullable ImageUpload newPhoto);
+
+        /**
+         * Deletes the request and its stored photo. A photo that cannot be deleted is counted and left behind; the
+         * request is gone either way.
+         *
+         * @throws EntryNotFoundException if no request has the id, or it is not the viewer's
+         */
+        void discard(NaturalistName viewer, PendingIdentificationId id);
+
+        /**
+         * Publishes an {@link IdentificationSubmitted} for every request a worker may claim now: {@code WAITING},
+         * and unclaimed or claimed longer than {@link #STALE_CLAIM} ago. Read a page at a time; claims nothing.
+         */
+        void resume();
+
+        /** Deletes every settled request submitted before {@code before}, and its stored photo; waiting ones stay. */
+        void purgeSettled(Instant before);
+    }
+
     interface SightingCommand {
 
         /**
@@ -50,51 +100,47 @@ public interface JournalCommand {
                           @Nullable String notes);
 
         /**
-         * Records a sighting with one participant identified from a photo ({@code row}) beside the ones found by
-         * search ({@code searched}, which may be empty). In order: every check {@link #record} makes, but that there
-         * is a participant, so a mistake never spends an identification; then one identification that keeps only
-         * the name; a reply that is not kept answers {@link IdentifiedSighting.NotKept} and writes nothing. A kept
-         * one becomes a participant with the row's count and stage, merged into a searched participant naming the
-         * same entry (whose count and stage win where set); the sighting is recorded carrying the model's
-         * identification, and the row's photo is added to it showing that participant. Interactions are checked
-         * against the searched participants only: the identified one has no name until the model answers.
+         * Submits a sighting with one participant to be identified from a photo ({@code row}) beside the ones found by
+         * search ({@code searched}, which may be empty). Nothing is identified here: every check {@link #record}
+         * makes, but that there is a participant, runs first, and the photo must be one the image store can keep;
+         * then the photo is stored stripped of its metadata and the request saved as {@code WAITING}, and an
+         * {@link IdentificationSubmitted} is published for the worker that asks the model later. The worker records
+         * the sighting from the request exactly as submitted (see {@link PendingIdentification}).
          *
-         * <p>{@code area} is the sighting's own grid area, stored on it like the zone and sub-zone (the identify page
-         * passes the cell the naturalist typed, else the one read from the photo's location; the sighting form has no
-         * area input and passes none). It is private to the owner with the rest of the sighting. The row's
-         * {@code location} words are context for the model only and never stored.
+         * <p>{@code area} is the sighting's own grid area: the cell given, else the one read from the photo's
+         * location before its metadata is stripped. The row's {@code location} and {@code area} are context for the
+         * model only.
          *
-         * <p>The sighting and its photo are written one after the other, not in one transaction: a photo that then
-         * cannot be kept, for any reason, is counted and left out, and the sighting stays recorded, so a save never
-         * spends a second identification.
-         *
-         * <p>The identification's own refusals (rate, budget, busy, unplaceable) propagate as the identification
-         * pipeline throws them, with nothing written.
-         *
-         * @throws UnknownParticipantException if a searched participant is not in the catalogue
-         * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
+         * @return the request, which the naturalist follows through {@link JournalQuery#identifications()}
+         * @throws TooManyPendingIdentificationsException if the naturalist already has
+         *                                                {@link PendingIdentificationCommand#MAX_WAITING} waiting
+         * @throws UnknownParticipantException            if a searched participant is not in the catalogue
+         * @throws UnknownZoneException                   if the zone is unknown, or the sub-zone is not in the zone
          */
-        IdentifiedSighting recordIdentified(NaturalistName naturalist, List<Participant> searched,
-                                            List<Interaction> interactions, Instant observedOn,
-                                            @Nullable ZoneId zone, @Nullable SubZoneName subZone,
-                                            @Nullable GridCell area, @Nullable String notes, IdentifyRow row);
+        PendingIdentificationId recordIdentified(NaturalistName naturalist, List<Participant> searched,
+                                                 List<Interaction> interactions, Instant observedOn,
+                                                 @Nullable ZoneId zone, @Nullable SubZoneName subZone,
+                                                 @Nullable GridCell area, @Nullable String notes, IdentifyRow row);
 
         /**
-         * Applies {@code change} to the viewer's own sighting, as
-         * {@link #correct(NaturalistName, SightingId, UnaryOperator)} does, and adds one participant identified from
-         * a photo, in the same order of steps as {@link #recordIdentified}: the corrected sighting is checked before
-         * the identification, and a reply that is not kept changes nothing. A sighting carries one identification:
-         * one that already has it is refused before anything is spent, and so is one that would take away a
-         * participant a photo is submitted or shared for.
+         * Submits the viewer's own sighting, corrected by {@code change}, to have one participant identified from a
+         * photo, as {@link #recordIdentified} does: the corrected sighting is checked as
+         * {@link #correct(NaturalistName, SightingId, UnaryOperator)} checks it, and nothing about the sighting is
+         * written now. The request remembers the corrected sighting; the worker writes it once the model answers. A
+         * sighting carries one identification: one that already has it is refused, and so is one that would take
+         * away a participant a photo is submitted or shared for.
          *
-         * @throws EntryNotFoundException       if no sighting has the id, or it is not the viewer's
-         * @throws AlreadyIdentifiedException   if the sighting already carries an identification
-         * @throws ShareSubjectRemovedException if it takes away the participant a photo is submitted or shared for
-         * @throws UnknownParticipantException  if a participant the correction adds is not in the catalogue
-         * @throws UnknownZoneException         if the zone is unknown, or the sub-zone is not in the zone
+         * @throws EntryNotFoundException                 if no sighting has the id, or it is not the viewer's
+         * @throws AlreadyIdentifiedException             if the sighting already carries an identification
+         * @throws ShareSubjectRemovedException           if it takes away the participant a photo is submitted or
+         *                                                shared for
+         * @throws TooManyPendingIdentificationsException if the viewer already has
+         *                                                {@link PendingIdentificationCommand#MAX_WAITING} waiting
+         * @throws UnknownParticipantException            if a participant the correction adds is not in the catalogue
+         * @throws UnknownZoneException                   if the zone is unknown, or the sub-zone is not in the zone
          */
-        IdentifiedSighting correctIdentified(NaturalistName viewer, SightingId id, UnaryOperator<Sighting> change,
-                                             IdentifyRow row);
+        PendingIdentificationId correctIdentified(NaturalistName viewer, SightingId id,
+                                                  UnaryOperator<Sighting> change, IdentifyRow row);
 
         /**
          * Replaces a stored sighting with the corrected one: same id, same owner. A participant it takes away goes from

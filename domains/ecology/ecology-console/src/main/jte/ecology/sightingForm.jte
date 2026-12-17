@@ -15,18 +15,6 @@
             </ul>
         </div>
     @endif
-    @if(form.answer() != null)
-        <section class="journal-model-answer">
-            @if(form.answer().commonName() != null || form.answer().scientificName() != null)
-                <p><strong>The identifier's answer (model-written):</strong>
-                    @if(form.answer().commonName() != null)${form.answer().commonName()}@endif
-                    @if(form.answer().scientificName() != null) (<em>${form.answer().scientificName()}</em>)@endif</p>
-            @endif
-            @if(form.answer().modelNote() != null)
-                <p><strong>The identifier's reply (model-written):</strong> ${form.answer().modelNote()}</p>
-            @endif
-        </section>
-    @endif
     <form method="post" action="${form.action()}" class="journal-form" enctype="multipart/form-data">
         @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
         <label>When

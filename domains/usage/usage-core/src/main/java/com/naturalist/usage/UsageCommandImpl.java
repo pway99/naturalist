@@ -32,7 +32,7 @@ import java.util.Objects;
  * (including the {@code query.reserveState} call), so the synchronization
  * boundary — not the in-memory mock or a future RDBMS adapter — is what prevents
  * two concurrent callers from both observing {@code used == limit - 1} and both
- * inserting past the limit. {@code acknowledge}, {@code claimUnsentAlerts} and
+ * inserting past the limit. {@code release} shares the event log it removes from. {@code acknowledge}, {@code claimUnsentAlerts} and
  * {@code releaseClaim} are synchronized alongside it for the same reason the original combined service
  * synchronized every method: they share the same alert-repository state
  * {@code reserve}'s warning/hard-stop dedup writes to.
@@ -95,6 +95,14 @@ class UsageCommandImpl implements UsageCommand {
         UsageEvent event = new UsageEvent(UsageEventId.create(), COUNTER, naturalist, now);
         methodObserver.state(s -> s.observable(event, "event")).throwWhenInvalid();
         events.insert(event);
+    }
+
+    @Override
+    public synchronized void release(NaturalistName naturalist) {
+        MethodObserver methodObserver = observer.forMethod("release");
+        methodObserver.arguments(i -> i.identifier(naturalist, "naturalist")).throwWhenInvalid();
+        Optional<UsageEvent> removed = events.deleteLatest(COUNTER, naturalist);
+        methodObserver.state(s -> s.isPresent(removed, "reservationFound")).observe(Level.INFO);
     }
 
     private static LimitKind limitKindOf(UsageCounter rule) {

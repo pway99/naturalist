@@ -1,39 +1,40 @@
 package com.naturalist.ecology.console;
 
-import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.ecology.journal.EcologyScriptedIdentificationCommand;
-import com.naturalist.identification.IdentificationOutcome;
-import com.naturalist.identification.IdentificationRefused;
+import com.naturalist.ecology.journal.IdentifyRow;
+import com.naturalist.ecology.journal.Participant;
+import com.naturalist.ecology.journal.PendingIdentification;
 import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.observation.Identification;
+import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
+import com.naturalist.resilience.BulkheadFullException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * The sighting form's per-row toggle between searching the catalogue and identifying from a photo, as a
- * {@code @WebMvcTest} slice. The identification is the ecology test context's scripted one: no model runs, and its
- * call count says whether a save spent an identification.
+ * {@code @WebMvcTest} slice. A save with an identify row submits a request and asks no model: the ecology test
+ * context's scripted identification counts calls, and stays at none.
  */
 @WebMvcTest
 class JournalControllerIdentifyTest {
@@ -49,9 +50,7 @@ class JournalControllerIdentifyTest {
     private static final String BEE_ON_BORAGE = NamedValues.value(TestEcologyIdentifiers.Sightings.BeeOnBorage.id)
             .toString();
     private static final String TOGGLE = "Identify from a photo";
-    private static final String IDENTIFY_MODE = "name=\"participantMode\" value=\"identify\"";
-    private static final Identification IDENTIFICATION =
-            new Identification(0.9, "Banded abdomen and pollen baskets.", List.of());
+    private static final String STORE_BUSY = "The photo store is busy. Wait a moment and try again.";
 
     @Autowired
     MockMvc mockMvc;
@@ -68,6 +67,20 @@ class JournalControllerIdentifyTest {
 
         assertThat(html).contains(TOGGLE).contains(">Search<").contains("name=\"identifyPhoto\"")
                 .contains("name=\"identifyTarget\"").contains("name=\"participantMode\" value=\"search\"");
+    }
+
+    @Test
+    void newSighting_limitRate_saysTooManyRequests() throws Exception {
+        String limited = mockMvc.perform(get("/journal/sightings/new").param("limit", "RATE")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String other = mockMvc.perform(get("/journal/sightings/new").param("limit", "nonsense")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(limited).contains("Too many identification requests right now.");
+        assertThat(other).doesNotContain("Too many identification requests");
     }
 
     @Test
@@ -90,75 +103,47 @@ class JournalControllerIdentifyTest {
     }
 
     @Test
-    void recordSighting_identifyRow_redirectsToSighting() throws Exception {
-        identification.answer(received(JournalControllerTestConfig.HONEY_BEE, "Routed by its class."));
+    void recordSighting_identifyRow_submitsAndRedirectsToTheJournal() throws Exception {
         int before = identification.calls();
+        int sightings = sightingCount();
 
-        MvcResult result = mockMvc.perform(identifyingNewSighting(true)
+        mockMvc.perform(identifyingNewSighting(true)
                 .param("participantMode", "search").param("participantRef", BORAGE)
                 .param("participantCount", "").param("participantStage", "")
                 .param("participantMode", "identify").param("participantRef", "")
                 .param("participantCount", "2").param("participantStage", "adult"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(flash().attribute("routed", "Routed by its class."))
-                .andReturn();
+                .andExpect(redirectedUrl("/journal"))
+                .andExpect(flash().attribute("submitted", true));
 
-        assertThat(identification.calls()).isEqualTo(before + 1);
-        String redirect = result.getResponse().getRedirectedUrl();
-        assertThat(redirect).matches("/journal/sightings/[0-9a-f-]{36}");
-        String page = mockMvc.perform(get(redirect).requestAttr(CURRENT_NATURALIST, PATRICK)
-                .flashAttr("routed", "Routed by its class."))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        assertThat(page).contains("apis mellifera").contains("borago officinalis").contains("Routed by its class.")
-                .doesNotContain("EOL could not check this answer");
+        assertThat(identification.calls()).as("the model is asked later, off the request").isEqualTo(before);
+        assertThat(sightingCount()).isEqualTo(sightings);
+        assertThat(waiting()).anySatisfy(request -> {
+            assertThat(request.target()).isEqualTo("the bee on the borage");
+            assertThat(request.count()).isEqualTo(2);
+            assertThat(request.stage()).isEqualTo("adult");
+            assertThat(request.notes()).isEqualTo("on the borage, mid-morning");
+            assertThat(request.searched()).extracting(Participant::subject)
+                    .containsExactly(JournalControllerTestConfig.BORAGE);
+        });
     }
 
     @Test
-    void recordSighting_identifyRowNotCheckedAgainstEol_sightingPageSaysTheModelPlacedIt() throws Exception {
-        identification.answer(new IdentificationOutcome.Received(JournalControllerTestConfig.HONEY_BEE, null,
-                Boolean.FALSE, IDENTIFICATION));
-
-        MvcResult result = mockMvc.perform(identifyingNewSighting(true)
-                .param("participantMode", "identify").param("participantRef", "")
-                .param("participantCount", "").param("participantStage", ""))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(flash().attribute("routedNotCheckedAgainstEol", true))
-                .andReturn();
-
-        mockMvc.perform(get(result.getResponse().getRedirectedUrl()).requestAttr(CURRENT_NATURALIST, PATRICK)
-                .flashAttrs(result.getFlashMap()))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString(
-                        "EOL could not check this answer, so it was placed by the model's own names.")));
-    }
-
-    @Test
-    void recordSighting_notKept_formAgainWithModelsAnswer() throws Exception {
-        identification.answer(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NOT_FOUND, null, null,
-                null, "I see only a leaf."));
-        int before = identification.calls();
+    void recordSighting_identifyRowWithOtherPhotos_refusedWithoutSubmit() throws Exception {
+        long requests = waiting().size();
 
         String html = mockMvc.perform(identifyingNewSighting(true)
-                .param("participantMode", "search").param("participantRef", BORAGE)
-                .param("participantCount", "4").param("participantStage", "")
-                .param("participantMode", "identify").param("participantRef", "")
-                .param("participantCount", "2").param("participantStage", "adult"))
+                .file(new MockMultipartFile("photos", "more.jpg", "image/jpeg", ImageFixtures.decodableJpeg()))
+                .param("participantMode", "identify").param("participantRef", ""))
                 .andExpect(status().isUnprocessableContent())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(identification.calls()).isEqualTo(before + 1);
-        assertThat(html).contains("find the bee on the borage in this photo.")
-                .contains("I see only a leaf.")
-                .contains("value=\"" + BORAGE + "\"").contains("value=\"4\"")
-                .contains("value=\"2\"").contains("value=\"adult\"")
-                .contains("on the borage, mid-morning")
-                .doesNotContain(IDENTIFY_MODE);
+        assertThat(html).contains("Add other photos once the identification has finished");
+        assertThat(waiting()).hasSize((int) requests);
     }
 
     @Test
     void recordSighting_identifyRowWithoutVision_refusedWithoutCall() throws Exception {
-        identification.answer(received(JournalControllerTestConfig.HONEY_BEE, null));
         int before = identification.calls();
         int sightings = sightingCount();
 
@@ -174,7 +159,6 @@ class JournalControllerIdentifyTest {
 
     @Test
     void recordSighting_twoIdentifyRows_refused() throws Exception {
-        identification.answer(received(JournalControllerTestConfig.HONEY_BEE, null));
         int before = identification.calls();
 
         String html = mockMvc.perform(identifyingNewSighting(true)
@@ -188,43 +172,55 @@ class JournalControllerIdentifyTest {
     }
 
     @Test
-    void recordSighting_budgetExhausted_formAgain() throws Exception {
-        identification.refuse(new IdentificationRefused(IdentificationRefused.Reason.BUDGET_EXHAUSTED, "PER_USER",
-                null));
+    void recordSighting_threeWaiting_formAgain() throws Exception {
+        // Patrick's fixtures hold one waiting request: two more make three, and the form's is refused
+        for (int i = 0; i < 2; i++) {
+            JournalControllerTestConfig.ECOLOGY.journalCommand().sightings().recordIdentified(
+                    NaturalistName.of(PATRICK), List.of(), List.of(), Instant.parse("2026-05-03T10:00:00Z"), null,
+                    null, null, null, IdentifyRow.of(ImageUpload.of(ImageFixtures.decodableJpeg()), "a bee", null,
+                            null));
+        }
 
         String html = mockMvc.perform(identifyingNewSighting(true)
                 .param("participantMode", "identify").param("participantRef", ""))
                 .andExpect(status().isUnprocessableContent())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(html).contains("reached your daily identification limit.")
-                .contains("on the borage, mid-morning")
-                .contains(IDENTIFY_MODE);
+        assertThat(html).contains("You have 3 identifications in progress — check back when one finishes.")
+                .contains("on the borage, mid-morning");
+        assertThat(waiting()).hasSize(3);
     }
 
     @Test
-    void editSighting_alreadyIdentified_noToggle() throws Exception {
+    void recordSighting_storeBusy_formAgain() throws Exception {
+        assertRecordRefusedBusy(new BulkheadFullException("Bulkhead 'image.store.write' is full"));
+    }
+
+    @Test
+    void recordSighting_storeTimedOut_formAgain() throws Exception {
+        assertRecordRefusedBusy(storeTimeout());
+    }
+
+    @Test
+    void editSighting_storeBusy_formAgain() throws Exception {
+        assertCorrectionRefusedBusy(new BulkheadFullException("Bulkhead 'image.store.write' is full"));
+    }
+
+    @Test
+    void editSighting_storeTimedOut_formAgain() throws Exception {
+        assertCorrectionRefusedBusy(storeTimeout());
+    }
+
+    @Test
+    void editSighting_unidentified_showsToggle() throws Exception {
         mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .requestAttr(HAS_VISION, true))
                 .andExpect(status().isOk())
                 .andExpect(result -> assertThat(result.getResponse().getContentAsString()).contains(TOGGLE));
-        identification.answer(received(JournalControllerTestConfig.HONEY_BEE, null));
-        String identified = mockMvc.perform(identifyingNewSighting(true)
-                .param("participantMode", "identify").param("participantRef", ""))
-                .andExpect(status().is3xxRedirection())
-                .andReturn().getResponse().getRedirectedUrl();
-
-        String html = mockMvc.perform(get(identified + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
-                .requestAttr(HAS_VISION, true))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-
-        assertThat(html).doesNotContain(TOGGLE).doesNotContain("identifyPhoto");
     }
 
     @Test
-    void editSighting_identifyRow_addsParticipant() throws Exception {
-        identification.answer(received(JournalControllerTestConfig.PIPEVINE_SWALLOWTAIL, null));
+    void editSighting_identifyRow_submitsTheCorrection() throws Exception {
         int before = identification.calls();
 
         mockMvc.perform(multipart("/journal/sightings/" + BEE_ON_BORAGE + "/edit")
@@ -239,45 +235,26 @@ class JournalControllerIdentifyTest {
                 .param("participantCount", "").param("participantStage", "larva")
                 .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl())
-                        .isEqualTo("/journal/sightings/" + BEE_ON_BORAGE));
+                .andExpect(redirectedUrl("/journal"))
+                .andExpect(flash().attribute("submitted", true));
 
-        assertThat(identification.calls()).isEqualTo(before + 1);
+        assertThat(identification.calls()).isEqualTo(before);
+        assertThat(waiting()).anySatisfy(request -> {
+            assertThat(request.correcting()).isEqualTo(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
+            assertThat(request.target()).isEqualTo("the caterpillar");
+            assertThat(request.stage()).isEqualTo("larva");
+        });
         String page = mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(page).contains("battus philenor").contains("larva").contains("apis mellifera");
+        assertThat(page).as("the sighting waits for the answer").doesNotContain("battus philenor");
     }
 
-    @Test
-    void editSighting_alreadyIdentified_handMadePost_refusedWithoutCall() throws Exception {
-        identification.answer(received(JournalControllerTestConfig.HONEY_BEE, null));
-        String identified = mockMvc.perform(identifyingNewSighting(true)
-                .param("participantMode", "identify").param("participantRef", ""))
-                .andExpect(status().is3xxRedirection())
-                .andReturn().getResponse().getRedirectedUrl();
-        identification.answer(received(JournalControllerTestConfig.PIPEVINE_SWALLOWTAIL, null));
-        int before = identification.calls();
-
-        String html = mockMvc.perform(multipart(identified + "/edit")
-                .file(identifyPhoto())
-                .param("identifyTarget", "the caterpillar")
-                .param("observedOn", "2026-05-03T10:00")
-                .param("notes", "a second look")
-                .param("participantMode", "search").param("participantRef", HONEY_BEE)
-                .param("participantMode", "identify").param("participantRef", "")
-                .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
-                .andExpect(status().isUnprocessableContent())
-                .andReturn().getResponse().getContentAsString();
-
-        assertThat(identification.calls()).isEqualTo(before);
-        assertThat(html).contains("This sighting already has an identification from a photo.")
-                .doesNotContain(TOGGLE);
-        String page = mockMvc.perform(get(identified).requestAttr(CURRENT_NATURALIST, PATRICK))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        assertThat(page).contains("on the borage, mid-morning").doesNotContain("a second look")
-                .doesNotContain("battus philenor");
+    private List<PendingIdentification> waiting() {
+        return JournalControllerTestConfig.ECOLOGY.journalQuery().identifications()
+                .forNaturalist(NaturalistName.of(PATRICK), PageRequest.console(0)).stream()
+                .filter(PendingIdentification::waiting)
+                .toList();
     }
 
     private int sightingCount() {
@@ -298,11 +275,61 @@ class JournalControllerIdentifyTest {
         return request;
     }
 
+    /** A write past its timeout, as the resilience adapter throws it: its own type, carrying the timeout as cause. */
+    private static RuntimeException storeTimeout() {
+        return new IllegalStateException("Timeout 'image.store.write' exceeded its configured duration",
+                new TimeoutException());
+    }
+
+    /** The new-sighting form with an identify row, its photo store failing with {@code busy}: the form again, unqueued. */
+    private void assertRecordRefusedBusy(RuntimeException busy) throws Exception {
+        int before = waiting().size();
+        JournalControllerTestConfig.IMAGE_STORE.storeFailure = busy;
+        String html;
+        try {
+            html = mockMvc.perform(identifyingNewSighting(true)
+                    .param("participantMode", "identify").param("participantRef", ""))
+                    .andExpect(status().isUnprocessableContent())
+                    .andReturn().getResponse().getContentAsString();
+        } finally {
+            JournalControllerTestConfig.IMAGE_STORE.storeFailure = null;
+        }
+
+        assertThat(html).contains(STORE_BUSY).contains("on the borage, mid-morning");
+        assertThat(waiting()).as("nothing was submitted").hasSize(before);
+        assertThat(database.counts().violations("JournalController.recordSighting.notBusy")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
+    }
+
+    /** The edit form with an identify row, its photo store failing with {@code busy}: the form again, unqueued. */
+    private void assertCorrectionRefusedBusy(RuntimeException busy) throws Exception {
+        int before = waiting().size();
+        JournalControllerTestConfig.IMAGE_STORE.storeFailure = busy;
+        String html;
+        try {
+            html = mockMvc.perform(multipart("/journal/sightings/" + BEE_ON_BORAGE + "/edit")
+                    .file(identifyPhoto())
+                    .param("identifyTarget", "the caterpillar")
+                    .param("observedOn", "2026-04-06T13:30")
+                    .param("participantMode", "search").param("participantRef", HONEY_BEE)
+                    .param("participantCount", "3").param("participantStage", "")
+                    .param("participantMode", "identify").param("participantRef", "")
+                    .param("participantCount", "").param("participantStage", "larva")
+                    .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                    .andExpect(status().isUnprocessableContent())
+                    .andReturn().getResponse().getContentAsString();
+        } finally {
+            JournalControllerTestConfig.IMAGE_STORE.storeFailure = null;
+        }
+
+        assertThat(html).contains(STORE_BUSY);
+        assertThat(waiting()).as("nothing was submitted").hasSize(before);
+        assertThat(database.counts().violations("JournalController.correctSighting.notBusy")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
+    }
+
     private static MockMultipartFile identifyPhoto() {
         return new MockMultipartFile("identifyPhoto", "bee.jpg", "image/jpeg", ImageFixtures.decodableJpeg());
     }
 
-    private static IdentificationOutcome.Received received(EntityRef landing, String routingNote) {
-        return new IdentificationOutcome.Received(landing, routingNote, Boolean.TRUE, IDENTIFICATION);
-    }
 }

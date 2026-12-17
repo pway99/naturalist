@@ -8,7 +8,7 @@ import com.naturalist.naturalist.NaturalistName;
  * {@link #reserve(NaturalistName)} increments the relevant usage counters and
  * throws {@link BudgetExceededException} if any configured limit (per-user
  * daily, global rate, global daily, or global monthly) would be exceeded. A
- * successful call reserves capacity; it does not need to be released.
+ * successful call reserves capacity; it is kept unless {@link #release} gives it back.
  *
  * <p>The default {@link #noOp()} never throws and is suitable for unit tests
  * and composition roots that have not yet wired a production adapter.
@@ -22,6 +22,14 @@ public interface IdentificationBudget {
      */
     static IdentificationBudget noOp() {
         return NoOpIdentificationBudget.INSTANCE;
+    }
+
+    /**
+     * Gives back the reservation of an identification whose vision call failed: {@code naturalist}'s most recent
+     * reservation is removed, so the failure costs nothing. The default does nothing, which suits {@link #noOp()}
+     * and test doubles.
+     */
+    default void release(NaturalistName naturalist) {
     }
 
     /**

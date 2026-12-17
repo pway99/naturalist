@@ -24,6 +24,7 @@ DROP TABLE IF EXISTS sighting_candidate;
 DROP TABLE IF EXISTS sighting_interaction;
 DROP TABLE IF EXISTS sighting_participant;
 DROP TABLE IF EXISTS sighting;
+DROP TABLE IF EXISTS pending_identification;
 
 CREATE TABLE sighting (
     id                        UUID PRIMARY KEY,
@@ -161,3 +162,43 @@ CREATE TABLE story_stakeout (
     PRIMARY KEY (story_id, ordinal)
 );
 CREATE INDEX story_stakeout_stakeout_idx ON story_stakeout (stakeout_id);
+
+-- A naturalist's request to identify one photo, settled later by a background worker (2026-12-17). Its own table with no
+-- foreign key: the naturalist, the zone, the sub-zone and every participant reference belong to other domains, and
+-- correcting is a soft reference to a sighting that may be gone by the time the worker looks. The form's participants
+-- and interactions are stored as they were submitted, each as one jsonb array of flat domain / rank / name rows
+-- (rebuilt through the participant codec), and the model's answer, for a not-kept request, as one jsonb object: none is
+-- ever queried into. The worker claims a request by setting attempted_at in one UPDATE, and a claim older than a stale
+-- bound is up for grabs again.
+CREATE TABLE pending_identification (
+    id                UUID PRIMARY KEY,
+    naturalist        VARCHAR(128) NOT NULL,                -- naturalist slug, no FK
+    searched          JSONB        NOT NULL,                -- the form's participants, an array
+    interactions      JSONB        NOT NULL,                -- the form's interactions, an array
+    observed_on       TIMESTAMPTZ  NOT NULL,
+    zone_id           UUID,                                 -- soft ref to zone_info.zone_id, no FK
+    sub_zone_name     VARCHAR(64),                          -- soft ref to sub_zone.name, no FK
+    area_lat          INTEGER,                              -- GridCell latIndex, null together with area_lon
+    area_lon          INTEGER,
+    notes             TEXT,
+    target            TEXT         NOT NULL,
+    count             INTEGER,
+    stage             VARCHAR(40),
+    location          TEXT,
+    correcting        UUID,                                 -- soft ref to sighting.id, no FK
+    photo             VARCHAR(255),                         -- the stored photo's file name, null once deleted
+    status            VARCHAR(16)  NOT NULL,                -- WAITING, NOT_KEPT or FAILED
+    submitted_at      TIMESTAMPTZ  NOT NULL,
+    attempted_at      TIMESTAMPTZ,                          -- the worker's claim, null until one has claimed it
+    answer            JSONB,                                -- present exactly when NOT_KEPT
+    failure_reason    VARCHAR(32),                          -- the failure group is present exactly when FAILED
+    failure_limit     TEXT,
+    failure_reset_at  TIMESTAMPTZ,
+    CONSTRAINT pending_identification_area_pair CHECK ((area_lat IS NULL) = (area_lon IS NULL)),
+    CONSTRAINT pending_identification_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_id IS NOT NULL),
+    CONSTRAINT pending_identification_status CHECK (status IN ('WAITING', 'NOT_KEPT', 'FAILED')),
+    CONSTRAINT pending_identification_answer_iff_not_kept CHECK ((answer IS NOT NULL) = (status = 'NOT_KEPT')),
+    CONSTRAINT pending_identification_failure_iff_failed CHECK ((failure_reason IS NOT NULL) = (status = 'FAILED'))
+);
+CREATE INDEX pending_identification_naturalist_idx ON pending_identification (naturalist, submitted_at DESC);
+CREATE INDEX pending_identification_status_idx ON pending_identification (status, submitted_at);

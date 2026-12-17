@@ -2,6 +2,7 @@ package com.naturalist.usage;
 
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Observer;
 
 import java.util.Objects;
 
@@ -15,6 +16,7 @@ import java.util.Objects;
 @DomainService
 class IdentificationBudgetImpl implements IdentificationBudget {
 
+    private static final Observer observer = Observer.forClass(IdentificationBudgetImpl.class);
     private final UsageCommand usageCommand;
 
     IdentificationBudgetImpl(UsageCommand usageCommand) {
@@ -24,6 +26,12 @@ class IdentificationBudgetImpl implements IdentificationBudget {
     @Override
     public void reserve(NaturalistName naturalist) {
         usageCommand.reserve(naturalist);
+    }
+
+    @Override
+    public void release(NaturalistName naturalist) {
+        observer.arguments("release", i -> i.identifier(naturalist, "naturalist")).throwWhenInvalid();
+        usageCommand.release(naturalist);
     }
 
     @Override

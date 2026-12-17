@@ -13,6 +13,7 @@ import java.util.List;
  *   <li>{@link StakeoutCollection} — multi-result return type for {@link Stakeout}.</li>
  *   <li>{@link StoryCollection} — multi-result return type for {@link Story}.</li>
  *   <li>{@link SightingPhotoCollection} — multi-result return type for {@link SightingPhoto}.</li>
+ *   <li>{@link PendingIdentificationCollection} — multi-result return type for {@link PendingIdentification}.</li>
  * </ul>
  */
 public interface JournalEntityCollections {
@@ -74,6 +75,21 @@ public interface JournalEntityCollections {
 
         public static SightingPhotoCollection empty() {
             return new SightingPhotoCollection(List.of());
+        }
+    }
+
+    final class PendingIdentificationCollection extends BehavioralCollection<PendingIdentification> {
+
+        PendingIdentificationCollection(Collection<PendingIdentification> requests) {
+            super(requests);
+        }
+
+        public static PendingIdentificationCollection of(Collection<PendingIdentification> requests) {
+            return new PendingIdentificationCollection(requests);
+        }
+
+        public static PendingIdentificationCollection empty() {
+            return new PendingIdentificationCollection(List.of());
         }
     }
 }

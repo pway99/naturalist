@@ -74,6 +74,49 @@ class UsageCommandImplTest {
     }
 
     @Test
+    void budgetRelease_nullNaturalist_isRefusedBeforeTheCommand() {
+        assertThatThrownBy(() -> identificationBudget.release(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("naturalist");
+        assertThat(nte.counts().violations("IdentificationBudgetImpl.release.naturalist")).hasSize(1);
+    }
+
+    @Test
+    void releaseGivesBackTheLatestReservation() {
+        NaturalistName pat = NaturalistName.of("pat");
+        NaturalistName other = NaturalistName.of("someone-else");
+        command.reserve(pat);
+        command.reserve(other);
+        command.reserve(pat);
+
+        command.release(pat);
+
+        List<UsageEvent> mine = events.findByCounterSince(UsageCounterName.of("identification"), pat, Instant.EPOCH);
+        assertThat(mine).hasSize(1);
+        assertThat(events.findByCounterSince(UsageCounterName.of("identification"), other, Instant.EPOCH)).hasSize(1);
+    }
+
+    @Test
+    void releaseWithNoReservationChangesNothing() {
+        NaturalistName pat = NaturalistName.of("pat");
+        command.reserve(NaturalistName.of("someone-else"));
+
+        command.release(pat);
+
+        assertThat(events.findByCounterSince(UsageCounterName.of("identification"), null, Instant.EPOCH)).hasSize(1);
+    }
+
+    @Test
+    void releaseThroughTheBudgetSeamGivesBackTheReservation() {
+        NaturalistName pat = NaturalistName.of("pat");
+        identificationBudget.reserve(pat);
+
+        identificationBudget.release(pat);
+
+        assertThat(events.findByCounterSince(UsageCounterName.of("identification"), pat, Instant.EPOCH)).isEmpty();
+    }
+
+    @Test
     void per_user_daily_quota_blocks_after_limit() {
         withLimit(PER_USER, WindowKind.CALENDAR_DAY, 2);
         NaturalistName pat = NaturalistName.of("pat");

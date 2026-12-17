@@ -409,6 +409,8 @@ class IdentificationCommandImpl implements IdentificationCommand {
         } catch (RuntimeException e) {
             // a vision failure, a reply that does not parse, or a routing defect: the staged photo goes
             methodObserver.noticeError("decide", e, Handling.RETHROWN);
+            // the call failed, so the identification is given back
+            releaseBudget(methodObserver, request.naturalist(), e);
             throw discardStored(methodObserver, STAGING_SPACE, staged, e);
         }
 
@@ -558,18 +560,25 @@ class IdentificationCommandImpl implements IdentificationCommand {
                                               FileName staged) {
         MethodObserver methodObserver = observer.forMethod("handOff");
         EntityRef landing;
+        boolean inFollowUp = false;
         try {
             Instant capturedAt = request.metadata().capturedAt();
             PlacedAnswer placed = new PlacedAnswer(route.answer(), route.placement(), request.naturalist(),
                     request.target(), request.notes(), request.metadata().location(), request.area(),
                     capturedAt != null ? capturedAt : Instant.now());
             methodObserver.state(s -> s.valueObject(placed, "placedAnswer")).throwWhenInvalid();
+            inFollowUp = true;
             String followUpReply = followUp(methodObserver, receiver, placed, route.exchange());
+            inFollowUp = false;
             P prepared = receiver.prepare(placed, followUpReply);
             landing = receiver.commit(prepared);
         } catch (RuntimeException e) {
             // a follow-up, prepare or commit failure: the staged photo goes, the failure propagates
             methodObserver.noticeError("receiverHandOff", e, Handling.RETHROWN);
+            if (inFollowUp) {
+                // the second vision turn failed: as for a failed first turn, the identification is given back
+                releaseBudget(methodObserver, request.naturalist(), e);
+            }
             throw discardStored(methodObserver, STAGING_SPACE, staged, e);
         }
         // the hand-off ended and the name is kept: the staged photo is never needed again
@@ -580,6 +589,19 @@ class IdentificationCommandImpl implements IdentificationCommand {
                 ? route.answer().routingNote() : null;
         return new IdentificationOutcome.Received(landing, routingNote, Boolean.valueOf(route.placement() != null),
                 route.answer().toIdentification());
+    }
+
+    /**
+     * Gives the naturalist's reserved identification back after a vision turn failed, so only a reply the model gave
+     * costs one. A release that fails is counted and carried on {@code failure}, which the caller rethrows.
+     */
+    private void releaseBudget(MethodObserver methodObserver, NaturalistName naturalist, RuntimeException failure) {
+        try {
+            budget.release(naturalist);
+        } catch (RuntimeException releaseFailure) {
+            methodObserver.noticeError("budgetRelease", releaseFailure, Handling.SWALLOWED);
+            failure.addSuppressed(releaseFailure);
+        }
     }
 
     /** The receiver's second turn on the open exchange, if it asks for one: the model's reply, or null. */

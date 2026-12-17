@@ -50,10 +50,11 @@ import java.util.List;
  *       timeout of class {@code UPLOAD}. A third concurrent store is refused with the
  *       kernel {@code BulkheadFullException}, and a failed or timed-out store removes both files.</li>
  *   <li><b>{@code vision.identification}</b> — bounds the Anthropic vision API
- *       call in {@code AnthropicVisionService}. Of class {@code UPLOAD}
- *       and given the full {@link ResilienceConfig#MAX_UPLOAD_TIMEOUT}: the
- *       request ships base64 image bytes, which is precisely the narrow class
- *       that ceiling exists for. Also carries a {@code RateLimiterConfig}
+ *       call in {@code AnthropicVisionService}. Of class {@code BACKGROUND}
+ *       and given the full {@link ResilienceConfig#MAX_BACKGROUND_TIMEOUT}: the
+ *       call runs only on ecology's identification worker, never on a request
+ *       thread (a submit saves the request and answers at once), and a reply
+ *       often takes 25–45&nbsp;s. Also carries a {@code RateLimiterConfig}
  *       capping the strategy at three requests per minute with a zero
  *       timeout. The permit is acquired once per identification by
  *       {@code IdentificationCommandImpl} — before the vision call, not
@@ -158,7 +159,8 @@ public class ResilienceConfiguration {
 
     @Bean
     TimeoutConfig visionIdentificationTimeout() {
-        return new TimeoutConfig("vision.identification", ResilienceConfig.MAX_UPLOAD_TIMEOUT, TimeoutClass.UPLOAD);
+        return new TimeoutConfig("vision.identification", ResilienceConfig.MAX_BACKGROUND_TIMEOUT,
+                TimeoutClass.BACKGROUND);
     }
 
     @Bean

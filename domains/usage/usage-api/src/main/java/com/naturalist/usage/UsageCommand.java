@@ -27,6 +27,13 @@ public interface UsageCommand {
 
     void reserve(NaturalistName naturalist);
 
+    /**
+     * Gives back an identification whose vision call failed: removes {@code naturalist}'s most recent
+     * {@code identification} {@link UsageEvent}. A naturalist with no such event is counted at INFO
+     * ({@code reservationFound}) and nothing changes. Synchronized with {@link #reserve}.
+     */
+    void release(NaturalistName naturalist);
+
     void acknowledge(UsageAlertId id);
 
     /**

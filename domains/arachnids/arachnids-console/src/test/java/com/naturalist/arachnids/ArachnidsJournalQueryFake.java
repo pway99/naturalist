@@ -87,6 +87,11 @@ final class ArachnidsJournalQueryFake implements JournalQuery {
         throw new UnsupportedOperationException("timeline");
     }
 
+    @Override
+    public PendingIdentificationQuery identifications() {
+        throw new UnsupportedOperationException("identifications");
+    }
+
     private Page<Sighting> page(NaturalistName observedBy, EntityRef participant, PageRequest request) {
         List<Sighting> mine = sightings.stream()
                 .filter(sighting -> sighting.observedBy().equals(observedBy))

@@ -105,4 +105,14 @@ class UsageEventEntityRepositoryRdbms
         return mapper.findByCounterSince(NamedValues.value(counter), naturalist == null ? null : NamedValues.value(naturalist), since)
                 .stream().map(UsageEventDbo::toEntity).toList();
     }
+
+    @Override
+    public Optional<UsageEvent> deleteLatest(UsageCounterName counter, NaturalistName naturalist) {
+        observer().arguments("deleteLatest", i -> i
+                .identifier(counter, "counter")
+                .identifier(naturalist, "naturalist"))
+                .throwWhenInvalid();
+        return Optional.ofNullable(mapper.deleteLatest(NamedValues.value(counter), NamedValues.value(naturalist)))
+                .map(UsageEventDbo::toEntity);
+    }
 }

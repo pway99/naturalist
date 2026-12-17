@@ -138,13 +138,14 @@ ecology-api                 →  framework, identifiers, catalog, observation, m
 ecology-repository-test     →  ecology-api, insects-api, plants-api, arachnids-api (its fixtures' and codec
                                mock's participant names), framework-test, identifiers-test
 ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog, taxonomy,
-                               identification-api (a sighting's identify row), photos-api (PhotoCommand: a
+                               identification-api (a sighting's identify row), identification and vision (the
+                               identification worker answers their refusals), photos-api (PhotoCommand: a
                                sighting photo is stored once in the photo store)
 ecology-console             →  ecology-api, ecology-core, catalog, zone-api, observation, taxonomy,
-                               identification and vision (an identify row's refusals), identification-api
-                               (IdentificationCommand.catalogue: a correction to an EOL page), photos-api
+                               identification-api and identification (IdentificationCommand.catalogue and the
+                               IdentificationRefused it throws: a correction to an EOL page), photos-api
                                (PhotoQuery: the review queue's admin image route), spring-web, spring-webmvc (the
-                               routing note's flash attribute), spring-context
+                               submitted notice's flash attribute), spring-context
 clades-api                  →  framework, identifiers, field-notes, authority, eol-api
 clades-core                 →  clades-api, library-api, eol-api
 eol-core                    →  eol-api
