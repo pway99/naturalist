@@ -8,7 +8,6 @@ import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,20 +92,19 @@ interface EolInheritedTraitRepositoryTest extends EntityRepositoryTest<EolInheri
 
     @Test
     default void getByPages_empty_isEmpty() {
-        assertThat(repository().getByPages(Set.of())).isEmpty();
+        assertThat(repository().getByPages(Set.of()).isEmpty()).isTrue();
     }
 
     @Test
     default void getByPages_twoPages_areAnsweredTogetherAsEachIsAlone() {
-        Map<EolPageId, List<EolInheritedTrait>> links = repository().getByPages(Set.of(
+        EolTraitEntityCollections.InheritedTraitCollection links = repository().getByPages(Set.of(
                 TestEolTraitIdentifiers.Pages.DanausPlexippus, TestEolTraitIdentifiers.Pages.Metazoa));
 
-        assertThat(links).containsOnlyKeys(TestEolTraitIdentifiers.Pages.DanausPlexippus,
-                TestEolTraitIdentifiers.Pages.Metazoa);
-        assertThat(links.get(TestEolTraitIdentifiers.Pages.DanausPlexippus))
+        assertThat(links.forPage(TestEolTraitIdentifiers.Pages.DanausPlexippus))
                 .isEqualTo(repository().getByPage(TestEolTraitIdentifiers.Pages.DanausPlexippus))
                 .hasSize(4);
-        assertThat(links.get(TestEolTraitIdentifiers.Pages.Metazoa)).isEmpty();
+        assertThat(links.forPage(TestEolTraitIdentifiers.Pages.Metazoa)).as("a page with none").isEmpty();
+        assertThat(links.forPage(TestEolTraitIdentifiers.Pages.Araneae)).as("a page not asked for").isEmpty();
     }
 
     @Test

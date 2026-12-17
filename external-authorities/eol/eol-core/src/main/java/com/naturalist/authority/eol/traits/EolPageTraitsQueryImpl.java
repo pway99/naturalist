@@ -1,6 +1,7 @@
 package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
@@ -97,8 +98,8 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
                 .filter(counted -> !counted.getValue().isEmpty())
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        Map<EolPageId, List<EolTrait>> ownFirstByPage = withOwn.isEmpty()
-                ? Map.of()
+        TraitCollection ownFirst = withOwn.isEmpty()
+                ? TraitCollection.empty()
                 : traits.getFirstPerPredicateByPages(withOwn, EolPageTraits.FIRST_PER_GROUP);
 
         // what each page with any fact shows, by predicate
@@ -111,10 +112,10 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
             if (ownCounts.isEmpty() && inheritedRecords.isEmpty()) {
                 continue;
             }
-            List<EolTrait> ownFirst = ownFirstByPage.getOrDefault(page, List.of()).stream()
+            List<EolTrait> ownFirstOfPage = ownFirst.forPage(page).stream()
                     .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "trait")))
                     .toList();
-            Map<EolTermUri, List<EolTrait>> ownByPredicate = byPredicate(methodObserver, ownFirst);
+            Map<EolTermUri, List<EolTrait>> ownByPredicate = byPredicate(methodObserver, ownFirstOfPage);
             Map<EolTermUri, List<EolTrait>> inheritedByPredicate = byPredicate(methodObserver, inheritedRecords);
             Set<EolTermUri> predicates = new LinkedHashSet<>(ownCounts.keySet());
             predicates.addAll(inheritedByPredicate.keySet());

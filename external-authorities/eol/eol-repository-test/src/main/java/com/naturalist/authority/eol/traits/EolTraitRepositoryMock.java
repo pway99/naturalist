@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolMockPaging;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
@@ -11,6 +12,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.MethodObserver;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -75,30 +77,24 @@ class EolTraitRepositoryMock
     }
 
     @Override
-    public Map<EolPageId, List<EolTrait>> getFirstPerPredicateByPages(Set<EolPageId> pages, Integer perPredicate) {
+    public TraitCollection getFirstPerPredicateByPages(Set<EolPageId> pages, Integer perPredicate) {
         MethodObserver methodObserver = observer().forMethod("getFirstPerPredicateByPages");
         checkPages(methodObserver, pages);
         methodObserver.arguments(i -> i
                 .atLeast(perPredicate, 1, "perPredicate"))
                 .throwWhenInvalid();
-        // one pass over the records, as the one select it stands for
-        Map<EolPageId, Map<String, List<EolTrait>>> byPage = new LinkedHashMap<>();
-        pages.forEach(page -> byPage.put(page,
-                new TreeMap<>(Comparator.nullsLast(Comparator.<String>naturalOrder()))));
-        testEntitySource().entityStream()
+        // one pass over the records, as the one select it stands for: by page, then predicate, then trait name
+        // (a record with no predicate URI is handed on, last, for its consumer to observe)
+        Comparator<String> nullsLast = Comparator.nullsLast(Comparator.<String>naturalOrder());
+        Map<String, Integer> taken = new HashMap<>();
+        return TraitCollection.of(testEntitySource().entityStream()
                 .filter(trait -> pages.contains(trait.page()))
-                .sorted(BY_NAME)
-                .forEach(trait -> byPage.get(trait.page())
-                        .computeIfAbsent(NamedValues.value(trait.predicate()), uri -> new ArrayList<>()).add(trait));
-        Map<EolPageId, List<EolTrait>> first = new LinkedHashMap<>();
-        byPage.forEach((page, byPredicate) -> {
-            List<EolTrait> kept = new ArrayList<>();
-            for (List<EolTrait> traits : byPredicate.values()) {
-                kept.addAll(traits.subList(0, Math.min(perPredicate, traits.size())));
-            }
-            first.put(page, kept);
-        });
-        return first;
+                .sorted(Comparator.<EolTrait, String>comparing(trait -> NamedValues.value(trait.page()))
+                        .thenComparing(trait -> NamedValues.value(trait.predicate()), nullsLast)
+                        .thenComparing(BY_NAME))
+                .filter(trait -> taken.merge(NamedValues.value(trait.page()) + " " + NamedValues.value(trait.predicate()),
+                        1, Integer::sum) <= perPredicate)
+                .toList());
     }
 
     private static void checkPages(MethodObserver methodObserver, Set<EolPageId> pages) {

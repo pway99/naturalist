@@ -1,6 +1,7 @@
 package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.InheritedTraitCollection;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
@@ -69,10 +70,13 @@ class EolInheritedRecords {
             return byPage;
         }
         Map<EolPageId, Set<EolTraitName>> namesByPage = new LinkedHashMap<>();
-        links.getByPages(pages).forEach((page, found) -> namesByPage.put(page, found.stream()
-                .filter(methodObserver.validState(Level.WARN, (i, link) -> i.namedEntity(link, "inheritedTrait")))
-                .map(EolInheritedTrait::trait)
-                .collect(Collectors.toSet())));
+        InheritedTraitCollection linked = links.getByPages(pages);
+        for (EolPageId page : pages) {
+            namesByPage.put(page, linked.forPage(page).stream()
+                    .filter(methodObserver.validState(Level.WARN, (i, link) -> i.namedEntity(link, "inheritedTrait")))
+                    .map(EolInheritedTrait::trait)
+                    .collect(Collectors.toSet()));
+        }
         Set<EolTraitName> names = namesByPage.values().stream().flatMap(Set::stream).collect(Collectors.toSet());
         if (names.isEmpty()) {
             return byPage;

@@ -1,17 +1,15 @@
 package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.InheritedTraitCollection;
 import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.MethodObserver;
 
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @MockDomainService
@@ -36,7 +34,7 @@ class EolInheritedTraitRepositoryMock
     }
 
     @Override
-    public Map<EolPageId, List<EolInheritedTrait>> getByPages(Set<EolPageId> pages) {
+    public InheritedTraitCollection getByPages(Set<EolPageId> pages) {
         MethodObserver methodObserver = observer().forMethod("getByPages");
         methodObserver.arguments(i -> i
                 .notNull(pages, "pages")
@@ -46,14 +44,12 @@ class EolInheritedTraitRepositoryMock
             methodObserver.arguments(i -> i.namedValue(page, "pages"))
                     .throwWhenInvalid();
         }
-        Map<EolPageId, List<EolInheritedTrait>> links = new LinkedHashMap<>();
-        pages.forEach(page -> links.put(page, new ArrayList<>()));
-        // one pass over the links, as the one select it stands for
-        testEntitySource().entityStream()
+        // one pass over the links, as the one select it stands for: by page, then trait name
+        return InheritedTraitCollection.of(testEntitySource().entityStream()
                 .filter(link -> pages.contains(link.page()))
-                .sorted(Comparator.comparing(link -> NamedValues.value(link.trait()),
-                        Comparator.nullsLast(Comparator.<String>naturalOrder())))
-                .forEach(link -> links.get(link.page()).add(link));
-        return links;
+                .sorted(Comparator.<EolInheritedTrait, String>comparing(link -> NamedValues.value(link.page()))
+                        .thenComparing(link -> NamedValues.value(link.trait()),
+                                Comparator.nullsLast(Comparator.<String>naturalOrder())))
+                .toList());
     }
 }

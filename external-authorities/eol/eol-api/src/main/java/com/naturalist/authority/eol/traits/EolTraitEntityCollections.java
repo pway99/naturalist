@@ -1,5 +1,6 @@
 package com.naturalist.authority.eol.traits;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.BehavioralCollection;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -17,6 +18,8 @@ public interface EolTraitEntityCollections {
 
     final class TraitCollection extends BehavioralCollection<EolTrait> {
 
+        private static final Observer observer = Observer.forClass(TraitCollection.class);
+
         TraitCollection(Collection<EolTrait> items) {
             super(items);
         }
@@ -27,6 +30,45 @@ public interface EolTraitEntityCollections {
 
         public static TraitCollection empty() {
             return new TraitCollection(List.of());
+        }
+
+        /** The records of the page, in this collection's order; empty when this collection holds none for it. */
+        public List<EolTrait> forPage(EolPageId page) {
+            if (observer.arguments("forPage", i -> i
+                    .namedValue(page, "page"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return List.of();
+            }
+            return stream().filter(trait -> Objects.equals(trait.page(), page)).toList();
+        }
+    }
+
+    final class InheritedTraitCollection extends BehavioralCollection<EolInheritedTrait> {
+
+        private static final Observer observer = Observer.forClass(InheritedTraitCollection.class);
+
+        InheritedTraitCollection(Collection<EolInheritedTrait> items) {
+            super(items);
+        }
+
+        public static InheritedTraitCollection of(Collection<EolInheritedTrait> items) {
+            return new InheritedTraitCollection(items);
+        }
+
+        public static InheritedTraitCollection empty() {
+            return new InheritedTraitCollection(List.of());
+        }
+
+        /** The links of the page, in this collection's order; empty when this collection holds none for it. */
+        public List<EolInheritedTrait> forPage(EolPageId page) {
+            if (observer.arguments("forPage", i -> i
+                    .namedValue(page, "page"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return List.of();
+            }
+            return stream().filter(link -> Objects.equals(link.page(), page)).toList();
         }
     }
 

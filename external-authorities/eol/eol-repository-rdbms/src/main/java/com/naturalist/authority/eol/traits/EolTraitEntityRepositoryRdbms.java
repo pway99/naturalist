@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolPaging;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -15,7 +16,6 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -121,20 +121,15 @@ class EolTraitEntityRepositoryRdbms
     }
 
     @Override
-    public Map<EolPageId, List<EolTrait>> getFirstPerPredicateByPages(Set<EolPageId> pages, Integer perPredicate) {
+    public TraitCollection getFirstPerPredicateByPages(Set<EolPageId> pages, Integer perPredicate) {
         MethodObserver methodObserver = observer().forMethod("getFirstPerPredicateByPages");
         checkPages(methodObserver, pages);
         methodObserver.arguments(i -> i
                 .atLeast(perPredicate, 1, "perPredicate"))
                 .throwWhenInvalid();
-        Map<EolPageId, List<EolTrait>> first = new LinkedHashMap<>();
-        if (pages.isEmpty()) return first;
-        pages.forEach(page -> first.put(page, new ArrayList<>()));
-        for (EolTrait trait : mapper.selectFirstPerPredicateByPages(pageIdsOf(pages), perPredicate).stream()
-                .map(EolTraitDbo::toEntity).toList()) {
-            first.get(trait.page()).add(trait);
-        }
-        return first;
+        if (pages.isEmpty()) return TraitCollection.empty();
+        return TraitCollection.of(mapper.selectFirstPerPredicateByPages(pageIdsOf(pages), perPredicate).stream()
+                .map(EolTraitDbo::toEntity).toList());
     }
 
     private static void checkPages(MethodObserver methodObserver, Set<EolPageId> pages) {

@@ -1,6 +1,8 @@
 package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.InheritedTraitCollection;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.data.EntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -33,10 +35,11 @@ class EolTraitRepository {
         Map<EolPageId, Map<EolTermUri, Integer>> getPredicateCountsByPages(Set<EolPageId> pages);
 
         /**
-         * Batched sibling of {@link #getFirstPerPredicate}: each requested page maps to its records, empty for a page
-         * with none; {@code perPredicate} is at least 1.
+         * Batched sibling of {@link #getFirstPerPredicate}: the records of every requested page, by page, then
+         * predicate URI, then trait name; the collection says which are a page's ({@code forPage}).
+         * {@code perPredicate} is at least 1.
          */
-        Map<EolPageId, List<EolTrait>> getFirstPerPredicateByPages(Set<EolPageId> pages, Integer perPredicate);
+        TraitCollection getFirstPerPredicateByPages(Set<EolPageId> pages, Integer perPredicate);
     }
 
     protected interface MetadataRepository extends EntityRepository<EolMetadataName, EolTraitMetadata> {
@@ -53,8 +56,8 @@ class EolTraitRepository {
         /** The links that apply another page's record to this page, by trait name; empty for none. */
         List<EolInheritedTrait> getByPage(EolPageId page);
 
-        /** Batched sibling of {@link #getByPage}: each requested page maps to its links, empty for none. */
-        Map<EolPageId, List<EolInheritedTrait>> getByPages(Set<EolPageId> pages);
+        /** Batched sibling of {@link #getByPage}: the links of every requested page, by page then trait name; the collection says which are a page's. */
+        InheritedTraitCollection getByPages(Set<EolPageId> pages);
     }
 
     protected interface ReleaseRepository extends EntityRepository<EolTraitReleaseName, EolTraitRelease> {

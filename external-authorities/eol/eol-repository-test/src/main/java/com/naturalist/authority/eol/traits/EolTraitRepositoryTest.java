@@ -222,23 +222,22 @@ interface EolTraitRepositoryTest extends EntityRepositoryTest<EolTraitName, EolT
 
     @Test
     default void getFirstPerPredicateByPages_empty_isEmpty() {
-        assertThat(repository().getFirstPerPredicateByPages(Set.of(), 1)).isEmpty();
+        assertThat(repository().getFirstPerPredicateByPages(Set.of(), 1).isEmpty()).isTrue();
     }
 
     @Test
     default void getFirstPerPredicateByPages_twoPages_areAnsweredTogetherAsEachIsAlone() {
-        Map<EolPageId, List<EolTrait>> first = repository().getFirstPerPredicateByPages(Set.of(
+        EolTraitEntityCollections.TraitCollection first = repository().getFirstPerPredicateByPages(Set.of(
                 TestEolTraitIdentifiers.Pages.ApisMellifera, TestEolTraitIdentifiers.Pages.Stagmomantis,
                 TestEolTraitIdentifiers.Pages.NotFound), 2);
 
-        assertThat(first).containsOnlyKeys(TestEolTraitIdentifiers.Pages.ApisMellifera,
-                TestEolTraitIdentifiers.Pages.Stagmomantis, TestEolTraitIdentifiers.Pages.NotFound);
-        assertThat(first.get(TestEolTraitIdentifiers.Pages.ApisMellifera))
+        assertThat(first.forPage(TestEolTraitIdentifiers.Pages.ApisMellifera))
                 .isEqualTo(repository().getFirstPerPredicate(TestEolTraitIdentifiers.Pages.ApisMellifera, 2));
-        assertThat(first.get(TestEolTraitIdentifiers.Pages.Stagmomantis))
+        assertThat(first.forPage(TestEolTraitIdentifiers.Pages.Stagmomantis))
                 .isEqualTo(repository().getFirstPerPredicate(TestEolTraitIdentifiers.Pages.Stagmomantis, 2))
                 .isNotEmpty();
-        assertThat(first.get(TestEolTraitIdentifiers.Pages.NotFound)).isEmpty();
+        assertThat(first.forPage(TestEolTraitIdentifiers.Pages.NotFound)).as("a page with none").isEmpty();
+        assertThat(first.forPage(TestEolTraitIdentifiers.Pages.Metazoa)).as("a page not asked for").isEmpty();
     }
 
     @Test

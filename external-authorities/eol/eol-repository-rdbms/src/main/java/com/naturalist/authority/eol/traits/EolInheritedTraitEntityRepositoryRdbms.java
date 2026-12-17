@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolPaging;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.InheritedTraitCollection;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -14,11 +15,8 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -114,7 +112,7 @@ class EolInheritedTraitEntityRepositoryRdbms
     }
 
     @Override
-    public Map<EolPageId, List<EolInheritedTrait>> getByPages(Set<EolPageId> pages) {
+    public InheritedTraitCollection getByPages(Set<EolPageId> pages) {
         MethodObserver methodObserver = observer().forMethod("getByPages");
         methodObserver.arguments(i -> i
                 .notNull(pages, "pages")
@@ -124,14 +122,10 @@ class EolInheritedTraitEntityRepositoryRdbms
             methodObserver.arguments(i -> i.namedValue(page, "pages"))
                     .throwWhenInvalid();
         }
-        Map<EolPageId, List<EolInheritedTrait>> links = new LinkedHashMap<>();
-        if (pages.isEmpty()) return links;
-        pages.forEach(page -> links.put(page, new ArrayList<>()));
+        if (pages.isEmpty()) return InheritedTraitCollection.empty();
         Set<Long> ids = new HashSet<>();
         pages.forEach(page -> ids.add(Long.valueOf(NamedValues.value(page))));
-        for (EolInheritedTrait link : mapper.selectByPages(ids).stream().map(EolInheritedTraitDbo::toEntity).toList()) {
-            links.get(link.page()).add(link);
-        }
-        return links;
+        return InheritedTraitCollection.of(mapper.selectByPages(ids).stream()
+                .map(EolInheritedTraitDbo::toEntity).toList());
     }
 }
