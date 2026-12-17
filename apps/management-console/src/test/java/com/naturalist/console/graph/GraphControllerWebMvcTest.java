@@ -131,6 +131,25 @@ class GraphControllerWebMvcTest {
     }
 
     @Test
+    void graph_uncataloguedNectarPlantFocus_centresOnIt() throws Exception {
+        // a node not catalogued yet is still somewhere to go: the graph centres on it, drawn from the links to it
+        mockMvc.perform(get("/graph").param("focus", "plants/aesculus-californica"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.focus").value("plants/aesculus-californica"))
+                .andExpect(jsonPath("$.nodes[0].id").value("plants/aesculus-californica"))
+                .andExpect(jsonPath("$.nodes[0].known").value(false))
+                .andExpect(jsonPath("$.nodes[0].focusable").value(true))
+                .andExpect(jsonPath("$.links[?(@.from == 'insects/battus-philenor' && @.to == 'plants/aesculus-californica')].label")
+                        .value(hasItem("adult drinks nectar")));
+    }
+
+    @Test
+    void graph_uncataloguedSlugNoLinkTouches_is404() throws Exception {
+        mockMvc.perform(get("/graph").param("focus", "plants/no-such-plant"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void graph_zoneForVisitor_ignored_sameJsonAsWithout() throws Exception {
         String without = json(get("/graph").param("focus", SWALLOWTAIL));
         String with = json(get("/graph").param("focus", SWALLOWTAIL).param("zone", BACKYARD));

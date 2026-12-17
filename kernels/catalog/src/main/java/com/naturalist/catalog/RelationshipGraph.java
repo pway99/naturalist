@@ -34,7 +34,11 @@ public final class RelationshipGraph {
         this.resilience = resilience;
     }
 
-    /** Empty when the domain is unknown, the slug is blank, or the provider says empty. */
+    /**
+     * The domain's catalogued entry named by slug or, when it holds none, the uncatalogued entry it names that some
+     * link touches, so a naturalist can centre on what is not catalogued yet. Empty when the domain is unknown, the
+     * slug is blank, or the slug names nothing either way.
+     */
     public Optional<EntityRef> resolve(String domainSlug, String slug) {
         if (observer.arguments("resolve", i -> i
                 .notNull(domainSlug, "domainSlug")
@@ -47,10 +51,20 @@ public final class RelationshipGraph {
             if (provider.domain().value().equals(domainSlug)) {
                 // a provider that throws, or breaks its contract with a null Optional, is counted in invokeQuietly
                 EntityRef resolved = invokeQuietly("resolve", () -> provider.resolve(slug).orElse(null));
-                return Optional.ofNullable(resolved);
+                if (resolved != null) return Optional.of(resolved);
+                EntityRef named = invokeQuietly("named", () -> provider.named(slug).orElse(null));
+                return named != null && touched(named) ? Optional.of(named) : Optional.empty();
             }
         }
         return Optional.empty();
+    }
+
+    /** Whether a link of its own, not one inherited from elsewhere, touches {@code ref}; as {@link #around} keeps them. */
+    private boolean touched(EntityRef ref) {
+        for (Relation relation : relationsFrom(Set.of(ref))) {
+            if (relation.inheritedFrom() == null || relation.from().equals(ref)) return true;
+        }
+        return false;
     }
 
     public Neighbourhood around(EntityRef focus) {

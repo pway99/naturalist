@@ -16,6 +16,15 @@ public interface EntityRelations {
     Optional<EntityRef> resolve(String slug);
 
     /**
+     * The ref this domain gives the entry named by slug, whether or not it is catalogued: the species or compound a
+     * link names before anyone has catalogued it. Empty when the slug names none of the kinds this domain links to
+     * uncatalogued; the graph centres on such an entry only when some link touches it.
+     */
+    default Optional<EntityRef> named(String slug) {
+        return Optional.empty();
+    }
+
+    /**
      * Links this domain owns with {@code from} or {@code to} in {@code refs}. For an owned species in
      * {@code refs} it also returns the links its genus and family own, re-sourced to the species with
      * {@code inheritedFrom} set.

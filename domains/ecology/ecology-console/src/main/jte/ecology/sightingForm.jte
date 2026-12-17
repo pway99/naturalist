@@ -3,9 +3,15 @@
 @param JournalViews.SightingForm form
 @param String csrfParam = ""
 @param String csrfToken = ""
+@param String lookingFor = null
 
 @template.layout.page(title = form.heading(), content = @`
     <h1>${form.heading()}</h1>
+    @if(lookingFor != null)
+        <%-- sent by the relationship graph from an organism not catalogued yet: a hint, never a participant --%>
+        <p class="sighting-looking-for">You set out to find <em>${lookingFor}</em>. Add a photo and identify it to
+            catalogue it.</p>
+    @endif
     @if(!form.errors().isEmpty())
         <div class="error" role="alert">
             <ul class="journal-list">

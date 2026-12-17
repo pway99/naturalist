@@ -45,6 +45,18 @@ class GraphViewTest {
     }
 
     @Test
+    void of_anUncataloguedNodeOfANaturalKind_isFocusable() {
+        EntityRef nowhere = new EntityRef(() -> "fungi", PlantSpeciesName.of("amanita-muscaria"));
+        GraphView view = GraphView.of(new Neighbourhood(swallowtail,
+                List.of(focusNode, new GraphNode(buckeye, null), new GraphNode(nowhere, null)),
+                List.of(new Relation(swallowtail, "adult drinks nectar", buckeye, null, null),
+                        new Relation(swallowtail, "meets", nowhere, null, null))), LINKER);
+
+        assertThat(view.node("plants/aesculus-californica").focusable()).isTrue();
+        assertThat(view.node("fungi/amanita-muscaria").focusable()).isFalse();
+    }
+
+    @Test
     void of_aLinkToANodeThatIsNotDrawn_orABrokenLink_isLeftOut() {
         Relation drawn = new Relation(swallowtail, "larva eats", pipevine, null, null);
         Relation dangling = new Relation(swallowtail, "adult drinks nectar", buckeye, null, null);
@@ -85,7 +97,10 @@ class GraphViewTest {
         assertThat(JsonMapper.builder().build().writeValueAsString(view)).isEqualTo(SNAPSHOT);
     }
 
-    /** {@code GET /graph}'s JSON for this neighbourhood, recorded before the zone overlay existed. */
+    /**
+     * {@code GET /graph}'s JSON for this neighbourhood, recorded before the zone overlay existed; the uncatalogued
+     * buckeye became focusable when a not-catalogued entry could be the focus (2026-12-17).
+     */
     private static final String SNAPSHOT = "{\"focus\":\"insects/battus-philenor\",\"nodes\":["
             + "{\"id\":\"insects/battus-philenor\",\"kind\":\"insect\",\"label\":\"Pipevine swallowtail\","
             + "\"scientificName\":null,\"description\":null,\"known\":true,\"focusable\":true,\"url\":\"/somewhere\"},"
@@ -93,7 +108,7 @@ class GraphViewTest {
             + "\"scientificName\":\"Aristolochia californica\",\"description\":null,\"known\":true,\"focusable\":true,"
             + "\"url\":\"/somewhere\"},"
             + "{\"id\":\"plants/aesculus-californica\",\"kind\":\"plant\",\"label\":\"Aesculus californica\","
-            + "\"scientificName\":null,\"description\":null,\"known\":false,\"focusable\":false,\"url\":null}],"
+            + "\"scientificName\":null,\"description\":null,\"known\":false,\"focusable\":true,\"url\":null}],"
             + "\"links\":[{\"from\":\"insects/battus-philenor\",\"to\":\"plants/aristolochia-californica\","
             + "\"label\":\"larva eats\",\"why\":{\"preschool\":\"p\",\"elementary\":\"e\",\"secondary\":\"s\","
             + "\"university\":\"u\"},\"inherited\":null},"

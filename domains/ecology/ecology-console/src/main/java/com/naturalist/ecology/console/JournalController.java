@@ -127,6 +127,9 @@ import java.util.stream.Collectors;
 @RequestMapping("/journal")
 public class JournalController {
 
+    /** The longest "looking for" hint the new-sighting form shows; a longer one is dropped. */
+    private static final int LOOKING_FOR_MAX = 120;
+
     private static final Observer observer = Observer.forClass(JournalController.class);
 
     /** Written by the app's NaturalistHeaderInterceptor (same literal, by convention). */
@@ -566,6 +569,7 @@ public class JournalController {
     String newSighting(@RequestParam(name = "zone", required = false) @Nullable String zone,
                        @RequestParam(name = "organism", required = false) @Nullable String organism,
                        @RequestParam(name = "limit", required = false) @Nullable String limit,
+                       @RequestParam(name = "lookingFor", required = false) @Nullable String lookingFor,
                        HttpServletRequest request, Model model) {
         MethodObserver methodObserver = observer.forMethod("newSighting");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -577,8 +581,27 @@ public class JournalController {
                 prefilled(methodObserver, organism), List.of(),
                 places(me.get(), preselected(methodObserver, me.get(), zone), "", null, true), "", kinds(),
                 JournalIdentifyWords.limitNotice(methodObserver, limit), true, hasVision(request), ""));
+        model.addAttribute("lookingFor", lookingFor(methodObserver, lookingFor));
         chrome(model, request);
         return "ecology/sightingForm";
+    }
+
+    /**
+     * What the naturalist set out to find, as the relationship graph named an organism not catalogued yet; only a hint
+     * above the form, never a participant. Blank is none; an overlong one is the caller's input, counted at INFO and
+     * dropped.
+     */
+    private @Nullable String lookingFor(MethodObserver methodObserver, @Nullable String lookingFor) {
+        if (lookingFor == null || lookingFor.isBlank()) {
+            return null;
+        }
+        if (methodObserver.arguments(i -> i
+                .maxLength(lookingFor, LOOKING_FOR_MAX, "lookingFor"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return null;
+        }
+        return lookingFor.strip();
     }
 
     /**

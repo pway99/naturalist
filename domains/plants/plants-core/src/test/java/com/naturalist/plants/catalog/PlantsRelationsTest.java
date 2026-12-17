@@ -143,6 +143,13 @@ class PlantsRelationsTest {
     }
 
     @Test
+    void named_uncataloguedSpecies_isPlantSpeciesRef() {
+        assertThat(relations.named("aesculus-californica"))
+                .contains(new EntityRef(PLANTS, PlantSpeciesName.of("aesculus-californica")));
+        assertThat(relations.named("Not A Slug")).isEmpty();
+    }
+
+    @Test
     void aBrokenRefBesideAGoodOne_stillAnswersForTheGoodOne() {
         EntityRef broken = new EntityRef(null, PlantSpeciesName.of("aristolochia-californica"));
 

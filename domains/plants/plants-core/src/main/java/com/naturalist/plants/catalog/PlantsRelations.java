@@ -125,6 +125,21 @@ public class PlantsRelations implements EntityRelations {
         return programs.getByName(programName).map(program -> new EntityRef(PLANTS, program.name()));
     }
 
+    /** The {@code PlantSpeciesName} a link names by slug, catalogued or not: what the graph may centre on before anyone catalogues it. */
+    @Override
+    public Optional<EntityRef> named(String slug) {
+        MethodObserver methodObserver = observer.forMethod("named");
+        // a slug typed into a URL is not always a name: counted, and answered as naming nothing
+        if (methodObserver.arguments(i -> i.kebabFormat(slug, "slug")).observe(Level.WARN).isNotValid()) {
+            return Optional.empty();
+        }
+        PlantSpeciesName name = PlantSpeciesName.of(slug);
+        if (methodObserver.state(s -> s.entityName(name, "name")).observe(Level.WARN).isNotValid()) {
+            return Optional.empty();
+        }
+        return Optional.of(new EntityRef(PLANTS, name));
+    }
+
     @Override
     public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
         MethodObserver methodObserver = observer.forMethod("relationsTouching");

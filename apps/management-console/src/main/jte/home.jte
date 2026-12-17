@@ -62,7 +62,11 @@
                     @if(_focusNode.scientificName() != null)
                         <div class="graph-latin">${_focusNode.scientificName()}</div>
                     @endif
-                    @if(_focusNode.description() != null)
+                    @if(!_focusNode.known())
+                        <%-- not catalogued yet: an invitation to go and find it, and to catalogue it from a photo --%>
+                        <p class="graph-gap">Not catalogued yet. Can you find it?</p>
+                        <a href="/journal/sightings/new?lookingFor=${java.net.URLEncoder.encode(_focusNode.label(), java.nio.charset.StandardCharsets.UTF_8)}">Record a sighting →</a>
+                    @elseif(_focusNode.description() != null)
                         <p>${_focusNode.description().elementary()}</p>
                     @else
                         <p class="graph-gap">Not written yet at any depth.</p>

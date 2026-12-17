@@ -156,14 +156,19 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
                 .notNull(linker, "linker"))
                 .throwWhenInvalid();
         if (summary == null) {
-            return new Node(idOf(ref), naturalKind(ref), readable(ref.displayLabel()), null, null, false, false, null,
+            // not catalogued yet, and still somewhere to go: an entry of a domain that names its uncatalogued species
+            // or compounds can be the focus, drawn from the links that reach it
+            String kind = naturalKind(ref);
+            return new Node(idOf(ref), kind, readable(ref.displayLabel()), null, null, false, kind != null, null,
                     null);
         }
         return new Node(idOf(ref), summary.kind(), summary.label(), summary.scientificName(),
                 summary.description(), true, Boolean.TRUE.equals(summary.focusable()), linker.linkFor(ref), null);
     }
 
-    /** An uncatalogued entry still colours by its domain; null for a domain with no natural kind. */
+    /**
+     * An uncatalogued entry still colours by its domain, and can be the focus; null for a domain with no natural kind.
+     */
     private static @Nullable String naturalKind(EntityRef ref) {
         return switch (ref.domain().value()) {
             case "plants" -> "plant";

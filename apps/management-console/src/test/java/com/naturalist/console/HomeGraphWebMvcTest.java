@@ -79,8 +79,19 @@ class HomeGraphWebMvcTest {
     }
 
     @Test
+    void home_focusOnAnUncataloguedPlant_invitesASighting() throws Exception {
+        String page = home("/?focus=plants/aesculus-californica");
+        assertThat(dataBlock(page)).contains("\"focus\":\"plants/aesculus-californica\"");
+        String panel = page.replace(dataBlock(page), "");
+        assertThat(panel)
+                .contains("Not catalogued yet. Can you find it?")
+                .contains("href=\"/journal/sightings/new?lookingFor=Aesculus+californica\"")
+                .doesNotContain(FALLBACK_NOTE);
+    }
+
+    @Test
     void home_badFocus_fallsBackTo200() throws Exception {
-        for (String bad : new String[]{"nope", "plants/", "/x", "fungi/amanita", "insects/not-a-real-insect",
+        for (String bad : new String[]{"nope", "plants/", "/x", "fungi/amanita", "insects/not-a-real-insect", "plants/no-such-plant",
                 "insects/syrphidae", ""}) {
             String data = dataBlock(home("/?focus=" + bad));
             assertThat(data).as(bad).contains("\"focus\":\"insects/battus-philenor\"");

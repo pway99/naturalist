@@ -55,6 +55,11 @@
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    /** A new journal sighting that names what the naturalist set out to find; the hint is never a participant. */
+    function sightingHref(label) {
+        return '/journal/sightings/new?lookingFor=' + encodeURIComponent(label).replace(/%20/g, '+');
+    }
+
     function focusHref(id, scoped) {
         var href = '/?focus=' + id.split('/').map(encodeURIComponent).join('/');
         return scoped && zoneId ? href + '&zone=' + encodeURIComponent(zoneId) : href;
@@ -139,7 +144,9 @@
                 '<h2>' + esc(n.label) + '</h2>' +
                 (n.scientificName ? '<div class="graph-latin">' + esc(n.scientificName) + '</div>' : '');
             if (!n.known) {
-                html += '<p class="graph-gap">Named in the catalog, but not catalogued yet.</p>';
+                // not catalogued yet: an invitation to go and find it, and to catalogue it from a photo
+                html += '<p class="graph-gap">Not catalogued yet. Can you find it?</p>' +
+                    '<a href="' + esc(sightingHref(n.label)) + '">Record a sighting →</a>';
             } else {
                 html += text(n.description);
                 if (!n.focusable && n.id !== graph.focus) {
@@ -171,8 +178,9 @@
         var n = nodeById(id);
         if (!n) return '<span>' + esc(id) + '</span>';
         if (id === graph.focus) return '<b>' + esc(n.label) + '</b>';
-        if (n.known && n.focusable) {
-            return '<a href="' + esc(focusHref(id, true)) + '" data-focus="' + esc(id) + '">' + esc(n.label) + '</a>';
+        if (n.focusable) {
+            return '<a href="' + esc(focusHref(id, true)) + '" data-focus="' + esc(id) + '"' +
+                (n.known ? '' : ' class="graph-end-unknown"') + '>' + esc(n.label) + '</a>';
         }
         return '<span class="' + (n.known ? 'graph-end-rank' : 'graph-end-unknown') + '">' + esc(n.label) + '</span>';
     }
@@ -345,7 +353,7 @@
     cy.on('tap', 'node', function (ev) {
         var n = nodeById(ev.target.id());
         if (!n) return;
-        if (n.known && n.focusable) moveTo(n.id, true);
+        if (n.focusable) moveTo(n.id, true);
         else select('node', n);
     });
     cy.on('tap', 'edge', function (ev) {

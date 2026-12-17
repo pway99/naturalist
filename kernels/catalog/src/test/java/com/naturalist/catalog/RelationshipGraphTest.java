@@ -71,6 +71,10 @@ class RelationshipGraphTest {
             return slug.equals("known") ? Optional.of(ref(domain, "known")) : Optional.empty();
         }
 
+        public Optional<EntityRef> named(String slug) {
+            return Optional.of(ref(domain, slug));
+        }
+
         public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
             if (throwing) throw new IllegalStateException("provider down");
             return owned.stream().filter(r -> refs.contains(r.from()) || refs.contains(r.to()));
@@ -445,5 +449,34 @@ class RelationshipGraphTest {
         Surroundings broken = new Surroundings(List.of(new GraphNode(a, null)), List.of(link(a, "larva eats", p)));
 
         assertThat(broken.relationEndsAreNodes()).isFalse();
+    }
+
+    @Test
+    void resolve_uncataloguedSlugALinkTouches_isTheNamedRef() {
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(link(a, "larva eats", p)), List.of(summary(a, "insect")), false),
+                new Fake(PLANTS, List.of(), List.of(), false));
+
+        assertThat(graph.resolve("plants", "pipevine")).contains(p);
+    }
+
+    @Test
+    void resolve_uncataloguedSlugNoLinkTouches_isEmpty() {
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(link(a, "larva eats", p)), List.of(summary(a, "insect")), false),
+                new Fake(PLANTS, List.of(), List.of(), false));
+
+        assertThat(graph.resolve("plants", "nowhere")).isEmpty();
+    }
+
+    @Test
+    void resolve_onlyAnInheritedLinkTouches_isEmpty() {
+        EntityRef genus = ref(INSECTS, "battus");
+        Relation inherited = new Relation(a, "larva eats", p, null, genus);
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(inherited), List.of(summary(a, "insect")), false),
+                new Fake(PLANTS, List.of(), List.of(), false));
+
+        assertThat(graph.resolve("plants", "pipevine")).isEmpty();
     }
 }

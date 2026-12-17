@@ -117,6 +117,21 @@ public class InsectsRelations implements EntityRelations {
         return species.getByName(name).map(found -> new EntityRef(INSECTS, found.name()));
     }
 
+    /** The {@code InsectSpeciesName} a link names by slug, catalogued or not: what the graph may centre on before anyone catalogues it. */
+    @Override
+    public Optional<EntityRef> named(String slug) {
+        MethodObserver methodObserver = observer.forMethod("named");
+        // a slug typed into a URL is not always a name: counted, and answered as naming nothing
+        if (methodObserver.arguments(i -> i.kebabFormat(slug, "slug")).observe(Level.WARN).isNotValid()) {
+            return Optional.empty();
+        }
+        InsectSpeciesName name = InsectSpeciesName.of(slug);
+        if (methodObserver.state(s -> s.entityName(name, "name")).observe(Level.WARN).isNotValid()) {
+            return Optional.empty();
+        }
+        return Optional.of(new EntityRef(INSECTS, name));
+    }
+
     @Override
     public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
         MethodObserver methodObserver = observer.forMethod("relationsTouching");

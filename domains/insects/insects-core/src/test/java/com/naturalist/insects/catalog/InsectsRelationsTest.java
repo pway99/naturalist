@@ -157,6 +157,13 @@ class InsectsRelationsTest {
     }
 
     @Test
+    void named_uncataloguedSpecies_isInsectSpeciesRef() {
+        assertThat(relations.named("ochlodes-sylvanoides"))
+                .contains(new EntityRef(new InsectsDomain(), InsectSpeciesName.of("ochlodes-sylvanoides")));
+        assertThat(relations.named("Not A Slug")).isEmpty();
+    }
+
+    @Test
     void aBrokenRefBesideAGoodOne_stillAnswersForTheGoodOne() {
         EntityRef broken = new EntityRef(null, InsectSpeciesName.of("battus-philenor"));
 

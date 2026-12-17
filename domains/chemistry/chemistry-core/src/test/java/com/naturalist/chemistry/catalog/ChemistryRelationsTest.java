@@ -61,6 +61,13 @@ class ChemistryRelationsTest {
     }
 
     @Test
+    void named_uncataloguedCompound_isCompoundRef() {
+        assertThat(relations.named("unobtainium-oxide"))
+                .contains(new EntityRef(new ChemistryDomain(), CompoundName.of("unobtainium-oxide")));
+        assertThat(relations.named("Not A Slug")).isEmpty();
+    }
+
+    @Test
     void describe_aBrokenRefBesideAGoodOne_stillDescribesTheGoodOne() {
         EntityRef broken = new EntityRef(null, CompoundName.of("thymol"));
 
