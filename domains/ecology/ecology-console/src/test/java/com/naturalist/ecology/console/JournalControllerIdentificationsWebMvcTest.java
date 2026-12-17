@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -293,6 +294,27 @@ class JournalControllerIdentificationsWebMvcTest {
                 .andExpect(status().isNotFound());
         assertThat(database.counts().violations("JournalController.identificationTile.photoPresent"))
                 .as("another's request is a 404 at once, not a request without a photo").isEmpty();
+    }
+
+    @Test
+    void retry_storeTimedOut_showsThePageBusy_unqueued() throws Exception {
+        PendingIdentificationId notKept = TestEcologyIdentifiers.PendingIdentifications.NotKept.id;
+        JournalControllerTestConfig.IMAGE_STORE.storeFailure = new IllegalStateException(
+                "Timeout 'image.store.write' exceeded its configured duration", new TimeoutException());
+        try {
+            mockMvc.perform(multipart("/journal/identifications/" + id(notKept) + "/retry")
+                    .file(new MockMultipartFile("photo", "bee.jpg", "image/jpeg", ImageFixtures.decodableJpeg()))
+                    .param("target", "the striped bee")
+                    .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                    .andExpect(redirectedUrl("/journal/identifications/" + id(notKept) + "?error=busy"));
+        } finally {
+            JournalControllerTestConfig.IMAGE_STORE.storeFailure = null;
+        }
+
+        assertThat(requestPage(notKept, "busy")).contains("The photo store is busy. Wait a moment and try again.");
+        assertThat(mine(notKept).orElseThrow().waiting()).isFalse();
+        assertThat(database.counts().violations("JournalController.retryIdentification.notBusy")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 
     @Test

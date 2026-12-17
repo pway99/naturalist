@@ -392,6 +392,15 @@ public class JournalController {
             boolean photoMissing = refused.violations().stream()
                     .anyMatch(violation -> violation.name().endsWith(".photoGiven"));
             return retryRefused(id, photoMissing ? "photo" : "refused");
+        } catch (RuntimeException failure) {
+            if (!storeTimedOut(failure)) {
+                methodObserver.noticeError("identificationRetry", failure, Handling.RETHROWN);
+                throw failure;
+            }
+            // the store's write took too long (counted by the timeout): nothing was queued, the naturalist tries again
+            methodObserver.refused("notBusy")
+                    .observe(Level.WARN);
+            return retryRefused(id, "busy");
         }
         return submitted(redirectAttributes);
     }
