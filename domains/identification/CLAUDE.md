@@ -30,6 +30,14 @@ each receiver brings its anchor and its writes. Design:
 8. the receiver's optional **follow-up** turn on the open vision exchange, then **prepare** and **commit**: the receiver writes ranks only, new parent ranks with the placeholder description that a background worker replaces after commit. The staged photo is deleted when the hand-off
    ends, kept or failed.
 
+## Who calls it
+
+Not a request thread. `POST /identify` and the journal's identify rows save a `PendingIdentification` and publish
+`IdentificationSubmitted`; ecology's `EcologyIdentificationWorker` calls `IdentificationCommand.identify` in the
+background (the flow, jobs and release are in [`../ecology/CLAUDE.md`](../ecology/CLAUDE.md)). `vision.identification`
+therefore runs on the `BACKGROUND` 60 s timeout, and a failed vision call releases the budget reservation
+(`IdentificationBudget.release`), so only a reply the model gave costs an identification.
+
 ## Failure contract
 
 - The gates refuse before anything is stored: `RATE_LIMITED`, `BUSY` (`IdentificationRefused`).
@@ -60,9 +68,7 @@ area (typed, else read from the photo's EXIF) is saved in the private sighting's
 claimed area as a hint reach the model as context only, and the location is never stored. A kept identification records a private sighting of the identified
 organism, the photo tagged with it (the receiver writes ranks and no public image), and redirects to `/journal/sightings/{id}`. The photo stays private: it reaches a public organism page
 only when its naturalist shares it and the admin approves it at `/admin/photo-reviews` (ecology), and the page then
-refers to the same `PhotoId`. The model's routing note (when EOL's class disagrees,
-or the receiver always explains its routing) travels as the flash attribute `routed`, and an answer EOL could not check as
-`routedNotCheckedAgainstEol`, never in the URL; the sighting page shows them once. `POST /identify` only submits: it lands on
+refers to the same `PhotoId`. The model's routing note is not shown any more (pending Pat's decision). `POST /identify` only submits: it lands on
 `/journal` with the notice "Submitted. Your photo is being identified — check back in a minute; it will appear in your
 journal.", or back on `/identify?limit=WAITING` with three already waiting. Every outcome (not kept, failed) is shown on
 the journal's request page, `/journal/identifications/{id}` (ecology-console); there is no not-kept page here.

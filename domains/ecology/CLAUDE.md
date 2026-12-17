@@ -118,22 +118,46 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   /journal/sightings/{id}/correct`, `from` and `to` as `domain|rank|name`): the participant's catalogued ancestors
   first, from one `ParticipantQuery.ancestors(participants)` per page (one `SharedPhotoReceiver.ancestors` per domain,
   at most four batched reads each in the app adapters), then the organism picker.
-- **A participant can be identified from a photo.** `SightingCommand.recordIdentified` and `correctIdentified` take
-  the form's searched participants plus one `IdentifyRow` (photo, target, count, stage), through the one cross-domain
-  edge `ecology-core → identification-api`. Every check `record` (or `correct`) runs comes first, but
-  `participantsNotEmpty` (`Sighting.invariantsAwaitingIdentified()`), so a mistake never spends an identification;
-  interactions may name only searched participants. Then one `IdentificationCommand.identify(...)`, which keeps the name only:
-  its refusals propagate as thrown, a reply not kept answers `IdentifiedSighting.NotKept` (counted at INFO,
-  `identificationKept`) and writes nothing. A kept name becomes a participant with the row's count and stage, merged
-  into a searched participant naming the same entry (the searched count and stage win where set); the sighting
-  carries the model's `Identification`, and the row's photo is added showing that participant. The landing is the
-  receiver's own write, so it is not checked against the catalogue. The sighting row and the photo are written one
-  after the other, not in one transaction: a photo that cannot be kept, for any reason, is counted and left out,
-  and the sighting stays (a save never spends a second identification). A sighting carries one identification:
-  `correctIdentified` refuses one that already has it (`notYetIdentified`, `AlreadyIdentifiedException`) before any
-  identification is spent. A correction asks the catalogue only about
-  the participants it adds, so a sighting whose identified rank the catalogue does not know yet stays editable. Tests script the identification with `EcologyScriptedIdentificationCommand`, which
-  `EcologyTestContextInternal` provides unscripted and `EcologyTestContext.identificationCommand()` hands out.
+- **A participant can be identified from a photo, asynchronously.** `SightingCommand.recordIdentified` and
+  `correctIdentified` take the form's searched participants plus one `IdentifyRow` (photo, target, count, stage) and
+  only submit: every check `record` (or `correct`) runs comes first, but `participantsNotEmpty`
+  (`Sighting.invariantsAwaitingIdentified()`), so a mistake never spends an identification; interactions may name only
+  searched participants. Then they save a `PendingIdentification` (ecology-api; table `pending_identification`, a
+  `NOT_KEPT`/`FAILED` row kept until discarded or purged) holding the whole request (sighting fields, row, `correcting`
+  for a correction), store the stripped photo in the image-store space `identification-pending`
+  (`JournalSettings.PENDING_PHOTO_SPACE`), publish `IdentificationSubmitted` and answer its `PendingIdentificationId`.
+  The model is never called on the request. A naturalist has at most `MAX_WAITING` (3) `WAITING` requests; a fourth is
+  `TooManyPendingIdentificationsException`. `PendingIdentification.Status` is `WAITING`, `NOT_KEPT` (carries the model's
+  `Answer`: evidence and EOL's lineage, root first, null when unplaced) or `FAILED` (carries a `Failure.Reason`:
+  `TIMED_OUT`, `VENDOR_ERROR`, `BUDGET_EXHAUSTED`, `PHOTO_UNUSABLE`, `NOT_RECORDABLE`). A request that is kept has no
+  row: it becomes the sighting.
+- **The worker settles it.** `EcologyIdentificationWorker` (ecology-core, `@DomainService`) listens for
+  `IdentificationSubmitted`, runs each request on a virtual thread behind a semaphore of 2 (the `vision.identification`
+  bulkhead's size), claims the row (a claim older than 10 minutes is stale and may be taken again), reads the photo back
+  and calls `IdentificationCommand.identify` once (`vision.identification` is the `BACKGROUND` 60 s timeout:
+  `docs/resilience-policy.md`). A kept answer is written by `EcologyRecordKeptIdentificationTransaction` (`deleteWaiting`
+  plus the sighting write, in one transaction), then the photo is added; a name that is a participant merges into a
+  searched one as before, the sighting carries the model's `Identification`, and a photo that cannot be kept is counted
+  and left out. A reply not kept (or `UNPLACEABLE`) settles `NOT_KEPT` with the model's words, and a photo that
+  `REVEALS_ADDRESS` is deleted at once; a budget refusal, a timeout, an unusable photo, a vendor error or a sighting
+  that can no longer be recorded settles `FAILED`. `RATE_LIMITED` and `BUSY` are refused before anything is charged:
+  the worker releases the claim and the request waits for the sweep. Every settling write (`settle`, `deleteWaiting`)
+  is conditional on the row still `WAITING`, so a request discarded while the model worked is not resurrected
+  (counted at INFO, nothing written). Nothing retries on its own. A sighting carries one identification:
+  `correctIdentified` refuses one that already has it (`notYetIdentified`, `AlreadyIdentifiedException`) before a
+  request is saved. A correction asks the catalogue only about the participants it adds. Tests script the identification
+  with `EcologyScriptedIdentificationCommand`, which `EcologyTestContextInternal` provides unscripted and
+  `EcologyTestContext.identificationCommand()` hands out.
+- **The release.** An identification whose vision call fails is given back: `IdentificationBudget.release` (usage)
+  returns the reserved identification, so a vendor error or timeout costs the naturalist nothing; a reply that is not
+  kept still costs one (the call was spent).
+- **The jobs.** `PendingIdentificationJobs` (management-console) calls `PendingIdentificationCommand.resume()` at
+  `ApplicationReadyEvent` and every 5 minutes (`naturalist.identification.resume-ms`, first run one interval after
+  startup), which hands every claimable `WAITING` request (left by a restart, a released claim or a stale claim) back
+  to the worker, and `purgeSettled` daily (`naturalist.identification.purge-cron`, 03:41) for `NOT_KEPT`/`FAILED` rows
+  submitted over 30 days ago, with their photos. A failure in either is noticed and swallowed. `IdentifyRateLimitFilter`
+  limits the journal's identify submits and retries as it does `/identify`. A hosted database needs
+  `deploy/migrations/2026-12-17-add-pending-identification.sql` run before this ships.
 - **The sighting form's toggle.** Each "Who took part" row posts a `participantMode` (`search` | `identify`) aligned
   with `participantRef`, `participantCount` and `participantStage`; the one identify row's photo and target are the
   single fields `identifyPhoto` and `identifyTarget`. The console offers the toggle only when the
