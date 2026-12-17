@@ -82,8 +82,8 @@ kernels/
   image-store-filesystem/ — ImageStore over a directory root (seed photos are copied in by the seeder)
   observation-test/   — ImageFixtures: synthetic JPEG/PNG/WebP bytes with and without metadata (test-scoped by consumers)
 domains/
-  identifiers/        — typed names (EntityName subclasses) and typed ids
-                        (EntityId subclasses) only
+  identifiers/        — typed names (EntityName subclasses), typed ids (EntityId subclasses)
+                        and the named values several domains share (EolPageId)
   <domain>/<domain>-api, <domain>-core, <domain>-repository-test
   ecology/            — a naturalist's private journal: sightings, stakeouts and stories, and the admin's
                         review queue through which a shared journal photo reaches an organism page
@@ -191,7 +191,9 @@ Rules:
    identification, insects, photos, plants and zone; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
    sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology, identification, insects, library
    and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades, identification and
-   library; `vision` and `identification` in identification.
+   library; `vision` and `identification` in identification. The organism apis (insects, plants, arachnids) never
+   depend on `eol-api`: what they need of EOL is a shared named value in `identifiers` (`EolPageId`), used directly
+   (Pat, 2026-12-17).
 2. core may import another domain's **api** only — never its core, repository-test, or
    repository-rdms.
 3. repository modules depend only on their own api (+ framework).

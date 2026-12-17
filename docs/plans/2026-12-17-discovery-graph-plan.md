@@ -153,8 +153,10 @@ catalogue ranks.
 - Modify their DBOs and mappers, the DDL (`insects.sql` :37-90, `plants.sql` :32-84, `arachnids.sql` :21-75), the
   JSON fixtures, the `*RepositoryTest` contracts and every constructor site (see the recon count: about 90 main and
   140 test sites; grep the whole repo).
-- Modify the api poms: `insects-api`, `plants-api` and `arachnids-api` depend on `eol-api` (allowed by CLAUDE.md
-  rule 1).
+- Move `EolPageId` and `EolPageIdTest` from `external-authorities/eol/eol-api` to
+  `domains/identifiers`, same package `com.naturalist.authority.eol`, so no import changes. `eol-api`'s pom gains
+  `identifiers`. Amend its javadoc: it is now shared by the organism domains, so drop "never crosses the authority
+  port". The organism api poms gain nothing (Pat, 2026-12-17: the organism apis never depend on `eol-api`).
 
 **Interfaces:**
 - Produces: a last component `@Nullable EolPageId eolPage` on each rank record, with a `withEolPage(EolPageId)` copy.
@@ -163,10 +165,13 @@ catalogue ranks.
   `Map<EolPageId, <Domain>RankName> ranksOnPages(Set<EolPageId> pages)` (input-bounded, so no `PageRequest`). The
   repository has a sibling `getByEolPages` on each rank repository and a null-rejection contract test.
 
-- [ ] Step 1: contract tests (one per rank repository).
-  - `getByEolPages_known`: fixture pages for two ranks are returned.
-  - `getByEolPages_notFound`: an empty map.
-  - `getByEolPages_null`: `InvariantViolationException`.
+- [ ] Step 1: tests.
+  - After the move, `mvn install -pl domains/identifiers,external-authorities/eol/eol-api -am` and a verify of
+    `eol-api`'s dependents are green before any rank change (a module move, nothing else).
+  - Contract tests, one per rank repository:
+    - `getByEolPages_known`: fixture pages for two ranks are returned.
+    - `getByEolPages_notFound`: an empty map.
+    - `getByEolPages_null`: `InvariantViolationException`.
 - [ ] Step 2: add the component, column, DBO field, mapper column and fixture value. Seed fixture pages from the real
   EOL ids (e.g. `battus-philenor`, looked up in `eol_hierarchy.taxon` by canonical name).
 - [ ] Step 3: run `mvn verify -pl domains/insects,domains/plants,domains/arachnids -amd`. Expected: green.

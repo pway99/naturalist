@@ -101,15 +101,19 @@ by local sightings is kept in mind for later.
 
 ### Step 2: TraitBank links
 
-**EOL page on the rank.** Each catalogued rank of insects, plants and arachnids gets a nullable EOL page
-(`EolPageId`). The api records gain a nullable component, and each rank table a nullable `eol_page_id` column.
+**EOL page on the rank.** Each catalogued rank of insects, plants and arachnids gets a nullable EOL page. The api
+records gain a nullable component, and each rank table a nullable `eol_page_id` column.
+- The organism apis do not depend on `eol-api` (Pat, 2026-12-17). `EolPageId`, already a `NamedValue<String>` with
+  no other dependency, moves from `eol-api` into `domains/identifiers`, keeping its package
+  `com.naturalist.authority.eol` (as `InsectFamilyName` keeps `com.naturalist.insects` there). `eol-api` gains a
+  dependency on `identifiers`. One type then names an EOL page everywhere, so a search for `EolPageId` finds every
+  use, and no domain translates.
 - Written where the page is already known: identification (`InsectIdentificationReceiver` and its plant/arachnid
   siblings, from `placement.placed().pageId()`), and the describers when they place a lineage.
 - Backfill: a one-off pass places every catalogued rank's lineage and writes the page. A rank EOL does not place
   stays null, which is counted and is no error.
-- Allowed: CLAUDE.md rule 1 lists `eol-api` among the kernels an api may depend on "as the domain needs them". The
-  "who uses what today" line is only a census. Cost to plan for: a new record component ripples through every
-  constructor, the JSON fixtures, the TestEntitySource FK method references and the JTE templates.
+- Cost to plan for: a new record component ripples through every constructor, the JSON fixtures, the
+  TestEntitySource FK method references and the JTE templates.
 
 **Graph domain `eol`.** A new `EntityRelations` provider with `domain() = eol`. *(My call.)* It lives in the
 composition root (`apps/management-console`), as the `SharedPhotoReceiver` adapters do: eol-core cannot depend on
