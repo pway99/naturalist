@@ -143,20 +143,6 @@ class ArachnidCatalogIdentificationTransactionTest {
     }
 
     @Test
-    void aggregate_toDescribeNamingTheIdentifiedRank_isInvalid() {
-        MethodObserver methodObserver = observer.forMethod("aggregate_toDescribeNamingTheIdentifiedRank_isInvalid");
-        ArachnidSpecies species = new ArachnidSpecies(ArachnidSpeciesName.of("misumessus-testensis"), MISUMESSUS,
-                TaxonomicSpecies.of("testensis"), description(), Set.of(), null, null);
-        ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
-                null, null, null, species, species.name(), Set.of(species.name()));
-
-        InvariantObservation result = methodObserver.observable(identification, "identification");
-
-        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".identification.toDescribeExcludesIdentified");
-    }
-
-    @Test
     void aggregate_newFamilyUnderOtherNewOrder_isInvalid() {
         MethodObserver methodObserver = observer.forMethod("aggregate_newFamilyUnderOtherNewOrder_isInvalid");
         ArachnidOrder order = testOrder();

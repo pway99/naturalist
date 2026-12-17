@@ -16,8 +16,8 @@ class ArachnidCommandImpl implements ArachnidCommand {
     ArachnidCommandImpl(ArachnidEntityCommands commands, PhotoCommand photos, DescriptionCommand descriptions) {
         Objects.requireNonNull(commands, "commands");
         Objects.requireNonNull(photos, "photos");
-        this.commands = commands;
         Objects.requireNonNull(descriptions, "descriptions");
+        this.commands = commands;
         this.photos = photos;
         this.descriptions = descriptions;
     }

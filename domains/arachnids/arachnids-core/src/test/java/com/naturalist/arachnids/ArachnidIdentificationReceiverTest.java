@@ -474,6 +474,30 @@ class ArachnidIdentificationReceiverTest {
                 .contains(ArachnidFamilyName.of("testomisidae")));
     }
 
+    @Test
+    void aNewOrderWithANewFamilyAndNoStrategy_isCutToTheOrder_savedAsPlaceholder_andQueued() {
+        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        List<EolTaxon> taxa = new ArrayList<EolTaxon>(arachnidaTaxa());
+        taxa.add(taxon(6, "Testopiliones", "order", "1179"));
+        taxa.add(taxon(7, "Testphalangiidae", "family", "900000005"));
+        taxa.add(taxon(8, "Testphalangium", "genus", "900000006"));
+        taxa.add(taxon(9, "Testphalangium testum", "species", "900000007"));
+        EolProposedLineage model = new EolProposedLineage("Animalia", "Arachnida", "Testopiliones",
+                "Testphalangiidae", "Testphalangium", "Testphalangium testum");
+
+        EntityRef landing = receiver.commit(receiver.prepare(placed(proposing(model, Map.of()), placement(taxa)),
+                null));
+
+        ArachnidOrderName order = ArachnidOrderName.of("testopiliones");
+        assertThat(landing.name()).isEqualTo(order);
+        assertThat(query.families().getByName(ArachnidFamilyName.of("testphalangiidae"))).isEmpty();
+        assertThat(query.orders().getByName(order).orElseThrow().description())
+                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactly(order));
+    }
+
     // ----- fixtures -----
 
     private ArachnidIdentificationReceiver receiver(TextGenerationService textGeneration) {

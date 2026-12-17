@@ -15,8 +15,8 @@ import java.util.function.Consumer;
  * already catalogued or lies below the identified rank) and the rank the photo was identified to.
  *
  * <p>{@code toDescribe} names the new parent ranks saved with the placeholder, to be described in the background once
- * the transaction commits; it never names the identified rank, whose description is the model's, nor a rank whose
- * description is already real text.
+ * the transaction commits; it never names a rank holding real text (the model's description, or the inline family call's).
+ * When the catalogue is cut to the order, the identified order is itself a placeholder and is named.
  *
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under
@@ -43,17 +43,11 @@ record ArachnidCatalogIdentification(
                 .whenNotNull(toDescribe, c -> c
                         .entityNameCollection(toDescribe.stream().map(rank -> (EntityName) rank).toList(),
                                 "toDescribe"))
-                .isTrue(toDescribeExcludesIdentified(), "toDescribeExcludesIdentified")
                 .isTrue(newFamilyUnderNewOrder(), "newFamilyUnderNewOrder")
                 .isTrue(newGenusUnderNewFamily(), "newGenusUnderNewFamily")
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")
                 .isTrue(newRanksUnbroken(), "newRanksUnbroken")
                 .isTrue(identifiedIsDeepestNewRank(), "identifiedIsDeepestNewRank");
-    }
-
-    /** The identified rank keeps the model's own description: it is never queued. */
-    private boolean toDescribeExcludesIdentified() {
-        return toDescribe == null || !toDescribe.contains(identified);
     }
 
     private boolean newFamilyUnderNewOrder() {
