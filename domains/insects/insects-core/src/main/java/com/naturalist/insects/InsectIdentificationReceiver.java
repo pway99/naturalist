@@ -2,7 +2,6 @@ package com.naturalist.insects;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.naturalist.authority.AuthorityContent;
 import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
@@ -22,8 +21,6 @@ import com.naturalist.identification.FollowUpTurn;
 import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
-import com.naturalist.identification.RankDescription;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.CitationAttribution;
@@ -42,7 +39,6 @@ import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicOrder;
 import com.naturalist.taxonomy.TaxonomicSpecies;
-import com.naturalist.textgeneration.TextGenerationService;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
@@ -103,22 +99,22 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     private final InsectQuery insectQuery;
     // Surfaces similar existing features for the follow-up reuse-or-new resolution.
     private final FeatureSearch<InsectFeatureId> featureSearch;
-    private final RankDescriptionWriter rankDescriptionWriter;
+    private final InsectRankDescriber describer;
     private final InsectCatalogIdentificationTransaction transaction;
 
-    InsectIdentificationReceiver(TextGenerationService textGenerationService,
+    InsectIdentificationReceiver(InsectRankDescriber describer,
                                  ExternalAuthority externalAuthority,
                                  LibraryCommand libraryCommand,
                                  InsectQuery insectQuery,
                                  FeatureSearch<InsectFeatureId> featureSearch,
                                  InsectCatalogIdentificationTransaction transaction) {
-        Objects.requireNonNull(textGenerationService, "textGenerationService");
+        Objects.requireNonNull(describer, "describer");
         Objects.requireNonNull(externalAuthority, "externalAuthority");
         Objects.requireNonNull(libraryCommand, "libraryCommand");
         Objects.requireNonNull(insectQuery, "insectQuery");
         Objects.requireNonNull(featureSearch, "featureSearch");
         Objects.requireNonNull(transaction, "transaction");
-        this.rankDescriptionWriter = new RankDescriptionWriter(textGenerationService);
+        this.describer = describer;
         this.externalAuthority = externalAuthority;
         this.libraryCommand = libraryCommand;
         this.insectQuery = insectQuery;
@@ -205,22 +201,23 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         }
 
         // 3. PARENT RANK DESCRIPTIONS -- external calls, only for new ranks
-        Map<InsectRankName, RankDescription> parentDescriptions = describeNewParentRanks(taxonomy);
+        Map<InsectRankName, InsectRankDescriber.DescribedRank> parentDescriptions = describeNewParentRanks(taxonomy);
 
         // 4. FEATURE RESOLUTION -- queries only; the reuse the model chose in the follow-up turn, if it ran
         List<RankFeatures> combined = new ArrayList<RankFeatures>();
         combined.add(new RankFeatures(rankName, proposed.features()));
-        parentDescriptions.forEach((name, written) -> combined.add(new RankFeatures(name, written.features())));
+        parentDescriptions.forEach((name, described) -> combined.add(new RankFeatures(name, described.written().features())));
         Map<String, String> reuse = followUpReplyJson == null ? Map.of() : parseResolution(followUpReplyJson);
         Map<String, InsectFeatureId> candidateIds = reuse.isEmpty() ? Map.of() : candidateIds(proposed);
         FeatureResolution featureResolution = resolveFeatures(combined, reuse, candidateIds);
 
         // 5. CITATION PREPARATION + LIBRARY WRITES -- cross-domain, best-effort
         writeCitations(authorityRefs);
+        parentDescriptions.forEach((name, described) -> describer.cite(name, described.citations()));
 
         // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no photo and no observation
         Map<InsectRankName, Description> descriptionMap = new HashMap<InsectRankName, Description>();
-        parentDescriptions.forEach((name, written) -> descriptionMap.put(name, written.description()));
+        parentDescriptions.forEach((name, described) -> descriptionMap.put(name, described.written().description()));
 
         return new CatalogIdentification(
                 identifiedEntity, taxonomy,
@@ -440,8 +437,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     // ----- parent rank descriptions -----
 
-    private Map<InsectRankName, RankDescription> describeNewParentRanks(TaxonomicClassification taxonomy) {
-        Map<InsectRankName, RankDescription> descriptions = new LinkedHashMap<InsectRankName, RankDescription>();
+    private Map<InsectRankName, InsectRankDescriber.DescribedRank> describeNewParentRanks(TaxonomicClassification taxonomy) {
+        Map<InsectRankName, InsectRankDescriber.DescribedRank> descriptions =
+                new LinkedHashMap<InsectRankName, InsectRankDescriber.DescribedRank>();
 
         // Check each parent rank -- only describe it if it doesn't already exist
         if (taxonomy.genus() != null) {
@@ -464,7 +462,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     @SuppressRepeatedSelect(reason = "Checks before spending on the model; the transaction checks again because "
             + "a concurrent identify may have added the rank meanwhile.")
     private void describeIfNew(InsectRankName rankName, String displayName,
-                               Map<InsectRankName, RankDescription> descriptions) {
+                               Map<InsectRankName, InsectRankDescriber.DescribedRank> descriptions) {
         // Check existence by querying the appropriate rank
         boolean exists = switch (rankName) {
             case InsectOrderName n -> insectQuery.orders().getByName(n).isPresent();
@@ -474,24 +472,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         };
         if (exists) return;
 
-        try {
-            Set<AuthorityReference> refs = externalAuthority.lookup((EntityName) rankName);
-            if (refs.isEmpty()) {
-                descriptions.put(rankName, placeholder());
-                return;
-            }
-            AuthorityReference ref = refs.iterator().next();
-            AuthorityContent content = externalAuthority.fetchContent(ref);
-            descriptions.put(rankName, rankDescriptionWriter.describe(displayName, EXPERT_WORD, content.content(), null));
-        } catch (Exception e) {
-            observer.noticeError("describeIfNew", "authorityEnrich", e, Handling.SWALLOWED);
-            descriptions.put(rankName, placeholder());
-        }
-    }
-
-    /** The placeholder description and no features, for a new rank no authority has content for. */
-    private static RankDescription placeholder() {
-        return new RankDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION, List.of(), null, Boolean.TRUE);
+        descriptions.put(rankName, describer.describe(rankName, displayName));
     }
 
     // ----- feature resolution -----

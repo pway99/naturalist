@@ -407,6 +407,39 @@ class InsectIdentificationReceiverTest {
         assertThat(associations.size()).isEqualTo(1);
     }
 
+    @Test
+    void prepare_aNewFamilyWithFacts_citesThemOnTheFamily() {
+        CitationName factName = CitationName.of("fact-newfamilidae");
+        ExternalAuthority withFacts = new ExternalAuthority() {
+            @Override
+            public AuthoritySource source() {
+                return STUB_AUTHORITY.source();
+            }
+
+            @Override
+            public Set<AuthorityReference> lookup(EntityName subject) {
+                return STUB_AUTHORITY.lookup(subject);
+            }
+
+            @Override
+            public AuthorityContent fetchContent(AuthorityReference ref) {
+                OnlineSource fact = new OnlineSource(factName, ref, "A fact", null, null, null);
+                return new AuthorityContent(ref, "Stub content", List.of(fact));
+            }
+        };
+        nte.context(InsectsTestContextInternal.class).fake(ExternalAuthority.class, withFacts);
+        EolProposedLineage lineage = new EolProposedLineage("Animalia", "Insecta", "Diptera", "Newfamilidae",
+                "Testus", "Testus fabricatus");
+
+        keep(nte.get(InsectIdentificationReceiver.class), placed(withRank(SAMPLE, "SPECIES", lineage)));
+
+        assertThat(query.families().getByName(InsectFamilyName.of("newfamilidae"))).isPresent();
+        assertThat(nte.get(CitationAssociationQuery.class).findByCitationName(factName).stream()
+                .map(a -> a.subject())
+                .toList())
+                .contains(new EntityRef(new InsectsDomain(), InsectFamilyName.of("newfamilidae")));
+    }
+
     // ----- parent rank enrichment -----
 
     @Test
