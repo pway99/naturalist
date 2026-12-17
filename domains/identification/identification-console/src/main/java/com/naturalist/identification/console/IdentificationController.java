@@ -52,12 +52,11 @@ public class IdentificationController {
     private static final String FORM = "identification/identify";
 
     /**
-     * The {@code limit} values this page has copy for: the ones {@link #identify} and the app's rate filter redirect
-     * with ({@code RATE}, {@code BUSY}) and the budget's limit kinds ({@code usage.LimitKind}'s names, which a budget
-     * refusal carries as its detail).
+     * The {@code limit} values this page has copy for: the ones the app's rate filter ({@code RATE}) and
+     * {@link #identify} ({@code WAITING}) redirect with. A budget refusal no longer reaches this page: the worker
+     * settles the request with it.
      */
-    private static final Set<String> KNOWN_LIMITS =
-            Set.of("RATE", "BUSY", "WAITING", "PER_USER", "DAILY", "MONTHLY", "CREDITS");
+    private static final Set<String> KNOWN_LIMITS = Set.of("RATE", "WAITING");
 
     /** The {@code limit} value for a naturalist who already has as many identifications waiting as they may. */
     private static final String WAITING_LIMIT = "WAITING";

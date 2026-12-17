@@ -319,21 +319,22 @@ public class JournalController {
                 .isNotValid()) {
             errors = List.of(RETRY_ERRORS.get(error));
         }
-        return requestPage(found.get(), errors, JournalIdentifyWords.limitNotice(limit), request, model);
+        return requestPage(found.get(), errors, JournalIdentifyWords.limitNotice(methodObserver, limit), request, model);
     }
 
     /**
      * Try again: the request goes back to waiting with {@code target}, reusing its stored photo, or {@code photo} in its
      * place (required once the photo was deleted for showing an address). Submitted, it lands on {@code /journal} with
      * the notice; refused, back on the request page with why ({@code ?error=}), so a refusal reads the request no more
-     * than the command did. A missing request and another naturalist's are the same 404.
+     * than the command did. A photo the store cannot use is refused before the command runs, with the request page and
+     * a 422, so that page is the one read of the request. A missing request and another naturalist's are the same 404.
      */
     @PostMapping("/identifications/{id}/retry")
     String retryIdentification(@PathVariable(required = false) PendingIdentificationId id,
                                @RequestParam(name = "target", required = false) @Nullable String target,
                                @RequestParam(name = "photo", required = false) @Nullable MultipartFile photo,
                                HttpServletRequest request, HttpServletResponse response,
-                               RedirectAttributes redirectAttributes) {
+                               RedirectAttributes redirectAttributes, Model model) {
         MethodObserver methodObserver = observer.forMethod("retryIdentification");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
@@ -359,9 +360,10 @@ public class JournalController {
         }
         ImageUpload upload = null;
         if (photo != null && !photo.isEmpty()) {
+            // the store's checks run here, before the command: a refused photo shows the request page with a 422
             Readied readied = ready(methodObserver, photo);
             if (readied.upload() == null) {
-                return retryRefused(id, "unusable");
+                return retryPhotoRefused(methodObserver, me.get(), id, request, response, model);
             }
             upload = readied.upload();
         }
@@ -374,7 +376,8 @@ public class JournalController {
             // counted where it was thrown; nothing was queued
             return retryRefused(id, "waiting");
         } catch (ImageRefusedException unstorable) {
-            // the store refused the new photo's body (counted there): nothing was queued
+            // the store refused the stripped copy of a photo it took above (counted there): nothing was queued, and the
+            // page is shown by a redirect, since the command already read the request
             return retryRefused(id, "unusable");
         } catch (BulkheadFullException busy) {
             // the store's write cap is full: nothing was queued, the naturalist tries again
@@ -424,14 +427,19 @@ public class JournalController {
         if (me.isEmpty() || unreadable(methodObserver, id, "id")) {
             return uncachedNotFound();
         }
-        Optional<FileName> photo = ownRequest(methodObserver, me.get(), id).map(PendingIdentification::photo);
-        // a request whose photo showed an address keeps none
-        if (methodObserver.state(s -> s.isPresent(photo, "photoPresent")).observe(Level.INFO).isNotValid()) {
+        Optional<PendingIdentification> own = ownRequest(methodObserver, me.get(), id);
+        if (own.isEmpty()) {
+            // a missing request and another's: counted by the read
+            return uncachedNotFound();
+        }
+        FileName photo = own.get().photo();
+        // the viewer's own request whose photo showed an address keeps none
+        if (methodObserver.state(s -> s.notNull(photo, "photoPresent")).observe(Level.INFO).isNotValid()) {
             return uncachedNotFound();
         }
         Optional<StoredImage> found;
         try {
-            found = imageStore.read(JournalSettings.PENDING_PHOTO_SPACE, photo.get(), ImageVariant.TILE);
+            found = imageStore.read(JournalSettings.PENDING_PHOTO_SPACE, photo, ImageVariant.TILE);
         } catch (BulkheadFullException busy) {
             // the store's read cap is full: the browser retries this one tile
             methodObserver.refused("notBusy")
@@ -475,6 +483,17 @@ public class JournalController {
                                                        PendingIdentificationId id) {
         return journalQuery.identifications().forNaturalistAndId(viewer, id)
                 .filter(methodObserver.validState(Level.WARN, (s, pending) -> s.namedEntity(pending, "request")));
+    }
+
+    /** The request page again with a 422, saying the new photo cannot be used; nothing was queued. */
+    private String retryPhotoRefused(MethodObserver methodObserver, NaturalistName viewer, PendingIdentificationId id,
+                                     HttpServletRequest request, HttpServletResponse response, Model model) {
+        Optional<PendingIdentification> found = ownRequest(methodObserver, viewer, id);
+        if (found.isEmpty()) {
+            return notFound(response);
+        }
+        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        return requestPage(found.get(), List.of(RETRY_ERRORS.get("unusable")), List.of(), request, model);
     }
 
     /** Back to the request page, saying why Try again was refused. */
@@ -528,7 +547,7 @@ public class JournalController {
                 "/journal", FIELD.format(ZonedDateTime.now(JournalSettings.GARDEN)),
                 prefilled(methodObserver, organism), List.of(),
                 places(me.get(), preselected(methodObserver, me.get(), zone), "", null, true), "", kinds(),
-                JournalIdentifyWords.limitNotice(limit), true, hasVision(request), ""));
+                JournalIdentifyWords.limitNotice(methodObserver, limit), true, hasVision(request), ""));
         chrome(model, request);
         return "ecology/sightingForm";
     }
@@ -743,7 +762,7 @@ public class JournalController {
                 places(me.get(), zoneText(sighting.zone()),
                         sighting.subZone() == null ? "" : NamedValues.value(sighting.subZone()), sighting.zone(),
                         false),
-                sighting.notes() == null ? "" : sighting.notes(), kinds(), JournalIdentifyWords.limitNotice(limit), false,
+                sighting.notes() == null ? "" : sighting.notes(), kinds(), JournalIdentifyWords.limitNotice(methodObserver, limit), false,
                 hasVision(request) && sighting.identification() == null, ""));
         chrome(model, request);
         return "ecology/sightingForm";

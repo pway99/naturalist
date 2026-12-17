@@ -298,6 +298,17 @@ class IdentificationControllerWebMvcTest {
         assertThat(database.counts().violations("IdentificationController.identifyForm.error")).hasSize(1);
     }
 
+    @Test
+    void get_identify_staleBudgetLimits_renderNoMessage_andAreCounted() throws Exception {
+        for (String stale : List.of("BUSY", "PER_USER", "DAILY", "MONTHLY", "CREDITS")) {
+            mockMvc.perform(get("/identify").param("limit", stale))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("role=\"alert\""))));
+        }
+
+        assertThat(database.counts().violations("IdentificationController.identifyForm.limit")).hasSize(5);
+    }
+
     // -- the moved image-refused, over-budget, rate-limited and busy cases
 
     @Test
@@ -331,11 +342,8 @@ class IdentificationControllerWebMvcTest {
     @Test
     void get_identify_rendersEachLimitCopy() throws Exception {
         Map<String, String> copy = Map.of(
-                "PER_USER", "You've reached your daily identification limit.",
                 "RATE", "Too many identification requests right now.",
-                "BUSY", "Two identifications are already running.",
-                "WAITING", "You have 3 identifications in progress — check back when one finishes.",
-                "MONTHLY", "Identification is temporarily unavailable due to high demand.");
+                "WAITING", "You have 3 identifications in progress — check back when one finishes.");
         for (Map.Entry<String, String> entry : copy.entrySet()) {
             mockMvc.perform(get("/identify").param("limit", entry.getKey()))
                     .andExpect(status().isOk())

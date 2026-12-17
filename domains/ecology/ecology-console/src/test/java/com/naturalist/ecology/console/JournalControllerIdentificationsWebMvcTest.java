@@ -17,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -140,6 +141,20 @@ class JournalControllerIdentificationsWebMvcTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(page).contains("Too many identification requests right now.");
+        assertThat(database.counts().violations("JournalController.identification.limit")).isEmpty();
+    }
+
+    @Test
+    void requestPage_unknownLimit_isCountedAndShowsNoNotice() throws Exception {
+        String page = mockMvc.perform(get("/journal/identifications/"
+                + id(TestEcologyIdentifiers.PendingIdentifications.NotKept.id)).param("limit", "DAILY")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(page).doesNotContain("Too many identification requests right now.");
+        assertThat(database.counts().violations("JournalController.identification.limit")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -216,6 +231,23 @@ class JournalControllerIdentificationsWebMvcTest {
     }
 
     @Test
+    void retry_photoTheStoreRefuses_showsThePageWith422_unqueued() throws Exception {
+        PendingIdentificationId notKept = TestEcologyIdentifiers.PendingIdentifications.NotKept.id;
+
+        String page = mockMvc.perform(multipart("/journal/identifications/" + id(notKept) + "/retry")
+                .file(new MockMultipartFile("photo", "notes.txt", "image/jpeg",
+                        "not a photo".getBytes(StandardCharsets.US_ASCII)))
+                .param("target", "the striped bee")
+                .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
+                .andExpect(status().is(422))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(page).contains("That file is not a JPEG, PNG or WebP photo under 20 MB.")
+                .contains("action=\"/journal/identifications/" + id(notKept) + "/retry\"");
+        assertThat(mine(notKept).orElseThrow().waiting()).isFalse();
+    }
+
+    @Test
     void discardRedirectsToJournal() throws Exception {
         PendingIdentificationId failed = TestEcologyIdentifiers.PendingIdentifications.Failed.id;
 
@@ -259,6 +291,8 @@ class JournalControllerIdentificationsWebMvcTest {
         mockMvc.perform(get("/journal/identifications/" + id(submitted) + "/tile")
                 .requestAttr(CURRENT_NATURALIST, "delia-durrell"))
                 .andExpect(status().isNotFound());
+        assertThat(database.counts().violations("JournalController.identificationTile.photoPresent"))
+                .as("another's request is a 404 at once, not a request without a photo").isEmpty();
     }
 
     @Test
@@ -300,6 +334,10 @@ class JournalControllerIdentificationsWebMvcTest {
                 .andExpect(redirectedUrl("/journal/identifications/" + id(id) + "?error=photo"));
         String withoutPhoto = requestPage(id, "photo");
 
+        mockMvc.perform(get("/journal/identifications/" + id(id) + "/tile").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isNotFound());
+        assertThat(database.counts().violations("JournalController.identificationTile.photoPresent")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
         assertThat(page).contains("Your photo shows 12 Garden Lane.")
                 .contains("type=\"file\" name=\"photo\"").contains("required")
                 .doesNotContain("/tile\"");

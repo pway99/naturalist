@@ -11,6 +11,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -112,7 +113,7 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
      * request takes no permit. Reading {@code participantMode} makes the container parse a multipart form, which the
      * controller then reads from the same parsed parts.
      */
-    private static String refusedLocation(HttpServletRequest request) {
+    private static @Nullable String refusedLocation(HttpServletRequest request) {
         if (IDENTIFY.matches(request)) {
             return "/identify?limit=RATE";
         }

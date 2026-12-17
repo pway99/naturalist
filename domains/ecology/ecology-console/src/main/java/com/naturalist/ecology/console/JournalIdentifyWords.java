@@ -2,6 +2,8 @@ package com.naturalist.ecology.console;
 
 import com.naturalist.ecology.journal.JournalSettings;
 import com.naturalist.ecology.journal.PendingIdentification;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -41,9 +43,13 @@ final class JournalIdentifyWords {
 
     /**
      * The notice a form shows when the per-client rate limit sent the viewer back with {@code ?limit=RATE}, worded as the
-     * identify page words it; any other value (or none) shows no notice.
+     * identify page words it; none shows no notice, and any other value (a hand-edited or stale link) is counted under
+     * the caller's {@code methodObserver} at INFO and shows no notice.
      */
-    static List<String> limitNotice(@Nullable String limit) {
+    static List<String> limitNotice(MethodObserver methodObserver, @Nullable String limit) {
+        methodObserver.arguments(i -> i
+                .isTrue(limit == null || "RATE".equals(limit), "limit"))
+                .observe(Level.INFO);
         return "RATE".equals(limit)
                 ? List.of("Too many identification requests right now. Please wait a moment and try again.")
                 : List.of();
