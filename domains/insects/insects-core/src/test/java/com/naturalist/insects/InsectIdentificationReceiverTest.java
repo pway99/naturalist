@@ -28,6 +28,7 @@ import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.library.CitationAssociationCollection;
 import com.naturalist.library.CitationAssociationQuery;
+import com.naturalist.library.CitationAssociation;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
@@ -590,6 +591,25 @@ class InsectIdentificationReceiverTest {
         assertThat(prompts).as("one text-generation call, for the species").singleElement()
                 .satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Polistes aurifer"));
         assertThat(published).allSatisfy(event -> assertThat(event.ranks()).doesNotContain(AURIFER));
+    }
+
+    @Test
+    void pageSpecies_factsItsDescriptionStates_areCitedOnTheSpecies() {
+        InsectIdentificationReceiver receiver = writingReceiver(new ArrayList<String>());
+        EntityRef species = new EntityRef(new InsectsDomain(), AURIFER);
+        CitationAssociationQuery associations = nte.get(CitationAssociationQuery.class);
+
+        CatalogIdentification prepared = receiver.prepare(byPat(page("985049")));
+        assertThat(associations.findBySubject(species).stream().toList())
+                .as("nothing is cited before the write").isEmpty();
+        receiver.commit(prepared);
+
+        assertThat(prepared.factCitations()).as("page 985049 has TraitBank facts").isNotEmpty();
+        List<CitationAssociation> cited = associations.findBySubject(species).stream().toList();
+        assertThat(cited).extracting(CitationAssociation::citationName)
+                .containsExactlyInAnyOrderElementsOf(prepared.factCitations().stream().map(OnlineSource::name).toList());
+        assertThat(cited).allSatisfy(association ->
+                assertThat(association.note()).isEqualTo(InsectRankDescriber.FACT_NOTE));
     }
 
     @Test

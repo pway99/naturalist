@@ -263,8 +263,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
      * gives the taxonomy above it from its own records, and EOL's names are used only below it, so EOL's placement of
      * a catalogued genus elsewhere never adds a family. The identified rank has no common name, no features and no
      * sighting notes, and is described here from its page in one text-generation call; it is never queued. New parent
-     * ranks and catalogued placeholders above it are queued as for a vision identification. No citations are written:
-     * the caller cites the naturalist's links.
+     * ranks and catalogued placeholders above it are queued as for a vision identification. The EOL facts the
+     * description states travel with the prepared write and are cited by {@link #commit} after it; the naturalist's
+     * own links are the caller's to cite.
      */
     @Override
     public CatalogIdentification prepare(PagePlacement page) {
@@ -328,7 +329,8 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         InsectRankName rankName = named.rankName();
         Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
                 describer.describe(Map.of(rankName, placed.canonicalName()), lineageOf(taxonomy), placement);
-        Description description = described.get(rankName).written().description();
+        InsectRankDescriber.DescribedRank written = described.get(rankName);
+        Description description = written.written().description();
         IdentifiedRankEntity identifiedEntity = buildIdentifiedEntity(rank, description, Set.of(), null, taxonomy);
 
         // 5. RANKS TO DESCRIBE -- the ranks above the identified one: new ones saved with the placeholder, and
@@ -345,8 +347,10 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
             ranksToDescribe.add(slugs.orderName());
         }
 
-        // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation
-        return new CatalogIdentification(identifiedEntity, taxonomy, List.of(), List.of(), ranksToDescribe);
+        // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation; the facts the
+        // description states are cited by commit, after the write
+        return new CatalogIdentification(identifiedEntity, taxonomy, List.of(), List.of(), ranksToDescribe,
+                written.citations());
     }
 
     /** Writes the prepared catalogue in one insects transaction; returns the identified rank. */
@@ -356,6 +360,11 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .aggregate(prepared, "prepared"))
                 .throwWhenInvalid();
         transaction.execute(prepared);
+        // Cited after the rank is saved, as the background description does: a citation never describes text that was
+        // not kept. Each failing attribution is noticed by the describer and the others go on; the rank stands.
+        if (!prepared.factCitations().isEmpty()) {
+            describer.cite(prepared.identifiedEntity().rankName(), prepared.factCitations());
+        }
         if (!prepared.ranksToDescribe().isEmpty()) {
             events.publish(InsectRanksToDescribe.of(prepared.ranksToDescribe()));
         }

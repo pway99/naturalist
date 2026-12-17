@@ -971,5 +971,28 @@
       "occurrencemetadatum-30214958",
       "occurrencemetadatum-30214959"
     ]
+  },
+  {
+    "name": "r1216-pk-fixture-985049",
+    "page": "985049",
+    "resource": "resource-1173",
+    "predicate": "https://eol.org/schema/terms/FeedingStructure",
+    "value": {
+      "kind": "term",
+      "term": "https://eol.org/schema/terms/bitingChewing"
+    },
+    "scientificName": "Polistes aurifer",
+    "source": "https://doi.org/10.1007/978-3-030-29654-4_2",
+    "citation": "Krenn H.W. (2019) Form and Function of Insect Mouthparts. In: Krenn H. (eds) Insect Mouthparts. Zoological Monographs, vol 5. Springer, Cham. DOI: 10.1007/978-3-030-29654-4_2",
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": []
   }
 ]

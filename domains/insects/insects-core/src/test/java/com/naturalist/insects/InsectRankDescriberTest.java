@@ -152,6 +152,7 @@ class InsectRankDescriberTest {
 
         assertThat(RankDescriptionWriter.isPlaceholder(described.written().description())).isFalse();
         assertThat(described.written().description().preschool()).isEqualTo("A mantis.");
+        assertThat(described.citations()).as("the facts of the species' own page").isNotEmpty();
         assertThat(prompts).singleElement()
                 .satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Polistes aurifer"));
     }

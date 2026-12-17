@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.authority.OnlineSource;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.observability.Constraints;
@@ -20,14 +21,29 @@ import java.util.function.Consumer;
  * parent ranks saved with the placeholder, and the catalogued ranks of the lineage (the identified rank included)
  * that still hold it. It writes names and ranks only: no photo and no
  * observation come with it.
+ *
+ * <p>{@code factCitations} are the EOL facts the identified rank's description states when that description was
+ * written from its EOL page (a naturalist's correction to a page); they are attributed to the rank after the write.
+ * A vision identification carries none.
  */
 public record CatalogIdentification(
         IdentifiedRankEntity identifiedEntity,
         TaxonomicClassification taxonomy,
         List<InsectFeature> newFeatures,
         List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
-        Set<InsectRankName> ranksToDescribe
+        Set<InsectRankName> ranksToDescribe,
+        List<OnlineSource> factCitations
 ) implements Aggregate {
+
+    /** An identification whose description states no EOL facts: the vision identification. */
+    public CatalogIdentification(
+            IdentifiedRankEntity identifiedEntity,
+            TaxonomicClassification taxonomy,
+            List<InsectFeature> newFeatures,
+            List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
+            Set<InsectRankName> ranksToDescribe) {
+        this(identifiedEntity, taxonomy, newFeatures, featureAssignments, ranksToDescribe, List.of());
+    }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
@@ -41,7 +57,8 @@ public record CatalogIdentification(
                 .notNull(ranksToDescribe, "ranksToDescribe")
                 .whenNotNull(ranksToDescribe, c -> c
                         .entityNameCollection(ranksToDescribe.stream().map(rank -> (EntityName) rank).toList(), "ranksToDescribe"))
-                .isTrue(rankDescribable(), "rankDescribable");
+                .isTrue(rankDescribable(), "rankDescribable")
+                .observableCollection(factCitations, "factCitations");
     }
 
     /** Every rank named is an order, a family or a genus: the ranks the background description writes. */
