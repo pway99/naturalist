@@ -131,11 +131,12 @@ class IdentificationCommandImpl implements IdentificationCommand {
     }
 
     @Override
-    public EntityRef catalogue(NaturalistName naturalist, CorrectionLinks links, boolean visionEntitled) {
+    public EntityRef catalogue(NaturalistName naturalist, CorrectionLinks links, Boolean visionEntitled) {
         MethodObserver methodObserver = observer.forMethod("catalogue");
         methodObserver.arguments(i -> i
                 .entityName(naturalist, "naturalist")
-                .valueObject(links, "links"))
+                .valueObject(links, "links")
+                .notNull(visionEntitled, "visionEntitled"))
                 .throwWhenInvalid();
 
         // READ -- the page, its lineage and the release they come from; no release or no such page is refused
@@ -230,7 +231,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
     /**
      * Cites every link of the correction for {@code landed}, each in its own library transaction: the EOL page as the
      * receiver's own identifications cite it ({@link IdentificationReceiver#pageCitation}), so it is never cited twice;
-     * every other link under a source named for its host. A citation that fails to write is counted and the rest proceed: the
+     * every other link under a source named for its host. A citation that fails to build or to write is counted and the rest proceed: the
      * rank is landed either way.
      */
     @SuppressRepeatedSelect(reason = "Each citation attributes in its own transaction, so one failure leaves the "
@@ -245,8 +246,15 @@ class IdentificationCommandImpl implements IdentificationCommand {
             citations.add(() -> linkCitation(link, rankSlug, canonicalName));
         }
         for (Supplier<OnlineSource> citation : citations) {
+            OnlineSource source;
             try {
-                libraryCommand.attributeCitation(new CitationAttribution(citation.get(), landed, CORRECTION_NOTE));
+                source = citation.get();
+            } catch (RuntimeException e) {
+                methodObserver.noticeError("citationBuild", e, Handling.SWALLOWED);
+                continue;
+            }
+            try {
+                libraryCommand.attributeCitation(new CitationAttribution(source, landed, CORRECTION_NOTE));
             } catch (RuntimeException e) {
                 methodObserver.noticeError("citationAttribute", e, Handling.SWALLOWED);
             }

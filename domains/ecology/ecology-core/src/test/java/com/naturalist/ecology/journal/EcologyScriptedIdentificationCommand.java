@@ -98,7 +98,7 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
     }
 
     @Override
-    public EntityRef catalogue(NaturalistName naturalist, CorrectionLinks links, boolean visionEntitled) {
+    public EntityRef catalogue(NaturalistName naturalist, CorrectionLinks links, Boolean visionEntitled) {
         catalogueCalls++;
         lastLinks = links;
         lastVisionEntitled = visionEntitled;

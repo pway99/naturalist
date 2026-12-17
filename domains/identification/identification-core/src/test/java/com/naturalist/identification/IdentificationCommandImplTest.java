@@ -1238,6 +1238,7 @@ class IdentificationCommandImplTest {
         private final EntityName lands;
         private boolean held;
         private @Nullable RuntimeException prepareFailure;
+        private @Nullable RuntimeException pageCitationFailure;
         private final List<EolPlacement> asked = new ArrayList<EolPlacement>();
         private final List<PagePlacement> prepared = new ArrayList<PagePlacement>();
         private int commits;
@@ -1311,6 +1312,9 @@ class IdentificationCommandImplTest {
 
         @Override
         public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
+            if (pageCitationFailure != null) {
+                throw pageCitationFailure;
+            }
             EolPageId pageId = placement.placed().pageId();
             String name = "eol-" + NamedValues.value(landed.name()) + (pageIdInSlug ? "-" + NamedValues.value(pageId) : "");
             return Eol.citation(CitationName.of(name), pageId, slug + " page", null, null, null);
@@ -1497,6 +1501,18 @@ class IdentificationCommandImplTest {
         assertThat(landed).isEqualTo(insectPages.ref());
         assertThat(insectPages.commits).isEqualTo(1);
         assertThat(library.attributed).as("the EOL page failed; the other two links are cited").hasSize(2);
+    }
+
+    @Test
+    void citationNotBuilt_countedAsBuild_othersStillWritten() {
+        insectPages.pageCitationFailure = new IllegalStateException("no page citation");
+
+        EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("985049"), true);
+
+        assertThat(landed).isEqualTo(insectPages.ref());
+        assertThat(violations("catalogue.citationBuild", Level.ERROR)).isEqualTo(1.0);
+        assertThat(violations("catalogue.citationAttribute", Level.ERROR)).isZero();
+        assertThat(library.attributed).as("the EOL page was not built; the other two links are cited").hasSize(2);
     }
 
     @Test

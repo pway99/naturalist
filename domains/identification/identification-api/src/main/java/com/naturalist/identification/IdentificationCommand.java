@@ -49,5 +49,5 @@ public interface IdentificationCommand {
      *                               {@code cataloguedFamily}, {@code cataloguedOrder}); the budget unit is spent and
      *                               nothing is written
      */
-    EntityRef catalogue(NaturalistName naturalist, CorrectionLinks links, boolean visionEntitled);
+    EntityRef catalogue(NaturalistName naturalist, CorrectionLinks links, Boolean visionEntitled);
 }

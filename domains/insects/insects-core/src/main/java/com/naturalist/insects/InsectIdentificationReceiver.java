@@ -331,6 +331,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
                 describer.describe(Map.of(rankName, placed.canonicalName()), lineageOf(taxonomy), placement);
         InsectRankDescriber.DescribedRank written = described.get(rankName);
+        methodObserver.state(s -> s
+                .notNull(written, "rankDescribed"))
+                .throwWhenInvalid();
         Description description = written.written().description();
         IdentifiedRankEntity identifiedEntity = buildIdentifiedEntity(rank, description, Set.of(), null, taxonomy);
 
