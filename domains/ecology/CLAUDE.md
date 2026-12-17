@@ -143,7 +143,9 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   that can no longer be recorded (or whose write fails) settles `FAILED`. Once the model has answered the identification
   is charged, so any later failure settles the request `FAILED` rather than leave it claimed for the sweep to identify
   and charge again. `RATE_LIMITED` and `BUSY` are refused before anything is charged:
-  the worker releases the claim and the request waits for the sweep. Every settling write (`settle`, `deleteWaiting`)
+  the worker releases the claim and the request waits for the sweep. A correction's refusal (`UNKNOWN_PAGE`,
+  `RANK_NOT_IDENTIFIABLE`, `NO_RECEIVER`, `NEEDS_VISION`), which `identify` never raises, is noticed as a fault and
+  settles `FAILED` (`VENDOR_ERROR`). Every settling write (`settle`, `deleteWaiting`)
   is conditional on the row still `WAITING`, so a request discarded while the model worked is not resurrected
   (counted at INFO, nothing written; the kept-answer transaction's own throw is counted at ERROR, since
   `Transaction.execute` cannot answer "not written"). A retry's write (`resubmit`) is conditional on the row not

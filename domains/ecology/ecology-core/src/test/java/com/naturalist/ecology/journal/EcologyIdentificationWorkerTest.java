@@ -319,6 +319,27 @@ class EcologyIdentificationWorkerTest {
     }
 
     @Test
+    void aCorrectionsRefusal_isAFaultAndFails() {
+        List<IdentificationRefused.Reason> reasons = List.of(IdentificationRefused.Reason.UNKNOWN_PAGE,
+                IdentificationRefused.Reason.RANK_NOT_IDENTIFIABLE, IdentificationRefused.Reason.NO_RECEIVER,
+                IdentificationRefused.Reason.NEEDS_VISION);
+        for (IdentificationRefused.Reason reason : reasons) {
+            identification.refuse(new IdentificationRefused(reason, null, null));
+            PendingIdentification request = waiting(List.of(), null, null);
+
+            worker.work(request.id());
+
+            assertThat(failure(request.id()).reason()).as(reason.name())
+                    .isEqualTo(PendingIdentification.Failure.Reason.VENDOR_ERROR);
+        }
+        assertThat(nte.counts().checks("EcologyIdentificationWorker.work.identify"))
+                .as("identify never raises a correction's refusal: each is noticed")
+                .filteredOn(count -> "swallowed".equals(count.handling())
+                        && "IdentificationRefused".equals(count.exception()))
+                .hasSize(reasons.size());
+    }
+
+    @Test
     void timeout_failsTimedOut() {
         identification.fail(new IllegalStateException("Timeout 'vision.identification' exceeded its duration",
                 new TimeoutException()));

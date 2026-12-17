@@ -143,14 +143,36 @@ class EcologyIdentificationWorker implements AutoCloseable {
                     new ImageMetadata(request.location(), request.observedOn()), request.naturalist(),
                     request.target(), null, request.area());
         } catch (IdentificationRefused refused) {
-            if (refused.reason() == IdentificationRefused.Reason.RATE_LIMITED
-                    || refused.reason() == IdentificationRefused.Reason.BUSY) {
-                // refused before the reservation, so nothing was charged: a deferral, and the next sweep tries again
-                methodObserver.refused("identificationAdmitted").observe(Level.INFO);
-                requests.releaseClaim(id);
-                return;
+            // a refusal of the pipeline's own, settled by its reason; each is a decision, counted at INFO, but a
+            // correction's, which identify never raises: a fault, noticed, and the request fails
+            switch (refused.reason()) {
+                case RATE_LIMITED, BUSY -> {
+                    // refused before the reservation, so nothing was charged: a deferral, and the next sweep tries
+                    // again
+                    methodObserver.refused("identificationAdmitted").observe(Level.INFO);
+                    requests.releaseClaim(id);
+                }
+                case UNPLACEABLE -> {
+                    // the model answered, so this is charged: the writes are not refused for an interrupt that came
+                    // meanwhile (the thread ends with this request, so the flag is not restored), and a failed settle
+                    // is counted rather than leave the request claimed for the sweep to identify, and charge, again
+                    Thread.interrupted();
+                    methodObserver.refused("identificationKept").observe(Level.INFO);
+                    settleCharged(methodObserver, request.asNotKept(new PendingIdentification.Answer(
+                            IdentificationRefused.Reason.UNPLACEABLE.name(), null, null, null, null, null, null)));
+                }
+                case BUDGET_EXHAUSTED -> {
+                    methodObserver.refused("withinBudget").observe(Level.INFO);
+                    settle(methodObserver, request.asFailed(new PendingIdentification.Failure(
+                            PendingIdentification.Failure.Reason.BUDGET_EXHAUSTED,
+                            StringUtils.defaultIfBlank(refused.detail(), null), refused.resetAt())));
+                }
+                case UNKNOWN_PAGE, RANK_NOT_IDENTIFIABLE, NO_RECEIVER, NEEDS_VISION -> {
+                    methodObserver.noticeError("identify", refused, Handling.SWALLOWED);
+                    settle(methodObserver, request.asFailed(
+                            failure(PendingIdentification.Failure.Reason.VENDOR_ERROR)));
+                }
             }
-            answerRefusal(methodObserver, request, refused);
             return;
         } catch (RuntimeException e) {
             methodObserver.noticeError("identify", e, Handling.SWALLOWED);
@@ -219,28 +241,6 @@ class EcologyIdentificationWorker implements AutoCloseable {
         if (request.photo() != null) {
             pendingIdentifications.deletePhoto(methodObserver, request.photo());
         }
-    }
-
-    /**
-     * A refusal of the pipeline's own after the reservation, settled by its reason: {@code UNPLACEABLE} is a not-kept
-     * answer, and a reached budget fails the request with its limit. Both are decisions, counted at INFO.
-     */
-    private void answerRefusal(MethodObserver methodObserver, PendingIdentification request,
-                               IdentificationRefused refused) {
-        if (refused.reason() == IdentificationRefused.Reason.UNPLACEABLE) {
-            // the model answered, so this is charged: the writes are not refused for an interrupt that came meanwhile
-            // (the thread ends with this request, so the flag is not restored), and a failed settle is counted rather
-            // than leave the request claimed for the sweep to identify, and charge, again
-            Thread.interrupted();
-            methodObserver.refused("identificationKept").observe(Level.INFO);
-            settleCharged(methodObserver, request.asNotKept(new PendingIdentification.Answer(
-                    IdentificationRefused.Reason.UNPLACEABLE.name(), null, null, null, null, null, null)));
-            return;
-        }
-        methodObserver.refused("withinBudget").observe(Level.INFO);
-        settle(methodObserver, request.asFailed(new PendingIdentification.Failure(
-                PendingIdentification.Failure.Reason.BUDGET_EXHAUSTED,
-                StringUtils.defaultIfBlank(refused.detail(), null), refused.resetAt())));
     }
 
     /** Settles the request not kept; a photo that revealed an address is deleted at once and never kept for a retry. */
