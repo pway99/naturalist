@@ -199,6 +199,10 @@ class EolRankSourceImpl implements EolRankSource {
 
     /** The citations once each, in the order first met: facts of one resource share its citation. */
     static List<OnlineSource> distinct(List<OnlineSource> citations) {
+        observer.arguments("distinct", i -> i
+                .notNull(citations, "citations")
+                .noNullElements(citations, "citations"))
+                .throwWhenInvalid();
         return new ArrayList<>(new LinkedHashSet<>(citations));
     }
 

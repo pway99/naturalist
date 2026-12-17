@@ -184,7 +184,7 @@ class InsectRankDescriber {
             placement = hierarchy.taxa().place(lineage);
         } catch (Exception e) {
             // degraded: the ranks keep the placeholder
-            methodObserver.noticeError("placement", e, Handling.SWALLOWED);
+            methodObserver.noticeError("hierarchyPlace", e, Handling.SWALLOWED);
             return null;
         }
         // a placement that fails its own rules is treated as none
