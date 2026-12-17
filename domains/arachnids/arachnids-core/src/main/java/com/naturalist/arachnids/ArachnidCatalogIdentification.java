@@ -44,6 +44,7 @@ record ArachnidCatalogIdentification(
                 .whenNotNull(toDescribe, c -> c
                         .entityNameCollection(toDescribe.stream().map(rank -> (EntityName) rank).toList(),
                                 "toDescribe"))
+                .isTrue(rankDescribable(), "rankDescribable")
                 .isTrue(newFamilyUnderNewOrder(), "newFamilyUnderNewOrder")
                 .isTrue(newGenusUnderNewFamily(), "newGenusUnderNewFamily")
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")
@@ -79,5 +80,11 @@ record ArachnidCatalogIdentification(
                 : newOrder != null ? newOrder.name()
                 : null;
         return deepest == null || Objects.equals(deepest, identified);
+    }
+
+    /** Every rank named is an order, a family or a genus: the ranks the background description writes. */
+    private boolean rankDescribable() {
+        return toDescribe == null || toDescribe.stream().allMatch(rank -> rank instanceof ArachnidOrderName
+                || rank instanceof ArachnidFamilyName || rank instanceof ArachnidGenusName);
     }
 }

@@ -29,6 +29,13 @@ public record PlantRanksToDescribe(Set<PlantRankName> ranks) implements ValueObj
         return i -> i
                 .notNull(ranks, "ranks")
                 .whenNotNull(ranks, c -> c
-                        .entityNameCollection(ranks.stream().map(rank -> (EntityName) rank).toList(), "ranks"));
+                        .entityNameCollection(ranks.stream().map(rank -> (EntityName) rank).toList(), "ranks"))
+                .isTrue(rankDescribable(), "rankDescribable");
+    }
+
+    /** Every rank named is an order, a family or a genus: the ranks the background description writes. */
+    private boolean rankDescribable() {
+        return ranks == null || ranks.stream().allMatch(rank -> rank instanceof PlantOrderName
+                || rank instanceof PlantFamilyName || rank instanceof PlantGenusName);
     }
 }

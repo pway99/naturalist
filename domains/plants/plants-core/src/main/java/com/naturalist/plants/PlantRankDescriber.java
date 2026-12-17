@@ -139,7 +139,8 @@ class PlantRankDescriber {
     @SuppressRepeatedSelect(reason = "Each citation attributes in its own library transaction, so one failure leaves "
             + "the others standing.")
     void cite(PlantRankName rank, List<OnlineSource> citations) {
-        observer.arguments("cite", i -> i
+        MethodObserver methodObserver = observer.forMethod("cite");
+        methodObserver.arguments(i -> i
                 .observable(rank, "rank")
                 .notNull(citations, "citations"))
                 .throwWhenInvalid();
@@ -150,7 +151,7 @@ class PlantRankDescriber {
             } catch (Exception e) {
                 // Degraded -- deliberately swallowed: attributeCitation is its own library transaction, so a
                 // failure leaves the other citations, and the description, standing.
-                observer.noticeError("cite", "citationAttribute", e, Handling.SWALLOWED);
+                methodObserver.noticeError("citationAttribute", e, Handling.SWALLOWED);
             }
         }
     }

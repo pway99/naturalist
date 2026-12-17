@@ -40,6 +40,13 @@ public record CatalogIdentification(
                 .observableCollection(featureAssignments, "featureAssignments")
                 .notNull(ranksToDescribe, "ranksToDescribe")
                 .whenNotNull(ranksToDescribe, c -> c
-                        .entityNameCollection(ranksToDescribe.stream().map(rank -> (EntityName) rank).toList(), "ranksToDescribe"));
+                        .entityNameCollection(ranksToDescribe.stream().map(rank -> (EntityName) rank).toList(), "ranksToDescribe"))
+                .isTrue(rankDescribable(), "rankDescribable");
+    }
+
+    /** Every rank named is an order, a family or a genus: the ranks the background description writes. */
+    private boolean rankDescribable() {
+        return ranksToDescribe == null || ranksToDescribe.stream().allMatch(rank -> rank instanceof InsectOrderName
+                || rank instanceof InsectFamilyName || rank instanceof InsectGenusName);
     }
 }

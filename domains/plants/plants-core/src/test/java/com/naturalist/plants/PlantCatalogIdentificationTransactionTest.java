@@ -100,6 +100,18 @@ class PlantCatalogIdentificationTransactionTest {
     }
 
     @Test
+    void aggregate_aSpeciesToDescribe_isInvalid() {
+        MethodObserver methodObserver = observer.forMethod("aggregate_aSpeciesToDescribe_isInvalid");
+        PlantCatalogIdentification identification = new PlantCatalogIdentification(
+                null, null, null, null, THYMUS, Set.of(PlantSpeciesName.of("thymus-vulgaris")));
+
+        InvariantObservation result = methodObserver.observable(identification, "identification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".identification.rankDescribable");
+    }
+
+    @Test
     void aggregate_identifiedAboveDeepestNewRank_isInvalid() {
         MethodObserver methodObserver = observer.forMethod("aggregate_identifiedAboveDeepestNewRank_isInvalid");
         PlantSpecies species = testSpecies(THYMUS);

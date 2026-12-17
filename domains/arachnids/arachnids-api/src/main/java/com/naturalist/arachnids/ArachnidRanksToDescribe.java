@@ -29,6 +29,13 @@ public record ArachnidRanksToDescribe(Set<ArachnidRankName> ranks) implements Va
         return i -> i
                 .notNull(ranks, "ranks")
                 .whenNotNull(ranks, c -> c
-                        .entityNameCollection(ranks.stream().map(rank -> (EntityName) rank).toList(), "ranks"));
+                        .entityNameCollection(ranks.stream().map(rank -> (EntityName) rank).toList(), "ranks"))
+                .isTrue(rankDescribable(), "rankDescribable");
+    }
+
+    /** Every rank named is an order, a family or a genus: the ranks the background description writes. */
+    private boolean rankDescribable() {
+        return ranks == null || ranks.stream().allMatch(rank -> rank instanceof ArachnidOrderName
+                || rank instanceof ArachnidFamilyName || rank instanceof ArachnidGenusName);
     }
 }

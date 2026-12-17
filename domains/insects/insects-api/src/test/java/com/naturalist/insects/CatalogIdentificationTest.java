@@ -57,6 +57,19 @@ class CatalogIdentificationTest {
                 .contains(".catalogIdentification.taxonomy");
     }
 
+    @Test
+    void aSpeciesToDescribe_reportsViolation() {
+        MethodObserver methodObserver = observer.forMethod("aSpeciesToDescribe_reportsViolation");
+        CatalogIdentification id = new CatalogIdentification(
+                new IdentifiedRankEntity.Species(species()), taxonomy(),
+                List.of(), List.of(), Set.of(SPECIES_NAME));
+
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".catalogIdentification.rankDescribable");
+    }
+
     // ----- fixtures -----
 
     private static final InsectSpeciesName SPECIES_NAME = InsectSpeciesName.of("vanessa-cardui");

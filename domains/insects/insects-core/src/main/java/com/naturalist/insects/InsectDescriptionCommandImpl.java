@@ -104,9 +104,17 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
                     .isNotValid()) {
                 continue;
             }
+            DescribedInsectRank describedRank = entry.getValue().described()
+                    .apply(result.written().description(), featureValues(result.written().features()));
+            // a rank the write would refuse keeps the placeholder, counted at WARN; the batch goes on
+            if (methodObserver.state(s -> s
+                    .aggregate(describedRank, "describedRank"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
+            }
             try {
-                transaction.execute(entry.getValue().described()
-                        .apply(result.written().description(), featureValues(result.written().features())));
+                transaction.execute(describedRank);
             } catch (RuntimeException e) {
                 // the rank's write rolled back, so it keeps the placeholder; the batch goes on to the next rank
                 methodObserver.noticeError("sqlUpdateRank", e, Handling.SWALLOWED);

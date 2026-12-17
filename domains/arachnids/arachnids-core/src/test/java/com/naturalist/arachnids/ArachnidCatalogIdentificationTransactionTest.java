@@ -83,6 +83,18 @@ class ArachnidCatalogIdentificationTransactionTest {
     }
 
     @Test
+    void aggregate_aSpeciesToDescribe_isInvalid() {
+        MethodObserver methodObserver = observer.forMethod("aggregate_aSpeciesToDescribe_isInvalid");
+        ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
+                null, null, null, null, MISUMESSUS, Set.of(ArachnidSpeciesName.of("misumessus-testensis")));
+
+        InvariantObservation result = methodObserver.observable(identification, "identification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".identification.rankDescribable");
+    }
+
+    @Test
     void aggregate_identifiedAboveDeepestNewRank_isInvalid() {
         MethodObserver methodObserver = observer.forMethod("aggregate_identifiedAboveDeepestNewRank_isInvalid");
         ArachnidSpecies species = new ArachnidSpecies(ArachnidSpeciesName.of("misumessus-testensis"), MISUMESSUS,
