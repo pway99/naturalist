@@ -67,7 +67,7 @@ A `TimeoutConfig` names who waits on the call, and that sets its ceiling
 | Class | Ceiling | Use for |
 | --- | --- | --- |
 | `REQUEST` (default) | 2 s (`MAX_TIMEOUT`) | Anything on a visitor's request path. |
-| `UPLOAD` | 30 s (`MAX_UPLOAD_TIMEOUT`) | A request-path call that ships a binary payload (vision upload, photo store). |
+| `UPLOAD` | 30 s (`MAX_UPLOAD_TIMEOUT`) | A request-path call that ships a binary payload (vision upload, photo store), and the one request-path text call that fills a new rank's required field (Pat, 2026-12-16); the background description calls share the strategy. |
 | `BACKGROUND` | 60 s (`MAX_BACKGROUND_TIMEOUT`) | Scheduled or batch work with no visitor waiting: a release watch, an importer, a nightly job. |
 
 Use `BACKGROUND` only where no request thread can ever reach the call: the

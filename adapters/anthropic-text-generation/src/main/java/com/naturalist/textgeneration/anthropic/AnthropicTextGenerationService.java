@@ -17,6 +17,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
 import com.naturalist.secrets.Secret;
 import com.naturalist.secrets.SecretName;
@@ -44,9 +45,15 @@ import java.util.Optional;
  * <p>The credential is the {@link #CREDENTIAL} secret, supplied by the kernel
  * {@link SecretProvider} and resolved once at construction. It is never read from the
  * process environment, nor through the SDK's own environment lookup (ADR-028).
+ *
+ * <p>Only the HTTP call is wrapped, by the {@value #STRATEGY} timeout through the {@link Resilience}
+ * facade; building the request and parsing the answer stay on the calling thread.
  */
-@Resilient(name = "textgeneration.enrichment")
+@Resilient(name = AnthropicTextGenerationService.STRATEGY)
 public class AnthropicTextGenerationService implements TextGenerationService {
+
+    /** The resilience strategy bounding the model call; the composition root registers its timeout. */
+    public static final String STRATEGY = "textgeneration.enrichment";
 
     /** The one secret this adapter resolves, at construction (ADR-028). */
     static final SecretName CREDENTIAL = SecretName.of("model-credential");
@@ -57,9 +64,12 @@ public class AnthropicTextGenerationService implements TextGenerationService {
 
     private final AnthropicTextGenerationConfig config;
     private final AnthropicClient client;
+    private final Resilience resilience;
 
-    public AnthropicTextGenerationService(AnthropicTextGenerationConfig config, SecretProvider secrets) {
+    public AnthropicTextGenerationService(AnthropicTextGenerationConfig config, SecretProvider secrets,
+                                          Resilience resilience) {
         this.config = Objects.requireNonNull(config, "config");
+        this.resilience = Objects.requireNonNull(resilience, "resilience");
         Secret credential = Objects.requireNonNull(secrets, "secrets").require(CREDENTIAL);
         this.client = AnthropicOkHttpClient.builder().apiKey(credential.value()).build();
     }
@@ -101,7 +111,7 @@ public class AnthropicTextGenerationService implements TextGenerationService {
                                 .build()))
                 .build();
 
-        Message message = client.messages().create(params);
+        Message message = resilience.timeout(STRATEGY).execute(() -> client.messages().create(params));
 
         // 5. Extract the tool_use block from the response
         //    A reply with no tool_use block is the vendor misbehaving, not bad input (J3).

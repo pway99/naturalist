@@ -75,6 +75,10 @@
         <!-- ADAPTERS -->
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>anthropic-text-generation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>anthropic-vision</artifactId>
         </dependency>
         <dependency>

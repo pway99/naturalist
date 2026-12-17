@@ -7,6 +7,9 @@ import com.naturalist.resilience.Resilience;
 import com.naturalist.secrets.EnvironmentSecretProvider;
 import com.naturalist.secrets.MissingSecretException;
 import com.naturalist.secrets.SecretProvider;
+import com.naturalist.textgeneration.NoOpTextGenerationService;
+import com.naturalist.textgeneration.TextGenerationService;
+import com.naturalist.textgeneration.anthropic.AnthropicTextGenerationService;
 import com.naturalist.vision.NoOpVisionService;
 import com.naturalist.vision.VisionService;
 import com.naturalist.vision.anthropic.AnthropicVisionService;
@@ -18,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The vision provider is chosen by property, never by what the environment happens to hold,
- * and an unresolvable credential refuses boot. No Spring context.
+ * as is the text generator, and an unresolvable credential refuses boot. No Spring context.
  */
 class VisionConfigurationTest {
 
@@ -51,6 +54,30 @@ class VisionConfigurationTest {
     void anthropic_withNoCredential_refusesToBoot_namingPropertySecretAndSource() {
         assertThatThrownBy(() -> configuration.visionService(
                 new VisionProperties("anthropic"), noSecrets(), Resilience.noOp()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("naturalist.vision.provider")
+                .hasMessageContaining("model-credential")
+                .hasMessageContaining("environment")
+                .hasCauseInstanceOf(MissingSecretException.class);
+    }
+
+    @Test
+    void textGeneration_none_wiresTheNoOp_andIsObservedAsAStandingViolation() {
+        TextGenerationService service = configuration.textGenerationService(new VisionProperties("none"), withCredential(), Resilience.noOp());
+        assertThat(service).isInstanceOf(NoOpTextGenerationService.class);
+        assertThat(counts.violations("VisionConfiguration.textGenerationService.provider")).hasSize(1);
+    }
+
+    @Test
+    void textGeneration_anthropic_withAResolvableCredential_wiresTheAdapter() {
+        TextGenerationService service = configuration.textGenerationService(new VisionProperties("anthropic"), withCredential(), Resilience.noOp());
+        assertThat(service).isInstanceOf(AnthropicTextGenerationService.class);
+        assertThat(counts.violations("VisionConfiguration.textGenerationService.provider")).isEmpty();
+    }
+
+    @Test
+    void textGeneration_anthropic_withNoCredential_refusesToBoot_namingPropertySecretAndSource() {
+        assertThatThrownBy(() -> configuration.textGenerationService(new VisionProperties("anthropic"), noSecrets(), Resilience.noOp()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("naturalist.vision.provider")
                 .hasMessageContaining("model-credential")

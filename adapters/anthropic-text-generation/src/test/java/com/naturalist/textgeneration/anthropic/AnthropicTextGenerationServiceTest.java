@@ -6,6 +6,7 @@ import java.util.Map;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
 import com.naturalist.test.observability.ObserverCounts;
+import com.naturalist.resilience.Resilience;
 import com.naturalist.secrets.EnvironmentSecretProvider;
 import com.naturalist.secrets.MissingSecretException;
 import com.naturalist.secrets.SecretName;
@@ -25,13 +26,13 @@ class AnthropicTextGenerationServiceTest {
     void constructs_withAResolvableCredential_andNoNetwork() {
         EnvironmentSecretProvider secrets = new EnvironmentSecretProvider(Map.of(
                 AnthropicTextGenerationService.CREDENTIAL.environmentVariable(), "not-a-real-secret"));
-        assertThat(new AnthropicTextGenerationService(AnthropicTextGenerationConfig.defaults(), secrets)).isNotNull();
+        assertThat(new AnthropicTextGenerationService(AnthropicTextGenerationConfig.defaults(), secrets, Resilience.noOp())).isNotNull();
     }
 
     @Test
     void missingCredential_failsConstruction_namingTheSecretAndTheSource() {
         assertThatThrownBy(() -> new AnthropicTextGenerationService(
-                AnthropicTextGenerationConfig.defaults(), new EnvironmentSecretProvider(Map.of())))
+                AnthropicTextGenerationConfig.defaults(), new EnvironmentSecretProvider(Map.of()), Resilience.noOp()))
                 .isInstanceOf(MissingSecretException.class)
                 .hasMessageContaining(AnthropicTextGenerationService.CREDENTIAL.value())
                 .hasMessageContaining("environment");
@@ -47,7 +48,7 @@ class AnthropicTextGenerationServiceTest {
         EnvironmentSecretProvider secrets = new EnvironmentSecretProvider(Map.of(
                 AnthropicTextGenerationService.CREDENTIAL.environmentVariable(), "not-a-real-secret"));
         AnthropicTextGenerationService service = new AnthropicTextGenerationService(
-                AnthropicTextGenerationConfig.defaults(), secrets);
+                AnthropicTextGenerationConfig.defaults(), secrets, Resilience.noOp());
         ToolSchema tool = new ToolSchema("describe", "Describe.", "{\"type\":\"object\",\"properties\":{}}");
         assertThatThrownBy(() -> service.generate(null, "System.", "User."))
                 .isInstanceOf(InvariantViolationException.class);

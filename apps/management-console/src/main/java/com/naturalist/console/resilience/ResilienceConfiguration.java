@@ -10,6 +10,7 @@ import com.naturalist.resilience.ResilienceConfig.RateLimiterConfig;
 import com.naturalist.resilience.ResilienceConfig.TimeoutClass;
 import com.naturalist.resilience.ResilienceConfig.TimeoutConfig;
 import com.naturalist.resilience.resilience4j.Resilience4jResilience;
+import com.naturalist.textgeneration.anthropic.AnthropicTextGenerationService;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -66,6 +67,10 @@ import java.util.List;
  *       call is refused with the kernel {@code BulkheadFullException} (surfaced
  *       as {@code IdentificationRefused.Reason.BUSY}) before any budget is
  *       reserved.</li>
+ *   <li><b>{@code textgeneration.enrichment}</b> — bounds the model call in
+ *       {@code AnthropicTextGenerationService} that writes a rank's descriptions: class {@code UPLOAD}
+ *       with the full {@link ResilienceConfig#MAX_UPLOAD_TIMEOUT}, since a generated description is slow
+ *       and the one request-path call (a new rank's required field) shares it with the background calls.</li>
  *   <li><b>{@code vision.identification.client}</b> — the per-client ceiling
  *       {@code IdentifyRateLimitFilter} takes on {@code POST /identify}, after
  *       authorization: two a minute per client (keyed by the remote address through
@@ -154,6 +159,11 @@ public class ResilienceConfiguration {
     @Bean
     TimeoutConfig visionIdentificationTimeout() {
         return new TimeoutConfig("vision.identification", ResilienceConfig.MAX_UPLOAD_TIMEOUT, TimeoutClass.UPLOAD);
+    }
+
+    @Bean
+    TimeoutConfig textGenerationTimeout() {
+        return new TimeoutConfig(AnthropicTextGenerationService.STRATEGY, ResilienceConfig.MAX_UPLOAD_TIMEOUT, TimeoutClass.UPLOAD);
     }
 
     @Bean

@@ -5,8 +5,6 @@ import com.naturalist.featuresearch.FeatureSearch;
 import com.naturalist.featuresearch.InMemoryFeatureSearch;
 import com.naturalist.insects.InsectFeatureId;
 import com.naturalist.insects.InsectQuery;
-import com.naturalist.textgeneration.NoOpTextGenerationService;
-import com.naturalist.textgeneration.TextGenerationService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -22,9 +20,4 @@ class IdentificationConfiguration {
                         .map(f -> new FeatureCorpus.Indexed<>(f.id(), f.value())));
     }
 
-    // The Anthropic text adapter is not on the app classpath; parity with the controller today.
-    @Bean
-    TextGenerationService textGenerationService() {
-        return new NoOpTextGenerationService();
-    }
 }
