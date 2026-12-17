@@ -144,7 +144,7 @@ class EolTraitEntityRepositoryRdbms
     }
 
     private static Set<Long> pageIdsOf(Set<EolPageId> pages) {
-        return pages.stream().map(EolTraitEntityRepositoryRdbms::pageIdOf).collect(Collectors.toSet());
+        return pages.stream().map(page -> Long.valueOf(NamedValues.value(page))).collect(Collectors.toSet());
     }
 
     @Override

@@ -347,7 +347,7 @@ class PlantIdentificationReceiverTest {
 
         assertThat(prompts).filteredOn(prompt -> prompt.startsWith("Taxon: Quercus"))
                 .singleElement().satisfies(prompt -> assertThat(prompt)
-                        .contains("Lineage in the Encyclopedia of Life, root first: "));
+                .contains("Lineage in the Encyclopedia of Life, root first: "));
     }
 
     @Test

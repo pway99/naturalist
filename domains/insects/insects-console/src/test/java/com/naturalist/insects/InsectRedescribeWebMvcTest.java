@@ -2,7 +2,6 @@ package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

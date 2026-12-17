@@ -12,6 +12,7 @@ import com.naturalist.authority.eol.traits.EolTraitQuery;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Traits;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
@@ -81,7 +82,7 @@ class EolRankSourceImplTest {
                 if (EolRankSourceImpl.BOOKKEEPING.contains(group.predicate().uri())) {
                     String label = group.predicate().label() != null
                             ? group.predicate().label()
-                            : String.valueOf(group.predicate().uri().value());
+                            : String.valueOf(NamedValues.value(group.predicate().uri()));
                     assertThat(text).doesNotContain("- " + label + ":");
                     checked++;
                 }

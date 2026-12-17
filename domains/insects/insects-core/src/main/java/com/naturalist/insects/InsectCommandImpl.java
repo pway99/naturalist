@@ -16,7 +16,7 @@ class InsectCommandImpl implements InsectCommand {
     private final DescriptionCommand descriptions;
 
     InsectCommandImpl(InsectEntityCommands commands, SightingCommand sightings, PhotoCommand photos,
-                       DescriptionCommand descriptions) {
+                      DescriptionCommand descriptions) {
         Objects.requireNonNull(commands, "commands");
         Objects.requireNonNull(sightings, "sightings");
         Objects.requireNonNull(photos, "photos");
