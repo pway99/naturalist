@@ -28,6 +28,10 @@ interface InsectFeatureMapper {
             """)
     List<InsectFeatureDbo> selectByIdSet(@Param("ids") Collection<String> ids);
 
+    /** The row holding {@code value}, or null: the value is unique, so at most one. */
+    @Select("SELECT id, value FROM insect_feature WHERE value = #{value}")
+    InsectFeatureDbo selectByValue(String value);
+
     @Select("SELECT id, value FROM insect_feature ORDER BY id LIMIT #{limit} OFFSET #{offset}")
     List<InsectFeatureDbo> selectPage(@Param("limit") int limit, @Param("offset") int offset);
 

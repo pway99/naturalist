@@ -93,8 +93,17 @@ class InsectFeatureEntityRepositoryRdbms
 
     @Override
     protected InsectFeature doSave(InsectFeature entity) {
-        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
-        else doInsert(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) {
+            doUpdate(entity);
+            return entity;
+        }
+        // the value is the feature's identity, not the id the caller minted: a value already stored is that row,
+        // answered as it is (the caller links to its id), as the in-memory store's save does
+        InsectFeatureDbo sameValue = mapper.selectByValue(entity.value());
+        if (sameValue != null) {
+            return sameValue.toEntity();
+        }
+        doInsert(entity);
         return entity;
     }
 }
