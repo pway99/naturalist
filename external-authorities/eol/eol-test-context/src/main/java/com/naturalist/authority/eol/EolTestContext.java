@@ -39,4 +39,8 @@ public class EolTestContext {
     public EolTraitQuery traits() {
         return graph.get(EolTraitQuery.class);
     }
+
+    public EolRankSource rankSource() {
+        return graph.get(EolRankSource.class);
+    }
 }
