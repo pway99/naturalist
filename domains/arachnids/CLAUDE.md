@@ -84,7 +84,7 @@ transaction. It writes names and ranks only: no photo and no observation.
   the first missing rung (C4), and the model's names never fill EOL's gap.
 - **A placed lineage with no order** (a mite under Acari) is refused `UNPLACEABLE`; the pipeline deletes the photo.
 - **New parent ranks are described in the background.** `prepare` saves each new order, family and genus (never the
-  identified rank) with the placeholder description and `commit` publishes `ArachnidRanksToDescribe` after the
+  identified rank, unless it is itself a placeholder: a catalogue cut to the order) with the placeholder description and `commit` publishes `ArachnidRanksToDescribe` after the
   transaction; `ArachnidDescriptionWorker` calls `ArachnidCommand.descriptions().describe(ranks)`, which writes each
   description from EOL's facts (`ArachnidRankDescriber`, lineage anchored at Animalia > Arachnida) and cites them. A
   family the inline hunting-strategy call described keeps that real text and is not queued.

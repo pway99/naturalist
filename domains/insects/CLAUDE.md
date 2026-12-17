@@ -100,9 +100,12 @@ identification design, step 3).
 **InsectIdentificationReceiver** — in `insects-core`. The `IdentificationReceiver` the shared
 identification pipeline (`domains/identification`) hands an answer placed under Insecta to: anchor
 `Insecta`, space `insects`, extras block `insect` (`guilds`, `beneficial`). Its follow-up turn is the
-feature reuse; `prepare` does the authority enrichment, parent-rank descriptions (`RankDescriptionWriter`),
-feature resolution and citations; `commit` runs `InsectCatalogIdentificationTransaction` and returns the
-identified rank's `EntityRef`. `/insects/identify` redirects to `/identify`.
+feature reuse; `prepare` does the authority enrichment, feature resolution and citations, and saves each new parent
+rank with the placeholder description; `commit` runs `InsectCatalogIdentificationTransaction`, publishes
+`InsectRanksToDescribe` after the transaction (never naming the identified rank unless it is itself a placeholder) and
+returns the identified rank's `EntityRef`. `InsectDescriptionWorker` subscribes to that event and calls
+`InsectCommand.descriptions().describe(ranks)` in the background; a failure is noticed by `Subscriptions` and the ranks
+keep the placeholder. The rank page's Redescribe button publishes the same event. `/insects/identify` redirects to `/identify`.
 
 **Current naturalist in insects-console** — `InsectsController` resolves the signed-in
 naturalist by reading the `"naturalist.currentNaturalistName"` request attribute

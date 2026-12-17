@@ -27,7 +27,7 @@ each receiver brings its anchor and its writes. Design:
 6. **place** the answer with EOL's hierarchy (null when no release is imported or `place` fails);
 7. **decide**: route to the receiver whose anchor EOL's lineage holds, or, when EOL could not decide, by the
    model's own class or kingdom against the receivers' anchor aliases (marked not checked against EOL);
-8. the receiver's optional **follow-up** turn on the open vision exchange, then **prepare** and **commit**: the receiver writes ranks only. The staged photo is deleted when the hand-off
+8. the receiver's optional **follow-up** turn on the open vision exchange, then **prepare** and **commit**: the receiver writes ranks only, new parent ranks with the placeholder description that a background worker replaces after commit. The staged photo is deleted when the hand-off
    ends, kept or failed.
 
 ## Failure contract
