@@ -54,6 +54,16 @@
                             @template.ecology.organism(name = "to", placeholder = "Search for the organism it is")
                             <button type="submit" class="secondary journal-small">Correct</button>
                         </form>
+                        <%-- or the organism's EOL page and any other sources: catalogued first when no organism
+                             domain holds it yet, and every link is cited for it --%>
+                        <form method="post" action="/journal/sightings/${sighting.id()}/correct" class="journal-form">
+                            @template.ecology.csrf(csrfParam = csrfParam, csrfToken = csrfToken)
+                            <input type="hidden" name="from" value="${participant.from()}">
+                            <label class="journal-correct-links">Or give its EOL page
+                                <textarea name="links" rows="3" placeholder="EOL page, e.g. https://eol.org/pages/985049 — then any other sources, one per line"></textarea>
+                            </label>
+                            <button type="submit" class="secondary journal-small">Correct</button>
+                        </form>
                     </details>
                 @endif
             </li>

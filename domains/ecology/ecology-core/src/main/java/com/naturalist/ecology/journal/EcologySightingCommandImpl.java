@@ -30,6 +30,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -357,11 +359,43 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .valueObject(from, "from")
                 .valueObject(to, "to"))
                 .throwWhenInvalid();
+        correctIdentification(methodObserver, viewer, id, from, storedSubjects -> to);
+    }
+
+    @Override
+    public void correctIdentification(NaturalistName viewer, SightingId id, EntityRef from, Supplier<EntityRef> to) {
+        MethodObserver methodObserver = observer.forMethod("correctIdentification");
+        methodObserver.arguments(i -> i
+                .identifier(viewer, "viewer")
+                .entityId(id, "id")
+                .valueObject(from, "from")
+                .notNull(to, "to"))
+                .throwWhenInvalid();
+        correctIdentification(methodObserver, viewer, id, from, storedSubjects -> {
+            // nothing is asked of {@code to} for a correction the journal refuses
+            methodObserver.state(s -> s
+                    .isTrue(storedSubjects.contains(from), "fromIsParticipant"))
+                    .throwWhenInvalid();
+            EntityRef landed = to.get();
+            methodObserver.state(s -> s
+                    .valueObject(landed, "landed"))
+                    .throwWhenInvalid();
+            return landed;
+        });
+    }
+
+    /**
+     * The correction of {@code from} to the organism {@code target} names from the stored sighting's participants,
+     * asked once the sighting is read and found to be the viewer's.
+     */
+    private void correctIdentification(MethodObserver methodObserver, NaturalistName viewer, SightingId id,
+                                       EntityRef from, Function<Set<EntityRef>, EntityRef> target) {
         Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(id), Sighting::observedBy, viewer);
         methodObserver.state(s -> s
                 .namedEntity(stored, "stored"))
                 .throwWhenInvalid();
         Set<EntityRef> storedSubjects = EcologyEntries.participantSubjects(stored);
+        EntityRef to = target.apply(storedSubjects);
         // both rules are the correction's own, checked together so a correction that breaks both reports both
         methodObserver.state(s -> s
                 .isTrue(storedSubjects.contains(from), "fromIsParticipant")

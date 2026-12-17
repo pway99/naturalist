@@ -42,6 +42,8 @@ import com.naturalist.ecology.journal.UnknownZoneException;
 import com.naturalist.ecology.journal.Stakeout;
 import com.naturalist.ecology.journal.StakeoutInfo;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.identification.CorrectionLinks;
+import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
@@ -97,6 +99,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
@@ -155,6 +158,17 @@ public class JournalController {
      */
     static final String USE_CORRECT = "Use \"Correct the identification\" to move it to another organism.";
 
+    /** The sighting page's error for correction links that are not one EOL page and web addresses. */
+    private static final String CORRECT_LINKS_ERROR = "correctLinks";
+    /** The sighting page's error for a correction to an EOL page the catalogue refused, with its reason. */
+    private static final String CORRECT_REFUSED_ERROR = "correctRefused";
+    /** The sighting page's error for an EOL page the organism domain it belongs to could not take. */
+    private static final String CORRECT_PAGE_ERROR = "correctPage";
+    /** What the sighting page says when the catalogue could not take a page, and no reason says why. */
+    private static final String CORRECT_PAGE_TEXT = "The catalogue could not take that EOL page, so nothing was "
+            + "changed.";
+    /** The longest refusal detail the sighting page's URL carries. */
+    private static final int MAX_REFUSAL_WORD = 40;
     /** The sighting page's error for a retag refused because it drops the organism a photo is shared for. */
     private static final String SHARE_KEPT_ERROR = "shareKept";
     /** The longest page a share form may send the naturalist back to. */
@@ -180,11 +194,12 @@ public class JournalController {
     private final ImageStore imageStore;
     private final ParticipantRefCodec codec;
     private final ZoneQuery zoneQuery;
+    private final IdentificationCommand identificationCommand;
 
     JournalController(JournalQuery journalQuery, JournalCommand journalCommand, ConditionQuery conditionQuery,
                       PatternQuery patternQuery, ParticipantQuery participantQuery, ImageStore imageStore,
                       ParticipantRefCodec codec,
-                      ZoneQuery zoneQuery) {
+                      ZoneQuery zoneQuery, IdentificationCommand identificationCommand) {
         Objects.requireNonNull(journalQuery, "journalQuery");
         Objects.requireNonNull(journalCommand, "journalCommand");
         Objects.requireNonNull(conditionQuery, "conditionQuery");
@@ -193,6 +208,7 @@ public class JournalController {
         Objects.requireNonNull(imageStore, "imageStore");
         Objects.requireNonNull(codec, "codec");
         Objects.requireNonNull(zoneQuery, "zoneQuery");
+        Objects.requireNonNull(identificationCommand, "identificationCommand");
         this.journalQuery = journalQuery;
         this.journalCommand = journalCommand;
         this.conditionQuery = conditionQuery;
@@ -201,6 +217,7 @@ public class JournalController {
         this.imageStore = imageStore;
         this.codec = codec;
         this.zoneQuery = zoneQuery;
+        this.identificationCommand = identificationCommand;
     }
 
     // ---- the list ------------------------------------------------------------------------------------------
@@ -394,6 +411,8 @@ public class JournalController {
                     @RequestParam(name = "skipped", required = false) @Nullable String skipped,
                     @RequestParam(name = "sent", required = false) @Nullable String sent,
                     @RequestParam(name = "photo", required = false) @Nullable SightingPhotoId keptPhoto,
+                    @RequestParam(name = "reason", required = false) @Nullable String reason,
+                    @RequestParam(name = "detail", required = false) @Nullable String detail,
                     HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("sighting");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -439,6 +458,7 @@ public class JournalController {
                 namedPlace(methodObserver, me.get(), sighting.zone(), sighting.subZone()),
                 sighting.notes(), conditionsBox(methodObserver, conditionsOf(sighting, null).of(id)), photos, stories,
                 SHARE_KEPT_ERROR.equals(error) ? shareKeptText(methodObserver, sightingPhotos, keptPhoto)
+                        : CORRECT_REFUSED_ERROR.equals(error) ? correctRefusedText(methodObserver, reason, detail)
                         : errorText(error, skippedNoteFor(methodObserver, skipped, sent))));
         chrome(model, request);
         return "ecology/sighting";
@@ -721,14 +741,18 @@ public class JournalController {
     /**
      * Corrects one participant's identification: {@code from} becomes {@code to} everywhere in the viewer's sighting, and
      * a photo shared for it moves with it (the command's {@code correctIdentification}). Both are posted
-     * {@code domain|rank|name}s the page wrote. A refused correction comes back to the sighting page as
-     * {@code ?error=correct}; one that failed part way, as {@code ?error=correctFailed}, which the same correction
-     * finishes. A missing sighting and another naturalist's are the same 404.
+     * {@code domain|rank|name}s the page wrote. Instead of {@code to}, the naturalist may give {@code links}: one EOL
+     * page and any other sources, one per line; the page's rank is catalogued first when no organism domain holds it
+     * yet (which needs VISION and charges one identification), and the links are cited for it. A refused correction
+     * comes back to the sighting page as {@code ?error=correct}, or with why the links or the page were refused; one
+     * that failed part way, as {@code ?error=correctFailed}, which the same correction finishes. A missing sighting
+     * and another naturalist's are the same 404.
      */
     @PostMapping("/sightings/{id}/correct")
     String correctIdentification(@PathVariable(required = false) SightingId id,
                                  @RequestParam(name = "from", required = false) @Nullable String from,
                                  @RequestParam(name = "to", required = false) @Nullable String to,
+                                 @RequestParam(name = "links", required = false) @Nullable String links,
                                  HttpServletRequest request, HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("correctIdentification");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -740,6 +764,17 @@ public class JournalController {
         }
         String back = "redirect:/journal/sightings/" + NamedValues.value(id);
         EntityRef fromRef = from == null ? null : refOf(from);
+        boolean byLinks = links != null && !links.isBlank();
+        if (byLinks) {
+            // one form posts an organism, the other links: a post with both is not one the page wrote
+            if (methodObserver.arguments(a -> a
+                    .isTrue(to == null || to.isBlank(), "toOrLinks"))
+                    .observe(Level.INFO)
+                    .isNotValid()) {
+                return back + "?error=correct";
+            }
+            return correctToPage(methodObserver, me.get(), id, fromRef, links, hasVision(request), back, response);
+        }
         EntityRef toRef = to == null || to.isBlank() ? null : refOf(to);
         // the page posts only organisms it wrote; nothing chosen in the picker posts an empty one
         if (methodObserver.state(s -> s
@@ -749,8 +784,92 @@ public class JournalController {
                 .isNotValid()) {
             return back + "?error=correct";
         }
+        return corrected(methodObserver, me.get(), id, fromRef, toRef, back, response);
+    }
+
+    /**
+     * Corrects {@code from} to the rank the EOL page in {@code links} lands on. The journal asks the catalogue for that
+     * rank only once it has read the viewer's own sighting and found {@code from} in it, so a correction it refuses
+     * never creates a rank or charges the naturalist.
+     */
+    private String correctToPage(MethodObserver methodObserver, NaturalistName viewer, SightingId id,
+                                 @Nullable EntityRef fromRef, String links, boolean visionEntitled, String back,
+                                 HttpServletResponse response) {
+        if (methodObserver.state(s -> s
+                .valueObject(fromRef, "from"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return back + "?error=correct";
+        }
+        CorrectionLinks parsed;
         try {
-            journalCommand.sightings().correctIdentification(me.get(), id, fromRef, toRef);
+            parsed = CorrectionLinks.parse(links);
+        } catch (InvariantViolationException refused) {
+            // counted where it was thrown: no EOL page, two, more than ten links, or a line that is not a web address
+            return back + "?error=" + CORRECT_LINKS_ERROR;
+        }
+        Landing landing = new Landing(viewer, parsed, visionEntitled);
+        try {
+            journalCommand.sightings().correctIdentification(viewer, id, fromRef, landing);
+            return back;
+        } catch (IdentificationRefused refused) {
+            // counted where it was thrown: an unknown page, a rank not identified to, outside the app's organisms,
+            // VISION or the budget
+            return back + "?error=" + CORRECT_REFUSED_ERROR + "&reason=" + refused.reason().name()
+                    + (refusalWord(refused.detail()) ? "&detail=" + refused.detail() : "");
+        } catch (EntryNotFoundException none) {
+            // counted where it was thrown; a missing id and another's id are one answer
+            return notFound(response);
+        } catch (InvariantViolationException refused) {
+            // counted where it was thrown: the organism domain could not take the page, or the journal refused the
+            // correction (not a participant, the same organism); nothing was written
+            return back + "?error=" + (landing.failedInside() ? CORRECT_PAGE_ERROR : "correct");
+        } catch (RuntimeException failed) {
+            // the catalogue or the journal failed part way (counted there): the same page again picks up the rank the
+            // catalogue holds by then, and finishes the move
+            methodObserver.noticeError(landing.failedInside() ? "catalogue" : "correctIdentification", failed,
+                    Handling.SWALLOWED);
+            return back + "?error=correctFailed";
+        }
+    }
+
+    /**
+     * The catalogue's rank for a correction's EOL page, asked by the journal once it has checked the correction. It
+     * remembers whether a failure came from the catalogue, so the page can say which refused.
+     */
+    private final class Landing implements Supplier<EntityRef> {
+
+        private final NaturalistName viewer;
+        private final CorrectionLinks links;
+        private final boolean visionEntitled;
+        private boolean asked;
+        private boolean answered;
+
+        Landing(NaturalistName viewer, CorrectionLinks links, boolean visionEntitled) {
+            this.viewer = viewer;
+            this.links = links;
+            this.visionEntitled = visionEntitled;
+        }
+
+        @Override
+        public EntityRef get() {
+            asked = true;
+            EntityRef landed = identificationCommand.catalogue(viewer, links, visionEntitled);
+            answered = true;
+            return landed;
+        }
+
+        /** Whether the catalogue was asked and did not answer: whatever was thrown came from it. */
+        boolean failedInside() {
+            return asked && !answered;
+        }
+    }
+
+    /** The journal's correction of {@code from} to {@code to}, answered as the sighting page or why it was refused. */
+    private String corrected(MethodObserver methodObserver, NaturalistName viewer, SightingId id, EntityRef fromRef,
+                             EntityRef toRef, String back, HttpServletResponse response) {
+        try {
+            journalCommand.sightings().correctIdentification(viewer, id, fromRef, toRef);
             return back;
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
@@ -763,6 +882,37 @@ public class JournalController {
             methodObserver.noticeError("correctIdentification", failed, Handling.SWALLOWED);
             return back + "?error=correctFailed";
         }
+    }
+
+    /**
+     * Whether a refusal's detail may ride in the sighting page's URL: one word of letters and underscores, as a budget's
+     * limit kind and EOL's rank names are.
+     */
+    private static boolean refusalWord(@Nullable String detail) {
+        return detail != null && !detail.isEmpty() && detail.length() <= MAX_REFUSAL_WORD
+                && detail.chars().allMatch(c -> (c < 128 && Character.isLetter(c)) || c == '_');
+    }
+
+    /**
+     * The sentence for a correction the catalogue refused, from the reason and detail its redirect carried. They are the
+     * caller's input: a reason a correction is never refused for, or a detail that is not one word, is counted at INFO
+     * and the page shows the general sentence, or the reason's sentence without the detail.
+     */
+    private static String correctRefusedText(MethodObserver methodObserver, @Nullable String reason,
+                                             @Nullable String detail) {
+        Optional<IdentificationRefused.Reason> known = Arrays.stream(IdentificationRefused.Reason.values())
+                .filter(candidate -> candidate != IdentificationRefused.Reason.UNPLACEABLE)
+                .filter(candidate -> candidate.name().equals(reason))
+                .findFirst();
+        boolean readableDetail = detail == null || refusalWord(detail);
+        methodObserver.arguments(a -> a
+                .isPresent(known, "reason")
+                .isTrue(readableDetail, "detail"))
+                .observe(Level.INFO);
+        if (known.isEmpty()) {
+            return CORRECT_PAGE_TEXT;
+        }
+        return JournalIdentifyWords.refusal(known.get(), readableDetail ? detail : null, "");
     }
 
     @PostMapping("/sightings/{id}/delete")
@@ -1669,6 +1819,9 @@ public class JournalController {
             case "correct" -> "That correction could not be saved: choose an organism from the catalogue other than the "
                     + "one you are correcting.";
             case "correctFailed" -> "The correction could not finish. Try it again: it picks up where it stopped.";
+            case CORRECT_LINKS_ERROR -> "That correction could not be saved: give exactly one EOL page (its address or "
+                    + "number), then any other sources as web addresses, one per line, ten links at most.";
+            case CORRECT_PAGE_ERROR, CORRECT_REFUSED_ERROR -> CORRECT_PAGE_TEXT;
             default -> "";
         };
     }

@@ -2,9 +2,14 @@ package com.naturalist.ecology.console;
 
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
+import com.naturalist.ecology.journal.EcologyScriptedIdentificationCommand;
 import com.naturalist.ecology.journal.Participant;
 import com.naturalist.ecology.journal.Sighting;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.identification.CorrectionLinks;
+import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.test.observability.ObserverCounts;
@@ -17,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.util.HtmlUtils;
 
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -53,11 +59,19 @@ class JournalControllerCorrectWebMvcTest {
     private static final String APIDAE = "insects|FAMILY|apidae";
     private static final String BORAGE = "plants|SPECIES|borago-officinalis";
     private static final String PIPEVINE_SWALLOWTAIL = "insects|SPECIES|battus-philenor";
+    private static final String HAS_VISION = "naturalist.hasVision";
+    private static final String POLISTES_AURIFER_PAGE = "https://eol.org/pages/985049";
+    private static final String BUGGUIDE = "https://bugguide.net/node/view/12345";
+    private static final String EOL_PLACEHOLDER =
+            "EOL page, e.g. https://eol.org/pages/985049 — then any other sources, one per line";
     private static final String CORRECT_SENTENCE =
             "Use \"Correct the identification\" to move it to another organism.";
 
     @Autowired
     MockMvc mockMvc;
+
+    private final EcologyScriptedIdentificationCommand identification =
+            JournalControllerTestConfig.ECOLOGY.identificationCommand();
 
     @Test
     void correct_showsAncestorsFirst() throws Exception {
@@ -120,6 +134,157 @@ class JournalControllerCorrectWebMvcTest {
     }
 
     @Test
+    void sightingPage_rendersEolForm() throws Exception {
+        String page = HtmlUtils.htmlUnescape(sightingPage());
+
+        assertThat(page).contains("Or give its EOL page").contains("name=\"links\"")
+                .contains("placeholder=\"" + EOL_PLACEHOLDER + "\"");
+        int form = page.indexOf("name=\"links\"");
+        assertThat(page.lastIndexOf("name=\"from\" value=\"" + HONEY_BEE + "\"", form))
+                .as("the EOL form corrects the participant it sits under").isPositive();
+    }
+
+    @Test
+    void links_correctsToCataloguedRank() throws Exception {
+        identification.catalogues(JournalControllerTestConfig.POLISTES_AURIFER);
+        int before = identification.catalogueCalls();
+
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true)
+                .param("from", HONEY_BEE).param("links", POLISTES_AURIFER_PAGE + "\n" + BUGGUIDE))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(SIGHTING_PAGE));
+
+        assertThat(identification.catalogueCalls()).isEqualTo(before + 1);
+        CorrectionLinks links = identification.lastLinks();
+        assertThat(links).isNotNull();
+        assertThat(links.page()).isEqualTo(EolPageId.of("985049"));
+        assertThat(links.citations()).hasSize(1);
+        assertThat(identification.lastVisionEntitled()).isTrue();
+        Sighting corrected = JournalControllerTestConfig.ECOLOGY.journalQuery().sightings()
+                .forNaturalistAndId(NaturalistName.of(PATRICK), TestEcologyIdentifiers.Sightings.BeeOnBorage.id)
+                .orElseThrow();
+        assertThat(corrected.participants()).extracting(Participant::subject)
+                .contains(JournalControllerTestConfig.POLISTES_AURIFER)
+                .doesNotContain(JournalControllerTestConfig.HONEY_BEE);
+    }
+
+    @Test
+    void withoutVisionAttribute_passesFalse() throws Exception {
+        identification.catalogues(JournalControllerTestConfig.POLISTES_AURIFER);
+
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("from", HONEY_BEE).param("links", POLISTES_AURIFER_PAGE))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(SIGHTING_PAGE));
+
+        assertThat(identification.lastVisionEntitled()).isFalse();
+    }
+
+    @Test
+    void notAParticipant_cataloguesNothing() throws Exception {
+        identification.catalogues(JournalControllerTestConfig.POLISTES_AURIFER);
+        int before = identification.catalogueCalls();
+
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true)
+                .param("from", PIPEVINE_SWALLOWTAIL).param("links", POLISTES_AURIFER_PAGE))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(SIGHTING_PAGE + "?error=correct"));
+
+        assertThat(identification.catalogueCalls()).isEqualTo(before);
+        assertThat(counts.violations("EcologySightingCommandImpl.correctIdentification.fromIsParticipant")).hasSize(1);
+    }
+
+    @Test
+    void anotherNaturalistsSighting_cataloguesNothing() throws Exception {
+        identification.catalogues(JournalControllerTestConfig.POLISTES_AURIFER);
+        int before = identification.catalogueCalls();
+
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, DELIA).requestAttr(HAS_VISION, true)
+                .param("from", HONEY_BEE).param("links", POLISTES_AURIFER_PAGE))
+                .andExpect(status().isNotFound());
+
+        assertThat(identification.catalogueCalls()).isEqualTo(before);
+    }
+
+    @Test
+    void bothToAndLinks_refused() throws Exception {
+        identification.catalogues(JournalControllerTestConfig.POLISTES_AURIFER);
+        int before = identification.catalogueCalls();
+
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("from", HONEY_BEE).param("to", PIPEVINE_SWALLOWTAIL).param("links", POLISTES_AURIFER_PAGE))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(SIGHTING_PAGE + "?error=correct"));
+
+        assertThat(identification.catalogueCalls()).isEqualTo(before);
+        assertThat(counts.violations("JournalController.correctIdentification.toOrLinks")).hasSize(1);
+    }
+
+    @Test
+    void badLinks_showsMessage() throws Exception {
+        int before = identification.catalogueCalls();
+
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("from", HONEY_BEE).param("links", "https://eol.org/pages/985049 https://eol.org/pages/31072"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(SIGHTING_PAGE + "?error=correctLinks"));
+
+        assertThat(identification.catalogueCalls()).isEqualTo(before);
+        assertThat(HtmlUtils.htmlUnescape(page(SIGHTING_PAGE + "?error=correctLinks")))
+                .contains("give exactly one EOL page");
+    }
+
+    @Test
+    void needsVision_showsMessage() throws Exception {
+        identification.refuseCatalogue(new IdentificationRefused(IdentificationRefused.Reason.NEEDS_VISION, null,
+                null));
+
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("from", HONEY_BEE).param("links", POLISTES_AURIFER_PAGE))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(SIGHTING_PAGE + "?error=correctRefused&reason=NEEDS_VISION"));
+
+        assertThat(HtmlUtils.htmlUnescape(page(SIGHTING_PAGE + "?error=correctRefused&reason=NEEDS_VISION")))
+                .contains("Adding a new organism to the catalogue needs identification access");
+    }
+
+    @Test
+    void rankNotIdentifiable_namesTheRankWithItsArticle() throws Exception {
+        identification.refuseCatalogue(new IdentificationRefused(
+                IdentificationRefused.Reason.RANK_NOT_IDENTIFIABLE, "infraorder", null));
+
+        String redirect = SIGHTING_PAGE + "?error=correctRefused&reason=RANK_NOT_IDENTIFIABLE&detail=infraorder";
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("from", HONEY_BEE).param("links", POLISTES_AURIFER_PAGE))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(redirect));
+
+        assertThat(HtmlUtils.htmlUnescape(page(redirect)))
+                .contains("That EOL page is an infraorder, not an order, family, genus or species");
+    }
+
+    @Test
+    void unknownReason_isCounted_andShowsTheGeneralSentence() throws Exception {
+        String page = HtmlUtils.htmlUnescape(page(SIGHTING_PAGE + "?error=correctRefused&reason=NOT_A_REASON"));
+
+        assertThat(page).contains("The catalogue could not take that EOL page");
+        assertThat(counts.violations("JournalController.sighting.reason")).hasSize(1);
+    }
+
+    @Test
+    void receiverRefusal_showsTheCatalogueSentence() throws Exception {
+        identification.refuseCatalogue(new InvariantViolationException("insects.catalogue", Set.of()));
+
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true)
+                .param("from", HONEY_BEE).param("links", POLISTES_AURIFER_PAGE))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(SIGHTING_PAGE + "?error=correctPage"));
+
+        assertThat(HtmlUtils.htmlUnescape(page(SIGHTING_PAGE + "?error=correctPage")))
+                .contains("The catalogue could not take that EOL page");
+    }
+
+    @Test
     void editForm_dropSharedSubject_pointsToCorrect() throws Exception {
         String photo = taggedPhoto(HONEY_BEE);
         mockMvc.perform(post("/journal/photos/" + photo.substring(photo.lastIndexOf('/') + 1) + "/share")
@@ -147,7 +312,11 @@ class JournalControllerCorrectWebMvcTest {
     }
 
     private String sightingPage() throws Exception {
-        return mockMvc.perform(get(SIGHTING_PAGE).requestAttr(CURRENT_NATURALIST, PATRICK))
+        return page(SIGHTING_PAGE);
+    }
+
+    private String page(String url) throws Exception {
+        return mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
     }

@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -137,6 +138,22 @@ public interface JournalCommand {
          *                                     ({@code fromIsParticipant}, {@code toDiffers}); nothing is written
          */
         void correctIdentification(NaturalistName viewer, SightingId id, EntityRef from, EntityRef to);
+
+        /**
+         * Corrects the identification of one participant to the organism {@code to} names once the sighting is read: as
+         * {@link #correctIdentification(NaturalistName, SightingId, EntityRef, EntityRef)}, but {@code to} is asked only
+         * after the sighting is found to be the viewer's and {@code from} to take part in it, so work it does (cataloguing
+         * an EOL page, which may charge the naturalist) is never done for a correction the journal refuses. The sighting
+         * is read once. Whatever {@code to} throws reaches the caller as thrown, and nothing is written.
+         *
+         * @throws EntryNotFoundException      if no sighting has the id, or it is not the viewer's; {@code to} is not asked
+         * @throws InvariantViolationException if {@code from} is not a participant ({@code fromIsParticipant}; {@code to}
+         *                                     is not asked), or {@code to} answers {@code from} ({@code toDiffers}) or
+         *                                     an organism that is not a well-formed reference ({@code landed}); nothing
+         *                                     is written
+         * @throws UnknownParticipantException if the organism {@code to} answers is not in the catalogue
+         */
+        void correctIdentification(NaturalistName viewer, SightingId id, EntityRef from, Supplier<EntityRef> to);
 
         /**
          * Deletes the sighting and its photo rows, then releases its photos from the photo store, but a shared one, which

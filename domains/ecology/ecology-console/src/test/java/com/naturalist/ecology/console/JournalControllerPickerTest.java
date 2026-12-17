@@ -39,7 +39,8 @@ class JournalControllerPickerTest {
                 JournalControllerTestConfig.ECOLOGY.journalCommand(), JournalControllerTestConfig.ECOLOGY.conditionQuery(),
                 JournalControllerTestConfig.ECOLOGY.patternQuery(),
                 JournalControllerTestConfig.ECOLOGY.participantQuery(insectsOnly),
-                JournalControllerTestConfig.IMAGE_STORE, insectsOnly, JournalControllerTestConfig.ECOLOGY.zoneQuery());
+                JournalControllerTestConfig.IMAGE_STORE, insectsOnly, JournalControllerTestConfig.ECOLOGY.zoneQuery(),
+                JournalControllerTestConfig.ECOLOGY.identificationCommand());
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "patrick-way");
 

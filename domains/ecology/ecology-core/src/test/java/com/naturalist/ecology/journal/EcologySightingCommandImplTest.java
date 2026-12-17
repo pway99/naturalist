@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -751,6 +752,68 @@ class EcologySightingCommandImplTest {
                 EcologyFixtureRefs.WHITE_CLOVER))
                 .isInstanceOf(UnknownParticipantException.class);
 
+        assertThat(receivers.calls()).isEmpty();
+    }
+
+    @Test
+    void correctIdentification_toAnswered_correctsToWhatItAnswers() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        AtomicInteger asked = new AtomicInteger();
+
+        command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, () -> {
+            asked.incrementAndGet();
+            return EcologyFixtureRefs.BATTUS;
+        });
+
+        assertThat(asked).hasValue(1);
+        assertThat(query.sightings().getByName(id).orElseThrow().participants()).extracting(Participant::subject)
+                .containsExactly(EcologyFixtureRefs.BATTUS, EcologyFixtureRefs.CALIFORNIA_PIPEVINE);
+    }
+
+    @Test
+    void correctIdentification_toAnswered_fromNotAParticipant_neverAsks() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        AtomicInteger asked = new AtomicInteger();
+
+        assertThatThrownBy(() -> command.correctIdentification(PATRICK, id, EcologyFixtureRefs.HONEY_BEE, () -> {
+            asked.incrementAndGet();
+            return EcologyFixtureRefs.BATTUS;
+        }))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(asked).hasValue(0);
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.fromIsParticipant"))
+                .hasSize(1);
+    }
+
+    @Test
+    void correctIdentification_toAnswered_otherNaturalists_neverAsks() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        AtomicInteger asked = new AtomicInteger();
+
+        assertThatThrownBy(() -> command.correctIdentification(DELIA, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                () -> {
+                    asked.incrementAndGet();
+                    return EcologyFixtureRefs.BATTUS;
+                }))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(asked).hasValue(0);
+    }
+
+    @Test
+    void correctIdentification_toAnswered_whatItThrowsReachesTheCaller_andNothingIsWritten() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        Sighting stored = query.sightings().getByName(id).orElseThrow();
+        IllegalStateException refused = new IllegalStateException("the catalogue refused the page");
+
+        assertThatThrownBy(() -> command.correctIdentification(PATRICK, id, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
+                () -> {
+                    throw refused;
+                }))
+                .isSameAs(refused);
+
+        assertThat(query.sightings().getByName(id).orElseThrow()).isEqualTo(stored);
         assertThat(receivers.calls()).isEmpty();
     }
 }

@@ -158,6 +158,12 @@ class IdentificationControllerTestConfig {
         }
 
         @Override
+        public void correctIdentification(NaturalistName viewer, SightingId id, EntityRef from,
+                                          Supplier<EntityRef> to) {
+            throw new UnsupportedOperationException("the identify page corrects nothing");
+        }
+
+        @Override
         public void delete(NaturalistName viewer, SightingId id) {
             throw new UnsupportedOperationException("the identify page deletes nothing");
         }

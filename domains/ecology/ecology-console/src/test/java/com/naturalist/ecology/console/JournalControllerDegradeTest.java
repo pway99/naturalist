@@ -37,7 +37,8 @@ class JournalControllerDegradeTest {
         JournalController controller = new JournalController(JournalControllerTestConfig.ECOLOGY.journalQuery(),
                 JournalControllerTestConfig.ECOLOGY.journalCommand(), JournalControllerTestConfig.ECOLOGY.conditionQuery(),
                 failing, JournalControllerTestConfig.ECOLOGY.participantQuery(), JournalControllerTestConfig.IMAGE_STORE,
-                JournalControllerTestConfig.ECOLOGY.participantRefCodec(), JournalControllerTestConfig.ECOLOGY.zoneQuery());
+                JournalControllerTestConfig.ECOLOGY.participantRefCodec(), JournalControllerTestConfig.ECOLOGY.zoneQuery(),
+                JournalControllerTestConfig.ECOLOGY.identificationCommand());
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "patrick-way");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -69,14 +70,15 @@ class JournalControllerDegradeTest {
                 JournalControllerTestConfig.ECOLOGY.journalCommand(), invalidReading,
                 JournalControllerTestConfig.ECOLOGY.patternQuery(), JournalControllerTestConfig.ECOLOGY.participantQuery(),
                 JournalControllerTestConfig.IMAGE_STORE, JournalControllerTestConfig.ECOLOGY.participantRefCodec(),
-                JournalControllerTestConfig.ECOLOGY.zoneQuery());
+                JournalControllerTestConfig.ECOLOGY.zoneQuery(),
+                JournalControllerTestConfig.ECOLOGY.identificationCommand());
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("naturalist.currentNaturalistName", "patrick-way");
         MockHttpServletResponse response = new MockHttpServletResponse();
         ConcurrentModel model = new ConcurrentModel();
 
-        String view = controller.sighting(TestEcologyIdentifiers.Sightings.BeeOnBorage.id, null, null, null, null, request, response,
-                model);
+        String view = controller.sighting(TestEcologyIdentifiers.Sightings.BeeOnBorage.id, null, null, null, null, null,
+                null, request, response, model);
 
         assertThat(view).isEqualTo("ecology/sighting");
         assertThat(response.getStatus()).isEqualTo(200);

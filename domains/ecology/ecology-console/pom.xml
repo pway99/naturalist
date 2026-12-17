@@ -67,6 +67,11 @@
             <groupId>com.naturalist</groupId>
             <artifactId>vision</artifactId>
         </dependency>
+        <!-- IdentificationCommand.catalogue and CorrectionLinks: "Correct the identification" to an EOL page -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-web</artifactId>

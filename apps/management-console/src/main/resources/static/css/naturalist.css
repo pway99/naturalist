@@ -3332,6 +3332,9 @@ ul.graph-links a {
 .journal-kind { display: inline; margin: 0; }
 .journal-footer { display: block; margin: 2rem 0 0; }
 .journal-form { display: block; margin: 0 0 1rem; }
+/* "Or give its EOL page" under "Correct the identification": the label stacks over its textarea */
+.journal-correct-links { display: block; margin: 0 0 0.25rem; font-size: 0.875rem; }
+.journal-correct-links textarea { display: block; margin: 0.25rem 0 0.5rem; }
 .journal-check { display: block; margin: 0 0 0.25rem; }
 .journal-thin { display: block; margin: 0; font-weight: normal; }
 .journal-detail { display: block; margin: 0 0 1rem; }

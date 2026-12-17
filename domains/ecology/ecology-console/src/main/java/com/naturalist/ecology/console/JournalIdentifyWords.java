@@ -5,6 +5,8 @@ import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Locale;
+
 /**
  * The sentences the sighting form shows when an identify row's identification was refused or not kept. They are the
  * identify page's own words ({@code identification-console}'s {@code identify.jte} and {@code not-kept.jte}),
@@ -43,9 +45,22 @@ final class JournalIdentifyWords {
                 .notNull(refused, "refused")
                 .whenNotNull(refused, c -> c.notNull(refused.reason(), "reason"))
                 .notNull(target, "target")).throwWhenInvalid();
-        return switch (refused.reason()) {
+        return refusal(refused.reason(), refused.detail(), target);
+    }
+
+    /**
+     * The sentence for a refusal for {@code reason}, with the refusal's {@code detail} when it has one: a budget's
+     * limit kind, or the rank EOL gives a page that is not one the catalogue identifies to. A correction to an EOL page
+     * is refused for the same reasons; {@code target} is used only by {@code UNPLACEABLE}, which a correction never
+     * raises.
+     */
+    static String refusal(IdentificationRefused.Reason reason, @Nullable String detail, String target) {
+        observer.arguments("refusal", i -> i
+                .notNull(reason, "reason")
+                .notNull(target, "target")).throwWhenInvalid();
+        return switch (reason) {
             case RATE_LIMITED -> "Too many identification requests right now. Please wait a moment and try again.";
-            case BUDGET_EXHAUSTED -> PER_USER.equals(refused.detail())
+            case BUDGET_EXHAUSTED -> PER_USER.equals(detail)
                     ? "You've reached your daily identification limit. It resets tomorrow -- try again then."
                     : "Identification is temporarily unavailable due to high demand. Please try again later.";
             case BUSY -> "Two identifications are already running. Please wait a few seconds and try again.";
@@ -53,13 +68,22 @@ final class JournalIdentifyWords {
                     + "site keeps, so nothing was kept.";
             case UNKNOWN_PAGE -> "That EOL page is not in the tree of life this site has imported, so nothing was "
                     + "changed.";
-            case RANK_NOT_IDENTIFIABLE -> "That EOL page is " + (refused.detail() == null ? "unranked"
-                    : "a " + refused.detail()) + ", not an order, family, genus or species, so nothing was changed.";
+            case RANK_NOT_IDENTIFIABLE -> detail == null || detail.isBlank()
+                    ? "The EOL page must be an order, family, genus or species, so nothing was changed."
+                    : "That EOL page is " + withArticle(detail) + ", not an order, family, genus or species, so "
+                    + "nothing was changed.";
             case NO_RECEIVER -> "EOL places that page outside the insects, arachnids and plants this site keeps, so "
                     + "nothing was changed.";
             case NEEDS_VISION -> "Adding a new organism to the catalogue needs identification access, which this "
                     + "account does not have, so nothing was changed.";
         };
+    }
+
+    /** {@code noun} after "a", or "an" when it starts with a vowel: "an infraorder", "a class". */
+    private static String withArticle(String noun) {
+        String lower = noun.toLowerCase(Locale.ROOT);
+        boolean vowel = !lower.isEmpty() && "aeiou".indexOf(lower.charAt(0)) >= 0;
+        return (vowel ? "an " : "a ") + lower;
     }
 
     /** The sentence for a reply that was not kept, by the pipeline's reason name. */
