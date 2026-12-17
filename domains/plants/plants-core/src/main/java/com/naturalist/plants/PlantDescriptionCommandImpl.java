@@ -125,7 +125,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
      * at WARN ({@code pageHeldByAnotherRank}), and the rank is saved without it, so its description still lands.
      */
     private Map<PlantRankName, EolPageId> pagesToWrite(Map<PlantRankName, PlantRankDescriber.DescribedRank> described,
-                                                     MethodObserver methodObserver) {
+                                                       MethodObserver methodObserver) {
         Map<PlantRankName, EolPageId> pages = new LinkedHashMap<PlantRankName, EolPageId>();
         described.forEach((rank, result) -> {
             if (result.page() != null && !Boolean.TRUE.equals(result.written().fallback())) {
@@ -226,7 +226,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                     .forEach(order -> stored.put(order.name(),
                             new Stored<PlantOrder>(NamedValues.value(order.order()), order.description(), NamedValues.value(order.order()),
                                     null, null, null, "order", (description, page) -> order.withDescription(description)
-                                    .withEolPage(page == null ? order.eolPage() : page),
+                                            .withEolPage(page == null ? order.eolPage() : page),
                                     updated -> commands.orders().update(updated))));
         }
         if (!families.isEmpty()) {
@@ -236,7 +236,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                             new Stored<PlantFamily>(NamedValues.value(family.family()), family.description(),
                                     StringUtils.capitalize(NamedValues.value(family.orderName())),
                                     NamedValues.value(family.family()), null, null, "family", (description, page) -> family.withDescription(description)
-                                    .withEolPage(page == null ? family.eolPage() : page),
+                                            .withEolPage(page == null ? family.eolPage() : page),
                                     updated -> commands.families().update(updated))));
         }
         if (!genera.isEmpty()) {
@@ -246,7 +246,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                             new Stored<PlantGenus>(NamedValues.value(genus.genus()), genus.description(), null,
                                     NamedValues.value(genus.family()), NamedValues.value(genus.genus()), null, "genus",
                                     (description, page) -> genus.withDescription(description)
-                                    .withEolPage(page == null ? genus.eolPage() : page), updated -> commands.genera().update(updated))));
+                                            .withEolPage(page == null ? genus.eolPage() : page), updated -> commands.genera().update(updated))));
         }
         if (!species.isEmpty()) {
             // a species names its genus by slug and keeps its epithet: its binomial places its page
@@ -257,7 +257,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                         String binomial = genus + " " + NamedValues.value(one.epithet());
                         stored.put(one.name(), new Stored<PlantSpecies>(binomial, one.description(), null, null,
                                 genus, binomial, "species", (description, page) -> one.withDescription(description)
-                                    .withEolPage(page == null ? one.eolPage() : page),
+                                        .withEolPage(page == null ? one.eolPage() : page),
                                 updated -> commands.species().update(updated)));
                     });
         }
