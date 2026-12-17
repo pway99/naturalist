@@ -21,8 +21,8 @@ import java.util.Set;
 
 /**
  * RDBMS adapter for {@link PendingIdentification}s: one row each, no children and no key to another table. Reads are
- * owner-scoped where the journal's are. A claim is one guarded {@code UPDATE}, so only one of two workers racing for
- * the same request gets it. The participants and interactions are stored as {@code jsonb} and rebuilt through the
+ * owner-scoped where the journal's are. A claim, a settle and a guarded delete are each one guarded {@code UPDATE} or
+ * {@code DELETE}, so only one of two writers racing for the same request wins, and the affected-row count says which. The participants and interactions are stored as {@code jsonb} and rebuilt through the
  * {@link ParticipantRefCodec}.
  */
 @DomainService
@@ -127,6 +127,22 @@ class EcologyPendingIdentificationEntityRepositoryRdbms
                 .entityId(id, "id"))
                 .throwWhenInvalid();
         mapper.releaseClaim(NamedValues.value(id).toString());
+    }
+
+    @Override
+    public boolean settle(PendingIdentification settled) {
+        observer().arguments("settle", i -> i
+                .namedEntity(settled, "settled"))
+                .throwWhenInvalid();
+        return mapper.settleById(EcologyPendingIdentificationDbo.from(settled, codec)) == 1;
+    }
+
+    @Override
+    public boolean deleteWaiting(PendingIdentificationId id) {
+        observer().arguments("deleteWaiting", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        return mapper.deleteWaitingById(NamedValues.value(id).toString()) == 1;
     }
 
     @Override

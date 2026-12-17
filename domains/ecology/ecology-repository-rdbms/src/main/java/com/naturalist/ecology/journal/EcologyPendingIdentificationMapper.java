@@ -127,6 +127,24 @@ interface EcologyPendingIdentificationMapper {
     @Update("UPDATE pending_identification SET attempted_at = NULL WHERE id = #{id}::uuid AND status = 'WAITING'")
     int releaseClaim(String id);
 
+    /** The worker's answer, written only over a row still {@code WAITING}: affected rows are 1 when it was written. */
+    @Update("""
+            UPDATE pending_identification SET naturalist = #{naturalist}, searched = #{searched}::jsonb,
+                interactions = #{interactions}::jsonb, observed_on = #{observedOn}, zone_id = #{zoneId}::uuid,
+                sub_zone_name = #{subZoneName}, area_lat = #{areaLat}, area_lon = #{areaLon}, notes = #{notes},
+                target = #{target}, count = #{count}, stage = #{stage}, location = #{location},
+                correcting = #{correcting}::uuid, photo = #{photo}, status = #{status},
+                submitted_at = #{submittedAt}, attempted_at = #{attemptedAt}, answer = #{answer}::jsonb,
+                failure_reason = #{failureReason}, failure_limit = #{failureLimit},
+                failure_reset_at = #{failureResetAt}
+            WHERE id = #{id}::uuid AND status = 'WAITING'
+            """)
+    int settleById(EcologyPendingIdentificationDbo dbo);
+
+    /** Deletes the row only while it is {@code WAITING}: affected rows are 1 when it was deleted. */
+    @Delete("DELETE FROM pending_identification WHERE id = #{id}::uuid AND status = 'WAITING'")
+    int deleteWaitingById(String id);
+
     @Delete("DELETE FROM pending_identification WHERE id = #{id}::uuid")
     void deleteById(String id);
 }

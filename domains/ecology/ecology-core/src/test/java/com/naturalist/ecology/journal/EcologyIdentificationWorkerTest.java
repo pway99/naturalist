@@ -53,6 +53,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -272,6 +274,11 @@ class EcologyIdentificationWorkerTest {
             assertThat(after.attemptedAt()).as("claimable again at once").isNull();
             assertThat(store.read(PENDING_SPACE, request.photo())).isPresent();
         }
+        assertThat(nte.counts().violations("EcologyIdentificationWorker.work.identificationAdmitted"))
+                .as("each deferral is observed, at INFO").hasSize(2)
+                .allSatisfy(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(nte.counts().checks("EcologyIdentificationWorker.work.identify"))
+                .as("a deferral is not a swallowed failure").isEmpty();
     }
 
     @Test
@@ -356,7 +363,53 @@ class EcologyIdentificationWorkerTest {
 
         assertThat(sightingsShowing(EcologyFixtureRefs.HONEY_BEE)).isEqualTo(before);
         assertThat(repository.getByName(request.id())).isEmpty();
+        assertThat(nte.counts().violations(
+                "EcologyRecordKeptIdentificationTransaction.doExecute.requestStillPresent")).hasSize(1);
         assertThat(nte.counts().violations("EcologyIdentificationWorker.work.requestStillPresent")).hasSize(1);
+        assertThat(store.stored).as("no photo was added to a sighting").containsExactly(request.photo());
+    }
+
+    @Test
+    void discardedWhileTheModelWorks_notKept_writesNothing() {
+        identification.answer(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NOT_FOUND, null, null,
+                null, "I see only a leaf."));
+        PendingIdentification request = waiting(List.of(), null, null);
+        identification.during(() -> repository.delete(request.id()));
+
+        worker.work(request.id());
+
+        assertThat(repository.getByName(request.id())).as("not written back").isEmpty();
+        assertThat(nte.counts().violations("EcologyIdentificationWorker.work.requestStillPresent")).hasSize(1);
+    }
+
+    @Test
+    void close_interruptsQueuedAndRunningRequests_whichStayWaitingUnclaimed() throws InterruptedException {
+        CountDownLatch inModel = new CountDownLatch(EcologyIdentificationWorker.CONCURRENT);
+        CountDownLatch never = new CountDownLatch(1);
+        identification.answer(received(EcologyFixtureRefs.HONEY_BEE));
+        identification.during(() -> {
+            inModel.countDown();
+            try {
+                never.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("The model call was interrupted.", e);
+            }
+        });
+        List<PendingIdentification> requests = List.of(waiting(List.of(), null, null),
+                waiting(List.of(), null, null), waiting(List.of(), null, null));
+        requests.forEach(request -> events.publish(new IdentificationSubmitted(request.id())));
+        assertThat(inModel.await(10, TimeUnit.SECONDS)).as("two requests reach the model, the third queues").isTrue();
+
+        worker.close();
+
+        for (PendingIdentification request : requests) {
+            PendingIdentification after = repository.getByName(request.id()).orElseThrow();
+            assertThat(after.status()).isEqualTo(PendingIdentification.Status.WAITING);
+            assertThat(after.attemptedAt()).as("unclaimed: the sweep after the restart picks it up").isNull();
+        }
+        assertThat(identification.calls()).as("the queued request never reached the model")
+                .isEqualTo(EcologyIdentificationWorker.CONCURRENT);
     }
 
     @Test

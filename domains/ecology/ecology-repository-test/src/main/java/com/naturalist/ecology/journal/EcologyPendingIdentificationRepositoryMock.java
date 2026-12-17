@@ -17,8 +17,8 @@ import java.util.Set;
 
 /**
  * In-memory {@link JournalRepository.PendingIdentificationRepository} backed by
- * {@link EcologyPendingIdentificationTestEntitySource}. A claim is made under the repository's lock, standing in for the
- * rdbms adapter's single {@code UPDATE ... WHERE}.
+ * {@link EcologyPendingIdentificationTestEntitySource}. A claim, a settle and a guarded delete are each made under the
+ * repository's lock, standing in for the rdbms adapter's single guarded {@code UPDATE} or {@code DELETE}.
  */
 @MockDomainService
 class EcologyPendingIdentificationRepositoryMock
@@ -89,6 +89,34 @@ class EcologyPendingIdentificationRepositoryMock
                 .filter(PendingIdentification::waiting)
                 .findFirst()
                 .ifPresent(pending -> testEntitySource().update(pending.withAttemptedAt(null)));
+    }
+
+    @Override
+    public synchronized boolean settle(PendingIdentification settled) {
+        observer().arguments("settle", i -> i
+                .namedEntity(settled, "settled"))
+                .throwWhenInvalid();
+        boolean waiting = testEntitySource().entityStream()
+                .anyMatch(pending -> settled.id().equals(pending.id()) && pending.waiting());
+        if (!waiting) {
+            return false;
+        }
+        testEntitySource().update(settled);
+        return true;
+    }
+
+    @Override
+    public synchronized boolean deleteWaiting(PendingIdentificationId id) {
+        observer().arguments("deleteWaiting", i -> i
+                .entityId(id, "id"))
+                .throwWhenInvalid();
+        boolean waiting = testEntitySource().entityStream()
+                .anyMatch(pending -> id.equals(pending.id()) && pending.waiting());
+        if (!waiting) {
+            return false;
+        }
+        testEntitySource().delete(Set.of(id));
+        return true;
     }
 
     @Override

@@ -51,6 +51,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     private final EcologySharedPhotoReceivers receivers;
     private final EcologyPendingIdentifications pendingIdentifications;
     private final EcologyPhotoCommandImpl photoCommand;
+    private final EcologyRecordKeptIdentificationTransaction keptTransaction;
 
     EcologySightingCommandImpl(JournalRepository.SightingRepository sightings,
                                JournalRepository.SightingPhotoRepository photos,
@@ -59,7 +60,8 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                                EcologyParticipants participants, EcologyZones zones, PhotoCommand photoStore,
                                EcologySharedPhotoReceivers receivers,
                                EcologyPendingIdentifications pendingIdentifications,
-                               EcologyPhotoCommandImpl photoCommand) {
+                               EcologyPhotoCommandImpl photoCommand,
+                               EcologyRecordKeptIdentificationTransaction keptTransaction) {
         this.sightings = Objects.requireNonNull(sightings, "sightings");
         this.photos = Objects.requireNonNull(photos, "photos");
         this.correctTransaction = Objects.requireNonNull(correctTransaction, "correctTransaction");
@@ -70,6 +72,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         this.receivers = Objects.requireNonNull(receivers, "receivers");
         this.pendingIdentifications = Objects.requireNonNull(pendingIdentifications, "pendingIdentifications");
         this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
+        this.keptTransaction = Objects.requireNonNull(keptTransaction, "keptTransaction");
     }
 
     @Override
@@ -162,12 +165,14 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     }
 
     /**
-     * Records the kept answer of a claimed request: the sighting it describes is inserted, or the sighting it corrects is
-     * corrected, with the identified participant and the model's identification, and then {@code photo} is added
-     * showing that participant. Every check the submit ran is run again first, for the zone, the participants or the
-     * corrected sighting may have changed while the model worked: a request that can no longer be recorded throws its
-     * refusal, an {@code InvariantViolationException}, with nothing written. Refusals and failures are counted under
-     * the worker's {@code methodObserver}. Answers the recorded sighting's id.
+     * Records the kept answer of a claimed request: in one transaction the request is deleted and the sighting it
+     * describes inserted, or the sighting it corrects corrected, with the identified participant and the model's
+     * identification; after the commit {@code photo} is added showing that participant. Every check the submit ran is
+     * run again first, for the zone, the participants or the corrected sighting may have changed while the model
+     * worked: a request that can no longer be recorded throws its refusal, an {@code InvariantViolationException},
+     * with nothing written. A request discarded meanwhile throws {@link PendingIdentificationGoneException}, with
+     * nothing written. Refusals and failures are counted under the worker's {@code methodObserver}. Answers the
+     * recorded sighting's id.
      */
     SightingId recordKept(MethodObserver methodObserver, PendingIdentification request,
                           IdentificationOutcome.Received received, ImageUpload photo) {
@@ -190,8 +195,9 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 request.notes(), null);
         requireRecordable(methodObserver, awaiting, awaiting.invariantsAwaitingIdentified());
         Sighting sighting = withIdentified(awaiting, received, request);
-        methodObserver.state(s -> s.namedEntity(sighting, "sighting")).throwWhenInvalid();
-        sightings.insert(sighting);
+        KeptIdentification kept = new KeptIdentification(request.id(), sighting, Boolean.FALSE, List.of());
+        methodObserver.state(s -> s.aggregate(kept, "kept")).throwWhenInvalid();
+        keptTransaction.execute(kept);
         return sighting;
     }
 
@@ -208,8 +214,10 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         methodObserver.state(awaiting.invariantsAwaitingIdentified()).throwWhenInvalid();
         List<SightingPhoto> attached = requireCorrectable(methodObserver, stored, awaiting);
         Sighting corrected = withIdentified(awaiting, received, request);
-        methodObserver.state(s -> s.namedEntity(corrected, "corrected")).throwWhenInvalid();
-        commitCorrection(methodObserver, corrected, attached);
+        KeptIdentification kept = new KeptIdentification(request.id(), corrected, Boolean.TRUE,
+                retagged(corrected, attached));
+        methodObserver.state(s -> s.aggregate(kept, "kept")).throwWhenInvalid();
+        keptTransaction.execute(kept);
         return corrected;
     }
 
@@ -326,16 +334,21 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     }
 
     private void commitCorrection(MethodObserver methodObserver, Sighting corrected, List<SightingPhoto> attached) {
-        // a photo stops showing a participant the correction takes away, and a returned share for it goes; one that
-        // showed nothing stays untagged
+        SightingCorrection correction = new SightingCorrection(corrected, retagged(corrected, attached));
+        methodObserver.state(s -> s.aggregate(correction, "correction")).throwWhenInvalid();
+        correctTransaction.execute(correction);
+    }
+
+    /**
+     * The attached photos whose tags a correction prunes: a photo stops showing a participant the correction takes away,
+     * and a returned share for it goes; one that showed nothing stays untagged.
+     */
+    private static List<SightingPhoto> retagged(Sighting corrected, List<SightingPhoto> attached) {
         Set<EntityRef> kept = EcologyEntries.participantSubjects(corrected);
-        List<SightingPhoto> retagged = attached.stream()
+        return attached.stream()
                 .filter(photo -> !kept.containsAll(photo.shows()))
                 .map(photo -> photo.retag(photo.shows().stream().filter(kept::contains).toList()))
                 .toList();
-        SightingCorrection correction = new SightingCorrection(corrected, retagged);
-        methodObserver.state(s -> s.aggregate(correction, "correction")).throwWhenInvalid();
-        correctTransaction.execute(correction);
     }
 
     @Override

@@ -9,9 +9,12 @@ import com.naturalist.observation.ImageUpload;
 import com.naturalist.vision.ImageMetadata;
 import org.jspecify.annotations.Nullable;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 /**
  * An {@link IdentificationCommand} that answers what a test scripted and counts its calls: the journal's tests run no
- * model. Unscripted, a call fails, so a test that never meant to identify learns it did.
+ * model. Unscripted, a call fails, so a test that never meant to identify learns it did. Calls may come from the
+ * identification worker's threads: the count is atomic.
  */
 public final class EcologyScriptedIdentificationCommand implements IdentificationCommand {
 
@@ -21,7 +24,7 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
     private @Nullable Runnable during;
     private @Nullable ImageMetadata lastMetadata;
     private @Nullable GridCell lastArea;
-    private int calls;
+    private final AtomicInteger calls = new AtomicInteger();
 
     /** Every later call answers {@code answer}. */
     public void answer(IdentificationOutcome answer) {
@@ -51,7 +54,7 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
 
     /** How many identifications were asked for. */
     public int calls() {
-        return calls;
+        return calls.get();
     }
 
     /** The photo's metadata the last call handed the model, or null before the first. */
@@ -67,7 +70,7 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
     @Override
     public IdentificationOutcome identify(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist,
                                           String target, @Nullable String notes, @Nullable GridCell area) {
-        calls++;
+        calls.incrementAndGet();
         lastMetadata = metadata;
         lastArea = area;
         if (during != null) {

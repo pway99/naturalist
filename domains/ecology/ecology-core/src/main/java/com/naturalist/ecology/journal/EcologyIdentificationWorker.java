@@ -1,7 +1,6 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.data.FileName;
-import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
@@ -23,6 +22,7 @@ import com.naturalist.vision.UnreadableImageException;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -31,8 +31,8 @@ import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.function.UnaryOperator;
 
 /**
  * Settles submitted identification requests in the background. On {@link IdentificationSubmitted} it starts a virtual
@@ -51,13 +51,16 @@ import java.util.function.UnaryOperator;
  * </ul>
  *
  * Every failure is noticed as swallowed: the request carries it to the naturalist, and nothing is retried on its own.
- * A request discarded while the model worked is left gone: nothing is written for it.
+ * Every write after the model call is conditional on the request still waiting ({@code settle}, {@code deleteWaiting}),
+ * so a request discarded while the model worked is left gone, counted at INFO, and nothing is written for it.
  */
 @DomainService
 class EcologyIdentificationWorker implements AutoCloseable {
 
     /** How many requests are worked at once: the {@code vision.identification} bulkhead's size. */
     static final int CONCURRENT = 2;
+    /** How long {@link #close()} waits for interrupted threads to finish their writes. */
+    private static final Duration CLOSE_WAIT = Duration.ofSeconds(5);
 
     private static final Observer observer = Observer.forClass(EcologyIdentificationWorker.class);
     private final JournalRepository.PendingIdentificationRepository requests;
@@ -128,8 +131,7 @@ class EcologyIdentificationWorker implements AutoCloseable {
         methodObserver.state(s -> s.namedEntity(request, "request")).throwWhenInvalid();
         Optional<ImageUpload> photo = readPhoto(methodObserver, request);
         if (photo.isEmpty()) {
-            // nothing was asked of the model, so the request just read is still the one to settle
-            requests.update(request.asFailed(failure(PendingIdentification.Failure.Reason.PHOTO_UNUSABLE)));
+            settle(methodObserver, request.asFailed(failure(PendingIdentification.Failure.Reason.PHOTO_UNUSABLE)));
             return;
         }
         IdentificationOutcome outcome;
@@ -138,103 +140,100 @@ class EcologyIdentificationWorker implements AutoCloseable {
                     new ImageMetadata(request.location(), request.observedOn()), request.naturalist(),
                     request.target(), null, request.area());
         } catch (IdentificationRefused refused) {
+            if (refused.reason() == IdentificationRefused.Reason.RATE_LIMITED
+                    || refused.reason() == IdentificationRefused.Reason.BUSY) {
+                // refused before the reservation, so nothing was charged: a deferral, and the next sweep tries again
+                methodObserver.refused("identificationAdmitted").observe(Level.INFO);
+                requests.releaseClaim(id);
+                return;
+            }
             methodObserver.noticeError("identify", refused, Handling.SWALLOWED);
-            answerRefusal(methodObserver, id, refused);
+            answerRefusal(methodObserver, request, refused);
             return;
         } catch (RuntimeException e) {
             methodObserver.noticeError("identify", e, Handling.SWALLOWED);
-            settle(methodObserver, id, waiting -> waiting.asFailed(failure(reasonFor(e))));
+            if (threads.isShutdown()) {
+                // the app is stopping and interrupted the call: the request is not the naturalist's to retry, so it
+                // waits for the sweep after the restart
+                requests.releaseClaim(id);
+                return;
+            }
+            settle(methodObserver, request.asFailed(failure(reasonFor(e))));
             return;
         }
         if (methodObserver.state(s -> s.valueObject(outcome, "outcome")).observe(Level.WARN).isNotValid()) {
             // the pipeline answered something it should not: the naturalist sees it as the vendor's failure
-            settle(methodObserver, id, waiting -> waiting.asFailed(failure(PendingIdentification.Failure.Reason
-                    .VENDOR_ERROR)));
+            settle(methodObserver, request.asFailed(failure(PendingIdentification.Failure.Reason.VENDOR_ERROR)));
             return;
         }
         switch (outcome) {
-            case IdentificationOutcome.Received received -> recordKept(methodObserver, id, received, photo.get());
+            case IdentificationOutcome.Received received -> recordKept(methodObserver, request, received, photo.get());
             case IdentificationOutcome.NotKept notKept -> {
                 methodObserver.refused("identificationKept").observe(Level.INFO);
-                settleNotKept(methodObserver, id, answerOf(methodObserver, notKept));
+                settleNotKept(methodObserver, request, answerOf(methodObserver, notKept));
             }
         }
     }
 
     /**
-     * Writes the kept answer's sighting, then deletes the request and its waiting photo; the sighting keeps its own
-     * copy. A request that can no longer be recorded fails {@code NOT_RECORDABLE} and keeps its photo for a retry.
+     * Records the kept answer's sighting, which deletes the request in the same transaction, then deletes the waiting
+     * photo; the sighting keeps its own copy. A request that can no longer be recorded fails {@code NOT_RECORDABLE} and
+     * keeps its photo for a retry; one discarded while the model worked is left gone, with nothing written.
      */
-    private void recordKept(MethodObserver methodObserver, PendingIdentificationId id,
+    private void recordKept(MethodObserver methodObserver, PendingIdentification request,
                             IdentificationOutcome.Received received, ImageUpload photo) {
-        Optional<PendingIdentification> current = stillPresent(methodObserver, id);
-        if (current.isEmpty()) {
-            return;
-        }
         try {
-            sightingCommand.recordKept(methodObserver, current.get(), received, photo);
+            sightingCommand.recordKept(methodObserver, request, received, photo);
+        } catch (PendingIdentificationGoneException gone) {
+            // nothing was written, and the discard took the photo
+            methodObserver.refused("requestStillPresent").observe(Level.INFO);
+            return;
         } catch (InvariantViolationException notRecordable) {
             methodObserver.noticeError("sightingRecord", notRecordable, Handling.SWALLOWED);
-            requests.update(current.get().asFailed(failure(PendingIdentification.Failure.Reason.NOT_RECORDABLE)));
+            settle(methodObserver, request.asFailed(failure(PendingIdentification.Failure.Reason.NOT_RECORDABLE)));
             return;
         }
-        requests.delete(id);
-        FileName waitingPhoto = current.get().photo();
-        if (waitingPhoto != null) {
-            pendingIdentifications.deletePhoto(methodObserver, waitingPhoto);
+        if (request.photo() != null) {
+            pendingIdentifications.deletePhoto(methodObserver, request.photo());
         }
     }
 
-    /** A refusal of the pipeline's own, settled by its reason; a refusal before any charge leaves the request waiting. */
-    private void answerRefusal(MethodObserver methodObserver, PendingIdentificationId id,
+    /** A refusal of the pipeline's own after the reservation, settled by its reason. */
+    private void answerRefusal(MethodObserver methodObserver, PendingIdentification request,
                                IdentificationRefused refused) {
-        switch (refused.reason()) {
-            case UNPLACEABLE -> settleNotKept(methodObserver, id, new PendingIdentification.Answer(
+        if (refused.reason() == IdentificationRefused.Reason.UNPLACEABLE) {
+            settleNotKept(methodObserver, request, new PendingIdentification.Answer(
                     IdentificationRefused.Reason.UNPLACEABLE.name(), null, null, null, null, null, null));
-            case BUDGET_EXHAUSTED -> settle(methodObserver, id, waiting -> waiting.asFailed(
-                    new PendingIdentification.Failure(PendingIdentification.Failure.Reason.BUDGET_EXHAUSTED,
-                            StringUtils.defaultIfBlank(refused.detail(), null), refused.resetAt())));
-            // refused before the reservation, so nothing was charged: the next sweep tries again
-            case RATE_LIMITED, BUSY -> requests.releaseClaim(id);
+            return;
         }
+        settle(methodObserver, request.asFailed(new PendingIdentification.Failure(
+                PendingIdentification.Failure.Reason.BUDGET_EXHAUSTED,
+                StringUtils.defaultIfBlank(refused.detail(), null), refused.resetAt())));
     }
 
     /** Settles the request not kept; a photo that revealed an address is deleted at once and never kept for a retry. */
-    private void settleNotKept(MethodObserver methodObserver, PendingIdentificationId id,
+    private void settleNotKept(MethodObserver methodObserver, PendingIdentification request,
                                PendingIdentification.Answer answer) {
         if (!PendingIdentification.REVEALS_ADDRESS.equals(answer.reason())) {
-            settle(methodObserver, id, waiting -> waiting.asNotKept(answer));
+            settle(methodObserver, request.asNotKept(answer));
             return;
         }
-        Optional<PendingIdentification> settled = settle(methodObserver, id,
-                waiting -> waiting.asNotKept(answer).withPhoto(null));
-        settled.map(PendingIdentification::photo)
-                .ifPresent(photo -> pendingIdentifications.deletePhoto(methodObserver, photo));
+        // the row stops referring to the photo before the photo goes; a discarded request took its photo with it
+        if (settle(methodObserver, request.asNotKept(answer).withPhoto(null)) && request.photo() != null) {
+            pendingIdentifications.deletePhoto(methodObserver, request.photo());
+        }
     }
 
     /**
-     * Writes {@code change} of the request as it stands now, unless it was discarded while the model worked. Answers
-     * the request as it stood before the change, or empty when it is gone.
+     * Writes the settled request over the waiting one. A request no longer waiting (its naturalist discarded it while
+     * the model worked) is counted at INFO and left as it is; answers whether it was written.
      */
-    private Optional<PendingIdentification> settle(MethodObserver methodObserver, PendingIdentificationId id,
-                                                   UnaryOperator<PendingIdentification> change) {
-        Optional<PendingIdentification> current = stillPresent(methodObserver, id);
-        current.ifPresent(request -> requests.update(change.apply(request)));
-        return current;
-    }
-
-    /**
-     * The request read again after the model answered; one discarded meanwhile is counted at INFO and answers empty.
-     */
-    @SuppressRepeatedSelect(reason = "The request was read before the model call; it is read again after it, up to a "
-            + "minute later, because the naturalist may have discarded it meanwhile and nothing may be written for a "
-            + "discarded request. A second read of one row by time, not a fan-out.")
-    private Optional<PendingIdentification> stillPresent(MethodObserver methodObserver, PendingIdentificationId id) {
-        Optional<PendingIdentification> current = requests.getByName(id);
-        if (current.isEmpty()) {
+    private boolean settle(MethodObserver methodObserver, PendingIdentification settled) {
+        boolean written = requests.settle(settled);
+        if (!written) {
             methodObserver.refused("requestStillPresent").observe(Level.INFO);
         }
-        return current;
+        return written;
     }
 
     /** The stored photo as an upload, or empty (counted) when it is gone or cannot be read. */
@@ -321,11 +320,21 @@ class EcologyIdentificationWorker implements AutoCloseable {
     }
 
     /**
-     * Takes no new request; one being worked finishes or ends with the process. A request left claimed is resumed by
-     * a sweep once its claim is stale, and one never claimed by the next sweep.
+     * Stops the worker when the app stops: takes no new request and interrupts every thread. A request queued for a
+     * permit was never claimed and waits, unclaimed, for the sweep after the restart. A request whose model call is
+     * interrupted gives its claim back ({@code releaseClaim}) and waits too; its charge is given back with the failed
+     * call. Waits a few seconds for the threads to finish their writes.
      */
     @Override
     public void close() {
-        threads.shutdown();
+        threads.shutdownNow();
+        try {
+            if (!threads.awaitTermination(CLOSE_WAIT.toMillis(), TimeUnit.MILLISECONDS)) {
+                observer.refused("close", "threadsStopped").observe(Level.WARN);
+            }
+        } catch (InterruptedException e) {
+            observer.noticeError("close", "threadsAwait", e, Handling.SWALLOWED);
+            Thread.currentThread().interrupt();
+        }
     }
 }

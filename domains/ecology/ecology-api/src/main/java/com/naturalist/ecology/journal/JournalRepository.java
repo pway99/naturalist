@@ -173,6 +173,20 @@ class JournalRepository {
         void releaseClaim(PendingIdentificationId id);
 
         /**
+         * Writes the worker's answer over the request, atomically, only while the stored request is still
+         * {@code WAITING}: answers true when it was written, false when the request is gone (discarded while the model
+         * worked) or already settled, which are left as they are.
+         */
+        boolean settle(PendingIdentification settled);
+
+        /**
+         * Deletes the request, atomically, only while it is still {@code WAITING}: answers true when it was deleted, false
+         * when it is gone or settled, which are left as they are. A kept answer's transaction starts with it, so a request
+         * discarded while the model worked never becomes a sighting.
+         */
+        boolean deleteWaiting(PendingIdentificationId id);
+
+        /**
          * One page of the {@code WAITING} requests a worker may claim now (unclaimed, or last claimed before
          * {@code staleBefore}), oldest submitted first, then by id, across every naturalist.
          */

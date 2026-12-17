@@ -339,7 +339,8 @@ class EcologySightingCommandImplTest {
                 nte.get(EcologyCorrectSightingTransaction.class), nte.get(EcologyDeleteSightingTransaction.class),
                 nte.get(EcologyParticipants.class), nte.get(EcologyZones.class), photoStore,
                 nte.get(EcologySharedPhotoReceivers.class), nte.get(EcologyPendingIdentifications.class),
-                nte.get(EcologyPhotoCommandImpl.class));
+                nte.get(EcologyPhotoCommandImpl.class),
+                nte.get(EcologyRecordKeptIdentificationTransaction.class));
 
         withBroken.correct(PATRICK, id, sighting -> sighting
                 .withInteractions(List.of())
@@ -687,7 +688,8 @@ class EcologySightingCommandImplTest {
                 nte.get(JournalRepository.SightingPhotoRepository.class), failing,
                 nte.get(EcologyDeleteSightingTransaction.class), nte.get(EcologyParticipants.class),
                 nte.get(EcologyZones.class), photoStore, nte.get(EcologySharedPhotoReceivers.class),
-                nte.get(EcologyPendingIdentifications.class), nte.get(EcologyPhotoCommandImpl.class));
+                nte.get(EcologyPendingIdentifications.class), nte.get(EcologyPhotoCommandImpl.class),
+                nte.get(EcologyRecordKeptIdentificationTransaction.class));
     }
 
     @Test

@@ -286,6 +286,92 @@ interface EcologyPendingIdentificationRepositoryTest extends EntityRepositoryTes
     }
 
     // =========================================================================
+    // settle
+    // =========================================================================
+
+    @Test
+    default void settle_nullRequest() {
+        assertThatThrownBy(() -> repository().settle(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("settled");
+    }
+
+    @Test
+    default void settle_unknownRequest_isFalse_andWritesNothing() {
+        long before = source().entityStream().count();
+        PendingIdentification ghost = ghostEntity().asFailed(new PendingIdentification.Failure(
+                PendingIdentification.Failure.Reason.TIMED_OUT, null, null));
+
+        assertThat(repository().settle(ghost)).isFalse();
+
+        assertThat(repository().getByName(ghost.id())).isEmpty();
+        assertThat(source().entityStream().count()).isEqualTo(before);
+    }
+
+    @Test
+    default void settle_aSettledRequest_isFalse_andLeavesItAsItWas() {
+        PendingIdentificationId id = TestEcologyIdentifiers.PendingIdentifications.NotKept.id;
+        PendingIdentification before = repository().getByName(id).orElseThrow();
+
+        assertThat(repository().settle(before.asFailed(new PendingIdentification.Failure(
+                PendingIdentification.Failure.Reason.VENDOR_ERROR, null, null)))).isFalse();
+
+        assertThat(repository().getByName(id)).contains(before);
+    }
+
+    @Test
+    default void settle_aWaitingRequest_isTrue_andWritesTheAnswer() {
+        PendingIdentificationId id = TestEcologyIdentifiers.PendingIdentifications.Waiting.id;
+        PendingIdentification settled = repository().getByName(id).orElseThrow()
+                .asNotKept(new PendingIdentification.Answer("NOT_FOUND", null, null, "Only a leaf.", null, null,
+                        null));
+
+        assertThat(repository().settle(settled)).isTrue();
+
+        assertThat(repository().getByName(id)).contains(settled);
+    }
+
+    // =========================================================================
+    // deleteWaiting
+    // =========================================================================
+
+    @Test
+    default void deleteWaiting_nullId() {
+        assertThatThrownBy(() -> repository().deleteWaiting(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("id");
+    }
+
+    @Test
+    default void deleteWaiting_unknownId_isFalse() {
+        long before = source().entityStream().count();
+
+        assertThat(repository().deleteWaiting(notFoundName())).isFalse();
+
+        assertThat(source().entityStream().count()).isEqualTo(before);
+    }
+
+    @Test
+    default void deleteWaiting_aSettledRequest_isFalse_andKeepsIt() {
+        PendingIdentificationId id = TestEcologyIdentifiers.PendingIdentifications.Failed.id;
+        PendingIdentification before = repository().getByName(id).orElseThrow();
+
+        assertThat(repository().deleteWaiting(id)).isFalse();
+
+        assertThat(repository().getByName(id)).contains(before);
+    }
+
+    @Test
+    default void deleteWaiting_aWaitingRequest_isTrue_andRemovesIt() {
+        PendingIdentificationId id = TestEcologyIdentifiers.PendingIdentifications.DeliaWaiting.id;
+
+        assertThat(repository().deleteWaiting(id)).isTrue();
+
+        assertThat(repository().getByName(id)).isEmpty();
+        assertThat(repository().getByName(TestEcologyIdentifiers.PendingIdentifications.Waiting.id)).isPresent();
+    }
+
+    // =========================================================================
     // claimable
     // =========================================================================
 

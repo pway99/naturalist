@@ -202,6 +202,7 @@ class IdentifyRoutingTest {
         SightingId landed = identify("spider.jpg", "the white spider on the goldenrod", "203.0.113.11");
 
         assertLandsAsTheOnlyParticipant(landed, "arachnids", "misumena-vatia");
+        // the routing note is not shown since identification became asynchronous (pending Pat's decision on its home)
         mockMvc.perform(get("/journal/sightings/" + NamedValues.value(landed))
                 .with(authentication(naturalistWithVision())))
                 .andExpect(status().isOk());
@@ -220,6 +221,7 @@ class IdentifyRoutingTest {
         SightingId landed = identify("bee.jpg", BEE_TARGET, "203.0.113.12");
 
         assertLandsAsTheOnlyParticipant(landed, "insects", "apis-mellifera");
+        // the routing note is not shown since identification became asynchronous (pending Pat's decision on its home)
         assertThat(insectQuery.images().forParentName(InsectSpeciesName.of("apis-mellifera")).stream().count())
                 .as("the photo stays in the journal: nothing reaches the public species page")
                 .isEqualTo(publicPhotos);
@@ -230,6 +232,7 @@ class IdentifyRoutingTest {
         SightingId landed = identify("oak.jpg", GERANIUM_TARGET, "203.0.113.13");
 
         assertLandsAsTheOnlyParticipant(landed, "plants", "quercus-agrifolia");
+        // the routing note is not shown since identification became asynchronous (pending Pat's decision on its home)
         mockMvc.perform(get("/plants/quercus-agrifolia"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("quercus-agrifolia")))
