@@ -1,8 +1,11 @@
 package com.naturalist.plants;
 
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -13,7 +16,8 @@ import java.util.function.Consumer;
 public record PlantRanksToDescribe(Set<PlantRankName> ranks) implements ValueObject {
 
     public PlantRanksToDescribe {
-        ranks = ranks == null ? null : Set.copyOf(ranks);
+        // copied without throwing: a null element is refused by invariants() where the event is used
+        ranks = ranks == null ? null : Collections.unmodifiableSet(new LinkedHashSet<PlantRankName>(ranks));
     }
 
     public static PlantRanksToDescribe of(Set<PlantRankName> ranks) {
@@ -23,6 +27,8 @@ public record PlantRanksToDescribe(Set<PlantRankName> ranks) implements ValueObj
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .notNull(ranks, "ranks");
+                .notNull(ranks, "ranks")
+                .whenNotNull(ranks, c -> c
+                        .entityNameCollection(ranks.stream().map(rank -> (EntityName) rank).toList(), "ranks"));
     }
 }
