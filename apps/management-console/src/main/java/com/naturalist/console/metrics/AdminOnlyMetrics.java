@@ -6,6 +6,7 @@ import com.naturalist.console.admin.AdminDomainServicesController;
 import com.naturalist.console.admin.AdminResilienceController;
 import com.naturalist.console.eol.AdminEolHierarchyController;
 import com.naturalist.ecology.console.PhotoReviewController;
+import com.naturalist.insects.InsectRedescribeController;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.Observer;
@@ -36,6 +37,7 @@ final class AdminOnlyMetrics {
             AdminDomainServicesController.class,
             AdminEolHierarchyController.class,
             AdminResilienceController.class,
+            InsectRedescribeController.class,
             PhotoReviewController.class,
             UsageController.class);
 

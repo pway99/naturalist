@@ -16,6 +16,9 @@
 @param CladeTrail cladeTrail = null
 @param List<AncestorIntro> ancestorIntros = List.of()
 @param GlossaryLinker glossaryLinker = GlossaryLinker.none()
+@param boolean canRedescribe = false
+@param String redescribeAction = ""
+@param String redescribeNotice = ""
 @param boolean notesError = false
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
@@ -55,6 +58,7 @@
         elementary = descriptionElementary,
         secondary = descriptionSecondary,
         university = descriptionUniversity)
+    @template.insects.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
 
     @template.insects.citations(citations = citations)
     @template.insects.features(features = features, glossaryLinker = glossaryLinker)

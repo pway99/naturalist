@@ -8,6 +8,7 @@ import com.naturalist.ecology.journal.JournalQuery;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.ReadModel;
@@ -603,6 +604,7 @@ public class InsectsController {
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
         model.addAttribute("descriptionSecondary", descriptionRenderer.render(description.secondary()));
         model.addAttribute("descriptionUniversity", descriptionRenderer.render(description.university()));
+        addRedescribe(model, request, description, "/admin/insects/families/" + NamedValues.value(name) + "/redescribe");
         if (methodObserver.state(c -> c
                 .readModel(insect.order(), "order")
                 .whenNotNull(insect.order(), o -> o
@@ -682,6 +684,7 @@ public class InsectsController {
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
         model.addAttribute("descriptionSecondary", descriptionRenderer.render(description.secondary()));
         model.addAttribute("descriptionUniversity", descriptionRenderer.render(description.university()));
+        addRedescribe(model, request, description, "/admin/insects/orders/" + NamedValues.value(name) + "/redescribe");
         model.addAttribute("breadcrumb", breadcrumbToOrder(order));
         model.addAttribute("cladeTrail", cladeTrail(lineageToOrder(order)));
         model.addAttribute("ancestorIntros", classOnlyIntros());
@@ -750,6 +753,7 @@ public class InsectsController {
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
         model.addAttribute("descriptionSecondary", descriptionRenderer.render(description.secondary()));
         model.addAttribute("descriptionUniversity", descriptionRenderer.render(description.university()));
+        addRedescribe(model, request, description, "/admin/insects/genera/" + NamedValues.value(name) + "/redescribe");
         if (methodObserver.state(c -> c
                 .readModel(insect.family(), "family")
                 .readModel(insect.order(), "order")
@@ -1053,6 +1057,18 @@ public class InsectsController {
         }
         request.getSession(true).setAttribute(COLLECTION_LENS_ATTRIBUTE, on);
         return destination;
+    }
+
+    /**
+     * Offers an admin the Redescribe button when {@code description} is still the placeholder: the admin flag is the
+     * request attribute the app's header interceptor publishes. The notice a redescribe leaves arrives as a flash
+     * attribute the template reads by name.
+     */
+    private static void addRedescribe(Model model, HttpServletRequest request, Description description,
+                                      String action) {
+        boolean admin = Boolean.TRUE.equals(request.getAttribute("naturalistAdmin"));
+        model.addAttribute("canRedescribe", admin && RankDescriptionWriter.isPlaceholder(description));
+        model.addAttribute("redescribeAction", action);
     }
 
     /**
