@@ -3,6 +3,7 @@
 
 @param List<DomainGroup> groups
 @param boolean refreshed = false
+@param String backfill = null
 @param org.springframework.security.web.csrf.CsrfToken _csrf = null
 
 @template.layout.page(title = "Catalog", content = @`
@@ -26,6 +27,19 @@
                 <input type="hidden" name="${_csrf.getParameterName()}" value="${_csrf.getToken()}">
             @endif
             <button type="submit">Refresh tree of life</button>
+        </form>
+
+        <h2>EOL pages</h2>
+        <p>Gives every catalogued insect, plant and arachnid rank without an EOL page the page the imported EOL
+            hierarchy places it on. A rank EOL does not place keeps none.</p>
+        @if(backfill != null)
+            <p>${backfill}</p>
+        @endif
+        <form method="post" action="/admin/eol/pages/backfill" class="admin-catalog-refresh">
+            @if(_csrf != null)
+                <input type="hidden" name="${_csrf.getParameterName()}" value="${_csrf.getToken()}">
+            @endif
+            <button type="submit">Backfill EOL pages</button>
         </form>
 
         @if(groups.isEmpty())

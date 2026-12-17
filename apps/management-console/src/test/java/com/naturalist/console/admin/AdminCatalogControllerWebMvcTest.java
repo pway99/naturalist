@@ -167,6 +167,43 @@ class AdminCatalogControllerWebMvcTest {
     }
 
     @Test
+    void admin_catalog_offersTheEolPageBackfill() throws Exception {
+        assertThat(render())
+                .contains("action=\"/admin/eol/pages/backfill\"")
+                .contains("Backfill EOL pages");
+    }
+
+    @Test
+    void backfill_anonymous_isSentToLogin() throws Exception {
+        mockMvc.perform(post("/admin/eol/pages/backfill").with(csrf()))
+                .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void backfill_withoutCsrf_isForbidden() throws Exception {
+        mockMvc.perform(post("/admin/eol/pages/backfill").with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void backfill_aNaturalist_isForbidden() throws Exception {
+        mockMvc.perform(post("/admin/eol/pages/backfill").with(user("naturalist").roles("NATURALIST")).with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void backfill_anAdmin_returnsToTheCatalog_withWhatItDid() throws Exception {
+        Object report = mockMvc.perform(post("/admin/eol/pages/backfill")
+                .with(user("naturalist").roles("ADMIN")).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/catalog"))
+                .andReturn().getFlashMap().get("backfill");
+
+        // every seed rank EOL's seed places already holds its page, so the shared seed is left as it was
+        assertThat(report).asString().startsWith("0 pages written");
+    }
+
+    @Test
     void admin_catalog_afterRefresh_confirms() throws Exception {
         String html = mockMvc.perform(get("/admin/catalog?refreshed")
                 .with(user("naturalist").roles("ADMIN")))

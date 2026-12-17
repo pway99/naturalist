@@ -6,6 +6,7 @@ import com.naturalist.console.admin.AdminCatalogController;
 import com.naturalist.console.admin.AdminDomainServicesController;
 import com.naturalist.console.admin.AdminResilienceController;
 import com.naturalist.console.eol.AdminEolHierarchyController;
+import com.naturalist.console.eol.AdminEolPageBackfillController;
 import com.naturalist.ecology.console.PhotoReviewController;
 import com.naturalist.insects.InsectRedescribeController;
 import com.naturalist.observability.Level;
@@ -38,6 +39,7 @@ final class AdminOnlyMetrics {
             AdminCatalogController.class,
             AdminDomainServicesController.class,
             AdminEolHierarchyController.class,
+            AdminEolPageBackfillController.class,
             AdminResilienceController.class,
             ArachnidRedescribeController.class,
             InsectRedescribeController.class,

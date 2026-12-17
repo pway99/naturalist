@@ -440,6 +440,30 @@
             <artifactId>usage-test-context</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- The EOL page backfill's test places the three organism catalogues on EOL's test hierarchy. Arachnids
+             has no test-context facade: its core's test-jar registers the contexts, as arachnids-console takes it. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>insects-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>plants-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>arachnids-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>eol-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>net.bytebuddy</groupId>
             <artifactId>byte-buddy</artifactId>

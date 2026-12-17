@@ -155,7 +155,8 @@ class MetricsExplorerTest {
 
         assertThat(view.query().hidden().get("class")).containsExactly(
                 "AdminAccountsController", "AdminCatalogController", "AdminDomainServicesController",
-                "AdminEolHierarchyController", "AdminResilienceController", "ArachnidRedescribeController",
+                "AdminEolHierarchyController", "AdminEolPageBackfillController", "AdminResilienceController",
+                "ArachnidRedescribeController",
                 "InsectRedescribeController", "PhotoReviewController", "PlantRedescribeController", "UsageController");
     }
 
