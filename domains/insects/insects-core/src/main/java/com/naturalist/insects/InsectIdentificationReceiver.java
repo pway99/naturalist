@@ -206,9 +206,11 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .isTrue(binomialStartsWithGenus(proposed.lineage()), "binomialStartsWithGenus")
                 .valueObject(taxonomy, "taxonomy"))
                 .throwWhenInvalid();
+        // the pages of the lineage EOL placed the answer on, by the name each rank is catalogued under
+        Map<InsectRankName, EolPageId> pages = pagesOf(answer.placement(), taxonomy);
         IdentifiedRankEntity identifiedEntity = buildIdentifiedEntity(proposed.identifiedRank(),
                 proposed.description(), Set.of(CommonName.of(proposed.commonName())), proposed.sightingNotes(),
-                taxonomy);
+                taxonomy, pages);
         InsectRankName rankName = identifiedEntity.rankName();
 
         // 2. AUTHORITY ENRICHMENT -- best-effort, never gates
@@ -241,7 +243,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         return new CatalogIdentification(
                 identifiedEntity, taxonomy,
                 featureResolution.newFeatures(), featureResolution.assignments(),
-                ranksToDescribe);
+                ranksToDescribe, List.of(), parentPages(pages, rankName));
     }
 
     /**
@@ -363,7 +365,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
         // 4. THE IDENTIFIED RANK, DESCRIBED INLINE -- from its page's facts; the writer's features are not kept
         // the rank's own name rules are checked before the model is called; it is named as catalogued looks it up
-        buildIdentifiedEntity(rank, RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), null, taxonomy);
+        buildIdentifiedEntity(rank, RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), null, taxonomy, Map.of());
         @Nullable InsectRankName rankName = identifiedName(rank, taxonomy);
         methodObserver.state(s -> s
                 .notNull(rankName, "identifiedName")
@@ -377,7 +379,10 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .notNull(written, "rankDescribed"))
                 .throwWhenInvalid();
         Description description = written.written().description();
-        IdentifiedRankEntity identifiedEntity = buildIdentifiedEntity(rank, description, Set.of(), null, taxonomy);
+        // the identified rank is the page the naturalist named; the parents take their lineage steps' pages
+        Map<InsectRankName, EolPageId> pages = new LinkedHashMap<InsectRankName, EolPageId>(pagesOf(placement, taxonomy));
+        pages.put(rankName, placed.pageId());
+        IdentifiedRankEntity identifiedEntity = buildIdentifiedEntity(rank, description, Set.of(), null, taxonomy, pages);
 
         // 5. RANKS TO DESCRIBE -- the ranks above the identified one: new ones saved with the placeholder, and
         // catalogued ones still holding it; never the identified rank
@@ -396,7 +401,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation; the facts the
         // description states are cited by commit, after the write
         return new CatalogIdentification(identifiedEntity, taxonomy, List.of(), List.of(), ranksToDescribe,
-                written.citations());
+                written.citations(), parentPages(pages, rankName));
     }
 
     /** Writes the prepared catalogue in one insects transaction; returns the identified rank. */
@@ -900,16 +905,51 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         }
     }
 
+    // ----- EOL's pages -----
+
+    /**
+     * The EOL page of each order, family, genus and species step of the lineage {@code placement} placed, by the name
+     * the catalogue keeps that rank under for {@code taxonomy}: a step whose name slugs to another name (EOL placed the
+     * rank elsewhere than the taxonomy names it) or that has no page gives none. Empty when nothing was placed.
+     */
+    private static Map<InsectRankName, EolPageId> pagesOf(@Nullable EolPlacement placement,
+                                                          TaxonomicClassification taxonomy) {
+        Map<InsectRankName, EolPageId> pages = new LinkedHashMap<InsectRankName, EolPageId>();
+        if (placement == null || !placement.isPlaced()) {
+            return pages;
+        }
+        for (EolLineage.Step step : placement.lineage().steps()) {
+            String word = step.rank() == null ? null : NamedValues.value(step.rank()).toUpperCase(Locale.ROOT);
+            if (step.pageId() == null || word == null || !RANK_LEVELS.contains(word)) {
+                continue;
+            }
+            @Nullable InsectRankName name = identifiedName(word, taxonomy);
+            if (name != null && NamedValues.value((EntityName) name).equals(slugOf(step.canonicalName()))) {
+                pages.put(name, step.pageId());
+            }
+        }
+        return pages;
+    }
+
+    /** {@code pages} without the identified rank's: the pages of the parent ranks above it. */
+    private static Map<InsectRankName, EolPageId> parentPages(Map<InsectRankName, EolPageId> pages,
+                                                              InsectRankName identified) {
+        Map<InsectRankName, EolPageId> parents = new LinkedHashMap<InsectRankName, EolPageId>(pages);
+        parents.remove(identified);
+        return parents;
+    }
+
     // ----- the identified rank -----
 
     /**
      * The catalog entity for the rank the model identified, named from the returned taxonomy rather than from a
      * slug the model writes, so its name rules ({@code nameIsGenusAndEpithet}, {@code nameIsSlugOf<Rank>}) always
-     * hold. A taxonomy missing a part the rank's name needs is refused before the name is built.
+     * hold. A taxonomy missing a part the rank's name needs is refused before the name is built. The rank holds its
+     * EOL page from {@code pages}, by its name; none when {@code pages} has none for it.
      */
     private static IdentifiedRankEntity buildIdentifiedEntity(
             String rank, Description description, Set<CommonName> commonNames,
-            @Nullable String sightingNotes, TaxonomicClassification taxonomy) {
+            @Nullable String sightingNotes, TaxonomicClassification taxonomy, Map<InsectRankName, EolPageId> pages) {
         MethodObserver methodObserver = observer.forMethod("buildIdentifiedEntity");
         methodObserver.state(s -> s
                 .isTrue(rank != null && ProposedAnswer.IDENTIFIABLE_RANKS.contains(rank), "identifiableRank"))
@@ -921,10 +961,11 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .namedValue(taxonomy.genus(), "genus")
                         .namedValue(taxonomy.species(), "species"))
                         .throwWhenInvalid();
+                InsectSpeciesName species = InsectSpeciesName.of(slugs.binomialSlug());
                 yield new IdentifiedRankEntity.Species(new InsectSpeciesInfo(
-                        InsectSpeciesName.of(slugs.binomialSlug()), slugs.genusName(), taxonomy.species(), description,
+                        species, slugs.genusName(), taxonomy.species(), description,
                         commonNames, sightingNotes,
-                        null, null, null, null, null, null, null, null, null));
+                        null, null, null, null, null, null, null, null, pages.get(species)));
             }
             case "GENUS" -> {
                 methodObserver.state(s -> s
@@ -933,7 +974,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .throwWhenInvalid();
                 yield new IdentifiedRankEntity.Genus(new InsectGenusInfo(
                         slugs.genusName(), slugs.familyName(), taxonomy.genus(), description,
-                        commonNames, null, null));
+                        commonNames, null, pages.get(slugs.genusName())));
             }
             case "FAMILY" -> {
                 methodObserver.state(s -> s
@@ -942,7 +983,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .throwWhenInvalid();
                 yield new IdentifiedRankEntity.Family(new InsectFamilyInfo(
                         slugs.familyName(), slugs.orderName(), taxonomy.family(), description,
-                        commonNames, null, null));
+                        commonNames, null, pages.get(slugs.familyName())));
             }
             default -> {
                 methodObserver.state(s -> s
@@ -950,7 +991,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .throwWhenInvalid();
                 yield new IdentifiedRankEntity.Order(new InsectOrderInfo(
                         slugs.orderName(), taxonomy.order(), description,
-                        commonNames, null, null));
+                        commonNames, null, pages.get(slugs.orderName())));
             }
         };
     }

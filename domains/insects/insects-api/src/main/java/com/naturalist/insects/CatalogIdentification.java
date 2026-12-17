@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.observability.Constraints;
@@ -8,6 +9,7 @@ import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.TaxonomicClassification;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -25,6 +27,10 @@ import java.util.function.Consumer;
  * <p>{@code factCitations} are the EOL facts the identified rank's description states when that description was
  * written from its EOL page (a naturalist's correction to a page); they are attributed to the rank after the write.
  * A vision identification carries none.
+ *
+ * <p>{@code parentPages} are the EOL pages of the parent ranks above the identified one, from the lineage EOL placed
+ * the identification on, by the name each rank is catalogued under: a parent rank new to the catalogue is saved with
+ * its page. A rank EOL did not place has none; an identification EOL did not check carries none at all.
  */
 public record CatalogIdentification(
         IdentifiedRankEntity identifiedEntity,
@@ -32,8 +38,20 @@ public record CatalogIdentification(
         List<InsectFeature> newFeatures,
         List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
         Set<InsectRankName> ranksToDescribe,
-        List<OnlineSource> factCitations
+        List<OnlineSource> factCitations,
+        Map<InsectRankName, EolPageId> parentPages
 ) implements Aggregate {
+
+    /** An identification whose parent ranks carry no EOL pages. */
+    public CatalogIdentification(
+            IdentifiedRankEntity identifiedEntity,
+            TaxonomicClassification taxonomy,
+            List<InsectFeature> newFeatures,
+            List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
+            Set<InsectRankName> ranksToDescribe,
+            List<OnlineSource> factCitations) {
+        this(identifiedEntity, taxonomy, newFeatures, featureAssignments, ranksToDescribe, factCitations, Map.of());
+    }
 
     /** An identification whose description states no EOL facts: the vision identification. */
     public CatalogIdentification(
@@ -58,7 +76,15 @@ public record CatalogIdentification(
                 .whenNotNull(ranksToDescribe, c -> c
                         .entityNameCollection(ranksToDescribe.stream().map(rank -> (EntityName) rank).toList(), "ranksToDescribe"))
                 .isTrue(rankDescribable(), "rankDescribable")
-                .observableCollection(factCitations, "factCitations");
+                .observableCollection(factCitations, "factCitations")
+                .notNull(parentPages, "parentPages")
+                .isTrue(parentPagesValid(), "parentPagesValid");
+    }
+
+    /** Every parent page is a valid EOL page id under a rank name. */
+    private boolean parentPagesValid() {
+        return parentPages == null || parentPages.entrySet().stream()
+                .allMatch(page -> page.getKey() != null && page.getValue() != null && page.getValue().isValid());
     }
 
     /**

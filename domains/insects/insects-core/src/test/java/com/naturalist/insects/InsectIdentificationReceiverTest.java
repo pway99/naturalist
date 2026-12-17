@@ -487,6 +487,33 @@ class InsectIdentificationReceiverTest {
     }
 
     @Test
+    void identify_placedByEol_writesEachNewRanksPage() {
+        EolPlacement placement = nte.get(EolHierarchyQuery.class).taxa().place(MANTIS);
+        PlacedAnswer answer = new PlacedAnswer(withRank(SAMPLE, "SPECIES", MANTIS), placement,
+                NaturalistName.of("pat"), "the mantis", null, null, null, Instant.parse("2026-12-15T10:00:00Z"));
+
+        keep(receiver(), answer);
+
+        assertThat(query.species().getByName(InsectSpeciesName.of("stagmomantis-californica")).orElseThrow().eolPage())
+                .as("the identified rank").isEqualTo(EolPageId.of("396549"));
+        assertThat(query.genera().getByName(InsectGenusName.of("stagmomantis")).orElseThrow().eolPage())
+                .as("each new parent").isEqualTo(EolPageId.of("50565"));
+        assertThat(query.families().getByName(InsectFamilyName.of("mantidae")).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("418"));
+        assertThat(query.orders().getByName(InsectOrderName.of("mantodea")).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("416"));
+    }
+
+    @Test
+    void identify_notPlacedByEol_writesNoPage() {
+        keep(receiver(), placed(withRank(SAMPLE, "SPECIES", MANTIS)));
+
+        assertThat(query.species().getByName(InsectSpeciesName.of("stagmomantis-californica")).orElseThrow().eolPage())
+                .isNull();
+        assertThat(query.orders().getByName(InsectOrderName.of("mantodea")).orElseThrow().eolPage()).isNull();
+    }
+
+    @Test
     void cataloguedDescribedParents_publishNothing() {
         List<String> textCalls = new ArrayList<String>();
         nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
@@ -609,6 +636,22 @@ class InsectIdentificationReceiverTest {
                 .isEqualTo(InsectGenusName.of("polistes"));
         assertThat(query.genera().getByName(InsectGenusName.of("polistes")).orElseThrow().familyName())
                 .isEqualTo(InsectFamilyName.of("vespidae"));
+    }
+
+    @Test
+    void pageSpecies_writesThePageItNamed_andEachNewParentsPage() {
+        InsectIdentificationReceiver receiver = writingReceiver(new ArrayList<String>());
+
+        receiver.commit(receiver.prepare(byPat(page("396549")), NO_CHARGE));
+
+        assertThat(query.species().getByName(InsectSpeciesName.of("stagmomantis-californica")).orElseThrow().eolPage())
+                .as("the page the naturalist named").isEqualTo(EolPageId.of("396549"));
+        assertThat(query.genera().getByName(InsectGenusName.of("stagmomantis")).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("50565"));
+        assertThat(query.families().getByName(InsectFamilyName.of("mantidae")).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("418"));
+        assertThat(query.orders().getByName(InsectOrderName.of("mantodea")).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("416"));
     }
 
     @Test

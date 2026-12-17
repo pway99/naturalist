@@ -219,6 +219,8 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.toDescribe()).as("only the genus is a new parent")
                 .containsExactly(ArachnidGenusName.of("misumena"));
         assertThat(prompts).isEmpty();
+        assertThat(prepared.newGenus().eolPage()).as("the model's own names carry no page").isNull();
+        assertThat(prepared.newSpecies().eolPage()).isNull();
     }
 
     @Test
@@ -414,6 +416,12 @@ class ArachnidIdentificationReceiverTest {
         assertThat(query.genera().getByName(ArachnidGenusName.of("misumena"))).isPresent();
         assertThat(query.species().getByName(species)).isPresent();
         assertThat(query.images().forParentName(species).stream().toList()).as("no photo is written").isEmpty();
+        assertThat(query.families().getByName(ArachnidFamilyName.of("testomisidae")).orElseThrow().eolPage())
+                .as("each new parent holds its lineage step's page").isEqualTo(EolPageId.of("900000001"));
+        assertThat(query.genera().getByName(ArachnidGenusName.of("misumena")).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("900000002"));
+        assertThat(query.species().getByName(species).orElseThrow().eolPage()).as("and so does the identified rank")
+                .isEqualTo(EolPageId.of("900000003"));
     }
 
     @Test
@@ -667,6 +675,10 @@ class ArachnidIdentificationReceiverTest {
         assertThat(landing).isEqualTo(new EntityRef(new ArachnidsDomain(), species));
         assertThat(query.species().getByName(species).orElseThrow().description().preschool())
                 .isEqualTo("A written Misumena vatia.");
+        assertThat(query.species().getByName(species).orElseThrow().eolPage()).as("the page the naturalist named")
+                .isEqualTo(EolPageId.of("1253632"));
+        assertThat(query.genera().getByName(genus).orElseThrow().eolPage()).as("the new genus, its step's page")
+                .isEqualTo(prepared.newGenus().eolPage()).isNotNull();
         assertThat(associations.findByCitationName(fact.name()).size()).as("the fact, cited after the write")
                 .isEqualTo(1);
         assertThat(associations.findByCitationName(CitationName.of("eol-misumena-vatia-1253632")).size())

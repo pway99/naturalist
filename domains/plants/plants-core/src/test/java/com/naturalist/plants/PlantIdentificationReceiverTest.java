@@ -152,6 +152,24 @@ class PlantIdentificationReceiverTest {
     }
 
     @Test
+    void prepare_placed_eachNewRankHoldsItsLineageStepsPage() {
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
+
+        PlantCatalogIdentification prepared = receiver.prepare(placed(
+                proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("47119566")), null);
+
+        assertThat(prepared.newOrder().eolPage()).isEqualTo(EolPageId.of("4072"));
+        assertThat(prepared.newFamily().eolPage()).isEqualTo(EolPageId.of("4197"));
+        assertThat(prepared.newGenus().eolPage()).isEqualTo(EolPageId.of("47119566"));
+        assertThat(prepared.newSpecies().eolPage()).isEqualTo(EolPageId.of("1151806"));
+        receiver.commit(prepared);
+        assertThat(query.species().getByName(PlantSpeciesName.of("quercus-agrifolia")).orElseThrow().eolPage())
+                .as("the identified rank is written with its page").isEqualTo(EolPageId.of("1151806"));
+        assertThat(query.genera().getByName(PlantGenusName.of("quercus")).orElseThrow().eolPage())
+                .as("and so is each new parent").isEqualTo(EolPageId.of("47119566"));
+    }
+
+    @Test
     void prepare_noPlacement_usesModelNames() {
         List<String> prompts = new ArrayList<String>();
         PlantIdentificationReceiver receiver = receiver(describing(null, null, prompts));
@@ -167,6 +185,8 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newSpecies().name()).isEqualTo(PlantSpeciesName.of("testmentha-aquatica"));
         assertThat(prepared.newSpecies().growthHabit()).isEqualTo(GrowthHabit.FORB_HERB);
         assertThat(prepared.toDescribe()).as("only the genus is a new parent").containsExactly(PlantGenusName.of("testmentha"));
+        assertThat(prepared.newGenus().eolPage()).as("the model's own names carry no page").isNull();
+        assertThat(prepared.newSpecies().eolPage()).isNull();
         assertThat(prompts).isEmpty();
     }
 
@@ -470,6 +490,7 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newGenus().name()).isEqualTo(quercus);
         assertThat(prepared.newGenus().familyName()).isEqualTo(PlantFamilyName.of("fagaceae"));
         assertThat(prepared.newGenus().description().preschool()).isEqualTo("A written Quercus.");
+        assertThat(prepared.newGenus().eolPage()).as("the page the naturalist named").isEqualTo(EolPageId.of("47119566"));
         assertThat(prepared.newGenus().commonNames()).isEmpty();
         assertThat(prepared.identified()).isEqualTo(quercus);
         assertThat(prepared.toDescribe()).as("the catalogued parents are described; the genus is never queued")
