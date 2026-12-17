@@ -13,7 +13,6 @@ import com.naturalist.ecology.journal.ConditionQuery;
 import com.naturalist.ecology.journal.Conditions;
 import com.naturalist.ecology.journal.AlreadyIdentifiedException;
 import com.naturalist.ecology.journal.EntryNotFoundException;
-import com.naturalist.ecology.journal.IdentifiedSighting;
 import com.naturalist.ecology.journal.IdentifyRow;
 import com.naturalist.ecology.journal.Interaction;
 import com.naturalist.ecology.journal.InteractionKind;
@@ -34,6 +33,7 @@ import com.naturalist.ecology.journal.PatternSubject;
 import com.naturalist.ecology.journal.PhotoShare;
 import com.naturalist.ecology.journal.ShareStatus;
 import com.naturalist.ecology.journal.ShareSubjectRemovedException;
+import com.naturalist.ecology.journal.TooManyPendingIdentificationsException;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.ecology.journal.Story;
@@ -124,6 +124,8 @@ public class JournalController {
     static final String ROUTED_ATTRIBUTE = "routed";
     /** The flash attribute that marks an identification EOL could not check, so the model's own names placed it. */
     static final String NOT_CHECKED_ATTRIBUTE = "routedNotCheckedAgainstEol";
+    /** The flash attribute that marks an identification just submitted, for {@code /journal} to say so. */
+    static final String SUBMITTED_ATTRIBUTE = "submitted";
     private static final String CSRF_PARAM_ATTRIBUTE = "naturalistCsrfParam";
     private static final String CSRF_TOKEN_ATTRIBUTE = "naturalistCsrfToken";
 
@@ -146,6 +148,10 @@ public class JournalController {
     private static final String IDENTIFY_PHOTO_UNUSABLE =
             "That file is not a JPEG, PNG or WebP photo under 20 MB.";
     private static final String NO_IDENTIFY_PHOTO = "Choose a photo to identify.";
+    private static final String TOO_MANY_WAITING =
+            "You have 3 identifications in progress — check back when one finishes.";
+    private static final String IDENTIFY_WITH_PHOTOS =
+            "Add other photos once the identification has finished: choose only the photo to identify.";
     private static final String ALREADY_IDENTIFIED =
             "This sighting already has an identification from a photo. Search for the other organisms.";
 
@@ -314,7 +320,14 @@ public class JournalController {
         }
         identifyRefusals(methodObserver, form, identifyPhoto, vision ? null : JournalIdentifyWords.NEEDS_VISION,
                 errors);
-        // every check is made before the identification, so a mistake never spends one
+        // a sighting to be identified is written later, so it has nothing to attach other photos to yet
+        boolean identifying = parsed.value() != null && parsed.value().identify() != null;
+        if (methodObserver.state(i -> i.isTrue(!identifying || chosen.isEmpty(), "noPhotosWhileIdentifying"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            errors.add(IDENTIFY_WITH_PHOTOS);
+        }
+        // every check is made before the identification is submitted, so a mistake never queues one
         if (formRefused(methodObserver, errors)) {
             return again.show(errors, false, null);
         }
@@ -330,19 +343,13 @@ public class JournalController {
                 if (row == null) {
                     return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false, null);
                 }
-                IdentifiedSighting outcome = journalCommand.sightings().recordIdentified(me.get(),
-                        input.participants(), input.interactions(), input.observedOn(), input.zone(), input.subZone(),
-                        null, input.notes(), row);
-                if (unusableOutcome(methodObserver, outcome)) {
-                    return "redirect:/journal";
-                }
-                if (outcome instanceof IdentifiedSighting.NotKept notKept) {
-                    return notKeptAgain(notKept, identify.target(), again);
-                }
-                IdentifiedSighting.Recorded recorded = (IdentifiedSighting.Recorded) outcome;
-                routed(recorded, redirectAttributes);
-                id = recorded.id();
+                journalCommand.sightings().recordIdentified(me.get(), input.participants(), input.interactions(),
+                        input.observedOn(), input.zone(), input.subZone(), null, input.notes(), row);
+                return submitted(redirectAttributes);
             }
+        } catch (TooManyPendingIdentificationsException tooMany) {
+            // counted where it was thrown; nothing was saved
+            return again.show(List.of(TOO_MANY_WAITING), false, null);
         } catch (IdentificationRefused refused) {
             // counted where it was thrown; nothing was saved
             return refusedAgain(refused, identify == null ? "" : identify.target(), again);
@@ -532,21 +539,17 @@ public class JournalController {
             if (row == null) {
                 return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false, null);
             }
-            IdentifiedSighting outcome = journalCommand.sightings().correctIdentified(me.get(), id, change, row);
-            if (unusableOutcome(methodObserver, outcome)) {
-                return "redirect:" + cancel;
-            }
-            if (outcome instanceof IdentifiedSighting.NotKept notKept) {
-                return notKeptAgain(notKept, identify.target(), again);
-            }
-            routed((IdentifiedSighting.Recorded) outcome, redirectAttributes);
-            return "redirect:" + cancel;
+            journalCommand.sightings().correctIdentified(me.get(), id, change, row);
+            return submitted(redirectAttributes);
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
             return notFound(response);
         } catch (AlreadyIdentifiedException identified) {
             // counted where it was thrown: the form offered no toggle, so the post was not the form's; nothing changed
             return again.show(List.of(ALREADY_IDENTIFIED), true, null);
+        } catch (TooManyPendingIdentificationsException tooMany) {
+            // counted where it was thrown; nothing was changed
+            return again.show(List.of(TOO_MANY_WAITING), false, null);
         } catch (IdentificationRefused refused) {
             // counted where it was thrown; nothing was changed
             return refusedAgain(refused, identify == null ? "" : identify.target(), again);
@@ -677,34 +680,10 @@ public class JournalController {
         return IdentifyRow.of(readied.upload(), identify.target(), identify.count(), identify.stage());
     }
 
-    /**
-     * Whether an outcome our own command built breaks its rules: counted at WARN, and the caller leads to a page that
-     * shows whatever was saved instead of trusting its parts.
-     */
-    private static boolean unusableOutcome(MethodObserver methodObserver, IdentifiedSighting outcome) {
-        return methodObserver.state(i -> i
-                .valueObject(outcome, "outcome"))
-                .observe(Level.WARN)
-                .isNotValid();
-    }
-
-    /**
-     * The model's routing note, when it gave one, and the mark that EOL could not check the answer, for the sighting
-     * page to show once (never in the URL).
-     */
-    private static void routed(IdentifiedSighting.Recorded recorded, RedirectAttributes redirectAttributes) {
-        if (recorded.routingNote() != null && !recorded.routingNote().isBlank()) {
-            redirectAttributes.addFlashAttribute(ROUTED_ATTRIBUTE, recorded.routingNote());
-        }
-        if (Boolean.FALSE.equals(recorded.checkedAgainstEol())) {
-            redirectAttributes.addFlashAttribute(NOT_CHECKED_ATTRIBUTE, true);
-        }
-    }
-
-    /** A reply that was not kept: the form again with why, the model's answer, and the row back on Search. */
-    private static String notKeptAgain(IdentifiedSighting.NotKept notKept, String target, SightingFormAgain again) {
-        return again.show(List.of(JournalIdentifyWords.notKept(notKept, target), JournalIdentifyWords.NOTHING_SAVED),
-                true, JournalIdentifyWords.answer(notKept));
+    /** A submitted identification: to the journal, with the notice that it was submitted. */
+    private static String submitted(RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute(SUBMITTED_ATTRIBUTE, true);
+        return "redirect:/journal";
     }
 
     /**

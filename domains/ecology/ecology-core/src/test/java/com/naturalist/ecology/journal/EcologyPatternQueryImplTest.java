@@ -357,6 +357,11 @@ class EcologyPatternQueryImplTest {
             public TimelineQuery timeline() {
                 return journal.timeline();
             }
+
+            @Override
+            public PendingIdentificationQuery identifications() {
+                return journal.identifications();
+            }
         }, counting(ConditionQuery.class, conditions, "forEntries", conditionCalls));
 
         Pattern pattern = counted.forNaturalist(PATRICK, BEE_ON_CLOVER);

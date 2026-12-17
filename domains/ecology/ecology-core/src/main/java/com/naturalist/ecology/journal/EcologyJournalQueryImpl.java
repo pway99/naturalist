@@ -15,14 +15,18 @@ class EcologyJournalQueryImpl implements JournalQuery {
     private final StoryQuery storyQuery;
     private final SightingPhotoQuery sightingPhotoQuery;
     private final TimelineQuery timelineQuery;
+    private final PendingIdentificationQuery pendingIdentificationQuery;
 
     EcologyJournalQueryImpl(SightingQuery sightingQuery, StakeoutQuery stakeoutQuery, StoryQuery storyQuery,
-                            SightingPhotoQuery sightingPhotoQuery, TimelineQuery timelineQuery) {
+                            SightingPhotoQuery sightingPhotoQuery, TimelineQuery timelineQuery,
+                            PendingIdentificationQuery pendingIdentificationQuery) {
         this.sightingQuery = Objects.requireNonNull(sightingQuery, "sightingQuery");
         this.stakeoutQuery = Objects.requireNonNull(stakeoutQuery, "stakeoutQuery");
         this.storyQuery = Objects.requireNonNull(storyQuery, "storyQuery");
         this.sightingPhotoQuery = Objects.requireNonNull(sightingPhotoQuery, "sightingPhotoQuery");
         this.timelineQuery = Objects.requireNonNull(timelineQuery, "timelineQuery");
+        this.pendingIdentificationQuery = Objects.requireNonNull(pendingIdentificationQuery,
+                "pendingIdentificationQuery");
     }
 
     @Override
@@ -48,5 +52,10 @@ class EcologyJournalQueryImpl implements JournalQuery {
     @Override
     public TimelineQuery timeline() {
         return timelineQuery;
+    }
+
+    @Override
+    public PendingIdentificationQuery identifications() {
+        return pendingIdentificationQuery;
     }
 }

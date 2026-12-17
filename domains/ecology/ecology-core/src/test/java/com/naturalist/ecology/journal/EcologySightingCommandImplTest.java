@@ -8,7 +8,6 @@ import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -339,8 +338,7 @@ class EcologySightingCommandImplTest {
                 nte.get(JournalRepository.SightingRepository.class), alsoReading(stored, broken),
                 nte.get(EcologyCorrectSightingTransaction.class), nte.get(EcologyDeleteSightingTransaction.class),
                 nte.get(EcologyParticipants.class), nte.get(EcologyZones.class), photoStore,
-                nte.get(IdentificationCommand.class), nte.get(EcologyPhotoCommandImpl.class),
-                nte.get(EcologySharedPhotoReceivers.class));
+                nte.get(EcologySharedPhotoReceivers.class), nte.get(EcologyPendingIdentifications.class));
 
         withBroken.correct(PATRICK, id, sighting -> sighting
                 .withInteractions(List.of())
@@ -687,8 +685,8 @@ class EcologySightingCommandImplTest {
                 nte.get(JournalRepository.SightingRepository.class),
                 nte.get(JournalRepository.SightingPhotoRepository.class), failing,
                 nte.get(EcologyDeleteSightingTransaction.class), nte.get(EcologyParticipants.class),
-                nte.get(EcologyZones.class), photoStore, nte.get(IdentificationCommand.class),
-                nte.get(EcologyPhotoCommandImpl.class), nte.get(EcologySharedPhotoReceivers.class));
+                nte.get(EcologyZones.class), photoStore, nte.get(EcologySharedPhotoReceivers.class),
+                nte.get(EcologyPendingIdentifications.class));
     }
 
     @Test

@@ -22,6 +22,8 @@
                 @elseif("RATE".equals(limit))
                     <p role="alert">Too many identification requests right now.
                        Please wait a moment and try again.</p>
+                @elseif("WAITING".equals(limit))
+                    <p role="alert">You have 3 identifications in progress — check back when one finishes.</p>
                 @elseif("BUSY".equals(limit))
                     <p role="alert">Two identifications are already running. Please wait a few seconds and try again.</p>
                 @else

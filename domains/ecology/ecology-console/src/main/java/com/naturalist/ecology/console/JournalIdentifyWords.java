@@ -1,6 +1,6 @@
 package com.naturalist.ecology.console;
 
-import com.naturalist.ecology.journal.IdentifiedSighting;
+import com.naturalist.ecology.journal.PendingIdentification;
 import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
@@ -55,7 +55,7 @@ final class JournalIdentifyWords {
     }
 
     /** The sentence for a reply that was not kept, by the pipeline's reason name. */
-    static String notKept(IdentifiedSighting.NotKept notKept, String target) {
+    static String notKept(PendingIdentification.Answer notKept, String target) {
         observer.arguments("notKept", i -> i
                 .valueObject(notKept, "notKept")
                 .notNull(target, "target")).throwWhenInvalid();
@@ -71,7 +71,7 @@ final class JournalIdentifyWords {
     }
 
     /** The model's reply for the form, or null when it gave nothing to show. */
-    static JournalViews.@Nullable ModelAnswer answer(IdentifiedSighting.NotKept notKept) {
+    static JournalViews.@Nullable ModelAnswer answer(PendingIdentification.Answer notKept) {
         observer.arguments("answer", i -> i.valueObject(notKept, "notKept")).throwWhenInvalid();
         if (notKept.commonName() == null && notKept.scientificName() == null && notKept.modelNote() == null) {
             return null;
@@ -79,7 +79,7 @@ final class JournalIdentifyWords {
         return new JournalViews.ModelAnswer(notKept.commonName(), notKept.scientificName(), notKept.modelNote());
     }
 
-    private static String named(IdentifiedSighting.NotKept notKept) {
+    private static String named(PendingIdentification.Answer notKept) {
         if (notKept.commonName() != null && !notKept.commonName().isBlank()) {
             return notKept.commonName();
         }

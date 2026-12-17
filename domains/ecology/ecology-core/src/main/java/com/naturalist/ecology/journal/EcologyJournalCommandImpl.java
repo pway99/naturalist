@@ -14,13 +14,16 @@ class EcologyJournalCommandImpl implements JournalCommand {
     private final StakeoutCommand stakeoutCommand;
     private final StoryCommand storyCommand;
     private final PhotoCommand photoCommand;
+    private final PendingIdentificationCommand pendingIdentificationCommand;
 
     EcologyJournalCommandImpl(SightingCommand sightingCommand, StakeoutCommand stakeoutCommand, StoryCommand storyCommand,
-                              PhotoCommand photoCommand) {
+                              PhotoCommand photoCommand, PendingIdentificationCommand pendingIdentificationCommand) {
         this.sightingCommand = Objects.requireNonNull(sightingCommand, "sightingCommand");
         this.stakeoutCommand = Objects.requireNonNull(stakeoutCommand, "stakeoutCommand");
         this.storyCommand = Objects.requireNonNull(storyCommand, "storyCommand");
         this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
+        this.pendingIdentificationCommand = Objects.requireNonNull(pendingIdentificationCommand,
+                "pendingIdentificationCommand");
     }
 
     @Override
@@ -41,5 +44,10 @@ class EcologyJournalCommandImpl implements JournalCommand {
     @Override
     public PhotoCommand photos() {
         return photoCommand;
+    }
+
+    @Override
+    public PendingIdentificationCommand identifications() {
+        return pendingIdentificationCommand;
     }
 }

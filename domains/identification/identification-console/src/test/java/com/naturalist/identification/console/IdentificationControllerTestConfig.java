@@ -2,8 +2,8 @@ package com.naturalist.identification.console;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.ecology.SightingId;
-import com.naturalist.ecology.journal.IdentifiedSighting;
 import com.naturalist.ecology.journal.IdentifyRow;
 import com.naturalist.ecology.journal.Interaction;
 import com.naturalist.ecology.journal.JournalCommand;
@@ -92,6 +92,11 @@ class IdentificationControllerTestConfig {
         public PhotoCommand photos() {
             throw new UnsupportedOperationException("the identify page adds photos only through recordIdentified");
         }
+
+        @Override
+        public PendingIdentificationCommand identifications() {
+            throw new UnsupportedOperationException("the identify page only submits");
+        }
     }
 
     /** Records each recordIdentified call and answers with the scripted outcome (or throws what the script throws). */
@@ -99,7 +104,7 @@ class IdentificationControllerTestConfig {
 
         final List<Call> calls = new ArrayList<>();
 
-        private Supplier<IdentifiedSighting> answer = () -> {
+        private Supplier<PendingIdentificationId> answer = () -> {
             throw new IllegalStateException("no outcome scripted");
         };
 
@@ -110,7 +115,7 @@ class IdentificationControllerTestConfig {
             };
         }
 
-        void answers(IdentifiedSighting outcome) {
+        void answers(PendingIdentificationId outcome) {
             answer = () -> outcome;
         }
 
@@ -121,10 +126,11 @@ class IdentificationControllerTestConfig {
         }
 
         @Override
-        public IdentifiedSighting recordIdentified(NaturalistName naturalist, List<Participant> searched,
-                                                   List<Interaction> interactions, Instant observedOn,
-                                                   @Nullable ZoneId zone, @Nullable SubZoneName subZone,
-                                                   @Nullable GridCell area, @Nullable String notes, IdentifyRow row) {
+        public PendingIdentificationId recordIdentified(NaturalistName naturalist, List<Participant> searched,
+                                                        List<Interaction> interactions, Instant observedOn,
+                                                        @Nullable ZoneId zone, @Nullable SubZoneName subZone,
+                                                        @Nullable GridCell area, @Nullable String notes,
+                                                        IdentifyRow row) {
             calls.add(new Call(naturalist, searched, interactions, observedOn, zone, subZone, area, notes, row));
             return answer.get();
         }
@@ -137,8 +143,8 @@ class IdentificationControllerTestConfig {
         }
 
         @Override
-        public IdentifiedSighting correctIdentified(NaturalistName viewer, SightingId id,
-                                                    UnaryOperator<Sighting> change, IdentifyRow row) {
+        public PendingIdentificationId correctIdentified(NaturalistName viewer, SightingId id,
+                                                         UnaryOperator<Sighting> change, IdentifyRow row) {
             throw new UnsupportedOperationException("the identify page corrects nothing");
         }
 

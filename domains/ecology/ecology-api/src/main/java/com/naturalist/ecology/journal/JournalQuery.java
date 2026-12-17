@@ -5,10 +5,12 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
 import com.naturalist.ecology.StoryId;
 import com.naturalist.ecology.StakeoutId;
+import com.naturalist.ecology.journal.JournalEntityCollections.PendingIdentificationCollection;
 import com.naturalist.ecology.journal.JournalEntityCollections.SightingCollection;
 import com.naturalist.ecology.journal.JournalEntityCollections.SightingPhotoCollection;
 import com.naturalist.ecology.journal.JournalEntityCollections.StoryCollection;
@@ -48,6 +50,21 @@ public interface JournalQuery {
     SightingPhotoQuery photos();
 
     TimelineQuery timeline();
+
+    PendingIdentificationQuery identifications();
+
+    /** A naturalist's identification requests not yet settled into a sighting: waiting, not kept or failed. */
+    interface PendingIdentificationQuery {
+
+        /** One page of the naturalist's own requests, newest submitted first. */
+        PendingIdentificationCollection forNaturalist(NaturalistName naturalist, PageRequest request);
+
+        /**
+         * The naturalist's own request, or empty when no request has the id or it is another naturalist's: one
+         * answer for both.
+         */
+        Optional<PendingIdentification> forNaturalistAndId(NaturalistName naturalist, PendingIdentificationId id);
+    }
 
     /** The whole journal, all three kinds in one newest-first list: what {@code /journal} pages through. */
     interface TimelineQuery {

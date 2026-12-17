@@ -95,6 +95,11 @@ final class InsectsJournalQueryFake implements JournalQuery {
         throw new UnsupportedOperationException("timeline");
     }
 
+    @Override
+    public PendingIdentificationQuery identifications() {
+        throw new UnsupportedOperationException("identifications");
+    }
+
     private Set<EntityRef> participants(NaturalistName observedBy, DomainId domain) {
         return sightings.stream()
                 .filter(sighting -> sighting.observedBy().equals(observedBy))
