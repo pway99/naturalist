@@ -605,8 +605,6 @@ public class ArachnidsController {
 
     // ── Shared ───────────────────────────────────────────────────────────
 
-    /** Renders the four description levels under the attribute names {@code components/description.jte} expects. */
-
     /**
      * Offers an admin the Redescribe button when {@code description} is still the placeholder: the admin flag is the
      * request attribute the app's header interceptor publishes. The notice a redescribe leaves arrives as a flash
@@ -619,6 +617,7 @@ public class ArachnidsController {
         model.addAttribute("redescribeAction", action);
     }
 
+    /** Renders the four description levels under the attribute names {@code components/description.jte} expects. */
     private void addDescription(Model model, Description description) {
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));

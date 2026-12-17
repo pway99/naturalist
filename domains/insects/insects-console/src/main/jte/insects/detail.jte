@@ -97,7 +97,7 @@
         elementary = descriptionElementary,
         secondary = descriptionSecondary,
         university = descriptionUniversity)
-    @template.insects.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
+    @template.components.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
 
     @if(species.sightingNotes() != null)
         <section>

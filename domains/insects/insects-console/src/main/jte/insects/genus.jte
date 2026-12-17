@@ -59,7 +59,7 @@
         elementary = descriptionElementary,
         secondary = descriptionSecondary,
         university = descriptionUniversity)
-    @template.insects.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
+    @template.components.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
 
     @template.insects.citations(citations = citations)
     @template.insects.features(features = features, glossaryLinker = glossaryLinker)

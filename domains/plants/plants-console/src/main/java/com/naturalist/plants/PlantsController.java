@@ -890,11 +890,6 @@ public class PlantsController {
     // ── Shared ───────────────────────────────────────────────────────────
 
     /**
-     * Renders the four Durrell levels onto the model under the attribute names
-     * {@code components/description.jte} expects.
-     */
-
-    /**
      * Offers an admin the Redescribe button when {@code description} is still the placeholder: the admin flag is the
      * request attribute the app's header interceptor publishes. The notice a redescribe leaves arrives as a flash
      * attribute the template reads by name.
@@ -906,6 +901,10 @@ public class PlantsController {
         model.addAttribute("redescribeAction", action);
     }
 
+    /**
+     * Renders the four Durrell levels onto the model under the attribute names
+     * {@code components/description.jte} expects.
+     */
     private void addDescription(Model model, Description description) {
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));

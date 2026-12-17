@@ -591,6 +591,20 @@ class ArachnidIdentificationReceiverTest {
     }
 
     @Test
+    void prepare_aPlacedNameTheCatalogueCannotSlug_isRefusedBeforeAnyRead() {
+        List<String> prompts = new ArrayList<String>();
+        ArachnidIdentificationReceiver receiver = receiver(describing("AMBUSH", prompts));
+
+        assertThatThrownBy(() -> receiver.prepare(placed(proposing(spiderLineage(), Map.of()), accentedMisumena()),
+                null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageName");
+
+        assertThat(violations("prepare.pageName", Level.ERROR)).isEqualTo(1.0);
+        assertThat(prompts).isEmpty();
+    }
+
+    @Test
     void pagePrepare_aNameTheCatalogueCannotSlug_isRefusedBeforeTheModelCall() {
         List<String> prompts = new ArrayList<String>();
         ArachnidIdentificationReceiver receiver = receiver(describing("AMBUSH", prompts));

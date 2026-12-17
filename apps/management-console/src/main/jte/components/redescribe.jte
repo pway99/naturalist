@@ -2,8 +2,10 @@
 @param String redescribeAction = ""
 @param String redescribeNotice = ""
 
-<%-- The CSRF token is read the way family.jte reads it: the request attributes the app's NaturalistHeaderInterceptor
-     publishes, so this template stays compilable against classpaths lacking Spring Security. --%>
+<%-- The admin's Redescribe button and the notice it leaves, shared by the insect, plant and arachnid rank pages.
+     Every domain console compiles the shared templates, so this one uses spring-web types only: the CSRF token is
+     read the way layout/page.jte reads it, from the request attributes the app's NaturalistHeaderInterceptor
+     publishes, so it stays compilable against classpaths lacking Spring Security. --%>
 !{var _attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();}
 !{var _csrfParam = _attrs != null ? (String) _attrs.getAttribute("naturalistCsrfParam", org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST) : null;}
 !{var _csrfToken = _attrs != null ? (String) _attrs.getAttribute("naturalistCsrfToken", org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST) : null;}
