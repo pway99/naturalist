@@ -229,7 +229,7 @@ class IdentificationCommandImplTest {
         }
 
         @Override
-        public PlacedAnswer prepare(PagePlacement page) {
+        public PlacedAnswer prepare(PagePlacement page, Runnable beforeModelCall) {
             throw new UnsupportedOperationException();
         }
 
@@ -1237,8 +1237,13 @@ class IdentificationCommandImplTest {
         private final String anchor;
         private final EntityName lands;
         private boolean held;
+        /** A refusal of the page on its data, before the model call. */
+        private @Nullable RuntimeException dataRefusal;
+        /** A refusal after the model call (the species' growth habit, say). */
         private @Nullable RuntimeException prepareFailure;
         private @Nullable RuntimeException pageCitationFailure;
+        /** The description calls this receiver made: each after running the caller's {@code beforeModelCall}. */
+        private int modelCalls;
         private final List<EolPlacement> asked = new ArrayList<EolPlacement>();
         private final List<PagePlacement> prepared = new ArrayList<PagePlacement>();
         private int commits;
@@ -1302,7 +1307,12 @@ class IdentificationCommandImplTest {
         }
 
         @Override
-        public PagePlacement prepare(PagePlacement page) {
+        public PagePlacement prepare(PagePlacement page, Runnable beforeModelCall) {
+            if (dataRefusal != null) {
+                throw dataRefusal;
+            }
+            beforeModelCall.run();
+            modelCalls++;
             if (prepareFailure != null) {
                 throw prepareFailure;
             }
@@ -1362,7 +1372,8 @@ class IdentificationCommandImplTest {
         EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("985049"), true);
 
         assertThat(landed).isEqualTo(new EntityRef(new Domain("insects"), InsectSpeciesName.of("polistes-aurifer")));
-        assertThat(budget.reserved).hasValue(1);
+        assertThat(budget.reserved).as("charged exactly once, before the one description call").hasValue(1);
+        assertThat(insectPages.modelCalls).isEqualTo(1);
         assertThat(insectPages.prepared).singleElement().satisfies(page -> {
             assertThat(page.naturalist()).isEqualTo(PAT);
             assertThat(page.placement().placed()).isEqualTo(POLISTES_AURIFER);
@@ -1476,7 +1487,7 @@ class IdentificationCommandImplTest {
     }
 
     @Test
-    void budgetExhausted_refusedBeforePrepare() {
+    void budgetExhausted_refusedBeforeTheModelCall() {
         budget.exhausted = true;
 
         IdentificationCommand command = pageCommand(pages(true));
@@ -1486,10 +1497,26 @@ class IdentificationCommandImplTest {
                     assertThat(refused.detail()).isEqualTo(LimitKind.DAILY.name());
                     assertThat(refused.resetAt()).isEqualTo(Instant.EPOCH);
                 });
+        assertThat(insectPages.modelCalls).as("no text-generation call").isZero();
         assertThat(insectPages.prepared).isEmpty();
         assertThat(insectPages.commits).isZero();
         assertThat(library.attributed).isEmpty();
         assertThat(budget.refusedWho).as("the refusal is recorded as a usage event").containsExactly(PAT);
+        assertThat(violations("catalogue.withinBudget", Level.ERROR)).isEqualTo(1.0);
+    }
+
+    @Test
+    void receiverRefusalBeforeTheModelCall_chargesNothing() {
+        InvariantViolationException refusedOnData = new InvariantViolationException("insects.prepare", Set.of());
+        insectPages.dataRefusal = refusedOnData;
+
+        assertThatThrownBy(() -> pageCommand(pages(true)).catalogue(PAT, links("985049"), true))
+                .isSameAs(refusedOnData);
+        assertThat(budget.reserved).as("nothing charged").hasValue(0);
+        assertThat(budget.refusedWho).as("no usage event").isEmpty();
+        assertThat(insectPages.modelCalls).isZero();
+        assertThat(insectPages.commits).isZero();
+        assertThat(library.attributed).isEmpty();
     }
 
     @Test
@@ -1517,11 +1544,12 @@ class IdentificationCommandImplTest {
 
     @Test
     void receiverRefusal_propagatesUnchanged() {
-        RuntimeException refusedByReceiver = new IllegalStateException("growthHabitNamed");
+        InvariantViolationException refusedByReceiver = new InvariantViolationException("plants.prepare", Set.of());
         insectPages.prepareFailure = refusedByReceiver;
 
         assertThatThrownBy(() -> pageCommand(pages(true)).catalogue(PAT, links("985049"), true))
                 .isSameAs(refusedByReceiver);
+        assertThat(budget.reserved).as("refused after the model call: the unit is spent").hasValue(1);
         assertThat(insectPages.commits).isZero();
         assertThat(library.attributed).isEmpty();
     }

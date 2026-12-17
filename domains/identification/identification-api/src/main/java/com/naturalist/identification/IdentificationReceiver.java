@@ -66,8 +66,13 @@ public interface IdentificationReceiver<P> {
     /**
      * The catalogue write for an EOL page a naturalist named, with no model answer: calls out outside any
      * transaction, like {@link #prepare(PlacedAnswer, String)}; {@link #commit} then writes it.
+     *
+     * <p>{@code beforeModelCall} is run exactly once, immediately before the first text-generation call and after
+     * every check of the page and the catalogue, so a page refused on its data costs nothing; it is not run when no
+     * model is called. It may throw (the caller's budget refusal), and then no model is called and nothing is
+     * prepared.
      */
-    P prepare(PagePlacement page);
+    P prepare(PagePlacement page, Runnable beforeModelCall);
 
     /**
      * The citation of the placed taxon's EOL page for {@code landed}, the rank this receiver holds for it, named and

@@ -149,8 +149,11 @@ behaviour; giving vision identifications the same rule is a separate decision. G
   verified naturalist). No model call, nothing charged. Citations are still written.
 - Correcting to a page that **creates** a rank: the owner must also hold VISION, else refused before anything
   is written (counted, with a message). The correction reserves one unit of the naturalist's usage budget
-  (`IdentificationBudget.reserve`, as one identification does) before the receiver's inline description call; a
-  refused budget refuses the correction before anything is written. New parent ranks queued for background
+  (`IdentificationBudget.reserve`, as one identification does) immediately before the receiver's inline description
+  call, after the receiver's checks of the page: a page it refuses on its data (a lineage that does not reach the
+  page's rank, a binomial outside its genus, a catalogued rank missing its parent) is charged nothing. The receiver
+  runs the reservation it is handed (`prepare(PagePlacement, Runnable beforeModelCall)`); a refused budget refuses the
+  correction before any model call, and before anything is written. New parent ranks queued for background
   description are not charged, as with a vision identification today.
 
 ### Console

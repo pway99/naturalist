@@ -174,16 +174,11 @@ class IdentificationCommandImpl implements IdentificationCommand {
                 throw refused(methodObserver, "visionEntitled",
                         new IdentificationRefused(IdentificationRefused.Reason.NEEDS_VISION, null, null));
             }
-            // BUDGET -- one unit, reserved before the receiver's description call
-            try {
-                budget.reserve(naturalist);
-            } catch (BudgetExceededException over) {
-                throw refuse(methodObserver, naturalist, "withinBudget",
-                        new IdentificationRefused(IdentificationRefused.Reason.BUDGET_EXHAUSTED,
-                                over.limitKind().name(), over.resetAt()));
-            }
-            // CREATE -- a receiver's refusal of the page (an InvariantViolationException) reaches the caller as it is
-            landed = create(receiver, new PagePlacement(placement, naturalist));
+            // CREATE -- the budget unit is reserved by the receiver's call of it, after its checks of the page and
+            // immediately before its description call: a page it refuses on its data costs nothing. A receiver's
+            // refusal of the page (an InvariantViolationException) reaches the caller as it is
+            landed = create(receiver, new PagePlacement(placement, naturalist),
+                    () -> reserve(methodObserver, naturalist));
         }
 
         // CITE -- every link, the EOL page included, for the landed rank
@@ -222,10 +217,28 @@ class IdentificationCommandImpl implements IdentificationCommand {
         return refused;
     }
 
-    /** The receiver's page write: prepare outside any transaction (its one description call), then commit. */
-    private static <P> EntityRef create(IdentificationReceiver<P> receiver, PagePlacement page) {
-        P prepared = receiver.prepare(page);
+    /**
+     * The receiver's page write: prepare outside any transaction (its one description call, before which it runs
+     * {@code beforeModelCall}), then commit.
+     */
+    private static <P> EntityRef create(IdentificationReceiver<P> receiver, PagePlacement page,
+                                        Runnable beforeModelCall) {
+        P prepared = receiver.prepare(page, beforeModelCall);
         return receiver.commit(prepared);
+    }
+
+    /**
+     * BUDGET -- reserves one unit of {@code naturalist}'s identification budget for a correction's description call;
+     * an exhausted budget is refused as {@code BUDGET_EXHAUSTED}, with its usage event ({@link #refuse}).
+     */
+    private void reserve(MethodObserver methodObserver, NaturalistName naturalist) {
+        try {
+            budget.reserve(naturalist);
+        } catch (BudgetExceededException over) {
+            throw refuse(methodObserver, naturalist, "withinBudget",
+                    new IdentificationRefused(IdentificationRefused.Reason.BUDGET_EXHAUSTED,
+                            over.limitKind().name(), over.resetAt()));
+        }
     }
 
     /**

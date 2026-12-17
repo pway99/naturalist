@@ -36,11 +36,14 @@ each receiver brings its anchor and its writes. Design:
 a catalogue rank with no vision call, photo or staging: read the page and its lineage from the current release
 (`UNKNOWN_PAGE`), check its rank is order, family, genus or species (`RANK_NOT_IDENTIFIABLE`), route by its lineage
 (`NO_RECEIVER`). A rank the receiver already holds (`catalogued`) is returned uncharged; otherwise VISION is required
-(`NEEDS_VISION`), one budget unit is reserved (`BUDGET_EXHAUSTED`, with its usage event), and the receiver's
-`prepare(PagePlacement)` and `commit` create it (their page refusals propagate unchanged). Every link, the EOL page
+(`NEEDS_VISION`), and the receiver's `prepare(PagePlacement, beforeModelCall)` and `commit` create it (their page
+refusals propagate unchanged). The receiver runs `beforeModelCall` once, after its checks of the page and immediately
+before its description call: it reserves one budget unit (`BUDGET_EXHAUSTED`, with its usage event), so a page refused
+on its data is charged nothing. Every link, the EOL page
 included, is then cited for the landed rank through `LibraryCommand.attributeCitation`, note "Cited by a naturalist's
 correction"; the EOL page as the landed receiver's own identifications cite it (`IdentificationReceiver.pageCitation`:
-insects `eol-<rank slug>`, plants and arachnids `eol-<rank slug>-<page id>`), every other link under its host's source and
+insects `eol-<rank slug>`, or `eol-<rank slug>-<page id>` when that name already cites another page; plants and
+arachnids `eol-<rank slug>-<page id>`), every other link under its host's source and
 `<host slug>-<rank slug>-<8 hex of sha256(url)>`. A citation that fails is noticed and the rest proceed.
 
 ## Failure contract

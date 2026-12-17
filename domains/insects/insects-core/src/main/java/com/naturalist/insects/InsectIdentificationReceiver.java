@@ -8,6 +8,7 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.Eol;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
@@ -16,6 +17,7 @@ import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValue;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.events.DomainEvents;
@@ -30,7 +32,9 @@ import com.naturalist.identification.ProposedAnswer;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.authority.Citation;
 import com.naturalist.library.CitationAttribution;
+import com.naturalist.library.CitationQuery;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -104,6 +108,8 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     private final ExternalAuthority externalAuthority;
     private final LibraryCommand libraryCommand;
+    // Reads whether a rank's EOL citation name already cites another page.
+    private final CitationQuery citationQuery;
     private final InsectQuery insectQuery;
     // Surfaces similar existing features for the follow-up reuse-or-new resolution.
     private final FeatureSearch<InsectFeatureId> featureSearch;
@@ -115,6 +121,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     InsectIdentificationReceiver(DomainEvents events,
                                  ExternalAuthority externalAuthority,
                                  LibraryCommand libraryCommand,
+                                 CitationQuery citationQuery,
                                  InsectQuery insectQuery,
                                  FeatureSearch<InsectFeatureId> featureSearch,
                                  InsectCatalogIdentificationTransaction transaction,
@@ -122,6 +129,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         Objects.requireNonNull(events, "events");
         Objects.requireNonNull(externalAuthority, "externalAuthority");
         Objects.requireNonNull(libraryCommand, "libraryCommand");
+        Objects.requireNonNull(citationQuery, "citationQuery");
         Objects.requireNonNull(insectQuery, "insectQuery");
         Objects.requireNonNull(featureSearch, "featureSearch");
         Objects.requireNonNull(transaction, "transaction");
@@ -129,6 +137,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         this.events = events;
         this.externalAuthority = externalAuthority;
         this.libraryCommand = libraryCommand;
+        this.citationQuery = citationQuery;
         this.insectQuery = insectQuery;
         this.featureSearch = featureSearch;
         this.transaction = transaction;
@@ -236,8 +245,10 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     }
 
     /**
-     * The rank the catalogue holds for the placed taxon, by the slug of its EOL name: one read, of that rank's kind.
-     * A page of a rank the catalogue does not keep is refused, counted ({@code identifiableRank}).
+     * The rank the catalogue holds for the placed taxon, named from EOL's lineage as {@link #prepare(PagePlacement,
+     * Runnable)} names the rank it creates ({@link #identifiedName}): one read, of that rank's kind. A lineage that
+     * cannot name the rank holds none. A page of a rank the catalogue does not keep is refused, counted
+     * ({@code identifiableRank}).
      */
     @Override
     public Optional<EntityRef> catalogued(EolPlacement placement) {
@@ -246,16 +257,23 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .readModel(placement, "placement")
                 .whenNotNull(placement, c -> c.isTrue(placement.isPlaced(), "pagePlaced")))
                 .throwWhenInvalid();
-        EolTaxon placed = placement.placed();
-        String rank = identifiableRank(methodObserver, placed);
-        String slug = slugOf(placed.canonicalName());
-        boolean held = switch (rank) {
-            case "SPECIES" -> insectQuery.species().getByName(InsectSpeciesName.of(slug)).isPresent();
-            case "GENUS" -> insectQuery.genera().getByName(InsectGenusName.of(slug)).isPresent();
-            case "FAMILY" -> insectQuery.families().getByName(InsectFamilyName.of(slug)).isPresent();
-            default -> insectQuery.orders().getByName(InsectOrderName.of(slug)).isPresent();
+        String rank = identifiableRank(methodObserver, placement.placed());
+        Map<String, String> eolNames = namesByRank(placement.lineage());
+        EolProposedLineage eolLineage = eolLineageOf(eolNames);
+        @Nullable InsectRankName name = binomialStartsWithGenus(eolLineage)
+                ? identifiedName(rank, eolTaxonomyOf(eolNames))
+                : null;
+        if (name == null) {
+            return Optional.empty();
+        }
+        boolean held = switch (name) {
+            case InsectSpeciesName species -> insectQuery.species().getByName(species).isPresent();
+            case InsectGenusName genus -> insectQuery.genera().getByName(genus).isPresent();
+            case InsectFamilyName family -> insectQuery.families().getByName(family).isPresent();
+            case InsectOrderName order -> insectQuery.orders().getByName(order).isPresent();
+            case InsectSubspeciesName subspecies -> false;
         };
-        return held ? Optional.of(new EntityRef(INSECTS_DOMAIN, rankNameOf(rank, slug))) : Optional.empty();
+        return held ? Optional.of(new EntityRef(INSECTS_DOMAIN, (EntityName) name)) : Optional.empty();
     }
 
     /**
@@ -269,10 +287,11 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
      * own links are the caller's to cite.
      */
     @Override
-    public CatalogIdentification prepare(PagePlacement page) {
+    public CatalogIdentification prepare(PagePlacement page, Runnable beforeModelCall) {
         MethodObserver methodObserver = observer.forMethod("prepare");
         methodObserver.arguments(i -> i
-                .valueObject(page, "page"))
+                .valueObject(page, "page")
+                .notNull(beforeModelCall, "beforeModelCall"))
                 .throwWhenInvalid();
         EolPlacement placement = page.placement();
         EolTaxon placed = placement.placed();
@@ -281,8 +300,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
         // 1. EOL'S NAMES -- by rank, from the lineage; the page's own step, last, names its rank
         Map<String, String> eolNames = namesByRank(placement.lineage());
-        EolProposedLineage eolLineage = new EolProposedLineage(null, null, eolNames.get("order"),
-                eolNames.get("family"), eolNames.get("genus"), eolNames.get("species"));
+        EolProposedLineage eolLineage = eolLineageOf(eolNames);
         methodObserver.state(s -> s
                 .isTrue(binomialStartsWithGenus(eolLineage), "binomialStartsWithGenus"))
                 .throwWhenInvalid();
@@ -325,9 +343,13 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .throwWhenInvalid();
 
         // 4. THE IDENTIFIED RANK, DESCRIBED INLINE -- from its page's facts; the writer's features are not kept
-        IdentifiedRankEntity named = buildIdentifiedEntity(rank, RankDescriptionWriter.FALLBACK_DESCRIPTION,
-                Set.of(), null, taxonomy);
-        InsectRankName rankName = named.rankName();
+        // the rank's own name rules are checked before the model is called; it is named as catalogued looks it up
+        buildIdentifiedEntity(rank, RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), null, taxonomy);
+        @Nullable InsectRankName rankName = identifiedName(rank, taxonomy);
+        methodObserver.state(s -> s
+                .notNull(rankName, "identifiedName"))
+                .throwWhenInvalid();
+        beforeModelCall.run();
         Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
                 describer.describe(Map.of(rankName, placed.canonicalName()), lineageOf(taxonomy), placement);
         InsectRankDescriber.DescribedRank written = described.get(rankName);
@@ -398,14 +420,39 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         return rank;
     }
 
-    /** The catalogue's name of a rank from its slug. */
-    private static EntityName rankNameOf(String rank, String slug) {
+    /**
+     * The catalogue's name of the rank a page identifies, by the taxonomy kernel's slugs of {@code taxonomy}: the one
+     * derivation {@link #catalogued} looks a page's rank up by and {@link #prepare(PagePlacement, Runnable)} creates it
+     * under, so a rank a page created is found again. Null when the taxonomy lacks a valid part the name needs.
+     */
+    private static @Nullable InsectRankName identifiedName(String rank, TaxonomicClassification taxonomy) {
+        TaxonomySlugs slugs = new TaxonomySlugs(taxonomy);
         return switch (rank) {
-            case "SPECIES" -> InsectSpeciesName.of(slug);
-            case "GENUS" -> InsectGenusName.of(slug);
-            case "FAMILY" -> InsectFamilyName.of(slug);
-            default -> InsectOrderName.of(slug);
+            case "SPECIES" -> isValid(taxonomy.genus()) && isValid(taxonomy.species())
+                    ? InsectSpeciesName.of(slugs.binomialSlug()) : null;
+            case "GENUS" -> isValid(taxonomy.genus()) ? slugs.genusName() : null;
+            case "FAMILY" -> isValid(taxonomy.family()) ? slugs.familyName() : null;
+            default -> isValid(taxonomy.order()) ? slugs.orderName() : null;
         };
+    }
+
+    private static boolean isValid(@Nullable NamedValue<?> value) {
+        return value != null && value.isValid();
+    }
+
+    /** EOL's names of the order, family, genus and binomial, as a lineage. */
+    private static EolProposedLineage eolLineageOf(Map<String, String> eolNames) {
+        return new EolProposedLineage(null, null, eolNames.get("order"),
+                eolNames.get("family"), eolNames.get("genus"), eolNames.get("species"));
+    }
+
+    /** EOL's names alone as a taxonomy: the species as its epithet. */
+    private static TaxonomicClassification eolTaxonomyOf(Map<String, String> eolNames) {
+        return new TaxonomicClassification(
+                taxonomicOrNull(eolNames.get("order"), TaxonomicOrder::of),
+                taxonomicOrNull(eolNames.get("family"), TaxonomicFamily::of),
+                taxonomicOrNull(eolNames.get("genus"), TaxonomicGenus::of),
+                eolNames.get("species") != null ? TaxonomicSpecies.of(epithetOf(eolNames.get("species"))) : null);
     }
 
     /** The lineage's canonical names by EOL's rank word, for the ranks the catalogue keeps; a deeper step wins. */
@@ -767,9 +814,15 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 StringUtils.capitalize(rankSlug) + " -- " + ref.source().displayName(), null, null, null);
     }
 
+    /**
+     * The rank's EOL citation as the identification path names it ({@code eol-<rank slug>}) when no citation holds that
+     * name or the one that does cites this page; otherwise, since a citation is written once and that name already
+     * cites another EOL page, {@code eol-<rank slug>-<page id>}, so this page is cited too. One read of the library.
+     */
     @Override
     public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
-        observer.arguments("pageCitation", i -> i
+        MethodObserver methodObserver = observer.forMethod("pageCitation");
+        methodObserver.arguments(i -> i
                 .valueObject(landed, "landed")
                 .whenNotNull(landed, c -> c.isTrue(INSECTS_DOMAIN.equals(landed.domain()), "landedHere"))
                 .readModel(placement, "placement")
@@ -777,8 +830,24 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .isTrue(placement.isPlaced(), "pagePlaced")
                         .whenNotNull(placement.placed(), d -> d.namedValue(placement.placed().pageId(), "pageId"))))
                 .throwWhenInvalid();
-        return rankCitation(landed.name(),
-                new AuthorityReference(Eol.SOURCE, Eol.deepLink(placement.placed().pageId())));
+        EolPageId pageId = placement.placed().pageId();
+        AuthorityReference page = new AuthorityReference(Eol.SOURCE, Eol.deepLink(pageId));
+        OnlineSource citation = rankCitation(landed.name(), page);
+        @Nullable Citation stored = citationQuery.getByName(citation.name()).orElse(null);
+        // a stored citation that breaks its own rules is counted; one without an address cites no page of ours
+        methodObserver.state(s -> s
+                .namedEntityOrNull(stored, "storedCitation"))
+                .observe(Level.WARN);
+        boolean nameFree = stored == null || stored.authorityReference() != null
+                && page.url().equals(stored.authorityReference().url());
+        methodObserver.state(s -> s
+                .isTrue(nameFree, "rankCitationNameFree"))
+                .observe(Level.INFO);
+        if (nameFree) {
+            return citation;
+        }
+        return new OnlineSource(CitationName.of(NamedValues.value(citation.name()) + "-" + NamedValues.value(pageId)),
+                page, citation.title(), null, null, null);
     }
 
     @SuppressRepeatedSelect(reason = "Each citation attributes in its own transaction, so one failure leaves the "

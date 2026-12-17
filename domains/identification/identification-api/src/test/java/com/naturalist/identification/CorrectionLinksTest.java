@@ -4,10 +4,13 @@ import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -79,6 +82,27 @@ class CorrectionLinksTest {
     @Test
     void notAUrl_refused() {
         assertRefused("985049\nnot-a-link", "linksAreWebAddresses");
+    }
+
+    /** The names of every violation the Observer finds walking {@code links}, without the observation prefix. */
+    private static Set<String> violationsOf(CorrectionLinks links) {
+        MethodObserver methodObserver = Observer.forClass(CorrectionLinksTest.class).forMethod("violationsOf");
+        return methodObserver.observable(links, "links").violationNamesRemovingPrefix(methodObserver.observationPoint());
+    }
+
+    @Test
+    void directRecord_invalidWebAddress_failsInvariants() {
+        CorrectionLinks links = new CorrectionLinks(EolPageId.of("985049"), List.of(WebAddress.of("not-a-link")));
+
+        assertThat(violationsOf(links)).anyMatch(violation -> violation.endsWith("linksAreWebAddresses"));
+    }
+
+    @Test
+    void directRecord_validWebAddress_holdsInvariants() {
+        CorrectionLinks links = new CorrectionLinks(EolPageId.of("985049"),
+                List.of(WebAddress.of("https://bugguide.net/node/view/7546")));
+
+        assertThat(violationsOf(links)).isEmpty();
     }
 
     /** One EOL page and {@code citations} distinct citation links. */

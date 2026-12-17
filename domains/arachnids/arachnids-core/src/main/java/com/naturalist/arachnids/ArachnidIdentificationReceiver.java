@@ -86,7 +86,7 @@ import java.util.stream.Collectors;
  * order is placed at the deepest clade on its EOL lineage, else at the Arachnida floor. Each new rank whose lineage
  * step has an EOL page id is cited to that page. {@link #commit} writes everything in one arachnids transaction.
  *
- * <p>An EOL page a naturalist named takes the other entry point, {@link #prepare(PagePlacement)}: no model answer, the
+ * <p>An EOL page a naturalist named takes the other entry point, {@link #prepare(PagePlacement, Runnable)}: no model answer, the
  * names are the page's lineage down to its own rank, ranks the catalogue holds win, and the identified rank is described
  * inline from its page (a new family with its hunting strategy, or the page is refused).
  * {@link #catalogued(EolPlacement)} answers whether the catalogue already holds the page's rank.
@@ -350,33 +350,18 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 .readModel(placement, "placement")
                 .whenNotNull(placement, c -> c.isTrue(placement.isPlaced(), "pagePlaced")))
                 .throwWhenInvalid();
-        EolTaxon placed = placement.placed();
-        LinealRank rank = identifiableRank(methodObserver, placed);
-        String slug = slugOf(placed.canonicalName());
-        ArachnidRankName name;
-        boolean held;
-        switch (rank) {
-            case SPECIES -> {
-                ArachnidSpeciesName species = ArachnidSpeciesName.of(slug);
-                name = species;
-                held = arachnidQuery.species().getByName(species).isPresent();
-            }
-            case GENUS -> {
-                ArachnidGenusName genus = ArachnidGenusName.of(slug);
-                name = genus;
-                held = arachnidQuery.genera().getByName(genus).isPresent();
-            }
-            case FAMILY -> {
-                ArachnidFamilyName family = ArachnidFamilyName.of(slug);
-                name = family;
-                held = arachnidQuery.families().getByName(family).isPresent();
-            }
-            default -> {
-                ArachnidOrderName order = ArachnidOrderName.of(slug);
-                name = order;
-                held = arachnidQuery.orders().getByName(order).isPresent();
-            }
+        LinealRank rank = identifiableRank(methodObserver, placement.placed());
+        List<Rung> rungs = rungsOf(placement.lineage(), rank, methodObserver);
+        if (!reachesPageRank(rungs, rank) || !binomialStartsWithGenus(rungs)) {
+            return Optional.empty();
         }
+        ArachnidRankName name = identifiedName(rungs);
+        boolean held = switch (name) {
+            case ArachnidSpeciesName species -> arachnidQuery.species().getByName(species).isPresent();
+            case ArachnidGenusName genus -> arachnidQuery.genera().getByName(genus).isPresent();
+            case ArachnidFamilyName family -> arachnidQuery.families().getByName(family).isPresent();
+            case ArachnidOrderName order -> arachnidQuery.orders().getByName(order).isPresent();
+        };
         return held ? Optional.of(new EntityRef(ARACHNIDS_DOMAIN, (EntityName) name)) : Optional.empty();
     }
 
@@ -395,10 +380,11 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
      * the prepared write and are cited by {@link #commit} after it, and the naturalist's own links are the caller's.
      */
     @Override
-    public ArachnidCatalogIdentification prepare(PagePlacement page) {
+    public ArachnidCatalogIdentification prepare(PagePlacement page, Runnable beforeModelCall) {
         MethodObserver methodObserver = observer.forMethod("prepare");
         methodObserver.arguments(i -> i
-                .valueObject(page, "page"))
+                .valueObject(page, "page")
+                .notNull(beforeModelCall, "beforeModelCall"))
                 .throwWhenInvalid();
         EolPlacement placement = page.placement();
         LinealRank pageRank = identifiableRank(methodObserver, placement.placed());
@@ -407,7 +393,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         // 1. THE NAMES -- EOL's lineage down to the page's rank; a gap above it refuses the page
         List<Rung> rungs = rungsOf(lineage, pageRank, methodObserver);
         boolean orderPlaced = !rungs.isEmpty();
-        boolean pageRankReached = orderPlaced && rungs.getLast().rank() == pageRank;
+        boolean pageRankReached = reachesPageRank(rungs, pageRank);
         methodObserver.state(s -> s
                 .isTrue(orderPlaced, "orderPlaced")
                 .isTrue(pageRankReached, "pageRankReached")
@@ -415,7 +401,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 .throwWhenInvalid();
         Names names = Names.of(rungs);
         int deepest = rungs.size() - 1;
-        ArachnidRankName identified = names.rankName(deepest);
+        ArachnidRankName identified = identifiedName(rungs);
 
         // 2. WHICH RANKS ARE NEW -- one read per rank query: ranks the catalogue holds win
         Catalogued held = catalogued(names, rungs.size(), methodObserver);
@@ -431,9 +417,11 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         if (catalogued < deepest) {
             toWrite.put(identified, rungs.get(deepest).name());
         }
-        Map<ArachnidRankName, ArachnidRankDescriber.DescribedRank> described = toWrite.isEmpty()
-                ? Map.of()
-                : describer.describe(toWrite, proposedLineageOf(rungs), placement, EXTRAS_FOR_DESCRIPTIONS);
+        Map<ArachnidRankName, ArachnidRankDescriber.DescribedRank> described = Map.of();
+        if (!toWrite.isEmpty()) {
+            beforeModelCall.run();
+            described = describer.describe(toWrite, proposedLineageOf(rungs), placement, EXTRAS_FOR_DESCRIPTIONS);
+        }
         Map<Integer, RankDescription> written = new HashMap<Integer, RankDescription>();
         Map<ArachnidRankName, List<OnlineSource>> factCitations =
                 new LinkedHashMap<ArachnidRankName, List<OnlineSource>>();
@@ -529,11 +517,6 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 .isTrue(rank != null, "identifiableRank"))
                 .throwWhenInvalid();
         return rank;
-    }
-
-    /** A canonical name as the catalogue slugs it: lower-cased, whitespace runs joined by single hyphens. */
-    private static String slugOf(String canonicalName) {
-        return canonicalName.strip().toLowerCase(Locale.ROOT).replaceAll("[\\s_]+", "-");
     }
 
     /** The chain as the describer's lineage: the Arachnida class and EOL's names of its ranks. */
@@ -633,6 +616,20 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         String binomial = rungs.get(SPECIES).name();
         int space = binomial.indexOf(' ');
         return space > 0 && binomial.substring(0, space).equalsIgnoreCase(rungs.get(GENUS).name());
+    }
+
+    /** Whether the chain reaches the page's own rank: a lineage with a gap above it, or none, does not. */
+    private static boolean reachesPageRank(List<Rung> rungs, LinealRank pageRank) {
+        return !rungs.isEmpty() && rungs.getLast().rank() == pageRank;
+    }
+
+    /**
+     * The catalogue's name of the chain's deepest rung, the rank a page identifies: the one derivation
+     * {@link #catalogued} looks a page's rank up by and {@link #prepare(PagePlacement, Runnable)} creates it under, so
+     * a rank a page created is found again.
+     */
+    private static ArachnidRankName identifiedName(List<Rung> rungs) {
+        return Names.of(rungs).rankName(rungs.size() - 1);
     }
 
     /** The last word of a binomial ({@code "Misumena vatia"} gives {@code "vatia"}). */

@@ -84,7 +84,7 @@ import java.util.stream.Collectors;
  * Plantae floor; plants places nothing below the order. Each new rank whose lineage step has an EOL page id is cited
  * to that page. {@link #commit} writes everything in one plants transaction.
  *
- * <p>An EOL page a naturalist named takes the other entry point, {@link #prepare(PagePlacement)}: no model answer, the
+ * <p>An EOL page a naturalist named takes the other entry point, {@link #prepare(PagePlacement, Runnable)}: no model answer, the
  * names are the page's lineage down to its own rank, ranks the catalogue holds win, and the identified rank is described
  * inline from its page (for a species, with its growth habit and life cycle, or the page is refused).
  * {@link #catalogued(EolPlacement)} answers whether the catalogue already holds the page's rank.
@@ -348,33 +348,18 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
                 .readModel(placement, "placement")
                 .whenNotNull(placement, c -> c.isTrue(placement.isPlaced(), "pagePlaced")))
                 .throwWhenInvalid();
-        EolTaxon placed = placement.placed();
-        LinealRank rank = identifiableRank(methodObserver, placed);
-        String slug = slugOf(placed.canonicalName());
-        PlantRankName name;
-        boolean held;
-        switch (rank) {
-            case SPECIES -> {
-                PlantSpeciesName species = PlantSpeciesName.of(slug);
-                name = species;
-                held = plantQuery.species().getByName(species).isPresent();
-            }
-            case GENUS -> {
-                PlantGenusName genus = PlantGenusName.of(slug);
-                name = genus;
-                held = plantQuery.genera().getByName(genus).isPresent();
-            }
-            case FAMILY -> {
-                PlantFamilyName family = PlantFamilyName.of(slug);
-                name = family;
-                held = plantQuery.families().getByName(family).isPresent();
-            }
-            default -> {
-                PlantOrderName order = PlantOrderName.of(slug);
-                name = order;
-                held = plantQuery.orders().getByName(order).isPresent();
-            }
+        LinealRank rank = identifiableRank(methodObserver, placement.placed());
+        List<Rung> rungs = rungsOf(placement.lineage(), rank, methodObserver);
+        if (!reachesPageRank(rungs, rank) || !binomialStartsWithGenus(rungs)) {
+            return Optional.empty();
         }
+        PlantRankName name = identifiedName(rungs);
+        boolean held = switch (name) {
+            case PlantSpeciesName species -> plantQuery.species().getByName(species).isPresent();
+            case PlantGenusName genus -> plantQuery.genera().getByName(genus).isPresent();
+            case PlantFamilyName family -> plantQuery.families().getByName(family).isPresent();
+            case PlantOrderName order -> plantQuery.orders().getByName(order).isPresent();
+        };
         return held ? Optional.of(new EntityRef(PLANTS_DOMAIN, (EntityName) name)) : Optional.empty();
     }
 
@@ -391,10 +376,11 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
      * prepared write and are cited by {@link #commit} after it, and the naturalist's own links are the caller's.
      */
     @Override
-    public PlantCatalogIdentification prepare(PagePlacement page) {
+    public PlantCatalogIdentification prepare(PagePlacement page, Runnable beforeModelCall) {
         MethodObserver methodObserver = observer.forMethod("prepare");
         methodObserver.arguments(i -> i
-                .valueObject(page, "page"))
+                .valueObject(page, "page")
+                .notNull(beforeModelCall, "beforeModelCall"))
                 .throwWhenInvalid();
         EolPlacement placement = page.placement();
         LinealRank pageRank = identifiableRank(methodObserver, placement.placed());
@@ -403,7 +389,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         // 1. THE NAMES -- EOL's lineage down to the page's rank; a gap above it refuses the page
         List<Rung> rungs = rungsOf(lineage, pageRank, methodObserver);
         boolean orderPlaced = !rungs.isEmpty();
-        boolean pageRankReached = orderPlaced && rungs.getLast().rank() == pageRank;
+        boolean pageRankReached = reachesPageRank(rungs, pageRank);
         methodObserver.state(s -> s
                 .isTrue(orderPlaced, "orderPlaced")
                 .isTrue(pageRankReached, "pageRankReached")
@@ -424,8 +410,9 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         @Nullable LifeCycle cycle = null;
         if (catalogued < deepest) {
             Rung identifiedRung = rungs.get(deepest);
-            PlantRankDescriber.DescribedRank described =
-                    describe(identifiedRung, lineage, factsOf(List.of(identifiedRung)));
+            RankFactsCollection facts = factsOf(List.of(identifiedRung));
+            beforeModelCall.run();
+            PlantRankDescriber.DescribedRank described = describe(identifiedRung, lineage, facts);
             description = described.written().description();
             factCitations = described.citations();
             if (deepest == SPECIES) {
@@ -478,7 +465,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
 
         // 6. THE CATALOGUE WRITE, PREPARED -- names and ranks only; the facts the description states are cited by
         // commit, after the write
-        return new PlantCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, names.rankName(deepest),
+        return new PlantCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identifiedName(rungs),
                 toDescribe, factCitations);
     }
 
@@ -513,11 +500,6 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
                 .isTrue(rank != null, "identifiableRank"))
                 .throwWhenInvalid();
         return rank;
-    }
-
-    /** A canonical name as the catalogue slugs it: lower-cased, whitespace runs joined by single hyphens. */
-    private static String slugOf(String canonicalName) {
-        return canonicalName.strip().toLowerCase(Locale.ROOT).replaceAll("[\\s_]+", "-");
     }
 
     /** The page's description for the identified rank; the placeholder for a parent above it. */
@@ -608,6 +590,20 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         String binomial = rungs.get(SPECIES).name();
         int space = binomial.indexOf(' ');
         return space > 0 && binomial.substring(0, space).equalsIgnoreCase(rungs.get(GENUS).name());
+    }
+
+    /** Whether the chain reaches the page's own rank: a lineage with a gap above it, or none, does not. */
+    private static boolean reachesPageRank(List<Rung> rungs, LinealRank pageRank) {
+        return !rungs.isEmpty() && rungs.getLast().rank() == pageRank;
+    }
+
+    /**
+     * The catalogue's name of the chain's deepest rung, the rank a page identifies: the one derivation
+     * {@link #catalogued} looks a page's rank up by and {@link #prepare(PagePlacement, Runnable)} creates it under, so
+     * a rank a page created is found again.
+     */
+    private static PlantRankName identifiedName(List<Rung> rungs) {
+        return Names.of(rungs).rankName(rungs.size() - 1);
     }
 
     /** The last word of a binomial ({@code "Quercus agrifolia"} gives {@code "agrifolia"}). */

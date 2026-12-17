@@ -579,6 +579,10 @@ class InsectIdentificationReceiverTest {
                 hierarchy.releases().current().orElseThrow().name());
     }
 
+    /** The caller's reservation, where a test does not watch it. */
+    private static final Runnable NO_CHARGE = () -> {
+    };
+
     private static PagePlacement byPat(EolPlacement placement) {
         return new PagePlacement(placement, NaturalistName.of("pat"));
     }
@@ -596,7 +600,7 @@ class InsectIdentificationReceiverTest {
     void speciesUnderCataloguedGenus_createsNoEolFamily() {
         InsectIdentificationReceiver receiver = writingReceiver(new ArrayList<String>());
 
-        EntityRef landing = receiver.commit(receiver.prepare(byPat(page("985049"))));
+        EntityRef landing = receiver.commit(receiver.prepare(byPat(page("985049")), NO_CHARGE));
 
         assertThat(landing).isEqualTo(new EntityRef(new InsectsDomain(), AURIFER));
         assertThat(query.families().getByName(InsectFamilyName.of("eumenidae"))).isEmpty();
@@ -610,7 +614,7 @@ class InsectIdentificationReceiverTest {
     void pageSpecies_hasNoCommonName_andNoFeatures() {
         InsectIdentificationReceiver receiver = writingReceiver(new ArrayList<String>());
 
-        CatalogIdentification prepared = receiver.prepare(byPat(page("985049")));
+        CatalogIdentification prepared = receiver.prepare(byPat(page("985049")), NO_CHARGE);
         receiver.commit(prepared);
 
         assertThat(prepared.newFeatures()).isEmpty();
@@ -624,17 +628,131 @@ class InsectIdentificationReceiverTest {
     void pageSpecies_describedInline_notQueued() {
         List<String> prompts = new ArrayList<String>();
         InsectIdentificationReceiver receiver = writingReceiver(prompts);
+        // Polistes is catalogued; here it still holds the placeholder, so the page's write queues it, and the event
+        // is published: the species must be absent from a published event, not merely from one never sent
+        InsectGenusInfo polistes = query.genera().getByName(InsectGenusName.of("polistes")).orElseThrow();
+        nte.get(InsectCommand.class).genera().update(polistes.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
         List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
 
-        receiver.commit(receiver.prepare(byPat(page("985049"))));
+        CatalogIdentification prepared = receiver.prepare(byPat(page("985049")), NO_CHARGE);
+        receiver.commit(prepared);
 
         Description description = query.species().getByName(AURIFER).orElseThrow().description();
         assertThat(RankDescriptionWriter.isPlaceholder(description)).isFalse();
         assertThat(description.preschool()).isEqualTo("A paper wasp.");
         assertThat(prompts).as("one text-generation call, for the species").singleElement()
                 .satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Polistes aurifer"));
-        assertThat(published).allSatisfy(event -> assertThat(event.ranks()).doesNotContain(AURIFER));
+        assertThat(prepared.ranksToDescribe()).containsExactly(InsectGenusName.of("polistes"));
+        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+                .containsExactly(InsectGenusName.of("polistes")));
+    }
+
+    // ----- the caller's budget: run once, immediately before the one description call -----
+
+    @Test
+    void pagePrepare_runsBeforeModelCallOnce_beforeTheDescriptionCall() {
+        List<String> calls = new ArrayList<String>();
+        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
+            calls.add("model");
+            return new ToolResult("describe_taxon", WRITTEN);
+        });
+        InsectIdentificationReceiver receiver = receiver();
+
+        receiver.commit(receiver.prepare(byPat(page("985049")), () -> calls.add("charge")));
+
+        assertThat(calls).containsExactly("charge", "model");
+    }
+
+    @Test
+    void pageRefusedOnItsData_neverRunsBeforeModelCall() {
+        List<String> prompts = new ArrayList<String>();
+        InsectIdentificationReceiver receiver = writingReceiver(prompts);
+        List<String> charges = new ArrayList<String>();
+        // the page's binomial outside its genus: a data refusal, before any model call
+        EolPlacement real = page("985049");
+        List<EolLineage.Step> steps = new ArrayList<EolLineage.Step>(real.lineage().steps());
+        EolLineage.Step species = steps.getLast();
+        steps.set(steps.size() - 1, new EolLineage.Step(species.taxon(), species.pageId(), "Vespa aurifer",
+                species.rank(), species.landmark()));
+        EolPlacement outsideItsGenus = new EolPlacement(real.placed(), new EolLineage(steps), real.findings(),
+                real.release());
+
+        assertThatThrownBy(() -> receiver.prepare(byPat(outsideItsGenus), () -> charges.add("charge")))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("binomialStartsWithGenus");
+
+        assertThat(charges).as("nothing charged").isEmpty();
+        assertThat(prompts).isEmpty();
+    }
+
+    @Test
+    void budgetRefusal_makesNoTextGenerationCall() {
+        List<String> prompts = new ArrayList<String>();
+        InsectIdentificationReceiver receiver = writingReceiver(prompts);
+        IllegalStateException overBudget = new IllegalStateException("over budget");
+
+        assertThatThrownBy(() -> receiver.prepare(byPat(page("985049")), () -> {
+            throw overBudget;
+        })).isSameAs(overBudget);
+
+        assertThat(prompts).isEmpty();
+        assertThat(query.species().getByName(AURIFER)).isEmpty();
+    }
+
+    // ----- one name for the identified rank: catalogued finds what prepare created -----
+
+    @Test
+    void catalogued_findsTheSpeciesAPageCreated_evenWhenItsCanonicalNameCarriesASubgenus() {
+        InsectIdentificationReceiver receiver = writingReceiver(new ArrayList<String>());
+        EolPlacement real = page("985049");
+        EolTaxon taxon = real.placed();
+        // EOL spells some species with their subgenus; the catalogue names a species by genus and epithet
+        EolPlacement subgenus = new EolPlacement(new EolTaxon(taxon.name(), taxon.parent(), taxon.scientificName(),
+                "Polistes (Aphanilopterus) aurifer", taxon.authorship(), taxon.rank(), taxon.pageId(),
+                taxon.landmark(), taxon.provenance()), real.lineage(), real.findings(), real.release());
+
+        EntityRef landed = receiver.commit(receiver.prepare(byPat(subgenus), NO_CHARGE));
+
+        assertThat(landed).isEqualTo(new EntityRef(new InsectsDomain(), AURIFER));
+        assertThat(receiver.catalogued(subgenus)).contains(landed);
+    }
+
+    // ----- the EOL page's citation: eol-<rank>, unless that name cites another page -----
+
+    private OnlineSource citationOfAurifer(InsectIdentificationReceiver receiver) {
+        return receiver.pageCitation(new EntityRef(new InsectsDomain(), AURIFER), page("985049"));
+    }
+
+    @Test
+    void pageCitation_noCitationOfThatName_isEolRank() {
+        OnlineSource cited = citationOfAurifer(receiver());
+
+        assertThat(cited.name()).isEqualTo(CitationName.of("eol-polistes-aurifer"));
+        assertThat(cited.authorityReference().url()).isEqualTo(Eol.deepLink(EolPageId.of("985049")));
+    }
+
+    @Test
+    void pageCitation_sameNameCitesThisPage_isEolRank() {
+        nte.get(LibraryCommand.class).citations().insert(Eol.citation(CitationName.of("eol-polistes-aurifer"),
+                EolPageId.of("985049"), "Polistes aurifer -- EOL", null, null, null));
+
+        OnlineSource cited = citationOfAurifer(receiver());
+
+        assertThat(cited.name()).isEqualTo(CitationName.of("eol-polistes-aurifer"));
+    }
+
+    @Test
+    void pageCitation_sameNameCitesAnotherPage_carriesThePageId() {
+        nte.get(LibraryCommand.class).citations().insert(Eol.citation(CitationName.of("eol-polistes-aurifer"),
+                EolPageId.of("31072"), "Polistes -- EOL", null, null, null));
+
+        OnlineSource cited = citationOfAurifer(receiver());
+
+        assertThat(cited.name()).isEqualTo(CitationName.of("eol-polistes-aurifer-985049"));
+        assertThat(cited.authorityReference().url()).isEqualTo(Eol.deepLink(EolPageId.of("985049")));
+        assertThat(nte.counts().violations("InsectIdentificationReceiver.pageCitation.rankCitationNameFree"))
+                .hasSize(1);
     }
 
     @Test
@@ -643,7 +761,7 @@ class InsectIdentificationReceiverTest {
         EntityRef species = new EntityRef(new InsectsDomain(), AURIFER);
         CitationAssociationQuery associations = nte.get(CitationAssociationQuery.class);
 
-        CatalogIdentification prepared = receiver.prepare(byPat(page("985049")));
+        CatalogIdentification prepared = receiver.prepare(byPat(page("985049")), NO_CHARGE);
         assertThat(associations.findBySubject(species).stream().toList())
                 .as("nothing is cited before the write").isEmpty();
         receiver.commit(prepared);
@@ -673,7 +791,7 @@ class InsectIdentificationReceiverTest {
         InsectIdentificationReceiver receiver = receiver();
         PagePlacement vespoidea = byPat(page("698"));
 
-        assertThatThrownBy(() -> receiver.prepare(vespoidea))
+        assertThatThrownBy(() -> receiver.prepare(vespoidea, NO_CHARGE))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("identifiableRank");
 

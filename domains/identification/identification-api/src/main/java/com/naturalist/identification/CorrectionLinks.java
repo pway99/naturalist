@@ -87,6 +87,8 @@ public record CorrectionLinks(EolPageId page, List<WebAddress> citations) implem
                 .notNull(citations, "citations")
                 .whenNotNull(citations, c -> c
                         .noNullElements(citations, "citations")
-                        .atMost(citations.size(), MAX_LINKS - 1, "citations"));
+                        .atMost(citations.size(), MAX_LINKS - 1, "citations")
+                        .isTrue(citations.stream().allMatch(link -> link == null || link.isValid()),
+                                "linksAreWebAddresses"));
     }
 }

@@ -17,8 +17,9 @@ import java.util.function.Consumer;
  * already catalogued or lies below the identified rank) and the rank the photo was identified to.
  *
  * <p>{@code toDescribe} names the parent ranks to be described in the background once the transaction commits: the new
- * ones, saved with the placeholder, and the catalogued ranks (the identified rank included) that still hold it, which
- * heal here.
+ * ones, saved with the placeholder, and the catalogued ranks that still hold it, which heal here. On the vision path
+ * those include the identified rank when it is catalogued and still holds the placeholder; a correction to an EOL page
+ * describes its identified rank inline and never names it.
  *
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under

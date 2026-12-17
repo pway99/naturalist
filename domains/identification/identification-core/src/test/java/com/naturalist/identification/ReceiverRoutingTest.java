@@ -68,7 +68,7 @@ class ReceiverRoutingTest {
         }
 
         @Override
-        public Object prepare(PagePlacement page) {
+        public Object prepare(PagePlacement page, Runnable beforeModelCall) {
             throw new UnsupportedOperationException();
         }
 

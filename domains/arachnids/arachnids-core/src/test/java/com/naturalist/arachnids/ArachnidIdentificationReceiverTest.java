@@ -586,7 +586,7 @@ class ArachnidIdentificationReceiverTest {
         List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
 
-        ArachnidCatalogIdentification prepared = receiver.prepare(page("1253632"));
+        ArachnidCatalogIdentification prepared = receiver.prepare(page("1253632"), NO_CHARGE);
 
         ArachnidSpeciesName species = ArachnidSpeciesName.of("misumena-vatia");
         ArachnidGenusName genus = ArachnidGenusName.of("misumena");
@@ -626,7 +626,7 @@ class ArachnidIdentificationReceiverTest {
         List<String> prompts = new ArrayList<String>();
         ArachnidIdentificationReceiver receiver = receiver(pageWriting("WEB_BUILDER", prompts));
 
-        ArachnidCatalogIdentification prepared = receiver.prepare(page("8785"));
+        ArachnidCatalogIdentification prepared = receiver.prepare(page("8785"), NO_CHARGE);
 
         ArachnidFamilyName hypochilidae = ArachnidFamilyName.of("hypochilidae");
         assertThat(prepared.newFamily().name()).isEqualTo(hypochilidae);
@@ -645,7 +645,7 @@ class ArachnidIdentificationReceiverTest {
         List<String> prompts = new ArrayList<String>();
         ArachnidIdentificationReceiver receiver = receiver(pageWriting(null, prompts));
 
-        assertThatThrownBy(() -> receiver.prepare(page("8785")))
+        assertThatThrownBy(() -> receiver.prepare(page("8785"), NO_CHARGE))
                 .as("never cut to the order").isInstanceOf(InvariantViolationException.class);
         assertThat(violations("prepare.huntingStrategyNamed", Level.ERROR)).isEqualTo(1.0);
         assertThat(prompts).hasSize(1);
@@ -659,9 +659,76 @@ class ArachnidIdentificationReceiverTest {
         taxa.add(taxon(7, "Thomisidae", "family", "7955"));
         taxa.add(taxon(9, "Misumena vatia", "species", "1253632"));
 
-        assertThatThrownBy(() -> receiver.prepare(new PagePlacement(placement(taxa), NaturalistName.of("pat"))))
+        assertThatThrownBy(() -> receiver.prepare(new PagePlacement(placement(taxa), NaturalistName.of("pat")), NO_CHARGE))
                 .isInstanceOf(InvariantViolationException.class);
         assertThat(violations("prepare.pageRankReached", Level.ERROR)).isEqualTo(1.0);
+    }
+
+    // ----- the caller's budget: run once, immediately before the one description call -----
+
+    @Test
+    void pagePrepare_runsBeforeModelCallOnce_beforeTheDescriptionCall() {
+        List<String> calls = new ArrayList<String>();
+        TextGenerationService writer = pageWriting("WEB_BUILDER", new ArrayList<String>());
+        ArachnidIdentificationReceiver receiver = receiver((tool, system, user) -> {
+            calls.add("model");
+            return writer.generate(tool, system, user);
+        });
+
+        receiver.prepare(page("8785"), () -> calls.add("charge"));
+
+        assertThat(calls).containsExactly("charge", "model");
+    }
+
+    @Test
+    void pageRefusedOnItsData_neverRunsBeforeModelCall() {
+        List<String> prompts = new ArrayList<String>();
+        ArachnidIdentificationReceiver receiver = receiver(pageWriting(null, prompts));
+        List<String> charges = new ArrayList<String>();
+        List<EolTaxon> taxa = new ArrayList<EolTaxon>(arachnidaTaxa());
+        taxa.add(taxon(6, "Araneae", "order", "166"));
+        taxa.add(taxon(7, "Thomisidae", "family", "7955"));
+        taxa.add(taxon(9, "Misumena vatia", "species", "1253632"));
+
+        assertThatThrownBy(() -> receiver.prepare(new PagePlacement(placement(taxa), NaturalistName.of("pat")),
+                () -> charges.add("charge")))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageRankReached");
+
+        assertThat(charges).as("nothing charged").isEmpty();
+        assertThat(prompts).isEmpty();
+    }
+
+    @Test
+    void budgetRefusal_makesNoTextGenerationCall() {
+        List<String> prompts = new ArrayList<String>();
+        ArachnidIdentificationReceiver receiver = receiver(pageWriting("WEB_BUILDER", prompts));
+        IllegalStateException overBudget = new IllegalStateException("over budget");
+
+        assertThatThrownBy(() -> receiver.prepare(page("8785"), () -> {
+            throw overBudget;
+        })).isSameAs(overBudget);
+
+        assertThat(prompts).isEmpty();
+    }
+
+    // ----- one name for the identified rank: catalogued finds what prepare created -----
+
+    @Test
+    void catalogued_findsTheSpeciesAPageCreated_evenWhenItsCanonicalNameCarriesASubgenus() {
+        ArachnidIdentificationReceiver receiver = receiver(pageWriting(null, new ArrayList<String>()));
+        EolPlacement real = pagePlacement("1253632");
+        EolTaxon taxon = real.placed();
+        // EOL spells some species with their subgenus; the catalogue names a species by genus and epithet
+        EolPlacement subgenus = new EolPlacement(new EolTaxon(taxon.name(), taxon.parent(), taxon.scientificName(),
+                "Misumena (Misumena) vatia", taxon.authorship(), taxon.rank(), taxon.pageId(), taxon.landmark(),
+                taxon.provenance()), real.lineage(), real.findings(), real.release());
+
+        EntityRef landed = receiver.commit(receiver.prepare(new PagePlacement(subgenus, NaturalistName.of("pat")),
+                NO_CHARGE));
+
+        assertThat(landed).isEqualTo(new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("misumena-vatia")));
+        assertThat(receiver.catalogued(subgenus)).contains(landed);
     }
 
     // ----- fixtures -----
@@ -674,6 +741,10 @@ class ArachnidIdentificationReceiverTest {
                 hierarchy.taxa().lineage(page).orElseThrow(), List.of(),
                 hierarchy.releases().current().orElseThrow().name());
     }
+
+    /** The caller's reservation, where a test does not watch it. */
+    private static final Runnable NO_CHARGE = () -> {
+    };
 
     private PagePlacement page(String pageId) {
         return new PagePlacement(pagePlacement(pageId), NaturalistName.of("pat"));

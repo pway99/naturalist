@@ -398,7 +398,7 @@ class PlantIdentificationReceiverTest {
         PlantSpeciesName species = PlantSpeciesName.of("quercus-agrifolia");
         CitationAssociationQuery associations = nte.get(CitationAssociationQuery.class);
 
-        PlantCatalogIdentification prepared = receiver.prepare(byPat(oakPlacement("47119566")));
+        PlantCatalogIdentification prepared = receiver.prepare(byPat(oakPlacement("47119566")), NO_CHARGE);
 
         assertThat(prompts).as("one text-generation call, for the species").singleElement()
                 .satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Quercus agrifolia"));
@@ -441,7 +441,7 @@ class PlantIdentificationReceiverTest {
         List<String> prompts = new ArrayList<String>();
         PlantIdentificationReceiver receiver = receiver(describing(null, "PERENNIAL", prompts));
 
-        assertThatThrownBy(() -> receiver.prepare(byPat(oakPlacement("47119566"))))
+        assertThatThrownBy(() -> receiver.prepare(byPat(oakPlacement("47119566")), NO_CHARGE))
                 .isInstanceOf(InvariantViolationException.class);
         assertThat(prompts).hasSize(1);
         assertThat(violations("prepare.growthHabitNamed", Level.ERROR)).isEqualTo(1.0);
@@ -461,7 +461,7 @@ class PlantIdentificationReceiverTest {
         taxa.add(taxon(21, "Fagaceae", "family", "4197"));
         taxa.add(taxon(22, "Quercus", "genus", "47119566"));
 
-        PlantCatalogIdentification prepared = receiver.prepare(byPat(placement(taxa)));
+        PlantCatalogIdentification prepared = receiver.prepare(byPat(placement(taxa)), NO_CHARGE);
 
         PlantGenusName quercus = PlantGenusName.of("quercus");
         assertThat(prepared.newOrder()).isNull();
@@ -477,6 +477,70 @@ class PlantIdentificationReceiverTest {
         assertThat(prompts).singleElement().satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Quercus"));
         assertThat(receiver.commit(prepared)).isEqualTo(new EntityRef(new PlantsDomain(), quercus));
         assertThat(query.genera().getByName(quercus)).isPresent();
+    }
+
+    // ----- the caller's budget: run once, immediately before the one description call -----
+
+    @Test
+    void pagePrepare_runsBeforeModelCallOnce_beforeTheDescriptionCall() {
+        List<String> calls = new ArrayList<String>();
+        TextGenerationService writer = describing("TREE", "PERENNIAL", new ArrayList<String>());
+        PlantIdentificationReceiver receiver = receiver((tool, system, user) -> {
+            calls.add("model");
+            return writer.generate(tool, system, user);
+        });
+
+        receiver.prepare(byPat(oakPlacement("47119566")), () -> calls.add("charge"));
+
+        assertThat(calls).containsExactly("charge", "model");
+    }
+
+    @Test
+    void pageRefusedOnItsData_neverRunsBeforeModelCall() {
+        List<String> prompts = new ArrayList<String>();
+        PlantIdentificationReceiver receiver = receiver(describing("TREE", "PERENNIAL", prompts));
+        List<String> charges = new ArrayList<String>();
+        List<EolTaxon> taxa = new ArrayList<EolTaxon>(rosidTaxa());
+        taxa.add(taxon(20, "Fagales", "order", "4072"));
+        taxa.add(taxon(21, "Fagaceae", "family", "4197"));
+        taxa.add(taxon(22, "Quercus", "genus", "47119566"));
+        taxa.add(taxon(23, "Lithocarpus densiflorus", "species", "1151806"));
+
+        assertThatThrownBy(() -> receiver.prepare(byPat(placement(taxa)), () -> charges.add("charge")))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("binomialStartsWithGenus");
+
+        assertThat(charges).as("nothing charged").isEmpty();
+        assertThat(prompts).isEmpty();
+    }
+
+    @Test
+    void budgetRefusal_makesNoTextGenerationCall() {
+        List<String> prompts = new ArrayList<String>();
+        PlantIdentificationReceiver receiver = receiver(describing("TREE", "PERENNIAL", prompts));
+        IllegalStateException overBudget = new IllegalStateException("over budget");
+
+        assertThatThrownBy(() -> receiver.prepare(byPat(oakPlacement("47119566")), () -> {
+            throw overBudget;
+        })).isSameAs(overBudget);
+
+        assertThat(prompts).isEmpty();
+    }
+
+    // ----- one name for the identified rank: catalogued finds what prepare created -----
+
+    @Test
+    void catalogued_findsTheSpeciesAPageCreated_evenWhenItsCanonicalNameCarriesASubgenus() {
+        PlantIdentificationReceiver receiver = receiver(describing("TREE", "PERENNIAL", new ArrayList<String>()));
+        EolPlacement oak = oakPlacement("47119566");
+        // EOL spells some species with their subgenus; the catalogue names a species by genus and epithet
+        EolPlacement subgenus = new EolPlacement(taxon(23, "Quercus (Quercus) agrifolia", "species", "1151806"),
+                oak.lineage(), List.of(), oak.release());
+
+        EntityRef landed = receiver.commit(receiver.prepare(byPat(subgenus), NO_CHARGE));
+
+        assertThat(landed).isEqualTo(new EntityRef(new PlantsDomain(), PlantSpeciesName.of("quercus-agrifolia")));
+        assertThat(receiver.catalogued(subgenus)).contains(landed);
     }
 
     // ----- the catalogue write -----
@@ -663,6 +727,10 @@ class PlantIdentificationReceiverTest {
         return new ProposedAnswer(lineage, "SPECIES", "Coast Live Oak", MODEL_DESCRIPTION, List.of(), 0.9,
                 "Convex, spiny-edged evergreen leaves", List.of(), "On a hillside", null, null, extras);
     }
+
+    /** The caller's reservation, where a test does not watch it. */
+    private static final Runnable NO_CHARGE = () -> {
+    };
 
     private static PagePlacement byPat(EolPlacement placement) {
         return new PagePlacement(placement, NaturalistName.of("pat"));
