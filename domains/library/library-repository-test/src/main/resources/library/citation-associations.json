@@ -11,25 +11,17 @@
     "id": "019f0001-a002-7002-8002-a00000000002",
     "citationName": "eol-battus-philenor-130502",
     "subjectDomain": "insects",
-    "subjectRank": "FAMILY",
-    "subjectName": "papilionidae",
-    "note": "Species-level photographs and life history for Papilionidae swallowtails"
-  },
-  {
-    "id": "019f0001-a003-7003-8003-a00000000003",
-    "citationName": "eol-danaus-plexippus-151935",
-    "subjectDomain": "insects",
-    "subjectRank": "FAMILY",
-    "subjectName": "nymphalidae",
-    "note": "Repointed 2026-08-08: was attached to ORDER diptera. Danaus plexippus is the monarch butterfly, family Nymphalidae, order Lepidoptera -- not a fly."
+    "subjectRank": "SPECIES",
+    "subjectName": "battus-philenor",
+    "note": "Repointed 2026-12-17: was attached to FAMILY papilionidae. A rank links only to its own EOL page."
   },
   {
     "id": "019f0001-a004-7004-8004-a00000000004",
     "citationName": "eol-apis-mellifera-1045608",
     "subjectDomain": "insects",
-    "subjectRank": "ORDER",
-    "subjectName": "hymenoptera",
-    "note": "EOL page covers Apis mellifera as the primary pollinator model"
+    "subjectRank": "SPECIES",
+    "subjectName": "apis-mellifera",
+    "note": "Repointed 2026-12-17: was attached to ORDER hymenoptera. A rank links only to its own EOL page."
   },
   {
     "id": "019f0001-a005-7005-8005-a00000000005",

@@ -4,8 +4,8 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectOrderName;
+import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
@@ -77,13 +77,13 @@ class CitationAssociationQueryImplTest {
     void findBySubjects_partialMatch_returnsOnlyKnownSubjects() {
         EntityRef lepidoptera = new EntityRef(
                 new InsectsDomain(), InsectOrderName.of("lepidoptera"));
-        EntityRef papilionidae = new EntityRef(
-                new InsectsDomain(), InsectFamilyName.of("papilionidae"));
+        EntityRef battusPhilenor = new EntityRef(
+                new InsectsDomain(), InsectSpeciesName.of("battus-philenor"));
         EntityRef unknown = new EntityRef(
                 new InsectsDomain(), InsectOrderName.of("zygentoma"));
 
         CitationAssociationCollection result =
-                query.findBySubjects(Set.of(lepidoptera, papilionidae, unknown));
+                query.findBySubjects(Set.of(lepidoptera, battusPhilenor, unknown));
 
         assertThat(result.size()).isEqualTo(2);
     }

@@ -18,7 +18,7 @@ public class TestLibraryIdentifiers {
                 CitationName.of("eol-chrysoperla-rufilabris-2774541");
 
         public static final CitationName EolMonarchButterfly =
-                CitationName.of("eol-danaus-plexippus-151935");
+                CitationName.of("eol-danaus-plexippus-2682739");
 
         public static final CitationName EolHoneyBee =
                 CitationName.of("eol-apis-mellifera-1045608");
@@ -47,15 +47,11 @@ public class TestLibraryIdentifiers {
                     CitationAssociationId.of(
                             UUID.fromString("019f0001-a001-7001-8001-a00000000001"));
 
-            public static final CitationAssociationId EolSwallowtailOnPapilionidae =
+            public static final CitationAssociationId EolSwallowtailOnBattusPhilenor =
                     CitationAssociationId.of(
                             UUID.fromString("019f0001-a002-7002-8002-a00000000002"));
 
-            public static final CitationAssociationId EolMonarchOnDiptera =
-                    CitationAssociationId.of(
-                            UUID.fromString("019f0001-a003-7003-8003-a00000000003"));
-
-            public static final CitationAssociationId EolHoneyBeeOnHymenoptera =
+            public static final CitationAssociationId EolHoneyBeeOnApisMellifera =
                     CitationAssociationId.of(
                             UUID.fromString("019f0001-a004-7004-8004-a00000000004"));
 

@@ -8,8 +8,8 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.exception.UniqueConstraintException;
-import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectOrderName;
+import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
@@ -42,7 +42,7 @@ interface CitationAssociationEntityRepositoryTest
     default List<CitationAssociationId> knownEntityNames() {
         return List.of(
                 TestLibraryIdentifiers.Citations.Associations.EolLepidopteraOnLepidoptera,
-                TestLibraryIdentifiers.Citations.Associations.EolSwallowtailOnPapilionidae);
+                TestLibraryIdentifiers.Citations.Associations.EolSwallowtailOnBattusPhilenor);
     }
 
     @Override
@@ -180,16 +180,16 @@ interface CitationAssociationEntityRepositoryTest
     default void getBySubjects_partialMatch_returnsOnlyKnownSubjects() {
         EntityRef lepidoptera = new EntityRef(
                 new InsectsDomain(), InsectOrderName.of("lepidoptera"));
-        EntityRef papilionidae = new EntityRef(
-                new InsectsDomain(), InsectFamilyName.of("papilionidae"));
+        EntityRef battusPhilenor = new EntityRef(
+                new InsectsDomain(), InsectSpeciesName.of("battus-philenor"));
         EntityRef unknown = new EntityRef(
                 new InsectsDomain(), InsectOrderName.of("zygentoma"));
 
         List<CitationAssociation> result = repository().getBySubjects(
-                Set.of(lepidoptera, papilionidae, unknown));
+                Set.of(lepidoptera, battusPhilenor, unknown));
 
         assertThat(result).hasSize(2);
         assertThat(result).extracting(CitationAssociation::subject)
-                .containsExactlyInAnyOrder(lepidoptera, papilionidae);
+                .containsExactlyInAnyOrder(lepidoptera, battusPhilenor);
     }
 }

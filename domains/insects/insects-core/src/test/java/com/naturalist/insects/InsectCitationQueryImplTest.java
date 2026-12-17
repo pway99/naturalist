@@ -63,10 +63,9 @@ class InsectCitationQueryImplTest {
                 InsectFamilyName.of("papilionidae"));
 
         assertThat(view.subject().value()).isEqualTo("papilionidae");
-        assertThat(view.citations()).hasSize(2);
         assertThat(view.citations())
                 .extracting(c -> c.attachedAt().value())
-                .containsExactlyInAnyOrder("papilionidae", "lepidoptera");
+                .containsExactly("lepidoptera");
     }
 
     @Test
@@ -75,10 +74,9 @@ class InsectCitationQueryImplTest {
                 InsectSpeciesName.of("battus-philenor"));
 
         assertThat(view.subject().value()).isEqualTo("battus-philenor");
-        assertThat(view.citations()).hasSize(2);
         assertThat(view.citations())
                 .extracting(c -> c.attachedAt().value())
-                .containsExactlyInAnyOrder("papilionidae", "lepidoptera");
+                .containsExactlyInAnyOrder("battus-philenor", "lepidoptera");
     }
 
     @Test

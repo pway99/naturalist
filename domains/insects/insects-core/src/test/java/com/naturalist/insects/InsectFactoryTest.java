@@ -114,7 +114,7 @@ class InsectFactoryTest {
 
         assertThat(result).isPresent();
         Insect insect = result.get();
-        // battus-philenor inherits citations from papilionidae and lepidoptera
+        // battus-philenor is cited to its own EOL page and inherits lepidoptera's
         assertThat(insect.citations()).isNotNull();
         assertThat(insect.citations().citations()).isNotEmpty();
         assertThat(insect.citations().citations())

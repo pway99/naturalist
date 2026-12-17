@@ -4,9 +4,12 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectsDomain;
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,5 +46,27 @@ class CitationAssociationRepositoryMockTest implements CitationAssociationEntity
         assertThat(stored).hasSize(1);
         assertThat(stored.getFirst().note()).isEqualTo("second note");
         assertThat(stored.getFirst().id()).isEqualTo(first.id());
+    }
+
+    /**
+     * An EOL page cites the taxon it is about, never an ancestor: a seeded citation named
+     * {@code eol-<slug>-<page>} attaches to the entry named {@code <slug>}. The honeybee's
+     * species page once sat on the order Hymenoptera, and the swallowtail's on its family
+     * (Pat, 2026-12-17: a rank links only to its own EOL page).
+     */
+    @Test
+    void seededEolCitations_attachToTheTaxonTheyName() {
+        Pattern eolPage = Pattern.compile("eol-(.+)-\\d+");
+
+        List<String> misplaced = source().entityStream()
+                .filter(association -> {
+                    Matcher page = eolPage.matcher(NamedValues.value(association.citationName()));
+                    return page.matches() && !page.group(1).equals(NamedValues.value(association.subject().name()));
+                })
+                .map(association -> NamedValues.value(association.citationName()) + " on "
+                        + NamedValues.value(association.subject().name()))
+                .toList();
+
+        assertThat(misplaced).isEmpty();
     }
 }
