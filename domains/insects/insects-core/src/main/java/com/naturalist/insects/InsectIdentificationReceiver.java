@@ -469,8 +469,8 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         InsectOrderName orderName = InsectOrderName.of(
                 NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
         if (insectQuery.orders().getByName(orderName)
-                    .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "orderInfo")))
-                    .map(InsectOrderInfo::description)
+                .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "orderInfo")))
+                .map(InsectOrderInfo::description)
                 .map(RankDescriptionWriter::isPlaceholder).orElse(true)) {
             toDescribe.add(orderName);
         }

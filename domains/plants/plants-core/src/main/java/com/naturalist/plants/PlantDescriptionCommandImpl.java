@@ -121,7 +121,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
      * catalogued, or no longer the placeholder, is counted at INFO.
      */
     private static Map<PlantRankName, Stored> placeholders(Set<PlantRankName> ranks, Map<PlantRankName, Stored> stored,
-                                                            MethodObserver methodObserver) {
+                                                           MethodObserver methodObserver) {
         Map<PlantRankName, Stored> placeholders = new LinkedHashMap<PlantRankName, Stored>();
         for (PlantRankName rank : ranks) {
             Stored found = stored.get(rank);
@@ -174,39 +174,39 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
             plantQuery.orders().findByNameSet(orders).stream()
                     .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedOrder")))
                     .forEach(order -> stored.put(order.name(),
-                    new Stored(NamedValues.value(order.order()), order.description(), NamedValues.value(order.order()),
-                            null, null, (description, saving) -> {
-                                // The record the save builds is observed before it is stored.
-                                PlantOrder updated = order.withDescription(description);
-                                saving.state(s -> s.namedEntity(updated, "order")).throwWhenInvalid();
-                                commands.orders().update(updated);
-                            })));
+                            new Stored(NamedValues.value(order.order()), order.description(), NamedValues.value(order.order()),
+                                    null, null, (description, saving) -> {
+                                        // The record the save builds is observed before it is stored.
+                                        PlantOrder updated = order.withDescription(description);
+                                        saving.state(s -> s.namedEntity(updated, "order")).throwWhenInvalid();
+                                        commands.orders().update(updated);
+                                    })));
         }
         if (!families.isEmpty()) {
             plantQuery.families().findByNameSet(families).stream()
                     .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedFamily")))
                     .forEach(family -> stored.put(family.name(),
-                    new Stored(NamedValues.value(family.family()), family.description(),
-                            StringUtils.capitalize(NamedValues.value(family.orderName())),
-                            NamedValues.value(family.family()), null, (description, saving) -> {
-                                // The record the save builds is observed before it is stored.
-                                PlantFamily updated = family.withDescription(description);
-                                saving.state(s -> s.namedEntity(updated, "family")).throwWhenInvalid();
-                                commands.families().update(updated);
-                            })));
+                            new Stored(NamedValues.value(family.family()), family.description(),
+                                    StringUtils.capitalize(NamedValues.value(family.orderName())),
+                                    NamedValues.value(family.family()), null, (description, saving) -> {
+                                        // The record the save builds is observed before it is stored.
+                                        PlantFamily updated = family.withDescription(description);
+                                        saving.state(s -> s.namedEntity(updated, "family")).throwWhenInvalid();
+                                        commands.families().update(updated);
+                                    })));
         }
         if (!genera.isEmpty()) {
             plantQuery.genera().findByNameSet(genera).stream()
                     .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedGenus")))
                     .forEach(genus -> stored.put(genus.name(),
-                    new Stored(NamedValues.value(genus.genus()), genus.description(), null,
-                            NamedValues.value(genus.family()), NamedValues.value(genus.genus()),
-                            (description, saving) -> {
-                                // The record the save builds is observed before it is stored.
-                                PlantGenus updated = genus.withDescription(description);
-                                saving.state(s -> s.namedEntity(updated, "genus")).throwWhenInvalid();
-                                commands.genera().update(updated);
-                            })));
+                            new Stored(NamedValues.value(genus.genus()), genus.description(), null,
+                                    NamedValues.value(genus.family()), NamedValues.value(genus.genus()),
+                                    (description, saving) -> {
+                                        // The record the save builds is observed before it is stored.
+                                        PlantGenus updated = genus.withDescription(description);
+                                        saving.state(s -> s.namedEntity(updated, "genus")).throwWhenInvalid();
+                                        commands.genera().update(updated);
+                                    })));
         }
         return stored;
     }
