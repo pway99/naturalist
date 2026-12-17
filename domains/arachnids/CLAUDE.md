@@ -83,6 +83,11 @@ transaction. It writes names and ranks only: no photo and no observation.
 - **Names come from EOL's lineage** when EOL placed the answer, else from the model's own names; the chain is cut at
   the first missing rung (C4), and the model's names never fill EOL's gap.
 - **A placed lineage with no order** (a mite under Acari) is refused `UNPLACEABLE`; the pipeline deletes the photo.
+- **New parent ranks are described in the background.** `prepare` saves each new order, family and genus (never the
+  identified rank) with the placeholder description and `commit` publishes `ArachnidRanksToDescribe` after the
+  transaction; `ArachnidDescriptionWorker` calls `ArachnidCommand.descriptions().describe(ranks)`, which writes each
+  description from EOL's facts (`ArachnidRankDescriber`, lineage anchored at Animalia > Arachnida) and cites them. A
+  family the inline hunting-strategy call described keeps that real text and is not queued.
 - **Required-field cut.** A new family needs a hunting strategy (the model's `arachnid` block, else the family's
   description call). Only spiders carry one: without it the catalogue is cut to the order, counted at WARN for
   Araneae and at INFO for every other order (harvestmen, mites, scorpions have none, correctly).

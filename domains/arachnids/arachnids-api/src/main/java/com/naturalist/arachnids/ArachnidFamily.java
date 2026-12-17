@@ -47,6 +47,10 @@ public record ArachnidFamily(
     /** The longest taxonomic family the store holds (the {@code arachnid_family.taxonomic_family} column). */
     public static final Integer MAX_FAMILY_LENGTH = 128;
 
+    public ArachnidFamily withDescription(Description value) {
+        return new ArachnidFamily(name, orderName, family, value, commonNames, huntingStrategy, sightingNotes);
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i

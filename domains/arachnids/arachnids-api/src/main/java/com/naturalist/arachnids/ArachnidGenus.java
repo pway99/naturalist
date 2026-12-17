@@ -44,6 +44,10 @@ public record ArachnidGenus(
     /** The longest taxonomic genus the store holds (the {@code arachnid_genus.taxonomic_genus} column). */
     public static final Integer MAX_GENUS_LENGTH = 128;
 
+    public ArachnidGenus withDescription(Description value) {
+        return new ArachnidGenus(name, familyName, family, genus, value, commonNames);
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i

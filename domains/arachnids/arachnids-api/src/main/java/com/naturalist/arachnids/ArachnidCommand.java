@@ -7,6 +7,7 @@ import com.naturalist.observation.OrganismObservation;
 import com.naturalist.photos.PhotoId;
 
 import java.time.Instant;
+import java.util.Set;
 
 /**
  * Namespace command for the arachnids bounded context: the single discoverable entry point for
@@ -35,6 +36,27 @@ public interface ArachnidCommand {
     ObservationCommand observations();
 
     PhotoCommand photos();
+
+    DescriptionCommand descriptions();
+
+    /**
+     * Use-case command: orders, families and genera holding the placeholder are described from what the authority says
+     * of them.
+     */
+    interface DescriptionCommand {
+
+        /**
+         * Writes each rank's description anew from EOL's facts for its page (the ranks placed together from one
+         * lineage, their facts read once), saves it, and cites the facts it states. Only a rank still holding the
+         * placeholder is described: a rank gone from the catalogue, or no longer the placeholder, is skipped and
+         * counted at INFO ({@code rankCatalogued}, {@code isPlaceholder}), and one the writer falls back on keeps the
+         * placeholder, cites nothing and is counted at WARN. None of those throws.
+         *
+         * @throws com.naturalist.exception.InvariantViolationException when {@code ranks} is null or holds anything
+         *         but an order, family or genus name, or a description built at save fails its rules
+         */
+        void describe(Set<ArachnidRankName> ranks);
+    }
 
     /**
      * Use-case command: a naturalist's journal photo, approved for a public arachnid page, kept as an observation and an image

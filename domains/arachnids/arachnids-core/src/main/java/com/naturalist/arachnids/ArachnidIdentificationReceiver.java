@@ -19,6 +19,7 @@ import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.events.DomainEvents;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.FollowUpTurn;
@@ -72,9 +73,11 @@ import java.util.stream.Collectors;
  *
  * <p>{@link #prepare} names the ranks from EOL's lineage when the answer was placed (the EOL identification design's
  * section 3, step 2), else from the model's names, and cuts at the first missing rung (C4). One batched existence read
- * per rank query decides which ranks are new (C1: a rank already catalogued is joined, never re-parented). Every new
- * parent rank is described by {@link RankDescriptionWriter}, which also fills a new family's required hunting strategy
- * when the model's {@code arachnid} block has none; with no valid strategy the catalogue is cut to the order. A new
+ * per rank query decides which ranks are new (C1: a rank already catalogued is joined, never re-parented). A new
+ * family's required hunting strategy comes from the model's {@code arachnid} block, else from one inline description
+ * call (the family keeps that description); with no valid strategy the catalogue is cut to the order. Every other new
+ * parent rank is saved with the placeholder and published to be described in the background
+ * ({@link ArachnidRanksToDescribe}); the identified rank keeps the model's own description. A new
  * order is placed at the deepest clade on its EOL lineage, else at the Arachnida floor. Each new rank whose lineage
  * step has an EOL page id is cited to that page. {@link #commit} writes everything in one arachnids transaction.
  */
@@ -131,25 +134,29 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     private final TreeOfLifeQuery treeOfLifeQuery;
     private final EolRankSource rankSource;
     private final ArachnidCatalogIdentificationTransaction transaction;
+    private final DomainEvents events;
 
     ArachnidIdentificationReceiver(TextGenerationService textGenerationService,
                                    LibraryCommand libraryCommand,
                                    ArachnidQuery arachnidQuery,
                                    TreeOfLifeQuery treeOfLifeQuery,
                                    ArachnidCatalogIdentificationTransaction transaction,
-                                   EolRankSource rankSource) {
+                                   EolRankSource rankSource,
+                                   DomainEvents events) {
         Objects.requireNonNull(textGenerationService, "textGenerationService");
         Objects.requireNonNull(libraryCommand, "libraryCommand");
         Objects.requireNonNull(arachnidQuery, "arachnidQuery");
         Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(transaction, "transaction");
         Objects.requireNonNull(rankSource, "rankSource");
+        Objects.requireNonNull(events, "events");
         this.rankDescriptionWriter = new RankDescriptionWriter(textGenerationService);
         this.libraryCommand = libraryCommand;
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.transaction = transaction;
         this.rankSource = rankSource;
+        this.events = events;
     }
 
     @Override
@@ -226,13 +233,11 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         // 2. WHICH RANKS ARE NEW -- one read per rank query (C1: the deepest catalogued rank is joined as it is)
         int catalogued = deepestCatalogued(names, rungs.size());
 
-        // EOL's facts for every new rung's page, in one read
-        RankFactsCollection facts = factsOf(rungs.subList(catalogued + 1, rungs.size()));
-
         // 3. THE REQUIRED HUNTING STRATEGY -- a new family takes the model's, else its description call's; with
-        // neither, the catalogue is cut to the order
+        // neither, the catalogue is cut to the order. The call runs only when the model gave none, and the family it
+        // describes keeps that description (it is real text, never queued).
         Map<Integer, RankDescription> written = new HashMap<Integer, RankDescription>();
-        // the citations of the EOL facts each described rung's text states
+        // the citations of the EOL facts the inline family description states
         Map<LinealRank, List<OnlineSource>> cited = new HashMap<LinealRank, List<OnlineSource>>();
         int deepest = rungs.size() - 1;
         // the chain reached the model's rank, so its deepest rung is the one the model identified and described
@@ -241,16 +246,16 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         if (catalogued < FAMILY && deepest >= FAMILY) {
             strategy = strategyIn(proposed.extrasJson().get(EXTRAS.key()), methodObserver);
             boolean familyByModel = modelRankReached && deepest == FAMILY;
-            if (strategy == null || !familyByModel) {
-                Described described = describe(rungs.get(FAMILY), lineage, facts);
+            if (strategy == null) {
+                // EOL's facts for the family's page, read for this call alone
+                Described described = describe(rungs.get(FAMILY), lineage, factsOf(List.of(rungs.get(FAMILY))));
                 RankDescription family = described.written();
-                if (!familyByModel) {
+                // the identified family keeps the model's description, so the facts this call read are not cited
+                if (!familyByModel && !Boolean.TRUE.equals(family.fallback())) {
                     written.put(FAMILY, family);
                     cited.put(rungs.get(FAMILY).rank(), described.citations());
                 }
-                if (strategy == null) {
-                    strategy = strategyIn(family.extrasJson(), methodObserver);
-                }
+                strategy = strategyIn(family.extrasJson(), methodObserver);
             }
             if (strategy == null) {
                 // only spiders carry a hunting strategy: none for a harvestman, mite or scorpion is the right reply
@@ -260,13 +265,14 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
             }
         }
 
-        // 4. DESCRIPTIONS -- every other new rank but an identified one the model described itself
+        // 4. NEW PARENT RANKS -- saved with the placeholder; commit publishes them to be described in the background.
+        // The identified rank is the model's own description and a family the inline call described holds real text:
+        // neither is queued.
         boolean modelDescribesDeepest = modelRankReached && deepest == rungs.size() - 1;
+        Set<ArachnidRankName> toDescribe = new LinkedHashSet<ArachnidRankName>();
         for (int i = catalogued + 1; i <= deepest; i++) {
             if (!written.containsKey(i) && !(i == deepest && modelDescribesDeepest)) {
-                Described described = describe(rungs.get(i), lineage, facts);
-                written.put(i, described.written());
-                cited.put(rungs.get(i).rank(), described.citations());
+                toDescribe.add(names.rankName(i));
             }
         }
         ArachnidRankName identified = names.rankName(deepest);
@@ -306,7 +312,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         }
 
         // 7. THE CATALOGUE WRITE, PREPARED -- names and ranks only: no photo and no observation
-        return new ArachnidCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified);
+        return new ArachnidCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified, toDescribe);
     }
 
     /** Writes the prepared catalogue in one arachnids transaction; returns the identified rank. */
@@ -316,6 +322,10 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 .aggregate(prepared, "prepared"))
                 .throwWhenInvalid();
         transaction.execute(prepared);
+        // after the commit: a worker that reads the ranks finds them
+        if (!prepared.toDescribe().isEmpty()) {
+            events.publish(ArachnidRanksToDescribe.of(prepared.toDescribe()));
+        }
         return new EntityRef(ARACHNIDS_DOMAIN, (EntityName) prepared.identified());
     }
 
@@ -564,10 +574,17 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         }
     }
 
-    /** The model's description for the rank it identified to and described; the writer's for every other. */
+    /**
+     * The model's description for the rank it identified to and described; the one the inline family call wrote; the
+     * placeholder for every other, which the background description replaces.
+     */
     private static Description descriptionOf(int rung, int deepest, boolean modelDescribesDeepest,
                                              ProposedAnswer proposed, Map<Integer, RankDescription> written) {
-        return rung == deepest && modelDescribesDeepest ? proposed.description() : written.get(rung).description();
+        if (rung == deepest && modelDescribesDeepest) {
+            return proposed.description();
+        }
+        RankDescription inline = written.get(rung);
+        return inline != null ? inline.description() : RankDescriptionWriter.FALLBACK_DESCRIPTION;
     }
 
     private static Set<CommonName> commonNamesOf(int rung, int deepest, boolean modelDescribesDeepest,

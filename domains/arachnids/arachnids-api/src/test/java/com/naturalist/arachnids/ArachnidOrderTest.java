@@ -57,6 +57,16 @@ class ArachnidOrderTest {
                 .containsExactly(".order.placedIn");
     }
 
+    @Test
+    void withDescriptionReplacesOnlyTheDescription() {
+        ArachnidOrder order = order(CladeName.of("arachnida"));
+        Description replacement = new Description(RandomValue.string(), RandomValue.string(), RandomValue.string(),
+                RandomValue.string());
+
+        assertThat(order.withDescription(replacement)).isEqualTo(new ArachnidOrder(order.name(), order.order(),
+                replacement, order.commonNames(), order.placedIn()));
+    }
+
     private static ArachnidOrder order(CladeName placedIn) {
         return new ArachnidOrder(
                 ArachnidOrderName.of("araneae"),

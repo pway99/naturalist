@@ -1,16 +1,22 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.ddd.Aggregate;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
  * What one arachnid identification adds to the catalogue, persisted as a unit by
  * {@link ArachnidCatalogIdentificationTransaction}: the ranks new to the catalogue (each null when it is
  * already catalogued or lies below the identified rank) and the rank the photo was identified to.
+ *
+ * <p>{@code toDescribe} names the new parent ranks saved with the placeholder, to be described in the background once
+ * the transaction commits; it never names the identified rank, whose description is the model's, nor a rank whose
+ * description is already real text.
  *
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under
@@ -21,7 +27,8 @@ record ArachnidCatalogIdentification(
         @Nullable ArachnidFamily newFamily,
         @Nullable ArachnidGenus newGenus,
         @Nullable ArachnidSpecies newSpecies,
-        ArachnidRankName identified
+        ArachnidRankName identified,
+        Set<ArachnidRankName> toDescribe
 ) implements Aggregate {
 
     @Override
@@ -32,11 +39,21 @@ record ArachnidCatalogIdentification(
                 .namedEntityOrNull(newGenus, "newGenus")
                 .namedEntityOrNull(newSpecies, "newSpecies")
                 .observable(identified, "identified")
+                .notNull(toDescribe, "toDescribe")
+                .whenNotNull(toDescribe, c -> c
+                        .entityNameCollection(toDescribe.stream().map(rank -> (EntityName) rank).toList(),
+                                "toDescribe"))
+                .isTrue(toDescribeExcludesIdentified(), "toDescribeExcludesIdentified")
                 .isTrue(newFamilyUnderNewOrder(), "newFamilyUnderNewOrder")
                 .isTrue(newGenusUnderNewFamily(), "newGenusUnderNewFamily")
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")
                 .isTrue(newRanksUnbroken(), "newRanksUnbroken")
                 .isTrue(identifiedIsDeepestNewRank(), "identifiedIsDeepestNewRank");
+    }
+
+    /** The identified rank keeps the model's own description: it is never queued. */
+    private boolean toDescribeExcludesIdentified() {
+        return toDescribe == null || !toDescribe.contains(identified);
     }
 
     private boolean newFamilyUnderNewOrder() {

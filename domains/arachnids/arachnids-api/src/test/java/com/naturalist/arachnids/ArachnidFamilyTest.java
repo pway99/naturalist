@@ -82,6 +82,18 @@ class ArachnidFamilyTest {
                 null);
     }
 
+    @Test
+    void withDescriptionReplacesOnlyTheDescription() {
+        ArachnidFamily family = new ArachnidFamily(ArachnidFamilyName.of("araneidae"), ArachnidOrderName.of("araneae"),
+                TaxonomicFamily.of("Araneidae"), description(), Set.of(CommonName.of("orb weavers")),
+                HuntingStrategy.WEB_BUILDER, "in the garden");
+        Description replacement = description();
+
+        assertThat(family.withDescription(replacement)).isEqualTo(new ArachnidFamily(family.name(),
+                family.orderName(), family.family(), replacement, family.commonNames(), family.huntingStrategy(),
+                family.sightingNotes()));
+    }
+
     private static Description description() {
         return new Description(
                 RandomValue.string(), RandomValue.string(),

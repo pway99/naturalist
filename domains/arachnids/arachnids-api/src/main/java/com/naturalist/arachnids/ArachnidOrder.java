@@ -49,6 +49,10 @@ public record ArachnidOrder(
     /** The longest taxonomic order the store holds (the {@code arachnid_order.taxonomic_order} column). */
     public static final Integer MAX_ORDER_LENGTH = 128;
 
+    public ArachnidOrder withDescription(Description value) {
+        return new ArachnidOrder(name, order, value, commonNames, placedIn);
+    }
+
     public ArachnidOrder withPlacedIn(@Nullable CladeName value) {
         return new ArachnidOrder(name, order, description, commonNames, value);
     }

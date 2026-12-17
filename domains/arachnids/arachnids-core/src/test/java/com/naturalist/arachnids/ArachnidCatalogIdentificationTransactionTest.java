@@ -44,7 +44,7 @@ class ArachnidCatalogIdentificationTransactionTest {
                 TaxonomicSpecies.of("vatia"), description(), Set.of(), null, null);
 
         transaction.execute(new ArachnidCatalogIdentification(
-                null, family, genus, species, species.name()));
+                null, family, genus, species, species.name(), Set.of()));
 
         assertThat(query.families().getByName(family.name())).contains(family);
         assertThat(query.genera().getByName(genus.name())).contains(genus);
@@ -58,7 +58,7 @@ class ArachnidCatalogIdentificationTransactionTest {
                 TaxonomicSpecies.of("testensis"), description(), Set.of(), null, null);
 
         transaction.execute(new ArachnidCatalogIdentification(
-                null, null, null, species, species.name()));
+                null, null, null, species, species.name(), Set.of()));
 
         assertThat(genusBefore).isPresent();
         assertThat(query.genera().getByName(MISUMESSUS)).isEqualTo(genusBefore);
@@ -74,7 +74,7 @@ class ArachnidCatalogIdentificationTransactionTest {
                 TestArachnidsIdentifiers.ArachnidFamilies.Thomisidae.name, TaxonomicFamily.of("Thomisidae"),
                 TaxonomicGenus.of("Testgenus"), description(), Set.of());
         ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
-                null, family, genus, null, genus.name());
+                null, family, genus, null, genus.name(), Set.of());
 
         InvariantObservation result = methodObserver.observable(identification, "identification");
 
@@ -88,7 +88,7 @@ class ArachnidCatalogIdentificationTransactionTest {
         ArachnidSpecies species = new ArachnidSpecies(ArachnidSpeciesName.of("misumessus-testensis"), MISUMESSUS,
                 TaxonomicSpecies.of("testensis"), description(), Set.of(), null, null);
         ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
-                null, null, null, species, MISUMESSUS);
+                null, null, null, species, MISUMESSUS, Set.of());
 
         InvariantObservation result = methodObserver.observable(identification, "identification");
 
@@ -103,7 +103,7 @@ class ArachnidCatalogIdentificationTransactionTest {
                 TaxonomicFamily.of("Testtransactionidae"), description(), Set.of(), HuntingStrategy.AMBUSH, null);
 
         transaction.execute(new ArachnidCatalogIdentification(
-                order, family, null, null, family.name()));
+                order, family, null, null, family.name(), Set.of()));
 
         assertThat(query.orders().getByName(order.name())).contains(order);
         assertThat(query.families().getByName(family.name())).contains(family);
@@ -117,7 +117,7 @@ class ArachnidCatalogIdentificationTransactionTest {
                 TestArachnidsIdentifiers.ArachnidFamilies.Thomisidae.name, TaxonomicFamily.of("Thomisidae"),
                 TaxonomicGenus.of("Testgenus"), description(), Set.of());
         ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
-                order, null, genus, null, genus.name());
+                order, null, genus, null, genus.name(), Set.of());
 
         InvariantObservation result = methodObserver.observable(identification, "identification");
 
@@ -134,12 +134,26 @@ class ArachnidCatalogIdentificationTransactionTest {
         ArachnidSpecies species = new ArachnidSpecies(ArachnidSpeciesName.of("misumessus-testensis"), MISUMESSUS,
                 TaxonomicSpecies.of("testensis"), description(), Set.of(), null, null);
         ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
-                null, null, genus, species, species.name());
+                null, null, genus, species, species.name(), Set.of());
 
         InvariantObservation result = methodObserver.observable(identification, "identification");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".identification.newSpeciesUnderNewGenus");
+    }
+
+    @Test
+    void aggregate_toDescribeNamingTheIdentifiedRank_isInvalid() {
+        MethodObserver methodObserver = observer.forMethod("aggregate_toDescribeNamingTheIdentifiedRank_isInvalid");
+        ArachnidSpecies species = new ArachnidSpecies(ArachnidSpeciesName.of("misumessus-testensis"), MISUMESSUS,
+                TaxonomicSpecies.of("testensis"), description(), Set.of(), null, null);
+        ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
+                null, null, null, species, species.name(), Set.of(species.name()));
+
+        InvariantObservation result = methodObserver.observable(identification, "identification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".identification.toDescribeExcludesIdentified");
     }
 
     @Test
@@ -149,7 +163,7 @@ class ArachnidCatalogIdentificationTransactionTest {
         ArachnidFamily family = new ArachnidFamily(ArachnidFamilyName.of("test-transaction-idae"), ARANEAE,
                 TaxonomicFamily.of("Testtransactionidae"), description(), Set.of(), HuntingStrategy.AMBUSH, null);
         ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
-                order, family, null, null, family.name());
+                order, family, null, null, family.name(), Set.of());
 
         InvariantObservation result = methodObserver.observable(identification, "identification");
 
