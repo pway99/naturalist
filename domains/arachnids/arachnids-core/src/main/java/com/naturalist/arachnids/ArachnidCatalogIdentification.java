@@ -73,6 +73,7 @@ record ArachnidCatalogIdentification(
                 .whenNotNull(factCitations, c -> c
                         .entityNameCollection(factCitations.keySet().stream().map(rank -> (EntityName) rank).toList(),
                                 "factCitations")
+                        .isTrue(factCitations.values().stream().noneMatch(Objects::isNull), "factCitationsListed")
                         .observableCollection(factCitations.values().stream()
                                 .filter(Objects::nonNull)
                                 .flatMap(List::stream)

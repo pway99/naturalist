@@ -827,8 +827,7 @@ public class JournalController {
         } catch (RuntimeException failed) {
             // the catalogue or the journal failed part way (counted there): the same page again picks up the rank the
             // catalogue holds by then, and finishes the move
-            methodObserver.noticeError(landing.failedInside() ? "catalogue" : "correctIdentification", failed,
-                    Handling.SWALLOWED);
+            methodObserver.noticeError("correctIdentification", failed, Handling.SWALLOWED);
             return back + "?error=correctFailed";
         }
     }
@@ -906,8 +905,10 @@ public class JournalController {
                 .findFirst();
         boolean readableDetail = detail == null || refusalWord(detail);
         methodObserver.arguments(a -> a
-                .isPresent(known, "reason")
                 .isTrue(readableDetail, "detail"))
+                .observe(Level.INFO);
+        methodObserver.state(s -> s
+                .isPresent(known, "reason"))
                 .observe(Level.INFO);
         if (known.isEmpty()) {
             return CORRECT_PAGE_TEXT;

@@ -5,6 +5,7 @@ import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
@@ -40,7 +41,8 @@ public record CorrectionLinks(EolPageId page, List<WebAddress> citations) implem
      * that is neither a page nor a web address ({@code linksAreWebAddresses}).
      */
     public static CorrectionLinks parse(String text) {
-        observer.arguments("parse", i -> i
+        MethodObserver methodObserver = observer.forMethod("parse");
+        methodObserver.arguments(i -> i
                 .notNull(text, "text"))
                 .throwWhenInvalid();
         Set<String> pages = new LinkedHashSet<>();
@@ -65,7 +67,7 @@ public record CorrectionLinks(EolPageId page, List<WebAddress> citations) implem
         boolean oneEolPage = pages.size() == 1 && EolPageId.of(pages.iterator().next()).isValid();
         boolean allWebAddresses = citations.stream().allMatch(WebAddress::isValid);
         int links = pages.size() + citations.size();
-        observer.arguments("parse", i -> i
+        methodObserver.state(s -> s
                 .isTrue(oneEolPage, "oneEolPage")
                 .isTrue(links <= MAX_LINKS, "atMostTenLinks")
                 .isTrue(allWebAddresses, "linksAreWebAddresses"))

@@ -258,9 +258,17 @@ class IdentificationCommandImpl implements IdentificationCommand {
      * its slug {@code <host slug>-<rank slug>-<first 8 hex of the link's SHA-256>}, so each link is cited once per rank.
      */
     static OnlineSource linkCitation(WebAddress link, String rankSlug, String title) {
+        MethodObserver methodObserver = observer.forMethod("linkCitation");
+        methodObserver.arguments(a -> a
+                .namedValue(link, "link")
+                .notBlank(rankSlug, "rankSlug")
+                .notBlank(title, "title"))
+                .throwWhenInvalid();
         String address = NamedValues.value(link);
         String host = StringUtils.removeStartIgnoreCase(URI.create(address).getHost(), "www.");
-        observer.state("linkCitation", s -> s.notBlank(host, "host")).throwWhenInvalid();
+        methodObserver.state(s -> s
+                .notBlank(host, "host"))
+                .throwWhenInvalid();
         String hostSlug = slug(host.toLowerCase(Locale.ROOT), AuthoritySource.MAX_ID_LENGTH);
         String hash = HexFormat.of().formatHex(sha256(address)).substring(0, 8);
         String name = slug(hostSlug + "-" + rankSlug, CITATION_NAME_LENGTH - hash.length() - 1) + "-" + hash;
