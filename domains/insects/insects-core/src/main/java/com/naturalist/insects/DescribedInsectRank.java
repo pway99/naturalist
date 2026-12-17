@@ -34,6 +34,7 @@ record DescribedInsectRank(@Nullable InsectOrderInfo order, @Nullable InsectFami
                 .namedEntityOrNull(family, "family")
                 .namedEntityOrNull(genus, "genus")
                 .isTrue(exactlyOneRank(), "exactlyOneRank")
+                .notNull(features, "features")
                 .noNullElements(features, "features");
     }
 
