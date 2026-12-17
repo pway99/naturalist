@@ -155,8 +155,8 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
 
     /**
      * Every clade and lineage is valid, no two clades share a name, and no two bookmark one EOL node: the rules
-     * {@link #of} refuses a forest for breaking. A reader of the cached forest observes them (the snapshot is read
-     * back from the cache, not built by the reader).
+     * {@link #of} refuses a forest for breaking. The snapshot cache checks them at every build and refuses a forest
+     * that breaks them, so a reader of the cached forest does not observe them again.
      */
     @Override
     public Consumer<? extends Constraints> invariants() {

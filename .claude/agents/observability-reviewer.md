@@ -84,7 +84,9 @@ You review one change for observability. You report; you never fix.
      refusal that throws ends its check in `throwWhenInvalid()` (counted at `ERROR`), with every rule
      evaluated before the throw; `observe(Level.WARN)` followed by a hand-written throw is a finding
      (Pat, 2026-12-08);
-   - values handed on or consumed (J4), `invariants()` (J5), names (J6). A J5 "can never fail"
+   - values handed on or consumed (J4), `invariants()` (J5), names (J6). A value read from
+     `SnapshotCache.get()` is never a missing-observation finding: the cache refuses invalid values
+     at build (P2's cache exception, Pat 2026-12-16). A J5 "can never fail"
      finding is only for a constraint that cannot fail *by construction*, because the same code
      guarantees it. A constraint that can't fail only because other code keeps a contract today
      (a producer's guarantee, a factory satisfying a cross-field rule) is a guard. Never report it,
