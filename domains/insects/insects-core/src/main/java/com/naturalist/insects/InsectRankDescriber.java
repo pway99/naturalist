@@ -17,6 +17,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.textgeneration.TextGenerationService;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -46,11 +47,9 @@ class InsectRankDescriber {
     InsectRankDescriber(ExternalAuthority externalAuthority,
                         TextGenerationService textGeneration,
                         LibraryCommand libraryCommand) {
-        observer.arguments("constructor", i -> i
-                .notNull(externalAuthority, "externalAuthority")
-                .notNull(textGeneration, "textGeneration")
-                .notNull(libraryCommand, "libraryCommand"))
-                .throwWhenInvalid();
+        Objects.requireNonNull(externalAuthority, "externalAuthority");
+        Objects.requireNonNull(textGeneration, "textGeneration");
+        Objects.requireNonNull(libraryCommand, "libraryCommand");
         this.externalAuthority = externalAuthority;
         this.rankDescriptionWriter = new RankDescriptionWriter(textGeneration);
         this.libraryCommand = libraryCommand;

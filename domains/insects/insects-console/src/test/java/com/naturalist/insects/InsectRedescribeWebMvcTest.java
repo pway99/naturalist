@@ -42,6 +42,7 @@ class InsectRedescribeWebMvcTest {
 
     private static final String SUCCESS = "Rewrote the description from the Encyclopedia of Life.";
     private static final String REFUSED = "That description is not a placeholder, so it was left as it is.";
+    private static final String NOT_FOUND = "That rank is not in the catalogue.";
     private static final String NOT_WRITTEN = "The description could not be written, so the placeholder stays.";
 
     @Autowired
@@ -145,5 +146,26 @@ class InsectRedescribeWebMvcTest {
         mockMvc.perform(post("/admin/insects/families/aeshnidae/redescribe"))
                 .andExpect(redirectedUrl("/insects/families/aeshnidae"))
                 .andExpect(flash().attribute("redescribeNotice", NOT_WRITTEN));
+    }
+
+    @Test
+    void redescribe_anUncataloguedRank_isAnsweredNotFoundWithoutCallingTheCommand() throws Exception {
+        List<InsectRankName> asked = new ArrayList<>();
+        InsectsControllerTestConfig.redescribe = rank -> {
+            asked.add(rank);
+            return RankDescriptionWriter.FALLBACK_DESCRIPTION;
+        };
+
+        mockMvc.perform(post("/admin/insects/orders/not-an-order/redescribe"))
+                .andExpect(redirectedUrl("/insects/orders"))
+                .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
+        mockMvc.perform(post("/admin/insects/families/not-a-family/redescribe"))
+                .andExpect(redirectedUrl("/insects/families"))
+                .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
+        mockMvc.perform(post("/admin/insects/genera/not-a-genus/redescribe"))
+                .andExpect(redirectedUrl("/insects/genera"))
+                .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
+
+        assertThat(asked).isEmpty();
     }
 }

@@ -44,7 +44,8 @@ public final class RankDescriptionWriter {
      * either its {@code --} or its older em-dash spelling. A null description is not one.
      */
     public static boolean isPlaceholder(@Nullable Description description) {
-        if (description == null) {
+        if (observer.arguments("isPlaceholder", i -> i.valueObject(description, "description"))
+                .observe(Level.WARN).isNotValid()) {
             return false;
         }
         return isPlaceholderText(description, FALLBACK_DESCRIPTION.preschool())

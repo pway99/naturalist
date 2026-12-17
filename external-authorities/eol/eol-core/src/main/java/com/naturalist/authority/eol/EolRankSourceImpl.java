@@ -91,9 +91,16 @@ class EolRankSourceImpl implements EolRankSource {
         Map<EolPageId, EolLineage> lineages = hierarchy.taxa().lineages(pages);
         Set<EolPageId> inHierarchy = new LinkedHashSet<>();
         for (EolPageId page : pages) {
-            if (!methodObserver.state(s -> s
+            if (methodObserver.state(s -> s
                     .isTrue(lineages.containsKey(page), "pageInHierarchy"))
                     .observe(Level.INFO)
+                    .isNotValid()) {
+                continue;
+            }
+            // a lineage that fails its own rules leaves its page out, as the page the hierarchy does not hold
+            if (!methodObserver.state(s -> s
+                    .readModel(lineages.get(page), "lineage"))
+                    .observe(Level.WARN)
                     .isNotValid()) {
                 inHierarchy.add(page);
             }
@@ -111,11 +118,20 @@ class EolRankSourceImpl implements EolRankSource {
                     .isNotValid()) {
                 continue;
             }
+            // a group whose predicate fails, or an entry that fails its rules, is left out alone: the rest of the page stands
             groups.put(page, pageTraits.get(page).groups().stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, group) -> s
+                            .namedEntity(group, EolPageTraits.Group::predicate, "predicate")))
                     .filter(group -> !BOOKKEEPING.contains(group.predicate().uri()))
+                    .map(group -> new EolPageTraits.Group(group.predicate(), group.ownCount(), group.inheritedCount(),
+                            group.first().stream()
+                                    .filter(methodObserver.validState(Level.WARN, (s, entry) -> s
+                                            .valueObject(entry, "entry")))
+                                    .toList()))
                     .toList());
         }
-        Map<EolPageId, EolTaxon> names = pageNames(groups.values().stream().flatMap(List::stream).toList());
+        Map<EolPageId, EolTaxon> names = pageNames(methodObserver,
+                groups.values().stream().flatMap(List::stream).toList());
         for (EolPageId page : inHierarchy) {
             StringBuilder text = new StringBuilder(describe(page, lineages.get(page)))
                     .append("\nIt has ").append(childCounts.getOrDefault(page, 0))
@@ -137,12 +153,6 @@ class EolRankSourceImpl implements EolRankSource {
         for (EolPageTraits.Group group : groups) {
             List<String> values = new ArrayList<>();
             for (EolPageTraits.Entry entry : group.first()) {
-                if (methodObserver.state(s -> s
-                        .readModel(entry.attribution(), "attribution"))
-                        .observe(Level.WARN)
-                        .isNotValid()) {
-                    continue;
-                }
                 String value = render(entry.trait().value(), pageTraits.terms(), names);
                 if (entry.inheritedFrom() != null) {
                     value += " (inherited from " + pageName(entry.inheritedFrom(), names) + ")";
@@ -160,7 +170,7 @@ class EolRankSourceImpl implements EolRankSource {
     }
 
     /** The taxon of every page the facts name, read together. */
-    private Map<EolPageId, EolTaxon> pageNames(List<EolPageTraits.Group> groups) {
+    private Map<EolPageId, EolTaxon> pageNames(MethodObserver methodObserver, List<EolPageTraits.Group> groups) {
         Set<EolPageId> pages = new LinkedHashSet<>();
         for (EolPageTraits.Group group : groups) {
             for (EolPageTraits.Entry entry : group.first()) {
@@ -177,7 +187,9 @@ class EolRankSourceImpl implements EolRankSource {
         }
         TaxonCollection found = hierarchy.taxa().byPageIds(pages);
         Map<EolPageId, EolTaxon> byPage = new HashMap<>();
-        found.stream().forEach(taxon -> byPage.put(taxon.pageId(), taxon));
+        found.stream()
+                .filter(methodObserver.validState(Level.WARN, (s, taxon) -> s.namedEntity(taxon, "linkedTaxon")))
+                .forEach(taxon -> byPage.put(taxon.pageId(), taxon));
         return byPage;
     }
 

@@ -38,7 +38,6 @@ public record AuthorityContent(
         return i -> i
                 .valueObject(reference, "reference")
                 .notBlank(content, "content")
-                .notNull(citations, "citations")
                 .noNullElements(citations, "citations");
     }
 }

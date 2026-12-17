@@ -383,7 +383,7 @@ class ArachnidIdentificationReceiverTest {
                 .isNotEmpty()
                 .allSatisfy(prompt -> assertThat(prompt)
                         .contains("Lineage in the Encyclopedia of Life, root first: "));
-        assertThat(violations("factsOf.rankSource", Level.ERROR)).as("the failure is noticed once").isEqualTo(1.0);
+        assertThat(violations("factsOf.factsLookup", Level.ERROR)).as("the failure is noticed once").isEqualTo(1.0);
     }
 
     @Test

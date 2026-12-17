@@ -134,6 +134,6 @@ class InsectsControllerTestConfig {
 
     @Bean
     InsectRedescribeController insectRedescribeController() {
-        return new InsectRedescribeController(commandWithStubbedDescriptions());
+        return new InsectRedescribeController(INSECTS.insectQuery(), commandWithStubbedDescriptions());
     }
 }

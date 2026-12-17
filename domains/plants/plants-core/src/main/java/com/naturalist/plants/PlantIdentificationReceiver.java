@@ -516,7 +516,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             return rankSource.factsFor(pageIds);
         } catch (Exception e) {
             // degraded: the rungs are described from their lineage instead and identification goes on
-            observer.noticeError("factsOf", "rankSource", e, Handling.SWALLOWED);
+            observer.noticeError("factsOf", "factsLookup", e, Handling.SWALLOWED);
             return Map.of();
         }
     }

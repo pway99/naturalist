@@ -97,6 +97,48 @@ class InsectDescriptionCommandImplTest {
     }
 
     @Test
+    void redescribe_aPlaceholderInTheEmDashSpelling_writesTheNewDescription() {
+        InsectCommand.DescriptionCommand command = command(true, true);
+        String emDash = "Identified via vision \u2014 description pending.";
+        Description older = new Description(emDash, emDash, emDash, emDash);
+        assertThat(RankDescriptionWriter.isPlaceholder(older)).isTrue();
+        storeDescription(older);
+
+        Description answered = command.redescribe(FAMILY);
+
+        assertThat(answered.preschool()).isEqualTo("A hover fly.");
+        assertThat(storedDescription()).isEqualTo(answered);
+    }
+
+    @Test
+    void redescribe_aPlaceholderOrder_writesTheNewDescription() {
+        InsectCommand.DescriptionCommand command = command(true, true);
+        InsectOrderName order = TestInsectsIdentifiers.InsectOrder.Diptera.name;
+        InsectOrderInfo info = nte.get(InsectQuery.class).orders().getByName(order).orElseThrow();
+        nte.get(InsectCommand.class).orders().update(info.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+
+        Description answered = command.redescribe(order);
+
+        assertThat(answered.preschool()).isEqualTo("A hover fly.");
+        assertThat(nte.get(InsectQuery.class).orders().getByName(order).orElseThrow().description())
+                .isEqualTo(answered);
+    }
+
+    @Test
+    void redescribe_aPlaceholderGenus_writesTheNewDescription() {
+        InsectCommand.DescriptionCommand command = command(true, true);
+        InsectGenusName genus = TestInsectsIdentifiers.InsectGenus.Apis.name;
+        InsectGenusInfo info = nte.get(InsectQuery.class).genera().getByName(genus).orElseThrow();
+        nte.get(InsectCommand.class).genera().update(info.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+
+        Description answered = command.redescribe(genus);
+
+        assertThat(answered.preschool()).isEqualTo("A hover fly.");
+        assertThat(nte.get(InsectQuery.class).genera().getByName(genus).orElseThrow().description())
+                .isEqualTo(answered);
+    }
+
+    @Test
     void redescribe_citesTheFactsOnTheRank() {
         InsectCommand.DescriptionCommand command = command(true, true);
         storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
