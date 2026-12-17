@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -82,6 +83,46 @@ class CorrectionLinksTest {
     @Test
     void notAUrl_refused() {
         assertRefused("985049\nnot-a-link", "linksAreWebAddresses");
+    }
+
+    // ----- brokenRules: the edge's check agrees with parse, rule by rule -----
+
+    /** Text that breaks each rule alone, and text that breaks none. */
+    private static final Map<String, String> BREAKS = Map.of(
+            "oneEolPage", "985049\n31072",
+            "atMostTenLinks", links(10),
+            "linksAreWebAddresses", "985049\nnot-a-link");
+
+    @Test
+    void brokenRules_isEmptyForTextParseAccepts() {
+        for (String text : List.of("985049", "https://eol.org/pages/985049\nhttps://bugguide.net/node/view/7546",
+                links(9))) {
+            assertThat(CorrectionLinks.brokenRules(text)).as(text).isEmpty();
+            assertThat(CorrectionLinks.parse(text)).isNotNull();
+        }
+    }
+
+    @Test
+    void brokenRules_namesTheRuleParseRefuses_forEveryRule() {
+        assertThat(BREAKS.keySet()).containsExactlyInAnyOrderElementsOf(CorrectionLinks.RULES);
+        BREAKS.forEach((rule, text) -> {
+            assertThat(CorrectionLinks.brokenRules(text)).as(rule).containsExactly(rule);
+            assertRefused(text, rule);
+        });
+    }
+
+    @Test
+    void brokenRules_namesEveryBrokenRule_inRuleOrder() {
+        String text = "not-a-link\n" + links(10).replace("985049\n", "");
+
+        assertThat(CorrectionLinks.brokenRules(text))
+                .containsExactly("oneEolPage", "atMostTenLinks", "linksAreWebAddresses");
+    }
+
+    @Test
+    void brokenRules_neverThrows_noTextNamesNoPage() {
+        assertThat(CorrectionLinks.brokenRules(null)).containsExactly("oneEolPage");
+        assertThat(CorrectionLinks.brokenRules("   ")).containsExactly("oneEolPage");
     }
 
     /** The names of every violation the Observer finds walking {@code links}, without the observation prefix. */

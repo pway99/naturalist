@@ -11,6 +11,7 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.identification.CorrectionLinks;
 import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
@@ -250,6 +251,28 @@ class JournalControllerCorrectWebMvcTest {
         assertThat(identification.catalogueCalls()).isEqualTo(before);
         assertThat(HtmlUtils.htmlUnescape(page(SIGHTING_PAGE + "?error=correctLinks")))
                 .contains("give exactly one EOL page");
+    }
+
+    /**
+     * A typo in the links is expected traffic (B1): answered at the edge, counted at INFO under the controller, and
+     * never handed to {@code parse}, whose ERROR backstop counts nothing.
+     */
+    @Test
+    void linksTypo_countedAtInfoAtTheEdge_parseNeverRefuses() throws Exception {
+        int before = identification.catalogueCalls();
+
+        mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("from", HONEY_BEE).param("links", "https://eol.org/pages/985049\nbugguide.net/node/7546"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(SIGHTING_PAGE + "?error=correctLinks"));
+
+        assertThat(identification.catalogueCalls()).isEqualTo(before);
+        assertThat(counts.violations("JournalController.correctIdentification.linksAreWebAddresses"))
+                .singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo(Level.INFO.tagValue()));
+        assertThat(counts.violationsUnder("CorrectionLinks.parse")).as("parse is never reached").isEmpty();
+        assertThat(counts.violations()).as("nothing counted at ERROR")
+                .noneMatch(count -> Level.ERROR.tagValue().equals(count.level()));
     }
 
     @Test

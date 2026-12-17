@@ -801,11 +801,19 @@ public class JournalController {
                 .isNotValid()) {
             return back + "?error=correct";
         }
+        // a typo in the naturalist's links is expected traffic: answered here, counted at INFO, before parse (B1)
+        Set<String> broken = CorrectionLinks.brokenRules(links);
+        if (methodObserver.arguments(i -> CorrectionLinks.RULES.forEach(rule -> i
+                .isTrue(!broken.contains(rule), rule)))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return back + "?error=" + CORRECT_LINKS_ERROR;
+        }
         CorrectionLinks parsed;
         try {
             parsed = CorrectionLinks.parse(links);
         } catch (InvariantViolationException refused) {
-            // counted where it was thrown: no EOL page, two, more than ten links, or a line that is not a web address
+            // the backstop, counted where it was thrown: text the check above passed that parse still refuses
             return back + "?error=" + CORRECT_LINKS_ERROR;
         }
         Landing landing = new Landing(viewer, parsed, visionEntitled);
