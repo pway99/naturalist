@@ -265,6 +265,21 @@
   } ],
   "placedIn" : "apoidea"
 }, {
+  "name" : "polistes",
+  "familyName" : "vespidae",
+  "genus" : "Polistes",
+  "description" : {
+    "preschool" : "Paper wasps build little paper nests that hang like upside-down umbrellas.",
+    "elementary" : "A genus of paper wasps that chew wood into pulp and build open, umbrella-shaped nests.",
+    "secondary" : "Genus Polistes, paper wasps, family Vespidae.",
+    "university" : "A genus of social paper wasps (Vespidae: Polistinae) whose colonies are founded by one or several queens on open, single-comb paper nests."
+  },
+  "commonNames" : [ {
+    "label" : "paper wasps",
+    "locale" : "en"
+  } ],
+  "placedIn" : "holometabola"
+}, {
   "name" : "reticulitermes",
   "familyName" : "rhinotermitidae",
   "genus" : "Reticulitermes",

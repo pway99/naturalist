@@ -382,4 +382,19 @@
     "locale" : "en"
   } ],
   "placedIn" : "holometabola"
+}, {
+  "name" : "vespidae",
+  "orderName" : "hymenoptera",
+  "family" : "Vespidae",
+  "description" : {
+    "preschool" : "A family of wasps that includes paper wasps, hornets and yellowjackets.",
+    "elementary" : "The family of social and solitary wasps: paper wasps, hornets, yellowjackets and potter wasps.",
+    "secondary" : "Family Vespidae, the vespid wasps, order Hymenoptera.",
+    "university" : "A family of aculeate wasps (Hymenoptera: Vespoidea) with longitudinally folded wings, including the social Polistinae and Vespinae."
+  },
+  "commonNames" : [ {
+    "label" : "vespid wasps",
+    "locale" : "en"
+  } ],
+  "placedIn" : "holometabola"
 } ]

@@ -2503,5 +2503,65 @@
       "source": "IOC-15.1:Morus",
       "furtherInformation": "https://www.worldbirdnames.org/new/ioc-lists/master-list-2/"
     }
+  },
+  {
+    "name": "eol-000002000001",
+    "parent": "eol-000001009275",
+    "scientificName": "Vespoidea",
+    "canonicalName": "Vespoidea",
+    "authorship": null,
+    "rank": "superfamily",
+    "pageId": "2723468",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000002000001",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000002000002",
+    "parent": "eol-000002000001",
+    "scientificName": "Eumenidae",
+    "canonicalName": "Eumenidae",
+    "authorship": null,
+    "rank": "family",
+    "pageId": "2723469",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000002000002",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000002000003",
+    "parent": "eol-000002000002",
+    "scientificName": "Polistes Latreille, 1802",
+    "canonicalName": "Polistes",
+    "authorship": "Latreille, 1802",
+    "rank": "genus",
+    "pageId": "31072",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000002000003",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000002000004",
+    "parent": "eol-000002000003",
+    "scientificName": "Polistes aurifer de Saussure, 1853",
+    "canonicalName": "Polistes aurifer",
+    "authorship": "de Saussure, 1853",
+    "rank": "species",
+    "pageId": "985049",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000002000004",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
   }
 ]
