@@ -209,7 +209,7 @@ public class IdentificationController {
                 case UNPLACEABLE -> notKept(UNPLACEABLE_REASON, target.strip(), null, model);
                 // a correction's refusals: an identification never raises them, so one here is a fault
                 case UNKNOWN_PAGE, RANK_NOT_IDENTIFIABLE, NO_RECEIVER, NEEDS_VISION -> {
-                    methodObserver.noticeError("recordIdentified", refused, Handling.RETHROWN);
+                    methodObserver.noticeError("journalRecord", refused, Handling.RETHROWN);
                     throw refused;
                 }
             };

@@ -1,6 +1,7 @@
 package com.naturalist.identification;
 
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.exception.InvariantViolationException;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ class CorrectionLinksTest {
 
     @Test
     void pageLink_isTheEolDeepLink() {
-        assertThat(CorrectionLinks.parse("985049").pageLink().value()).isEqualTo("https://eol.org/pages/985049");
+        assertThat(NamedValues.value(CorrectionLinks.parse("985049").pageLink())).isEqualTo("https://eol.org/pages/985049");
     }
 
     @Test

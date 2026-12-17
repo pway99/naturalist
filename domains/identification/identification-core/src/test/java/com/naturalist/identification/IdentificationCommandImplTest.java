@@ -20,6 +20,7 @@ import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.FileName;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectSpeciesName;
@@ -1311,7 +1312,7 @@ class IdentificationCommandImplTest {
         @Override
         public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
             EolPageId pageId = placement.placed().pageId();
-            String name = "eol-" + landed.name().value() + (pageIdInSlug ? "-" + pageId.value() : "");
+            String name = "eol-" + NamedValues.value(landed.name()) + (pageIdInSlug ? "-" + NamedValues.value(pageId) : "");
             return Eol.citation(CitationName.of(name), pageId, slug + " page", null, null, null);
         }
 
@@ -1374,7 +1375,7 @@ class IdentificationCommandImplTest {
             assertThat(attribution.note()).isEqualTo(CORRECTION_NOTE);
         });
         List<Citation> citations = library.attributed.stream().map(CitationAttribution::citation).toList();
-        assertThat(citations).extracting(c -> c.name().value()).containsExactly(
+        assertThat(citations).extracting(c -> NamedValues.value(c.name())).containsExactly(
                 "eol-polistes-aurifer",
                 "bugguide-net-polistes-aurifer-" + sha256Prefix(BUGGUIDE),
                 "inaturalist-org-polistes-aurifer-" + sha256Prefix(INATURALIST));
@@ -1517,10 +1518,10 @@ class IdentificationCommandImplTest {
 
         assertThat(landed).isEqualTo(arachnidPages.ref());
         assertThat(library.attributed).hasSize(3);
-        assertThat(library.attributed.getFirst().citation().name().value())
+        assertThat(NamedValues.value(library.attributed.getFirst().citation().name()))
                 .as("plants and arachnids name an EOL page citation eol-<rank>-<page id>")
                 .isEqualTo("eol-araneae-166");
-        assertThat(library.attributed.get(1).citation().name().value())
+        assertThat(NamedValues.value(library.attributed.get(1).citation().name()))
                 .isEqualTo("bugguide-net-araneae-" + sha256PrefixUnchecked(BUGGUIDE));
         assertThat(insectPages.asked).isEmpty();
     }
