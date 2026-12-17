@@ -453,4 +453,25 @@ class InsectIdentificationReceiverTest {
         assertThat(published).isEmpty();
         assertThat(textCalls).isEmpty();
     }
+
+    @Test
+    void newIdentifiedRank_underCataloguedParents_publishesNothing() {
+        InsectIdentificationReceiver receiver = receiver();
+        keep(receiver, placed(SAMPLE));
+        List<String> textCalls = new ArrayList<String>();
+        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
+            textCalls.add(user);
+            return new ToolResult("describe_taxon", "{}");
+        });
+        List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
+        nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
+        ProposedAnswer newGenus = withRank(SAMPLE, "GENUS",
+                new EolProposedLineage("Animalia", "Insecta", "Diptera", "Syrphidae", "Newgenus", null));
+
+        keep(receiver, placed(newGenus), "{\"resolutions\":[]}");
+
+        assertThat(query.genera().getByName(InsectGenusName.of("newgenus"))).isPresent();
+        assertThat(published).isEmpty();
+        assertThat(textCalls).isEmpty();
+    }
 }

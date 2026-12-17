@@ -202,7 +202,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         }
 
         // 3. NEW PARENT RANKS -- saved with the placeholder; commit publishes them to be described in the background
-        Set<InsectRankName> parentsToDescribe = newParentRanks(taxonomy);
+        Set<InsectRankName> parentsToDescribe = newParentRanks(taxonomy, rankName);
 
         // 4. FEATURE RESOLUTION -- queries only; the reuse the model chose in the follow-up turn, if it ran
         List<RankFeatures> combined = new ArrayList<RankFeatures>();
@@ -436,8 +436,8 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     // ----- parent rank descriptions -----
 
-    /** The parent ranks the catalogue does not hold yet: the ones saved as placeholders and described in the background. */
-    private Set<InsectRankName> newParentRanks(TaxonomicClassification taxonomy) {
+    /** The parent ranks (not the identified rank) the catalogue does not hold yet: the ones saved as placeholders and described in the background. */
+    private Set<InsectRankName> newParentRanks(TaxonomicClassification taxonomy, InsectRankName identified) {
         Set<InsectRankName> newRanks = new LinkedHashSet<InsectRankName>();
         if (taxonomy.genus() != null) {
             InsectGenusName genusName = InsectGenusName.of(
@@ -458,6 +458,8 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         if (insectQuery.orders().getByName(orderName).isEmpty()) {
             newRanks.add(orderName);
         }
+        // the identified rank is saved with the model's own description: never described again
+        newRanks.remove(identified);
         return newRanks;
     }
 
