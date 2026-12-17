@@ -175,6 +175,11 @@ public interface JournalViews {
                         List<ParticipantRow> participants, List<InteractionRow> interactions, PlaceChoices places,
                         String notes, List<KindChoice> kinds, List<String> errors, boolean photos,
                         boolean canIdentify, String identifyTarget) {
+
+        /** A row identifies from a photo, so the save takes no other photos and the form turns that field off. */
+        public boolean identifying() {
+            return canIdentify && participants.stream().anyMatch(ParticipantRow::identifying);
+        }
     }
 
     /**

@@ -142,6 +142,28 @@ class JournalControllerIdentifyTest {
         assertThat(waiting()).hasSize((int) requests);
     }
 
+    /**
+     * The refusal above is the backstop: a form with an identifying row turns its other-photos field off and says
+     * why, so the browser never sends the pair. A search-only form keeps the field on.
+     */
+    @Test
+    void sightingForm_identifyingRow_turnsOtherPhotosOff() throws Exception {
+        String identifying = mockMvc.perform(identifyingNewSighting(true)
+                .file(new MockMultipartFile("photos", "more.jpg", "image/jpeg", ImageFixtures.decodableJpeg()))
+                .param("participantMode", "identify").param("participantRef", ""))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn().getResponse().getContentAsString();
+        String searching = mockMvc.perform(get("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .requestAttr(HAS_VISION, true))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(identifying).contains("name=\"photos\" accept=\"image/*\" multiple class=\"journal-other-photos\" disabled")
+                .containsPattern("<p class=\"journal-thin journal-other-photos-note\">\\s*Add other photos once");
+        assertThat(searching).contains("name=\"photos\" accept=\"image/*\" multiple class=\"journal-other-photos\">")
+                .contains("<p class=\"journal-thin journal-other-photos-note\" hidden>");
+    }
+
     @Test
     void recordSighting_identifyRowWithoutVision_refusedWithoutCall() throws Exception {
         int before = identification.calls();

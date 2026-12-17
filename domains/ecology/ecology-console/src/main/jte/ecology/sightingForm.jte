@@ -51,9 +51,14 @@
         </label>
 
         @if(form.photos())
+            <%-- A save with an identifying row takes only the photo to identify, so the other photos are off while a
+                 row identifies (the picker script keeps this in step as rows switch). --%>
             <label>Photos (optional, up to 10)
-                <input type="file" name="photos" accept="image/*" multiple>
+                <input type="file" name="photos" accept="image/*" multiple class="journal-other-photos" disabled="${form.identifying()}">
             </label>
+            <p class="journal-thin journal-other-photos-note" hidden="${!form.identifying()}">
+                Add other photos once the identification has finished.
+            </p>
         @endif
 
         <div class="journal-actions">

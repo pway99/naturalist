@@ -118,7 +118,7 @@ class JournalTemplateTest {
     void newForm_hasAPhotoInput_withoutCapture() {
         String html = render("ecology/sightingForm.jte", Map.of("form", sightingForm(true)));
 
-        assertThat(html).contains("<input type=\"file\" name=\"photos\" accept=\"image/*\" multiple>")
+        assertThat(html).contains("<input type=\"file\" name=\"photos\" accept=\"image/*\" multiple class=\"journal-other-photos\">")
                 .doesNotContain("capture");
     }
 

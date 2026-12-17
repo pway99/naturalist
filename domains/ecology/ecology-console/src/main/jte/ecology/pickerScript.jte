@@ -106,7 +106,20 @@
             if (v) { v.value = ""; }
             if (s) { s.value = ""; }
         }
+        otherPhotos();
         refreshSelects();
+    }
+
+    // a save with an identifying row takes only the photo to identify, so the other photos are off (and say why)
+    // while any row identifies
+    function otherPhotos() {
+        var input = document.querySelector(".journal-other-photos");
+        if (!input) { return; }
+        var identifying = Array.prototype.some.call(document.querySelectorAll("[data-row=participant] .journal-mode"),
+            function (m) { return m.value === "identify"; });
+        input.disabled = identifying;
+        var note = document.querySelector(".journal-other-photos-note");
+        if (note) { note.hidden = !identifying; }
     }
 
     document.addEventListener("click", function (e) {
@@ -115,7 +128,7 @@
         var add = e.target.closest("[data-add]");
         if (add) { addFrom(add.dataset.add, add.dataset.into); return; }
         var rm = e.target.closest("[data-remove-row]");
-        if (rm) { rm.closest("[data-row]").remove(); refreshSelects(); }
+        if (rm) { rm.closest("[data-row]").remove(); otherPhotos(); refreshSelects(); }
     });
     document.querySelectorAll(".journal-organism").forEach(wire);
     refreshSelects();

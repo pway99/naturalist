@@ -3291,6 +3291,20 @@ ul.graph-links a {
     background: #fff;
 }
 
+/* A form's refusal box: why the save did not happen. Without it the reasons read as plain hint text above an
+   unchanged form, and a refused save looked like nothing happened. */
+div.error[role="alert"] {
+    display: block;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid var(--pico-del-color);
+    background: var(--pico-card-sectioning-background-color);
+    color: var(--pico-del-color);
+    font-weight: 600;
+}
+
+div.error[role="alert"] > ul > li:last-child { margin-bottom: 0; }
+
 /* My journal (ecology-console). Every list, item and link states display and margin itself, so Pico's list
    and form defaults do not leak in. */
 .journal-list { display: block; list-style: none; margin: 0 0 1rem; padding: 0; }
