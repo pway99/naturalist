@@ -103,13 +103,13 @@ identification pipeline (`domains/identification`) hands an answer placed under 
 feature reuse; `prepare` does the authority enrichment, feature resolution and citations, and saves each new parent
 rank with the placeholder description; `commit` runs `InsectCatalogIdentificationTransaction`, publishes
 `InsectRanksToDescribe` after the transaction and returns the identified rank's `EntityRef`. The event names the new
-parent ranks and the catalogued parents that still hold the placeholder (one read per rank kind), so a placeholder
-heals on the next identification under it; it never names the identified rank. `InsectDescriptionWorker` subscribes to
-that event and calls `InsectCommand.descriptions().describe(ranks)` in the background. `describe` reads the ranks
-again after the model call (one batched read per kind, under `@SuppressRepeatedSelect`) and skips any no longer the
-placeholder, so a hand edit made meanwhile is never overwritten; it writes each rank's description, features and
-assignments in one `InsectRankDescriptionTransaction`, and a rank whose write fails is noticed (`sqlUpdateRank`,
-`SWALLOWED`), keeps the placeholder, and the batch goes on. The rank page's Redescribe button publishes the same event. `/insects/identify` redirects to `/identify`.
+parent ranks and every catalogued rank of the lineage that still holds the placeholder, the identified rank included
+(one read per rank kind), so a placeholder heals on the next identification to it or under it. A new identified rank
+is saved with the model's own description and is never named. `InsectDescriptionWorker` subscribes to that event and
+calls `InsectCommand.descriptions().describe(ranks)` in the background; it writes each rank's description, features
+and assignments in one `InsectRankDescriptionTransaction`, and a rank whose write fails is noticed (`sqlUpdateRank`,
+`SWALLOWED`), keeps the placeholder, and the batch goes on.
+The rank page's Redescribe button publishes the same event. `/insects/identify` redirects to `/identify`.
 
 **Current naturalist in insects-console** — `InsectsController` resolves the signed-in
 naturalist by reading the `"naturalist.currentNaturalistName"` request attribute

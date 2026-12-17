@@ -202,9 +202,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                     new AuthorityReference(VISION_SUGGESTED, referenceUrl)));
         }
 
-        // 3. PARENT RANKS TO DESCRIBE -- new ones saved with the placeholder, and catalogued ones still holding it;
-        // commit publishes them to be described in the background
-        Set<InsectRankName> parentsToDescribe = parentRanksToDescribe(taxonomy, rankName);
+        // 3. RANKS TO DESCRIBE -- new parents saved with the placeholder, and catalogued ranks still holding it (the
+        // identified rank included); commit publishes them to be described in the background
+        Set<InsectRankName> ranksToDescribe = ranksToDescribe(taxonomy, rankName);
 
         // 4. FEATURE RESOLUTION -- queries only; the reuse the model chose in the follow-up turn, if it ran
         List<RankFeatures> combined = new ArrayList<RankFeatures>();
@@ -220,7 +220,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         return new CatalogIdentification(
                 identifiedEntity, taxonomy,
                 featureResolution.newFeatures(), featureResolution.assignments(),
-                parentsToDescribe);
+                ranksToDescribe);
     }
 
     /** Writes the prepared catalogue in one insects transaction; returns the identified rank. */
@@ -230,8 +230,8 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .aggregate(prepared, "prepared"))
                 .throwWhenInvalid();
         transaction.execute(prepared);
-        if (!prepared.parentsToDescribe().isEmpty()) {
-            events.publish(InsectRanksToDescribe.of(prepared.parentsToDescribe()));
+        if (!prepared.ranksToDescribe().isEmpty()) {
+            events.publish(InsectRanksToDescribe.of(prepared.ranksToDescribe()));
         }
         return new EntityRef(INSECTS_DOMAIN, (EntityName) prepared.identifiedEntity().rankName());
     }
@@ -439,44 +439,52 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     // ----- parent rank descriptions -----
 
     /**
-     * The parent ranks (never the identified rank) to describe in the background: the ones the catalogue does not hold
-     * yet, saved as placeholders, and the ones it holds that still have the placeholder, which heal here. One read per
-     * rank kind. A stored rank that breaks its own rules is counted at WARN and queued: the worker skips it.
+     * The ranks to describe in the background: the parent ranks the catalogue does not hold yet, saved as placeholders,
+     * and every rank of the lineage it holds that still has the placeholder, the identified rank included, which heal
+     * here. A new identified rank is saved with the model's own description and is never queued. One read per rank kind.
+     * A stored rank that breaks its own rules is counted at WARN and queued: the worker skips it.
      */
-    private Set<InsectRankName> parentRanksToDescribe(TaxonomicClassification taxonomy, InsectRankName identified) {
-        MethodObserver methodObserver = observer.forMethod("parentRanksToDescribe");
+    private Set<InsectRankName> ranksToDescribe(TaxonomicClassification taxonomy, InsectRankName identified) {
+        MethodObserver methodObserver = observer.forMethod("ranksToDescribe");
         Set<InsectRankName> toDescribe = new LinkedHashSet<InsectRankName>();
         if (taxonomy.genus() != null) {
             InsectGenusName genusName = InsectGenusName.of(
                     NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT));
-            if (insectQuery.genera().getByName(genusName)
+            Optional<Boolean> placeholder = insectQuery.genera().getByName(genusName)
                     .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "genusInfo")))
-                    .map(InsectGenusInfo::description)
-                    .map(RankDescriptionWriter::isPlaceholder).orElse(true)) {
+                    .map(info -> RankDescriptionWriter.isPlaceholder(info.description()));
+            if (toDescribe(placeholder, genusName.equals(identified))) {
                 toDescribe.add(genusName);
             }
         }
         if (taxonomy.family() != null) {
             InsectFamilyName familyName = InsectFamilyName.of(
                     NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT));
-            if (insectQuery.families().getByName(familyName)
+            Optional<Boolean> placeholder = insectQuery.families().getByName(familyName)
                     .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "familyInfo")))
-                    .map(InsectFamilyInfo::description)
-                    .map(RankDescriptionWriter::isPlaceholder).orElse(true)) {
+                    .map(info -> RankDescriptionWriter.isPlaceholder(info.description()));
+            if (toDescribe(placeholder, familyName.equals(identified))) {
                 toDescribe.add(familyName);
             }
         }
         InsectOrderName orderName = InsectOrderName.of(
                 NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
-        if (insectQuery.orders().getByName(orderName)
+        Optional<Boolean> placeholder = insectQuery.orders().getByName(orderName)
                 .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "orderInfo")))
-                .map(InsectOrderInfo::description)
-                .map(RankDescriptionWriter::isPlaceholder).orElse(true)) {
+                .map(info -> RankDescriptionWriter.isPlaceholder(info.description()));
+        if (toDescribe(placeholder, orderName.equals(identified))) {
             toDescribe.add(orderName);
         }
-        // the identified rank is saved with the model's own description: never described again
-        toDescribe.remove(identified);
         return toDescribe;
+    }
+
+    /**
+     * Whether a rank is described in the background, from whether its stored row holds the placeholder (empty when the
+     * catalogue holds no valid row of it): a catalogued placeholder always is; a rank new to the catalogue is when it
+     * is a parent, saved with the placeholder, and never when it is the identified rank, saved with the model's text.
+     */
+    private static boolean toDescribe(Optional<Boolean> placeholder, boolean identified) {
+        return placeholder.orElse(!identified);
     }
 
     // ----- feature resolution -----

@@ -473,6 +473,24 @@ class InsectIdentificationReceiverTest {
     }
 
     @Test
+    void identifiedCataloguedPlaceholderRank_isQueued() {
+        InsectIdentificationReceiver receiver = receiver();
+        // Syrphidae is catalogued; here it still holds the placeholder, as Vespidae did
+        InsectFamilyInfo syrphidae = query.families().getByName(InsectFamilyName.of("syrphidae")).orElseThrow();
+        nte.get(InsectCommand.class).families()
+                .update(syrphidae.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
+        nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
+        ProposedAnswer family = withRank(SAMPLE, "FAMILY",
+                new EolProposedLineage("Animalia", "Insecta", "Diptera", "Syrphidae", null, null));
+
+        keep(receiver, placed(family), "{\"resolutions\":[]}");
+
+        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+                .containsExactly(InsectFamilyName.of("syrphidae")));
+    }
+
+    @Test
     void newIdentifiedRank_underCataloguedParents_publishesNothing() {
         InsectIdentificationReceiver receiver = receiver();
         keep(receiver, placed(SAMPLE));

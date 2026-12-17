@@ -452,6 +452,24 @@ class PlantIdentificationReceiverTest {
                         PlantGenusName.of("quercus")));
     }
 
+    @Test
+    void identifiedCataloguedPlaceholderRank_isQueued() {
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
+        PlantFamily stored = query.families().getByName(PlantFamilyName.of("lamiaceae")).orElseThrow();
+        nte.get(PlantCommand.class).families().update(stored.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
+        nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
+        ProposedAnswer proposed = proposing(new EolProposedLineage("Plantae", "Magnoliopsida", "Lamiales", "Lamiaceae", null, null), Map.of());
+        ProposedAnswer family = new ProposedAnswer(proposed.lineage(), "FAMILY", proposed.commonName(),
+                proposed.description(), proposed.features(), proposed.confidence(), proposed.evidence(),
+                proposed.alternatives(), proposed.sightingNotes(), proposed.referenceUrl(), null, proposed.extrasJson());
+
+        receiver.commit(receiver.prepare(placed(family, null), null));
+
+        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+                .containsExactly(PlantFamilyName.of("lamiaceae")));
+    }
+
     // ----- fixtures -----
 
     private PlantIdentificationReceiver receiver(TextGenerationService textGeneration) {

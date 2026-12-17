@@ -515,6 +515,24 @@ class ArachnidIdentificationReceiverTest {
         assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactly(order));
     }
 
+    @Test
+    void identifiedCataloguedPlaceholderRank_isQueued() {
+        ArachnidIdentificationReceiver receiver = receiver(describing(null, new ArrayList<String>()));
+        ArachnidFamily stored = query.families().getByName(ArachnidFamilyName.of("thomisidae")).orElseThrow();
+        nte.get(ArachnidCommand.class).families().update(stored.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        ProposedAnswer proposed = proposing(new EolProposedLineage("Animalia", "Arachnida", "Araneae", "Thomisidae", null, null), Map.of());
+        ProposedAnswer family = new ProposedAnswer(proposed.lineage(), "FAMILY", proposed.commonName(),
+                proposed.description(), proposed.features(), proposed.confidence(), proposed.evidence(),
+                proposed.alternatives(), proposed.sightingNotes(), proposed.referenceUrl(), null, proposed.extrasJson());
+
+        receiver.commit(receiver.prepare(placed(family, null), null));
+
+        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+                .containsExactly(ArachnidFamilyName.of("thomisidae")));
+    }
+
     // ----- fixtures -----
 
     private ArachnidIdentificationReceiver receiver(TextGenerationService textGeneration) {

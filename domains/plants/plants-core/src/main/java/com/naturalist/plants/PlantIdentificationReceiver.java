@@ -73,8 +73,8 @@ import java.util.stream.Collectors;
  * <p>{@link #prepare} names the ranks from EOL's lineage when the answer was placed (the EOL identification design's
  * section 3, step 2), else from the model's names, and cuts at the first missing rung (C4). One batched existence read
  * per rank query decides which ranks are new (C1: a rank already catalogued is joined, never re-parented) and which
- * catalogued parents still hold the placeholder; those are published with the new ones, so a placeholder heals on the
- * next identification under it. A new
+ * catalogued ranks of the chain (the identified rank included) still hold the placeholder; those are published with
+ * the new ones, so a placeholder heals on the next identification to it or under it. A new
  * species needs its growth habit and life cycle: from the model's {@code plant} block, else from the species' own
  * description call; without both the catalogue is cut to the genus. Every new parent rank is saved with the placeholder
  * and published to be described in the background ({@link PlantRanksToDescribe}); the identified rank keeps the model's
@@ -268,14 +268,15 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             }
         }
 
-        // 4. PARENT RANKS TO DESCRIBE -- new ones saved with the placeholder, and catalogued ones still holding it;
+        // 4. RANKS TO DESCRIBE -- new ones saved with the placeholder, and catalogued ones still holding it;
         // commit publishes them to be described in the background.
-        // The identified rank is the model's own description and is never described again.
+        // A new identified rank holds the model's own description and is never described again.
         boolean modelDescribesDeepest = modelRankReached && deepest == rungs.size() - 1;
         Set<PlantRankName> toDescribe = new LinkedHashSet<PlantRankName>();
-        // catalogued parents that still hold the placeholder heal here: queued with the new ones
+        // catalogued ranks that still hold the placeholder, the identified rank included, heal here: a catalogued rank
+        // never receives the model's text, so it is queued with the new ones
         for (int i : held.placeholders()) {
-            if (i < deepest) {
+            if (i <= deepest) {
                 toDescribe.add(names.rankName(i));
             }
         }

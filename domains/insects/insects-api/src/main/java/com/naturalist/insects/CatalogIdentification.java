@@ -16,8 +16,9 @@ import java.util.function.Consumer;
  * atomically when a naturalist identifies an insect from a photograph.
  *
  * <p>Carries the identified rank entity (polymorphic — species, genus,
- * family, or order), taxonomy, structured features, and the new parent ranks that were saved with the placeholder
- * and are to be described in the background. It writes names and ranks only: no photo and no
+ * family, or order), taxonomy, structured features, and the ranks to be described in the background: the new
+ * parent ranks saved with the placeholder, and the catalogued ranks of the lineage (the identified rank included)
+ * that still hold it. It writes names and ranks only: no photo and no
  * observation come with it.
  */
 public record CatalogIdentification(
@@ -25,7 +26,7 @@ public record CatalogIdentification(
         TaxonomicClassification taxonomy,
         List<InsectFeature> newFeatures,
         List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
-        Set<InsectRankName> parentsToDescribe
+        Set<InsectRankName> ranksToDescribe
 ) implements Aggregate {
 
     @Override
@@ -37,8 +38,8 @@ public record CatalogIdentification(
                 .valueObject(taxonomy, "taxonomy")
                 .observableCollection(newFeatures, "newFeatures")
                 .observableCollection(featureAssignments, "featureAssignments")
-                .notNull(parentsToDescribe, "parentsToDescribe")
-                .whenNotNull(parentsToDescribe, c -> c
-                        .entityNameCollection(parentsToDescribe.stream().map(rank -> (EntityName) rank).toList(), "parentsToDescribe"));
+                .notNull(ranksToDescribe, "ranksToDescribe")
+                .whenNotNull(ranksToDescribe, c -> c
+                        .entityNameCollection(ranksToDescribe.stream().map(rank -> (EntityName) rank).toList(), "ranksToDescribe"));
     }
 }

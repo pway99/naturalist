@@ -589,13 +589,13 @@ inserted top-down in one transaction. It writes names and ranks only: no photo a
 - **Names come from EOL's lineage** when EOL placed the answer, else from the model's own names; the chain is cut at
   the first missing rung (C4), and the model's names never fill EOL's gap.
 - **A placed lineage with no order** is refused `UNPLACEABLE`; the pipeline deletes the photo.
-- **New parent ranks are described in the background.** `prepare` saves each new order, family and genus (never the
-  identified rank, unless it is itself a placeholder: a catalogue cut to the genus) with the placeholder description
-  and `commit` publishes `PlantRanksToDescribe` after the transaction, naming those ranks and the catalogued parents
-  that still hold the placeholder (one read per rank query), so a placeholder heals on the next identification under
+- **Ranks holding the placeholder are described in the background.** `prepare` saves each new order, family and genus
+  with the placeholder description (a new identified rank keeps the model's own description and is never queued, unless
+  the catalogue is cut to the genus, which is then itself a placeholder), and `commit` publishes `PlantRanksToDescribe`
+  after the transaction, naming those ranks and every catalogued rank of the chain that still holds the placeholder, the
+  identified rank included (one read per rank query), so a placeholder heals on the next identification to it or under
   it. `PlantDescriptionWorker` calls `PlantCommand.descriptions().describe(ranks)`, which writes each description from
-  EOL's facts and cites them. It reads the ranks again after the model call and skips any no longer the placeholder (a
-  hand edit is never overwritten); a rank whose save fails is noticed (`sqlUpdateRank`, `SWALLOWED`), keeps the
+  EOL's facts and cites them; a rank whose save fails is noticed (`sqlUpdateRank`, `SWALLOWED`), keeps the
   placeholder, and the batch goes on.
 - **Required-field cut.** A new species needs a growth habit and a life cycle (the model's `plant` block, else the
   species' own description call, run only to fill a missing one). Without both, the catalogue is cut to the genus.

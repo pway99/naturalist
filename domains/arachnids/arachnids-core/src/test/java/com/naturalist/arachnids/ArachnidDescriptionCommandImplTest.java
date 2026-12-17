@@ -129,25 +129,6 @@ class ArachnidDescriptionCommandImplTest {
     }
 
     @Test
-    void describe_aHandEditDuringTheModelCall_isNeverOverwritten() {
-        Description handWritten = new Description("Spiders, by hand.", "e", "s", "u");
-        nte.context(ArachnidsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
-            modelCalls.add(user);
-            // the admin edits the order while the model writes
-            storeOrderDescription(handWritten);
-            return new ToolResult("describe_taxon", WRITTEN);
-        });
-        ArachnidCommand.DescriptionCommand command = nte.get(ArachnidCommand.DescriptionCommand.class);
-        storeOrderDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
-
-        command.describe(Set.of(ARANEAE));
-
-        assertThat(modelCalls).hasSize(1);
-        assertThat(storedOrderDescription()).isEqualTo(handWritten);
-        assertThat(nte.counts().violations("ArachnidDescriptionCommandImpl.describe.isPlaceholder")).hasSize(1);
-    }
-
-    @Test
     void describe_refusesANullSet_andASpecies() {
         ArachnidCommand.DescriptionCommand command = command(true);
 

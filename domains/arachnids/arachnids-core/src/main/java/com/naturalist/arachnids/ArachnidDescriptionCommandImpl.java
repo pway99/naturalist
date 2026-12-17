@@ -1,7 +1,6 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
-import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
@@ -24,10 +23,9 @@ import java.util.function.BiConsumer;
  * Describes the orders, families and genera that still hold the placeholder: reads the ranks (one read per kind),
  * keeps the placeholders, has {@link ArachnidRankDescriber} write every description from EOL's facts for the ranks'
  * pages, found by placing the one lineage the ranks hold between them (Arachnida, an order, a family, a genus),
- * outside any transaction as it calls a model; then reads the ranks again (one read per kind), saves each real
- * description and cites the facts it states. A rank gone from the catalogue or no longer the placeholder, before the
- * model call or after it (a hand edit meanwhile is never overwritten), is skipped and counted at INFO
- * ({@code rankCatalogued}, {@code isPlaceholder}); a stored rank that breaks its own rules is skipped and counted at
+ * outside any transaction as it calls a model; then saves each real description and cites the facts it states. A
+ * rank gone from the catalogue or no longer the placeholder is skipped and counted at INFO ({@code rankCatalogued},
+ * {@code isPlaceholder}); a stored rank that breaks its own rules is skipped and counted at
  * WARN before its model call; a rank the writer fell back on keeps the placeholder, cites nothing and is counted at
  * WARN. A rank whose save fails is noticed and keeps the placeholder, and the next rank is still saved. None of those
  * throws: the work runs in the background and has no caller to answer. Arachnids keeps no features, so only
@@ -92,10 +90,7 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
         Map<ArachnidRankName, ArachnidRankDescriber.DescribedRank> described =
                 describer.describe(names, lineageOf(placeholders), null);
 
-        // read again after the model call: a rank edited or removed meanwhile is skipped, never overwritten
-        Map<ArachnidRankName, Stored> current =
-                placeholders(placeholders.keySet(), storedAgain(placeholders.keySet(), methodObserver), methodObserver);
-        for (Map.Entry<ArachnidRankName, Stored> entry : current.entrySet()) {
+        for (Map.Entry<ArachnidRankName, Stored> entry : placeholders.entrySet()) {
             ArachnidRankName rank = entry.getKey();
             ArachnidRankDescriber.DescribedRank result = described.get(rank);
             // The placeholder states no fact and is no description: the rank keeps it, counted at WARN under the
@@ -143,16 +138,6 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
             placeholders.put(rank, found);
         }
         return placeholders;
-    }
-
-    /**
-     * {@link #stored}, read again after the model call, so a rank edited or removed while the model wrote is seen.
-     */
-    @SuppressRepeatedSelect(reason = "The freshness re-read after the model call repeats the batch's first read by design"
-            + " (one batched read per kind, never per rank): a hand edit made during the call must never be overwritten,"
-            + " and no single read can see both before and after the call.")
-    private Map<ArachnidRankName, Stored> storedAgain(Set<ArachnidRankName> ranks, MethodObserver methodObserver) {
-        return stored(ranks, methodObserver);
     }
 
     /**

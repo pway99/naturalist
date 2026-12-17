@@ -24,8 +24,9 @@ request, and `docs/resilience-policy.md` caps a request-path call at 2 s. Pat's 
 ## Non-goals
 
 - Durability across a restart. Events are in-process (`InMemoryDomainEvents`); a rank queued when the app stops, or
-  whose description failed, keeps the placeholder. It heals on the next identification under it: each receiver also
-  queues the catalogued parents of the identified lineage that still hold the placeholder. Insects also has the
+  whose description failed, keeps the placeholder. It heals on the next identification to it or under it: each
+  receiver also queues every catalogued rank of the identified lineage that still holds the placeholder, the identified
+  rank included (a catalogued rank never receives the model's text). Insects also has the
   Redescribe button.
 - Redescribe buttons for plants and arachnids (my call: the command each domain gains serves the worker; a button is
   one small follow-up per domain if wanted).

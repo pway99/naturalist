@@ -179,25 +179,6 @@ class InsectDescriptionCommandImplTest {
     }
 
     @Test
-    void describe_aHandEditDuringTheModelCall_isNeverOverwritten() {
-        Description handWritten = new Description("Bees, by hand.", "e", "s", "u");
-        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
-            modelCalls.add(user);
-            // the admin edits the family while the model writes
-            storeDescription(handWritten);
-            return new ToolResult("describe_taxon", WRITTEN);
-        });
-        InsectCommand.DescriptionCommand command = nte.get(InsectCommand.DescriptionCommand.class);
-        storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
-
-        command.describe(Set.of(FAMILY));
-
-        assertThat(modelCalls).hasSize(1);
-        assertThat(storedDescription()).isEqualTo(handWritten);
-        assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.isPlaceholder")).hasSize(1);
-    }
-
-    @Test
     void describe_refusesANullSet_andASpecies() {
         InsectCommand.DescriptionCommand command = command(true);
 
