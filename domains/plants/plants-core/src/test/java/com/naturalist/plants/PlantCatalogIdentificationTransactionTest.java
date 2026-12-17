@@ -41,7 +41,7 @@ class PlantCatalogIdentificationTransactionTest {
         PlantSpecies species = testSpecies(genus.name());
 
         transaction.execute(new PlantCatalogIdentification(
-                null, null, genus, species, species.name()));
+                null, null, genus, species, species.name(), Set.of()));
 
         assertThat(query.genera().getByName(genus.name())).contains(genus);
         assertThat(query.species().getByName(species.name())).contains(species);
@@ -53,7 +53,7 @@ class PlantCatalogIdentificationTransactionTest {
         PlantSpecies species = testSpecies(THYMUS);
 
         transaction.execute(new PlantCatalogIdentification(
-                null, null, null, species, species.name()));
+                null, null, null, species, species.name(), Set.of()));
 
         assertThat(genusBefore).isPresent();
         assertThat(query.genera().getByName(THYMUS)).isEqualTo(genusBefore);
@@ -66,7 +66,7 @@ class PlantCatalogIdentificationTransactionTest {
         PlantFamily family = testFamily(order.name());
 
         transaction.execute(new PlantCatalogIdentification(
-                order, family, null, null, family.name()));
+                order, family, null, null, family.name(), Set.of()));
 
         assertThat(query.orders().getByName(order.name())).contains(order);
         assertThat(query.families().getByName(family.name())).contains(family);
@@ -78,7 +78,7 @@ class PlantCatalogIdentificationTransactionTest {
         PlantFamily family = testFamily(PlantOrderName.of("lamiales"));
         PlantGenus genus = testGenus(LAMIACEAE);
         PlantCatalogIdentification identification = new PlantCatalogIdentification(
-                null, family, genus, null, genus.name());
+                null, family, genus, null, genus.name(), Set.of());
 
         InvariantObservation result = methodObserver.observable(identification, "identification");
 
@@ -91,7 +91,7 @@ class PlantCatalogIdentificationTransactionTest {
         MethodObserver methodObserver = observer.forMethod("aggregate_newOrderAboveCataloguedFamily_isInvalid");
         PlantGenus genus = testGenus(LAMIACEAE);
         PlantCatalogIdentification identification = new PlantCatalogIdentification(
-                testOrder(), null, genus, null, genus.name());
+                testOrder(), null, genus, null, genus.name(), Set.of());
 
         InvariantObservation result = methodObserver.observable(identification, "identification");
 
@@ -104,7 +104,7 @@ class PlantCatalogIdentificationTransactionTest {
         MethodObserver methodObserver = observer.forMethod("aggregate_identifiedAboveDeepestNewRank_isInvalid");
         PlantSpecies species = testSpecies(THYMUS);
         PlantCatalogIdentification identification = new PlantCatalogIdentification(
-                null, null, null, species, THYMUS);
+                null, null, null, species, THYMUS, Set.of());
 
         InvariantObservation result = methodObserver.observable(identification, "identification");
 

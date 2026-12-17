@@ -111,6 +111,18 @@ class PlantOrderTest {
                 .containsExactly(".order.commonNames.[0].label");
     }
 
+    @Test
+    void withDescriptionReplacesOnlyTheDescription() {
+        PlantOrder order = new PlantOrder(PlantOrderName.of("lamiales"), TaxonomicOrder.of("Lamiales"), description(),
+                Set.of(CommonName.of("mints")), CladeName.of("lamiids"));
+        Description replacement = description();
+
+        PlantOrder updated = order.withDescription(replacement);
+
+        assertThat(updated).isEqualTo(new PlantOrder(order.name(), order.order(), replacement, order.commonNames(),
+                order.placedIn()));
+    }
+
     private static Description description() {
         return new Description(
                 RandomValue.string(), RandomValue.string(),

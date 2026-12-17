@@ -3,7 +3,7 @@ package com.naturalist.plants;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.eol.EolPageId;
-import com.naturalist.authority.eol.EolRankFacts;
+import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
 import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
@@ -16,6 +16,7 @@ import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -24,6 +25,7 @@ import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.library.CitationAssociationQuery;
 import com.naturalist.naturalist.NaturalistName;
@@ -120,7 +122,8 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newOrder().name()).isEqualTo(PlantOrderName.of("fagales"));
         assertThat(prepared.newOrder().placedIn()).as("the deepest clade above Fagales")
                 .isEqualTo(CladeName.of("rosids"));
-        assertThat(prepared.newOrder().description().preschool()).isEqualTo("A written Fagales.");
+        assertThat(prepared.newOrder().description()).as("saved as the placeholder, described in the background")
+                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
         assertThat(prepared.newFamily().name()).isEqualTo(PlantFamilyName.of("fagaceae"));
         assertThat(prepared.newFamily().orderName()).isEqualTo(PlantOrderName.of("fagales"));
         assertThat(prepared.newGenus().name()).isEqualTo(PlantGenusName.of("quercus"));
@@ -134,12 +137,11 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newSpecies().lifeCycle()).isEqualTo(LifeCycle.PERENNIAL);
         assertThat(prepared.newSpecies().nativeBioregions()).isEmpty();
         assertThat(prepared.identified()).isEqualTo(species);
-        assertThat(prompts).as("the order, family and genus are described, each from what EOL says of its page")
-                .hasSize(3)
-                .first().satisfies(prompt -> assertThat(prompt)
-                .startsWith("Taxon: Fagales")
-                .contains("Its lineage, from Life down: ")
-                .contains("Rosids > Fagales."));
+        assertThat(prepared.toDescribe()).as("the new parents, never the identified species")
+                .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
+                        PlantGenusName.of("quercus"));
+        assertThat(prompts).as("no text call runs in prepare when the model named the growth habit and life cycle")
+                .isEmpty();
     }
 
     @Test
@@ -157,8 +159,8 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newGenus().familyName()).isEqualTo(PlantFamilyName.of("lamiaceae"));
         assertThat(prepared.newSpecies().name()).isEqualTo(PlantSpeciesName.of("testmentha-aquatica"));
         assertThat(prepared.newSpecies().growthHabit()).isEqualTo(GrowthHabit.FORB_HERB);
-        assertThat(prompts).as("only the genus is a new parent, described without EOL's lineage").singleElement()
-                .isEqualTo("Taxon: Testmentha");
+        assertThat(prepared.toDescribe()).as("only the genus is a new parent").containsExactly(PlantGenusName.of("testmentha"));
+        assertThat(prompts).isEmpty();
     }
 
     @Test
@@ -228,8 +230,9 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newSpecies().lifeCycle()).isEqualTo(LifeCycle.PERENNIAL);
         assertThat(prepared.newSpecies().description()).as("the call fills the fields, not the description")
                 .isEqualTo(MODEL_DESCRIPTION);
-        assertThat(prompts).as("one call for the species, besides its three new parents' descriptions").hasSize(4)
-                .anySatisfy(prompt -> assertThat(prompt).startsWith("Taxon: Quercus agrifolia"));
+        assertThat(prompts).as("one call for the species alone; its parents are described in the background")
+                .singleElement().satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Quercus agrifolia"));
+        assertThat(prepared.toDescribe()).doesNotContain(PlantSpeciesName.of("quercus-agrifolia"));
         assertThat(violations("prepare.growthHabitNamed", Level.WARN)).isZero();
         assertThat(violations("prepare.lifeCycleNamed", Level.WARN)).isZero();
     }
@@ -246,8 +249,10 @@ class PlantIdentificationReceiverTest {
         PlantGenusName quercus = PlantGenusName.of("quercus");
         assertThat(prepared.newSpecies()).isNull();
         assertThat(prepared.newGenus().name()).isEqualTo(quercus);
-        assertThat(prepared.newGenus().description().preschool()).as("the genus is described, not the model's")
-                .isEqualTo("A written Quercus.");
+        assertThat(prepared.newGenus().description()).as("the genus holds the placeholder, not the model's")
+                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        assertThat(prepared.toDescribe()).as("the cut genus is now the identified rank and still undescribed")
+                .contains(quercus);
         assertThat(prepared.identified()).isEqualTo(quercus);
         assertThat(prompts).as("the species' own call ran once").filteredOn(p -> p.startsWith("Taxon: Quercus agri"))
                 .hasSize(1);
@@ -315,72 +320,37 @@ class PlantIdentificationReceiverTest {
     // ----- the rank source -----
 
     @Test
-    void prepare_aNewRankWithAPage_describesFromTheRankSource() {
-        List<String> prompts = new ArrayList<String>();
-        PlantIdentificationReceiver receiver = receiver(describing(null, null, prompts));
-
-        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
-
-        assertThat(seededFacts().text()).isNotBlank();
-        assertThat(prompts).as("the order's page is in the Dynamic Hierarchy, so its description is written from EOL's facts")
-                .anySatisfy(prompt -> assertThat(prompt).contains(seededFacts().text()));
-    }
-
-    @Test
-    void prepare_aNewRankWithFacts_citesThemOnThatRank() {
-        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
-
-        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
-
-        assertThat(seededFacts().citations()).isNotEmpty();
-        assertThat(seededFacts().citations()).allSatisfy(citation -> assertThat(nte.get(CitationAssociationQuery.class)
-                .findByCitationName(citation.name()).size()).as("attributed to the rank whose page it came from")
-                .isEqualTo(1));
-    }
-
-    @Test
-    void prepare_aRungWithNoPageId_keepsTheLineageSummary() {
-        List<String> prompts = new ArrayList<String>();
-        PlantIdentificationReceiver receiver = receiver(describing(null, null, prompts));
-
-        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", null)), null);
-
-        assertThat(prompts).filteredOn(prompt -> prompt.startsWith("Taxon: Quercus"))
-                .singleElement().satisfies(prompt -> assertThat(prompt)
-                .contains("Lineage in the Encyclopedia of Life, root first: "));
-    }
-
-    @Test
-    void prepare_whenTheRankSourceFails_describesFromTheLineageAndNotesTheFailure() {
+    void prepare_whenTheRankSourceFails_describesTheSpeciesFromItsLineageAndNotesTheFailure() {
         List<String> prompts = new ArrayList<String>();
         EolRankSource failing = pages -> {
             throw new IllegalStateException("EOL is down");
         };
-        PlantIdentificationReceiver receiver = new PlantIdentificationReceiver(describing(null, null, prompts),
+        PlantIdentificationReceiver receiver = new PlantIdentificationReceiver(describing("TREE", "PERENNIAL", prompts),
                 nte.get(LibraryCommand.class), nte.get(PlantQuery.class), nte.get(TreeOfLifeQuery.class),
-                nte.get(PlantCatalogIdentificationTransaction.class), failing);
+                nte.get(PlantCatalogIdentificationTransaction.class), failing, nte.get(DomainEvents.class));
 
-        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
+        receiver.prepare(placed(proposing(modelLineage(), Map.of()), oakPlacement("1151806", "47119566")), null);
 
-        assertThat(prompts).as("every new rung is described from its lineage")
-                .isNotEmpty()
-                .allSatisfy(prompt -> assertThat(prompt)
-                        .contains("Lineage in the Encyclopedia of Life, root first: "));
+        assertThat(prompts).as("the species' own call is described from its lineage")
+                .singleElement().satisfies(prompt -> assertThat(prompt)
+                .contains("Lineage in the Encyclopedia of Life, root first: "));
         assertThat(violations("factsOf.factsLookup", Level.ERROR)).as("the failure is noticed once").isEqualTo(1.0);
     }
 
     @Test
-    void prepare_aRungWhoseDescriptionFellBack_citesNoFacts() {
-        TextGenerationService failing = (tool, systemPrompt, userPrompt) -> {
-            throw new IllegalStateException("model is down");
+    void prepare_withTheFieldsNamed_readsNoFacts() {
+        List<String> reads = new ArrayList<String>();
+        EolRankSource counting = pages -> {
+            reads.add("read");
+            return RankFactsCollection.empty();
         };
-        PlantIdentificationReceiver receiver = receiver(failing);
+        PlantIdentificationReceiver receiver = new PlantIdentificationReceiver(describing(null, null, new ArrayList<String>()),
+                nte.get(LibraryCommand.class), nte.get(PlantQuery.class), nte.get(TreeOfLifeQuery.class),
+                nte.get(PlantCatalogIdentificationTransaction.class), counting, nte.get(DomainEvents.class));
 
         receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
 
-        assertThat(seededFacts().citations()).isNotEmpty();
-        assertThat(seededFacts().citations()).allSatisfy(citation -> assertThat(nte.get(CitationAssociationQuery.class)
-                .findByCitationName(citation.name()).size()).as("a placeholder states none of the facts").isZero());
+        assertThat(reads).as("no required-field call, so no EOL facts").isEmpty();
     }
 
     // ----- the catalogue write -----
@@ -415,16 +385,62 @@ class PlantIdentificationReceiverTest {
                 .isEqualTo(LifeCycle.PERENNIAL);
     }
 
+    // ----- the background description -----
+
+    @Test
+    void newParents_areSavedAsPlaceholders_andPublishedOnce() {
+        List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
+        nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
+
+        receiver.commit(receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)),
+                oakPlacement("47119566")), null));
+
+        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+                .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
+                        PlantGenusName.of("quercus")));
+        assertThat(query.orders().getByName(PlantOrderName.of("fagales")).orElseThrow().description())
+                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        assertThat(query.genera().getByName(PlantGenusName.of("quercus")).orElseThrow().description())
+                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        assertThat(query.species().getByName(PlantSpeciesName.of("quercus-agrifolia")).orElseThrow().description())
+                .as("the identified rank keeps the model's own").isEqualTo(MODEL_DESCRIPTION);
+    }
+
+    @Test
+    void catalogedParents_publishNothing() {
+        List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
+        nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
+        PlantIdentificationReceiver receiver = receiver(describing(null, null, new ArrayList<String>()));
+        EolProposedLineage thyme = new EolProposedLineage("Plantae", "Magnoliopsida", "Lamiales", "Lamiaceae",
+                "Thymus", "Thymus testensis");
+
+        receiver.commit(receiver.prepare(placed(proposing(thyme, Map.of("plant", BOTH_FIELDS)), null), null));
+
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void aSpeciesWithoutGrowthHabit_isDescribedInline_andNotQueued() {
+        List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
+        nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
+        List<String> prompts = new ArrayList<String>();
+        PlantIdentificationReceiver receiver = receiver(describing("TREE", null, prompts));
+
+        receiver.commit(receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", "{\"lifeCycle\":\"PERENNIAL\"}")),
+                oakPlacement("47119566")), null));
+
+        assertThat(prompts).singleElement().satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Quercus agrifolia"));
+        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+                .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
+                        PlantGenusName.of("quercus")));
+    }
+
     // ----- fixtures -----
 
     private PlantIdentificationReceiver receiver(TextGenerationService textGeneration) {
         nte.context(PlantsTestContextInternal.class).fake(TextGenerationService.class, textGeneration);
         return nte.get(PlantIdentificationReceiver.class);
-    }
-
-    /** EOL's facts for the seeded page the order step points at: what the real rank source answers. */
-    private EolRankFacts seededFacts() {
-        return nte.get(EolRankSource.class).factsFor(EolPageId.of("1151806")).orElseThrow();
     }
 
     private static List<String> constants(ReceiverExtras extras, String property) throws Exception {

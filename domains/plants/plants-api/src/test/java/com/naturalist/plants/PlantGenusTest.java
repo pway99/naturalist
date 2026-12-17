@@ -91,6 +91,19 @@ class PlantGenusTest {
                 .containsExactly(".genus.commonNames.[0].label");
     }
 
+    @Test
+    void withDescriptionReplacesOnlyTheDescription() {
+        PlantGenus genus = new PlantGenus(PlantGenusName.of("thymus"), PlantFamilyName.of("lamiaceae"),
+                TaxonomicFamily.of("Lamiaceae"), TaxonomicGenus.of("Thymus"), description(),
+                Set.of(CommonName.of("thyme")));
+        Description replacement = description();
+
+        PlantGenus updated = genus.withDescription(replacement);
+
+        assertThat(updated).isEqualTo(new PlantGenus(genus.name(), genus.familyName(), genus.family(), genus.genus(),
+                replacement, genus.commonNames()));
+    }
+
     private static Description description() {
         return new Description(
                 RandomValue.string(), RandomValue.string(),

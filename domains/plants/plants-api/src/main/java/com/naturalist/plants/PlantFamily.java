@@ -38,6 +38,10 @@ public record PlantFamily(
     /** The longest taxonomic family the store holds (the {@code plant_family.taxonomic_family} column). */
     public static final Integer MAX_FAMILY_LENGTH = 128;
 
+    public PlantFamily withDescription(Description value) {
+        return new PlantFamily(name, orderName, family, value, commonNames);
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i

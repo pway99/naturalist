@@ -44,6 +44,10 @@ public record PlantGenus(
     /** The longest taxonomic genus the store holds (the {@code plant_genus.taxonomic_genus} column). */
     public static final Integer MAX_GENUS_LENGTH = 128;
 
+    public PlantGenus withDescription(Description value) {
+        return new PlantGenus(name, familyName, family, genus, value, commonNames);
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i

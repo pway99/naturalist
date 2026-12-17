@@ -1,16 +1,21 @@
 package com.naturalist.plants;
 
 import com.naturalist.ddd.Aggregate;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
  * What one plant identification adds to the catalogue, persisted as a unit by
  * {@link PlantCatalogIdentificationTransaction}: the ranks new to the catalogue (each null when it is
  * already catalogued or lies below the identified rank) and the rank the photo was identified to.
+ *
+ * <p>{@code toDescribe} names the new parent ranks saved with the placeholder, to be described in the background once
+ * the transaction commits; it never names the identified rank, whose description is the model's.
  *
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under
@@ -21,7 +26,8 @@ record PlantCatalogIdentification(
         @Nullable PlantFamily newFamily,
         @Nullable PlantGenus newGenus,
         @Nullable PlantSpecies newSpecies,
-        PlantRankName identified
+        PlantRankName identified,
+        Set<PlantRankName> toDescribe
 ) implements Aggregate {
 
     @Override
@@ -32,6 +38,10 @@ record PlantCatalogIdentification(
                 .namedEntityOrNull(newGenus, "newGenus")
                 .namedEntityOrNull(newSpecies, "newSpecies")
                 .observable(identified, "identified")
+                .notNull(toDescribe, "toDescribe")
+                .whenNotNull(toDescribe, c -> c
+                        .entityNameCollection(toDescribe.stream().map(rank -> (EntityName) rank).toList(),
+                                "toDescribe"))
                 .isTrue(newFamilyUnderNewOrder(), "newFamilyUnderNewOrder")
                 .isTrue(newGenusUnderNewFamily(), "newGenusUnderNewFamily")
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")

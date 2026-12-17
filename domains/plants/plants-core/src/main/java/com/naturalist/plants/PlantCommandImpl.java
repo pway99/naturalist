@@ -11,11 +11,15 @@ class PlantCommandImpl implements PlantCommand {
 
     private final PhotoCommand photos;
 
-    PlantCommandImpl(PlantEntityCommands commands, PhotoCommand photos) {
+    private final DescriptionCommand descriptions;
+
+    PlantCommandImpl(PlantEntityCommands commands, PhotoCommand photos, DescriptionCommand descriptions) {
         Objects.requireNonNull(commands, "commands");
         Objects.requireNonNull(photos, "photos");
+        Objects.requireNonNull(descriptions, "descriptions");
         this.commands = commands;
         this.photos = photos;
+        this.descriptions = descriptions;
     }
 
     @Override
@@ -51,5 +55,10 @@ class PlantCommandImpl implements PlantCommand {
     @Override
     public PhotoCommand photos() {
         return photos;
+    }
+
+    @Override
+    public DescriptionCommand descriptions() {
+        return descriptions;
     }
 }

@@ -80,6 +80,18 @@ class PlantFamilyTest {
                 .containsExactly(".family.commonNames.[0].label");
     }
 
+    @Test
+    void withDescriptionReplacesOnlyTheDescription() {
+        PlantFamily family = new PlantFamily(PlantFamilyName.of("lamiaceae"), PlantOrderName.of("lamiales"),
+                TaxonomicFamily.of("Lamiaceae"), description(), Set.of(CommonName.of("mint family")));
+        Description replacement = description();
+
+        PlantFamily updated = family.withDescription(replacement);
+
+        assertThat(updated).isEqualTo(new PlantFamily(family.name(), family.orderName(), family.family(), replacement,
+                family.commonNames()));
+    }
+
     private static Description description() {
         return new Description(
                 RandomValue.string(), RandomValue.string(),

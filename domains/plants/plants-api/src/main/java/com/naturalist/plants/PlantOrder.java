@@ -49,6 +49,10 @@ public record PlantOrder(
     /** The longest taxonomic order the store holds (the {@code plant_order.taxonomic_order} column). */
     public static final Integer MAX_ORDER_LENGTH = 128;
 
+    public PlantOrder withDescription(Description value) {
+        return new PlantOrder(name, order, value, commonNames, placedIn);
+    }
+
     public PlantOrder withPlacedIn(@Nullable CladeName value) {
         return new PlantOrder(name, order, description, commonNames, value);
     }
