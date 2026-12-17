@@ -45,6 +45,10 @@ public record InsectFamilyInfo(
         @Nullable CladeName placedIn
 ) implements NamedEntity<InsectFamilyName>, LinnaeanFamily<InsectOrderName> {
 
+    public InsectFamilyInfo withDescription(Description value) {
+        return new InsectFamilyInfo(name, orderName, family, value, commonNames, placedIn);
+    }
+
     public InsectFamilyInfo withPlacedIn(@Nullable CladeName value) {
         return new InsectFamilyInfo(name, orderName, family, description, commonNames,
                 value);

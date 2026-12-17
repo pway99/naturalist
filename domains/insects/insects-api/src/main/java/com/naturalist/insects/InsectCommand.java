@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.EntityCommand;
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
@@ -55,6 +56,28 @@ public interface InsectCommand {
     SightingCommand sightings();
 
     PhotoCommand photos();
+
+    DescriptionCommand descriptions();
+
+    /**
+     * Use-case command: an admin has an order, family or genus described again from what the authority says of it.
+     */
+    interface DescriptionCommand {
+
+        /**
+         * Writes {@code rank}'s description anew from the authority's facts, saves it, cites the facts it states,
+         * and answers it. Only a rank still holding the placeholder is redescribed; text a person wrote is never
+         * overwritten.
+         *
+         * @throws com.naturalist.exception.InvariantViolationException when {@code rank} is null or not an order,
+         *         family or genus name, the catalogue holds no such rank (counted as {@code rankCatalogued}), or its
+         *         description is not the placeholder (counted as {@code isPlaceholder}); nothing is written and no
+         *         model is called
+         * @throws DescriptionNotWrittenException when the authority knows nothing of the rank or the writer fell
+         *         back to the placeholder; nothing is written or cited
+         */
+        Description redescribe(InsectRankName rank);
+    }
 
     /**
      * Use-case command: a naturalist's journal photo, approved for a public insect page, kept as an observation and
