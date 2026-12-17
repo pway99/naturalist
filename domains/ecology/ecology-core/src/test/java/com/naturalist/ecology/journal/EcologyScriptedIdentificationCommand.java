@@ -17,6 +17,8 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
 
     private @Nullable IdentificationOutcome outcome;
     private @Nullable IdentificationRefused refusal;
+    private @Nullable RuntimeException failure;
+    private @Nullable Runnable during;
     private @Nullable ImageMetadata lastMetadata;
     private @Nullable GridCell lastArea;
     private int calls;
@@ -25,12 +27,26 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
     public void answer(IdentificationOutcome answer) {
         this.outcome = answer;
         this.refusal = null;
+        this.failure = null;
     }
 
     /** Every later call throws {@code refused}. */
     public void refuse(IdentificationRefused refused) {
         this.refusal = refused;
         this.outcome = null;
+        this.failure = null;
+    }
+
+    /** Every later call throws {@code thrown}, as a failed vision call or an unusable photo would. */
+    public void fail(RuntimeException thrown) {
+        this.failure = thrown;
+        this.outcome = null;
+        this.refusal = null;
+    }
+
+    /** Every later call runs {@code action} before it answers, as something else happening while the model works. */
+    public void during(Runnable action) {
+        this.during = action;
     }
 
     /** How many identifications were asked for. */
@@ -54,6 +70,12 @@ public final class EcologyScriptedIdentificationCommand implements Identificatio
         calls++;
         lastMetadata = metadata;
         lastArea = area;
+        if (during != null) {
+            during.run();
+        }
+        if (failure != null) {
+            throw failure;
+        }
         if (refusal != null) {
             throw refusal;
         }

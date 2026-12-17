@@ -30,7 +30,6 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -40,7 +39,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -51,15 +49,16 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * {@code /identify} records into the journal, end to end through the app: the shared identify page, the journal, the
- * pipeline (name only), EOL's seed slice and the receiver of the right domain, then the naturalist's private sighting
- * of the identified organism with the photo tagged. A spider photo the model calls an insect lands as an arachnid
- * participant (EOL places Misumena vatia under Araneae in Arachnida, overruling the model's Insecta), and the sighting
- * page shows the routing note once; a honey bee lands as an insect participant and a coast live oak, behind the
+ * {@code /identify} records into the journal, end to end through the app: the shared identify page answers that the
+ * request was submitted, and the background worker then runs the pipeline (name only), EOL's seed slice and the
+ * receiver of the right domain, and records the naturalist's private sighting of the identified organism with the
+ * photo tagged. A spider photo the model calls an insect lands as an arachnid participant (EOL places Misumena vatia
+ * under Araneae in Arachnida, overruling the model's Insecta); a honey bee lands as an insect participant and a coast live oak, behind the
  * geranium bed, as a plant participant, EOL placing it under Archaeplastida. No photo reaches a public rank page. Only
  * the model is faked, answering by the target words; the catalogue is the in-memory mock data, never the standing
  * database.
@@ -200,14 +199,12 @@ class IdentifyRoutingTest {
 
     @Test
     void identify_spiderPhoto_landsAsAnArachnidParticipant() throws Exception {
-        MvcResult landed = identify("spider.jpg", "the white spider on the goldenrod", "203.0.113.11");
+        SightingId landed = identify("spider.jpg", "the white spider on the goldenrod", "203.0.113.11");
 
         assertLandsAsTheOnlyParticipant(landed, "arachnids", "misumena-vatia");
-        mockMvc.perform(get(landed.getResponse().getRedirectedUrl()).flashAttrs(landed.getFlashMap())
+        mockMvc.perform(get("/journal/sightings/" + NamedValues.value(landed))
                 .with(authentication(naturalistWithVision())))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("From the identifier (model-written):")))
-                .andExpect(content().string(containsString("Spiders are arachnids, not insects")));
+                .andExpect(status().isOk());
 
         assertThat(arachnidQuery.images().forParentName(ArachnidSpeciesName.of("misumena-vatia")).stream().toList())
                 .as("the photo stays in the journal: nothing reaches the public species page").isEmpty();
@@ -220,10 +217,9 @@ class IdentifyRoutingTest {
         long publicPhotos = insectQuery.images().forParentName(InsectSpeciesName.of("apis-mellifera")).stream()
                 .count();
 
-        MvcResult landed = identify("bee.jpg", BEE_TARGET, "203.0.113.12");
+        SightingId landed = identify("bee.jpg", BEE_TARGET, "203.0.113.12");
 
         assertLandsAsTheOnlyParticipant(landed, "insects", "apis-mellifera");
-        assertThat(landed.getFlashMap().isEmpty()).as("the model wrote no routing note, so no banner").isTrue();
         assertThat(insectQuery.images().forParentName(InsectSpeciesName.of("apis-mellifera")).stream().count())
                 .as("the photo stays in the journal: nothing reaches the public species page")
                 .isEqualTo(publicPhotos);
@@ -231,11 +227,9 @@ class IdentifyRoutingTest {
 
     @Test
     void identify_geraniumTarget_landsAsAPlantParticipant() throws Exception {
-        MvcResult landed = identify("oak.jpg", GERANIUM_TARGET, "203.0.113.13");
+        SightingId landed = identify("oak.jpg", GERANIUM_TARGET, "203.0.113.13");
 
         assertLandsAsTheOnlyParticipant(landed, "plants", "quercus-agrifolia");
-        assertThat(landed.getFlashMap().isEmpty())
-                .as("the model wrote no routing note, so no banner").isTrue();
         mockMvc.perform(get("/plants/quercus-agrifolia"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("quercus-agrifolia")))
@@ -247,11 +241,13 @@ class IdentifyRoutingTest {
 
     /**
      * Posts the photo from its own client address, so the app's per-client identify ceiling (two a minute) never
-     * refuses one of these tests for the others' posts.
+     * refuses one of these tests for the others' posts; the page answers that it was submitted, and the worker records
+     * the sighting this answers.
      */
-    private MvcResult identify(String fileName, String target, String client) throws Exception {
+    private SightingId identify(String fileName, String target, String client) throws Exception {
         MockMultipartFile photo = new MockMultipartFile("image", fileName, "image/jpeg", jpeg());
-        return mockMvc.perform(multipart("/identify").file(photo)
+        Set<SightingId> before = IdentifiedSightings.of(journalQuery, NATURALIST);
+        mockMvc.perform(multipart("/identify").file(photo)
                 .param("target", target)
                 .with(request -> {
                     request.setRemoteAddr(client);
@@ -260,14 +256,13 @@ class IdentifyRoutingTest {
                 .with(csrf())
                 .with(authentication(naturalistWithVision())))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("/journal/sightings/*"))
-                .andReturn();
+                .andExpect(redirectedUrl("/journal"))
+                .andExpect(flash().attribute("submitted", true));
+        return IdentifiedSightings.recordedSince(journalQuery, NATURALIST, before);
     }
 
-    /** The sighting the naturalist landed on holds the identified organism alone, and its photo shows it. */
-    private void assertLandsAsTheOnlyParticipant(MvcResult landed, String domain, String name) {
-        String url = landed.getResponse().getRedirectedUrl();
-        SightingId id = SightingId.of(UUID.fromString(url.substring("/journal/sightings/".length())));
+    /** The recorded sighting holds the identified organism alone, and its photo shows it. */
+    private void assertLandsAsTheOnlyParticipant(SightingId id, String domain, String name) {
         Sighting sighting = journalQuery.sightings().forNaturalistAndId(NATURALIST, id).orElseThrow();
         assertThat(sighting.participants()).singleElement().satisfies(participant -> {
             assertThat(participant.subject().domain().value()).isEqualTo(domain);

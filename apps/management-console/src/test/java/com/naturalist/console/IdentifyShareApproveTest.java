@@ -23,7 +23,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -32,7 +31,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Set;
-import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,14 +45,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * A photo goes from the private journal to a public organism page only through a share and an approval, end to end
- * through the app and its real security chain. Identifying a spider photo at {@code /identify} records a private
- * sighting with the arachnid as its participant; the public species page does not show the photo, and
+ * through the app and its real security chain. Identifying a spider photo at {@code /identify} submits it, and the
+ * background worker records a private sighting with the arachnid as its participant; the public species page does not show the photo, and
  * {@code /photos/{id}} answers {@code 404} to another naturalist and to someone not signed in. Once its owner shares
  * it from the sighting page and the admin approves it at {@code /admin/photo-reviews}, the species page links the
  * same {@code /photos/{id}}, which anyone may now see. Only the model is faked; the catalogue and the journal are the
@@ -200,11 +198,12 @@ class IdentifyShareApproveTest {
 
     /**
      * Identifies the spider photo at {@code /identify} from its own client address, so the per-client identify ceiling
-     * never refuses one test for the other's post; answers the sighting it recorded.
+     * never refuses one test for the other's post; answers the sighting the worker recorded for it.
      */
     private SightingId identifySpider(String client) throws Exception {
         MockMultipartFile image = new MockMultipartFile("image", "spider.jpg", "image/jpeg", jpeg());
-        MvcResult landed = mockMvc.perform(multipart("/identify").file(image)
+        Set<SightingId> before = IdentifiedSightings.of(journalQuery, OWNER);
+        mockMvc.perform(multipart("/identify").file(image)
                 .param("target", "the white spider on the goldenrod")
                 .with(request -> {
                     request.setRemoteAddr(client);
@@ -213,10 +212,9 @@ class IdentifyShareApproveTest {
                 .with(csrf())
                 .with(authentication(owner())))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("/journal/sightings/*"))
-                .andReturn();
-        String url = landed.getResponse().getRedirectedUrl();
-        return SightingId.of(UUID.fromString(url.substring("/journal/sightings/".length())));
+                .andExpect(redirectedUrl("/journal"))
+                .andExpect(flash().attribute("submitted", true));
+        return IdentifiedSightings.recordedSince(journalQuery, OWNER, before);
     }
 
     /** The sighting's one photo, kept in the journal. */

@@ -40,11 +40,19 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>identification</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>identification-api</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>photos-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>vision</artifactId>
         </dependency>
 
         <!-- TEST DEPENDENCIES -->

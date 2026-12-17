@@ -4,6 +4,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.FileName;
 import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.ecology.SightingId;
+import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
@@ -12,8 +13,10 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.GridCell;
+import com.naturalist.observation.ImageUpload;
 import com.naturalist.photos.PhotoCommand;
 import com.naturalist.photos.PhotoId;
+import com.naturalist.resilience.BulkheadFullException;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.apache.commons.lang3.StringUtils;
@@ -32,7 +35,7 @@ import java.util.function.UnaryOperator;
  * Records, corrects and deletes a naturalist's own sightings. Every refusal is counted and thrown before
  * anything is written; a delete releases the stored photos only after the database work has committed. A sighting
  * with a participant to be identified from a photo is checked whole, then saved as a request for the worker that asks
- * the model; nothing is identified here.
+ * the model; nothing is identified here. The worker hands a kept answer back to {@link #recordKept}.
  */
 @DomainService
 class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
@@ -47,6 +50,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     private final PhotoCommand photoStore;
     private final EcologySharedPhotoReceivers receivers;
     private final EcologyPendingIdentifications pendingIdentifications;
+    private final EcologyPhotoCommandImpl photoCommand;
 
     EcologySightingCommandImpl(JournalRepository.SightingRepository sightings,
                                JournalRepository.SightingPhotoRepository photos,
@@ -54,7 +58,8 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                                EcologyDeleteSightingTransaction deleteTransaction,
                                EcologyParticipants participants, EcologyZones zones, PhotoCommand photoStore,
                                EcologySharedPhotoReceivers receivers,
-                               EcologyPendingIdentifications pendingIdentifications) {
+                               EcologyPendingIdentifications pendingIdentifications,
+                               EcologyPhotoCommandImpl photoCommand) {
         this.sightings = Objects.requireNonNull(sightings, "sightings");
         this.photos = Objects.requireNonNull(photos, "photos");
         this.correctTransaction = Objects.requireNonNull(correctTransaction, "correctTransaction");
@@ -64,6 +69,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
         this.receivers = Objects.requireNonNull(receivers, "receivers");
         this.pendingIdentifications = Objects.requireNonNull(pendingIdentifications, "pendingIdentifications");
+        this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
     }
 
     @Override
@@ -153,6 +159,100 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 PendingIdentification.Status.WAITING, pendingIdentifications.now(), null, null, null);
         pendingIdentifications.submitNew(methodObserver, request);
         return request.id();
+    }
+
+    /**
+     * Records the kept answer of a claimed request: the sighting it describes is inserted, or the sighting it corrects is
+     * corrected, with the identified participant and the model's identification, and then {@code photo} is added
+     * showing that participant. Every check the submit ran is run again first, for the zone, the participants or the
+     * corrected sighting may have changed while the model worked: a request that can no longer be recorded throws its
+     * refusal, an {@code InvariantViolationException}, with nothing written. Refusals and failures are counted under
+     * the worker's {@code methodObserver}. Answers the recorded sighting's id.
+     */
+    SightingId recordKept(MethodObserver methodObserver, PendingIdentification request,
+                          IdentificationOutcome.Received received, ImageUpload photo) {
+        methodObserver.arguments(i -> i
+                .namedEntity(request, "request")
+                .valueObject(received, "received")
+                .valueObject(photo, "photo"))
+                .throwWhenInvalid();
+        Sighting written = request.correcting() == null
+                ? insertKept(methodObserver, request, received)
+                : correctKept(methodObserver, request, received);
+        addPhoto(methodObserver, written, photo, received.landing());
+        return written.id();
+    }
+
+    private Sighting insertKept(MethodObserver methodObserver, PendingIdentification request,
+                                IdentificationOutcome.Received received) {
+        Sighting awaiting = new Sighting(SightingId.create(), request.naturalist(), request.searched(),
+                request.interactions(), request.observedOn(), request.zone(), request.subZone(), request.area(),
+                request.notes(), null);
+        requireRecordable(methodObserver, awaiting, awaiting.invariantsAwaitingIdentified());
+        Sighting sighting = withIdentified(awaiting, received, request);
+        methodObserver.state(s -> s.namedEntity(sighting, "sighting")).throwWhenInvalid();
+        sightings.insert(sighting);
+        return sighting;
+    }
+
+    private Sighting correctKept(MethodObserver methodObserver, PendingIdentification request,
+                                 IdentificationOutcome.Received received) {
+        Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(request.correcting()),
+                Sighting::observedBy, request.naturalist());
+        // one identification per sighting: one identified since the request was submitted is not identified again
+        methodObserver.state(s -> s
+                .isTrue(stored.identification() == null, "notYetIdentified"))
+                .throwWhenInvalid(AlreadyIdentifiedException::new);
+        Sighting awaiting = new Sighting(stored.id(), stored.observedBy(), request.searched(), request.interactions(),
+                request.observedOn(), request.zone(), request.subZone(), request.area(), request.notes(), null);
+        methodObserver.state(awaiting.invariantsAwaitingIdentified()).throwWhenInvalid();
+        List<SightingPhoto> attached = requireCorrectable(methodObserver, stored, awaiting);
+        Sighting corrected = withIdentified(awaiting, received, request);
+        methodObserver.state(s -> s.namedEntity(corrected, "corrected")).throwWhenInvalid();
+        commitCorrection(methodObserver, corrected, attached);
+        return corrected;
+    }
+
+    /**
+     * {@code awaiting} with the identified participant and the model's identification. The identified participant
+     * takes the request's count and stage; when a searched participant already names the same entry the two are one,
+     * the searched one's count and stage winning where set.
+     */
+    private static Sighting withIdentified(Sighting awaiting, IdentificationOutcome.Received received,
+                                           PendingIdentification request) {
+        EntityRef landing = received.landing();
+        List<Participant> merged = new ArrayList<>();
+        boolean found = false;
+        for (Participant participant : awaiting.participants()) {
+            if (participant.subject().equals(landing)) {
+                found = true;
+                merged.add(new Participant(landing,
+                        participant.count() != null ? participant.count() : request.count(),
+                        participant.stage() != null ? participant.stage() : request.stage()));
+            } else {
+                merged.add(participant);
+            }
+        }
+        if (!found) {
+            merged.add(new Participant(landing, request.count(), request.stage()));
+        }
+        return awaiting.withParticipants(List.copyOf(merged)).withIdentification(received.identification());
+    }
+
+    /**
+     * Adds the request's photo to the saved sighting, showing the identified participant. The sighting is already
+     * written and the identification spent, so any failure to keep the photo is counted and the photo left out: the
+     * sighting stays.
+     */
+    private void addPhoto(MethodObserver methodObserver, Sighting sighting, ImageUpload photo, EntityRef landing) {
+        try {
+            photoCommand.storeShowing(methodObserver, sighting, photo, List.of(landing));
+        } catch (BulkheadFullException busy) {
+            methodObserver.refused("notBusy").observe(Level.WARN);
+        } catch (RuntimeException notKept) {
+            // the store refused it or failed, or its row failed: the stored photo is already released
+            methodObserver.noticeError("photoStore", notKept, Handling.SWALLOWED);
+        }
     }
 
     @Override

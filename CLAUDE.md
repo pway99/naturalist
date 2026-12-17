@@ -138,7 +138,8 @@ ecology-api                 →  framework, identifiers, catalog, observation, m
 ecology-repository-test     →  ecology-api, insects-api, plants-api, arachnids-api (its fixtures' and codec
                                mock's participant names), framework-test, identifiers-test
 ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog, taxonomy,
-                               identification-api (a sighting's identify row), photos-api (PhotoCommand: a
+                               identification-api (a sighting's identify row), identification and vision (the
+                               identification worker answers their refusals), photos-api (PhotoCommand: a
                                sighting photo is stored once in the photo store)
 ecology-console             →  ecology-api, ecology-core, catalog, zone-api, observation, taxonomy,
                                identification and vision (an identify row's refusals), photos-api (PhotoQuery:
