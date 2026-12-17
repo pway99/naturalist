@@ -89,6 +89,13 @@ caller that forgets. Double counting is accepted. Pat, 2026-12-15.
   never trace the call path to decide whether a layer may observe. Example: a failed insert is
   noticed in `InsectLifeStageTransaction.insert` and again in `AbstractEntityRepository.insert`;
   metrics are tagged by class and method, so the two counts stay apart.
+  **Exception: a value read from a cache.** A value answered by `SnapshotCache.get()` is not
+  observed again by its reader. The cache checks every value's invariants when it is built (and
+  `empty` when it starts), refuses one that breaks them, and holds only immutable types, so the
+  value is as valid as when it was checked. A cache exists for hot read paths, and observing on
+  every read redoes a walk that only a rebuild can change. Example: `TreeOfLifeQueryImpl` answers
+  from `tree.get()` without observing the `CladeForest`; `SnapshotCache.rebuild` counts a refused
+  forest under `TreeOfLifeQueryImpl.rebuild.candidate` (Pat, 2026-12-16).
 - **P3. Bad input from outside is rejected at the edge.** An edge is an inbound adapter: a
   `@RestController` or a message handler. Jackson deserializes the request there, before anything
   is submitted to a core module, so an inbound deserialization error never reaches domain or
@@ -469,6 +476,8 @@ invalid value make this method throw?*
   the consumer that uses it observes it. Example: a repository read checks its arguments and
   returns what it read without observing it; the query or command that uses the result observes
   it.
+- **A value read from a `SnapshotCache`:** neither. The cache refused any invalid value before
+  it could be read, so the reader trusts it (P2's cache exception, Pat 2026-12-16).
 
 A producer never throws on a value only because it is invalid; it does not know whether its
 consumers care. **Observe what you were given, not what you built.** A method's `arguments(...)`
@@ -807,7 +816,7 @@ its constructor through `observer.arguments("constructor", ...).throwWhenInvalid
 user, so there is nothing for a consumer to decide (Pat, 2026-12-13). A name type that is ever read
 from storage or JSON is not exempt.
 
-**A cached value is an identified read model, and its reader observes it.** A cache returns a value by
+**A cached value is an identified read model, and a keyed cache's reader observes it.** A cache returns a value by
 its key, so what it holds has an identity: it is never a `ValueObject`. A value stored in a `KeyedCache`
 is a `ReadModel` projected from the stored record it was built from, and implements `Named<KEY>` with
 `key()` answering that record's identity. A `SnapshotCache` holds one value and no key, so its value is a
@@ -817,11 +826,11 @@ not build what it gets. Consumers are responsible for observing what they are gi
 value that cannot be observed takes that responsibility away. So the record declares `invariants()`
 (P6), and the method that reads it from the cache observes it before using it: its invariants
 (`readModel(...)`) and that its `key()` is the key asked for. It decides what an absent, invalid or
-mismatched entry means for it, such as dropping the entry so it is built again. A snapshot cannot be
-dropped, since it is the only value until the next build: its reader counts an invalid one and still
-answers from it. The edge-only view-record exemption never covers a cached value. Examples:
-`DepictionRenderer.DepictionStructure`, read by `renderMolfile`, and `CladeForest`, read by
-`TreeOfLifeQueryImpl.snapshot` (Pat, 2026-12-13).
+mismatched entry means for it, such as dropping the entry so it is built again. A `SnapshotCache`
+value is the exception: the cache checks its invariants at every build and refuses an invalid one, so
+its reader does not observe it again (P2's cache exception, Pat 2026-12-16, superseding the snapshot
+half of the 2026-12-13 ruling). The edge-only view-record exemption never covers a cached value.
+Example: `DepictionRenderer.DepictionStructure`, read by `renderMolfile` (Pat, 2026-12-13).
 
 **The metrics path degrades; it never throws.** The metrics page is the window into errors, so it
 must keep answering when what it is given is wrong. Everything on that path (the kernel's

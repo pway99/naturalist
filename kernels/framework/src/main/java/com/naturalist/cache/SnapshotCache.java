@@ -14,6 +14,7 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
 
 /**
@@ -28,8 +29,14 @@ import com.naturalist.observability.Observer;
  * Events published during the first build are not delivered: the cache subscribes after that build, and no publisher
  * runs during construction. It meters itself under its {@link CacheName}: builds by outcome, the entries the snapshot
  * holds, and the age of the last successful build.
+ * <p>
+ * The cache answers only valid values. It checks {@code empty} when it starts and every build's value before swapping
+ * it in, and refuses one that breaks its own invariants as it refuses a failed build. A cached type must be immutable,
+ * so the value stays as valid as it was when checked. A reader of {@link #get()} therefore does not observe the value
+ * again (the P2 exception in docs/observability-standards.md, Pat's ruling of 2026-12-16): the check runs once per
+ * build, not once per read on the hot paths a snapshot serves.
  */
-public final class SnapshotCache<T> {
+public final class SnapshotCache<T extends Observable> {
 
     private static final Observer observer = Observer.forClass(SnapshotCache.class);
 
@@ -81,22 +88,22 @@ public final class SnapshotCache<T> {
      * Builds the snapshot now, subscribes to each of {@code refreshOn}, and registers the cache's meters.
      *
      * @param owner the class that owns the cache, for the meter-name clash check
-     * @param empty what {@link #get()} answers until a build succeeds
+     * @param empty what {@link #get()} answers until a build succeeds; it must pass its own invariants
      * @param entries how many entries a snapshot holds, for the {@code entries} gauge
      */
-    public static <T> SnapshotCache<T> start(CacheName name, Class<?> owner, T empty, Supplier<T> build,
-                                             ToIntFunction<T> entries, DomainEvents events,
-                                             List<Class<? extends ValueObject>> refreshOn) {
+    public static <T extends Observable> SnapshotCache<T> start(CacheName name, Class<?> owner, T empty, Supplier<T> build,
+                                                                ToIntFunction<T> entries, DomainEvents events,
+                                                                List<Class<? extends ValueObject>> refreshOn) {
         return start(name, owner, empty, build, entries, events, refreshOn, RETRY_DELAY);
     }
 
-    static <T> SnapshotCache<T> start(CacheName name, Class<?> owner, T empty, Supplier<T> build,
-                                      ToIntFunction<T> entries, DomainEvents events,
-                                      List<Class<? extends ValueObject>> refreshOn, Duration retryDelay) {
+    static <T extends Observable> SnapshotCache<T> start(CacheName name, Class<?> owner, T empty, Supplier<T> build,
+                                                         ToIntFunction<T> entries, DomainEvents events,
+                                                         List<Class<? extends ValueObject>> refreshOn, Duration retryDelay) {
         observer.arguments("start", i -> i
                 .notNull(name, "name")
                 .notNull(owner, "owner")
-                .notNull(empty, "empty")
+                .observable(empty, "empty")
                 .notNull(build, "build")
                 .notNull(entries, "entries")
                 .notNull(events, "events")
@@ -112,7 +119,7 @@ public final class SnapshotCache<T> {
         return cache;
     }
 
-    /** The current snapshot; never waits for a build. */
+    /** The current snapshot, which passed its own invariants when it was built; never waits for a build. */
     public T get() {
         return snapshot.get();
     }
@@ -182,8 +189,8 @@ public final class SnapshotCache<T> {
     }
 
     /**
-     * Builds a new snapshot and swaps it in; a build that fails or answers null is noticed in the owner's scope and
-     * the current snapshot stays.
+     * Builds a new snapshot and swaps it in; a build that fails, answers null or answers a value that breaks its own
+     * invariants is noticed in the owner's scope and the current snapshot stays.
      */
     private void rebuild() {
         MethodObserver methodObserver = Observer.forClass(owner).forMethod("rebuild");
@@ -195,8 +202,9 @@ public final class SnapshotCache<T> {
             methodObserver.noticeError("build", e, Handling.SWALLOWED);
             return;
         }
-        // a build that answers null is counted once, at WARN, and the current snapshot stays
-        if (methodObserver.state(s -> s.notNull(next, "candidate")).observe(Level.WARN).isNotValid()) {
+        // a build that answers null, or a value that breaks its own rules, is counted once, at WARN, and the current
+        // snapshot stays: nothing invalid enters the cache, so its readers need not observe what get() answers
+        if (methodObserver.state(s -> s.observable(next, "candidate")).observe(Level.WARN).isNotValid()) {
             CacheMeters.build(name, false);
             return;
         }

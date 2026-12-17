@@ -46,7 +46,8 @@ import java.util.stream.Stream;
  * clades (every clade, and the lineages of their anchor nodes) and built again when the clades change
  * ({@link CladesChanged}) or EOL's tree does ({@link EolHierarchyChanged}); how the build, the swap, the events and the
  * retry of a failed first build work is {@code SnapshotCache}'s. Each port call reads the snapshot once and answers
- * from it. The clades
+ * from it without observing it again: the cache refuses a forest that breaks its invariants (the P2 exception for a
+ * cached value). The clades
  * and lineages a build reads are its own to judge (J4): an invalid one is counted at WARN and left out, and so is a
  * clade whose anchor node EOL lacks, which then stands alone.
  * <p>
@@ -96,14 +97,13 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
     public Optional<CladeView> getByName(CladeName name) {
         MethodObserver methodObserver = observer.forMethod("getByName");
         methodObserver.arguments(i -> i.entityName(name, "name")).throwWhenInvalid();
-        return view(name, snapshot(methodObserver), shown -> references(methodObserver, shown));
+        return view(name, tree.get(), shown -> references(methodObserver, shown));
     }
 
     @Override
     public Optional<CladeView> outline(CladeName name) {
-        MethodObserver methodObserver = observer.forMethod("outline");
-        methodObserver.arguments(i -> i.entityName(name, "name")).throwWhenInvalid();
-        return view(name, snapshot(methodObserver), shown -> Map.of());
+        observer.arguments("outline", i -> i.entityName(name, "name")).throwWhenInvalid();
+        return view(name, tree.get(), shown -> Map.of());
     }
 
     /**
@@ -138,9 +138,8 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
 
     @Override
     public CladeView outlineOf(EolLineage lineage) {
-        MethodObserver methodObserver = observer.forMethod("outlineOf");
-        methodObserver.arguments(i -> i.readModel(lineage, "lineage")).throwWhenInvalid();
-        CladeForest forest = snapshot(methodObserver);
+        observer.arguments("outlineOf", i -> i.readModel(lineage, "lineage")).throwWhenInvalid();
+        CladeForest forest = tree.get();
         List<CladeStep> trail = forest.trailThrough(lineage);
         Map<CladeName, List<CladeStep>> narrower = new LinkedHashMap<>();
         trail.stream()
@@ -157,9 +156,8 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
 
     @Override
     public List<CladeStep> ancestry(CladeName name) {
-        MethodObserver methodObserver = observer.forMethod("ancestry");
-        methodObserver.arguments(i -> i.entityName(name, "name")).throwWhenInvalid();
-        return snapshot(methodObserver).trail(name);
+        observer.arguments("ancestry", i -> i.entityName(name, "name")).throwWhenInvalid();
+        return tree.get().trail(name);
     }
 
     /**
@@ -170,13 +168,12 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
      */
     @Override
     public CladeTreeNode tree() {
-        MethodObserver methodObserver = observer.forMethod("tree");
-        CladeForest forest = snapshot(methodObserver);
+        CladeForest forest = tree.get();
         List<CladeInfo> roots = forest.roots();
         if (roots.isEmpty()) {
             return CladeTreeNode.of(LIFE, "Life", Optional.empty(), List.of());
         }
-        methodObserver.state(i -> i.isTrue(roots.size() == 1, "singleRoot")).observe(Level.WARN);
+        observer.state("tree", i -> i.isTrue(roots.size() == 1, "singleRoot")).observe(Level.WARN);
         return treeNode(forest, roots.getFirst());
     }
 
@@ -230,17 +227,6 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
                             cited.sort(Comparator.comparing(Citation::title));
                             return List.copyOf(cited);
                         })));
-    }
-
-    /**
-     * The current snapshot, observed: it is read back from the cache, not built by the caller. One that breaks its
-     * rules is counted at WARN in the caller's scope and still answered, since it is the only tree there is until the
-     * next build; {@link CladeForest#of} refuses broken structure, so this is a guard.
-     */
-    private CladeForest snapshot(MethodObserver methodObserver) {
-        CladeForest forest = tree.get();
-        methodObserver.state(s -> s.readModel(forest, "forest")).observe(Level.WARN);
-        return forest;
     }
 
     /** The snapshot cache's build: the forest, its WARN observations tagged with this method. */

@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.events.DomainEvents;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.MeterNames;
 import io.micrometer.core.instrument.Metrics;
@@ -18,17 +19,27 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SnapshotCacheTest {
 
     private static final Duration LONG_DELAY = Duration.ofHours(1);
-    private static final int EMPTY = -1;
+    private static final int EMPTY_VALUE = -1;
+    private static final Count EMPTY = new Count(EMPTY_VALUE);
 
     record Changed(int number) implements ValueObject {
         @Override
         public Consumer<Constraints> invariants() {
             return c -> {
             };
+        }
+    }
+
+    /** The cached value: valid when it is not below the empty value. */
+    record Count(int value) implements ValueObject {
+        @Override
+        public Consumer<Constraints> invariants() {
+            return c -> c.isTrue(value >= EMPTY_VALUE, "notBelowEmpty");
         }
     }
 
@@ -50,9 +61,11 @@ class SnapshotCacheTest {
         Metrics.removeRegistry(meters);
     }
 
-    private SnapshotCache<Integer> start(Supplier<Integer> build) {
-        return SnapshotCache.start(CacheName.of("test-snapshot"), SnapshotCacheTest.class, EMPTY, build,
-                value -> value, events, List.of(Changed.class), LONG_DELAY);
+    private SnapshotCache<Count> start(Supplier<Integer> build) {
+        return SnapshotCache.start(CacheName.of("test-snapshot"), SnapshotCacheTest.class, EMPTY, () -> {
+            Integer value = build.get();
+            return value == null ? null : new Count(value);
+        }, Count::value, events, List.of(Changed.class), LONG_DELAY);
     }
 
     private double failed() {
@@ -62,26 +75,26 @@ class SnapshotCacheTest {
 
     @Test
     void start_buildsOnce_andGetAnswersIt() {
-        SnapshotCache<Integer> cache = start(builds::incrementAndGet);
+        SnapshotCache<Count> cache = start(builds::incrementAndGet);
 
-        assertThat(cache.get()).isEqualTo(1);
+        assertThat(cache.get().value()).isEqualTo(1);
         assertThat(builds).hasValue(1);
     }
 
     @Test
     void event_rebuilds() {
-        SnapshotCache<Integer> cache = start(builds::incrementAndGet);
+        SnapshotCache<Count> cache = start(builds::incrementAndGet);
 
         events.publish(new Changed(1));
 
-        assertThat(cache.get()).isEqualTo(2);
+        assertThat(cache.get().value()).isEqualTo(2);
     }
 
     @Test
     void read_duringRebuild_answersOldValue() throws InterruptedException {
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        SnapshotCache<Integer> cache = start(() -> {
+        SnapshotCache<Count> cache = start(() -> {
             int n = builds.incrementAndGet();
             if (n == 2) {
                 entered.countDown();
@@ -98,18 +111,18 @@ class SnapshotCacheTest {
         try {
             assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
 
-            assertThat(cache.get()).isEqualTo(1);
+            assertThat(cache.get().value()).isEqualTo(1);
         } finally {
             release.countDown();
             publisher.join(10_000);
         }
         assertThat(publisher.isAlive()).isFalse();
-        assertThat(cache.get()).isEqualTo(2);
+        assertThat(cache.get().value()).isEqualTo(2);
     }
 
     @Test
     void eventDuringBuild_causesExactlyOneMoreBuild() {
-        SnapshotCache<Integer> cache = start(() -> {
+        SnapshotCache<Count> cache = start(() -> {
             int n = builds.incrementAndGet();
             if (n == 2) {
                 events.publish(new Changed(1));
@@ -121,12 +134,12 @@ class SnapshotCacheTest {
         events.publish(new Changed(0));
 
         assertThat(builds).hasValue(3);
-        assertThat(cache.get()).isEqualTo(3);
+        assertThat(cache.get().value()).isEqualTo(3);
     }
 
     @Test
     void failedBuild_keepsOldValue_andCountsFailure() {
-        SnapshotCache<Integer> cache = start(() -> {
+        SnapshotCache<Count> cache = start(() -> {
             int n = builds.incrementAndGet();
             if (n == 2) {
                 throw new IllegalStateException("down");
@@ -136,21 +149,21 @@ class SnapshotCacheTest {
 
         events.publish(new Changed(1));
 
-        assertThat(cache.get()).isEqualTo(1);
+        assertThat(cache.get().value()).isEqualTo(1);
         assertThat(failed()).isEqualTo(1.0);
 
         events.publish(new Changed(2));
 
-        assertThat(cache.get()).isEqualTo(3);
+        assertThat(cache.get().value()).isEqualTo(3);
     }
 
     @Test
     void nullBuild_keepsOldValue_andCountsFailure() {
-        SnapshotCache<Integer> cache = start(() -> builds.incrementAndGet() == 2 ? null : builds.get());
+        SnapshotCache<Count> cache = start(() -> builds.incrementAndGet() == 2 ? null : builds.get());
 
         events.publish(new Changed(1));
 
-        assertThat(cache.get()).isEqualTo(1);
+        assertThat(cache.get().value()).isEqualTo(1);
         assertThat(failed()).isEqualTo(1.0);
     }
 
@@ -180,7 +193,7 @@ class SnapshotCacheTest {
 
     @Test
     void entriesThatThrows_readsNaN_andIsNoticed() {
-        SnapshotCache.start(CacheName.of("test-snapshot"), SnapshotCacheTest.class, EMPTY, () -> 7,
+        SnapshotCache.start(CacheName.of("test-snapshot"), SnapshotCacheTest.class, EMPTY, () -> new Count(7),
                 value -> {
                     throw new IllegalStateException("cannot count");
                 }, events, List.of(Changed.class), LONG_DELAY);
@@ -195,7 +208,7 @@ class SnapshotCacheTest {
 
     @Test
     void alwaysFailingAfterGood_keepsValue_noRetryScheduled() {
-        SnapshotCache<Integer> cache = start(() -> {
+        SnapshotCache<Count> cache = start(() -> {
             int n = builds.incrementAndGet();
             if (n > 1) {
                 throw new IllegalStateException("down");
@@ -207,24 +220,24 @@ class SnapshotCacheTest {
         events.publish(new Changed(2));
         events.publish(new Changed(3));
 
-        assertThat(cache.get()).isEqualTo(1);
+        assertThat(cache.get().value()).isEqualTo(1);
         assertThat(failed()).isEqualTo(3.0);
         assertThat(cache.retryPending()).isFalse();
     }
 
     @Test
     void firstBuildFails_emptyAnswers_oneRetryScheduled() {
-        SnapshotCache<Integer> cache = start(() -> {
+        SnapshotCache<Count> cache = start(() -> {
             throw new IllegalStateException("down");
         });
 
-        assertThat(cache.get()).isEqualTo(EMPTY);
+        assertThat(cache.get().value()).isEqualTo(EMPTY_VALUE);
         assertThat(cache.retryPending()).isTrue();
     }
 
     @Test
     void retryFirstBuild_buildsAndClearsPending() {
-        SnapshotCache<Integer> cache = start(() -> {
+        SnapshotCache<Count> cache = start(() -> {
             int n = builds.incrementAndGet();
             if (n == 1) {
                 throw new IllegalStateException("down");
@@ -234,13 +247,13 @@ class SnapshotCacheTest {
 
         cache.retryFirstBuild();
 
-        assertThat(cache.get()).isEqualTo(2);
+        assertThat(cache.get().value()).isEqualTo(2);
         assertThat(cache.retryPending()).isFalse();
     }
 
     @Test
     void retryFirstBuild_secondCall_doesNothing() {
-        SnapshotCache<Integer> cache = start(() -> {
+        SnapshotCache<Count> cache = start(() -> {
             builds.incrementAndGet();
             throw new IllegalStateException("down");
         });
@@ -254,7 +267,7 @@ class SnapshotCacheTest {
 
     @Test
     void successfulEventBuild_cancelsRetry() {
-        SnapshotCache<Integer> cache = start(() -> {
+        SnapshotCache<Count> cache = start(() -> {
             int n = builds.incrementAndGet();
             if (n == 1) {
                 throw new IllegalStateException("down");
@@ -265,27 +278,27 @@ class SnapshotCacheTest {
 
         events.publish(new Changed(1));
 
-        assertThat(cache.get()).isEqualTo(2);
+        assertThat(cache.get().value()).isEqualTo(2);
         assertThat(cache.retryPending()).isFalse();
     }
 
     @Test
     void eventPublishedDuringFirstBuild_notDelivered() {
-        SnapshotCache<Integer> cache = start(() -> {
+        SnapshotCache<Count> cache = start(() -> {
             events.publish(new Changed(1));
             return builds.incrementAndGet();
         });
 
         assertThat(builds).hasValue(1);
-        assertThat(cache.get()).isEqualTo(1);
+        assertThat(cache.get().value()).isEqualTo(1);
     }
 
     @Test
     void meters_carryName() {
-        SnapshotCache<Integer> cache = SnapshotCache.start(CacheName.of("test-snapshot"), SnapshotCacheTest.class, EMPTY,
-                () -> 7, value -> value, events, List.of(Changed.class));
+        SnapshotCache<Count> cache = SnapshotCache.start(CacheName.of("test-snapshot"), SnapshotCacheTest.class, EMPTY,
+                () -> new Count(7), Count::value, events, List.of(Changed.class));
 
-        assertThat(cache.get()).isEqualTo(7);
+        assertThat(cache.get().value()).isEqualTo(7);
         assertThat(meters.find(MeterNames.CACHE_ENTRIES).tag(MeterNames.CACHE, "test-snapshot")
                 .tag(MeterNames.CACHE_TYPE, MeterNames.SNAPSHOT).gauge().value()).isEqualTo(7.0);
         double age = meters.find(MeterNames.CACHE_AGE).tag(MeterNames.CACHE, "test-snapshot").gauge().value();
@@ -294,11 +307,42 @@ class SnapshotCacheTest {
 
     @Test
     void age_isNaN_whenFirstBuildFailed() {
-        SnapshotCache<Integer> cache = start(() -> {
+        SnapshotCache<Count> cache = start(() -> {
             throw new IllegalStateException("down");
         });
 
-        assertThat(cache.get()).isEqualTo(EMPTY);
+        assertThat(cache.get().value()).isEqualTo(EMPTY_VALUE);
         assertThat(meters.find(MeterNames.CACHE_AGE).tag(MeterNames.CACHE, "test-snapshot").gauge().value()).isNaN();
+    }
+
+    @Test
+    void invalidBuild_keepsOldValue_countsFailure_andWarns() {
+        SnapshotCache<Count> cache = start(() -> builds.incrementAndGet() == 2 ? -2 : builds.get());
+
+        events.publish(new Changed(1));
+
+        assertThat(cache.get().value()).isEqualTo(1);
+        assertThat(failed()).isEqualTo(1.0);
+        double warned = meters.find(MeterNames.CHECK).tag(MeterNames.KIND, "state").tag(MeterNames.LEVEL, "warn")
+                .tag(MeterNames.OUTCOME, MeterNames.VIOLATED).counters().stream()
+                .filter(c -> c.getId().getTag(MeterNames.NAME).startsWith("SnapshotCacheTest.rebuild.candidate"))
+                .mapToDouble(c -> c.count()).sum();
+        assertThat(warned).isGreaterThanOrEqualTo(1.0);
+    }
+
+    @Test
+    void invalidFirstBuild_keepsEmpty_andSchedulesRetry() {
+        SnapshotCache<Count> cache = start(() -> -2);
+
+        assertThat(cache.get()).isEqualTo(EMPTY);
+        assertThat(cache.retryPending()).isTrue();
+        assertThat(failed()).isEqualTo(1.0);
+    }
+
+    @Test
+    void invalidEmpty_refusedAtStart() {
+        assertThatThrownBy(() -> SnapshotCache.start(CacheName.of("test-snapshot"), SnapshotCacheTest.class,
+                new Count(-5), () -> new Count(1), Count::value, events, List.of(Changed.class), LONG_DELAY))
+                .isInstanceOf(InvariantViolationException.class);
     }
 }
