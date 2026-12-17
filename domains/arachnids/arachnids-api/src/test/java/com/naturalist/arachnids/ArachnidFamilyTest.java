@@ -43,7 +43,7 @@ class ArachnidFamilyTest {
     @Test
     void allNullComponentsReportEveryViolation() {
         MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
-        ArachnidFamily family = new ArachnidFamily(null, null, null, null, null, null, null);
+        ArachnidFamily family = new ArachnidFamily(null, null, null, null, null, null, null, null);
 
         InvariantObservation result = methodObserver.namedEntity(family, "family");
 
@@ -79,19 +79,19 @@ class ArachnidFamilyTest {
                 description(),
                 Set.of(CommonName.of("orb weavers")),
                 huntingStrategy,
-                null);
+                null, null);
     }
 
     @Test
     void withDescriptionReplacesOnlyTheDescription() {
         ArachnidFamily family = new ArachnidFamily(ArachnidFamilyName.of("araneidae"), ArachnidOrderName.of("araneae"),
                 TaxonomicFamily.of("Araneidae"), description(), Set.of(CommonName.of("orb weavers")),
-                HuntingStrategy.WEB_BUILDER, "in the garden");
+                HuntingStrategy.WEB_BUILDER, "in the garden", null);
         Description replacement = description();
 
         assertThat(family.withDescription(replacement)).isEqualTo(new ArachnidFamily(family.name(),
                 family.orderName(), family.family(), replacement, family.commonNames(), family.huntingStrategy(),
-                family.sightingNotes()));
+                family.sightingNotes(), null));
     }
 
     private static Description description() {

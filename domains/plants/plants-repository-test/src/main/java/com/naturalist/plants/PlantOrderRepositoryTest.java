@@ -1,6 +1,12 @@
 package com.naturalist.plants;
 
 import com.naturalist.RandomValue;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.fieldnotes.CommonName;
@@ -47,7 +53,7 @@ interface PlantOrderRepositoryTest
                 TaxonomicOrder.of("Order" + RandomValue.string()),
                 description(),
                 Set.of(),
-                null);
+                null, null);
     }
 
     @Override
@@ -57,7 +63,7 @@ interface PlantOrderRepositoryTest
                 TaxonomicOrder.of("Order" + RandomValue.string()),
                 description(),
                 Set.of(),
-                null);
+                null, null);
     }
 
     @Override
@@ -70,7 +76,32 @@ interface PlantOrderRepositoryTest
                 TaxonomicOrder.of("Order" + RandomValue.string()),
                 description(),
                 Set.of(CommonName.of("alt-" + RandomValue.string())),
-                null);
+                null, null);
+    }
+
+    @Test
+    default void getByEolPages_known() {
+        // a fixture rank EOL does not hold has no page, so only the known ranks that have one are asked for
+        List<PlantOrder> paged = repository().getByEntityNameSet(Set.copyOf(knownEntityNames())).stream()
+                .filter(r -> r.eolPage() != null).toList();
+        Set<EolPageId> pages = paged.stream().map(PlantOrder::eolPage).collect(Collectors.toSet());
+        assertThat(pages).as("fixture pages for the known ranks").isNotEmpty();
+
+        assertThat(repository().getByEolPages(pages))
+                .extracting(PlantOrder::name)
+                .containsExactlyInAnyOrderElementsOf(paged.stream().map(PlantOrder::name).toList());
+    }
+
+    @Test
+    default void getByEolPages_notFound() {
+        assertThat(repository().getByEolPages(Set.of(EolPageId.of("999999999999")))).isEmpty();
+    }
+
+    @Test
+    default void getByEolPages_null() {
+        assertThatThrownBy(() -> repository().getByEolPages(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
     }
 
     private static Description description() {

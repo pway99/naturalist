@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.data.EntityRepository;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
@@ -13,6 +14,9 @@ import java.util.Set;
 class PlantRepository {
     protected interface SpeciesRepository extends EntityRepository<PlantSpeciesName, PlantSpecies> {
 
+        /** The speciess whose EOL page is one of {@code pages}, in one read; a page no species holds is skipped. */
+        List<PlantSpecies> getByEolPages(Set<EolPageId> pages);
+
         List<PlantSpecies> getByGenusName(PlantGenusName genusName);
 
         /** Batched sibling of {@link #getByGenusName} across a set of genera. */
@@ -21,16 +25,25 @@ class PlantRepository {
 
     protected interface OrderRepository
             extends EntityRepository<PlantOrderName, PlantOrder> {
+
+        /** The orders whose EOL page is one of {@code pages}, in one read; a page no order holds is skipped. */
+        List<PlantOrder> getByEolPages(Set<EolPageId> pages);
     }
 
     protected interface FamilyRepository
             extends EntityRepository<PlantFamilyName, PlantFamily> {
+
+        /** The familys whose EOL page is one of {@code pages}, in one read; a page no family holds is skipped. */
+        List<PlantFamily> getByEolPages(Set<EolPageId> pages);
 
         List<PlantFamily> getByOrderName(PlantOrderName orderName);
     }
 
     protected interface GenusRepository
             extends EntityRepository<PlantGenusName, PlantGenus> {
+
+        /** The genuss whose EOL page is one of {@code pages}, in one read; a page no genus holds is skipped. */
+        List<PlantGenus> getByEolPages(Set<EolPageId> pages);
 
         List<PlantGenus> getByFamilyName(PlantFamilyName familyName);
     }

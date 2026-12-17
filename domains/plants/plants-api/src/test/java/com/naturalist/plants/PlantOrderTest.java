@@ -26,7 +26,7 @@ class PlantOrderTest {
                 TaxonomicOrder.of("Lamiales"),
                 description(),
                 Set.of(CommonName.of("mint order")),
-                CladeName.of("magnoliids"));
+                CladeName.of("magnoliids"), null);
 
         InvariantObservation result = methodObserver.namedEntity(order, "order");
 
@@ -41,7 +41,7 @@ class PlantOrderTest {
                 TaxonomicOrder.of("Piperales"),
                 description(),
                 Set.of(),
-                null);
+                null, null);
 
         InvariantObservation result = methodObserver.namedEntity(order, "order");
 
@@ -51,7 +51,7 @@ class PlantOrderTest {
     @Test
     void allNullComponentsReportEveryViolation() {
         MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
-        PlantOrder order = new PlantOrder(null, null, null, null, null);
+        PlantOrder order = new PlantOrder(null, null, null, null, null, null);
 
         InvariantObservation result = methodObserver.namedEntity(order, "order");
 
@@ -70,7 +70,7 @@ class PlantOrderTest {
                 TaxonomicOrder.of("Piperales"),
                 description(),
                 Set.of(),
-                null);
+                null, null);
 
         PlantOrder updated = order.withPlacedIn(CladeName.of("magnoliids"));
 
@@ -86,7 +86,7 @@ class PlantOrderTest {
                 TaxonomicOrder.of("Piperales"),
                 description(),
                 Set.of(),
-                CladeName.of("Not A Slug"));
+                CladeName.of("Not A Slug"), null);
 
         InvariantObservation result = methodObserver.namedEntity(order, "order");
 
@@ -103,7 +103,7 @@ class PlantOrderTest {
                 TaxonomicOrder.of("Lamiales"),
                 description(),
                 Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))),
-                null);
+                null, null);
 
         InvariantObservation result = methodObserver.namedEntity(order, "order");
 
@@ -114,13 +114,13 @@ class PlantOrderTest {
     @Test
     void withDescriptionReplacesOnlyTheDescription() {
         PlantOrder order = new PlantOrder(PlantOrderName.of("lamiales"), TaxonomicOrder.of("Lamiales"), description(),
-                Set.of(CommonName.of("mints")), CladeName.of("lamiids"));
+                Set.of(CommonName.of("mints")), CladeName.of("lamiids"), null);
         Description replacement = description();
 
         PlantOrder updated = order.withDescription(replacement);
 
         assertThat(updated).isEqualTo(new PlantOrder(order.name(), order.order(), replacement, order.commonNames(),
-                order.placedIn()));
+                order.placedIn(), null));
     }
 
     private static Description description() {

@@ -83,7 +83,7 @@ class InsectCatalogIdentificationTransactionTest {
                 TaxonomicSpecies.of("secundus"),
                 description(),
                 Set.of(CommonName.of("Second Test Fly")),
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
         CatalogIdentification second = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(secondSpecies),
                 taxonomy(),
@@ -108,7 +108,7 @@ class InsectCatalogIdentificationTransactionTest {
         InsectFamilyInfo family = new InsectFamilyInfo(
                 familyName, orderName,
                 TaxonomicFamily.of("Bogusidae"), description(),
-                Set.of(CommonName.of("Bogus Lacewings")), null);
+                Set.of(CommonName.of("Bogus Lacewings")), null, null);
         TaxonomicClassification taxonomy = new TaxonomicClassification(
                 TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Bogusidae"),
                 null, null);
@@ -138,7 +138,7 @@ class InsectCatalogIdentificationTransactionTest {
         InsectOrderName orderName = InsectOrderName.of("neuroptera"); // real seeded order
         InsectGenusInfo genus = new InsectGenusInfo(
                 genusName, familyName, TaxonomicGenus.of("Fictus"), description(),
-                Set.of(CommonName.of("Fictitious Lacewings")), null);
+                Set.of(CommonName.of("Fictitious Lacewings")), null, null);
         TaxonomicClassification taxonomy = new TaxonomicClassification(
                 TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Nonexistentidae"),
                 TaxonomicGenus.of("Fictus"), null);
@@ -165,7 +165,7 @@ class InsectCatalogIdentificationTransactionTest {
         InsectFamilyName familyName = InsectFamilyName.of("placedidae");
         InsectFamilyInfo family = new InsectFamilyInfo(
                 familyName, InsectOrderName.of("neuroptera"),
-                TaxonomicFamily.of("Placedidae"), description(), Set.of(), INSECTA);
+                TaxonomicFamily.of("Placedidae"), description(), Set.of(), INSECTA, null);
         TaxonomicClassification taxonomy = new TaxonomicClassification(
                 TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Placedidae"), null, null);
 
@@ -233,7 +233,7 @@ class InsectCatalogIdentificationTransactionTest {
                 TaxonomicSpecies.of("imaginarius"),
                 description(),
                 Set.of(CommonName.of("Imaginary Test Fly")),
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
     }
 
     private static TaxonomicClassification taxonomy() {
@@ -265,7 +265,7 @@ class InsectCatalogIdentificationTransactionTest {
                 TaxonomicSpecies.of("tertius"),
                 description(),
                 Set.of(CommonName.of("Third Test Fly")),
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
         CatalogIdentification second = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(secondSpecies),
                 taxonomy(),

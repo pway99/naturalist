@@ -39,7 +39,7 @@ class PlantGenusEntityRepositoryRdbmsIT implements PlantGenusRepositoryTest {
         PlantGenus widest = new PlantGenus(base.name(), base.familyName(),
                 TaxonomicFamily.of("F" + atLength(PlantGenus.MAX_FAMILY_LENGTH - 1)),
                 TaxonomicGenus.of("G" + atLength(PlantGenus.MAX_GENUS_LENGTH - 1)),
-                base.description(), Set.of(widestCommonName()));
+                base.description(), Set.of(widestCommonName()), null);
 
         repository().insert(widest);
 

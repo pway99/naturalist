@@ -359,7 +359,7 @@ class InsectTest {
                 TaxonomicFamily.of("Papilionidae"),
                 description(),
                 Set.of(),
-                null));
+                null, null));
         Insect insect = Insect.empty()
                 .withOrder(order())
                 .withFamily(mismatched);
@@ -379,7 +379,7 @@ class InsectTest {
                 TaxonomicGenus.of("Battus"),
                 description(),
                 Set.of(),
-                null));
+                null, null));
         Insect insect = Insect.empty()
                 .withOrder(order())
                 .withFamily(family())
@@ -402,7 +402,7 @@ class InsectTest {
                 Set.of(),
                 null,
                 null,
-                null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null));
         Insect insect = Insect.empty()
                 .withOrder(order())
                 .withFamily(family())
@@ -461,7 +461,7 @@ class InsectTest {
                 TaxonomicOrder.of("Lepidoptera"),
                 description(),
                 Set.of(),
-                null));
+                null, null));
     }
 
     private static InsectFamily family() {
@@ -471,7 +471,7 @@ class InsectTest {
                 TaxonomicFamily.of("Papilionidae"),
                 description(),
                 Set.of(),
-                null));
+                null, null));
     }
 
     private static InsectGenus genus() {
@@ -481,7 +481,7 @@ class InsectTest {
                 TaxonomicGenus.of("Battus"),
                 description(),
                 Set.of(),
-                null));
+                null, null));
     }
 
     private static InsectSpecies species() {
@@ -493,7 +493,7 @@ class InsectTest {
                 Set.of(),
                 null,
                 null,
-                null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null));
     }
 
     private static Description description() {
@@ -588,7 +588,7 @@ class InsectTest {
     private static Insect speciesInsect(InsectSpeciesInfo.ChemicalDefense defence, LifeStageCollection stages) {
         InsectSpecies defended = InsectSpecies.of(new InsectSpeciesInfo(
                 speciesName(), genusName(), TaxonomicSpecies.of("philenor"), description(), Set.of(),
-                null, null, defence, null, null, null, null, null, null));
+                null, null, defence, null, null, null, null, null, null, null));
         return Insect.empty().withOrder(order()).withFamily(family()).withGenus(genus())
                 .withSpecies(defended).withLifeStages(stages);
     }

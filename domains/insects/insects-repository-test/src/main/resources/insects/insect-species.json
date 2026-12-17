@@ -1,5 +1,6 @@
 [ {
   "name": "agraulis-vanillae",
+  "eolPage": "151782",
   "genusName": "agraulis",
   "epithet": "vanillae",
   "description": {
@@ -26,6 +27,7 @@
 },
   {
     "name": "anax-junius",
+    "eolPage": "131866",
     "genusName": "anax",
     "epithet": "junius",
     "description": {
@@ -52,6 +54,7 @@
   },
   {
   "name" : "apis-mellifera",
+  "eolPage" : "1045608",
   "genusName" : "apis",
   "epithet" : "mellifera",
   "description" : {
@@ -101,6 +104,7 @@
   "ecologicalSignificance" : null
 }, {
   "name" : "battus-philenor",
+  "eolPage" : "130502",
   "genusName" : "battus",
   "epithet" : "philenor",
   "description" : {
@@ -155,6 +159,7 @@
   }
 }, {
   "name" : "blattella-vaga",
+  "eolPage" : "1074510",
   "genusName" : "blattella",
   "epithet" : "vaga",
   "description" : {
@@ -178,6 +183,7 @@
   "ecologicalSignificance" : null
 }, {
   "name" : "colias-eurytheme",
+  "eolPage" : "172563",
   "genusName" : "colias",
   "epithet" : "eurytheme",
   "description" : {
@@ -201,6 +207,7 @@
   "ecologicalSignificance" : null
 }, {
   "name" : "drosophila-funebris",
+  "eolPage" : "733824",
   "genusName" : "drosophila",
   "epithet" : "funebris",
   "description" : {
@@ -221,6 +228,7 @@
   "ecologicalSignificance" : null
 }, {
   "name" : "drosophila-melanogaster",
+  "eolPage" : "733739",
   "genusName" : "drosophila",
   "epithet" : "melanogaster",
   "description" : {
@@ -244,6 +252,7 @@
   "ecologicalSignificance" : null
 }, {
   "name" : "hippodamia-convergens",
+  "eolPage" : "1174377",
   "genusName" : "hippodamia",
   "epithet" : "convergens",
   "description" : {
@@ -268,6 +277,7 @@
 },
   {
     "name": "libellula-saturata",
+    "eolPage": "983628",
     "genusName": "libellula",
     "epithet": "saturata",
     "description": {
@@ -293,6 +303,7 @@
     "ecologicalSignificance": null
 }, {
   "name" : "lygaeus-kalmii",
+  "eolPage" : "609646",
   "genusName" : "lygaeus",
   "epithet" : "kalmii",
   "description" : {
@@ -317,6 +328,7 @@
 },
   {
     "name": "papilio-glaucus",
+    "eolPage": "46791590",
     "genusName": "papilio",
     "epithet": "glaucus",
     "description": {
@@ -342,6 +354,7 @@
     "ecologicalSignificance": null
 }, {
   "name" : "periplaneta-americana",
+  "eolPage" : "1076920",
   "genusName" : "periplaneta",
   "epithet" : "americana",
   "description" : {
@@ -365,6 +378,7 @@
   "ecologicalSignificance" : null
 }, {
   "name" : "philanthus-gibbosus",
+  "eolPage" : "3798416",
   "genusName" : "philanthus",
   "epithet" : "gibbosus",
   "description" : {
@@ -388,6 +402,7 @@
   "ecologicalSignificance" : null
 }, {
   "name" : "reticulitermes-hesperus",
+  "eolPage" : "469438",
   "genusName" : "reticulitermes",
   "epithet" : "hesperus",
   "description" : {
@@ -434,6 +449,7 @@
   "ecologicalSignificance" : null
 }, {
   "name" : "xylocopa-varipuncta",
+  "eolPage" : "1047118",
   "genusName" : "xylocopa",
   "epithet" : "varipuncta",
   "description" : {

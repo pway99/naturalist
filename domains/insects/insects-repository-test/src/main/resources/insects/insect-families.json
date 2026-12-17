@@ -1,5 +1,6 @@
 [ {
   "name" : "aeshnidae",
+  "eolPage" : "5257",
   "orderName" : "odonata",
   "family" : "Aeshnidae",
   "description" : {
@@ -12,6 +13,7 @@
   "placedIn" : "insecta"
 }, {
   "name" : "andrenidae",
+  "eolPage" : "700",
   "orderName" : "hymenoptera",
   "family" : "Andrenidae",
   "description" : {
@@ -27,6 +29,7 @@
   "placedIn" : "anthophila"
 }, {
   "name" : "apidae",
+  "eolPage" : "677",
   "orderName" : "hymenoptera",
   "family" : "Apidae",
   "description" : {
@@ -45,6 +48,7 @@
   "placedIn" : "anthophila"
 }, {
   "name" : "blattidae",
+  "eolPage" : "680",
   "orderName" : "blattodea",
   "family" : "Blattidae",
   "description" : {
@@ -60,6 +64,7 @@
   "placedIn" : "blattodea"
 }, {
   "name" : "braconidae",
+  "eolPage" : "661",
   "orderName" : "hymenoptera",
   "family" : "Braconidae",
   "description" : {
@@ -75,6 +80,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "carabidae",
+  "eolPage" : "7467",
   "orderName" : "coleoptera",
   "family" : "Carabidae",
   "description" : {
@@ -90,6 +96,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "chrysomelidae",
+  "eolPage" : "7463",
   "orderName" : "coleoptera",
   "family" : "Chrysomelidae",
   "description" : {
@@ -105,6 +112,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "chrysopidae",
+  "eolPage" : "941",
   "orderName" : "neuroptera",
   "family" : "Chrysopidae",
   "description" : {
@@ -120,6 +128,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "cicadellidae",
+  "eolPage" : "567",
   "orderName" : "hemiptera",
   "family" : "Cicadellidae",
   "description" : {
@@ -135,6 +144,7 @@
   "placedIn" : "hemiptera"
 }, {
   "name" : "cleridae",
+  "eolPage" : "7460",
   "orderName" : "coleoptera",
   "family" : "Cleridae",
   "description" : {
@@ -150,6 +160,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "coccinellidae",
+  "eolPage" : "7459",
   "orderName" : "coleoptera",
   "family" : "Coccinellidae",
   "description" : {
@@ -168,6 +179,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "crabronidae",
+  "eolPage" : "7493",
   "orderName" : "hymenoptera",
   "family" : "Crabronidae",
   "description" : {
@@ -183,6 +195,7 @@
   "placedIn" : "apoidea"
 }, {
   "name" : "drosophilidae",
+  "eolPage" : "462",
   "orderName" : "diptera",
   "family" : "Drosophilidae",
   "description" : {
@@ -198,6 +211,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "ectobiidae",
+  "eolPage" : "3120166",
   "orderName" : "blattodea",
   "family" : "Ectobiidae",
   "description" : {
@@ -213,6 +227,7 @@
   "placedIn" : "blattodea"
 }, {
   "name" : "halictidae",
+  "eolPage" : "7498",
   "orderName" : "hymenoptera",
   "family" : "Halictidae",
   "description" : {
@@ -228,6 +243,7 @@
   "placedIn" : "anthophila"
 }, {
   "name" : "hesperiidae",
+  "eolPage" : "836",
   "orderName" : "lepidoptera",
   "family" : "Hesperiidae",
   "description" : {
@@ -243,6 +259,7 @@
   "placedIn" : "lepidoptera"
 }, {
   "name" : "libellulidae",
+  "eolPage" : "963",
   "orderName" : "odonata",
   "family" : "Libellulidae",
   "description" : {
@@ -255,6 +272,7 @@
   "placedIn" : "insecta"
 }, {
   "name" : "lygaeidae",
+  "eolPage" : "601",
   "orderName" : "hemiptera",
   "family" : "Lygaeidae",
   "description" : {
@@ -267,6 +285,7 @@
   "placedIn" : "hemiptera"
 }, {
   "name" : "nymphalidae",
+  "eolPage" : "876",
   "orderName" : "lepidoptera",
   "family" : "Nymphalidae",
   "description" : {
@@ -282,6 +301,7 @@
   "placedIn" : "lepidoptera"
 }, {
   "name" : "papilionidae",
+  "eolPage" : "884",
   "orderName" : "lepidoptera",
   "family" : "Papilionidae",
   "description" : {
@@ -297,6 +317,7 @@
   "placedIn" : "papilionidae"
 }, {
   "name" : "pentatomidae",
+  "eolPage" : "620",
   "orderName" : "hemiptera",
   "family" : "Pentatomidae",
   "description" : {
@@ -309,6 +330,7 @@
   "placedIn" : "hemiptera"
 }, {
   "name" : "pieridae",
+  "eolPage" : "885",
   "orderName" : "lepidoptera",
   "family" : "Pieridae",
   "description" : {
@@ -324,6 +346,7 @@
   "placedIn" : "lepidoptera"
 }, {
   "name" : "rhinotermitidae",
+  "eolPage" : "744",
   "orderName" : "blattodea",
   "family" : "Rhinotermitidae",
   "description" : {
@@ -339,6 +362,7 @@
   "placedIn" : "termitoidae"
 }, {
   "name" : "syrphidae",
+  "eolPage" : "9017",
   "orderName" : "diptera",
   "family" : "Syrphidae",
   "description" : {
@@ -354,6 +378,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "tachinidae",
+  "eolPage" : "9019",
   "orderName" : "diptera",
   "family" : "Tachinidae",
   "description" : {
@@ -369,6 +394,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "tipulidae",
+  "eolPage" : "514",
   "orderName" : "diptera",
   "family" : "Tipulidae",
   "description" : {
@@ -384,6 +410,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "vespidae",
+  "eolPage" : "5242",
   "orderName" : "hymenoptera",
   "family" : "Vespidae",
   "description" : {

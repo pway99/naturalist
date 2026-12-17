@@ -87,7 +87,7 @@ class CatalogIdentificationTest {
                 TaxonomicSpecies.of("cardui"),
                 description(),
                 Set.of(CommonName.of("Painted Lady")),
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
     }
 
     private static TaxonomicClassification taxonomy() {

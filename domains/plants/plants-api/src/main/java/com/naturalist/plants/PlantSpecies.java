@@ -1,6 +1,8 @@
 package com.naturalist.plants;
 
 import com.naturalist.biogeography.Bioregion;
+import org.jspecify.annotations.Nullable;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -57,7 +59,8 @@ public record PlantSpecies(
         GrowthHabit growthHabit,
         LifeCycle lifeCycle,
         Set<Bioregion> nativeBioregions,
-        Set<CommonName> commonNames
+        Set<CommonName> commonNames,
+        @Nullable EolPageId eolPage
 ) implements NamedEntity<PlantSpeciesName> {
 
     /** The longest epithet the store holds (the {@code plant_species.epithet} column). */
@@ -66,7 +69,12 @@ public record PlantSpecies(
     private static final Observer observer = Observer.forClass(PlantSpecies.class);
 
     public PlantSpecies withDescription(Description value) {
-        return new PlantSpecies(name, genusName, epithet, value, growthHabit, lifeCycle, nativeBioregions, commonNames);
+        return new PlantSpecies(name, genusName, epithet, value, growthHabit, lifeCycle, nativeBioregions, commonNames, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public PlantSpecies withEolPage(@Nullable EolPageId value) {
+        return new PlantSpecies(name, genusName, epithet, description, growthHabit, lifeCycle, nativeBioregions, commonNames, value);
     }
 
     /**
@@ -81,6 +89,7 @@ public record PlantSpecies(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
+                .namedValueOrNull(eolPage, "eolPage")
                 .entityName(genusName, "genusName")
                 .namedValue(epithet, "epithet")
                 .maxLength(epithet, TaxonomicSpecies::value, MAX_EPITHET_LENGTH, "epithet")

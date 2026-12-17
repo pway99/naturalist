@@ -1,6 +1,7 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.data.AbstractEntityRepository;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
@@ -108,6 +109,19 @@ class ArachnidFamilyEntityRepositoryRdbms
         if (orderNames.isEmpty()) return List.of();
         Set<String> orderSlugs = orderNames.stream().map(ArachnidOrderName::value).collect(Collectors.toSet());
         List<ArachnidFamilyDbo> parents = mapper.selectByOrderNames(orderSlugs);
+        Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
+        return assemble(parents, names);
+    }
+
+    @Override
+    public List<ArachnidFamily> getByEolPages(Set<EolPageId> pages) {
+        observer().arguments("getByEolPages", i -> i
+                .notNull(pages, "pages")
+                .noNullElements(pages, "pages"))
+                .throwWhenInvalid();
+        if (pages.isEmpty()) return List.of();
+        Set<String> ids = pages.stream().map(p -> NamedValues.value(p)).collect(Collectors.toSet());
+        List<ArachnidFamilyDbo> parents = mapper.selectByEolPages(ids);
         Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
         return assemble(parents, names);
     }

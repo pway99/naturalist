@@ -37,7 +37,7 @@ class ArachnidOrderEntityRepositoryRdbmsIT implements ArachnidOrderRepositoryTes
         ArachnidOrder base = newEntity();
         ArachnidOrder widest = new ArachnidOrder(base.name(),
                 TaxonomicOrder.of("O" + atLength(ArachnidOrder.MAX_ORDER_LENGTH - 1)),
-                base.description(), Set.of(widestCommonName()), base.placedIn());
+                base.description(), Set.of(widestCommonName()), base.placedIn(), null);
 
         repository().insert(widest);
 

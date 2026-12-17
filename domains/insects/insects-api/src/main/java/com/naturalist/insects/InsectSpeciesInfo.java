@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.CladeName;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.AggregateRoot;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.NamedValues;
@@ -96,7 +97,8 @@ public record InsectSpeciesInfo(
         @Nullable HabitatRequirements habitatRequirements,
         @Nullable GardenConnections gardenConnections,
         @Nullable BeneficialProfile beneficialProfile,
-        @Nullable EcologicalSignificance ecologicalSignificance
+        @Nullable EcologicalSignificance ecologicalSignificance,
+        @Nullable EolPageId eolPage
 ) implements NamedEntity<InsectSpeciesName> {
 
     public InsectSpeciesInfo withDescription(Description value) {
@@ -105,7 +107,17 @@ public record InsectSpeciesInfo(
                 sightingNotes,
                 placedIn,
                 chemicalDefense, voltinism, habitatProfile, habitatRequirements,
-                gardenConnections, beneficialProfile, ecologicalSignificance);
+                gardenConnections, beneficialProfile, ecologicalSignificance, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public InsectSpeciesInfo withEolPage(@Nullable EolPageId value) {
+        return new InsectSpeciesInfo(
+                name, genusName, epithet, description, commonNames,
+                sightingNotes,
+                placedIn,
+                chemicalDefense, voltinism, habitatProfile, habitatRequirements,
+                gardenConnections, beneficialProfile, ecologicalSignificance, value);
     }
 
     public InsectSpeciesInfo withPlacedIn(@Nullable CladeName value) {
@@ -114,7 +126,7 @@ public record InsectSpeciesInfo(
                 sightingNotes,
                 value,
                 chemicalDefense, voltinism, habitatProfile, habitatRequirements,
-                gardenConnections, beneficialProfile, ecologicalSignificance);
+                gardenConnections, beneficialProfile, ecologicalSignificance, eolPage);
     }
 
     /** True iff this species's genus FK equals the given genus name. */
@@ -126,6 +138,7 @@ public record InsectSpeciesInfo(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
+                .namedValueOrNull(eolPage, "eolPage")
                 .entityNameOrNull(placedIn, "placedIn")
                 .entityName(genusName, "genusName")
                 .namedValue(epithet, "epithet")

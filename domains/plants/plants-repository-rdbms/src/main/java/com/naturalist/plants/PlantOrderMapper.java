@@ -22,7 +22,7 @@ interface PlantOrderMapper {
 
     String COLUMNS = """
             name, taxonomic_order, placed_in,
-            description_preschool, description_elementary, description_secondary, description_university
+            description_preschool, description_elementary, description_secondary, description_university, eol_page_id
             """;
 
     // ── parent reads ─────────────────────────────────────────────────────────
@@ -32,12 +32,18 @@ interface PlantOrderMapper {
     @Select("""
             <script>
             SELECT name, taxonomic_order, placed_in,
-                   description_preschool, description_elementary, description_secondary, description_university
+                   description_preschool, description_elementary, description_secondary, description_university, eol_page_id
             FROM plant_order WHERE name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
             </script>
             """)
     List<PlantOrderDbo> selectByNameSet(@Param("names") Collection<String> names);
+
+    /** The rows whose EOL page is one of {@code pages}, in one select. */
+    @Select("<script>SELECT " + COLUMNS + " FROM plant_order WHERE eol_page_id IN "
+            + "<foreach item='p' collection='pages' open='(' separator=',' close=')'>#{p}</foreach>"
+            + " ORDER BY name</script>")
+    List<PlantOrderDbo> selectByEolPages(@Param("pages") Collection<String> pages);
 
     @Select("SELECT " + COLUMNS + " FROM plant_order ORDER BY name LIMIT #{limit} OFFSET #{offset}")
     List<PlantOrderDbo> selectPage(@Param("limit") int limit, @Param("offset") int offset);
@@ -63,9 +69,9 @@ interface PlantOrderMapper {
     // ── parent writes ────────────────────────────────────────────────────────
     @Insert("""
             INSERT INTO plant_order (name, taxonomic_order, placed_in,
-                description_preschool, description_elementary, description_secondary, description_university)
+                description_preschool, description_elementary, description_secondary, description_university, eol_page_id)
             VALUES (#{name}, #{taxonomicOrder}, #{placedIn},
-                #{descriptionPreschool}, #{descriptionElementary}, #{descriptionSecondary}, #{descriptionUniversity})
+                #{descriptionPreschool}, #{descriptionElementary}, #{descriptionSecondary}, #{descriptionUniversity}, #{eolPageId})
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
     void insert(PlantOrderDbo dbo);
@@ -75,7 +81,8 @@ interface PlantOrderMapper {
                 description_preschool = #{descriptionPreschool},
                 description_elementary = #{descriptionElementary},
                 description_secondary = #{descriptionSecondary},
-                description_university = #{descriptionUniversity}
+                description_university = #{descriptionUniversity},
+                eol_page_id = #{eolPageId}
             WHERE name = #{name}
             """)
     int updateByName(PlantOrderDbo dbo);

@@ -310,23 +310,23 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             newOrder = new PlantOrder(names.orderName(), names.order(),
                     descriptionOf(ORDER, deepest, modelDescribesDeepest, proposed),
                     commonNamesOf(ORDER, deepest, modelDescribesDeepest, proposed),
-                    placementOf(lineage, rungs.get(ORDER), methodObserver));
+                    placementOf(lineage, rungs.get(ORDER), methodObserver), null);
         }
         if (catalogued < FAMILY && deepest >= FAMILY) {
             newFamily = new PlantFamily(names.familyName(), names.orderName(), names.family(),
                     descriptionOf(FAMILY, deepest, modelDescribesDeepest, proposed),
-                    commonNamesOf(FAMILY, deepest, modelDescribesDeepest, proposed));
+                    commonNamesOf(FAMILY, deepest, modelDescribesDeepest, proposed), null);
         }
         if (catalogued < GENUS && deepest >= GENUS) {
             newGenus = new PlantGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
                     descriptionOf(GENUS, deepest, modelDescribesDeepest, proposed),
-                    commonNamesOf(GENUS, deepest, modelDescribesDeepest, proposed));
+                    commonNamesOf(GENUS, deepest, modelDescribesDeepest, proposed), null);
         }
         if (catalogued < SPECIES && deepest >= SPECIES) {
             // no native range is asserted for a species the model identified: an empty set claims none
             newSpecies = new PlantSpecies(names.speciesName(), names.genusName(), names.species(),
                     descriptionOf(SPECIES, deepest, modelDescribesDeepest, proposed), habit, cycle,
-                    Set.of(), commonNamesOf(SPECIES, deepest, modelDescribesDeepest, proposed));
+                    Set.of(), commonNamesOf(SPECIES, deepest, modelDescribesDeepest, proposed), null);
         }
 
         // 6. CITATIONS -- EOL's page for each new rank whose lineage step has one; best-effort
@@ -454,20 +454,20 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         @Nullable PlantSpecies newSpecies = null;
         if (catalogued < ORDER) {
             newOrder = new PlantOrder(names.orderName(), names.order(), pageDescriptionOf(ORDER, deepest, description),
-                    Set.of(), placementOf(lineage, rungs.get(ORDER), methodObserver));
+                    Set.of(), placementOf(lineage, rungs.get(ORDER), methodObserver), null);
         }
         if (catalogued < FAMILY && deepest >= FAMILY) {
             newFamily = new PlantFamily(names.familyName(), names.orderName(), names.family(),
-                    pageDescriptionOf(FAMILY, deepest, description), Set.of());
+                    pageDescriptionOf(FAMILY, deepest, description), Set.of(), null);
         }
         if (catalogued < GENUS && deepest >= GENUS) {
             newGenus = new PlantGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
-                    pageDescriptionOf(GENUS, deepest, description), Set.of());
+                    pageDescriptionOf(GENUS, deepest, description), Set.of(), null);
         }
         if (catalogued < SPECIES && deepest >= SPECIES) {
             // no native range is asserted: an empty set claims none
             newSpecies = new PlantSpecies(names.speciesName(), names.genusName(), names.species(), description, habit,
-                    cycle, Set.of(), Set.of());
+                    cycle, Set.of(), Set.of(), null);
         }
 
         // 6. THE CATALOGUE WRITE, PREPARED -- names and ranks only; the facts the description states are cited by

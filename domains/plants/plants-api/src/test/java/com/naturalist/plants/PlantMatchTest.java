@@ -114,19 +114,19 @@ class PlantMatchTest {
                 TaxonomicFamily.of("Lamiaceae"),
                 TaxonomicGenus.of("Thymus"),
                 new Description(RandomValue.string(), RandomValue.string(), RandomValue.string(), RandomValue.string()),
-                Set.of(CommonName.of("thyme")));
+                Set.of(CommonName.of("thyme")), null);
         PlantFamily family = new PlantFamily(
                 PlantFamilyName.of("lamiaceae"),
                 PlantOrderName.of("lamiales"),
                 TaxonomicFamily.of("Lamiaceae"),
                 new Description(RandomValue.string(), RandomValue.string(), RandomValue.string(), RandomValue.string()),
-                Set.of(CommonName.of("mint family")));
+                Set.of(CommonName.of("mint family")), null);
         PlantOrder order = new PlantOrder(
                 PlantOrderName.of("lamiales"),
                 TaxonomicOrder.of("Lamiales"),
                 new Description(RandomValue.string(), RandomValue.string(), RandomValue.string(), RandomValue.string()),
                 Set.of(CommonName.of("mint order")),
-                null);
+                null, null);
         return Plant.empty()
                 .withOrder(new OrderView(order, ImageCollection.empty()))
                 .withFamily(new FamilyView(family, ImageCollection.empty()))

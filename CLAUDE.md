@@ -101,7 +101,7 @@ domains/
                         identification-console: the shared /identify page, which records into the
                         journal; the aggregator's artifactId is identification-domain)
 external-authorities/
-  eol/                — EOL: eol-api (EolPageId, the Dynamic Hierarchy model and EolHierarchyQuery),
+  eol/                — EOL: eol-api (the Dynamic Hierarchy model and EolHierarchyQuery; EolPageId lives in identifiers),
                         eol-core, eol-repository-test, eol-repository-rdbms, eol-client,
                         eol-client-mock, eol-test-context, eol-console (the /eol pages);
                         see external-authorities/eol/CLAUDE.md

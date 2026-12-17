@@ -36,7 +36,7 @@ class InsectGenusEntityRepositoryRdbmsIT implements InsectGenusRepositoryTest {
     void insert_commonNameAtTheMaximumLength_readsBack() {
         InsectGenusInfo base = newEntity();
         InsectGenusInfo widest = new InsectGenusInfo(base.name(), base.familyName(), base.genus(),
-                base.description(), Set.of(widestCommonName()), base.placedIn());
+                base.description(), Set.of(widestCommonName()), base.placedIn(), null);
 
         repository().insert(widest);
 

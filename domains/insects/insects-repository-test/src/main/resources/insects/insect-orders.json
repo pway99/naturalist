@@ -1,6 +1,7 @@
 [
   {
     "name": "blattodea",
+    "eolPage": "413",
     "order": "Blattodea",
     "description": {
       "preschool": "Most cockroaches in this order live outdoors under stones and leaves in the garden — not in our house. They help the garden by eating old, dead plant material and turning it into food for the soil.",
@@ -18,6 +19,7 @@
   },
   {
     "name": "coleoptera",
+    "eolPage": "345",
     "order": "Coleoptera",
     "description": {
       "preschool": "Beetles are insects with a hard shell on their back that is really a pair of wings folded up to protect them. Ladybugs and ground beetles are beetles, and they help our garden by eating aphids and other pests.",
@@ -35,6 +37,7 @@
   },
   {
     "name": "diptera",
+    "eolPage": "421",
     "order": "Diptera",
     "description": {
       "preschool": "Flies have only two wings — that is what makes them different from most other flying bugs. Many flies we see in the garden are helpers, either eating pests or helping to break down old plants into soil.",
@@ -52,6 +55,7 @@
   },
   {
     "name": "hemiptera",
+    "eolPage": "539",
     "order": "Hemiptera",
     "description": {
       "preschool": "True bugs are insects that drink plant juice or insect juice through a beak like a straw. Some are garden pests, but others — like assassin bugs and predatory stink bugs — hunt and eat the pest insects for us.",
@@ -69,6 +73,7 @@
   },
   {
     "name": "hymenoptera",
+    "eolPage": "648",
     "order": "Hymenoptera",
     "description": {
       "preschool": "Bees and wasps belong to this order, and so do ants. Many of them are pollinators that carry pollen from flower to flower, and some are tiny wasps that keep caterpillars and aphids from taking over the garden.",
@@ -86,6 +91,7 @@
   },
   {
     "name": "lepidoptera",
+    "eolPage": "747",
     "order": "Lepidoptera",
     "description": {
       "preschool": "Butterflies and moths belong to this order. They have beautiful wings covered in tiny coloured scales, like dust you can see if you look closely. They drink nectar from flowers and help carry pollen, and their caterpillars eat plants.",
@@ -103,6 +109,7 @@
   },
   {
     "name": "neuroptera",
+    "eolPage": "937",
     "order": "Neuroptera",
     "description": {
       "preschool": "Lacewings have beautiful see-through wings with a lacy pattern of veins. Their babies — called Aphid Lions — are fierce hunters that eat aphids and other tiny pests that damage our plants.",
@@ -120,6 +127,7 @@
   },
   {
     "name": "odonata",
+    "eolPage": "952",
     "order": "Odonata",
     "description": {
       "preschool": "Identified via vision — description pending.",

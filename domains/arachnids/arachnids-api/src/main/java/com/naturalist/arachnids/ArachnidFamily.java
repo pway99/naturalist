@@ -1,6 +1,7 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.ddd.NamedEntity;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
@@ -41,20 +42,27 @@ public record ArachnidFamily(
         Description description,
         Set<CommonName> commonNames,
         HuntingStrategy huntingStrategy,
-        @Nullable String sightingNotes
+        @Nullable String sightingNotes,
+        @Nullable EolPageId eolPage
 ) implements NamedEntity<ArachnidFamilyName>, LinnaeanFamily<ArachnidOrderName> {
 
     /** The longest taxonomic family the store holds (the {@code arachnid_family.taxonomic_family} column). */
     public static final Integer MAX_FAMILY_LENGTH = 128;
 
     public ArachnidFamily withDescription(Description value) {
-        return new ArachnidFamily(name, orderName, family, value, commonNames, huntingStrategy, sightingNotes);
+        return new ArachnidFamily(name, orderName, family, value, commonNames, huntingStrategy, sightingNotes, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public ArachnidFamily withEolPage(@Nullable EolPageId value) {
+        return new ArachnidFamily(name, orderName, family, description, commonNames, huntingStrategy, sightingNotes, value);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
+                .namedValueOrNull(eolPage, "eolPage")
                 .entityName(orderName, "orderName")
                 .namedValue(family, "family")
                 .maxLength(family, TaxonomicFamily::value, MAX_FAMILY_LENGTH, "family")

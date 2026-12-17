@@ -1,6 +1,8 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.RandomValue;
+import java.util.stream.Collectors;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
@@ -54,7 +56,7 @@ interface ArachnidFamilyRepositoryTest
                 description(),
                 Set.of(),
                 HuntingStrategy.AMBUSH,
-                null);
+                null, null);
     }
 
     @Override
@@ -66,7 +68,7 @@ interface ArachnidFamilyRepositoryTest
                 description(),
                 Set.of(),
                 HuntingStrategy.AMBUSH,
-                null);
+                null, null);
     }
 
     @Override
@@ -81,7 +83,32 @@ interface ArachnidFamilyRepositoryTest
                 description(),
                 Set.of(CommonName.of("alt-" + RandomValue.string())),
                 HuntingStrategy.ACTIVE_PURSUIT,
-                "changed");
+                "changed", null);
+    }
+
+    @Test
+    default void getByEolPages_known() {
+        // a fixture rank EOL does not hold has no page, so only the known ranks that have one are asked for
+        List<ArachnidFamily> paged = repository().getByEntityNameSet(Set.copyOf(knownEntityNames())).stream()
+                .filter(r -> r.eolPage() != null).toList();
+        Set<EolPageId> pages = paged.stream().map(ArachnidFamily::eolPage).collect(Collectors.toSet());
+        assertThat(pages).as("fixture pages for the known ranks").isNotEmpty();
+
+        assertThat(repository().getByEolPages(pages))
+                .extracting(ArachnidFamily::name)
+                .containsExactlyInAnyOrderElementsOf(paged.stream().map(ArachnidFamily::name).toList());
+    }
+
+    @Test
+    default void getByEolPages_notFound() {
+        assertThat(repository().getByEolPages(Set.of(EolPageId.of("999999999999")))).isEmpty();
+    }
+
+    @Test
+    default void getByEolPages_null() {
+        assertThatThrownBy(() -> repository().getByEolPages(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
     }
 
     private static Description description() {

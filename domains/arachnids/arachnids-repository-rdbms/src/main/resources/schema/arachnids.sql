@@ -26,7 +26,8 @@ CREATE TABLE arachnid_order (
     description_preschool  TEXT NOT NULL,
     description_elementary TEXT NOT NULL,
     description_secondary  TEXT NOT NULL,
-    description_university  TEXT NOT NULL
+    description_university  TEXT NOT NULL,
+    eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
 CREATE TABLE arachnid_order_common_name (
     order_id BIGINT       NOT NULL REFERENCES arachnid_order(id),
@@ -45,7 +46,8 @@ CREATE TABLE arachnid_family (
     description_preschool  TEXT NOT NULL,
     description_elementary TEXT NOT NULL,
     description_secondary  TEXT NOT NULL,
-    description_university  TEXT NOT NULL
+    description_university  TEXT NOT NULL,
+    eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
 CREATE TABLE arachnid_family_common_name (
     family_id BIGINT       NOT NULL REFERENCES arachnid_family(id),
@@ -63,7 +65,8 @@ CREATE TABLE arachnid_genus (
     description_preschool  TEXT NOT NULL,
     description_elementary TEXT NOT NULL,
     description_secondary  TEXT NOT NULL,
-    description_university  TEXT NOT NULL
+    description_university  TEXT NOT NULL,
+    eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
 CREATE TABLE arachnid_genus_common_name (
     genus_id BIGINT       NOT NULL REFERENCES arachnid_genus(id),
@@ -82,7 +85,8 @@ CREATE TABLE arachnid_species (
     description_preschool  TEXT NOT NULL,
     description_elementary TEXT NOT NULL,
     description_secondary  TEXT NOT NULL,
-    description_university  TEXT NOT NULL
+    description_university  TEXT NOT NULL,
+    eol_page_id            VARCHAR(18)  -- the rank's EOL page id, no FK
 );
 CREATE TABLE arachnid_species_common_name (
     species_id BIGINT       NOT NULL REFERENCES arachnid_species(id),

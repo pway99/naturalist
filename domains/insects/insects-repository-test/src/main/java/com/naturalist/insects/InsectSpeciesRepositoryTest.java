@@ -1,6 +1,8 @@
 package com.naturalist.insects;
 
 import com.naturalist.RandomValue;
+import java.util.stream.Collectors;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.ddd.NamedValues;
@@ -57,7 +59,7 @@ interface InsectSpeciesRepositoryTest
                 null,
                 null,
                 null, null, null, null,
-                null, null, null);
+                null, null, null, null);
     }
 
     @Override
@@ -71,7 +73,7 @@ interface InsectSpeciesRepositoryTest
                 null,
                 null,
                 null, null, null, null,
-                null, null, null);
+                null, null, null, null);
     }
 
     @Override
@@ -102,7 +104,32 @@ interface InsectSpeciesRepositoryTest
                         RandomValue.string(),
                         RandomValue.string(),
                         RandomValue.string()),
-                null);
+                null, null);
+    }
+
+    @Test
+    default void getByEolPages_known() {
+        // a fixture rank EOL does not hold has no page, so only the known ranks that have one are asked for
+        List<InsectSpeciesInfo> paged = repository().getByEntityNameSet(Set.copyOf(knownEntityNames())).stream()
+                .filter(r -> r.eolPage() != null).toList();
+        Set<EolPageId> pages = paged.stream().map(InsectSpeciesInfo::eolPage).collect(Collectors.toSet());
+        assertThat(pages).as("fixture pages for the known ranks").isNotEmpty();
+
+        assertThat(repository().getByEolPages(pages))
+                .extracting(InsectSpeciesInfo::name)
+                .containsExactlyInAnyOrderElementsOf(paged.stream().map(InsectSpeciesInfo::name).toList());
+    }
+
+    @Test
+    default void getByEolPages_notFound() {
+        assertThat(repository().getByEolPages(Set.of(EolPageId.of("999999999999")))).isEmpty();
+    }
+
+    @Test
+    default void getByEolPages_null() {
+        assertThatThrownBy(() -> repository().getByEolPages(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
     }
 
     private static Description description() {
@@ -130,7 +157,7 @@ interface InsectSpeciesRepositoryTest
                 seeded.description(),
                 seeded.commonNames(),
                 null, null, null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
         repository().insert(underHalictus);
 
         List<InsectSpeciesInfo> results = repository().getByGenusName(halictus);

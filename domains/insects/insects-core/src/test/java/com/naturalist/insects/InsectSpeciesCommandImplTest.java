@@ -64,7 +64,7 @@ class InsectSpeciesCommandImplTest
                 null,
                 null,
                 null, null, null, null,
-                null, null, null);
+                null, null, null, null);
     }
 
     @Override
@@ -78,7 +78,7 @@ class InsectSpeciesCommandImplTest
                 null,
                 null,
                 null, null, null, null,
-                null, null, null);
+                null, null, null, null);
     }
 
     @Override
@@ -106,7 +106,7 @@ class InsectSpeciesCommandImplTest
                         RandomValue.string(),
                         RandomValue.string(),
                         RandomValue.string()),
-                null);
+                null, null);
     }
 
     private static Description description() {

@@ -141,7 +141,7 @@ class ArachnidQueryImplTest {
     void huntingStrategyOf_invalidSpeciesRecord_isEmptyAndObserved() {
         ArachnidSpecies seeded = seededSpecies();
         ArachnidSpecies invalid = new ArachnidSpecies(seeded.name(), seeded.genusName(), null, seeded.description(),
-                seeded.commonNames(), HuntingStrategy.WEB_BUILDER, seeded.sightingNotes());
+                seeded.commonNames(), HuntingStrategy.WEB_BUILDER, seeded.sightingNotes(), null);
 
         assertThat(over(Map.of(invalid.name(), invalid), Map.of(), Map.of()).huntingStrategyOf(invalid.name())).isEmpty();
         assertWarned("ArachnidQueryImpl.huntingStrategyOf.species");
@@ -151,7 +151,7 @@ class ArachnidQueryImplTest {
     void huntingStrategyOf_invalidGenusRecord_isEmptyAndObserved() {
         ArachnidGenus seeded = seededGenus();
         ArachnidGenus invalid = new ArachnidGenus(seeded.name(), seeded.familyName(), seeded.family(), null,
-                seeded.description(), seeded.commonNames());
+                seeded.description(), seeded.commonNames(), null);
 
         assertThat(over(Map.of(), Map.of(invalid.name(), invalid), Map.of(seededFamily().name(), seededFamily()))
                 .huntingStrategyOf(invalid.name())).isEmpty();
@@ -170,7 +170,7 @@ class ArachnidQueryImplTest {
     void huntingStrategyOf_invalidFamilyRecord_isEmptyAndObserved() {
         ArachnidFamily seeded = seededFamily();
         ArachnidFamily invalid = new ArachnidFamily(seeded.name(), seeded.orderName(), seeded.family(),
-                seeded.description(), seeded.commonNames(), null, seeded.sightingNotes());
+                seeded.description(), seeded.commonNames(), null, seeded.sightingNotes(), null);
 
         assertThat(over(Map.of(), Map.of(), Map.of(invalid.name(), invalid)).huntingStrategyOf(invalid.name())).isEmpty();
         assertWarned("ArachnidQueryImpl.huntingStrategyOf.family");
@@ -218,7 +218,7 @@ class ArachnidQueryImplTest {
                                    Map<ArachnidFamilyName, ArachnidFamily> families) {
         return new ArachnidQueryImpl(query.orders(), reading(ArachnidQuery.FamilyQuery.class, families),
                 reading(ArachnidQuery.GenusQuery.class, genera), reading(ArachnidQuery.SpeciesQuery.class, species),
-                query.observations(), query.images());
+                query.observations(), query.images(), query.eolPages());
     }
 
     /** A nested query answering {@code getByName} from {@code records}; it supports nothing else. */

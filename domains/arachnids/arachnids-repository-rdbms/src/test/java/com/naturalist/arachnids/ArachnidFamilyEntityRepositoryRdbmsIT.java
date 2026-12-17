@@ -37,7 +37,7 @@ class ArachnidFamilyEntityRepositoryRdbmsIT implements ArachnidFamilyRepositoryT
         ArachnidFamily base = newEntity();
         ArachnidFamily widest = new ArachnidFamily(base.name(), base.orderName(),
                 TaxonomicFamily.of("F" + atLength(ArachnidFamily.MAX_FAMILY_LENGTH - 1)),
-                base.description(), Set.of(widestCommonName()), base.huntingStrategy(), base.sightingNotes());
+                base.description(), Set.of(widestCommonName()), base.huntingStrategy(), base.sightingNotes(), null);
 
         repository().insert(widest);
 

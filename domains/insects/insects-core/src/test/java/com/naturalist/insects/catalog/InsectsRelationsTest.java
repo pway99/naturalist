@@ -103,7 +103,7 @@ class InsectsRelationsTest {
         InsectSpeciesName lacewing = InsectSpeciesName.of("chrysoperla-inheritxx");
         speciesCommand.insert(new InsectSpeciesInfo(lacewing, InsectGenusName.of("chrysoperla"),
                 TaxonomicSpecies.of("inheritxx"), new Description("a", "b", "c", "d"), Set.of(),
-                null, null, null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null, null, null));
         EntityRef species = new EntityRef(new InsectsDomain(), lacewing);
         EntityRef genus = new EntityRef(new InsectsDomain(), InsectGenusName.of("chrysoperla"));
         Description adult = lifeStages.lifeStages()

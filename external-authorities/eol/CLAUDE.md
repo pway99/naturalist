@@ -19,7 +19,7 @@ sample is. Design: `docs/plans/2026-12-09-eol-traits-design.md`; plans `2026-12-
 `2026-12-10-eol-traits-queries-plan.md`.
 
 ```
-eol-api               — EolPageId, the hierarchy and traits models, EolHierarchyQuery, EolTraitQuery,
+eol-api               — the hierarchy and traits models, EolHierarchyQuery, EolTraitQuery,
                         and their repositories
 eol-core              — the query implementations and EolHierarchyAuthority (@DomainService)
 eol-repository-test   — mocks, TestEntitySources, the seed slice, contract interfaces

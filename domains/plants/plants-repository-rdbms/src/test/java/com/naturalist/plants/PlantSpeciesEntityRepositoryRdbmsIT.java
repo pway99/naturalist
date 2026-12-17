@@ -39,7 +39,7 @@ class PlantSpeciesEntityRepositoryRdbmsIT implements PlantSpeciesRepositoryTest 
         PlantSpecies widest = new PlantSpecies(base.name(), base.genusName(),
                 TaxonomicSpecies.of("s" + atLength(PlantSpecies.MAX_EPITHET_LENGTH - 1)),
                 base.description(), base.growthHabit(), base.lifeCycle(), base.nativeBioregions(),
-                Set.of(widestCommonName()));
+                Set.of(widestCommonName()), null);
 
         repository().insert(widest);
 

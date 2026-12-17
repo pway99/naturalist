@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
@@ -38,6 +39,7 @@ final class PlantFamilyDbo implements Dbo {
     String descriptionElementary;
     String descriptionSecondary;
     String descriptionUniversity;
+    String eolPageId;     // EOL page id, nullable (no FK)
 
     private static final Observer observer = Observer.forClass(PlantFamilyDbo.class);
 
@@ -54,6 +56,7 @@ final class PlantFamilyDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
+        d.eolPageId = f.eolPage() == null ? null : NamedValues.value(f.eolPage());
         return d;
     }
 
@@ -72,7 +75,7 @@ final class PlantFamilyDbo implements Dbo {
                         descriptionElementary,
                         descriptionSecondary,
                         descriptionUniversity),
-                commonNames);
+                commonNames, eolPageId == null ? null : EolPageId.of(eolPageId));
     }
 
     @Override
@@ -86,6 +89,7 @@ final class PlantFamilyDbo implements Dbo {
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
-                .notBlank(descriptionUniversity, "descriptionUniversity");
+                .notBlank(descriptionUniversity, "descriptionUniversity")
+                .namedValueOrNull(eolPageId == null ? null : EolPageId.of(eolPageId), "eolPageId");
     }
 }

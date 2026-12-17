@@ -1,6 +1,7 @@
 [
   {
     "name": "misumessus",
+    "eolPage": "25636292",
     "familyName": "thomisidae",
     "family": "Thomisidae",
     "genus": "Misumessus",
@@ -14,6 +15,7 @@
   },
   {
     "name": "argiope",
+    "eolPage": "89196",
     "familyName": "araneidae",
     "family": "Araneidae",
     "genus": "Argiope",
@@ -32,6 +34,7 @@
   },
   {
     "name": "pardosa",
+    "eolPage": "89074",
     "familyName": "lycosidae",
     "family": "Lycosidae",
     "genus": "Pardosa",
@@ -50,6 +53,7 @@
   },
   {
     "name": "phidippus",
+    "eolPage": "114415",
     "familyName": "salticidae",
     "family": "Salticidae",
     "genus": "Phidippus",

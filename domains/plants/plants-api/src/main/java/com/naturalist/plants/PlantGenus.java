@@ -1,6 +1,8 @@
 package com.naturalist.plants;
 
 import com.naturalist.ddd.NamedEntity;
+import org.jspecify.annotations.Nullable;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
@@ -35,7 +37,8 @@ public record PlantGenus(
         TaxonomicFamily family,
         TaxonomicGenus genus,
         Description description,
-        Set<CommonName> commonNames
+        Set<CommonName> commonNames,
+        @Nullable EolPageId eolPage
 ) implements NamedEntity<PlantGenusName>, LinnaeanGenus<PlantFamilyName> {
 
     /** The longest taxonomic family the store holds (the {@code plant_genus.taxonomic_family} column). */
@@ -45,13 +48,19 @@ public record PlantGenus(
     public static final Integer MAX_GENUS_LENGTH = 128;
 
     public PlantGenus withDescription(Description value) {
-        return new PlantGenus(name, familyName, family, genus, value, commonNames);
+        return new PlantGenus(name, familyName, family, genus, value, commonNames, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public PlantGenus withEolPage(@Nullable EolPageId value) {
+        return new PlantGenus(name, familyName, family, genus, description, commonNames, value);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
+                .namedValueOrNull(eolPage, "eolPage")
                 .entityName(familyName, "familyName")
                 .namedValue(family, "family")
                 .maxLength(family, TaxonomicFamily::value, MAX_FAMILY_LENGTH, "family")

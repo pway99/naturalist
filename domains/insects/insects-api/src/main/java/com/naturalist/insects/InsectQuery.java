@@ -1,6 +1,8 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.EntityQuery;
+import java.util.Map;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.insects.InsectEntityCollections.FamilyCollection;
 import com.naturalist.insects.InsectEntityCollections.FunctionalRoleCollection;
 import com.naturalist.insects.InsectEntityCollections.GenusCollection;
@@ -42,6 +44,8 @@ import com.naturalist.taxonomy.OrganismFeatureView;
  * }</pre>
  */
 public interface InsectQuery {
+
+    EolPageQuery eolPages();
 
     SpeciesQuery species();
 
@@ -198,5 +202,19 @@ public interface InsectQuery {
 
         /** Every catalogued feature, streamed for search-corpus assembly (paged; never fans out). */
         java.util.stream.Stream<InsectFeature> corpus();
+    }
+
+    /**
+     * The catalogued ranks and the EOL pages that name them, both ways, each in one batched read.
+     * Which rank an EOL page names, and which page a rank is named by, are asked of what the catalogue
+     * holds; a page or a rank the catalogue does not hold is simply absent from the answer.
+     */
+    interface EolPageQuery {
+
+        /** The catalogued rank on each of {@code pages}; a page no catalogued rank holds is absent. */
+        Map<EolPageId, InsectRankName> ranksOnPages(Set<EolPageId> pages);
+
+        /** The EOL page of each of {@code ranks}; a rank not catalogued, or without a page, is absent. */
+        Map<InsectRankName, EolPageId> pagesOf(Set<InsectRankName> ranks);
     }
 }

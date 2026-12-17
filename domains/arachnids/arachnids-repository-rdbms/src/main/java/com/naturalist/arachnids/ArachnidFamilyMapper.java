@@ -23,7 +23,7 @@ interface ArachnidFamilyMapper {
 
     String COLUMNS = """
             f.name, o.name AS order_name, f.taxonomic_family, f.hunting_strategy, f.sighting_notes,
-            f.description_preschool, f.description_elementary, f.description_secondary, f.description_university
+            f.description_preschool, f.description_elementary, f.description_secondary, f.description_university, f.eol_page_id
             """;
 
     String FROM = " FROM arachnid_family f JOIN arachnid_order o ON o.id = f.order_id ";
@@ -35,13 +35,19 @@ interface ArachnidFamilyMapper {
     @Select("""
             <script>
             SELECT f.name, o.name AS order_name, f.taxonomic_family, f.hunting_strategy, f.sighting_notes,
-                   f.description_preschool, f.description_elementary, f.description_secondary, f.description_university
+                   f.description_preschool, f.description_elementary, f.description_secondary, f.description_university, f.eol_page_id
             FROM arachnid_family f JOIN arachnid_order o ON o.id = f.order_id
             WHERE f.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
             </script>
             """)
     List<ArachnidFamilyDbo> selectByNameSet(@Param("names") Collection<String> names);
+
+    /** The rows whose EOL page is one of {@code pages}, in one select. */
+    @Select("<script>SELECT " + COLUMNS + FROM
+            + "WHERE f.eol_page_id IN <foreach item='p' collection='pages' open='(' separator=',' close=')'>#{p}</foreach>"
+            + " ORDER BY f.name</script>")
+    List<ArachnidFamilyDbo> selectByEolPages(@Param("pages") Collection<String> pages);
 
     @Select("SELECT " + COLUMNS + FROM + " WHERE o.name = #{orderName} ORDER BY f.name")
     List<ArachnidFamilyDbo> selectByOrderName(String orderName);
@@ -75,9 +81,9 @@ interface ArachnidFamilyMapper {
     // ── parent writes (nested-select the order_id from the order name) ───────
     @Insert("""
             INSERT INTO arachnid_family (name, order_id, taxonomic_family, hunting_strategy, sighting_notes,
-                description_preschool, description_elementary, description_secondary, description_university)
+                description_preschool, description_elementary, description_secondary, description_university, eol_page_id)
             SELECT #{name}, id, #{taxonomicFamily}, #{huntingStrategy}, #{sightingNotes},
-                #{descriptionPreschool}, #{descriptionElementary}, #{descriptionSecondary}, #{descriptionUniversity}
+                #{descriptionPreschool}, #{descriptionElementary}, #{descriptionSecondary}, #{descriptionUniversity}, #{eolPageId}
             FROM arachnid_order WHERE name = #{orderName}
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
@@ -92,7 +98,8 @@ interface ArachnidFamilyMapper {
                 description_preschool = #{descriptionPreschool},
                 description_elementary = #{descriptionElementary},
                 description_secondary = #{descriptionSecondary},
-                description_university = #{descriptionUniversity}
+                description_university = #{descriptionUniversity},
+                eol_page_id = #{eolPageId}
             WHERE name = #{name}
             """)
     int updateByName(ArachnidFamilyDbo dbo);

@@ -43,7 +43,7 @@ class ArachnidSpeciesTest {
     @Test
     void allNullComponentsReportEveryRequiredViolation() {
         MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryRequiredViolation");
-        ArachnidSpecies species = new ArachnidSpecies(null, null, null, null, null, null, null);
+        ArachnidSpecies species = new ArachnidSpecies(null, null, null, null, null, null, null, null);
 
         InvariantObservation result = methodObserver.namedEntity(species, "species");
 
@@ -106,7 +106,7 @@ class ArachnidSpeciesTest {
                 description(),
                 Set.of(CommonName.of("goldenrod crab spider")),
                 huntingStrategy,
-                null);
+                null, null);
     }
 
     private static ArachnidFamily family(HuntingStrategy huntingStrategy) {
@@ -117,7 +117,7 @@ class ArachnidSpeciesTest {
                 description(),
                 Set.of(CommonName.of("crab spiders")),
                 huntingStrategy,
-                null);
+                null, null);
     }
 
     private static Description description() {

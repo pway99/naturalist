@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.CladeName;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
@@ -38,22 +39,29 @@ public record InsectOrderInfo(
         TaxonomicOrder order,
         Description description,
         Set<CommonName> commonNames,
-        @Nullable CladeName placedIn
+        @Nullable CladeName placedIn,
+        @Nullable EolPageId eolPage
 ) implements NamedEntity<InsectOrderName>, LinnaeanOrder {
 
     public InsectOrderInfo withDescription(Description value) {
-        return new InsectOrderInfo(name, order, value, commonNames, placedIn);
+        return new InsectOrderInfo(name, order, value, commonNames, placedIn, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public InsectOrderInfo withEolPage(@Nullable EolPageId value) {
+        return new InsectOrderInfo(name, order, description, commonNames, placedIn, value);
     }
 
     public InsectOrderInfo withPlacedIn(@Nullable CladeName value) {
         return new InsectOrderInfo(name, order, description, commonNames,
-                value);
+                value, eolPage);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
+                .namedValueOrNull(eolPage, "eolPage")
                 .entityNameOrNull(placedIn, "placedIn")
                 .namedValue(order, "order")
                 .valueObject(description, "description")

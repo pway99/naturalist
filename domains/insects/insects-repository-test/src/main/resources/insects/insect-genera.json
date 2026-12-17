@@ -1,5 +1,6 @@
 [ {
   "name": "agraulis",
+  "eolPage": "18527",
   "familyName": "nymphalidae",
   "genus": "Agraulis",
   "description": {
@@ -13,6 +14,7 @@
 },
   {
     "name": "anax",
+    "eolPage": "15958",
     "familyName": "aeshnidae",
     "genus": "Anax",
     "description": {
@@ -26,6 +28,7 @@
   },
   {
   "name" : "andrena",
+  "eolPage" : "15596",
   "familyName" : "andrenidae",
   "genus" : "Andrena",
   "description" : {
@@ -44,6 +47,7 @@
   "placedIn" : "anthophila"
 }, {
   "name" : "apis",
+  "eolPage" : "104135",
   "familyName" : "apidae",
   "genus" : "Apis",
   "description" : {
@@ -72,6 +76,7 @@
 },
   {
   "name" : "battus",
+  "eolPage" : "46947847",
   "familyName" : "papilionidae",
   "genus" : "Battus",
   "description" : {
@@ -87,6 +92,7 @@
   "placedIn" : "troidini"
 }, {
   "name" : "blattella",
+  "eolPage" : "63529",
   "familyName" : "ectobiidae",
   "genus" : "Blattella",
   "description" : {
@@ -102,6 +108,7 @@
   "placedIn" : "blattodea"
 }, {
   "name" : "chrysoperla",
+  "eolPage" : "58489",
   "familyName" : "chrysopidae",
   "genus" : "Chrysoperla",
   "description" : {
@@ -117,6 +124,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "colias",
+  "eolPage" : "19952",
   "familyName" : "pieridae",
   "genus" : "Colias",
   "description" : {
@@ -132,6 +140,7 @@
   "placedIn" : "papilionoidea"
 }, {
   "name" : "drosophila",
+  "eolPage" : "46807741",
   "familyName" : "drosophilidae",
   "genus" : "Drosophila",
   "description" : {
@@ -147,6 +156,7 @@
   "placedIn" : "drosophilinae"
 }, {
   "name" : "empoasca",
+  "eolPage" : "71909",
   "familyName" : "cicadellidae",
   "genus" : "Empoasca",
   "description" : {
@@ -165,6 +175,7 @@
   "placedIn" : "hemiptera"
 }, {
   "name" : "halictus",
+  "eolPage" : "2742846",
   "familyName" : "halictidae",
   "genus" : "Halictus",
   "description" : {
@@ -183,6 +194,7 @@
   "placedIn" : "anthophila"
 }, {
   "name" : "hippodamia",
+  "eolPage" : "47155068",
   "familyName" : "coccinellidae",
   "genus" : "Hippodamia",
   "description" : {
@@ -198,6 +210,7 @@
   "placedIn" : "holometabola"
 }, {
   "name": "libellula",
+  "eolPage": "15943",
   "familyName": "libellulidae",
   "genus": "Libellula",
   "description": {
@@ -211,6 +224,7 @@
 },
   {
   "name" : "lygaeus",
+  "eolPage" : "35590",
   "familyName" : "lygaeidae",
   "genus" : "Lygaeus",
   "description" : {
@@ -223,6 +237,7 @@
   "placedIn" : "hemiptera"
 }, {
     "name": "papilio",
+    "eolPage": "15910",
     "familyName": "papilionidae",
     "genus": "Papilio",
     "description": {
@@ -236,6 +251,7 @@
   },
   {
   "name" : "periplaneta",
+  "eolPage" : "31515",
   "familyName" : "blattidae",
   "genus" : "Periplaneta",
   "description" : {
@@ -251,6 +267,7 @@
   "placedIn" : "blattodea"
 }, {
   "name" : "philanthus",
+  "eolPage" : "104130",
   "familyName" : "crabronidae",
   "genus" : "Philanthus",
   "description" : {
@@ -266,6 +283,7 @@
   "placedIn" : "apoidea"
 }, {
   "name" : "polistes",
+  "eolPage" : "31072",
   "familyName" : "vespidae",
   "genus" : "Polistes",
   "description" : {
@@ -281,6 +299,7 @@
   "placedIn" : "holometabola"
 }, {
   "name" : "reticulitermes",
+  "eolPage" : "50424",
   "familyName" : "rhinotermitidae",
   "genus" : "Reticulitermes",
   "description" : {
@@ -296,6 +315,7 @@
   "placedIn" : "termitoidae"
 }, {
   "name" : "vanessa",
+  "eolPage" : "19088",
   "familyName" : "nymphalidae",
   "genus" : "Vanessa",
   "description" : {
@@ -314,6 +334,7 @@
   "placedIn" : "papilionoidea"
 }, {
   "name" : "xylocopa",
+  "eolPage" : "35910",
   "familyName" : "apidae",
   "genus" : "Xylocopa",
   "description" : {

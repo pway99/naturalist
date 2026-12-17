@@ -23,7 +23,7 @@ interface PlantFamilyMapper {
 
     String COLUMNS = """
             f.name, o.name AS order_name, f.taxonomic_family,
-            f.description_preschool, f.description_elementary, f.description_secondary, f.description_university
+            f.description_preschool, f.description_elementary, f.description_secondary, f.description_university, f.eol_page_id
             """;
 
     String FROM = " FROM plant_family f JOIN plant_order o ON o.id = f.order_id ";
@@ -35,13 +35,19 @@ interface PlantFamilyMapper {
     @Select("""
             <script>
             SELECT f.name, o.name AS order_name, f.taxonomic_family,
-                   f.description_preschool, f.description_elementary, f.description_secondary, f.description_university
+                   f.description_preschool, f.description_elementary, f.description_secondary, f.description_university, f.eol_page_id
             FROM plant_family f JOIN plant_order o ON o.id = f.order_id
             WHERE f.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
             </script>
             """)
     List<PlantFamilyDbo> selectByNameSet(@Param("names") Collection<String> names);
+
+    /** The rows whose EOL page is one of {@code pages}, in one select. */
+    @Select("<script>SELECT " + COLUMNS + FROM
+            + "WHERE f.eol_page_id IN <foreach item='p' collection='pages' open='(' separator=',' close=')'>#{p}</foreach>"
+            + " ORDER BY f.name</script>")
+    List<PlantFamilyDbo> selectByEolPages(@Param("pages") Collection<String> pages);
 
     @Select("SELECT " + COLUMNS + FROM + " WHERE o.name = #{orderName} ORDER BY f.name")
     List<PlantFamilyDbo> selectByOrderName(String orderName);
@@ -70,9 +76,9 @@ interface PlantFamilyMapper {
     // ── parent writes (nested-select the order_id from the order name) ───────
     @Insert("""
             INSERT INTO plant_family (name, order_id, taxonomic_family,
-                description_preschool, description_elementary, description_secondary, description_university)
+                description_preschool, description_elementary, description_secondary, description_university, eol_page_id)
             SELECT #{name}, id, #{taxonomicFamily},
-                #{descriptionPreschool}, #{descriptionElementary}, #{descriptionSecondary}, #{descriptionUniversity}
+                #{descriptionPreschool}, #{descriptionElementary}, #{descriptionSecondary}, #{descriptionUniversity}, #{eolPageId}
             FROM plant_order WHERE name = #{orderName}
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
@@ -85,7 +91,8 @@ interface PlantFamilyMapper {
                 description_preschool = #{descriptionPreschool},
                 description_elementary = #{descriptionElementary},
                 description_secondary = #{descriptionSecondary},
-                description_university = #{descriptionUniversity}
+                description_university = #{descriptionUniversity},
+                eol_page_id = #{eolPageId}
             WHERE name = #{name}
             """)
     int updateByName(PlantFamilyDbo dbo);

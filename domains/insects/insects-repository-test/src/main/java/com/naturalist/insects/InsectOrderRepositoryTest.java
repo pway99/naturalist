@@ -1,6 +1,12 @@
 package com.naturalist.insects;
 
 import com.naturalist.RandomValue;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.ddd.NamedValues;
@@ -49,7 +55,7 @@ interface InsectOrderRepositoryTest
                 TaxonomicOrder.of("Test-order-xx"),
                 description(),
                 Set.of(),
-                null);
+                null, null);
     }
 
     @Override
@@ -59,7 +65,7 @@ interface InsectOrderRepositoryTest
                 TaxonomicOrder.of("Test-ghost-order-xx"),
                 description(),
                 Set.of(),
-                null);
+                null, null);
     }
 
     @Override
@@ -73,7 +79,32 @@ interface InsectOrderRepositoryTest
                 TaxonomicOrder.of(NamedValues.value(original.name()).toUpperCase(Locale.ROOT)),
                 description(),
                 Set.of(CommonName.of("alt-" + RandomValue.string())),
-                null);
+                null, null);
+    }
+
+    @Test
+    default void getByEolPages_known() {
+        // a fixture rank EOL does not hold has no page, so only the known ranks that have one are asked for
+        List<InsectOrderInfo> paged = repository().getByEntityNameSet(Set.copyOf(knownEntityNames())).stream()
+                .filter(r -> r.eolPage() != null).toList();
+        Set<EolPageId> pages = paged.stream().map(InsectOrderInfo::eolPage).collect(Collectors.toSet());
+        assertThat(pages).as("fixture pages for the known ranks").isNotEmpty();
+
+        assertThat(repository().getByEolPages(pages))
+                .extracting(InsectOrderInfo::name)
+                .containsExactlyInAnyOrderElementsOf(paged.stream().map(InsectOrderInfo::name).toList());
+    }
+
+    @Test
+    default void getByEolPages_notFound() {
+        assertThat(repository().getByEolPages(Set.of(EolPageId.of("999999999999")))).isEmpty();
+    }
+
+    @Test
+    default void getByEolPages_null() {
+        assertThatThrownBy(() -> repository().getByEolPages(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
     }
 
     private static Description description() {

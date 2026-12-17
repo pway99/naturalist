@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.AbstractEntityRepository;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
@@ -89,6 +90,19 @@ class InsectOrderEntityRepositoryRdbms
     protected InsectOrderInfo doSave(InsectOrderInfo entity) {
         transaction.save(entity);
         return entity;
+    }
+
+    @Override
+    public List<InsectOrderInfo> getByEolPages(Set<EolPageId> pages) {
+        observer().arguments("getByEolPages", i -> i
+                .notNull(pages, "pages")
+                .noNullElements(pages, "pages"))
+                .throwWhenInvalid();
+        if (pages.isEmpty()) return List.of();
+        Set<String> ids = pages.stream().map(p -> NamedValues.value(p)).collect(Collectors.toSet());
+        List<InsectOrderDbo> parents = mapper.selectByEolPages(ids);
+        Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
+        return assemble(parents, names);
     }
 
     /** Assemble records from parent rows + one batched common-name load. */

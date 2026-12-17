@@ -187,7 +187,7 @@ class InsectDescriptionCommandImplTest {
         InsectCommand.DescriptionCommand command = command(true);
         nte.get(InsectCommand.class).species().insert(new InsectSpeciesInfo(AURIFER, InsectGenusName.of("polistes"),
                 TaxonomicSpecies.of("aurifer"), RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), null, null,
-                null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null));
 
         command.describe(Set.of(AURIFER));
 

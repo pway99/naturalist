@@ -42,7 +42,7 @@ class PlantSpeciesTest {
                 GrowthHabit.FORB_HERB,
                 LifeCycle.ANNUAL,
                 Set.of(),
-                Set.of());
+                Set.of(), null);
 
         InvariantObservation result = methodObserver.namedEntity(plant, "plant");
 
@@ -52,7 +52,7 @@ class PlantSpeciesTest {
     @Test
     void allNullComponentsReportEveryViolation() {
         MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
-        PlantSpecies plant = new PlantSpecies(null, null, null, null, null, null, null, null);
+        PlantSpecies plant = new PlantSpecies(null, null, null, null, null, null, null, null, null);
 
         InvariantObservation result = methodObserver.namedEntity(plant, "plant");
 
@@ -85,7 +85,7 @@ class PlantSpeciesTest {
                 growthHabit,
                 lifeCycle,
                 Set.of(new SacramentoValley()),
-                Set.of(CommonName.of("California Pipevine")));
+                Set.of(CommonName.of("California Pipevine")), null);
     }
 
 
@@ -101,7 +101,7 @@ class PlantSpeciesTest {
                 GrowthHabit.VINE,
                 LifeCycle.PERENNIAL,
                 Set.of(new SacramentoValley()),
-                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))));
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))), null);
 
         InvariantObservation result = methodObserver.namedEntity(plant, "plant");
 

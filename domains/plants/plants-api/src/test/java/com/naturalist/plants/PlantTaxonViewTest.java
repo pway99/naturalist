@@ -16,7 +16,7 @@ class PlantTaxonViewTest {
                 PlantOrderName.of("asterales"),
                 com.naturalist.taxonomy.TaxonomicFamily.of("Asteraceae"),
                 new com.naturalist.fieldnotes.Description("a", "b", "c", "d"),
-                java.util.Set.of());
+                java.util.Set.of(), null);
     }
 
     @Test
@@ -36,7 +36,7 @@ class PlantTaxonViewTest {
                 com.naturalist.taxonomy.TaxonomicOrder.of("Asterales"),
                 new com.naturalist.fieldnotes.Description("a", "b", "c", "d"),
                 java.util.Set.of(),
-                null));
+                null, null));
         assertThat(family.belongsToOrder(asterales)).isTrue();
         assertThat(family.belongsToOrder(null)).isTrue();
     }

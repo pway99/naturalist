@@ -13,6 +13,8 @@ class InsectQueryImpl implements InsectQuery {
 
     private static final Observer observer = Observer.forClass(InsectQueryImpl.class);
 
+    private final EolPageQuery eolPageQuery;
+
     private final SpeciesQuery speciesQuery;
     private final ImageQuery imageQuery;
     private final ObservationQuery observationQuery;
@@ -34,7 +36,8 @@ class InsectQueryImpl implements InsectQuery {
                     InsectFeatureQueryImpl featureQuery,
                     InsectLifeStageQuery insectLifeStageQuery,
                     ObservationQuery observationQuery,
-                    InsectLifeStages lifeStages) {
+                    InsectLifeStages lifeStages,
+                    EolPageQuery eolPageQuery) {
         Objects.requireNonNull(speciesQuery, "speciesQuery");
         Objects.requireNonNull(imageQuery, "imageQuery");
         Objects.requireNonNull(familyQuery, "familyQuery");
@@ -46,6 +49,8 @@ class InsectQueryImpl implements InsectQuery {
         Objects.requireNonNull(insectLifeStageQuery, "insectLifeStageQuery");
         Objects.requireNonNull(observationQuery, "observationQuery");
         Objects.requireNonNull(lifeStages, "lifeStages");
+        Objects.requireNonNull(eolPageQuery, "eolPageQuery");
+        this.eolPageQuery = eolPageQuery;
         this.speciesQuery = speciesQuery;
         this.imageQuery = imageQuery;
         this.observationQuery = observationQuery;
@@ -59,6 +64,11 @@ class InsectQueryImpl implements InsectQuery {
                 speciesQuery, imageQuery, genusQuery, familyQuery, orderQuery,
                 insectLifeStageQuery, citationQuery, featureQuery,
                 this.functionalRoleQuery, lifeStages);
+    }
+
+    @Override
+    public EolPageQuery eolPages() {
+        return eolPageQuery;
     }
 
     @Override

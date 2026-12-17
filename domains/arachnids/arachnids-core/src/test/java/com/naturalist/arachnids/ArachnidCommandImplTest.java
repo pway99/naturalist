@@ -36,7 +36,7 @@ class ArachnidCommandImplTest {
                 new Description(RandomValue.string(), RandomValue.string(), RandomValue.string(), RandomValue.string()),
                 Set.of(),
                 HuntingStrategy.AMBUSH,
-                null);
+                null, null);
 
         command.families().insert(family);
 

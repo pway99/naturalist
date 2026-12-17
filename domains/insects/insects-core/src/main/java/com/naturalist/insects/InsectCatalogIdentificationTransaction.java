@@ -234,7 +234,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         }
         Description description = RankDescriptionWriter.FALLBACK_DESCRIPTION;
         InsectOrderInfo order = new InsectOrderInfo(
-                orderName, taxonomy.order(), description, Set.of(), placementFromParent(null));
+                orderName, taxonomy.order(), description, Set.of(), placementFromParent(null), null);
         methodObserver.state(s -> s.namedEntity(order, "orderInfo")).throwWhenInvalid();
         commands.orders().insert(order);
         return order;
@@ -253,7 +253,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         }
         Description description = RankDescriptionWriter.FALLBACK_DESCRIPTION;
         InsectFamilyInfo family = new InsectFamilyInfo(familyName, order.name(), taxonomy.family(), description,
-                Set.of(), placementFromParent(order.placedIn()));
+                Set.of(), placementFromParent(order.placedIn()), null);
         methodObserver.state(s -> s.namedEntity(family, "familyInfo")).throwWhenInvalid();
         commands.families().insert(family);
         return family;
@@ -270,7 +270,7 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         }
         Description description = RankDescriptionWriter.FALLBACK_DESCRIPTION;
         InsectGenusInfo genus = new InsectGenusInfo(genusName, family.name(), taxonomy.genus(), description,
-                Set.of(), placementFromParent(family.placedIn()));
+                Set.of(), placementFromParent(family.placedIn()), null);
         observer().state("resolveGenus", s -> s.namedEntity(genus, "genusInfo")).throwWhenInvalid();
         commands.genera().insert(genus);
         return genus;

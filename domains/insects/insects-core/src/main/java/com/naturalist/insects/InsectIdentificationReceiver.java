@@ -924,7 +924,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 yield new IdentifiedRankEntity.Species(new InsectSpeciesInfo(
                         InsectSpeciesName.of(slugs.binomialSlug()), slugs.genusName(), taxonomy.species(), description,
                         commonNames, sightingNotes,
-                        null, null, null, null, null, null, null, null));
+                        null, null, null, null, null, null, null, null, null));
             }
             case "GENUS" -> {
                 methodObserver.state(s -> s
@@ -933,7 +933,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .throwWhenInvalid();
                 yield new IdentifiedRankEntity.Genus(new InsectGenusInfo(
                         slugs.genusName(), slugs.familyName(), taxonomy.genus(), description,
-                        commonNames, null));
+                        commonNames, null, null));
             }
             case "FAMILY" -> {
                 methodObserver.state(s -> s
@@ -942,7 +942,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .throwWhenInvalid();
                 yield new IdentifiedRankEntity.Family(new InsectFamilyInfo(
                         slugs.familyName(), slugs.orderName(), taxonomy.family(), description,
-                        commonNames, null));
+                        commonNames, null, null));
             }
             default -> {
                 methodObserver.state(s -> s
@@ -950,7 +950,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .throwWhenInvalid();
                 yield new IdentifiedRankEntity.Order(new InsectOrderInfo(
                         slugs.orderName(), taxonomy.order(), description,
-                        commonNames, null));
+                        commonNames, null, null));
             }
         };
     }

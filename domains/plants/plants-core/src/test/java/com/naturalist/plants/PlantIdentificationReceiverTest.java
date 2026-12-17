@@ -453,9 +453,9 @@ class PlantIdentificationReceiverTest {
         List<String> prompts = new ArrayList<String>();
         PlantIdentificationReceiver receiver = receiver(describing(null, null, prompts));
         nte.get(PlantCommand.class).orders().insert(new PlantOrder(PlantOrderName.of("fagales"),
-                TaxonomicOrder.of("Fagales"), MODEL_DESCRIPTION, Set.of(), CladeName.of("rosids")));
+                TaxonomicOrder.of("Fagales"), MODEL_DESCRIPTION, Set.of(), CladeName.of("rosids"), null));
         nte.get(PlantCommand.class).families().insert(new PlantFamily(PlantFamilyName.of("fagaceae"),
-                PlantOrderName.of("fagales"), TaxonomicFamily.of("Fagaceae"), MODEL_DESCRIPTION, Set.of()));
+                PlantOrderName.of("fagales"), TaxonomicFamily.of("Fagaceae"), MODEL_DESCRIPTION, Set.of(), null));
         List<EolTaxon> taxa = new ArrayList<EolTaxon>(rosidTaxa());
         taxa.add(taxon(20, "Fagales", "order", "4072"));
         taxa.add(taxon(21, "Fagaceae", "family", "4197"));

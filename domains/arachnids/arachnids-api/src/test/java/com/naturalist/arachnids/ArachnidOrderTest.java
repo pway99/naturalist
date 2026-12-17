@@ -64,7 +64,7 @@ class ArachnidOrderTest {
                 RandomValue.string());
 
         assertThat(order.withDescription(replacement)).isEqualTo(new ArachnidOrder(order.name(), order.order(),
-                replacement, order.commonNames(), order.placedIn()));
+                replacement, order.commonNames(), order.placedIn(), null));
     }
 
     private static ArachnidOrder order(CladeName placedIn) {
@@ -73,6 +73,6 @@ class ArachnidOrderTest {
                 TaxonomicOrder.of("Araneae"),
                 new Description(RandomValue.string(), RandomValue.string(), RandomValue.string(), RandomValue.string()),
                 Set.of(CommonName.of("spiders")),
-                placedIn);
+                placedIn, null);
     }
 }

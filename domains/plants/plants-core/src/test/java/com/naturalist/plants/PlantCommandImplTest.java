@@ -33,7 +33,7 @@ class PlantCommandImplTest {
         PlantSpecies species = new PlantSpecies(PlantSpeciesName.of("thymus-testensis"), THYMUS,
                 TaxonomicSpecies.of("testensis"),
                 new Description("A thyme.", "A small thyme.", "A low woody thyme.", "A low woody thyme in the gravel."),
-                GrowthHabit.SUBSHRUB, LifeCycle.PERENNIAL, Set.of(), Set.of());
+                GrowthHabit.SUBSHRUB, LifeCycle.PERENNIAL, Set.of(), Set.of(), null);
 
         command.species().insert(species);
 

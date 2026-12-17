@@ -1,6 +1,8 @@
 package com.naturalist.plants;
 
 import com.naturalist.data.EntityQuery;
+import java.util.Map;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
@@ -34,6 +36,8 @@ import com.naturalist.plants.PlantEntityCollections.ImageCollection;
  * }</pre>
  */
 public interface PlantQuery {
+
+    EolPageQuery eolPages();
 
     SpeciesQuery species();
 
@@ -165,5 +169,19 @@ public interface PlantQuery {
          */
         PlantEntityCollections.ObservationCollection forNaturalistAndSubjects(
                 NaturalistName observedBy, Set<PlantRankName> subjects);
+    }
+
+    /**
+     * The catalogued ranks and the EOL pages that name them, both ways, each in one batched read.
+     * Which rank an EOL page names, and which page a rank is named by, are asked of what the catalogue
+     * holds; a page or a rank the catalogue does not hold is simply absent from the answer.
+     */
+    interface EolPageQuery {
+
+        /** The catalogued rank on each of {@code pages}; a page no catalogued rank holds is absent. */
+        Map<EolPageId, PlantRankName> ranksOnPages(Set<EolPageId> pages);
+
+        /** The EOL page of each of {@code ranks}; a rank not catalogued, or without a page, is absent. */
+        Map<PlantRankName, EolPageId> pagesOf(Set<PlantRankName> ranks);
     }
 }

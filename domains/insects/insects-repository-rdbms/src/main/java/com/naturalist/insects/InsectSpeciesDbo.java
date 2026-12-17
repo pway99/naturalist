@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.CladeName;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
@@ -98,6 +99,7 @@ final class InsectSpeciesDbo implements Dbo {
     String descriptionElementary;
     String descriptionSecondary;
     String descriptionUniversity;
+    String eolPageId;     // EOL page id, nullable (no FK)
 
     private static final Observer observer = Observer.forClass(InsectSpeciesDbo.class);
 
@@ -117,6 +119,7 @@ final class InsectSpeciesDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
+        d.eolPageId = species.eolPage() == null ? null : NamedValues.value(species.eolPage());
 
         InsectSpeciesInfo.ChemicalDefense chem = species.chemicalDefense();
         if (chem != null) {
@@ -251,7 +254,7 @@ final class InsectSpeciesDbo implements Dbo {
                 habitatRequirements,
                 gardenConnections,
                 beneficialProfile,
-                ecologicalSignificance);
+                ecologicalSignificance, eolPageId == null ? null : EolPageId.of(eolPageId));
     }
 
     @Override
@@ -272,6 +275,7 @@ final class InsectSpeciesDbo implements Dbo {
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
                 .notBlank(descriptionUniversity, "descriptionUniversity")
+                .namedValueOrNull(eolPageId == null ? null : EolPageId.of(eolPageId), "eolPageId")
                 .entityNameOrNull(placedIn == null ? null : CladeName.of(placedIn), "placedIn")
                 .isTrue(chemistryColumnsHaveMechanism(), "chemistryColumnsHaveMechanism")
                 .isTrue(voltinismNotesHavePattern(), "voltinismNotesHavePattern")

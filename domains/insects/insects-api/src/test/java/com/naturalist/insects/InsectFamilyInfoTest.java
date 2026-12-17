@@ -33,7 +33,7 @@ class InsectFamilyInfoTest {
                 TaxonomicFamily.of("Papilionidae"),
                 description(),
                 Set.of(),
-                placedIn);
+                placedIn, null);
     }
 
     private static Description description() {
@@ -64,30 +64,30 @@ class InsectFamilyInfoTest {
 
     private static InsectFamilyInfo familyWith(Set<CommonName> commonNames) {
         return new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"),
-                TaxonomicFamily.of("Papilionidae"), displayNameDescription(), commonNames, null);
+                TaxonomicFamily.of("Papilionidae"), displayNameDescription(), commonNames, null, null);
     }
 
     // ----- nameIsSlugOfFamily -----
 
     @Test
     void nameIsSlugOfFamily_holdsWhenTheNameIsTheScientificNameSlugged() {
-        assertThat(violationsOf(new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), TaxonomicFamily.of("Papilionidae"), ruleDescription(), Set.of(), null))).isEmpty();
+        assertThat(violationsOf(new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), TaxonomicFamily.of("Papilionidae"), ruleDescription(), Set.of(), null, null))).isEmpty();
     }
 
     @Test
     void nameIsSlugOfFamily_countsAnInvalidFamilyInsteadOfThrowing() {
-        assertThat(violationsOf(new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), TaxonomicFamily.of("papilionidae"), ruleDescription(), Set.of(), null))).containsExactly(".entity.family");
+        assertThat(violationsOf(new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), TaxonomicFamily.of("papilionidae"), ruleDescription(), Set.of(), null, null))).containsExactly(".entity.family");
     }
 
     @Test
     void nameIsSlugOfFamily_isViolatedWhenTheNameSpellsAnotherTaxon() {
-        assertThat(violationsOf(new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), TaxonomicFamily.of("Nymphalidae"), ruleDescription(), Set.of(), null))).containsExactly(".entity.nameIsSlugOfFamily");
+        assertThat(violationsOf(new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), TaxonomicFamily.of("Nymphalidae"), ruleDescription(), Set.of(), null, null))).containsExactly(".entity.nameIsSlugOfFamily");
     }
 
     @Test
     void nameIsSlugOfFamily_isNotReportedWhenAPartIsMissing() {
-        assertThat(violationsOf(new InsectFamilyInfo(null, InsectOrderName.of("lepidoptera"), TaxonomicFamily.of("Papilionidae"), ruleDescription(), Set.of(), null))).containsExactly(".entity.name");
-        assertThat(violationsOf(new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), null, ruleDescription(), Set.of(), null))).containsExactly(".entity.family");
+        assertThat(violationsOf(new InsectFamilyInfo(null, InsectOrderName.of("lepidoptera"), TaxonomicFamily.of("Papilionidae"), ruleDescription(), Set.of(), null, null))).containsExactly(".entity.name");
+        assertThat(violationsOf(new InsectFamilyInfo(InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), null, ruleDescription(), Set.of(), null, null))).containsExactly(".entity.family");
     }
 
     private static Description ruleDescription() {

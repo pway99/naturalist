@@ -37,7 +37,7 @@ class PlantOrderEntityRepositoryRdbmsIT implements PlantOrderRepositoryTest {
         PlantOrder base = newEntity();
         PlantOrder widest = new PlantOrder(base.name(),
                 TaxonomicOrder.of("O" + atLength(PlantOrder.MAX_ORDER_LENGTH - 1)),
-                base.description(), Set.of(widestCommonName()), base.placedIn());
+                base.description(), Set.of(widestCommonName()), base.placedIn(), null);
 
         repository().insert(widest);
 

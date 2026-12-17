@@ -35,7 +35,7 @@ class InsectOrderEntityRepositoryRdbmsIT implements InsectOrderRepositoryTest {
     void insert_commonNameAtTheMaximumLength_readsBack() {
         InsectOrderInfo base = newEntity();
         InsectOrderInfo widest = new InsectOrderInfo(base.name(), base.order(), base.description(),
-                Set.of(widestCommonName()), base.placedIn());
+                Set.of(widestCommonName()), base.placedIn(), null);
 
         repository().insert(widest);
 

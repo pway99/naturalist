@@ -38,7 +38,7 @@ class ArachnidSpeciesEntityRepositoryRdbmsIT implements ArachnidSpeciesRepositor
         ArachnidSpecies base = newEntity();
         ArachnidSpecies widest = new ArachnidSpecies(base.name(), base.genusName(),
                 TaxonomicSpecies.of("s" + atLength(ArachnidSpecies.MAX_EPITHET_LENGTH - 1)),
-                base.description(), Set.of(widestCommonName()), base.huntingStrategy(), base.sightingNotes());
+                base.description(), Set.of(widestCommonName()), base.huntingStrategy(), base.sightingNotes(), null);
 
         repository().insert(widest);
 

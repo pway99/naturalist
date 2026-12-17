@@ -33,7 +33,7 @@ class InsectGenusInfoTest {
                 TaxonomicGenus.of("Battus"),
                 description(),
                 Set.of(),
-                placedIn);
+                placedIn, null);
     }
 
     private static Description description() {
@@ -64,25 +64,25 @@ class InsectGenusInfoTest {
 
     private static InsectGenusInfo genusWith(Set<CommonName> commonNames) {
         return new InsectGenusInfo(InsectGenusName.of("battus"), InsectFamilyName.of("papilionidae"),
-                TaxonomicGenus.of("Battus"), displayNameDescription(), commonNames, null);
+                TaxonomicGenus.of("Battus"), displayNameDescription(), commonNames, null, null);
     }
 
     // ----- nameIsSlugOfGenus -----
 
     @Test
     void nameIsSlugOfGenus_holdsWhenTheNameIsTheScientificNameSlugged() {
-        assertThat(violationsOf(new InsectGenusInfo(InsectGenusName.of("battus"), InsectFamilyName.of("papilionidae"), TaxonomicGenus.of("Battus"), ruleDescription(), Set.of(), null))).isEmpty();
+        assertThat(violationsOf(new InsectGenusInfo(InsectGenusName.of("battus"), InsectFamilyName.of("papilionidae"), TaxonomicGenus.of("Battus"), ruleDescription(), Set.of(), null, null))).isEmpty();
     }
 
     @Test
     void nameIsSlugOfGenus_isViolatedWhenTheNameSpellsAnotherTaxon() {
-        assertThat(violationsOf(new InsectGenusInfo(InsectGenusName.of("battus"), InsectFamilyName.of("papilionidae"), TaxonomicGenus.of("Papilio"), ruleDescription(), Set.of(), null))).containsExactly(".entity.nameIsSlugOfGenus");
+        assertThat(violationsOf(new InsectGenusInfo(InsectGenusName.of("battus"), InsectFamilyName.of("papilionidae"), TaxonomicGenus.of("Papilio"), ruleDescription(), Set.of(), null, null))).containsExactly(".entity.nameIsSlugOfGenus");
     }
 
     @Test
     void nameIsSlugOfGenus_isNotReportedWhenAPartIsMissing() {
-        assertThat(violationsOf(new InsectGenusInfo(null, InsectFamilyName.of("papilionidae"), TaxonomicGenus.of("Battus"), ruleDescription(), Set.of(), null))).containsExactly(".entity.name");
-        assertThat(violationsOf(new InsectGenusInfo(InsectGenusName.of("battus"), InsectFamilyName.of("papilionidae"), null, ruleDescription(), Set.of(), null))).containsExactly(".entity.genus");
+        assertThat(violationsOf(new InsectGenusInfo(null, InsectFamilyName.of("papilionidae"), TaxonomicGenus.of("Battus"), ruleDescription(), Set.of(), null, null))).containsExactly(".entity.name");
+        assertThat(violationsOf(new InsectGenusInfo(InsectGenusName.of("battus"), InsectFamilyName.of("papilionidae"), null, ruleDescription(), Set.of(), null, null))).containsExactly(".entity.genus");
     }
 
     private static Description ruleDescription() {

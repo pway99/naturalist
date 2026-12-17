@@ -25,7 +25,7 @@ class PlantTest {
                 com.naturalist.taxonomy.TaxonomicFamily.of("Lamiaceae"),
                 com.naturalist.taxonomy.TaxonomicGenus.of("Thymus"),
                 new com.naturalist.fieldnotes.Description("a", "b", "c", "d"),
-                java.util.Set.of());
+                java.util.Set.of(), null);
         Plant plant = Plant.empty().withGenus(PlantTaxonView.GenusView.of(thymus));
         MethodObserver methodObserver = observer.forMethod("childRankWithoutAncestor_reportsAncestorPresenceViolation");
         assertThat(methodObserver.observable(plant, "plant").violationNamesRemovingPrefix(methodObserver.observationPoint()))
@@ -38,7 +38,7 @@ class PlantTest {
                 PlantOrderName.of("lamiales"),
                 com.naturalist.taxonomy.TaxonomicOrder.of("Lamiales"),
                 new com.naturalist.fieldnotes.Description("a", "b", "c", "d"),
-                java.util.Set.of(), null);
+                java.util.Set.of(), null, null);
         Plant plant = Plant.empty().withOrder(PlantTaxonView.OrderView.of(order));
         assertThat(plant.identifiedTo()).contains(PlantOrderName.of("lamiales"));
     }
@@ -49,7 +49,7 @@ class PlantTest {
                 PlantOrderName.of("lamiales"),
                 com.naturalist.taxonomy.TaxonomicOrder.of("Lamiales"),
                 new com.naturalist.fieldnotes.Description("a", "b", "c", "d"),
-                java.util.Set.of(), null);
+                java.util.Set.of(), null, null);
         Plant plant = Plant.empty().withOrder(PlantTaxonView.OrderView.of(order));
 
         assertThat(plant.hasOrder()).isTrue();
@@ -79,7 +79,7 @@ class PlantTest {
                 PlantOrderName.of("asterales"),
                 com.naturalist.taxonomy.TaxonomicOrder.of("Asterales"),
                 new com.naturalist.fieldnotes.Description("a", "b", "c", "d"),
-                java.util.Set.of(), null);
+                java.util.Set.of(), null, null);
         Plant plant = Plant.empty().withChildren(java.util.List.of(PlantTaxonView.OrderView.of(order)));
         assertThat(plant.children()).hasSize(1);
     }

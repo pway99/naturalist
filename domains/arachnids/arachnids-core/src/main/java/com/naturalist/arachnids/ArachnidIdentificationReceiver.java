@@ -311,24 +311,24 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
             newOrder = new ArachnidOrder(names.orderName(), names.order(),
                     descriptionOf(ORDER, deepest, modelDescribesDeepest, proposed, written),
                     commonNamesOf(ORDER, deepest, modelDescribesDeepest, proposed),
-                    placementOf(lineage, rungs.get(ORDER), methodObserver));
+                    placementOf(lineage, rungs.get(ORDER), methodObserver), null);
         }
         if (catalogued < FAMILY && deepest >= FAMILY) {
             newFamily = new ArachnidFamily(names.familyName(), names.orderName(), names.family(),
                     descriptionOf(FAMILY, deepest, modelDescribesDeepest, proposed, written),
                     commonNamesOf(FAMILY, deepest, modelDescribesDeepest, proposed), strategy,
-                    sightingNotesOf(FAMILY, deepest, modelDescribesDeepest, proposed));
+                    sightingNotesOf(FAMILY, deepest, modelDescribesDeepest, proposed), null);
         }
         if (catalogued < GENUS && deepest >= GENUS) {
             newGenus = new ArachnidGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
                     descriptionOf(GENUS, deepest, modelDescribesDeepest, proposed, written),
-                    commonNamesOf(GENUS, deepest, modelDescribesDeepest, proposed));
+                    commonNamesOf(GENUS, deepest, modelDescribesDeepest, proposed), null);
         }
         if (catalogued < SPECIES && deepest >= SPECIES) {
             newSpecies = new ArachnidSpecies(names.speciesName(), names.genusName(), names.species(),
                     descriptionOf(SPECIES, deepest, modelDescribesDeepest, proposed, written),
                     commonNamesOf(SPECIES, deepest, modelDescribesDeepest, proposed), null,
-                    sightingNotesOf(SPECIES, deepest, modelDescribesDeepest, proposed));
+                    sightingNotesOf(SPECIES, deepest, modelDescribesDeepest, proposed), null);
         }
 
         // 6. CITATIONS -- EOL's page for each new rank whose lineage step has one; best-effort
@@ -474,19 +474,19 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         @Nullable ArachnidSpecies species = null;
         if (catalogued < ORDER) {
             order = new ArachnidOrder(names.orderName(), names.order(), pageDescriptionOf(ORDER, written), Set.of(),
-                    placementOf(lineage, rungs.get(ORDER), methodObserver));
+                    placementOf(lineage, rungs.get(ORDER), methodObserver), null);
         }
         if (newFamily) {
             family = new ArachnidFamily(names.familyName(), names.orderName(), names.family(),
-                    pageDescriptionOf(FAMILY, written), Set.of(), strategy, null);
+                    pageDescriptionOf(FAMILY, written), Set.of(), strategy, null, null);
         }
         if (catalogued < GENUS && deepest >= GENUS) {
             genus = new ArachnidGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
-                    pageDescriptionOf(GENUS, written), Set.of());
+                    pageDescriptionOf(GENUS, written), Set.of(), null);
         }
         if (catalogued < SPECIES && deepest >= SPECIES) {
             species = new ArachnidSpecies(names.speciesName(), names.genusName(), names.species(),
-                    pageDescriptionOf(SPECIES, written), Set.of(), null, null);
+                    pageDescriptionOf(SPECIES, written), Set.of(), null, null, null);
         }
 
         // 6. THE CATALOGUE WRITE, PREPARED -- names and ranks only; the facts the descriptions state are cited by

@@ -32,6 +32,7 @@
   },
   {
     "name": "pelargonium-graveolens",
+    "eolPage": "594608",
     "genusName": "pelargonium",
     "epithet": "graveolens",
     "description": {
@@ -56,6 +57,7 @@
   },
   {
     "name": "trifolium-incarnatum",
+    "eolPage": "703405",
     "genusName": "trifolium",
     "epithet": "incarnatum",
     "description": {
@@ -80,6 +82,7 @@
   },
   {
     "name": "trifolium-repens",
+    "eolPage": "703436",
     "genusName": "trifolium",
     "epithet": "repens",
     "description": {
@@ -108,6 +111,7 @@
   },
   {
     "name": "lobularia-maritima",
+    "eolPage": "583860",
     "genusName": "lobularia",
     "epithet": "maritima",
     "description": {
@@ -123,6 +127,7 @@
   },
   {
     "name": "anethum-graveolens",
+    "eolPage": "584995",
     "genusName": "anethum",
     "epithet": "graveolens",
     "description": {
@@ -138,6 +143,7 @@
   },
   {
     "name": "borago-officinalis",
+    "eolPage": "580765",
     "genusName": "borago",
     "epithet": "officinalis",
     "description": {
@@ -153,6 +159,7 @@
   },
   {
     "name": "viola-odorata",
+    "eolPage": "584573",
     "genusName": "viola",
     "epithet": "odorata",
     "description": {
@@ -168,6 +175,7 @@
   },
   {
     "name": "lathyrus-odoratus",
+    "eolPage": "703179",
     "genusName": "lathyrus",
     "epithet": "odoratus",
     "description": {
@@ -198,6 +206,7 @@
   },
   {
     "name": "solanum-lycopersicum",
+    "eolPage": "392557",
     "genusName": "solanum",
     "epithet": "lycopersicum",
     "description": {
@@ -213,6 +222,7 @@
   },
   {
     "name": "passiflora-edulis",
+    "eolPage": "584518",
     "genusName": "passiflora",
     "epithet": "edulis",
     "description": {
@@ -228,6 +238,7 @@
   },
   {
     "name": "prunus-persica",
+    "eolPage": "631649",
     "genusName": "prunus",
     "epithet": "persica",
     "description": {
@@ -243,6 +254,7 @@
   },
   {
     "name": "raphanus-sativus",
+    "eolPage": "51600284",
     "genusName": "raphanus",
     "epithet": "sativus",
     "description": {
@@ -258,6 +270,7 @@
   },
   {
     "name": "ocimum-basilicum",
+    "eolPage": "579364",
     "genusName": "ocimum",
     "epithet": "basilicum",
     "description": {
@@ -273,6 +286,7 @@
   },
   {
     "name": "petroselinum-crispum",
+    "eolPage": "581421",
     "genusName": "petroselinum",
     "epithet": "crispum",
     "description": {
@@ -288,6 +302,7 @@
   },
   {
     "name": "solanum-melongena",
+    "eolPage": "581188",
     "genusName": "solanum",
     "epithet": "melongena",
     "description": {
@@ -303,6 +318,7 @@
   },
   {
     "name": "azadirachta-indica",
+    "eolPage": "581909",
     "genusName": "azadirachta",
     "epithet": "indica",
     "description": {

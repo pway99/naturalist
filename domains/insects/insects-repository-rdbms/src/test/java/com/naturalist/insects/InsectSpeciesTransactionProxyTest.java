@@ -72,7 +72,7 @@ class InsectSpeciesTransactionProxyTest {
                 null,
                 null,
                 null, null, null, null,
-                null, null, null);
+                null, null, null, null);
     }
 
     /** Shared by the manager and the mapper, so the order of their events is observable. */

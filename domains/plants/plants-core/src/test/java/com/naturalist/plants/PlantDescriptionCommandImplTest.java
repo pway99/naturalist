@@ -147,13 +147,13 @@ class PlantDescriptionCommandImplTest {
         PlantCommand plants = nte.get(PlantCommand.class);
         Description real = nte.get(PlantQuery.class).orders().getByName(LAMIALES).orElseThrow().description();
         plants.orders().insert(new PlantOrder(PlantOrderName.of("fagales"), TaxonomicOrder.of("Fagales"), real,
-                Set.of(), null));
+                Set.of(), null, null));
         plants.families().insert(new PlantFamily(PlantFamilyName.of("fagaceae"), PlantOrderName.of("fagales"),
-                TaxonomicFamily.of("Fagaceae"), real, Set.of()));
+                TaxonomicFamily.of("Fagaceae"), real, Set.of(), null));
         plants.genera().insert(new PlantGenus(PlantGenusName.of("quercus"), PlantFamilyName.of("fagaceae"),
-                TaxonomicFamily.of("Fagaceae"), TaxonomicGenus.of("Quercus"), real, Set.of()));
+                TaxonomicFamily.of("Fagaceae"), TaxonomicGenus.of("Quercus"), real, Set.of(), null));
         plants.species().insert(new PlantSpecies(AGRIFOLIA, PlantGenusName.of("quercus"), TaxonomicSpecies.of("agrifolia"),
-                RankDescriptionWriter.FALLBACK_DESCRIPTION, GrowthHabit.TREE, LifeCycle.PERENNIAL, Set.of(), Set.of()));
+                RankDescriptionWriter.FALLBACK_DESCRIPTION, GrowthHabit.TREE, LifeCycle.PERENNIAL, Set.of(), Set.of(), null));
     }
 
     @Test

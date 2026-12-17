@@ -1,6 +1,7 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.ddd.NamedEntity;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
@@ -39,7 +40,8 @@ public record ArachnidSpecies(
         Description description,
         Set<CommonName> commonNames,
         @Nullable HuntingStrategy huntingStrategy,
-        @Nullable String sightingNotes
+        @Nullable String sightingNotes,
+        @Nullable EolPageId eolPage
 ) implements NamedEntity<ArachnidSpeciesName> {
 
     private static final Observer observer = Observer.forClass(ArachnidSpecies.class);
@@ -48,13 +50,19 @@ public record ArachnidSpecies(
     public static final Integer MAX_EPITHET_LENGTH = 128;
 
     public ArachnidSpecies withDescription(Description value) {
-        return new ArachnidSpecies(name, genusName, epithet, value, commonNames, huntingStrategy, sightingNotes);
+        return new ArachnidSpecies(name, genusName, epithet, value, commonNames, huntingStrategy, sightingNotes, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public ArachnidSpecies withEolPage(@Nullable EolPageId value) {
+        return new ArachnidSpecies(name, genusName, epithet, description, commonNames, huntingStrategy, sightingNotes, value);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
+                .namedValueOrNull(eolPage, "eolPage")
                 .entityName(genusName, "genusName")
                 .namedValue(epithet, "epithet")
                 .maxLength(epithet, TaxonomicSpecies::value, MAX_EPITHET_LENGTH, "epithet")

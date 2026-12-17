@@ -26,7 +26,7 @@ class InsectOrderInfoTest {
                 TaxonomicOrder.of("Diptera"),
                 description(),
                 Set.of(),
-                null);
+                null, null);
 
         InvariantObservation result = methodObserver.namedEntity(order, "order");
 
@@ -37,7 +37,7 @@ class InsectOrderInfoTest {
     void nullComponentsProduceExpectedInvariantViolations() {
         MethodObserver methodObserver = observer.forMethod("nullComponentsProduceExpectedInvariantViolations");
         InsectOrderInfo order = new InsectOrderInfo(
-                null, null, null, null, null);
+                null, null, null, null, null, null);
 
         InvariantObservation result = methodObserver.namedEntity(order, "order");
 
@@ -65,7 +65,7 @@ class InsectOrderInfoTest {
                 TaxonomicOrder.of("Diptera"),
                 description(),
                 Set.of(),
-                placedIn);
+                placedIn, null);
     }
 
     private static Description description() {
@@ -96,25 +96,25 @@ class InsectOrderInfoTest {
 
     private static InsectOrderInfo orderWith(Set<CommonName> commonNames) {
         return new InsectOrderInfo(InsectOrderName.of("lepidoptera"), TaxonomicOrder.of("Lepidoptera"),
-                displayNameDescription(), commonNames, null);
+                displayNameDescription(), commonNames, null, null);
     }
 
     // ----- nameIsSlugOfOrder -----
 
     @Test
     void nameIsSlugOfOrder_holdsWhenTheNameIsTheScientificNameSlugged() {
-        assertThat(violationsOf(new InsectOrderInfo(InsectOrderName.of("lepidoptera"), TaxonomicOrder.of("Lepidoptera"), ruleDescription(), Set.of(), null))).isEmpty();
+        assertThat(violationsOf(new InsectOrderInfo(InsectOrderName.of("lepidoptera"), TaxonomicOrder.of("Lepidoptera"), ruleDescription(), Set.of(), null, null))).isEmpty();
     }
 
     @Test
     void nameIsSlugOfOrder_isViolatedWhenTheNameSpellsAnotherTaxon() {
-        assertThat(violationsOf(new InsectOrderInfo(InsectOrderName.of("lepidoptera"), TaxonomicOrder.of("Diptera"), ruleDescription(), Set.of(), null))).containsExactly(".entity.nameIsSlugOfOrder");
+        assertThat(violationsOf(new InsectOrderInfo(InsectOrderName.of("lepidoptera"), TaxonomicOrder.of("Diptera"), ruleDescription(), Set.of(), null, null))).containsExactly(".entity.nameIsSlugOfOrder");
     }
 
     @Test
     void nameIsSlugOfOrder_isNotReportedWhenAPartIsMissing() {
-        assertThat(violationsOf(new InsectOrderInfo(null, TaxonomicOrder.of("Lepidoptera"), ruleDescription(), Set.of(), null))).containsExactly(".entity.name");
-        assertThat(violationsOf(new InsectOrderInfo(InsectOrderName.of("lepidoptera"), null, ruleDescription(), Set.of(), null))).containsExactly(".entity.order");
+        assertThat(violationsOf(new InsectOrderInfo(null, TaxonomicOrder.of("Lepidoptera"), ruleDescription(), Set.of(), null, null))).containsExactly(".entity.name");
+        assertThat(violationsOf(new InsectOrderInfo(InsectOrderName.of("lepidoptera"), null, ruleDescription(), Set.of(), null, null))).containsExactly(".entity.order");
     }
 
     private static Description ruleDescription() {

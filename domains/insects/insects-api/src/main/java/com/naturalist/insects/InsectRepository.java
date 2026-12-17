@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.EntityRepository;
+import com.naturalist.authority.eol.EolPageId;
 
 import java.util.List;
 import java.util.Set;
@@ -38,6 +39,9 @@ class InsectRepository {
     protected interface SpeciesRepository
             extends EntityRepository<InsectSpeciesName, InsectSpeciesInfo> {
 
+        /** The speciess whose EOL page is one of {@code pages}, in one read; a page no species holds is skipped. */
+        List<InsectSpeciesInfo> getByEolPages(Set<EolPageId> pages);
+
         List<InsectSpeciesInfo> getByGenusName(InsectGenusName genusName);
 
         List<InsectSpeciesInfo> getByGenusNames(Set<InsectGenusName> genusNames);
@@ -74,6 +78,9 @@ class InsectRepository {
     protected interface FamilyRepository
             extends EntityRepository<InsectFamilyName, InsectFamilyInfo> {
 
+        /** The familys whose EOL page is one of {@code pages}, in one read; a page no family holds is skipped. */
+        List<InsectFamilyInfo> getByEolPages(Set<EolPageId> pages);
+
         List<InsectFamilyInfo> getByOrderName(InsectOrderName orderName);
 
         /** Batched sibling of {@link #getByOrderName} across a set of orders. */
@@ -82,6 +89,9 @@ class InsectRepository {
 
     protected interface GenusRepository
             extends EntityRepository<InsectGenusName, InsectGenusInfo> {
+
+        /** The genuss whose EOL page is one of {@code pages}, in one read; a page no genus holds is skipped. */
+        List<InsectGenusInfo> getByEolPages(Set<EolPageId> pages);
 
         List<InsectGenusInfo> getByFamilyName(InsectFamilyName familyName);
 
@@ -100,6 +110,9 @@ class InsectRepository {
 
     protected interface OrderRepository
             extends EntityRepository<InsectOrderName, InsectOrderInfo> {
+
+        /** The orders whose EOL page is one of {@code pages}, in one read; a page no order holds is skipped. */
+        List<InsectOrderInfo> getByEolPages(Set<EolPageId> pages);
     }
 
     protected interface FeatureRepository

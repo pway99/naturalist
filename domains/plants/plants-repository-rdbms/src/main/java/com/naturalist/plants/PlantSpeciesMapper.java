@@ -23,7 +23,7 @@ interface PlantSpeciesMapper {
 
     String COLUMNS = """
             s.name, g.name AS genus_name, s.epithet, s.growth_habit, s.life_cycle,
-            s.description_preschool, s.description_elementary, s.description_secondary, s.description_university
+            s.description_preschool, s.description_elementary, s.description_secondary, s.description_university, s.eol_page_id
             """;
 
     String FROM = " FROM plant_species s JOIN plant_genus g ON g.id = s.genus_id ";
@@ -35,7 +35,7 @@ interface PlantSpeciesMapper {
     @Select("""
             <script>
             SELECT s.name, g.name AS genus_name, s.epithet, s.growth_habit, s.life_cycle,
-                   s.description_preschool, s.description_elementary, s.description_secondary, s.description_university
+                   s.description_preschool, s.description_elementary, s.description_secondary, s.description_university, s.eol_page_id
             FROM plant_species s JOIN plant_genus g ON g.id = s.genus_id
             WHERE s.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
@@ -43,13 +43,19 @@ interface PlantSpeciesMapper {
             """)
     List<PlantSpeciesDbo> selectByNameSet(@Param("names") Collection<String> names);
 
+    /** The rows whose EOL page is one of {@code pages}, in one select. */
+    @Select("<script>SELECT " + COLUMNS + FROM
+            + "WHERE s.eol_page_id IN <foreach item='p' collection='pages' open='(' separator=',' close=')'>#{p}</foreach>"
+            + " ORDER BY s.name</script>")
+    List<PlantSpeciesDbo> selectByEolPages(@Param("pages") Collection<String> pages);
+
     @Select("SELECT " + COLUMNS + FROM + " WHERE g.name = #{genusName} ORDER BY s.name")
     List<PlantSpeciesDbo> selectByGenusName(String genusName);
 
     @Select("""
             <script>
             SELECT s.name, g.name AS genus_name, s.epithet, s.growth_habit, s.life_cycle,
-                   s.description_preschool, s.description_elementary, s.description_secondary, s.description_university
+                   s.description_preschool, s.description_elementary, s.description_secondary, s.description_university, s.eol_page_id
             FROM plant_species s JOIN plant_genus g ON g.id = s.genus_id
             WHERE g.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
@@ -92,9 +98,9 @@ interface PlantSpeciesMapper {
     // ── parent writes (nested-select the genus_id from the genus name) ───────
     @Insert("""
             INSERT INTO plant_species (name, genus_id, epithet, growth_habit, life_cycle,
-                description_preschool, description_elementary, description_secondary, description_university)
+                description_preschool, description_elementary, description_secondary, description_university, eol_page_id)
             SELECT #{name}, id, #{epithet}, #{growthHabit}, #{lifeCycle},
-                #{descriptionPreschool}, #{descriptionElementary}, #{descriptionSecondary}, #{descriptionUniversity}
+                #{descriptionPreschool}, #{descriptionElementary}, #{descriptionSecondary}, #{descriptionUniversity}, #{eolPageId}
             FROM plant_genus WHERE name = #{genusName}
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
@@ -109,7 +115,8 @@ interface PlantSpeciesMapper {
                 description_preschool = #{descriptionPreschool},
                 description_elementary = #{descriptionElementary},
                 description_secondary = #{descriptionSecondary},
-                description_university = #{descriptionUniversity}
+                description_university = #{descriptionUniversity},
+                eol_page_id = #{eolPageId}
             WHERE name = #{name}
             """)
     int updateByName(PlantSpeciesDbo dbo);

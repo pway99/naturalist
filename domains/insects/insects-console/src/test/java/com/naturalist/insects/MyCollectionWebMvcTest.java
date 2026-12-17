@@ -170,7 +170,7 @@ class MyCollectionWebMvcTest {
                     InsectSpeciesName.of(NamedValues.value(template.genusName()) + "-zzextra" + i), template.genusName(),
                     TaxonomicSpecies.of("zzextra" + i),
                     template.description(), template.commonNames(), null, null, null, null, null,
-                    null, null, null, null));
+                    null, null, null, null, null));
         }
         // Collect every species except those on catalogue page 1 -- still more than one page --
         // so a lens that merely filters catalogue page 1 renders it empty.

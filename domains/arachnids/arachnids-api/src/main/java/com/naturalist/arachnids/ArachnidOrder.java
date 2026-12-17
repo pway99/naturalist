@@ -1,6 +1,7 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.clades.CladeName;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -43,24 +44,31 @@ public record ArachnidOrder(
         TaxonomicOrder order,
         Description description,
         Set<CommonName> commonNames,
-        @Nullable CladeName placedIn
+        @Nullable CladeName placedIn,
+        @Nullable EolPageId eolPage
 ) implements NamedEntity<ArachnidOrderName>, LinnaeanOrder {
 
     /** The longest taxonomic order the store holds (the {@code arachnid_order.taxonomic_order} column). */
     public static final Integer MAX_ORDER_LENGTH = 128;
 
     public ArachnidOrder withDescription(Description value) {
-        return new ArachnidOrder(name, order, value, commonNames, placedIn);
+        return new ArachnidOrder(name, order, value, commonNames, placedIn, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public ArachnidOrder withEolPage(@Nullable EolPageId value) {
+        return new ArachnidOrder(name, order, description, commonNames, placedIn, value);
     }
 
     public ArachnidOrder withPlacedIn(@Nullable CladeName value) {
-        return new ArachnidOrder(name, order, description, commonNames, value);
+        return new ArachnidOrder(name, order, description, commonNames, value, eolPage);
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
+                .namedValueOrNull(eolPage, "eolPage")
                 .namedValue(order, "order")
                 .maxLength(order, TaxonomicOrder::value, MAX_ORDER_LENGTH, "order")
                 .valueObject(description, "description")

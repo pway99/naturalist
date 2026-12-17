@@ -1,6 +1,7 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.ddd.Enums;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -41,6 +42,7 @@ final class ArachnidFamilyDbo implements Dbo {
     String descriptionElementary;
     String descriptionSecondary;
     String descriptionUniversity;
+    String eolPageId;     // EOL page id, nullable (no FK)
 
     private static final Observer observer = Observer.forClass(ArachnidFamilyDbo.class);
 
@@ -59,6 +61,7 @@ final class ArachnidFamilyDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
+        d.eolPageId = f.eolPage() == null ? null : NamedValues.value(f.eolPage());
         return d;
     }
 
@@ -79,7 +82,7 @@ final class ArachnidFamilyDbo implements Dbo {
                         descriptionUniversity),
                 commonNames,
                 Enums.named(HuntingStrategy.class, huntingStrategy),
-                sightingNotes);
+                sightingNotes, eolPageId == null ? null : EolPageId.of(eolPageId));
     }
 
     @Override
@@ -96,6 +99,7 @@ final class ArachnidFamilyDbo implements Dbo {
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
-                .notBlank(descriptionUniversity, "descriptionUniversity");
+                .notBlank(descriptionUniversity, "descriptionUniversity")
+                .namedValueOrNull(eolPageId == null ? null : EolPageId.of(eolPageId), "eolPageId");
     }
 }

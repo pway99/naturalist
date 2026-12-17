@@ -31,7 +31,7 @@ class ArachnidFamilyTestEntitySourceForeignKeyTest {
                 new Description("a", "b", "c", "d"),
                 Set.of(),
                 HuntingStrategy.AMBUSH,
-                null);
+                null, null);
 
         assertThatThrownBy(() -> source.insert(orphan))
                 .isInstanceOf(ForeignKeyConstraintException.class)

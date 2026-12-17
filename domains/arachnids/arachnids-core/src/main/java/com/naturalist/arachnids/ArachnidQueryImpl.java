@@ -13,6 +13,8 @@ class ArachnidQueryImpl implements ArachnidQuery {
 
     private static final Observer observer = Observer.forClass(ArachnidQueryImpl.class);
 
+    private final EolPageQuery eolPageQuery;
+
     private final OrderQuery orderQuery;
     private final FamilyQuery familyQuery;
     private final GenusQuery genusQuery;
@@ -25,19 +27,27 @@ class ArachnidQueryImpl implements ArachnidQuery {
                       GenusQuery genusQuery,
                       SpeciesQuery speciesQuery,
                       ObservationQuery observationQuery,
-                      ImageQuery imageQuery) {
+                      ImageQuery imageQuery,
+                      EolPageQuery eolPageQuery) {
         Objects.requireNonNull(orderQuery, "orderQuery");
         Objects.requireNonNull(familyQuery, "familyQuery");
         Objects.requireNonNull(genusQuery, "genusQuery");
         Objects.requireNonNull(speciesQuery, "speciesQuery");
         Objects.requireNonNull(observationQuery, "observationQuery");
         Objects.requireNonNull(imageQuery, "imageQuery");
+        Objects.requireNonNull(eolPageQuery, "eolPageQuery");
+        this.eolPageQuery = eolPageQuery;
         this.orderQuery = orderQuery;
         this.familyQuery = familyQuery;
         this.genusQuery = genusQuery;
         this.speciesQuery = speciesQuery;
         this.observationQuery = observationQuery;
         this.imageQuery = imageQuery;
+    }
+
+    @Override
+    public EolPageQuery eolPages() {
+        return eolPageQuery;
     }
 
     @Override

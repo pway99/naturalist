@@ -1,6 +1,7 @@
 [
   {
     "name": "araneae",
+    "eolPage": "166",
     "order": "Araneae",
     "placedIn": "arachnida",
     "description": {
@@ -18,6 +19,7 @@
   },
   {
     "name": "opiliones",
+    "eolPage": "249",
     "order": "Opiliones",
     "placedIn": "arachnida",
     "description": {
@@ -39,6 +41,7 @@
   },
   {
     "name": "pseudoscorpiones",
+    "eolPage": "220",
     "order": "Pseudoscorpiones",
     "placedIn": "arachnida",
     "description": {
@@ -56,6 +59,7 @@
   },
   {
     "name": "mesostigmata",
+    "eolPage": "253",
     "order": "Mesostigmata",
     "placedIn": "arachnida",
     "description": {

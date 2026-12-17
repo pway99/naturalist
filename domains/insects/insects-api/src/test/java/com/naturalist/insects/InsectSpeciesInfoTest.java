@@ -35,7 +35,7 @@ class InsectSpeciesInfoTest {
                 Set.of(),
                 null,
                 placedIn,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
     }
 
     private static Description description() {
@@ -74,7 +74,7 @@ class InsectSpeciesInfoTest {
     @Test
     void displayName_withGenusAndNoCommonName_fallsBackToTheBinomial() {
         InsectGenusInfo genus = new InsectGenusInfo(InsectGenusName.of("battus"), InsectFamilyName.of("papilionidae"),
-                TaxonomicGenus.of("Battus"), displayNameDescription(), Set.of(), null);
+                TaxonomicGenus.of("Battus"), displayNameDescription(), Set.of(), null, null);
 
         assertThat(speciesWith(Set.of()).displayName(genus)).isEqualTo("Battus philenor");
         assertThat(speciesWith(Set.of(CommonName.of("Pipevine Swallowtail"))).displayName(genus))
@@ -92,7 +92,7 @@ class InsectSpeciesInfoTest {
     void binomial_withGenus_joinsGenusAndEpithet() {
         InsectSpeciesInfo species = speciesWith(Set.of());
         InsectGenusInfo genus = new InsectGenusInfo(InsectGenusName.of("battus"), InsectFamilyName.of("papilionidae"),
-                TaxonomicGenus.of("Battus"), displayNameDescription(), Set.of(), null);
+                TaxonomicGenus.of("Battus"), displayNameDescription(), Set.of(), null, null);
 
         assertThat(species.binomial(genus)).isEqualTo("Battus philenor");
     }
@@ -100,7 +100,7 @@ class InsectSpeciesInfoTest {
     private static InsectSpeciesInfo speciesWith(Set<CommonName> commonNames) {
         return new InsectSpeciesInfo(InsectSpeciesName.of("battus-philenor"), InsectGenusName.of("battus"),
                 TaxonomicSpecies.of("philenor"), displayNameDescription(), commonNames,
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
     }
 
     // ----- nameIsGenusAndEpithet -----
@@ -140,7 +140,7 @@ class InsectSpeciesInfoTest {
                 Set.of(),
                 null,
                 null,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
     }
 
     /** The names of every violation the Observer finds walking {@code entity}, without the observation prefix. */

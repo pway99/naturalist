@@ -1,6 +1,7 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.data.AbstractTestEntityRepository;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
 
@@ -31,6 +32,17 @@ class ArachnidGenusRepositoryMock
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(g -> familyNames.contains(g.familyName()))
+                .toList();
+    }
+
+    @Override
+    public List<ArachnidGenus> getByEolPages(Set<EolPageId> pages) {
+        observer().arguments("getByEolPages", i -> i
+                .notNull(pages, "pages")
+                .noNullElements(pages, "pages"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(r -> r.eolPage() != null && pages.contains(r.eolPage()))
                 .toList();
     }
 }

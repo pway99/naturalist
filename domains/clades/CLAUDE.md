@@ -70,7 +70,7 @@ clades-repository-rdbms/
 ```
 
 EOL ids and citation slugs are plain columns with no FK. `CladeName` and `CladeReferenceId` live in
-`domains/identifiers` (package `com.naturalist.clades`). `EolPageId` comes from `eol-api`.
+`domains/identifiers` (package `com.naturalist.clades`). `EolPageId` lives in `domains/identifiers` (package `com.naturalist.authority.eol`).
 
 ## The tree read (library's `TreeOfLifeQuery`)
 

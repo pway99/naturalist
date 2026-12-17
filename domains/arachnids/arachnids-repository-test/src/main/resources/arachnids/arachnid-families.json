@@ -1,6 +1,7 @@
 [
   {
     "name": "thomisidae",
+    "eolPage": "167",
     "orderName": "araneae",
     "family": "Thomisidae",
     "description": {
@@ -20,6 +21,7 @@
   },
   {
     "name": "lycosidae",
+    "eolPage": "8778",
     "orderName": "araneae",
     "family": "Lycosidae",
     "description": {
@@ -39,6 +41,7 @@
   },
   {
     "name": "araneidae",
+    "eolPage": "8819",
     "orderName": "araneae",
     "family": "Araneidae",
     "description": {
@@ -58,6 +61,7 @@
   },
   {
     "name": "salticidae",
+    "eolPage": "186",
     "orderName": "araneae",
     "family": "Salticidae",
     "description": {

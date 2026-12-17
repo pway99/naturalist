@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.CladeName;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
@@ -40,15 +41,21 @@ public record InsectGenusInfo(
         TaxonomicGenus genus,
         Description description,
         Set<CommonName> commonNames,
-        @Nullable CladeName placedIn
+        @Nullable CladeName placedIn,
+        @Nullable EolPageId eolPage
 ) implements NamedEntity<InsectGenusName>, LinnaeanGenus<InsectFamilyName> {
 
     public InsectGenusInfo withDescription(Description value) {
-        return new InsectGenusInfo(name, familyName, genus, value, commonNames, placedIn);
+        return new InsectGenusInfo(name, familyName, genus, value, commonNames, placedIn, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public InsectGenusInfo withEolPage(@Nullable EolPageId value) {
+        return new InsectGenusInfo(name, familyName, genus, description, commonNames, placedIn, value);
     }
 
     public InsectGenusInfo withPlacedIn(@Nullable CladeName value) {
-        return new InsectGenusInfo(name, familyName, genus, description, commonNames, value);
+        return new InsectGenusInfo(name, familyName, genus, description, commonNames, value, eolPage);
     }
 
     /** True iff this genus's family FK equals the given family name. */
@@ -60,6 +67,7 @@ public record InsectGenusInfo(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
+                .namedValueOrNull(eolPage, "eolPage")
                 .entityNameOrNull(placedIn, "placedIn")
                 .entityName(familyName, "familyName")
                 .namedValue(genus, "genus")

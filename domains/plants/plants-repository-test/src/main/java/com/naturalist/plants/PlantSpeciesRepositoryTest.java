@@ -1,6 +1,8 @@
 package com.naturalist.plants;
 
 import com.naturalist.RandomValue;
+import java.util.stream.Collectors;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.biogeography.Bioregion;
 import com.naturalist.biogeography.SacramentoValley;
 import com.naturalist.biogeography.SouthernCascades;
@@ -60,7 +62,7 @@ interface PlantSpeciesRepositoryTest
                 GrowthHabit.FORB_HERB,
                 LifeCycle.ANNUAL,
                 Set.of(),
-                Set.of()
+                Set.of(), null
         );
     }
 
@@ -75,7 +77,7 @@ interface PlantSpeciesRepositoryTest
                 GrowthHabit.FORB_HERB,
                 LifeCycle.ANNUAL,
                 Set.of(),
-                Set.of()
+                Set.of(), null
         );
     }
 
@@ -96,7 +98,7 @@ interface PlantSpeciesRepositoryTest
                 GrowthHabit.FORB_HERB,
                 LifeCycle.PERENNIAL,
                 flippedBioregions,
-                Set.of(CommonName.of("alt-" + RandomValue.string()))
+                Set.of(CommonName.of("alt-" + RandomValue.string())), null
         );
     }
 
@@ -145,5 +147,30 @@ interface PlantSpeciesRepositoryTest
                 .contains("trifolium-incarnatum", "trifolium-repens");
         assertThat(results).allSatisfy(s ->
                 assertThat(s.genusName()).isEqualTo(TestPlantsIdentifiers.PlantGenera.Trifolium.name));
+    }
+
+    @Test
+    default void getByEolPages_known() {
+        // a fixture rank EOL does not hold has no page, so only the known ranks that have one are asked for
+        List<PlantSpecies> paged = repository().getByEntityNameSet(Set.copyOf(knownEntityNames())).stream()
+                .filter(r -> r.eolPage() != null).toList();
+        Set<EolPageId> pages = paged.stream().map(PlantSpecies::eolPage).collect(Collectors.toSet());
+        assertThat(pages).as("fixture pages for the known ranks").isNotEmpty();
+
+        assertThat(repository().getByEolPages(pages))
+                .extracting(PlantSpecies::name)
+                .containsExactlyInAnyOrderElementsOf(paged.stream().map(PlantSpecies::name).toList());
+    }
+
+    @Test
+    default void getByEolPages_notFound() {
+        assertThat(repository().getByEolPages(Set.of(EolPageId.of("999999999999")))).isEmpty();
+    }
+
+    @Test
+    default void getByEolPages_null() {
+        assertThatThrownBy(() -> repository().getByEolPages(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
     }
 }

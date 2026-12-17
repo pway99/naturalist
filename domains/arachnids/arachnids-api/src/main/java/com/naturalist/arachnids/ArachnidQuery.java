@@ -1,6 +1,8 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.arachnids.ArachnidEntityCollections.FamilyCollection;
+import java.util.Map;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.arachnids.ArachnidEntityCollections.GenusCollection;
 import com.naturalist.arachnids.ArachnidEntityCollections.ImageCollection;
 import com.naturalist.arachnids.ArachnidEntityCollections.ImageGallery;
@@ -37,6 +39,8 @@ import java.util.Set;
  * }</pre>
  */
 public interface ArachnidQuery {
+
+    EolPageQuery eolPages();
 
     OrderQuery orders();
 
@@ -118,5 +122,19 @@ public interface ArachnidQuery {
          * shows twice.
          */
         ImageGallery forRankHierarchies(Set<ArachnidRankName> rankNames);
+    }
+
+    /**
+     * The catalogued ranks and the EOL pages that name them, both ways, each in one batched read.
+     * Which rank an EOL page names, and which page a rank is named by, are asked of what the catalogue
+     * holds; a page or a rank the catalogue does not hold is simply absent from the answer.
+     */
+    interface EolPageQuery {
+
+        /** The catalogued rank on each of {@code pages}; a page no catalogued rank holds is absent. */
+        Map<EolPageId, ArachnidRankName> ranksOnPages(Set<EolPageId> pages);
+
+        /** The EOL page of each of {@code ranks}; a rank not catalogued, or without a page, is absent. */
+        Map<ArachnidRankName, EolPageId> pagesOf(Set<ArachnidRankName> ranks);
     }
 }

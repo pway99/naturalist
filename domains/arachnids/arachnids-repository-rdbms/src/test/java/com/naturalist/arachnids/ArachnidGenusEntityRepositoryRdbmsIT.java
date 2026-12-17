@@ -39,7 +39,7 @@ class ArachnidGenusEntityRepositoryRdbmsIT implements ArachnidGenusRepositoryTes
         ArachnidGenus widest = new ArachnidGenus(base.name(), base.familyName(),
                 TaxonomicFamily.of("F" + atLength(ArachnidGenus.MAX_FAMILY_LENGTH - 1)),
                 TaxonomicGenus.of("G" + atLength(ArachnidGenus.MAX_GENUS_LENGTH - 1)),
-                base.description(), Set.of(widestCommonName()));
+                base.description(), Set.of(widestCommonName()), null);
 
         repository().insert(widest);
 

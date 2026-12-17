@@ -37,7 +37,7 @@ class PlantFamilyEntityRepositoryRdbmsIT implements PlantFamilyRepositoryTest {
         PlantFamily base = newEntity();
         PlantFamily widest = new PlantFamily(base.name(), base.orderName(),
                 TaxonomicFamily.of("F" + atLength(PlantFamily.MAX_FAMILY_LENGTH - 1)),
-                base.description(), Set.of(widestCommonName()));
+                base.description(), Set.of(widestCommonName()), null);
 
         repository().insert(widest);
 

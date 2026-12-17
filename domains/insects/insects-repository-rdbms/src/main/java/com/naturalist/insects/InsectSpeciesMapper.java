@@ -34,7 +34,7 @@ interface InsectSpeciesMapper {
             s.garden_relationship_to_other_beneficials, s.garden_natural_enemies,
             s.beneficial_significance, s.beneficial_pest_management_value, s.beneficial_ipm_notes,
             s.eco_indicator_value, s.eco_food_web_position, s.eco_regional_context,
-            s.description_preschool, s.description_elementary, s.description_secondary, s.description_university
+            s.description_preschool, s.description_elementary, s.description_secondary, s.description_university, s.eol_page_id
             """;
 
     String FROM = " FROM insect_species s JOIN insect_genus g ON g.id = s.genus_id ";
@@ -53,13 +53,19 @@ interface InsectSpeciesMapper {
                    s.garden_relationship_to_other_beneficials, s.garden_natural_enemies,
                    s.beneficial_significance, s.beneficial_pest_management_value, s.beneficial_ipm_notes,
                    s.eco_indicator_value, s.eco_food_web_position, s.eco_regional_context,
-                   s.description_preschool, s.description_elementary, s.description_secondary, s.description_university
+                   s.description_preschool, s.description_elementary, s.description_secondary, s.description_university, s.eol_page_id
             FROM insect_species s JOIN insect_genus g ON g.id = s.genus_id
             WHERE s.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
             </script>
             """)
     List<InsectSpeciesDbo> selectByNameSet(@Param("names") Collection<String> names);
+
+    /** The rows whose EOL page is one of {@code pages}, in one select. */
+    @Select("<script>SELECT " + COLUMNS + FROM
+            + "WHERE s.eol_page_id IN <foreach item='p' collection='pages' open='(' separator=',' close=')'>#{p}</foreach>"
+            + " ORDER BY s.name</script>")
+    List<InsectSpeciesDbo> selectByEolPages(@Param("pages") Collection<String> pages);
 
     @Select("SELECT " + COLUMNS + FROM + " WHERE g.name = #{genusName} ORDER BY s.name")
     List<InsectSpeciesDbo> selectByGenusName(String genusName);
@@ -74,7 +80,7 @@ interface InsectSpeciesMapper {
                    s.garden_relationship_to_other_beneficials, s.garden_natural_enemies,
                    s.beneficial_significance, s.beneficial_pest_management_value, s.beneficial_ipm_notes,
                    s.eco_indicator_value, s.eco_food_web_position, s.eco_regional_context,
-                   s.description_preschool, s.description_elementary, s.description_secondary, s.description_university
+                   s.description_preschool, s.description_elementary, s.description_secondary, s.description_university, s.eol_page_id
             FROM insect_species s JOIN insect_genus g ON g.id = s.genus_id
             WHERE g.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
@@ -155,7 +161,7 @@ interface InsectSpeciesMapper {
                 garden_relationship_to_other_beneficials, garden_natural_enemies,
                 beneficial_significance, beneficial_pest_management_value, beneficial_ipm_notes,
                 eco_indicator_value, eco_food_web_position, eco_regional_context,
-                description_preschool, description_elementary, description_secondary, description_university)
+                description_preschool, description_elementary, description_secondary, description_university, eol_page_id)
             SELECT #{name}, id, #{epithet}, #{placedIn}, #{sightingNotes},
                 #{chemMechanism}, #{chemSourceCompounds}, #{chemAposematicSignal},
                 #{voltinismPattern}, #{voltinismNotes},
@@ -164,7 +170,7 @@ interface InsectSpeciesMapper {
                 #{gardenRelationshipToOtherBeneficials}, #{gardenNaturalEnemies},
                 #{beneficialSignificance}, #{beneficialPestManagementValue}, #{beneficialIpmNotes},
                 #{ecoIndicatorValue}, #{ecoFoodWebPosition}, #{ecoRegionalContext},
-                #{descriptionPreschool}, #{descriptionElementary}, #{descriptionSecondary}, #{descriptionUniversity}
+                #{descriptionPreschool}, #{descriptionElementary}, #{descriptionSecondary}, #{descriptionUniversity}, #{eolPageId}
             FROM insect_genus WHERE name = #{genusName}
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
@@ -199,7 +205,8 @@ interface InsectSpeciesMapper {
                 description_preschool = #{descriptionPreschool},
                 description_elementary = #{descriptionElementary},
                 description_secondary = #{descriptionSecondary},
-                description_university = #{descriptionUniversity}
+                description_university = #{descriptionUniversity},
+                eol_page_id = #{eolPageId}
             WHERE name = #{name}
             """)
     int updateByName(InsectSpeciesDbo dbo);

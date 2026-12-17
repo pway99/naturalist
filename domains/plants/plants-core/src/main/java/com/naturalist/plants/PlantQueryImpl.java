@@ -16,6 +16,8 @@ class PlantQueryImpl implements PlantQuery {
 
     private static final Observer observer = Observer.forClass(PlantQueryImpl.class);
 
+    private final EolPageQuery eolPageQuery;
+
     private final SpeciesQuery plantEntityQuery;
     private final OrderQuery plantOrderEntityQuery;
     private final FamilyQuery plantFamilyEntityQuery;
@@ -39,7 +41,8 @@ class PlantQueryImpl implements PlantQuery {
                    PlantFeatureQueryImpl featureQuery,
                    CultivarQuery cultivarQuery,
                    PlantProgramQuery programQuery,
-                   PhytochemicalConstituentQuery constituentQuery) {
+                   PhytochemicalConstituentQuery constituentQuery,
+                   EolPageQuery eolPageQuery) {
         Objects.requireNonNull(plantEntityQuery, "plantEntityQuery");
         Objects.requireNonNull(plantOrderEntityQuery, "plantOrderEntityQuery");
         Objects.requireNonNull(plantFamilyEntityQuery, "plantFamilyEntityQuery");
@@ -51,6 +54,8 @@ class PlantQueryImpl implements PlantQuery {
         Objects.requireNonNull(cultivarQuery, "cultivarQuery");
         Objects.requireNonNull(programQuery, "programQuery");
         Objects.requireNonNull(constituentQuery, "constituentQuery");
+        Objects.requireNonNull(eolPageQuery, "eolPageQuery");
+        this.eolPageQuery = eolPageQuery;
         this.plantEntityQuery = plantEntityQuery;
         this.plantOrderEntityQuery = plantOrderEntityQuery;
         this.plantFamilyEntityQuery = plantFamilyEntityQuery;
@@ -65,6 +70,11 @@ class PlantQueryImpl implements PlantQuery {
         this.plantFactory = new PlantFactory(
                 plantEntityQuery, plantGenusEntityQuery, plantFamilyEntityQuery, plantOrderEntityQuery, featureQuery,
                 plantEcologicalRoleEntityQuery, imageQuery, cultivarQuery, programQuery, constituentQuery);
+    }
+
+    @Override
+    public EolPageQuery eolPages() {
+        return eolPageQuery;
     }
 
     @Override

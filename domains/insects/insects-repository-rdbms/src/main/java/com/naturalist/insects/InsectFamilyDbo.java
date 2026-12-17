@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.CladeName;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -41,6 +42,7 @@ final class InsectFamilyDbo implements Dbo {
     String descriptionElementary;
     String descriptionSecondary;
     String descriptionUniversity;
+    String eolPageId;     // EOL page id, nullable (no FK)
 
     private static final Observer observer = Observer.forClass(InsectFamilyDbo.class);
 
@@ -58,6 +60,7 @@ final class InsectFamilyDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
+        d.eolPageId = family.eolPage() == null ? null : NamedValues.value(family.eolPage());
         return d;
     }
 
@@ -77,7 +80,7 @@ final class InsectFamilyDbo implements Dbo {
                         descriptionSecondary,
                         descriptionUniversity),
                 commonNames,
-                placedIn == null ? null : CladeName.of(placedIn));
+                placedIn == null ? null : CladeName.of(placedIn), eolPageId == null ? null : EolPageId.of(eolPageId));
     }
 
     @Override
@@ -92,6 +95,7 @@ final class InsectFamilyDbo implements Dbo {
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
                 .notBlank(descriptionUniversity, "descriptionUniversity")
+                .namedValueOrNull(eolPageId == null ? null : EolPageId.of(eolPageId), "eolPageId")
                 .entityNameOrNull(placedIn == null ? null : CladeName.of(placedIn), "placedIn");
     }
 }

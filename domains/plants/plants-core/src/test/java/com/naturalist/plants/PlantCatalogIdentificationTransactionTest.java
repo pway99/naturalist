@@ -126,23 +126,23 @@ class PlantCatalogIdentificationTransactionTest {
 
     private static PlantOrder testOrder() {
         return new PlantOrder(PlantOrderName.of("testorderales"), TaxonomicOrder.of("Testorderales"),
-                description(), Set.of(), CladeName.of("archaeplastida"));
+                description(), Set.of(), CladeName.of("archaeplastida"), null);
     }
 
     private static PlantFamily testFamily(PlantOrderName orderName) {
         return new PlantFamily(PlantFamilyName.of("testtransactionaceae"), orderName,
-                TaxonomicFamily.of("Testtransactionaceae"), description(), Set.of());
+                TaxonomicFamily.of("Testtransactionaceae"), description(), Set.of(), null);
     }
 
     private static PlantGenus testGenus(PlantFamilyName familyName) {
         return new PlantGenus(PlantGenusName.of("testgenus"), familyName, TaxonomicFamily.of("Lamiaceae"),
-                TaxonomicGenus.of("Testgenus"), description(), Set.of());
+                TaxonomicGenus.of("Testgenus"), description(), Set.of(), null);
     }
 
     private static PlantSpecies testSpecies(PlantGenusName genusName) {
         return new PlantSpecies(PlantSpeciesName.of(NamedValues.value(genusName) + "-testensis"), genusName,
                 TaxonomicSpecies.of("testensis"), description(), GrowthHabit.SUBSHRUB, LifeCycle.PERENNIAL,
-                Set.of(), Set.of());
+                Set.of(), Set.of(), null);
     }
 
     private static Description description() {

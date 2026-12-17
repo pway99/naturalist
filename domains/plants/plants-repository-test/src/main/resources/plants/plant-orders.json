@@ -1,6 +1,7 @@
 [
   {
     "name": "apiales",
+    "eolPage": "4199",
     "order": "Apiales",
     "placedIn": "campanulids",
     "description": {
@@ -15,6 +16,7 @@
   },
   {
     "name": "boraginales",
+    "eolPage": "6349111",
     "order": "Boraginales",
     "placedIn": "lamiids",
     "description": {
@@ -29,6 +31,7 @@
   },
   {
     "name": "brassicales",
+    "eolPage": "4207",
     "order": "Brassicales",
     "placedIn": "malvids",
     "description": {
@@ -43,6 +46,7 @@
   },
   {
     "name": "caryophyllales",
+    "eolPage": "4223",
     "order": "Caryophyllales",
     "placedIn": "superasterids",
     "description": {
@@ -57,6 +61,7 @@
   },
   {
     "name": "fabales",
+    "eolPage": "4276",
     "order": "Fabales",
     "placedIn": "fabids",
     "description": {
@@ -72,6 +77,7 @@
   },
   {
     "name": "geraniales",
+    "eolPage": "284",
     "order": "Geraniales",
     "placedIn": "malvids",
     "description": {
@@ -86,6 +92,7 @@
   },
   {
     "name": "lamiales",
+    "eolPage": "4300",
     "order": "Lamiales",
     "placedIn": "lamiids",
     "description": {
@@ -100,6 +107,7 @@
   },
   {
     "name": "malpighiales",
+    "eolPage": "4188",
     "order": "Malpighiales",
     "placedIn": "fabids",
     "description": {
@@ -114,6 +122,7 @@
   },
   {
     "name": "piperales",
+    "eolPage": "4203",
     "order": "Piperales",
     "placedIn": "magnoliids",
     "description": {
@@ -128,6 +137,7 @@
   },
   {
     "name": "poales",
+    "eolPage": "4075",
     "order": "Poales",
     "placedIn": "commelinids",
     "description": {
@@ -142,6 +152,7 @@
   },
   {
     "name": "rosales",
+    "eolPage": "4385",
     "order": "Rosales",
     "placedIn": "fabids",
     "description": {
@@ -156,6 +167,7 @@
   },
   {
     "name": "sapindales",
+    "eolPage": "4311",
     "order": "Sapindales",
     "placedIn": "malvids",
     "description": {
@@ -171,6 +183,7 @@
   },
   {
     "name": "solanales",
+    "eolPage": "4430",
     "order": "Solanales",
     "placedIn": "lamiids",
     "description": {
@@ -185,6 +198,7 @@
   },
   {
     "name": "asterales",
+    "eolPage": "4205",
     "order": "Asterales",
     "placedIn": "campanulids",
     "description": {

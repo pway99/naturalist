@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.AbstractEntityRepository;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
@@ -109,6 +110,19 @@ class InsectGenusEntityRepositoryRdbms
         if (familyNames.isEmpty()) return List.of();
         Set<String> familySlugs = familyNames.stream().map(InsectFamilyName::value).collect(Collectors.toSet());
         List<InsectGenusDbo> parents = mapper.selectByFamilyNameSet(familySlugs);
+        Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
+        return assemble(parents, names);
+    }
+
+    @Override
+    public List<InsectGenusInfo> getByEolPages(Set<EolPageId> pages) {
+        observer().arguments("getByEolPages", i -> i
+                .notNull(pages, "pages")
+                .noNullElements(pages, "pages"))
+                .throwWhenInvalid();
+        if (pages.isEmpty()) return List.of();
+        Set<String> ids = pages.stream().map(p -> NamedValues.value(p)).collect(Collectors.toSet());
+        List<InsectGenusDbo> parents = mapper.selectByEolPages(ids);
         Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
         return assemble(parents, names);
     }

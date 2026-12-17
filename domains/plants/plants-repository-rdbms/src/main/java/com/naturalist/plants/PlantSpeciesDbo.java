@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.biogeography.Bioregion;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
@@ -39,6 +40,7 @@ final class PlantSpeciesDbo implements Dbo {
     String descriptionElementary;
     String descriptionSecondary;
     String descriptionUniversity;
+    String eolPageId;     // EOL page id, nullable (no FK)
 
     private static final Observer observer = Observer.forClass(PlantSpeciesDbo.class);
 
@@ -57,6 +59,7 @@ final class PlantSpeciesDbo implements Dbo {
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();
         d.descriptionUniversity = desc.university();
+        d.eolPageId = s.eolPage() == null ? null : NamedValues.value(s.eolPage());
         return d;
     }
 
@@ -79,7 +82,7 @@ final class PlantSpeciesDbo implements Dbo {
                 Enums.named(GrowthHabit.class, growthHabit),
                 Enums.named(LifeCycle.class, lifeCycle),
                 nativeBioregions,
-                commonNames);
+                commonNames, eolPageId == null ? null : EolPageId.of(eolPageId));
     }
 
     @Override
@@ -99,6 +102,7 @@ final class PlantSpeciesDbo implements Dbo {
                 .notBlank(descriptionPreschool, "descriptionPreschool")
                 .notBlank(descriptionElementary, "descriptionElementary")
                 .notBlank(descriptionSecondary, "descriptionSecondary")
-                .notBlank(descriptionUniversity, "descriptionUniversity");
+                .notBlank(descriptionUniversity, "descriptionUniversity")
+                .namedValueOrNull(eolPageId == null ? null : EolPageId.of(eolPageId), "eolPageId");
     }
 }

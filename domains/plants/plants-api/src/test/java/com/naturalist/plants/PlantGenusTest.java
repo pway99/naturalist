@@ -38,7 +38,7 @@ class PlantGenusTest {
                 TaxonomicFamily.of("Lamiaceae"),
                 TaxonomicGenus.of("Thymus"),
                 description(),
-                Set.of());
+                Set.of(), null);
 
         InvariantObservation result = methodObserver.namedEntity(genus, "genus");
 
@@ -49,7 +49,7 @@ class PlantGenusTest {
     @Test
     void allNullComponentsReportEveryViolation() {
         MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
-        PlantGenus genus = new PlantGenus(null, null, null, null, null, null);
+        PlantGenus genus = new PlantGenus(null, null, null, null, null, null, null);
 
         InvariantObservation result = methodObserver.namedEntity(genus, "genus");
 
@@ -70,7 +70,7 @@ class PlantGenusTest {
                 TaxonomicFamily.of("Lamiaceae"),
                 TaxonomicGenus.of("Thymus"),
                 description(),
-                Set.of(CommonName.of("thyme")));
+                Set.of(CommonName.of("thyme")), null);
     }
 
     /** A common name past {@link CommonName#MAX_LABEL_LENGTH} is reported by the genus's own invariants. */
@@ -83,7 +83,7 @@ class PlantGenusTest {
                 TaxonomicFamily.of("Lamiaceae"),
                 TaxonomicGenus.of("Thymus"),
                 description(),
-                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))));
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))), null);
 
         InvariantObservation result = methodObserver.namedEntity(genus, "genus");
 
@@ -95,13 +95,13 @@ class PlantGenusTest {
     void withDescriptionReplacesOnlyTheDescription() {
         PlantGenus genus = new PlantGenus(PlantGenusName.of("thymus"), PlantFamilyName.of("lamiaceae"),
                 TaxonomicFamily.of("Lamiaceae"), TaxonomicGenus.of("Thymus"), description(),
-                Set.of(CommonName.of("thyme")));
+                Set.of(CommonName.of("thyme")), null);
         Description replacement = description();
 
         PlantGenus updated = genus.withDescription(replacement);
 
         assertThat(updated).isEqualTo(new PlantGenus(genus.name(), genus.familyName(), genus.family(), genus.genus(),
-                replacement, genus.commonNames()));
+                replacement, genus.commonNames(), null));
     }
 
     private static Description description() {

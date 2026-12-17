@@ -164,10 +164,10 @@ class ArachnidDescriptionCommandImplTest {
         ArachnidCommand arachnids = nte.get(ArachnidCommand.class);
         Description real = nte.get(ArachnidQuery.class).families().getByName(THOMISIDAE).orElseThrow().description();
         arachnids.genera().insert(new ArachnidGenus(ArachnidGenusName.of("misumena"), THOMISIDAE,
-                TaxonomicFamily.of("Thomisidae"), TaxonomicGenus.of("Misumena"), real, Set.of()));
+                TaxonomicFamily.of("Thomisidae"), TaxonomicGenus.of("Misumena"), real, Set.of(), null));
         arachnids.species().insert(new ArachnidSpecies(VATIA, ArachnidGenusName.of("misumena"),
                 TaxonomicSpecies.of("vatia"), RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), HuntingStrategy.AMBUSH,
-                null));
+                null, null));
 
         command.describe(Set.of(VATIA));
 

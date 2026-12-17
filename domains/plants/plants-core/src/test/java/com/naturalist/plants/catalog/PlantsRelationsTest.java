@@ -98,7 +98,7 @@ class PlantsRelationsTest {
         PlantSpeciesName thyme = PlantSpeciesName.of("thymus-inheritxx");
         nte.getNamed(PlantSpeciesTestEntitySource.class).insert(new PlantSpecies(thyme, PlantGenusName.of("thymus"),
                 TaxonomicSpecies.of("inheritxx"), new Description("a", "b", "c", "d"), GrowthHabit.SHRUB,
-                LifeCycle.PERENNIAL, Set.of(), Set.of()));
+                LifeCycle.PERENNIAL, Set.of(), Set.of(), null));
         EntityRef species = new EntityRef(PLANTS, thyme);
 
         List<Relation> touching = relations.relationsTouching(Set.of(species)).toList();

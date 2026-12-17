@@ -36,7 +36,7 @@ class InsectFamilyEntityRepositoryRdbmsIT implements InsectFamilyRepositoryTest 
     void insert_commonNameAtTheMaximumLength_readsBack() {
         InsectFamilyInfo base = newEntity();
         InsectFamilyInfo widest = new InsectFamilyInfo(base.name(), base.orderName(), base.family(),
-                base.description(), Set.of(widestCommonName()), base.placedIn());
+                base.description(), Set.of(widestCommonName()), base.placedIn(), null);
 
         repository().insert(widest);
 

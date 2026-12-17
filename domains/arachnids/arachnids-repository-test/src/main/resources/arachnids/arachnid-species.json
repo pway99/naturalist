@@ -1,6 +1,7 @@
 [
   {
     "name": "misumessus-oblongus",
+    "eolPage": "27210476",
     "genusName": "misumessus",
     "epithet": "oblongus",
     "description": {
@@ -20,6 +21,7 @@
   },
   {
     "name": "argiope-aurantia",
+    "eolPage": "1194666",
     "genusName": "argiope",
     "epithet": "aurantia",
     "description": {
@@ -43,6 +45,7 @@
   },
   {
     "name": "pardosa-milvina",
+    "eolPage": "1197826",
     "genusName": "pardosa",
     "epithet": "milvina",
     "description": {
@@ -57,6 +60,7 @@
   },
   {
     "name": "phidippus-audax",
+    "eolPage": "1213655",
     "genusName": "phidippus",
     "epithet": "audax",
     "description": {

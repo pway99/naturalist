@@ -40,7 +40,7 @@ class InsectSpeciesEntityRepositoryRdbmsIT implements InsectSpeciesRepositoryTes
         InsectSpeciesInfo widest = new InsectSpeciesInfo(base.name(), base.genusName(), base.epithet(),
                 base.description(), Set.of(widestCommonName()), base.sightingNotes(), base.placedIn(),
                 base.chemicalDefense(), base.voltinism(), base.habitatProfile(), base.habitatRequirements(),
-                base.gardenConnections(), base.beneficialProfile(), base.ecologicalSignificance());
+                base.gardenConnections(), base.beneficialProfile(), base.ecologicalSignificance(), null);
 
         repository().insert(widest);
 

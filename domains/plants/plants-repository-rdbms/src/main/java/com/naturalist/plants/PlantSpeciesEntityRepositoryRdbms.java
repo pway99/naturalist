@@ -1,6 +1,7 @@
 package com.naturalist.plants;
 
 import com.naturalist.biogeography.Bioregion;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -111,6 +112,19 @@ class PlantSpeciesEntityRepositoryRdbms
         if (genusNames.isEmpty()) return List.of();
         Set<String> genusSlugs = genusNames.stream().map(PlantGenusName::value).collect(Collectors.toSet());
         List<PlantSpeciesDbo> parents = mapper.selectByGenusNames(genusSlugs);
+        Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
+        return assemble(parents, names);
+    }
+
+    @Override
+    public List<PlantSpecies> getByEolPages(Set<EolPageId> pages) {
+        observer().arguments("getByEolPages", i -> i
+                .notNull(pages, "pages")
+                .noNullElements(pages, "pages"))
+                .throwWhenInvalid();
+        if (pages.isEmpty()) return List.of();
+        Set<String> ids = pages.stream().map(p -> NamedValues.value(p)).collect(Collectors.toSet());
+        List<PlantSpeciesDbo> parents = mapper.selectByEolPages(ids);
         Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
         return assemble(parents, names);
     }

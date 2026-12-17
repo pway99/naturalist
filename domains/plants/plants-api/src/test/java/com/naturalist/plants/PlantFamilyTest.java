@@ -25,7 +25,7 @@ class PlantFamilyTest {
                 PlantOrderName.of("lamiales"),
                 TaxonomicFamily.of("Lamiaceae"),
                 description(),
-                Set.of(CommonName.of("mint family")));
+                Set.of(CommonName.of("mint family")), null);
 
         InvariantObservation result = methodObserver.namedEntity(family, "family");
 
@@ -40,7 +40,7 @@ class PlantFamilyTest {
                 PlantOrderName.of("piperales"),
                 TaxonomicFamily.of("Aristolochiaceae"),
                 description(),
-                Set.of());
+                Set.of(), null);
 
         InvariantObservation result = methodObserver.namedEntity(family, "family");
 
@@ -50,7 +50,7 @@ class PlantFamilyTest {
     @Test
     void allNullComponentsReportEveryViolation() {
         MethodObserver methodObserver = observer.forMethod("allNullComponentsReportEveryViolation");
-        PlantFamily family = new PlantFamily(null, null, null, null, null);
+        PlantFamily family = new PlantFamily(null, null, null, null, null, null);
 
         InvariantObservation result = methodObserver.namedEntity(family, "family");
 
@@ -72,7 +72,7 @@ class PlantFamilyTest {
                 PlantOrderName.of("lamiales"),
                 TaxonomicFamily.of("Lamiaceae"),
                 description(),
-                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))));
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))), null);
 
         InvariantObservation result = methodObserver.namedEntity(family, "family");
 
@@ -83,13 +83,13 @@ class PlantFamilyTest {
     @Test
     void withDescriptionReplacesOnlyTheDescription() {
         PlantFamily family = new PlantFamily(PlantFamilyName.of("lamiaceae"), PlantOrderName.of("lamiales"),
-                TaxonomicFamily.of("Lamiaceae"), description(), Set.of(CommonName.of("mint family")));
+                TaxonomicFamily.of("Lamiaceae"), description(), Set.of(CommonName.of("mint family")), null);
         Description replacement = description();
 
         PlantFamily updated = family.withDescription(replacement);
 
         assertThat(updated).isEqualTo(new PlantFamily(family.name(), family.orderName(), family.family(), replacement,
-                family.commonNames()));
+                family.commonNames(), null));
     }
 
     private static Description description() {
