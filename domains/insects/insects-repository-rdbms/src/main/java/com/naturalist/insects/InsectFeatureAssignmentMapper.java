@@ -66,6 +66,14 @@ interface InsectFeatureAssignmentMapper {
             """)
     List<InsectFeatureAssignmentDbo> selectByFeatureId(String featureId);
 
+    /** The one row of the {@code UNIQUE (feature_id, rank_name)} pair, or null. */
+    @Select("""
+            SELECT id, feature_id, rank, rank_name, ordinal FROM insect_feature_assignment
+            WHERE feature_id = #{featureId}::uuid AND rank_name = #{rankName}
+            """)
+    InsectFeatureAssignmentDbo selectByFeatureAndRankName(@Param("featureId") String featureId,
+                                                          @Param("rankName") String rankName);
+
     @Insert("""
             INSERT INTO insect_feature_assignment (id, feature_id, rank, rank_name, ordinal)
             VALUES (#{id}::uuid, #{featureId}::uuid, #{rank}, #{rankName}, #{ordinal})

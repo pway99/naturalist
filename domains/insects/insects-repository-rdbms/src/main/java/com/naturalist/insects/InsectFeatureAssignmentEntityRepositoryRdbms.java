@@ -103,8 +103,22 @@ class InsectFeatureAssignmentEntityRepositoryRdbms
     @Override
     protected OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>
     doSave(OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> entity) {
-        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) doUpdate(entity);
-        else doInsert(entity);
+        if (mapper.selectById(NamedValues.value(entity.id()).toString()) != null) {
+            doUpdate(entity);
+            return entity;
+        }
+        // a feature is assigned to a rank once: a pair already stored is that row, kept under its own id with the
+        // incoming ordinal, as the in-memory store's save does
+        InsectFeatureAssignmentDbo samePair = mapper.selectByFeatureAndRankName(
+                NamedValues.value(entity.featureId()).toString(), entity.rankName().value());
+        if (samePair != null) {
+            OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> stored =
+                    OrganismFeatureAssignment.of(samePair.toEntity().id(), entity.featureId(), entity.rankName(),
+                            entity.ordinal());
+            doUpdate(stored);
+            return stored;
+        }
+        doInsert(entity);
         return entity;
     }
 

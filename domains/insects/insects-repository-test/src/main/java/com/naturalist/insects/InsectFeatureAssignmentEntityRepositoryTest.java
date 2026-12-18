@@ -110,6 +110,29 @@ interface InsectFeatureAssignmentEntityRepositoryTest
                 assertThat(a.rankName().value()).isIn("diptera", "lepidoptera"));
     }
 
+    /**
+     * A feature is assigned to a rank once: saving the same (feature, rank) pair under a freshly minted id answers the
+     * stored row, its id kept and its ordinal the incoming one, and adds none. A rank identified again proposes features
+     * it already carries, or the write fails on the unique pair and the whole identification rolls back.
+     */
+    @Test
+    default void save_pairAlreadyAssigned_answersTheStoredRowWithTheNewOrdinal() {
+        OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> stored =
+                repository().getByName(knownEntityNames().getFirst()).orElseThrow();
+        OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> again =
+                OrganismFeatureAssignment.of(InsectFeatureAssignmentId.create(), stored.featureId(), stored.rankName(),
+                        stored.ordinal() + 7);
+
+        OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> persisted =
+                repository().save(again);
+
+        OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> expected =
+                OrganismFeatureAssignment.of(stored.id(), stored.featureId(), stored.rankName(), stored.ordinal() + 7);
+        assertEntityEquals(persisted, expected);
+        assertEntityEquals(repository().getByName(stored.id()).orElseThrow(), expected);
+        assertThat(repository().getByName(again.id())).isEmpty();
+    }
+
     @Test
     default void getByFeatureId_rejectsNull() {
         assertThatThrownBy(() -> repository().getByFeatureId(null))
