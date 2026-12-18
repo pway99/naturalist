@@ -9,6 +9,10 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.Set;
+import java.util.Objects;
+import java.util.LinkedHashSet;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 
@@ -26,6 +30,7 @@ import com.naturalist.observation.OrganismObservation;
  *   <li>{@link FunctionalRoleCollection} — multi-result return type for
  *       {@link InsectFunctionalRole}.</li>
  *   <li>{@link OrderCollection} — multi-result return type for {@link InsectOrderInfo}.</li>
+ *   <li>{@link AssignedFeatureCollection} — the {@link InsectFeature}s assigned to each of some ranks.</li>
  * </ul>
  *
  * <p>{@code InsectEntityCollections} is a pure container — it holds no behavior of its own,
@@ -196,6 +201,68 @@ public interface InsectEntityCollections {
 
         public static OrderCollection empty() {
             return new OrderCollection(List.of());
+        }
+    }
+
+    /**
+     * The features assigned to each of some ranks itself, none inherited, ordinal-ordered within a rank. A feature is
+     * assigned to a rank once, so a writer asks it what is left to assign.
+     */
+    final class AssignedFeatureCollection extends BehavioralMap<InsectRankName, InsectFeature> {
+
+        private static final Observer observer = Observer.forClass(AssignedFeatureCollection.class);
+
+        AssignedFeatureCollection(Map<InsectRankName, ? extends Collection<InsectFeature>> byRank) {
+            super(byRank);
+        }
+
+        public static AssignedFeatureCollection of(Map<InsectRankName, ? extends Collection<InsectFeature>> byRank) {
+            return new AssignedFeatureCollection(byRank);
+        }
+
+        public static AssignedFeatureCollection empty() {
+            return new AssignedFeatureCollection(Map.of());
+        }
+
+        /** The features assigned to {@code rank} itself, ordinal-ordered; none when it carries no assignment. */
+        private List<InsectFeature> carriedBy(InsectRankName rank) {
+            return elementsForKey(rank);
+        }
+
+        /** Whether {@code feature} is assigned to {@code rank} itself. */
+        public boolean carries(InsectRankName rank, InsectFeatureId feature) {
+            observer.arguments("carries", i -> i
+                    .identifier(rank, "rank")
+                    .entityId(feature, "feature"))
+                    .throwWhenInvalid();
+            return carriedBy(rank).stream().anyMatch(carried -> feature.equals(carried.id()));
+        }
+
+        /**
+         * The {@code proposed} values left to assign to {@code rank}, as the catalogue keeps them (trimmed and
+         * lowercased) and in order: blanks, repeats and the values the rank already carries are dropped.
+         */
+        public List<String> toAssign(InsectRankName rank, Collection<String> proposed) {
+            observer.arguments("toAssign", i -> i
+                    .identifier(rank, "rank")
+                    .notNull(proposed, "proposed"))
+                    .throwWhenInvalid();
+            Set<String> carried = carriedBy(rank).stream()
+                    .map(InsectFeature::value)
+                    .filter(Objects::nonNull)
+                    .map(AssignedFeatureCollection::kept)
+                    .collect(Collectors.toSet());
+            Set<String> values = new LinkedHashSet<String>();
+            for (String value : proposed) {
+                if (value != null && !value.isBlank() && !carried.contains(kept(value))) {
+                    values.add(kept(value));
+                }
+            }
+            return List.copyOf(values);
+        }
+
+        private static String kept(String value) {
+            return value.trim().toLowerCase();
         }
     }
 }

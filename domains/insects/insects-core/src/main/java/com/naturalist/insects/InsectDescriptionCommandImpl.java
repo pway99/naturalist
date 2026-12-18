@@ -104,6 +104,9 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
         Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
                 describer.describe(names, lineageOf(placeholders), null);
         Map<InsectRankName, EolPageId> pages = pagesToWrite(described, methodObserver);
+        // the features each rank already carries: a feature is assigned to a rank once, so never written again
+        InsectEntityCollections.AssignedFeatureCollection carried =
+                insectQuery.features().findAssignedTo(placeholders.keySet());
 
         for (Map.Entry<InsectRankName, Stored> entry : placeholders.entrySet()) {
             InsectRankName rank = entry.getKey();
@@ -118,7 +121,9 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
                 continue;
             }
             DescribedInsectRank describedRank = entry.getValue().described()
-                    .apply(result.written().description(), featureValues(result.written().features()), pages.get(rank));
+                    .apply(result.written().description(),
+                            carried.toAssign(rank, written(result.written().features())),
+                            pages.get(rank));
             // a rank the write would refuse keeps the placeholder, counted at WARN; the batch goes on
             if (methodObserver.state(s -> s
                     .aggregate(describedRank, "describedRank"))
@@ -252,18 +257,9 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
         return stored;
     }
 
-    /** The writer's features as the catalogue keeps them: trimmed, lowercased, blanks and repeats dropped, in order. */
-    private static List<String> featureValues(@Nullable List<String> features) {
-        if (features == null) {
-            return List.of();
-        }
-        Set<String> values = new LinkedHashSet<String>();
-        for (String feature : features) {
-            if (feature != null && !feature.isBlank()) {
-                values.add(feature.trim().toLowerCase());
-            }
-        }
-        return List.copyOf(values);
+    /** The writer's features; none when it wrote none. */
+    private static List<String> written(@Nullable List<String> features) {
+        return features == null ? List.of() : features;
     }
 
     /**

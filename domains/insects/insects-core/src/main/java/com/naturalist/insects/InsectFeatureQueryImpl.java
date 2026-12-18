@@ -9,8 +9,10 @@ import com.naturalist.taxonomy.FeatureViewAssembler;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.OrganismFeatureView;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -51,6 +53,37 @@ class InsectFeatureQueryImpl implements InsectQuery.FeatureQuery {
         observer.arguments("findByRankName", i -> i.identifier(subject, "subject"))
                 .throwWhenInvalid();
         return findByAncestry(subject, ancestryResolver.ancestry(subject));
+    }
+
+    @Override
+    public InsectEntityCollections.AssignedFeatureCollection findAssignedTo(Set<InsectRankName> ranks) {
+        MethodObserver methodObserver = observer.forMethod("findAssignedTo");
+        methodObserver.arguments(i -> i
+                .observableCollection(ranks, "ranks"))
+                .throwWhenInvalid();
+        if (ranks.isEmpty()) {
+            return InsectEntityCollections.AssignedFeatureCollection.empty();
+        }
+        List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> assignments =
+                assignmentRepository.getByRankNames(ranks);   // batch 1, ordinal-ordered
+        // An invalid assignment is counted; one with no rank or no feature is left out of the answer.
+        methodObserver.state(s -> s.observableCollection(assignments, "assignments")).observe(Level.WARN);
+        Set<InsectFeatureId> ids = assignments.stream()
+                .map(OrganismFeatureAssignment::featureId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<InsectFeatureId, InsectFeature> features = new HashMap<InsectFeatureId, InsectFeature>();
+        if (!ids.isEmpty()) {
+            for (InsectFeature feature : featureRepository.getByEntityNameSet(ids)) {   // batch 2
+                features.put(feature.id(), feature);
+            }
+        }
+        Map<InsectRankName, List<InsectFeature>> assigned = new LinkedHashMap<InsectRankName, List<InsectFeature>>();
+        for (OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> assignment : assignments) {
+            InsectFeature feature = features.get(assignment.featureId());
+            if (assignment.rankName() != null && feature != null) {
+                assigned.computeIfAbsent(assignment.rankName(), rank -> new ArrayList<InsectFeature>()).add(feature);
+            }
+        }
+        return InsectEntityCollections.AssignedFeatureCollection.of(assigned);
     }
 
     /**

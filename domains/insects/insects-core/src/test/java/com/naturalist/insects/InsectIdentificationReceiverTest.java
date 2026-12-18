@@ -300,6 +300,24 @@ class InsectIdentificationReceiverTest {
                 .allMatch(persistedFeatureIds::contains);
     }
 
+    /**
+     * A rank identified again proposes features it already carries. The receiver prepares no feature and no
+     * assignment for them, so the transaction never saves a (feature, rank) pair the store already holds; the
+     * Postgres store refuses that pair on its unique index and the whole identification rolls back.
+     */
+    @Test
+    void prepare_aRankAlreadyCarryingTheProposedFeatures_preparesNoFeatureAndNoAssignmentForThem() {
+        InsectIdentificationReceiver receiver = receiver();
+        keep(receiver, placed(SAMPLE), "{\"resolutions\":[]}");
+
+        PlacedAnswer again = placed(SAMPLE);
+        receiver.followUp(again);
+        CatalogIdentification prepared = receiver.prepare(again, "{\"resolutions\":[]}");
+
+        assertThat(prepared.newFeatures()).isEmpty();
+        assertThat(prepared.featureAssignments()).isEmpty();
+    }
+
     // ----- reuse-aware feature resolution (search + optional follow-up turn) -----
 
     /**

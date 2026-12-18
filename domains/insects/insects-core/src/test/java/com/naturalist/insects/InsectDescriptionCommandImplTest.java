@@ -12,6 +12,7 @@ import com.naturalist.library.CitationAssociationQuery;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.textgeneration.TextGenerationService;
 import com.naturalist.vision.ToolResult;
+import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -141,6 +142,31 @@ class InsectDescriptionCommandImplTest {
                 .singleElement()
                 .satisfies(group -> assertThat(group.features()).extracting(InsectFeature::value)
                         .containsExactly("buzzes", "stings"));
+    }
+
+    /**
+     * A feature is assigned to a rank once: one the rank already carries is not written again, so its assignment is
+     * left as it stands (the Postgres store refuses the repeated pair and the rank's whole write rolls back).
+     */
+    @Test
+    void describe_aFeatureTheRankAlreadyCarries_isNotWrittenAgain() {
+        InsectCommand.DescriptionCommand command = command(true);
+        storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        InsectFeature stings = InsectFeature.of(InsectFeatureId.create(), "stings");
+        nte.getNamed(InsectFeatureTestEntitySource.class).insert(stings);
+        InsectFeatureAssignmentId carried = InsectFeatureAssignmentId.create();
+        nte.getNamed(InsectFeatureAssignmentTestEntitySource.class)
+                .insert(OrganismFeatureAssignment.of(carried, stings.id(), FAMILY, 5));
+
+        command.describe(Set.of(FAMILY));
+
+        assertThat(nte.get(InsectQuery.class).features().findAssignedTo(Set.of(FAMILY)).stream())
+                .extracting(InsectFeature::value)
+                .containsExactlyInAnyOrder("buzzes", "stings");
+        assertThat(nte.getNamed(InsectFeatureAssignmentTestEntitySource.class).getByName(carried).orElseThrow()
+                .ordinal())
+                .as("the carried assignment is not written again")
+                .isEqualTo(5);
     }
 
     @Test

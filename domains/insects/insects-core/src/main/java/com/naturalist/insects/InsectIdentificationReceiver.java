@@ -55,6 +55,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -234,7 +235,13 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         combined.add(new RankFeatures(rankName, proposed.features()));
         Map<String, String> reuse = followUpReplyJson == null ? Map.of() : parseResolution(followUpReplyJson);
         Map<String, InsectFeatureId> candidateIds = reuse.isEmpty() ? Map.of() : candidateIds(proposed);
-        FeatureResolution featureResolution = resolveFeatures(combined, reuse, candidateIds);
+        // the features the rank already carries: assigned once, so never prepared again
+        InsectEntityCollections.AssignedFeatureCollection carried =
+                insectQuery.features().findAssignedTo(Set.of(rankName));
+        methodObserver.state(s -> s
+                .behavioralCollection(carried, "carriedFeatures"))
+                .throwWhenInvalid();
+        FeatureResolution featureResolution = resolveFeatures(combined, reuse, candidateIds, carried);
 
         // 5. CITATION PREPARATION + LIBRARY WRITES -- cross-domain, best-effort
         writeCitations(authorityRefs);
@@ -787,22 +794,25 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
      * its rank assignment. When {@code reuse} maps a normalized value to an existing feature
      * value present in the catalog, that value contributes <b>no</b> new {@link InsectFeature}
      * — its assignment points at the existing id. Everything else mints a fresh feature, deduped
-     * within the call by {@code createdFeatures}.
+     * within the call by {@code createdFeatures}. A feature is assigned to a rank once: a value or a
+     * feature the rank already {@code carried}, or one assigned earlier in the call, gets no assignment.
      */
     private static FeatureResolution resolveFeatures(List<RankFeatures> allRankFeatures,
                                                      Map<String, String> reuse,
-                                                     Map<String, InsectFeatureId> existingByValue) {
+                                                     Map<String, InsectFeatureId> existingByValue,
+                                                     InsectEntityCollections.AssignedFeatureCollection carried) {
         List<InsectFeature> newFeatures = new ArrayList<InsectFeature>();
         List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> assignments =
                 new ArrayList<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>>();
         // Track features we've already created in this invocation
         Map<String, InsectFeatureId> createdFeatures = new HashMap<String, InsectFeatureId>();
+        // a feature is assigned to a rank once: two values the model resolved to one feature are assigned once
+        Set<InsectFeatureId> assignedHere = new HashSet<InsectFeatureId>();
 
         for (RankFeatures rankFeatures : allRankFeatures) {
             int ordinal = 0;
-            for (String value : rankFeatures.featureValues()) {
-                String normalized = value.trim().toLowerCase();
-                if (normalized.isBlank()) continue;
+            // the values left to assign: trimmed, lowercased, blanks, repeats and the rank's own features dropped
+            for (String normalized : carried.toAssign(rankFeatures.rankName(), rankFeatures.featureValues())) {
 
                 InsectFeatureId featureId;
                 String reuseTarget = reuse.get(normalized);
@@ -818,6 +828,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                     createdFeatures.put(normalized, featureId);
                 }
 
+                if (carried.carries(rankFeatures.rankName(), featureId) || !assignedHere.add(featureId)) continue;
                 assignments.add(OrganismFeatureAssignment.of(
                         InsectFeatureAssignmentId.create(),
                         featureId, rankFeatures.rankName(), ordinal++));

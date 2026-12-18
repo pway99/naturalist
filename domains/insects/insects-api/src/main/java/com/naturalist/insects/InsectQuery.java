@@ -194,6 +194,13 @@ public interface InsectQuery {
         OrganismFeatureView<InsectRankName, InsectFeature> findByRankName(InsectRankName subject);
 
         /**
+         * Returns the features assigned to each of the given ranks itself, none it inherits, ordinal-ordered; a rank
+         * carrying no assignment carries none. Two batched reads whatever the number of ranks, without walking any
+         * ancestry: what a writer reads to leave out the features a rank already carries.
+         */
+        InsectEntityCollections.AssignedFeatureCollection findAssignedTo(Set<InsectRankName> ranks);
+
+        /**
          * Returns the ranks carrying the given feature — the reverse lookup ("which taxa
          * have chewing mouthparts"). Joins through {@link com.naturalist.taxonomy.OrganismFeatureAssignment} by
          * {@link InsectFeatureId}.

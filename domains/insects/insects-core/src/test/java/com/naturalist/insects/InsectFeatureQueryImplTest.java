@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -62,6 +63,41 @@ class InsectFeatureQueryImplTest {
     @Test
     void findByRankName_rejectsNull() {
         assertThat(catchThrowable(() -> featureQuery.findByRankName(null)))
+                .isInstanceOf(com.naturalist.exception.InvariantViolationException.class);
+    }
+
+    @Test
+    void findAssignedTo_holdsEachRanksOwnFeatures_noneInherited() {
+        // papilionidae's order, lepidoptera, carries the seeded "complete metamorphosis" and "scaled wings".
+        InsectFeature tailed = InsectFeature.of(InsectFeatureId.create(), "tailed hindwings");
+        featureRepository.insert(tailed);
+        assignmentRepository.insert(OrganismFeatureAssignment.of(
+                InsectFeatureAssignmentId.create(), tailed.id(),
+                InsectFamilyName.of("papilionidae"), 0));
+        InsectSpeciesName battus = TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name;
+
+        InsectEntityCollections.AssignedFeatureCollection assigned = featureQuery.findAssignedTo(Set.of(
+                InsectFamilyName.of("papilionidae"), InsectOrderName.of("lepidoptera"), battus));
+
+        assertThat(assigned.carries(InsectFamilyName.of("papilionidae"), tailed.id())).isTrue();
+        assertThat(assigned.carries(InsectOrderName.of("lepidoptera"),
+                TestInsectsIdentifiers.InsectFeature.ScaledWings.id)).isTrue();
+        assertThat(assigned.carries(battus, TestInsectsIdentifiers.InsectFeature.ScaledWings.id))
+                .as("a species does not carry what its order carries").isFalse();
+        assertThat(assigned.toAssign(InsectOrderName.of("lepidoptera"),
+                List.of(" Scaled Wings", "", "proboscis", "proboscis")))
+                .containsExactly("proboscis");
+        assertThat(assigned.toAssign(battus, List.of("scaled wings"))).containsExactly("scaled wings");
+    }
+
+    @Test
+    void findAssignedTo_noRanks_isEmpty() {
+        assertThat(featureQuery.findAssignedTo(Set.of()).isEmpty()).isTrue();
+    }
+
+    @Test
+    void findAssignedTo_rejectsNull() {
+        assertThat(catchThrowable(() -> featureQuery.findAssignedTo(null)))
                 .isInstanceOf(com.naturalist.exception.InvariantViolationException.class);
     }
 
