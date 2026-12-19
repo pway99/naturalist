@@ -239,7 +239,7 @@ public class AnthropicVisionService implements VisionService {
     }
 
     private static String buildUserText(Image image) {
-        String location = image.metadata().location();
+        String location = image.location();
         if (StringUtils.isNotBlank(location)) {
             return "Identify this insect. Location: " + location;
         }

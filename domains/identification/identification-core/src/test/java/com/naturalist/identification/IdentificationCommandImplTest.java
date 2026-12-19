@@ -48,7 +48,7 @@ import com.naturalist.resilience.Timeout;
 import com.naturalist.usage.BudgetExceededException;
 import com.naturalist.usage.IdentificationBudget;
 import com.naturalist.usage.LimitKind;
-import com.naturalist.vision.ImageMetadata;
+import com.naturalist.vision.UnreadableImageException;
 import com.naturalist.vision.VisionService;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
@@ -784,6 +784,18 @@ class IdentificationCommandImplTest {
     }
 
     @Test
+    void identify_aPhotoTheModelCannotRead_isRefusedInThisDomainsWords_andNothingIsKeptOrCharged() {
+        VisionServiceMock unreadable = new VisionServiceMock(nte).unreadable();
+
+        assertThatThrownBy(() -> identify(command(unreadable, placing(SPIDER_PLACED))))
+                .isExactlyInstanceOf(UnreadablePhotoException.class)
+                .hasCauseInstanceOf(UnreadableImageException.class);
+
+        assertThat(store.in("identification")).isEmpty();
+        assertThat(budget.releasedWho).containsExactly(PAT);
+    }
+
+    @Test
     void aFailingReleaseIsSuppressedOnTheVisionFailure() {
         budget.releaseFails = true;
         VisionServiceMock failing = new VisionServiceMock(nte).unavailable();
@@ -939,7 +951,7 @@ class IdentificationCommandImplTest {
     void identify_sendsTheAreaSentence_andStrippedBytes_toVision() {
         identifySpider(portlandUpload(), new ImageMetadata("Sacramento Valley, CA", null), null, PORTLAND_CELL);
 
-        assertThat(capturing.requests().getLast().image().metadata().location()).isEqualTo("Sacramento Valley, CA " + PORTLAND_SENTENCE);
+        assertThat(capturing.requests().getLast().image().location()).isEqualTo("Sacramento Valley, CA " + PORTLAND_SENTENCE);
         assertThat(ImageUpload.of(capturing.requests().getLast().image().bytes()).gps()).isEmpty();
     }
 
@@ -966,7 +978,7 @@ class IdentificationCommandImplTest {
         identifySpider(portlandUpload(), new ImageMetadata(null, null), null, null);
 
         assertThat(arachnids.prepared.getFirst().area()).isEqualTo(PORTLAND_CELL);
-        assertThat(capturing.requests().getLast().image().metadata().location()).isEqualTo(PORTLAND_SENTENCE);
+        assertThat(capturing.requests().getLast().image().location()).isEqualTo(PORTLAND_SENTENCE);
     }
 
     @Test
@@ -977,7 +989,7 @@ class IdentificationCommandImplTest {
         PlacedAnswer placed = arachnids.prepared.getFirst();
         assertThat(placed.area()).isNull();
         assertThat(placed.location()).isEqualTo("Sacramento Valley, CA");
-        assertThat(capturing.requests().getLast().image().metadata().location()).isEqualTo("Sacramento Valley, CA");
+        assertThat(capturing.requests().getLast().image().location()).isEqualTo("Sacramento Valley, CA");
     }
 
     @Test

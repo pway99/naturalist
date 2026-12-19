@@ -36,8 +36,8 @@ import com.naturalist.resilience.Resilience;
 import com.naturalist.usage.BudgetExceededException;
 import com.naturalist.usage.IdentificationBudget;
 import com.naturalist.vision.Image;
-import com.naturalist.vision.ImageMetadata;
 import com.naturalist.vision.ToolSchema;
+import com.naturalist.vision.UnreadableImageException;
 import com.naturalist.vision.VisionExchange;
 import com.naturalist.vision.VisionService;
 import org.apache.commons.lang3.StringUtils;
@@ -477,15 +477,14 @@ class IdentificationCommandImpl implements IdentificationCommand {
     private Decision decide(Request request) {
         MethodObserver methodObserver = observer.forMethod("decide");
         Image image = new Image(request.upload().bytes(), request.upload().mediaType(),
-                new ImageMetadata(locationContext(request.metadata().location(), request.area()),
-                        request.metadata().capturedAt()));
+                locationContext(request.metadata().location(), request.area()));
         List<ReceiverExtras> extras = receivers.stream().flatMap(r -> r.extras().stream()).toList();
         List<String> expertWords = receivers.stream().map(IdentificationReceiver::expertWord).toList();
         ToolSchema tool = IdentificationPrompt.toolSchema(extras);
-        String prompt = IdentificationPrompt.systemPrompt(request.target(), image.metadata().location(), expertWords);
+        String prompt = IdentificationPrompt.systemPrompt(request.target(), image.location(), expertWords);
 
         // VISION -- the one call per photo
-        VisionExchange exchange = visionService.identify(image, tool, prompt);
+        VisionExchange exchange = ask(methodObserver, image, tool, prompt);
         IdentificationReply reply = IdentificationPrompt.parse(exchange.result());
         methodObserver.state(s -> s.valueObject(reply, "reply")).throwWhenInvalid();
 
@@ -601,6 +600,16 @@ class IdentificationCommandImpl implements IdentificationCommand {
         } catch (RuntimeException releaseFailure) {
             methodObserver.noticeError("budgetRelease", releaseFailure, Handling.SWALLOWED);
             failure.addSuppressed(releaseFailure);
+        }
+    }
+
+    /** The first turn. A photo the model's reader cannot read is refused in this domain's own words, not the model's. */
+    private VisionExchange ask(MethodObserver methodObserver, Image image, ToolSchema tool, String prompt) {
+        try {
+            return visionService.identify(image, tool, prompt);
+        } catch (UnreadableImageException unreadable) {
+            methodObserver.noticeError("photoRead", unreadable, Handling.WRAPPED);
+            throw new UnreadablePhotoException(unreadable.getMessage(), unreadable);
         }
     }
 

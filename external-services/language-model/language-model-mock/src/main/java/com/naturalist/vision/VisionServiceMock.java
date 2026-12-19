@@ -31,6 +31,9 @@ public final class VisionServiceMock implements VisionService {
     /** What an unavailable model throws on the first turn. */
     public static final String UNAVAILABLE = "model unavailable";
 
+    /** What a model that cannot read the photo throws. */
+    public static final String UNREADABLE = "image cannot be read";
+
     /** What an unavailable model throws on the follow-up turn. */
     public static final String FOLLOW_UP_UNAVAILABLE = "model unavailable on the follow-up turn";
 
@@ -41,6 +44,7 @@ public final class VisionServiceMock implements VisionService {
     private final List<Request> requests = new CopyOnWriteArrayList<>();
     private final List<String> followUps = new CopyOnWriteArrayList<>();
     private volatile boolean unavailable;
+    private volatile boolean unreadable;
     private volatile boolean followUpUnavailable;
     private volatile @Nullable String followUpAnswer;
 
@@ -82,6 +86,12 @@ public final class VisionServiceMock implements VisionService {
         return this;
     }
 
+    /** Refuses every photo from now on, as an adapter does when the bytes do not decode. */
+    public VisionServiceMock unreadable() {
+        unreadable = true;
+        return this;
+    }
+
     /** Fails every follow-up turn from now on; the first turn still answers. */
     public VisionServiceMock followUpUnavailable() {
         followUpUnavailable = true;
@@ -110,6 +120,9 @@ public final class VisionServiceMock implements VisionService {
         methodObserver.state(i -> i
                 .isFalse(unavailable, "unavailable"))
                 .throwWhenInvalid(() -> new IllegalStateException(UNAVAILABLE));
+        methodObserver.state(i -> i
+                .isFalse(unreadable, "unreadable"))
+                .throwWhenInvalid(() -> new UnreadableImageException(UNREADABLE));
         Optional<String> answer = answers.reversed().stream()
                 .filter(candidate -> systemPrompt.contains(candidate.text()))
                 .findFirst()

@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class VisionServiceMockTest {
 
-    private static final Image PHOTO = new Image(new byte[]{1}, "image/jpeg", new ImageMetadata(null, null));
+    private static final Image PHOTO = new Image(new byte[]{1}, "image/jpeg", null);
     private static final ToolSchema PROPOSE = new ToolSchema("propose", "Propose", "{}");
     private static final ToolSchema RESOLVE = new ToolSchema("resolve", "Resolve", "{}");
 
@@ -89,5 +89,14 @@ class VisionServiceMockTest {
         model.unavailable();
         assertThatThrownBy(() -> model.identify(PHOTO, PROPOSE, "system")).hasMessage(VisionServiceMock.UNAVAILABLE);
         assertThat(model.requests()).hasSize(2);
+    }
+
+    @Test
+    void unreadable_refusesThePhotoAsTheAdapterDoes() {
+        VisionServiceMock model = new VisionServiceMock(nte).unreadable();
+
+        assertThatThrownBy(() -> model.identify(PHOTO, PROPOSE, "system"))
+                .isExactlyInstanceOf(UnreadableImageException.class)
+                .hasMessage(VisionServiceMock.UNREADABLE);
     }
 }

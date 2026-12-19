@@ -6,7 +6,9 @@ import com.naturalist.events.DomainEvents;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
+import com.naturalist.identification.ImageMetadata;
 import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.UnreadablePhotoException;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -16,8 +18,6 @@ import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.StoredImage;
-import com.naturalist.vision.ImageMetadata;
-import com.naturalist.vision.UnreadableImageException;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
@@ -324,10 +324,10 @@ class EcologyIdentificationWorker implements AutoCloseable {
 
     /**
      * Why a failed identification failed: a timeout anywhere in its causes (the resilience adapter wraps the
-     * {@link TimeoutException}), a photo the store or the vision adapter refused, else the vendor's failure.
+     * {@link TimeoutException}), a photo the store or the identification refused, else the vendor's failure.
      */
     private static PendingIdentification.Failure.Reason reasonFor(RuntimeException e) {
-        if (e instanceof ImageRefusedException || e instanceof UnreadableImageException) {
+        if (e instanceof ImageRefusedException || e instanceof UnreadablePhotoException) {
             return PendingIdentification.Failure.Reason.PHOTO_UNUSABLE;
         }
         for (Throwable cause = e; cause != null; cause = cause.getCause()) {

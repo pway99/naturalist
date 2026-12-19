@@ -4,7 +4,6 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageUpload;
-import com.naturalist.vision.ImageMetadata;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -26,6 +25,7 @@ public interface IdentificationCommand {
      * from the upload's EXIF GPS before stripping.
      *
      * @throws IdentificationRefused for the gates (rate, budget, busy); nothing is stored
+     * @throws UnreadablePhotoException when the model's reader cannot read the photo; nothing is stored or charged
      */
     IdentificationOutcome identify(ImageUpload upload, ImageMetadata metadata, NaturalistName naturalist,
                                    String target, @Nullable String notes, @Nullable GridCell area);

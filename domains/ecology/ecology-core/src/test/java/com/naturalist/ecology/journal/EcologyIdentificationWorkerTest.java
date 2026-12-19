@@ -12,9 +12,9 @@ import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.SearchResults;
-import com.naturalist.ddd.EntityName;
 import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
@@ -23,7 +23,9 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
+import com.naturalist.identification.ImageMetadata;
 import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.UnreadablePhotoException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.ImageRefusedException;
@@ -39,8 +41,6 @@ import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
-import com.naturalist.vision.ImageMetadata;
-import com.naturalist.vision.UnreadableImageException;
 import com.naturalist.zone.TestZoneIdentifiers;
 import com.naturalist.zone.ZoneId;
 import org.jspecify.annotations.Nullable;
@@ -355,7 +355,7 @@ class EcologyIdentificationWorkerTest {
     @Test
     void unusablePhoto_failsPhotoUnusable() {
         for (RuntimeException unusable : List.of(new ImageRefusedException("test", List.of()),
-                new UnreadableImageException("No reader recognises the bytes."))) {
+                new UnreadablePhotoException("No reader recognises the bytes.", new IllegalArgumentException()))) {
             identification.fail(unusable);
             PendingIdentification request = waiting(List.of(), null, null);
 

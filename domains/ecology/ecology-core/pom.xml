@@ -46,10 +46,6 @@
             <groupId>com.naturalist</groupId>
             <artifactId>photos-api</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>language-model-api</artifactId>
-        </dependency>
 
         <!-- TEST DEPENDENCIES -->
         <dependency>

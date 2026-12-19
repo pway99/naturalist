@@ -5,10 +5,10 @@ import com.naturalist.identification.CorrectionLinks;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
+import com.naturalist.identification.ImageMetadata;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.ImageUpload;
-import com.naturalist.vision.ImageMetadata;
 import org.jspecify.annotations.Nullable;
 
 import java.util.concurrent.atomic.AtomicInteger;

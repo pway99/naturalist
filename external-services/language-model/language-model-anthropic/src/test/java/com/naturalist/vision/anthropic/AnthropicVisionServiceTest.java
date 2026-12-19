@@ -17,7 +17,6 @@ import com.naturalist.secrets.MissingSecretException;
 import com.naturalist.secrets.SecretName;
 import com.naturalist.secrets.SecretProvider;
 import com.naturalist.vision.Image;
-import com.naturalist.vision.ImageMetadata;
 import com.naturalist.vision.ToolSchema;
 import com.naturalist.vision.UnreadableImageException;
 import com.naturalist.vision.VisionExchange;
@@ -73,7 +72,7 @@ class AnthropicVisionServiceTest {
     }
 
     private static Image image(byte[] bytes) {
-        return new Image(bytes, "image/jpeg", new ImageMetadata(null, null));
+        return new Image(bytes, "image/jpeg", null);
     }
 
     @Test
