@@ -154,7 +154,7 @@ A `<domain>-core` test no longer builds its graph by hand. It registers
 substitutions as `@Fake` fields, and the extension fills them before each test:
 
 ```java
-@Fake VisionService vision = new ScriptedVisionService(SAMPLE_RESULT_JSON);
+@Fake Resilience resilience = Resilience.noOp();
 @Wired InsectQuery insectQuery;
 ```
 
@@ -171,9 +171,14 @@ Design: [`docs/plans/2026-11-07-dynamic-test-context-design.md`](../docs/plans/2
   through that domain's `-test-context`.** Insects reaches library through `library-test-context`, never
   `library-core`.
 - **Outside-world ports have one provider per graph.** A type whose package has no context of its own
-  (`Resilience`, `ImageStore`, `VisionService`, ...) comes from the test's own context when it provides one,
+  (`Resilience`, `ImageStore`, ...) comes from the test's own context when it provides one,
   otherwise from the only registered context that does, so every domain's classes share one instance. Two
   providers and no choice by the test's own context fail loudly: provide the port there to choose.
+- **No test fakes the language model.** `VisionService` and `TextGenerationService` have contexts of their own
+  (`language-model-test-context`), so the graph hands every test the one shared mock and refuses a fake of either.
+  It answers from the request (text) or from a JSON catalogue keyed by EOL page (vision); set a reply only for a
+  special case, and assert `requests()` is empty where no call is expected
+  ([`language-model`](../external-services/language-model/README.md)).
 - **The graph is a DAG, and `TestGraph` enforces it.** Each type is built once and shared, so a dependency
   that two paths reach (a diamond) is one instance. A cycle is refused: requesting a type that is already being
   resolved fails with `cycle: A > B > A`, and building a class that is already under construction fails with

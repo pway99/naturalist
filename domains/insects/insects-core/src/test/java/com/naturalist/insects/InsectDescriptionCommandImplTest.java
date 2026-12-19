@@ -10,13 +10,11 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.library.CitationAssociationQuery;
 import com.naturalist.taxonomy.TaxonomicSpecies;
-import com.naturalist.textgeneration.TextGenerationService;
-import com.naturalist.vision.ToolResult;
+import com.naturalist.textgeneration.TextGenerationServiceMock;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -48,18 +46,17 @@ class InsectDescriptionCommandImplTest {
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
-    private final List<String> modelCalls = new ArrayList<String>();
+    /** The graph's language model: scripted before a call, read after it. */
+    private TextGenerationServiceMock model() {
+        return nte.get(TextGenerationServiceMock.class);
+    }
 
-    /** Hands the insects context a model that writes (or fails). */
+    /** The graph's command, over a model that writes (or is unavailable). */
     private InsectCommand.DescriptionCommand command(boolean modelWorks) {
-        TextGenerationService writing = (tool, system, user) -> {
-            modelCalls.add(user);
-            if (!modelWorks) {
-                throw new IllegalStateException("model is down");
-            }
-            return new ToolResult("describe_taxon", WRITTEN);
-        };
-        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, writing);
+        model().answer(WRITTEN);
+        if (!modelWorks) {
+            model().unavailable();
+        }
         return nte.get(InsectCommand.DescriptionCommand.class);
     }
 
@@ -93,7 +90,7 @@ class InsectDescriptionCommandImplTest {
         assertThat(storedDescription().preschool()).isEqualTo("A bee.");
         assertThat(nte.get(InsectQuery.class).genera().getByName(GENUS).orElseThrow().description().preschool())
                 .isEqualTo("A bee.");
-        assertThat(modelCalls).hasSize(2);
+        assertThat(model().userPrompts()).hasSize(2);
         assertThat(nte.get(EolRankSource.class).factsFor(EolPageId.of("677")).orElseThrow().citations())
                 .allSatisfy(citation -> assertThat(nte.get(CitationAssociationQuery.class)
                         .findByCitationName(citation.name()).stream().map(a -> a.subject()).toList())
@@ -179,7 +176,7 @@ class InsectDescriptionCommandImplTest {
 
         assertThat(storedDescription()).isEqualTo(before);
         assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.isPlaceholder")).hasSize(1);
-        assertThat(modelCalls).isEmpty();
+        assertThat(model().userPrompts()).isEmpty();
     }
 
     @Test
@@ -189,7 +186,7 @@ class InsectDescriptionCommandImplTest {
         command.describe(Set.of(InsectFamilyName.of("nowhere-idae")));
 
         assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.rankCatalogued")).hasSize(1);
-        assertThat(modelCalls).isEmpty();
+        assertThat(model().userPrompts()).isEmpty();
     }
 
     @Test
@@ -216,19 +213,16 @@ class InsectDescriptionCommandImplTest {
     void describe_oneRankFailing_keepsItsPlaceholder_andTheNextIsStillWritten() {
         String familyPrompt = "Taxon: " + nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow()
                 .displayName();
-        nte.context(InsectsTestContextInternal.class).fake(TextGenerationService.class, (tool, system, user) -> {
-            modelCalls.add(user);
-            // the family's features break the catalogue's rules, so its write fails
-            return new ToolResult("describe_taxon", user.startsWith(familyPrompt)
-                    ? WRITTEN.replace("\"stings\"", "\"" + TOO_LONG + "\"") : WRITTEN);
-        });
+        // the family's features break the catalogue's rules, so its write fails
+        model().answer(WRITTEN)
+                .answerWhen(familyPrompt, WRITTEN.replace("\"stings\"", "\"" + TOO_LONG + "\""));
         InsectCommand.DescriptionCommand command = nte.get(InsectCommand.DescriptionCommand.class);
         storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
         storeGenusDescription(GENUS, RankDescriptionWriter.FALLBACK_DESCRIPTION);
 
         command.describe(Set.of(FAMILY, GENUS));
 
-        assertThat(modelCalls).hasSize(2);
+        assertThat(model().userPrompts()).hasSize(2);
         assertThat(RankDescriptionWriter.isPlaceholder(storedDescription())).as("the family's write failed whole").isTrue();
         assertThat(nte.get(InsectQuery.class).genera().getByName(GENUS).orElseThrow().description().preschool())
                 .isEqualTo("A bee.");
@@ -249,7 +243,7 @@ class InsectDescriptionCommandImplTest {
 
         assertThat(nte.get(InsectQuery.class).species().getByName(AURIFER).orElseThrow().description().preschool())
                 .isEqualTo("A bee.");
-        assertThat(modelCalls).hasSize(1);
+        assertThat(model().userPrompts()).hasSize(1);
         List<OnlineSource> facts = nte.get(EolRankSource.class).factsFor(EolPageId.of("985049")).orElseThrow()
                 .citations();
         assertThat(facts).as("page 985049 has TraitBank facts").isNotEmpty();
@@ -266,6 +260,6 @@ class InsectDescriptionCommandImplTest {
         assertThatThrownBy(() -> command.describe(Set.of(InsectSubspeciesName.of("battus-philenor-hirsuta"))))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(modelCalls).isEmpty();
+        assertThat(model().userPrompts()).isEmpty();
     }
 }

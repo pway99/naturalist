@@ -69,17 +69,18 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>vision</artifactId>
+            <artifactId>language-model-api</artifactId>
         </dependency>
 
         <!-- ADAPTERS -->
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>anthropic-text-generation</artifactId>
+            <artifactId>language-model-anthropic</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>anthropic-vision</artifactId>
+            <artifactId>language-model-test-context</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>

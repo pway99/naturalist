@@ -19,6 +19,7 @@ import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.FileName;
+import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
@@ -27,6 +28,10 @@ import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MeterNames;
+import com.naturalist.observation.GridCell;
+import com.naturalist.observation.Identification;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.ImageVariant;
@@ -44,14 +49,7 @@ import com.naturalist.usage.BudgetExceededException;
 import com.naturalist.usage.IdentificationBudget;
 import com.naturalist.usage.LimitKind;
 import com.naturalist.vision.ImageMetadata;
-import com.naturalist.vision.ToolResult;
-import com.naturalist.vision.ToolSchema;
-import com.naturalist.vision.VisionExchange;
 import com.naturalist.vision.VisionService;
-import com.naturalist.observability.Level;
-import com.naturalist.observability.MeterNames;
-import com.naturalist.observation.GridCell;
-import com.naturalist.observation.Identification;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -59,10 +57,11 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
-import com.naturalist.vision.Image;
+import com.naturalist.vision.VisionServiceMock;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -85,7 +84,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -103,6 +101,9 @@ class IdentificationCommandImplTest {
     private static final ImageMetadata METADATA = new ImageMetadata("backyard, Redding CA", null);
     private static final EolProvenance PROVENANCE = new EolProvenance("dh-3-2", "EOL", null);
     private static final EolReleaseName RELEASE = EolReleaseName.of("dh-3-2");
+
+    @RegisterExtension
+    NaturalistTestExtension nte = NaturalistTestExtension.create();
 
     // ----- replies -----
 
@@ -290,49 +291,9 @@ class IdentificationCommandImplTest {
         }
     }
 
-    /** A vision fake: one scripted reply, the follow-up reply, and how often each was asked. */
-    private static final class ScriptedVision implements VisionService {
-        private final String reply;
-        private final AtomicInteger identifyCalls = new AtomicInteger();
-        private final AtomicInteger respondCalls = new AtomicInteger();
-        private final AtomicReference<String> sentToolResult = new AtomicReference<String>();
-        private String followUpReply = "{\"resolutions\": []}";
-        private @Nullable RuntimeException followUpFailure;
-
-        ScriptedVision(String reply) {
-            this.reply = reply;
-        }
-
-        @Override
-        public VisionExchange identify(com.naturalist.vision.Image image, ToolSchema tool, String systemPrompt) {
-            identifyCalls.incrementAndGet();
-            return new VisionExchange() {
-                @Override
-                public ToolResult result() {
-                    return new ToolResult(tool.name(), reply);
-                }
-
-                @Override
-                public VisionExchange respond(String toolResultJson, ToolSchema nextTool) {
-                    respondCalls.incrementAndGet();
-                    sentToolResult.set(toolResultJson);
-                    if (followUpFailure != null) {
-                        throw followUpFailure;
-                    }
-                    return new VisionExchange() {
-                        @Override
-                        public ToolResult result() {
-                            return new ToolResult(nextTool.name(), followUpReply);
-                        }
-
-                        @Override
-                        public VisionExchange respond(String json, ToolSchema next) {
-                            throw new AssertionError("no third turn");
-                        }
-                    };
-                }
-            };
-        }
+    /** The language model answering {@code reply} about the photo, and resolving nothing on a follow-up turn. */
+    private VisionServiceMock answering(String reply) {
+        return new VisionServiceMock(nte).answer(reply).answerFollowUp("{\"resolutions\": []}");
     }
 
     /** The EOL hierarchy: a current release or none, and what {@code place} answers. */
@@ -548,7 +509,7 @@ class IdentificationCommandImplTest {
 
     @Test
     void identify_spider_routedToArachnidReceiver_stagedPhotoDeleted() {
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)));
+        IdentificationOutcome outcome = identify(command(answering(SPIDER), placing(SPIDER_PLACED)));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
             assertThat(received.landing().domain().value()).isEqualTo("arachnids");
@@ -570,7 +531,7 @@ class IdentificationCommandImplTest {
     void identify_received_carriesTheModelsIdentification() {
         String withRunnerUp = SPIDER.replace("\"confidence\": 0.9,", "\"confidence\": 0.9, \"alternatives\": "
                 + "[{\"name\": \"Salticus scenicus\", \"commonName\": \"zebra jumper\", \"confidence\": 0.07}],");
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(withRunnerUp), placing(SPIDER_PLACED)));
+        IdentificationOutcome outcome = identify(command(answering(withRunnerUp), placing(SPIDER_PLACED)));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
             assertThat(received.identification().confidence()).isEqualTo(0.9);
@@ -583,7 +544,7 @@ class IdentificationCommandImplTest {
     @Test
     void identify_insectRoutedQuietly_noRoutingNote() {
         String bee = identified("Animalia", "Insecta", "Hymenoptera", false);
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(bee),
+        IdentificationOutcome outcome = identify(command(answering(bee),
                 placing(placedThrough(List.of(), "Animalia", "Insecta", "Hymenoptera"))));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received ->
@@ -596,7 +557,7 @@ class IdentificationCommandImplTest {
         EolPlacement disagreeing = placedThrough(
                 List.of(new EolFinding(EolRank.of("class"), "Insecta", EolFinding.Kind.DISAGREES, null)),
                 "Animalia", "Insecta", "Hymenoptera");
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER_CALLED_INSECT), placing(disagreeing)));
+        IdentificationOutcome outcome = identify(command(answering(SPIDER_CALLED_INSECT), placing(disagreeing)));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received ->
                 assertThat(received.routingNote()).startsWith("Spiders are arachnids"));
@@ -604,7 +565,7 @@ class IdentificationCommandImplTest {
 
     @Test
     void identify_revealsAddress_notKept_stagedPhotoDeleted_budgetSpent() {
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER_AT_HOUSE), placing(SPIDER_PLACED)));
+        IdentificationOutcome outcome = identify(command(answering(SPIDER_AT_HOUSE), placing(SPIDER_PLACED)));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.NotKept.class, notKept -> {
             assertThat(notKept.reason()).isEqualTo(IdentificationOutcome.Reason.REVEALS_ADDRESS);
@@ -621,7 +582,7 @@ class IdentificationCommandImplTest {
 
     @Test
     void identify_notFound_notKept_budgetSpent() {
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(NOT_FOUND),
+        IdentificationOutcome outcome = identify(command(answering(NOT_FOUND),
                 eol(true, () -> {
                     throw new AssertionError("nothing to place");
                 })));
@@ -637,7 +598,7 @@ class IdentificationCommandImplTest {
 
     @Test
     void identify_bird_noReceiver_notKept() {
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(BIRD), placing(BIRD_PLACED)), "the bird");
+        IdentificationOutcome outcome = identify(command(answering(BIRD), placing(BIRD_PLACED)), "the bird");
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.NotKept.class, notKept -> {
             assertThat(notKept.reason()).isEqualTo(IdentificationOutcome.Reason.NO_RECEIVER);
@@ -652,7 +613,7 @@ class IdentificationCommandImplTest {
     @Test
     void identify_noCurrentRelease_routesByAlias_checkedAgainstEolFalse() {
         // place must not be asked when no release is imported; an Error escapes every catch in the pipeline
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), eol(false, () -> {
+        IdentificationOutcome outcome = identify(command(answering(SPIDER), eol(false, () -> {
             throw new AssertionError("place asked with no release imported");
         })));
 
@@ -666,7 +627,7 @@ class IdentificationCommandImplTest {
 
     @Test
     void identify_placeFails_routesByAlias_checkedAgainstEolFalse() {
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), eol(true, () -> {
+        IdentificationOutcome outcome = identify(command(answering(SPIDER), eol(true, () -> {
             throw new IllegalStateException("database down");
         })));
 
@@ -677,7 +638,7 @@ class IdentificationCommandImplTest {
 
     @Test
     void identify_eolCouldNotPlace_routesByAlias_checkedAgainstEolFalse() {
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), placing(NOT_PLACED)));
+        IdentificationOutcome outcome = identify(command(answering(SPIDER), placing(NOT_PLACED)));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
             assertThat(received.landing().domain().value()).isEqualTo("arachnids");
@@ -691,7 +652,7 @@ class IdentificationCommandImplTest {
     void identify_invalidPlacement_counted_routesByAlias_checkedAgainstEolFalse() {
         // a taxon placed with no lineage breaks EolPlacement's placedIffLineage rule
         EolPlacement broken = new EolPlacement(SPIDER_PLACED.placed(), null, List.of(), RELEASE);
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), placing(broken)));
+        IdentificationOutcome outcome = identify(command(answering(SPIDER), placing(broken)));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
             assertThat(received.landing().domain().value()).isEqualTo("arachnids");
@@ -704,7 +665,7 @@ class IdentificationCommandImplTest {
     @Test
     void identify_unplaceableWithRelease_refused_photoDeleted() {
         // EOL places it among the birds, but the model called it an arachnid: they disagree on what it is
-        assertThatThrownBy(() -> identify(command(new ScriptedVision(SPIDER), placing(BIRD_PLACED))))
+        assertThatThrownBy(() -> identify(command(answering(SPIDER), placing(BIRD_PLACED))))
                 .isInstanceOfSatisfying(IdentificationRefused.class, refused ->
                         assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.UNPLACEABLE));
 
@@ -718,7 +679,7 @@ class IdentificationCommandImplTest {
     void identify_receiverCommitFails_deletesStagedPhoto() {
         arachnids.commitFailure = new IllegalStateException("transaction failed");
 
-        assertThatThrownBy(() -> identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED))))
+        assertThatThrownBy(() -> identify(command(answering(SPIDER), placing(SPIDER_PLACED))))
                 .isSameAs(arachnids.commitFailure);
 
         assertThat(store.in("arachnids")).isEmpty();
@@ -731,29 +692,28 @@ class IdentificationCommandImplTest {
     void identify_followUpOffered_secondTurnSent_replyPassedToPrepare() {
         arachnids.followUp = new FollowUpTurn("{\"features\": []}",
                 new FollowUpTurn.ToolSchemaText("resolve_features", "Resolve features", "{\"type\": \"object\"}"));
-        ScriptedVision vision = new ScriptedVision(SPIDER);
-        vision.followUpReply = "{\"resolutions\": [\"reuse\"]}";
+        VisionServiceMock vision = answering(SPIDER);
+        vision.answerFollowUp("{\"resolutions\": [\"reuse\"]}");
 
         identify(command(vision, placing(SPIDER_PLACED)));
 
-        assertThat(vision.respondCalls).hasValue(1);
-        assertThat(vision.sentToolResult).hasValue("{\"features\": []}");
+        assertThat(vision.followUps()).containsExactly("{\"features\": []}");
         assertThat(arachnids.followUpReplies).containsExactly("{\"resolutions\": [\"reuse\"]}");
     }
 
     @Test
     void identify_noFollowUp_prepareGetsNull() {
-        ScriptedVision vision = new ScriptedVision(SPIDER);
+        VisionServiceMock vision = answering(SPIDER);
 
         identify(command(vision, placing(SPIDER_PLACED)));
 
-        assertThat(vision.respondCalls).hasValue(0);
+        assertThat(vision.followUps()).isEmpty();
         assertThat(arachnids.followUpReplies).containsExactly((String) null);
     }
 
     @Test
     void identify_rateLimited_refusedBeforeStore_noReservation() {
-        ScriptedVision vision = new ScriptedVision(SPIDER);
+        VisionServiceMock vision = answering(SPIDER);
         IdentificationCommand command = command(
                 new GateResilience(REJECTING_LIMITER, Resilience.noOp().bulkhead("x")), vision, placing(SPIDER_PLACED));
 
@@ -764,13 +724,13 @@ class IdentificationCommandImplTest {
         assertThat(store.calls).containsExactly("requireStorable");
         assertThat(budget.reserved).hasValue(0);
         assertThat(budget.refused).hasValue(1);
-        assertThat(vision.identifyCalls).hasValue(0);
+        assertThat(vision.requests()).isEmpty();
         assertThat(violations("identify.withinRate", Level.ERROR)).isEqualTo(1.0);
     }
 
     @Test
     void identify_bulkheadFull_refusedBeforeStore() {
-        ScriptedVision vision = new ScriptedVision(SPIDER);
+        VisionServiceMock vision = answering(SPIDER);
         IdentificationCommand command = command(
                 new GateResilience(Resilience.noOp().rateLimiter("x"), FULL_BULKHEAD), vision, placing(SPIDER_PLACED));
 
@@ -787,7 +747,7 @@ class IdentificationCommandImplTest {
     @Test
     void identify_budgetRefused_stagedPhotoDeleted() {
         budget.exhausted = true;
-        ScriptedVision vision = new ScriptedVision(SPIDER);
+        VisionServiceMock vision = answering(SPIDER);
 
         assertThatThrownBy(() -> identify(command(vision, placing(SPIDER_PLACED))))
                 .isInstanceOfSatisfying(IdentificationRefused.class, refused -> {
@@ -798,30 +758,26 @@ class IdentificationCommandImplTest {
         assertThat(store.calls).containsExactly("requireStorable", "store identification", "delete identification");
         assertThat(store.in("identification")).isEmpty();
         assertThat(budget.refused).hasValue(1);
-        assertThat(vision.identifyCalls).hasValue(0);
+        assertThat(vision.requests()).isEmpty();
         assertThat(violations("identify.withinBudget", Level.ERROR)).isEqualTo(1.0);
     }
 
     @Test
     void identify_visionFails_stagedPhotoDeleted() {
-        VisionService failing = (image, tool, prompt) -> {
-            throw new IllegalStateException("model unavailable");
-        };
+        VisionServiceMock failing = new VisionServiceMock(nte).unavailable();
 
         assertThatThrownBy(() -> identify(command(failing, placing(SPIDER_PLACED))))
-                .hasMessage("model unavailable");
+                .hasMessage(VisionServiceMock.UNAVAILABLE);
 
         assertThat(store.in("identification")).isEmpty();
     }
 
     @Test
     void visionFailureReleasesTheReservation() {
-        VisionService failing = (image, tool, prompt) -> {
-            throw new IllegalStateException("model unavailable");
-        };
+        VisionServiceMock failing = new VisionServiceMock(nte).unavailable();
 
         assertThatThrownBy(() -> identify(command(failing, placing(SPIDER_PLACED))))
-                .hasMessage("model unavailable");
+                .hasMessage(VisionServiceMock.UNAVAILABLE);
 
         assertThat(budget.reserved).hasValue(1);
         assertThat(budget.releasedWho).containsExactly(PAT);
@@ -830,12 +786,10 @@ class IdentificationCommandImplTest {
     @Test
     void aFailingReleaseIsSuppressedOnTheVisionFailure() {
         budget.releaseFails = true;
-        VisionService failing = (image, tool, prompt) -> {
-            throw new IllegalStateException("model unavailable");
-        };
+        VisionServiceMock failing = new VisionServiceMock(nte).unavailable();
 
         assertThatThrownBy(() -> identify(command(failing, placing(SPIDER_PLACED))))
-                .hasMessage("model unavailable")
+                .hasMessage(VisionServiceMock.UNAVAILABLE)
                 .hasSuppressedException(new IllegalStateException("usage store down"));
 
         assertThat(budget.releasedWho).containsExactly(PAT);
@@ -846,11 +800,11 @@ class IdentificationCommandImplTest {
     void followUpFailureReleasesTheReservation() {
         arachnids.followUp = new FollowUpTurn("{\"features\": []}",
                 new FollowUpTurn.ToolSchemaText("resolve_features", "Resolve features", "{\"type\": \"object\"}"));
-        ScriptedVision vision = new ScriptedVision(SPIDER);
-        vision.followUpFailure = new IllegalStateException("second turn failed");
+        VisionServiceMock vision = answering(SPIDER);
+        vision.followUpUnavailable();
 
         assertThatThrownBy(() -> identify(command(vision, placing(SPIDER_PLACED))))
-                .hasMessage("second turn failed");
+                .hasMessage(VisionServiceMock.FOLLOW_UP_UNAVAILABLE);
 
         assertThat(budget.reserved).hasValue(1);
         assertThat(budget.releasedWho).containsExactly(PAT);
@@ -863,11 +817,11 @@ class IdentificationCommandImplTest {
         arachnids.followUp = new FollowUpTurn("{\"features\": []}",
                 new FollowUpTurn.ToolSchemaText("resolve_features", "Resolve features", "{\"type\": \"object\"}"));
         budget.releaseFails = true;
-        ScriptedVision vision = new ScriptedVision(SPIDER);
-        vision.followUpFailure = new IllegalStateException("second turn failed");
+        VisionServiceMock vision = answering(SPIDER);
+        vision.followUpUnavailable();
 
         assertThatThrownBy(() -> identify(command(vision, placing(SPIDER_PLACED))))
-                .hasMessage("second turn failed")
+                .hasMessage(VisionServiceMock.FOLLOW_UP_UNAVAILABLE)
                 .hasSuppressedException(new IllegalStateException("usage store down"));
 
         assertThat(budget.releasedWho).containsExactly(PAT);
@@ -876,7 +830,7 @@ class IdentificationCommandImplTest {
 
     @Test
     void notKeptAnswerKeepsTheReservation() {
-        identify(command(new ScriptedVision(NOT_FOUND), placing(SPIDER_PLACED)));
+        identify(command(answering(NOT_FOUND), placing(SPIDER_PLACED)));
 
         assertThat(budget.reserved).hasValue(1);
         assertThat(budget.releasedWho).isEmpty();
@@ -886,7 +840,7 @@ class IdentificationCommandImplTest {
     void identify_replyWithUnknownOutcome_refused_stagedPhotoDeleted() {
         String unknownOutcome = SPIDER.replace("\"outcome\": \"IDENTIFIED\"", "\"outcome\": \"MAYBE\"");
 
-        assertThatThrownBy(() -> identify(command(new ScriptedVision(unknownOutcome), placing(SPIDER_PLACED))))
+        assertThatThrownBy(() -> identify(command(answering(unknownOutcome), placing(SPIDER_PLACED))))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("outcome");
 
@@ -897,28 +851,28 @@ class IdentificationCommandImplTest {
 
     @Test
     void identify_oneVisionCallPerPhoto() {
-        ScriptedVision vision = new ScriptedVision(SPIDER);
+        VisionServiceMock vision = answering(SPIDER);
 
         identify(command(vision, placing(SPIDER_PLACED)));
 
-        assertThat(vision.identifyCalls).hasValue(1);
+        assertThat(vision.requests()).hasSize(1);
     }
 
     @Test
     void identify_rejectsTargetOver200() {
-        ScriptedVision vision = new ScriptedVision(SPIDER);
+        VisionServiceMock vision = answering(SPIDER);
 
         assertThatThrownBy(() -> identify(command(vision, placing(SPIDER_PLACED)), "x".repeat(201)))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("target");
 
         assertThat(store.calls).isEmpty();
-        assertThat(vision.identifyCalls).hasValue(0);
+        assertThat(vision.requests()).isEmpty();
     }
 
     @Test
     void identify_targetOf200AfterTrimming_accepted() {
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)),
+        IdentificationOutcome outcome = identify(command(answering(SPIDER), placing(SPIDER_PLACED)),
                 "  " + "x".repeat(200) + "  ");
 
         assertThat(outcome).isInstanceOf(IdentificationOutcome.Received.class);
@@ -926,7 +880,7 @@ class IdentificationCommandImplTest {
 
     @Test
     void identify_rejectsBlankTarget() {
-        assertThatThrownBy(() -> identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)), "   "))
+        assertThatThrownBy(() -> identify(command(answering(SPIDER), placing(SPIDER_PLACED)), "   "))
                 .isInstanceOf(InvariantViolationException.class);
 
         assertThat(store.calls).isEmpty();
@@ -937,7 +891,7 @@ class IdentificationCommandImplTest {
         insects.alwaysExplain = true;
         String bee = identified("Animalia", "Insecta", "Hymenoptera", false);
 
-        IdentificationOutcome outcome = identify(command(new ScriptedVision(bee),
+        IdentificationOutcome outcome = identify(command(answering(bee),
                 placing(placedThrough(List.of(), "Animalia", "Insecta", "Hymenoptera"))));
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received ->
@@ -974,19 +928,7 @@ class IdentificationCommandImplTest {
                 ImageFixtures.app1Exif(ByteOrder.BIG_ENDIAN, 6, 45.52, -122.68)));
     }
 
-    /** The spider reply, remembering the image vision was handed. */
-    private static final class CapturingVision implements VisionService {
-        private final ScriptedVision scripted = new ScriptedVision(SPIDER);
-        private final AtomicReference<Image> seen = new AtomicReference<Image>();
-
-        @Override
-        public VisionExchange identify(Image image, ToolSchema tool, String systemPrompt) {
-            seen.set(image);
-            return scripted.identify(image, tool, systemPrompt);
-        }
-    }
-
-    private final CapturingVision capturing = new CapturingVision();
+    private final VisionServiceMock capturing = answering(SPIDER);
 
     private IdentificationOutcome identifySpider(ImageUpload upload, ImageMetadata metadata, @Nullable String notes,
                                                  @Nullable GridCell area) {
@@ -997,8 +939,8 @@ class IdentificationCommandImplTest {
     void identify_sendsTheAreaSentence_andStrippedBytes_toVision() {
         identifySpider(portlandUpload(), new ImageMetadata("Sacramento Valley, CA", null), null, PORTLAND_CELL);
 
-        assertThat(capturing.seen.get().metadata().location()).isEqualTo("Sacramento Valley, CA " + PORTLAND_SENTENCE);
-        assertThat(ImageUpload.of(capturing.seen.get().bytes()).gps()).isEmpty();
+        assertThat(capturing.requests().getLast().image().metadata().location()).isEqualTo("Sacramento Valley, CA " + PORTLAND_SENTENCE);
+        assertThat(ImageUpload.of(capturing.requests().getLast().image().bytes()).gps()).isEmpty();
     }
 
     @Test
@@ -1024,7 +966,7 @@ class IdentificationCommandImplTest {
         identifySpider(portlandUpload(), new ImageMetadata(null, null), null, null);
 
         assertThat(arachnids.prepared.getFirst().area()).isEqualTo(PORTLAND_CELL);
-        assertThat(capturing.seen.get().metadata().location()).isEqualTo(PORTLAND_SENTENCE);
+        assertThat(capturing.requests().getLast().image().metadata().location()).isEqualTo(PORTLAND_SENTENCE);
     }
 
     @Test
@@ -1035,7 +977,7 @@ class IdentificationCommandImplTest {
         PlacedAnswer placed = arachnids.prepared.getFirst();
         assertThat(placed.area()).isNull();
         assertThat(placed.location()).isEqualTo("Sacramento Valley, CA");
-        assertThat(capturing.seen.get().metadata().location()).isEqualTo("Sacramento Valley, CA");
+        assertThat(capturing.requests().getLast().image().metadata().location()).isEqualTo("Sacramento Valley, CA");
     }
 
     @Test
@@ -1061,7 +1003,7 @@ class IdentificationCommandImplTest {
         assertThatThrownBy(() -> identifySpider(upload, new ImageMetadata("Sacramento Valley, CA", null), null, null))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(capturing.requests()).as("vision is never called").isEmpty();
         assertThat(store.calls).as("nothing is stored").isEmpty();
     }
 
@@ -1071,7 +1013,7 @@ class IdentificationCommandImplTest {
                 GridCell.of(2160, 0)))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(capturing.requests()).as("vision is never called").isEmpty();
         assertThat(store.calls).as("nothing is stored").isEmpty();
     }
 
@@ -1083,7 +1025,7 @@ class IdentificationCommandImplTest {
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("notes");
 
-        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(capturing.requests()).as("vision is never called").isEmpty();
         assertThat(store.calls).as("nothing is stored").isEmpty();
         assertThat(budget.reserved).hasValue(0);
     }
@@ -1099,7 +1041,7 @@ class IdentificationCommandImplTest {
                 .isInstanceOf(InvariantViolationException.class);
 
         assertThat(budget.reserved).as("the budget is never charged").hasValue(0);
-        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(capturing.requests()).as("vision is never called").isEmpty();
         assertThat(filesUnder(imageRoot)).as("nothing is stored").isEmpty();
     }
 
@@ -1119,7 +1061,7 @@ class IdentificationCommandImplTest {
 
         assertThat(budget.reserved).as("the budget is never charged").hasValue(0);
         assertThat(budget.refused).as("no usage event is written").hasValue(0);
-        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(capturing.requests()).as("vision is never called").isEmpty();
         assertThat(filesUnder(imageRoot)).as("nothing is stored").isEmpty();
     }
 
@@ -1137,7 +1079,7 @@ class IdentificationCommandImplTest {
                         assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.BUSY));
 
         assertThat(budget.reserved).as("the budget is never charged").hasValue(0);
-        assertThat(capturing.seen.get()).as("vision is never called").isNull();
+        assertThat(capturing.requests()).as("vision is never called").isEmpty();
         assertThat(filesUnder(imageRoot)).as("nothing is stored").isEmpty();
     }
 
@@ -1148,19 +1090,19 @@ class IdentificationCommandImplTest {
      */
     @Test
     void identify_eachRefusal_recordsTheNaturalist() {
-        identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED)));
+        identify(command(answering(SPIDER), placing(SPIDER_PLACED)));
         assertThat(budget.refusedWho).as("a permitted identification records no refusal").isEmpty();
 
         List<IdentificationCommand> refusing = List.of(
                 command(new GateResilience(REJECTING_LIMITER, Resilience.noOp().bulkhead("x")),
-                        new ScriptedVision(SPIDER), placing(SPIDER_PLACED)),
+                        answering(SPIDER), placing(SPIDER_PLACED)),
                 command(new GateResilience(Resilience.noOp().rateLimiter("x"), FULL_BULKHEAD),
-                        new ScriptedVision(SPIDER), placing(SPIDER_PLACED)));
+                        answering(SPIDER), placing(SPIDER_PLACED)));
         for (IdentificationCommand command : refusing) {
             assertThatThrownBy(() -> identify(command)).isInstanceOf(IdentificationRefused.class);
         }
         budget.exhausted = true;
-        assertThatThrownBy(() -> identify(command(new ScriptedVision(SPIDER), placing(SPIDER_PLACED))))
+        assertThatThrownBy(() -> identify(command(answering(SPIDER), placing(SPIDER_PLACED))))
                 .isInstanceOf(IdentificationRefused.class);
 
         assertThat(budget.refusedWho).containsExactly(PAT, PAT, PAT);
@@ -1430,7 +1372,7 @@ class IdentificationCommandImplTest {
             InsectSpeciesName.of("polistes-aurifer"), false);
     private final PageReceiver arachnidPages = new PageReceiver("arachnids", "Arachnida",
             ArachnidOrderName.of("araneae"), true);
-    private final ScriptedVision noVision = new ScriptedVision(SPIDER);
+    private final VisionServiceMock noVision = answering(SPIDER);
 
     private IdentificationCommand pageCommand(EolHierarchyQuery eol) {
         return new IdentificationCommandImpl(GateResilience.open(), budget, noVision, eol, store,
@@ -1470,7 +1412,7 @@ class IdentificationCommandImplTest {
         });
         assertThat(insectPages.commits).isEqualTo(1);
         assertThat(arachnidPages.asked).isEmpty();
-        assertThat(noVision.identifyCalls).hasValue(0);
+        assertThat(noVision.requests()).isEmpty();
         assertThat(store.calls).isEmpty();
 
         assertThat(library.attributed).hasSize(3).allSatisfy(attribution -> {

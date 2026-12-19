@@ -41,9 +41,9 @@ A working personal project, not a product.
    - [`InsectIdentificationReceiver`](domains/insects/insects-core/src/main/java/com/naturalist/insects/InsectIdentificationReceiver.java):
      insects' receiver. Authority and parent-rank enrichment, feature resolution, citations, then one
      transactional write.
-   - [`VisionService`](kernels/vision/src/main/java/com/naturalist/vision/VisionService.java)
+   - [`VisionService`](external-services/language-model/language-model-api/src/main/java/com/naturalist/vision/VisionService.java)
      is the port;
-     [`AnthropicVisionService`](adapters/anthropic-vision/src/main/java/com/naturalist/vision/anthropic/AnthropicVisionService.java)
+     [`AnthropicVisionService`](external-services/language-model/language-model-anthropic/src/main/java/com/naturalist/vision/anthropic/AnthropicVisionService.java)
      is the adapter: multi-turn tool use with prompt caching, behind timeouts
      and a circuit breaker. A second turn uses
      [`FeatureSearch`](kernels/feature-search/src/main/java/com/naturalist/featuresearch/FeatureSearch.java)
@@ -243,7 +243,12 @@ Skeletal organism domains awaiting activation, built on the same blueprint:
 | [habitat](kernels/habitat/README.md) + [biogeography](kernels/biogeography/README.md) | Habitat profiles and bioregion vocabularies |
 | [measurements](kernels/measurements/README.md) | Typed quantities and units |
 | [feature-search](kernels/feature-search/README.md) | Reuse-aware feature matching for identification |
-| [vision](kernels/vision/README.md) + [text-generation](kernels/text-generation/README.md) | LLM-backed ports for identification and description generation |
+
+### External services
+
+| Service | What it provides |
+|---------|------------------|
+| [language-model](external-services/language-model/README.md) | Vision and text generation: one API, a client per provider, and the mock every test shares |
 
 ### Adapters and apps
 
@@ -253,7 +258,6 @@ Skeletal organism domains awaiting activation, built on the same blueprint:
 | [test-db-seeder](apps/test-db-seeder/) | Seeds the local Postgres from the domain catalogs, and holds the deployment's database initializer |
 | [resilience-resilience4j](adapters/resilience-resilience4j/) | Vendor adapter for the kernel `Resilience` facade |
 | [spring-runtime](adapters/spring-runtime/) | Turns the `@DomainService` marker into Spring bean discovery |
-| [anthropic-vision](adapters/anthropic-vision/) + [anthropic-text-generation](adapters/anthropic-text-generation/) | LLM adapters behind the `vision` and `text-generation` ports |
 
 </details>
 

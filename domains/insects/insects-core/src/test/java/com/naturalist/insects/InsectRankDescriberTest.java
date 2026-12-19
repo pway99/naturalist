@@ -18,8 +18,7 @@ import com.naturalist.ddd.WebAddress;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.LibraryCommand;
-import com.naturalist.textgeneration.TextGenerationService;
-import com.naturalist.vision.ToolResult;
+import com.naturalist.textgeneration.TextGenerationServiceMock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -44,11 +43,6 @@ class InsectRankDescriberTest {
     private static final InsectOrderName MANTODEA = InsectOrderName.of("mantodea");
     private static final InsectFamilyName MANTIDAE = InsectFamilyName.of("mantidae");
     private static final InsectGenusName STAGMOMANTIS = InsectGenusName.of("stagmomantis");
-
-    private static final String WRITTEN = """
-            {"descriptionPreschool": "A mantis.", "descriptionElementary": "e",
-             "descriptionSecondary": "s", "descriptionUniversity": "u", "features": ["prays"]}
-            """;
 
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
@@ -80,16 +74,14 @@ class InsectRankDescriberTest {
         };
     }
 
-    /** A model that writes, recording each user prompt. */
-    private static TextGenerationService writing(List<String> prompts) {
-        return (tool, system, user) -> {
-            prompts.add(user);
-            return new ToolResult("describe_taxon", WRITTEN);
-        };
+    /** The graph's language model: scripted before a call, read after it. */
+    private TextGenerationServiceMock model() {
+        return nte.get(TextGenerationServiceMock.class);
     }
 
-    private InsectRankDescriber describer(EolRankSource rankSource, TextGenerationService textGeneration) {
-        return new InsectRankDescriber(nte.get(EolHierarchyQuery.class), rankSource, textGeneration,
+    /** A describer whose model writes. */
+    private InsectRankDescriber describer(EolRankSource rankSource) {
+        return new InsectRankDescriber(nte.get(EolHierarchyQuery.class), rankSource, model(),
                 recording(new ArrayList<>(), false));
     }
 
@@ -118,18 +110,16 @@ class InsectRankDescriberTest {
                 return real.factsFor(lineage, pages);
             }
         };
-        List<String> prompts = new ArrayList<String>();
-
         Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
-                describer(counting, writing(prompts)).describe(mantisRanks(), MANTIS, null);
+                describer(counting).describe(mantisRanks(), MANTIS, null);
 
         assertThat(calls).as("one read of the facts, however many ranks").singleElement()
                 .isEqualTo(Set.of(EolPageId.of("416"), EolPageId.of("418"), EolPageId.of("50565")));
         RankFactsCollection facts = real.factsFor(calls.getFirst());
-        assertThat(prompts).hasSize(3);
-        assertThat(prompts).anySatisfy(prompt -> assertThat(prompt).startsWith("Taxon: Mantodea")
+        assertThat(model().userPrompts()).hasSize(3);
+        assertThat(model().userPrompts()).anySatisfy(prompt -> assertThat(prompt).startsWith("Taxon: Mantodea")
                 .contains(facts.forPage(EolPageId.of("416")).orElseThrow().text()));
-        assertThat(described.get(MANTODEA).written().description().preschool()).isEqualTo("A mantis.");
+        assertThat(described.get(MANTODEA).written().description().preschool()).isEqualTo(TextGenerationServiceMock.written("Mantodea", "descriptionPreschool"));
         assertThat(described.get(MANTODEA).page()).as("the page of the order's own step").isEqualTo(EolPageId.of("416"));
         assertThat(described.get(MANTIDAE).page()).isEqualTo(EolPageId.of("418"));
         assertThat(described.get(STAGMOMANTIS).page()).isEqualTo(EolPageId.of("50565"));
@@ -148,71 +138,63 @@ class InsectRankDescriberTest {
         InsectSpeciesName aurifer = InsectSpeciesName.of("polistes-aurifer");
         EolProposedLineage lineage = new EolProposedLineage(null, "Insecta", "Hymenoptera", "Vespidae", "Polistes",
                 "Polistes aurifer");
-        List<String> prompts = new ArrayList<String>();
-
-        InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class), writing(prompts))
+        InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class))
                 .describe(Map.of(aurifer, "Polistes aurifer"), lineage, placed).get(aurifer);
 
         assertThat(RankDescriptionWriter.isPlaceholder(described.written().description())).isFalse();
-        assertThat(described.written().description().preschool()).isEqualTo("A mantis.");
+        assertThat(described.written().description().preschool()).isEqualTo(TextGenerationServiceMock.written("Polistes aurifer", "descriptionPreschool"));
         assertThat(described.citations()).as("the facts of the species' own page").isNotEmpty();
-        assertThat(prompts).singleElement()
+        assertThat(model().userPrompts()).singleElement()
                 .satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Polistes aurifer"));
     }
 
     @Test
     void describe_withThePlacementTheCallerHas_placesNothingAgainAndWritesFromTheFacts() {
         EolPlacement placed = nte.get(EolHierarchyQuery.class).taxa().place(MANTIS);
-        List<String> prompts = new ArrayList<String>();
-
         Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
-                describer(nte.get(EolRankSource.class), writing(prompts)).describe(mantisRanks(), MANTIS, placed);
+                describer(nte.get(EolRankSource.class)).describe(mantisRanks(), MANTIS, placed);
 
-        assertThat(prompts).hasSize(3);
+        assertThat(model().userPrompts()).hasSize(3);
         assertThat(described.get(MANTODEA).citations()).isNotEmpty();
     }
 
     @Test
     void describe_aRankEolDoesNotPlace_isThePlaceholderWithNoModelCall() {
-        List<String> prompts = new ArrayList<String>();
         EolProposedLineage hoverFly = new EolProposedLineage(null, "Insecta", "Diptera", "Syrphidae", null, null);
 
-        InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class), writing(prompts))
+        InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class))
                 .describe(Map.of(InsectFamilyName.of("syrphidae"), "Syrphidae"), hoverFly, null)
                 .get(InsectFamilyName.of("syrphidae"));
 
         assertThat(RankDescriptionWriter.isPlaceholder(described.written().description())).isTrue();
         assertThat(described.written().fallback()).isTrue();
         assertThat(described.citations()).isEmpty();
-        assertThat(prompts).isEmpty();
+        assertThat(model().userPrompts()).isEmpty();
         assertThat(described.page()).as("EOL placed it nowhere").isNull();
     }
 
     @Test
     void describe_aPlacedRankWithNoFacts_isWrittenFromItsLineageAndCitesNothing() {
-        List<String> prompts = new ArrayList<String>();
-
-        InsectRankDescriber.DescribedRank described = describer(pages -> RankFactsCollection.empty(), writing(prompts))
+        InsectRankDescriber.DescribedRank described = describer(pages -> RankFactsCollection.empty())
                 .describe(Map.of(MANTODEA, "Mantodea"), MANTIS, null).get(MANTODEA);
 
         assertThat(described.written().fallback()).isFalse();
         assertThat(described.citations()).isEmpty();
-        assertThat(prompts).singleElement().satisfies(prompt -> assertThat(prompt)
+        assertThat(model().userPrompts()).singleElement().satisfies(prompt -> assertThat(prompt)
                 .contains("Lineage in the Encyclopedia of Life, root first: ")
                 .contains("Mantodea (order)"));
     }
 
     @Test
     void describe_whenTheRankSourceFails_writesFromTheLineageAndNoticesTheFailure() {
-        List<String> prompts = new ArrayList<String>();
         EolRankSource failing = pages -> {
             throw new IllegalStateException("EOL is down");
         };
 
         Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
-                describer(failing, writing(prompts)).describe(mantisRanks(), MANTIS, null);
+                describer(failing).describe(mantisRanks(), MANTIS, null);
 
-        assertThat(prompts).hasSize(3).allSatisfy(prompt -> assertThat(prompt)
+        assertThat(model().userPrompts()).hasSize(3).allSatisfy(prompt -> assertThat(prompt)
                 .contains("Lineage in the Encyclopedia of Life, root first: "));
         assertThat(described.values()).allSatisfy(rank -> assertThat(rank.citations()).isEmpty());
         assertThat(nte.counts().violations("InsectRankDescriber.describe.factsLookup")).hasSize(1);
@@ -220,11 +202,9 @@ class InsectRankDescriberTest {
 
     @Test
     void describe_whenTheWriterFallsBack_citesNothing() {
-        TextGenerationService failing = (tool, system, user) -> {
-            throw new IllegalStateException("model is down");
-        };
+        model().unavailable();
 
-        InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class), failing)
+        InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class))
                 .describe(Map.of(MANTODEA, "Mantodea"), MANTIS, null).get(MANTODEA);
 
         assertThat(described.written().fallback()).isTrue();
@@ -239,7 +219,7 @@ class InsectRankDescriberTest {
             return RankFactsCollection.empty();
         };
 
-        assertThat(describer(counting, writing(new ArrayList<>())).describe(Map.of(), MANTIS, null)).isEmpty();
+        assertThat(describer(counting).describe(Map.of(), MANTIS, null)).isEmpty();
         assertThat(calls).isEmpty();
     }
 
@@ -247,7 +227,7 @@ class InsectRankDescriberTest {
     void cite_attributesEachCitationToTheRankWithTheFactNote() {
         List<CitationAttribution> received = new ArrayList<CitationAttribution>();
         InsectRankDescriber describer = new InsectRankDescriber(nte.get(EolHierarchyQuery.class),
-                nte.get(EolRankSource.class), writing(new ArrayList<>()), recording(received, false));
+                nte.get(EolRankSource.class), model(), recording(received, false));
         List<OnlineSource> cited = List.of(citation("fact-a"), citation("fact-b"));
 
         describer.cite(MANTIDAE, cited);
@@ -264,7 +244,7 @@ class InsectRankDescriberTest {
     void cite_oneFailingAttribution_stillAttributesTheOthers() {
         List<CitationAttribution> received = new ArrayList<CitationAttribution>();
         InsectRankDescriber describer = new InsectRankDescriber(nte.get(EolHierarchyQuery.class),
-                nte.get(EolRankSource.class), writing(new ArrayList<>()), recording(received, true));
+                nte.get(EolRankSource.class), model(), recording(received, true));
 
         describer.cite(MANTIDAE, List.of(citation("fact-a"), citation("fact-b")));
 

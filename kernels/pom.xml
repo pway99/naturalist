@@ -32,8 +32,6 @@
         <module>observation-test</module>
         <module>persistence</module>
         <module>persistence-test</module>
-        <module>text-generation</module>
-        <module>vision</module>
         <module>habitat</module>
         <module>measurements</module>
     </modules>

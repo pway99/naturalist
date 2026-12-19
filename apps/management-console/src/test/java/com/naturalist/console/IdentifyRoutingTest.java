@@ -4,6 +4,7 @@ import com.naturalist.arachnids.ArachnidQuery;
 import com.naturalist.arachnids.ArachnidSpeciesName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.console.auth.NaturalistPrincipal;
+import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.journal.JournalQuery;
@@ -15,11 +16,9 @@ import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.plants.PlantQuery;
 import com.naturalist.plants.PlantSpeciesName;
-import com.naturalist.vision.Image;
-import com.naturalist.vision.ToolResult;
-import com.naturalist.vision.ToolSchema;
-import com.naturalist.vision.VisionExchange;
+import com.naturalist.vision.TestVisionIdentifiers;
 import com.naturalist.vision.VisionService;
+import com.naturalist.vision.VisionServiceMock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,118 +59,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * photo tagged. A spider photo the model calls an insect lands as an arachnid participant (EOL places Misumena vatia
  * under Araneae in Arachnida, overruling the model's Insecta); a honey bee lands as an insect participant and a coast live oak, behind the
  * geranium bed, as a plant participant, EOL placing it under Archaeplastida. No photo reaches a public rank page. Only
- * the model is faked, answering by the target words; the catalogue is the in-memory mock data, never the standing
+ * the model is mocked, answering by the target words; the catalogue is the in-memory mock data, never the standing
  * database.
  */
 @SpringBootTest(properties = "naturalist.images.root=target/identify-routing-test/images")
 class IdentifyRoutingTest {
 
-    /** The spider called an insect: EOL's seed slice has Thomisidae, Misumena and Misumena vatia under Arachnida. */
-    private static final String SPIDER_CALLED_INSECT = """
-            {
-              "outcome": "IDENTIFIED",
-              "revealsAddress": false,
-              "addressSeen": null,
-              "kingdom": "Animalia",
-              "class": "Insecta",
-              "order": "Araneae",
-              "family": "Thomisidae",
-              "genus": "Misumena",
-              "species": "Misumena vatia",
-              "identifiedRank": "SPECIES",
-              "commonName": "Goldenrod crab spider",
-              "descriptionPreschool": "A white spider that hides on flowers.",
-              "descriptionElementary": "It waits on a flower and grabs the insects that visit.",
-              "descriptionSecondary": "A crab spider that ambushes pollinators and can change colour.",
-              "descriptionUniversity": "A thomisid ambush predator of flower visitors.",
-              "features": ["crab-like front legs"],
-              "confidence": 0.9,
-              "evidence": "Crab-like stance on a goldenrod head",
-              "routingNote": "Spiders are arachnids, not insects: eight legs, two body parts"
-            }
-            """;
-
-    /**
-     * A coast live oak, the EOL seed slice's plant (Fagales, Fagaceae, Quercus under Archaeplastida), which the plants
-     * catalogue does not hold yet; the plant block carries the new species' growth habit and life cycle, so no
-     * follow-up turn is needed.
-     */
-    private static final String COAST_LIVE_OAK = """
-            {
-              "outcome": "IDENTIFIED",
-              "revealsAddress": false,
-              "addressSeen": null,
-              "kingdom": "Plantae",
-              "class": "Magnoliopsida",
-              "order": "Fagales",
-              "family": "Fagaceae",
-              "genus": "Quercus",
-              "species": "Quercus agrifolia",
-              "identifiedRank": "SPECIES",
-              "commonName": "Coast live oak",
-              "descriptionPreschool": "A big oak tree with spiky green leaves all year.",
-              "descriptionElementary": "An evergreen oak whose cupped, holly-like leaves stay green in winter.",
-              "descriptionSecondary": "An evergreen red oak of the California coast with convex, spine-toothed leaves.",
-              "descriptionUniversity": "A sclerophyllous evergreen oak of section Lobatae, native to coastal California.",
-              "features": ["convex spine-toothed leaves"],
-              "confidence": 0.9,
-              "evidence": "Cupped, spine-toothed evergreen leaves and slender acorns",
-              "routingNote": null,
-              "plant": {"growthHabit": "TREE", "lifeCycle": "PERENNIAL"}
-            }
-            """;
-
-    /** A honey bee, already in the insects catalogue, under Insecta in the EOL seed slice. */
-    private static final String HONEY_BEE = """
-            {
-              "outcome": "IDENTIFIED",
-              "revealsAddress": false,
-              "addressSeen": null,
-              "kingdom": "Animalia",
-              "class": "Insecta",
-              "order": "Hymenoptera",
-              "family": "Apidae",
-              "genus": "Apis",
-              "species": "Apis mellifera",
-              "identifiedRank": "SPECIES",
-              "commonName": "Western honey bee",
-              "descriptionPreschool": "A fuzzy striped bee that makes honey.",
-              "descriptionElementary": "A bee that lives in big colonies and visits flowers for nectar and pollen.",
-              "descriptionSecondary": "A eusocial bee kept worldwide for honey and pollination.",
-              "descriptionUniversity": "An apid bee of the tribe Apini, a managed generalist pollinator.",
-              "features": [],
-              "confidence": 0.9,
-              "evidence": "Amber banded abdomen and pollen baskets on the hind legs",
-              "routingNote": null,
-              "insect": {"guilds": ["POLLINATOR"], "beneficial": true}
-            }
-            """;
-
-    /** The target words of the plant test, which the fake model answers with the oak. */
-    private static final String GERANIUM_TARGET = "the oak behind the geranium bed";
-
-    /** The target words of the insect test, which the fake model answers with the honey bee. */
-    private static final String BEE_TARGET = "the bee on the lavender";
-
     private static final NaturalistName NATURALIST = NaturalistName.of("patrick-way");
 
     @TestConfiguration
-    static class ScriptedVision {
+    static class CataloguedVision {
         @Bean
         @Primary
-        VisionService byTarget() {
-            return (Image image, ToolSchema tool, String systemPrompt) -> new VisionExchange() {
-                @Override
-                public ToolResult result() {
-                    return new ToolResult(tool.name(), systemPrompt.contains(GERANIUM_TARGET) ? COAST_LIVE_OAK
-                            : systemPrompt.contains(BEE_TARGET) ? HONEY_BEE : SPIDER_CALLED_INSECT);
-                }
-
-                @Override
-                public VisionExchange respond(String toolResultJson, ToolSchema nextTool) {
-                    throw new AssertionError("neither identification takes a follow-up turn");
-                }
-            };
+        VisionService byTarget(NaturalistDatabase database) {
+            return new VisionServiceMock(database);
         }
     }
 
@@ -199,7 +100,7 @@ class IdentifyRoutingTest {
 
     @Test
     void identify_spiderPhoto_landsAsAnArachnidParticipant() throws Exception {
-        SightingId landed = identify("spider.jpg", "the white spider on the goldenrod", "203.0.113.11");
+        SightingId landed = identify("spider.jpg", TestVisionIdentifiers.CrabSpider.target, "203.0.113.11");
 
         assertLandsAsTheOnlyParticipant(landed, "arachnids", "misumena-vatia");
         // the routing note is not shown since identification became asynchronous (pending Pat's decision on its home)
@@ -218,7 +119,7 @@ class IdentifyRoutingTest {
         long publicPhotos = insectQuery.images().forParentName(InsectSpeciesName.of("apis-mellifera")).stream()
                 .count();
 
-        SightingId landed = identify("bee.jpg", BEE_TARGET, "203.0.113.12");
+        SightingId landed = identify("bee.jpg", TestVisionIdentifiers.HoneyBee.target, "203.0.113.12");
 
         assertLandsAsTheOnlyParticipant(landed, "insects", "apis-mellifera");
         // the routing note is not shown since identification became asynchronous (pending Pat's decision on its home)
@@ -229,7 +130,7 @@ class IdentifyRoutingTest {
 
     @Test
     void identify_geraniumTarget_landsAsAPlantParticipant() throws Exception {
-        SightingId landed = identify("oak.jpg", GERANIUM_TARGET, "203.0.113.13");
+        SightingId landed = identify("oak.jpg", TestVisionIdentifiers.CoastLiveOak.target, "203.0.113.13");
 
         assertLandsAsTheOnlyParticipant(landed, "plants", "quercus-agrifolia");
         // the routing note is not shown since identification became asynchronous (pending Pat's decision on its home)

@@ -58,10 +58,10 @@ POST /insects/identify ──► ImageStorageService.store() ──► data/imag
 
 ---
 
-## 2. Vision Kernel — `kernels/vision`
+## 2. Vision port — `external-services/language-model/language-model-api`
 
-Package: `com.naturalist.vision`. Vendor-neutral port following the
-Resilience facade precedent: thin kernel port, adapter in `adapters/`.
+Package: `com.naturalist.vision`. Vendor-neutral port of the
+language-model external service; each provider's client is a module beside it.
 
 ### `VisionService` (port interface)
 
@@ -128,7 +128,7 @@ is explicit opt-in, not silent degradation.
 
 ---
 
-## 3. Anthropic Adapter — `adapters/anthropic-vision`
+## 3. Anthropic client — `external-services/language-model/language-model-anthropic`
 
 Package: `com.naturalist.vision.anthropic`. Implements `VisionService`
 using the Anthropic Java SDK (`com.anthropic:anthropic-java`).

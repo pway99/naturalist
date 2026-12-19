@@ -105,6 +105,12 @@ external-authorities/
                         eol-core, eol-repository-test, eol-repository-rdbms, eol-client,
                         eol-client-mock, eol-test-context, eol-console (the /eol pages);
                         see external-authorities/eol/CLAUDE.md
+external-services/
+  language-model/     — vision and text generation, named for the capability: language-model-api (VisionService,
+                        TextGenerationService), language-model-anthropic (one client module per provider),
+                        language-model-mock (the one stand-in every test shares), language-model-test-context.
+                        An external authority is one named source; an external service is a capability several
+                        providers can serve behind one API (Pat, 2026-12-19)
 adapters/
   resilience-resilience4j/ — bridges kernel Resilience facade to Resilience4j
 apps/
@@ -124,7 +130,7 @@ bootstrap                   →  application
                                the rule-1 allow-list below
 <organism>-api              →  the same, plus taxonomy
 <organism>-core             →  <organism>-api, identification-api; a core that receives identifications
-                               (insects, arachnids, plants) also identification, text-generation,
+                               (insects, arachnids, plants) also identification, language-model-api,
                                authority and library-api; any <domain>-core may depend on eol-api
                                (Pat, 2026-12-16), and insects, plants and arachnids declare it
 identifiers                 →  framework
@@ -138,7 +144,7 @@ ecology-api                 →  framework, identifiers, catalog, observation, m
 ecology-repository-test     →  ecology-api, insects-api, plants-api, arachnids-api (its fixtures' and codec
                                mock's participant names), framework-test, identifiers-test
 ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog, taxonomy,
-                               identification-api (a sighting's identify row), identification and vision (the
+                               identification-api (a sighting's identify row), identification and language-model-api (the
                                identification worker answers their refusals), photos-api (PhotoCommand: a
                                sighting photo is stored once in the photo store)
 ecology-console             →  ecology-api, ecology-core, catalog, zone-api, observation, taxonomy,
@@ -157,13 +163,14 @@ eol-importer                →  eol-api, eol-repository-rdbms (for the schema f
 biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers, field-notes
 observation                 →  framework, identifiers, taxonomy
-identification              →  framework, field-notes, text-generation, vision
+identification              →  framework, field-notes, language-model-api (until this kernel moves into the
+                               identification domain)
 identification-api          →  framework, identifiers, field-notes, observation, catalog, identification,
-                               eol-api, vision
-identification-core         →  identification-api, vision, usage-api, eol-api, library-api (LibraryCommand: a correction's
+                               eol-api, language-model-api
+identification-core         →  identification-api, language-model-api, usage-api, eol-api, library-api (LibraryCommand: a correction's
                                citations), observation, catalog, framework
 identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification,
-                               observation, vision, identifiers, framework, spring-web, spring-webmvc,
+                               observation, language-model-api, identifiers, framework, spring-web, spring-webmvc,
                                spring-context
 photos-api                  →  framework, identifiers, observation
 photos-core                 →  photos-api, observation (ImageStore, through photos-api)
@@ -171,7 +178,11 @@ photos-console              →  photos-api, observation (ImageStore, ImageVaria
                                spring-web, spring-webmvc, spring-context
 zone-core                   →  zone-api, photos-api (PhotoCommand: a zone gallery photo is stored once in the
                                photo store)
-vision                      →  framework
+language-model-api          →  framework
+language-model-anthropic    →  language-model-api, framework, the vendor SDK (the only module that may use it, ADR-028)
+language-model-mock         →  language-model-api, identifiers (EolPageId), framework-test
+language-model-test-context →  language-model-api, language-model-mock, framework-test; eol-test-context in its
+                               tests only
 image-store-filesystem      →  framework, observation
 insects-console, plants-console, arachnids-console
                             →  ecology-api (JournalQuery: a rank page's "Your journal" section), besides their own
@@ -184,14 +195,14 @@ Rules:
 
 1. api modules depend only on `framework`, `identifiers` and `field-notes`, plus — as
    the domain needs them — `taxonomy`, `observation`, `habitat`,
-   `biogeography`, `measurements`, `catalog`, `authority`, `eol-api`, `vision` and
+   `biogeography`, `measurements`, `catalog`, `authority`, `eol-api`, `language-model-api` and
    `identification`. Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
    `taxonomy` in arachnids, ecology, insects, library, microbes, plants and worms; `observation` in arachnids, ecology,
    identification, insects, photos, plants and zone; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
    sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology, identification, insects, library
    and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades, identification and
-   library; `vision` and `identification` in identification. The organism apis (insects, plants, arachnids) never
+   library; `language-model-api` and `identification` in identification. The organism apis (insects, plants, arachnids) never
    depend on `eol-api`: what they need of EOL is a shared named value in `identifiers` (`EolPageId`), used directly
    (Pat, 2026-12-17).
 2. core may import another domain's **api** only — never its core, repository-test, or

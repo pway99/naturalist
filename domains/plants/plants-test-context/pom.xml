@@ -26,6 +26,10 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>language-model-test-context</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>plants-core</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>

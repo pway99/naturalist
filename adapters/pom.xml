@@ -16,8 +16,6 @@
     <name>amateur-naturalist :: adapters</name>
 
     <modules>
-        <module>anthropic-text-generation</module>
-        <module>anthropic-vision</module>
         <module>challenge-turnstile</module>
         <module>mail-spring</module>
         <module>metrics-prometheus</module>

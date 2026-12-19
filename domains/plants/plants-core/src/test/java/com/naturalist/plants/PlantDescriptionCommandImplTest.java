@@ -14,12 +14,10 @@ import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicOrder;
 import com.naturalist.taxonomy.TaxonomicSpecies;
-import com.naturalist.textgeneration.TextGenerationService;
-import com.naturalist.vision.ToolResult;
+import com.naturalist.textgeneration.TextGenerationServiceMock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -40,26 +38,19 @@ class PlantDescriptionCommandImplTest {
 
     private static final PlantGenusName THYMUS = PlantGenusName.of("thymus");
 
-    private static final String WRITTEN = """
-            {"descriptionPreschool": "A mint.", "descriptionElementary": "e",
-             "descriptionSecondary": "s", "descriptionUniversity": "u", "features": []}
-            """;
-
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
-    private final List<String> modelCalls = new ArrayList<String>();
+    /** The graph's language model: scripted before a call, read after it. */
+    private TextGenerationServiceMock model() {
+        return nte.get(TextGenerationServiceMock.class);
+    }
 
-    /** Hands the plants context a model that writes (or fails). */
+    /** The graph's command, over a model that writes (or is unavailable). */
     private PlantCommand.DescriptionCommand command(boolean modelWorks) {
-        TextGenerationService writing = (tool, system, user) -> {
-            modelCalls.add(user);
-            if (!modelWorks) {
-                throw new IllegalStateException("model is down");
-            }
-            return new ToolResult("describe_taxon", WRITTEN);
-        };
-        nte.context(PlantsTestContextInternal.class).fake(TextGenerationService.class, writing);
+        if (!modelWorks) {
+            model().unavailable();
+        }
         return nte.get(PlantCommand.DescriptionCommand.class);
     }
 
@@ -79,8 +70,8 @@ class PlantDescriptionCommandImplTest {
 
         command.describe(Set.of(LAMIALES));
 
-        assertThat(storedOrderDescription().preschool()).isEqualTo("A mint.");
-        assertThat(modelCalls).singleElement().satisfies(call -> assertThat(call).startsWith("Taxon: Lamiales"));
+        assertThat(storedOrderDescription().preschool()).isEqualTo(TextGenerationServiceMock.written("Lamiales", "descriptionPreschool"));
+        assertThat(model().userPrompts()).singleElement().satisfies(call -> assertThat(call).startsWith("Taxon: Lamiales"));
     }
 
     @Test
@@ -124,8 +115,8 @@ class PlantDescriptionCommandImplTest {
 
         command.describe(Set.of(LAMIALES, LAMIACEAE, THYMUS));
 
-        assertThat(storedOrderDescription().preschool()).isEqualTo("A mint.");
-        assertThat(modelCalls).as("EOL's test hierarchy places only the order").hasSize(1);
+        assertThat(storedOrderDescription().preschool()).isEqualTo(TextGenerationServiceMock.written("Lamiales", "descriptionPreschool"));
+        assertThat(model().userPrompts()).as("EOL's test hierarchy places only the order").hasSize(1);
         assertThat(RankDescriptionWriter.isPlaceholder(
                 nte.get(PlantQuery.class).families().getByName(LAMIACEAE).orElseThrow().description())).isTrue();
         assertThat(RankDescriptionWriter.isPlaceholder(
@@ -144,7 +135,7 @@ class PlantDescriptionCommandImplTest {
 
         assertThat(storedOrderDescription()).isEqualTo(before);
         assertThat(nte.counts().violations("PlantDescriptionCommandImpl.describe.isPlaceholder")).hasSize(1);
-        assertThat(modelCalls).isEmpty();
+        assertThat(model().userPrompts()).isEmpty();
     }
 
     @Test
@@ -154,7 +145,7 @@ class PlantDescriptionCommandImplTest {
         command.describe(Set.of(PlantFamilyName.of("nowhere-aceae")));
 
         assertThat(nte.counts().violations("PlantDescriptionCommandImpl.describe.rankCatalogued")).hasSize(1);
-        assertThat(modelCalls).isEmpty();
+        assertThat(model().userPrompts()).isEmpty();
     }
 
     @Test
@@ -194,9 +185,9 @@ class PlantDescriptionCommandImplTest {
         command.describe(Set.of(AGRIFOLIA));
 
         PlantSpecies described = nte.get(PlantQuery.class).species().getByName(AGRIFOLIA).orElseThrow();
-        assertThat(described.description().preschool()).isEqualTo("A mint.");
+        assertThat(described.description().preschool()).isEqualTo(TextGenerationServiceMock.written("Quercus agrifolia", "descriptionPreschool"));
         assertThat(described.growthHabit()).as("only the description is replaced").isEqualTo(GrowthHabit.TREE);
-        assertThat(modelCalls).singleElement().satisfies(call -> assertThat(call).startsWith("Taxon: Quercus agrifolia"));
+        assertThat(model().userPrompts()).singleElement().satisfies(call -> assertThat(call).startsWith("Taxon: Quercus agrifolia"));
         List<OnlineSource> facts = nte.get(EolRankSource.class).factsFor(EolPageId.of("1151806")).orElseThrow()
                 .citations();
         assertThat(facts).as("page 1151806 has TraitBank facts").isNotEmpty();
@@ -211,6 +202,6 @@ class PlantDescriptionCommandImplTest {
 
         assertThatThrownBy(() -> command.describe(null)).isInstanceOf(InvariantViolationException.class);
 
-        assertThat(modelCalls).isEmpty();
+        assertThat(model().userPrompts()).isEmpty();
     }
 }

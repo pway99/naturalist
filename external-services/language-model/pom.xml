@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.naturalist</groupId>
+        <artifactId>external-services</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>language-model</artifactId>
+    <packaging>pom</packaging>
+    <name>external-services :: language-model</name>
+
+    <modules>
+        <module>language-model-api</module>
+        <module>language-model-anthropic</module>
+        <module>language-model-mock</module>
+        <module>language-model-test-context</module>
+    </modules>
+</project>

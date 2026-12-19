@@ -1,17 +1,16 @@
 package com.naturalist.console;
 
 import com.naturalist.console.auth.NaturalistPrincipal;
+import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.journal.JournalQuery;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.vision.Image;
-import com.naturalist.vision.ToolResult;
-import com.naturalist.vision.ToolSchema;
-import com.naturalist.vision.VisionExchange;
+import com.naturalist.vision.TestVisionIdentifiers;
 import com.naturalist.vision.VisionService;
+import com.naturalist.vision.VisionServiceMock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,52 +62,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DirtiesContext
 class IdentifyShareApproveTest {
 
-    /** The spider called an insect: EOL's seed slice has Thomisidae, Misumena and Misumena vatia under Arachnida. */
-    private static final String SPIDER = """
-            {
-              "outcome": "IDENTIFIED",
-              "revealsAddress": false,
-              "addressSeen": null,
-              "kingdom": "Animalia",
-              "class": "Insecta",
-              "order": "Araneae",
-              "family": "Thomisidae",
-              "genus": "Misumena",
-              "species": "Misumena vatia",
-              "identifiedRank": "SPECIES",
-              "commonName": "Goldenrod crab spider",
-              "descriptionPreschool": "A white spider that hides on flowers.",
-              "descriptionElementary": "It waits on a flower and grabs the insects that visit.",
-              "descriptionSecondary": "A crab spider that ambushes pollinators and can change colour.",
-              "descriptionUniversity": "A thomisid ambush predator of flower visitors.",
-              "features": ["crab-like front legs"],
-              "confidence": 0.9,
-              "evidence": "Crab-like stance on a goldenrod head",
-              "routingNote": "Spiders are arachnids, not insects: eight legs, two body parts"
-            }
-            """;
-
     private static final String SPECIES_PAGE = "/arachnids/misumena-vatia";
     private static final NaturalistName OWNER = NaturalistName.of("patrick-way");
     private static final Pattern SHARE_ACTION = Pattern.compile("action=\"(/journal/photos/([0-9a-f-]{36})/share)\"");
     private static final Pattern SHARE_SUBJECT = Pattern.compile("name=\"subject\" value=\"(arachnids\\|[^\"]+)\"");
 
     @TestConfiguration
-    static class ScriptedVision {
+    static class CataloguedVision {
         @Bean
         @Primary
-        VisionService spider() {
-            return (Image image, ToolSchema tool, String systemPrompt) -> new VisionExchange() {
-                @Override
-                public ToolResult result() {
-                    return new ToolResult(tool.name(), SPIDER);
-                }
-
-                @Override
-                public VisionExchange respond(String toolResultJson, ToolSchema nextTool) {
-                    throw new AssertionError("the spider identification takes no follow-up turn");
-                }
-            };
+        VisionService byTarget(NaturalistDatabase database) {
+            return new VisionServiceMock(database);
         }
     }
 
@@ -204,7 +168,7 @@ class IdentifyShareApproveTest {
         MockMultipartFile image = new MockMultipartFile("image", "spider.jpg", "image/jpeg", jpeg());
         Set<SightingId> before = IdentifiedSightings.of(journalQuery, OWNER);
         mockMvc.perform(multipart("/identify").file(image)
-                .param("target", "the white spider on the goldenrod")
+                .param("target", TestVisionIdentifiers.CrabSpider.target)
                 .with(request -> {
                     request.setRemoteAddr(client);
                     return request;

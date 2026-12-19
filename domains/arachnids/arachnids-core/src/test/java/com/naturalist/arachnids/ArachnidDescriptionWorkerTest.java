@@ -4,8 +4,7 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescriptionWriter;
-import com.naturalist.textgeneration.TextGenerationService;
-import com.naturalist.vision.ToolResult;
+import com.naturalist.textgeneration.TextGenerationServiceMock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -18,18 +17,11 @@ class ArachnidDescriptionWorkerTest {
 
     private static final ArachnidOrderName ORDER = ArachnidOrderName.of("araneae");
 
-    private static final String WRITTEN = """
-            {"descriptionPreschool": "A spider.", "descriptionElementary": "e",
-             "descriptionSecondary": "s", "descriptionUniversity": "u", "features": []}
-            """;
-
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
     @Test
     void anEvent_describesItsRanks() {
-        TextGenerationService writing = (tool, system, user) -> new ToolResult("describe_taxon", WRITTEN);
-        nte.context(ArachnidsTestContextInternal.class).fake(TextGenerationService.class, writing);
         ArachnidOrder order = nte.get(ArachnidQuery.class).orders().getByName(ORDER).orElseThrow();
         nte.get(ArachnidCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
         nte.get(ArachnidDescriptionWorker.class);
@@ -37,6 +29,6 @@ class ArachnidDescriptionWorkerTest {
         nte.get(DomainEvents.class).publish(ArachnidRanksToDescribe.of(Set.of(ORDER)));
 
         Description stored = nte.get(ArachnidQuery.class).orders().getByName(ORDER).orElseThrow().description();
-        assertThat(stored.preschool()).isEqualTo("A spider.");
+        assertThat(stored.preschool()).isEqualTo(TextGenerationServiceMock.written("Araneae", "descriptionPreschool"));
     }
 }

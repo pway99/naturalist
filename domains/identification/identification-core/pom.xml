@@ -18,7 +18,12 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>vision</artifactId>
+            <artifactId>language-model-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>language-model-mock</artifactId>
+            <scope>test</scope>
         </dependency>
         <!-- TaxonQuery.place: where EOL puts the model's lineage -->
         <dependency>

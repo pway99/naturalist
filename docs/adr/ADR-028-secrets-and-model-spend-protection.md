@@ -65,7 +65,7 @@ The primary threat is abuse of the endpoints that spend, not theft of the key.
   Tests therefore cannot reach the real API by accident, and a production
   deployment cannot silently run the no-op.
 - Build-time gates, two of them because one ArchUnit test on the console
-  classpath cannot see `adapters/anthropic-text-generation`:
+  classpath cannot see every module:
   `NoSystemGetenv`, an OpenRewrite recipe in `tooling/naturalist-rewrite`
   folded into `EnforceArchitecture`, fails the repo-wide dry run on any
   `System.getenv` outside `com.naturalist.secrets`, with one named exemption:
@@ -73,7 +73,9 @@ The primary threat is abuse of the endpoints that spend, not theft of the key.
   (`NATURALIST_TEST_*`), which is a CI contract rather than a deployed secret.
   `SecretsComplianceTest` (ArchUnit, beside `ResilienceComplianceTest`) fails
   the build when any class on the app classpath outside
-  `com.naturalist.vision.anthropic` depends on `com.anthropic`.
+  `com.naturalist.vision.anthropic` and `com.naturalist.textgeneration.anthropic`
+  (both in `external-services/language-model/language-model-anthropic`) depends on
+  `com.anthropic`.
 
 ### All model calls stay server-side
 
@@ -216,7 +218,7 @@ Recorded so they are not reintroduced.
 ### Review flags
 
 - Any `System.getenv` outside `com.naturalist.secrets`.
-- Any `com.anthropic` import outside `adapters/anthropic-*`.
+- Any `com.anthropic` import outside `language-model-anthropic`.
 - A secret value, or anything derived from one, in a log line, an exception
   message, a template model or an admin page. `Secret.fingerprint()` exists
   only so `toString()` redacts; the operator computes fingerprints locally for

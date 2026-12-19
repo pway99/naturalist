@@ -20,11 +20,10 @@ import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.textgeneration.TextGenerationService;
-import com.naturalist.vision.ToolResult;
+import com.naturalist.textgeneration.TextGenerationServiceMock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -45,26 +44,19 @@ class ArachnidDescriptionCommandImplTest {
 
     private static final ArachnidGenusName MISUMESSUS = ArachnidGenusName.of("misumessus");
 
-    private static final String WRITTEN = """
-            {"descriptionPreschool": "A spider.", "descriptionElementary": "e",
-             "descriptionSecondary": "s", "descriptionUniversity": "u", "features": []}
-            """;
-
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
-    private final List<String> modelCalls = new ArrayList<String>();
+    /** The graph's language model: scripted before a call, read after it. */
+    private TextGenerationServiceMock model() {
+        return nte.get(TextGenerationServiceMock.class);
+    }
 
-    /** Hands the arachnids context a model that writes (or fails). */
+    /** The graph's command, over a model that writes (or is unavailable). */
     private ArachnidCommand.DescriptionCommand command(boolean modelWorks) {
-        TextGenerationService writing = (tool, system, user) -> {
-            modelCalls.add(user);
-            if (!modelWorks) {
-                throw new IllegalStateException("model is down");
-            }
-            return new ToolResult("describe_taxon", WRITTEN);
-        };
-        nte.context(ArachnidsTestContextInternal.class).fake(TextGenerationService.class, writing);
+        if (!modelWorks) {
+            model().unavailable();
+        }
         return nte.get(ArachnidCommand.DescriptionCommand.class);
     }
 
@@ -84,8 +76,8 @@ class ArachnidDescriptionCommandImplTest {
 
         command.describe(Set.of(ARANEAE));
 
-        assertThat(storedOrderDescription().preschool()).isEqualTo("A spider.");
-        assertThat(modelCalls).singleElement().satisfies(call -> assertThat(call).startsWith("Taxon: Araneae"));
+        assertThat(storedOrderDescription().preschool()).isEqualTo(TextGenerationServiceMock.written("Araneae", "descriptionPreschool"));
+        assertThat(model().userPrompts()).singleElement().satisfies(call -> assertThat(call).startsWith("Taxon: Araneae"));
     }
 
     @Test
@@ -129,10 +121,10 @@ class ArachnidDescriptionCommandImplTest {
 
         command.describe(Set.of(ARANEAE, THOMISIDAE, MISUMESSUS));
 
-        assertThat(storedOrderDescription().preschool()).isEqualTo("A spider.");
-        assertThat(modelCalls).as("EOL's test hierarchy places the order and the family, not the genus").hasSize(2);
+        assertThat(storedOrderDescription().preschool()).isEqualTo(TextGenerationServiceMock.written("Araneae", "descriptionPreschool"));
+        assertThat(model().userPrompts()).as("EOL's test hierarchy places the order and the family, not the genus").hasSize(2);
         assertThat(nte.get(ArachnidQuery.class).families().getByName(THOMISIDAE).orElseThrow().description()
-                .preschool()).isEqualTo("A spider.");
+                .preschool()).isEqualTo(TextGenerationServiceMock.written("Thomisidae", "descriptionPreschool"));
         assertThat(RankDescriptionWriter.isPlaceholder(
                 nte.get(ArachnidQuery.class).genera().getByName(MISUMESSUS).orElseThrow().description())).isTrue();
         assertThat(nte.counts().violations("ArachnidDescriptionCommandImpl.describe.genusDescriptionWritten")).hasSize(1);
@@ -148,7 +140,7 @@ class ArachnidDescriptionCommandImplTest {
 
         assertThat(storedOrderDescription()).isEqualTo(before);
         assertThat(nte.counts().violations("ArachnidDescriptionCommandImpl.describe.isPlaceholder")).hasSize(1);
-        assertThat(modelCalls).isEmpty();
+        assertThat(model().userPrompts()).isEmpty();
     }
 
     @Test
@@ -158,7 +150,7 @@ class ArachnidDescriptionCommandImplTest {
         command.describe(Set.of(ArachnidFamilyName.of("nowhere-aceae")));
 
         assertThat(nte.counts().violations("ArachnidDescriptionCommandImpl.describe.rankCatalogued")).hasSize(1);
-        assertThat(modelCalls).isEmpty();
+        assertThat(model().userPrompts()).isEmpty();
     }
 
     @Test
@@ -202,9 +194,9 @@ class ArachnidDescriptionCommandImplTest {
         command.describe(Set.of(VATIA));
 
         ArachnidSpecies described = nte.get(ArachnidQuery.class).species().getByName(VATIA).orElseThrow();
-        assertThat(described.description().preschool()).isEqualTo("A spider.");
+        assertThat(described.description().preschool()).isEqualTo(TextGenerationServiceMock.written("Misumena vatia", "descriptionPreschool"));
         assertThat(described.huntingStrategy()).as("only the description is replaced").isEqualTo(HuntingStrategy.AMBUSH);
-        assertThat(modelCalls).singleElement().satisfies(call -> assertThat(call).contains("Lives on flowers."));
+        assertThat(model().userPrompts()).singleElement().satisfies(call -> assertThat(call).contains("Lives on flowers."));
         assertThat(nte.get(CitationAssociationQuery.class).findBySubject(new EntityRef(new ArachnidsDomain(), VATIA))
                 .stream().map(CitationAssociation::citationName).toList())
                 .containsExactly(fact.name());
@@ -216,6 +208,6 @@ class ArachnidDescriptionCommandImplTest {
 
         assertThatThrownBy(() -> command.describe(null)).isInstanceOf(InvariantViolationException.class);
 
-        assertThat(modelCalls).isEmpty();
+        assertThat(model().userPrompts()).isEmpty();
     }
 }

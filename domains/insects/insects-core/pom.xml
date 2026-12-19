@@ -58,7 +58,12 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>text-generation</artifactId>
+            <artifactId>language-model-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>language-model-test-context</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>

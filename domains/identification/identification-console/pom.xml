@@ -43,7 +43,7 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>vision</artifactId>
+            <artifactId>language-model-api</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>

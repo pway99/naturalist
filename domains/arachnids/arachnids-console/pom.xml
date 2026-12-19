@@ -37,6 +37,11 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>language-model-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>catalog</artifactId>
         </dependency>
         <dependency>

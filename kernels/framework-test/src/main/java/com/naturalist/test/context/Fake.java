@@ -10,9 +10,9 @@ import java.lang.annotation.Target;
  *
  * <p>The port is {@link #value()} when set, and the field's value must be an instance of it; otherwise it is
  * the field's declared type, which must then be an interface or abstract class. A fake registers under that
- * exact type only, so a field declared as the fake's concrete class ({@code @Fake ScriptedVisionService v})
+ * exact type only, so a field declared as the fake's concrete class ({@code @Fake RecordingImageStore s})
  * would replace nothing: the extension refuses it in {@code beforeEach}. Declare the field as the port, or
- * write {@code @Fake(VisionService.class)}.
+ * write {@code @Fake(ImageStore.class)}.
  */
 @Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
 @Target(java.lang.annotation.ElementType.FIELD)

@@ -22,5 +22,5 @@ class SecretsComplianceTest {
                     .that().resideOutsideOfPackages(
                     "com.naturalist.vision.anthropic", "com.naturalist.textgeneration.anthropic")
                     .should().dependOnClassesThat().resideInAPackage("com.anthropic..")
-                    .because("the vendor SDK, and therefore the credential, is confined to adapters/anthropic-* (ADR-028)");
+                    .because("the vendor SDK, and therefore the credential, is confined to language-model-anthropic (ADR-028)");
 }

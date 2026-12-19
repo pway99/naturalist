@@ -43,7 +43,7 @@
         <!-- ImageMetadata, the identify port's photo context -->
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>vision</artifactId>
+            <artifactId>language-model-api</artifactId>
         </dependency>
 
         <!-- TEST DEPENDENCIES -->

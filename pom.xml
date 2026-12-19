@@ -24,6 +24,7 @@
         <module>apps</module>
         <module>domains</module>
         <module>external-authorities</module>
+        <module>external-services</module>
         <module>kernels</module>
         <module>tooling</module>
     </modules>
@@ -303,12 +304,7 @@
             </dependency>
             <dependency>
                 <groupId>com.naturalist</groupId>
-                <artifactId>text-generation</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.naturalist</groupId>
-                <artifactId>vision</artifactId>
+                <artifactId>language-model-api</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -360,12 +356,17 @@
             <!-- ADAPTERS -->
             <dependency>
                 <groupId>com.naturalist</groupId>
-                <artifactId>anthropic-text-generation</artifactId>
+                <artifactId>language-model-anthropic</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.naturalist</groupId>
-                <artifactId>anthropic-vision</artifactId>
+                <artifactId>language-model-mock</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>language-model-test-context</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

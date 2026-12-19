@@ -16,8 +16,6 @@ import com.naturalist.resilience.Resilience;
 import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Provisions;
 import com.naturalist.test.context.TestContext;
-import com.naturalist.textgeneration.NoOpTextGenerationService;
-import com.naturalist.textgeneration.TextGenerationService;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -63,7 +61,6 @@ public class InsectsTestContextInternal extends TestContext {
     protected void provisions(Provisions p) {
         p.provide(ImageStore.class, g -> tempImageStore());
         p.provide(Resilience.class, g -> Resilience.noOp());
-        p.provide(TextGenerationService.class, g -> new NoOpTextGenerationService());
         p.provide(ExternalAuthority.class, g -> NO_OP_AUTHORITY);
         p.provide((Class) FeatureSearch.class, g -> new InMemoryFeatureSearch<>(() -> g.get(InsectQuery.class)
                 .features().corpus().map(f -> new FeatureCorpus.Indexed<>(f.id(), f.value()))));
