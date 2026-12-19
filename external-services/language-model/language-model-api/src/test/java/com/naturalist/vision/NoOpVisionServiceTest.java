@@ -19,7 +19,7 @@ class NoOpVisionServiceTest {
 
     @Test
     void identify_refusesAsAWiringDefectAtError() {
-        assertThatThrownBy(() -> new NoOpVisionService().identify(null, null, null))
+        assertThatThrownBy(() -> new NoOpVisionService().identify(null, null, null, "Identify this."))
                 .isExactlyInstanceOf(UnsupportedOperationException.class)
                 .hasMessageContaining("VisionService is not configured");
 

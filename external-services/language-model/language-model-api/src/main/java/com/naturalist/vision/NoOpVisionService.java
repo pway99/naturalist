@@ -11,7 +11,7 @@ public class NoOpVisionService implements VisionService {
     private static final Observer observer = Observer.forClass(NoOpVisionService.class);
 
     @Override
-    public VisionExchange identify(Image image, ToolSchema tool, String systemPrompt) {
+    public VisionExchange identify(Image image, ToolSchema tool, String systemPrompt, String userPrompt) {
         // a call reaching the default is a wiring defect (the app was assembled wrong): refused at ERROR
         observer.refused("identify", "visionConfigured")
                 .throwWhenInvalid(() -> new UnsupportedOperationException(

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.anthropic.models.messages.TextBlockParam;
+import com.anthropic.models.messages.MessageParam;
 import com.anthropic.models.messages.Tool;
 import com.anthropic.models.messages.ToolUseBlock;
 import com.naturalist.exception.InvariantViolationException;
@@ -71,21 +72,34 @@ class AnthropicVisionServiceTest {
         assertThat(tool.inputSchema().properties()).isPresent();
     }
 
+    @Test
+    void userMessage_sendsTheCallersWordsAlone() {
+        MessageParam message = AnthropicVisionService.userMessage(
+                new ImageDownscaler.Sized(new byte[]{1}, "image/png"), "Read the soil report.");
+
+        assertThat(message.content().asContentBlockParams()).hasSize(2);
+        assertThat(message.content().asContentBlockParams().getFirst().isImage()).isTrue();
+        assertThat(message.content().asContentBlockParams().getLast().asText().text()).isEqualTo("Read the soil report.");
+    }
+
     private static Image image(byte[] bytes) {
-        return new Image(bytes, "image/jpeg", null);
+        return new Image(bytes, "image/jpeg");
     }
 
     @Test
     void identify_refusesAMissingImageAndBlankPrompt_beforeAnyModelCall() {
         AnthropicVisionService service = new AnthropicVisionService(AnthropicVisionConfig.defaults(), withCredential(), Resilience.noOp());
-        assertThatThrownBy(() -> service.identify(null, TOOL, "Identify."))
+        assertThatThrownBy(() -> service.identify(null, TOOL, "Identify.", "Identify this."))
                 .isInstanceOf(InvariantViolationException.class);
-        assertThatThrownBy(() -> service.identify(image(new byte[]{1}), TOOL, " "))
+        assertThatThrownBy(() -> service.identify(image(new byte[]{1}), TOOL, " ", "Identify this."))
                 .isInstanceOf(InvariantViolationException.class);
-        assertThatThrownBy(() -> service.identify(image(new byte[]{1}), null, "Identify."))
+        assertThatThrownBy(() -> service.identify(image(new byte[]{1}), null, "Identify.", "Identify this."))
                 .isInstanceOf(InvariantViolationException.class);
 
-        for (String name : List.of("image", "systemPrompt", "tool")) {
+        assertThatThrownBy(() -> service.identify(image(new byte[]{1}), TOOL, "Identify.", " "))
+                .isInstanceOf(InvariantViolationException.class);
+
+        for (String name : List.of("image", "systemPrompt", "tool", "userPrompt")) {
             assertThat(counts.violations("AnthropicVisionService.identify." + name))
                     .as(name)
                     .filteredOn(r -> "argument".equals(r.kind()) && Level.ERROR.tagValue().equals(r.level()))
@@ -104,7 +118,7 @@ class AnthropicVisionServiceTest {
         broken[0] = (byte) 0xFF;
         broken[1] = (byte) 0xD8;
         broken[2] = (byte) 0xFF;
-        assertThatThrownBy(() -> service.identify(image(broken), TOOL, "Identify."))
+        assertThatThrownBy(() -> service.identify(image(broken), TOOL, "Identify.", "Identify this."))
                 .isExactlyInstanceOf(UnreadableImageException.class)
                 .hasCauseInstanceOf(IOException.class);
 

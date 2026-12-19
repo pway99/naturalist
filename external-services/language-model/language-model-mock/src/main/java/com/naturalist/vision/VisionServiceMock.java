@@ -109,14 +109,15 @@ public final class VisionServiceMock implements VisionService {
     }
 
     @Override
-    public VisionExchange identify(Image image, ToolSchema tool, String systemPrompt) {
+    public VisionExchange identify(Image image, ToolSchema tool, String systemPrompt, String userPrompt) {
         MethodObserver methodObserver = observer.forMethod("identify");
         methodObserver.arguments(i -> i
                 .valueObject(image, "image")
                 .valueObject(tool, "tool")
-                .notBlank(systemPrompt, "systemPrompt"))
+                .notBlank(systemPrompt, "systemPrompt")
+                .notBlank(userPrompt, "userPrompt"))
                 .throwWhenInvalid();
-        requests.add(new Request(image, tool, systemPrompt));
+        requests.add(new Request(image, tool, systemPrompt, userPrompt));
         methodObserver.state(i -> i
                 .isFalse(unavailable, "unavailable"))
                 .throwWhenInvalid(() -> new IllegalStateException(UNAVAILABLE));
@@ -154,14 +155,15 @@ public final class VisionServiceMock implements VisionService {
     }
 
     /** One photo the model received. */
-    public record Request(Image image, ToolSchema tool, String systemPrompt) implements ValueObject {
+    public record Request(Image image, ToolSchema tool, String systemPrompt, String userPrompt) implements ValueObject {
 
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
                     .valueObject(image, "image")
                     .valueObject(tool, "tool")
-                    .notBlank(systemPrompt, "systemPrompt");
+                    .notBlank(systemPrompt, "systemPrompt")
+                    .notBlank(userPrompt, "userPrompt");
         }
     }
 

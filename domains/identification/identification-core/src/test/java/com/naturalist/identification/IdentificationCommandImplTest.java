@@ -951,7 +951,8 @@ class IdentificationCommandImplTest {
     void identify_sendsTheAreaSentence_andStrippedBytes_toVision() {
         identifySpider(portlandUpload(), new ImageMetadata("Sacramento Valley, CA", null), null, PORTLAND_CELL);
 
-        assertThat(capturing.requests().getLast().image().location()).isEqualTo("Sacramento Valley, CA " + PORTLAND_SENTENCE);
+        assertThat(capturing.requests().getLast().userPrompt())
+                .endsWith(" Location: " + "Sacramento Valley, CA " + PORTLAND_SENTENCE);
         assertThat(ImageUpload.of(capturing.requests().getLast().image().bytes()).gps()).isEmpty();
     }
 
@@ -978,7 +979,8 @@ class IdentificationCommandImplTest {
         identifySpider(portlandUpload(), new ImageMetadata(null, null), null, null);
 
         assertThat(arachnids.prepared.getFirst().area()).isEqualTo(PORTLAND_CELL);
-        assertThat(capturing.requests().getLast().image().location()).isEqualTo(PORTLAND_SENTENCE);
+        assertThat(capturing.requests().getLast().userPrompt())
+                .endsWith(" Location: " + PORTLAND_SENTENCE);
     }
 
     @Test
@@ -989,7 +991,8 @@ class IdentificationCommandImplTest {
         PlacedAnswer placed = arachnids.prepared.getFirst();
         assertThat(placed.area()).isNull();
         assertThat(placed.location()).isEqualTo("Sacramento Valley, CA");
-        assertThat(capturing.requests().getLast().image().location()).isEqualTo("Sacramento Valley, CA");
+        assertThat(capturing.requests().getLast().userPrompt())
+                .endsWith(" Location: " + "Sacramento Valley, CA");
     }
 
     @Test

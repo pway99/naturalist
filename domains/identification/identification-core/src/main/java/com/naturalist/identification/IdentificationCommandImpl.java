@@ -476,15 +476,15 @@ class IdentificationCommandImpl implements IdentificationCommand {
      */
     private Decision decide(Request request) {
         MethodObserver methodObserver = observer.forMethod("decide");
-        Image image = new Image(request.upload().bytes(), request.upload().mediaType(),
-                locationContext(request.metadata().location(), request.area()));
+        Image image = new Image(request.upload().bytes(), request.upload().mediaType());
+        String location = locationContext(request.metadata().location(), request.area());
         List<ReceiverExtras> extras = receivers.stream().flatMap(r -> r.extras().stream()).toList();
         List<String> expertWords = receivers.stream().map(IdentificationReceiver::expertWord).toList();
         ToolSchema tool = IdentificationPrompt.toolSchema(extras);
-        String prompt = IdentificationPrompt.systemPrompt(request.target(), image.location(), expertWords);
+        String prompt = IdentificationPrompt.systemPrompt(request.target(), location, expertWords);
 
         // VISION -- the one call per photo
-        VisionExchange exchange = ask(methodObserver, image, tool, prompt);
+        VisionExchange exchange = ask(methodObserver, image, tool, prompt, IdentificationPrompt.userPrompt(location));
         IdentificationReply reply = IdentificationPrompt.parse(exchange.result());
         methodObserver.state(s -> s.valueObject(reply, "reply")).throwWhenInvalid();
 
@@ -604,9 +604,10 @@ class IdentificationCommandImpl implements IdentificationCommand {
     }
 
     /** The first turn. A photo the model's reader cannot read is refused in this domain's own words, not the model's. */
-    private VisionExchange ask(MethodObserver methodObserver, Image image, ToolSchema tool, String prompt) {
+    private VisionExchange ask(MethodObserver methodObserver, Image image, ToolSchema tool, String systemPrompt,
+                               String userPrompt) {
         try {
-            return visionService.identify(image, tool, prompt);
+            return visionService.identify(image, tool, systemPrompt, userPrompt);
         } catch (UnreadableImageException unreadable) {
             methodObserver.noticeError("photoRead", unreadable, Handling.WRAPPED);
             throw new UnreadablePhotoException(unreadable.getMessage(), unreadable);

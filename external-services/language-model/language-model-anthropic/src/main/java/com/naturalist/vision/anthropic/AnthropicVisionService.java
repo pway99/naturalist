@@ -37,7 +37,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * Anthropic Java SDK implementation of {@link VisionService}.
@@ -94,37 +93,18 @@ public class AnthropicVisionService implements VisionService {
     }
 
     @Override
-    public VisionExchange identify(Image image, ToolSchema tool, String systemPrompt) {
+    public VisionExchange identify(Image image, ToolSchema tool, String systemPrompt, String userPrompt) {
         observer.arguments("identify", i -> i
                 .valueObject(image, "image")
                 .valueObject(tool, "tool")
-                .notBlank(systemPrompt, "systemPrompt"))
+                .notBlank(systemPrompt, "systemPrompt")
+                .notBlank(userPrompt, "userPrompt"))
                 .throwWhenInvalid();
 
-        // 1. Fit the image within the vendor's longest edge, then base64-encode it
-        ImageDownscaler.Sized sized = ImageDownscaler.fit(image.bytes(), image.mediaType());
-        String base64Data = Base64.getEncoder().encodeToString(sized.bytes());
+        // Fit the image within the vendor's longest edge, then send it beside the caller's words
+        MessageParam userMessage = userMessage(ImageDownscaler.fit(image.bytes(), image.mediaType()), userPrompt);
 
-        // 2. Determine media type
-        Base64ImageSource.MediaType mediaType = resolveMediaType(sized.mediaType());
-
-        // 3. Build the image content block
-        ContentBlockParam imageBlock = ContentBlockParam.ofImage(
-                ImageBlockParam.builder()
-                        .source(Base64ImageSource.builder()
-                                .data(base64Data)
-                                .mediaType(mediaType)
-                                .build())
-                        .build());
-
-        // 4. Build the user text block (with optional location context)
-        String userText = buildUserText(image);
-        ContentBlockParam textBlock = ContentBlockParam.ofText(
-                TextBlockParam.builder()
-                        .text(userText)
-                        .build());
-
-        // 5. Build the system prompt block with cache_control for prompt caching.
+        // Build the system prompt block with cache_control for prompt caching.
         //    The system prompt and tool schema are cache-stable across calls;
         //    only the image varies, so caching the system prefix reduces cost on
         //    repeated identifications.
@@ -132,9 +112,6 @@ public class AnthropicVisionService implements VisionService {
                 .text(systemPrompt)
                 .cacheControl(CacheControlEphemeral.builder().build())
                 .build();
-
-        // 6. Seed the conversation with the user's image message and issue turn 1.
-        MessageParam userMessage = MessageParam.ofUserOfContentBlockParams(List.of(imageBlock, textBlock));
 
         return issueRequest(List.of(userMessage), tool, systemBlock);
     }
@@ -229,6 +206,22 @@ public class AnthropicVisionService implements VisionService {
     // Private helpers
     // -------------------------------------------------------------------------
 
+    /** The first turn's message: the image, then the caller's words with none of ours. */
+    static MessageParam userMessage(ImageDownscaler.Sized sized, String userPrompt) {
+        ContentBlockParam imageBlock = ContentBlockParam.ofImage(
+                ImageBlockParam.builder()
+                        .source(Base64ImageSource.builder()
+                                .data(Base64.getEncoder().encodeToString(sized.bytes()))
+                                .mediaType(resolveMediaType(sized.mediaType()))
+                                .build())
+                        .build());
+        ContentBlockParam textBlock = ContentBlockParam.ofText(
+                TextBlockParam.builder()
+                        .text(userPrompt)
+                        .build());
+        return MessageParam.ofUserOfContentBlockParams(List.of(imageBlock, textBlock));
+    }
+
     private static Base64ImageSource.MediaType resolveMediaType(String mediaType) {
         return switch (mediaType.toLowerCase()) {
             case "image/png" -> Base64ImageSource.MediaType.IMAGE_PNG;
@@ -236,14 +229,6 @@ public class AnthropicVisionService implements VisionService {
             case "image/webp" -> Base64ImageSource.MediaType.IMAGE_WEBP;
             default -> Base64ImageSource.MediaType.IMAGE_JPEG;
         };
-    }
-
-    private static String buildUserText(Image image) {
-        String location = image.location();
-        if (StringUtils.isNotBlank(location)) {
-            return "Identify this insect. Location: " + location;
-        }
-        return "Identify this insect.";
     }
 
     /**

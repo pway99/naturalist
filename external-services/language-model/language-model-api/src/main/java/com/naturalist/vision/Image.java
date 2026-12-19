@@ -2,15 +2,13 @@ package com.naturalist.vision;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
-import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
 
-/** A photo for the model to read, and where it was taken when that is known. */
+/** A picture for the model to read: a photo, a report, a label. */
 public record Image(
         byte[] bytes,
-        String mediaType,
-        @Nullable String location
+        String mediaType
 ) implements ValueObject {
 
     @Override

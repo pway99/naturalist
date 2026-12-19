@@ -116,6 +116,13 @@ class IdentificationPromptTest {
     }
 
     @Test
+    void userPrompt_namesNoGroup_andSaysWhereWhenItIsKnown() {
+        assertThat(IdentificationPrompt.userPrompt(null)).isEqualTo("Identify the organism the naturalist asked for.");
+        assertThat(IdentificationPrompt.userPrompt("Ottawa, Ontario"))
+                .isEqualTo("Identify the organism the naturalist asked for. Location: Ottawa, Ontario");
+    }
+
+    @Test
     void parse_identified_buildsLineageWithKingdomAndClass() {
         IdentificationReply reply = IdentificationPrompt.parse(new ToolResult(IdentificationPrompt.TOOL_NAME,
                 IDENTIFIED_SPIDER));

@@ -197,6 +197,12 @@ final class IdentificationPrompt {
         return prompt;
     }
 
+    /** What is said beside the photo: which organism, in no group's words, and where it was when that is known. */
+    static String userPrompt(@Nullable String location) {
+        String prompt = "Identify the organism the naturalist asked for.";
+        return StringUtils.isBlank(location) ? prompt : prompt + " Location: " + location;
+    }
+
     /**
      * The model's reply. A reply that is not JSON throws: the identification failed after the call was spent. A
      * reply that names no known outcome is handed on with a null outcome, for the pipeline to refuse when it
