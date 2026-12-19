@@ -128,7 +128,7 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newOrder().placedIn()).as("the deepest clade above Fagales")
                 .isEqualTo(CladeName.of("rosids"));
         assertThat(prepared.newOrder().description()).as("saved as the placeholder, described in the background")
-                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+                .isEqualTo(Description.PLACEHOLDER);
         assertThat(prepared.newFamily().name()).isEqualTo(PlantFamilyName.of("fagaceae"));
         assertThat(prepared.newFamily().orderName()).isEqualTo(PlantOrderName.of("fagales"));
         assertThat(prepared.newGenus().name()).isEqualTo(PlantGenusName.of("quercus"));
@@ -272,7 +272,7 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newSpecies()).isNull();
         assertThat(prepared.newGenus().name()).isEqualTo(quercus);
         assertThat(prepared.newGenus().description()).as("the genus holds the placeholder, not the model's")
-                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+                .isEqualTo(Description.PLACEHOLDER);
         assertThat(prepared.toDescribe()).as("the cut genus is now the identified rank and still undescribed")
                 .contains(quercus);
         assertThat(prepared.identified()).isEqualTo(quercus);
@@ -360,10 +360,10 @@ class PlantIdentificationReceiverTest {
         EolRankSource failing = pages -> {
             throw new IllegalStateException("EOL is down");
         };
-        PlantIdentificationReceiver receiver = new PlantIdentificationReceiver(writing("TREE", "PERENNIAL"),
-                nte.get(LibraryCommand.class), nte.get(PlantQuery.class), nte.get(TreeOfLifeQuery.class),
+        writing("TREE", "PERENNIAL");
+        PlantIdentificationReceiver receiver = new PlantIdentificationReceiver(nte.get(LibraryCommand.class), nte.get(PlantQuery.class), nte.get(TreeOfLifeQuery.class),
                 nte.get(PlantCatalogIdentificationTransaction.class), failing, nte.get(DomainEvents.class),
-                nte.get(PlantRankDescriber.class));
+                nte.get(PlantRankDescriber.class), nte.get(RankDescriptionWriter.class));
 
         receiver.prepare(placed(proposing(modelLineage(), Map.of()), oakPlacement("1151806", "47119566")), null);
 
@@ -380,10 +380,10 @@ class PlantIdentificationReceiverTest {
             reads.add("read");
             return RankFactsCollection.empty();
         };
-        PlantIdentificationReceiver receiver = new PlantIdentificationReceiver(writing(null, null),
-                nte.get(LibraryCommand.class), nte.get(PlantQuery.class), nte.get(TreeOfLifeQuery.class),
+        writing(null, null);
+        PlantIdentificationReceiver receiver = new PlantIdentificationReceiver(nte.get(LibraryCommand.class), nte.get(PlantQuery.class), nte.get(TreeOfLifeQuery.class),
                 nte.get(PlantCatalogIdentificationTransaction.class), counting, nte.get(DomainEvents.class),
-                nte.get(PlantRankDescriber.class));
+                nte.get(PlantRankDescriber.class), nte.get(RankDescriptionWriter.class));
 
         receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
 
@@ -421,8 +421,8 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newSpecies().lifeCycle()).isEqualTo(LifeCycle.PERENNIAL);
         assertThat(prepared.newSpecies().commonNames()).isEmpty();
         assertThat(prepared.newOrder().placedIn()).isEqualTo(CladeName.of("rosids"));
-        assertThat(prepared.newOrder().description()).isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
-        assertThat(prepared.newGenus().description()).isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        assertThat(prepared.newOrder().description()).isEqualTo(Description.PLACEHOLDER);
+        assertThat(prepared.newGenus().description()).isEqualTo(Description.PLACEHOLDER);
         assertThat(prepared.newGenus().commonNames()).isEmpty();
         assertThat(prepared.toDescribe()).as("the new parents, never the identified species")
                 .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
@@ -647,9 +647,9 @@ class PlantIdentificationReceiverTest {
                 .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
                         PlantGenusName.of("quercus")));
         assertThat(query.orders().getByName(PlantOrderName.of("fagales")).orElseThrow().description())
-                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+                .isEqualTo(Description.PLACEHOLDER);
         assertThat(query.genera().getByName(PlantGenusName.of("quercus")).orElseThrow().description())
-                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+                .isEqualTo(Description.PLACEHOLDER);
         assertThat(query.species().getByName(PlantSpeciesName.of("quercus-agrifolia")).orElseThrow().description())
                 .as("the identified rank keeps the model's own").isEqualTo(MODEL_DESCRIPTION);
     }
@@ -671,7 +671,7 @@ class PlantIdentificationReceiverTest {
     void cataloguedPlaceholderParent_isQueued_withTheNewRanks() {
         PlantIdentificationReceiver receiver = receiver(null, null);
         PlantFamily lamiaceae = query.families().getByName(PlantFamilyName.of("lamiaceae")).orElseThrow();
-        nte.get(PlantCommand.class).families().update(lamiaceae.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(PlantCommand.class).families().update(lamiaceae.withDescription(Description.PLACEHOLDER));
         List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
         EolProposedLineage thyme = new EolProposedLineage("Plantae", "Magnoliopsida", "Lamiales", "Lamiaceae",
@@ -702,7 +702,7 @@ class PlantIdentificationReceiverTest {
     void identifiedCataloguedPlaceholderRank_isQueued() {
         PlantIdentificationReceiver receiver = receiver(null, null);
         PlantFamily stored = query.families().getByName(PlantFamilyName.of("lamiaceae")).orElseThrow();
-        nte.get(PlantCommand.class).families().update(stored.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(PlantCommand.class).families().update(stored.withDescription(Description.PLACEHOLDER));
         List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
         ProposedAnswer proposed = proposing(new EolProposedLineage("Plantae", "Magnoliopsida", "Lamiales", "Lamiaceae", null, null), Map.of());

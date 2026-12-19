@@ -5,31 +5,34 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>com.naturalist</groupId>
-        <artifactId>kernels</artifactId>
+        <artifactId>identification</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
-    <artifactId>identification</artifactId>
-    <name>kernels :: identification</name>
+    <artifactId>identification-test-context</artifactId>
+    <name>identification :: identification-test-context</name>
 
     <dependencies>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>framework</artifactId>
+            <artifactId>identification-api</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>field-notes</artifactId>
+            <artifactId>identification-core</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>language-model-api</artifactId>
+            <artifactId>identification-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
         </dependency>
-
-        <!-- TEST DEPENDENCIES -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>language-model-test-context</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>framework-test</artifactId>
-            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

@@ -25,5 +25,5 @@ page that EOL's mock hierarchy and the organism catalogues share; a test holds t
 **Kept as they were.** Java packages (`com.naturalist.vision`, `com.naturalist.textgeneration`), the provider property,
 the resilience strategy names, the models and all runtime behaviour.
 
-**Left for the second change.** `RankDescriptionWriterTest` still has its own `CannedTextGeneration`: that change moves
-the test into `identification-core`, where it takes the shared mock.
+**Finished by the second change.** The `identification` kernel moved into the identification domain, and with it the
+last hand-written fake went: `RankDescriptionWriterImplTest` in `identification-core` uses the shared mock.

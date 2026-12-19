@@ -264,11 +264,6 @@
             </dependency>
             <dependency>
                 <groupId>com.naturalist</groupId>
-                <artifactId>identification</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.naturalist</groupId>
                 <artifactId>image-store-filesystem</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -434,6 +429,11 @@
             <dependency>
                 <groupId>com.naturalist</groupId>
                 <artifactId>identification-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>identification-test-context</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- ARACHNIDS -->

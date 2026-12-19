@@ -1,7 +1,7 @@
 package com.naturalist.arachnids;
 
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.identification.RankDescriptionWriter;
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.test.context.TestGraph;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -61,13 +61,13 @@ class ArachnidRedescribeWebMvcTest {
         ArachnidQuery query = graph.get(ArachnidQuery.class);
         ArachnidCommand command = graph.get(ArachnidCommand.class);
         command.orders().update(query.orders().getByName(ORDER).orElseThrow()
-                .withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+                .withDescription(Description.PLACEHOLDER));
         command.families().update(query.families().getByName(FAMILY).orElseThrow()
-                .withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+                .withDescription(Description.PLACEHOLDER));
         command.genera().update(query.genera().getByName(GENUS).orElseThrow()
-                .withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+                .withDescription(Description.PLACEHOLDER));
         command.species().update(query.species().getByName(SPECIES).orElseThrow()
-                .withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+                .withDescription(Description.PLACEHOLDER));
     }
 
     private static String button(String ranks, String name) {

@@ -26,6 +26,10 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>identification-test-context</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>language-model-test-context</artifactId>
         </dependency>
         <dependency>

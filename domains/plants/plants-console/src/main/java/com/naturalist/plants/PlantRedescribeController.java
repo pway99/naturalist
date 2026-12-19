@@ -3,7 +3,6 @@ package com.naturalist.plants;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -121,7 +120,7 @@ public class PlantRedescribeController {
             return notFound(listPage, redirect);
         }
         if (methodObserver.state(s -> s
-                .isTrue(RankDescriptionWriter.isPlaceholder(held.get()), "isPlaceholder"))
+                .isTrue(held.get().isPlaceholderText(), "isPlaceholder"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             redirect.addFlashAttribute(NOTICE, NOT_A_PLACEHOLDER);

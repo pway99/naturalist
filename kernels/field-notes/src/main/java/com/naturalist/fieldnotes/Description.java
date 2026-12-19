@@ -1,5 +1,6 @@
 package com.naturalist.fieldnotes;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 
@@ -43,6 +44,17 @@ public record Description(
         String university
 ) implements ValueObject {
 
+    /** What an entity holds until its description is written. */
+    public static final Description PLACEHOLDER = sameAtEveryLevel("Identified via vision -- description pending.");
+
+    /** The spelling of the placeholder that rows written by older code hold. */
+    private static final Description EM_DASH_PLACEHOLDER =
+            sameAtEveryLevel("Identified via vision \u2014 description pending.");
+
+    private static Description sameAtEveryLevel(String text) {
+        return new Description(text, text, text, text);
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
@@ -50,5 +62,14 @@ public record Description(
                 .notNull(elementary, "elementary")
                 .notNull(secondary, "secondary")
                 .notNull(university, "university");
+    }
+
+    /**
+     * Whether this is still the {@link #PLACEHOLDER}, in its own or its older em-dash spelling. Four levels that merely
+     * read alike are a real description. It is a question, not a component, so it is never written to JSON.
+     */
+    @JsonIgnore
+    public boolean isPlaceholderText() {
+        return equals(PLACEHOLDER) || equals(EM_DASH_PLACEHOLDER);
     }
 }

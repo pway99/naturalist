@@ -38,7 +38,6 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.test.context.Wired;
-import com.naturalist.textgeneration.TextGenerationService;
 import com.naturalist.textgeneration.TextGenerationServiceMock;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
@@ -129,7 +128,7 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.newFamily().huntingStrategy()).as("the model's arachnid block")
                 .isEqualTo(HuntingStrategy.AMBUSH);
         assertThat(prepared.newFamily().description()).as("saved as the placeholder, described in the background")
-                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+                .isEqualTo(Description.PLACEHOLDER);
         assertThat(prepared.newGenus().name()).isEqualTo(ArachnidGenusName.of("misumena"));
         assertThat(prepared.newGenus().familyName()).isEqualTo(ArachnidFamilyName.of("testomisidae"));
         assertThat(prepared.newSpecies().name()).isEqualTo(species);
@@ -362,10 +361,10 @@ class ArachnidIdentificationReceiverTest {
         EolRankSource failing = pages -> {
             throw new IllegalStateException("EOL is down");
         };
-        ArachnidIdentificationReceiver receiver = new ArachnidIdentificationReceiver(writing("AMBUSH"),
-                nte.get(LibraryCommand.class), nte.get(ArachnidQuery.class), nte.get(TreeOfLifeQuery.class),
+        writing("AMBUSH");
+        ArachnidIdentificationReceiver receiver = new ArachnidIdentificationReceiver(nte.get(LibraryCommand.class), nte.get(ArachnidQuery.class), nte.get(TreeOfLifeQuery.class),
                 nte.get(ArachnidCatalogIdentificationTransaction.class), failing, nte.get(DomainEvents.class),
-                nte.get(ArachnidRankDescriber.class));
+                nte.get(ArachnidRankDescriber.class), nte.get(RankDescriptionWriter.class));
 
         receiver.prepare(placed(proposing(modelLineage(), Map.of()),
                 misumenaPlacement("1153", "900000002", "900000003")), null);
@@ -383,11 +382,11 @@ class ArachnidIdentificationReceiverTest {
             reads.add("read");
             return RankFactsCollection.empty();
         };
-        ArachnidIdentificationReceiver receiver = new ArachnidIdentificationReceiver(
-                writing(null), nte.get(LibraryCommand.class),
+        writing(null);
+        ArachnidIdentificationReceiver receiver = new ArachnidIdentificationReceiver(nte.get(LibraryCommand.class),
                 nte.get(ArachnidQuery.class), nte.get(TreeOfLifeQuery.class),
                 nte.get(ArachnidCatalogIdentificationTransaction.class), counting, nte.get(DomainEvents.class),
-                nte.get(ArachnidRankDescriber.class));
+                nte.get(ArachnidRankDescriber.class), nte.get(RankDescriptionWriter.class));
 
         receiver.prepare(placed(proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
                 misumenaPlacement("1153", "900000002", "900000003")), null);
@@ -448,9 +447,9 @@ class ArachnidIdentificationReceiverTest {
         assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactlyInAnyOrder(ArachnidFamilyName.of("testomisidae"), ArachnidGenusName.of("misumena")));
         assertThat(query.families().getByName(ArachnidFamilyName.of("testomisidae")).orElseThrow().description())
-                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+                .isEqualTo(Description.PLACEHOLDER);
         assertThat(query.genera().getByName(ArachnidGenusName.of("misumena")).orElseThrow().description())
-                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+                .isEqualTo(Description.PLACEHOLDER);
         assertThat(query.species().getByName(ArachnidSpeciesName.of("misumena-vatia")).orElseThrow().description())
                 .as("the identified rank keeps the model's own").isEqualTo(MODEL_DESCRIPTION);
     }
@@ -473,7 +472,7 @@ class ArachnidIdentificationReceiverTest {
         ArachnidIdentificationReceiver receiver = receiver(null);
         ArachnidFamily thomisidae = query.families().getByName(ArachnidFamilyName.of("thomisidae")).orElseThrow();
         nte.get(ArachnidCommand.class).families()
-                .update(thomisidae.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+                .update(thomisidae.withDescription(Description.PLACEHOLDER));
         List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
         EolProposedLineage known = new EolProposedLineage("Animalia", "Arachnida", "Araneae", "Thomisidae",
@@ -536,7 +535,7 @@ class ArachnidIdentificationReceiverTest {
         assertThat(landing.name()).isEqualTo(order);
         assertThat(query.families().getByName(ArachnidFamilyName.of("testphalangiidae"))).isEmpty();
         assertThat(query.orders().getByName(order).orElseThrow().description())
-                .isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+                .isEqualTo(Description.PLACEHOLDER);
         assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactly(order));
     }
 
@@ -544,7 +543,7 @@ class ArachnidIdentificationReceiverTest {
     void identifiedCataloguedPlaceholderRank_isQueued() {
         ArachnidIdentificationReceiver receiver = receiver(null);
         ArachnidFamily stored = query.families().getByName(ArachnidFamilyName.of("thomisidae")).orElseThrow();
-        nte.get(ArachnidCommand.class).families().update(stored.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(ArachnidCommand.class).families().update(stored.withDescription(Description.PLACEHOLDER));
         List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
         ProposedAnswer proposed = proposing(new EolProposedLineage("Animalia", "Arachnida", "Araneae", "Thomisidae", null, null), Map.of());
@@ -628,13 +627,12 @@ class ArachnidIdentificationReceiverTest {
         EolRankSource withFacts = pages -> RankFactsCollection.of(pages.contains(EolPageId.of("1253632"))
                 ? List.of(new EolRankFacts(EolPageId.of("1253632"), "Lives on flowers.", List.of(fact)))
                 : List.of());
-        TextGenerationService writing = writing(null);
+        writing(null);
         ArachnidRankDescriber describer = new ArachnidRankDescriber(nte.get(EolHierarchyQuery.class), withFacts,
-                writing, nte.get(LibraryCommand.class));
-        ArachnidIdentificationReceiver receiver = new ArachnidIdentificationReceiver(writing,
-                nte.get(LibraryCommand.class), nte.get(ArachnidQuery.class), nte.get(TreeOfLifeQuery.class),
+                nte.get(LibraryCommand.class), nte.get(RankDescriptionWriter.class));
+        ArachnidIdentificationReceiver receiver = new ArachnidIdentificationReceiver(nte.get(LibraryCommand.class), nte.get(ArachnidQuery.class), nte.get(TreeOfLifeQuery.class),
                 nte.get(ArachnidCatalogIdentificationTransaction.class), withFacts, nte.get(DomainEvents.class),
-                describer);
+                describer, nte.get(RankDescriptionWriter.class));
         List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
 
@@ -646,7 +644,7 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.newFamily()).as("Thomisidae is catalogued: the catalogue wins").isNull();
         assertThat(prepared.newGenus().name()).isEqualTo(genus);
         assertThat(prepared.newGenus().familyName()).isEqualTo(ArachnidFamilyName.of("thomisidae"));
-        assertThat(prepared.newGenus().description()).isEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        assertThat(prepared.newGenus().description()).isEqualTo(Description.PLACEHOLDER);
         assertThat(prepared.newSpecies().name()).isEqualTo(species);
         assertThat(prepared.newSpecies().description().preschool()).isEqualTo(TextGenerationServiceMock.written("Misumena vatia", "descriptionPreschool"));
         assertThat(prepared.newSpecies().commonNames()).isEmpty();

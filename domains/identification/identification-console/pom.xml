@@ -6,7 +6,7 @@
 
     <parent>
         <groupId>com.naturalist</groupId>
-        <artifactId>identification-domain</artifactId>
+        <artifactId>identification</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
 
@@ -35,7 +35,7 @@
         <!-- IdentificationRefused: the gates' refusal -->
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>identification</artifactId>
+            <artifactId>identification-api</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>

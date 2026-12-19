@@ -19,7 +19,6 @@ import com.naturalist.library.LibraryCommand;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicSpecies;
-import com.naturalist.textgeneration.TextGenerationService;
 import com.naturalist.textgeneration.TextGenerationServiceMock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -72,7 +71,7 @@ class ArachnidDescriptionCommandImplTest {
     @Test
     void describe_writesAPlaceholderRank_fromEolsPage() {
         ArachnidCommand.DescriptionCommand command = command(true);
-        storeOrderDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeOrderDescription(Description.PLACEHOLDER);
 
         command.describe(Set.of(ARANEAE));
 
@@ -84,7 +83,7 @@ class ArachnidDescriptionCommandImplTest {
     void describe_writesThePagePlacementPutsTheRankOn() {
         ArachnidCommand.DescriptionCommand command = command(true);
         ArachnidOrder order = nte.get(ArachnidQuery.class).orders().getByName(ARANEAE).orElseThrow();
-        nte.get(ArachnidCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+        nte.get(ArachnidCommand.class).orders().update(order.withDescription(Description.PLACEHOLDER)
                 .withEolPage(null));
 
         command.describe(Set.of(ARANEAE));
@@ -97,7 +96,7 @@ class ArachnidDescriptionCommandImplTest {
     void describe_aPageAnotherRankHolds_isCountedAndLeftOff_andTheDescriptionStillLands() {
         ArachnidCommand.DescriptionCommand command = command(true);
         ArachnidOrder order = nte.get(ArachnidQuery.class).orders().getByName(ARANEAE).orElseThrow();
-        nte.get(ArachnidCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+        nte.get(ArachnidCommand.class).orders().update(order.withDescription(Description.PLACEHOLDER)
                 .withEolPage(null));
         ArachnidFamily family = nte.get(ArachnidQuery.class).families().getByName(THOMISIDAE).orElseThrow();
         nte.get(ArachnidCommand.class).families().update(family.withEolPage(EolPageId.of("166")));
@@ -105,7 +104,7 @@ class ArachnidDescriptionCommandImplTest {
         command.describe(Set.of(ARANEAE));
 
         ArachnidOrder stored = nte.get(ArachnidQuery.class).orders().getByName(ARANEAE).orElseThrow();
-        assertThat(stored.description().preschool()).isNotEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION.preschool());
+        assertThat(stored.description().preschool()).isNotEqualTo(Description.PLACEHOLDER.preschool());
         assertThat(stored.eolPage()).isNull();
         assertThat(nte.counts().violations("ArachnidDescriptionCommandImpl.describe.pageHeldByAnotherRank")).hasSize(1);
     }
@@ -113,11 +112,11 @@ class ArachnidDescriptionCommandImplTest {
     @Test
     void describe_ranksOfSeveralKinds_areReadPerKind_andOnlyThoseEolPlacesAreWritten() {
         ArachnidCommand.DescriptionCommand command = command(true);
-        storeOrderDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeOrderDescription(Description.PLACEHOLDER);
         ArachnidFamily family = nte.get(ArachnidQuery.class).families().getByName(THOMISIDAE).orElseThrow();
-        nte.get(ArachnidCommand.class).families().update(family.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(ArachnidCommand.class).families().update(family.withDescription(Description.PLACEHOLDER));
         ArachnidGenus genus = nte.get(ArachnidQuery.class).genera().getByName(MISUMESSUS).orElseThrow();
-        nte.get(ArachnidCommand.class).genera().update(genus.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(ArachnidCommand.class).genera().update(genus.withDescription(Description.PLACEHOLDER));
 
         command.describe(Set.of(ARANEAE, THOMISIDAE, MISUMESSUS));
 
@@ -125,8 +124,7 @@ class ArachnidDescriptionCommandImplTest {
         assertThat(model().userPrompts()).as("EOL's test hierarchy places the order and the family, not the genus").hasSize(2);
         assertThat(nte.get(ArachnidQuery.class).families().getByName(THOMISIDAE).orElseThrow().description()
                 .preschool()).isEqualTo(TextGenerationServiceMock.written("Thomisidae", "descriptionPreschool"));
-        assertThat(RankDescriptionWriter.isPlaceholder(
-                nte.get(ArachnidQuery.class).genera().getByName(MISUMESSUS).orElseThrow().description())).isTrue();
+        assertThat(nte.get(ArachnidQuery.class).genera().getByName(MISUMESSUS).orElseThrow().description().isPlaceholderText()).isTrue();
         assertThat(nte.counts().violations("ArachnidDescriptionCommandImpl.describe.genusDescriptionWritten")).hasSize(1);
     }
 
@@ -134,7 +132,7 @@ class ArachnidDescriptionCommandImplTest {
     void describe_leavesARealDescription_andCountsTheSkip() {
         ArachnidCommand.DescriptionCommand command = command(true);
         Description before = storedOrderDescription();
-        assertThat(RankDescriptionWriter.isPlaceholder(before)).isFalse();
+        assertThat(before.isPlaceholderText()).isFalse();
 
         command.describe(Set.of(ARANEAE));
 
@@ -156,11 +154,11 @@ class ArachnidDescriptionCommandImplTest {
     @Test
     void describe_onFallback_keepsThePlaceholder() {
         ArachnidCommand.DescriptionCommand command = command(false);
-        storeOrderDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeOrderDescription(Description.PLACEHOLDER);
 
         command.describe(Set.of(ARANEAE));
 
-        assertThat(RankDescriptionWriter.isPlaceholder(storedOrderDescription())).isTrue();
+        assertThat(storedOrderDescription().isPlaceholderText()).isTrue();
         assertThat(nte.counts().violations("ArachnidDescriptionCommandImpl.describe.orderDescriptionWritten"))
                 .hasSize(1);
     }
@@ -177,18 +175,17 @@ class ArachnidDescriptionCommandImplTest {
                 ? List.of(new EolRankFacts(EolPageId.of("1253632"), "Lives on flowers.", List.of(fact)))
                 : List.of());
         command(true);
-        TextGenerationService writing = nte.get(TextGenerationService.class);
         // the graph builds the real source, so a source with a fact is handed to a describer built here
         ArachnidCommand.DescriptionCommand command = new ArachnidDescriptionCommandImpl(
-                new ArachnidRankDescriber(nte.get(EolHierarchyQuery.class), withFacts, writing,
-                        nte.get(LibraryCommand.class)),
+                new ArachnidRankDescriber(nte.get(EolHierarchyQuery.class), withFacts,
+                        nte.get(LibraryCommand.class), nte.get(RankDescriptionWriter.class)),
                 nte.get(ArachnidQuery.class), nte.get(ArachnidEntityCommands.class));
         ArachnidCommand arachnids = nte.get(ArachnidCommand.class);
         Description real = nte.get(ArachnidQuery.class).families().getByName(THOMISIDAE).orElseThrow().description();
         arachnids.genera().insert(new ArachnidGenus(ArachnidGenusName.of("misumena"), THOMISIDAE,
                 TaxonomicFamily.of("Thomisidae"), TaxonomicGenus.of("Misumena"), real, Set.of(), null));
         arachnids.species().insert(new ArachnidSpecies(VATIA, ArachnidGenusName.of("misumena"),
-                TaxonomicSpecies.of("vatia"), RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), HuntingStrategy.AMBUSH,
+                TaxonomicSpecies.of("vatia"), Description.PLACEHOLDER, Set.of(), HuntingStrategy.AMBUSH,
                 null, null));
 
         command.describe(Set.of(VATIA));

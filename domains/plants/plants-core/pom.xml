@@ -52,12 +52,6 @@
             <groupId>com.naturalist</groupId>
             <artifactId>identification-api</artifactId>
         </dependency>
-        <!-- RankDescriptionWriter: a new parent rank's Durrell descriptions, a new species' growth habit and
-             life cycle. -->
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>identification</artifactId>
-        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>language-model-api</artifactId>
@@ -93,6 +87,11 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>library-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-test-context</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

@@ -2,28 +2,26 @@ package com.naturalist.plants;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
+import com.naturalist.data.Pages;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.journal.JournalQuery;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
+import com.naturalist.fieldnotes.Description;
+import com.naturalist.fieldnotes.render.DescriptionRenderer;
+import com.naturalist.library.CladeRegion;
+import com.naturalist.library.CladeStep;
+import com.naturalist.library.CladeView;
+import com.naturalist.library.TreeOfLifeQuery;
+import com.naturalist.library.TreeOfLifeQuery.CladeTreeNode;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.data.Page;
-import com.naturalist.data.Pages;
-import com.naturalist.data.PageRequest;
-import com.naturalist.fieldnotes.Description;
-import com.naturalist.fieldnotes.render.DescriptionRenderer;
-import com.naturalist.identification.RankDescriptionWriter;
-import com.naturalist.library.CladeRegion;
-import com.naturalist.library.TreeOfLifeQuery;
-import com.naturalist.library.TreeOfLifeQuery.CladeTreeNode;
-import com.naturalist.library.CladeStep;
-import com.naturalist.library.CladeView;
-import com.naturalist.plants.render.PlantsParagraphCues;
 import com.naturalist.plants.cultivar.Cultivar;
 import com.naturalist.plants.cultivar.CultivarName;
 import com.naturalist.plants.cultivar.CultivarQuery;
@@ -36,6 +34,7 @@ import com.naturalist.plants.management.PlantProgramQuery;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituent;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituentName;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituentQuery;
+import com.naturalist.plants.render.PlantsParagraphCues;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
@@ -897,7 +896,7 @@ public class PlantsController {
     private static void addRedescribe(Model model, HttpServletRequest request, Description description,
                                       String action) {
         boolean admin = Boolean.TRUE.equals(request.getAttribute("naturalistAdmin"));
-        model.addAttribute("canRedescribe", admin && RankDescriptionWriter.isPlaceholder(description));
+        model.addAttribute("canRedescribe", admin && description.isPlaceholderText());
         model.addAttribute("redescribeAction", action);
     }
 

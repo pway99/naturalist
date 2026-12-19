@@ -3,7 +3,6 @@ package com.naturalist.plants;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.textgeneration.TextGenerationServiceMock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -23,7 +22,7 @@ class PlantDescriptionWorkerTest {
     @Test
     void anEvent_describesItsRanks() {
         PlantOrder order = nte.get(PlantQuery.class).orders().getByName(ORDER).orElseThrow();
-        nte.get(PlantCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(PlantCommand.class).orders().update(order.withDescription(Description.PLACEHOLDER));
         nte.get(PlantDescriptionWorker.class);
 
         nte.get(DomainEvents.class).publish(PlantRanksToDescribe.of(Set.of(ORDER)));

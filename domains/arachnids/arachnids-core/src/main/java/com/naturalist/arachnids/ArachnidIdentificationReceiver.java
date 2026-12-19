@@ -24,8 +24,8 @@ import com.naturalist.events.DomainEvents;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.FollowUpTurn;
-import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.IdentificationReceiver;
+import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.PagePlacement;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
@@ -52,7 +52,6 @@ import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicOrder;
 import com.naturalist.taxonomy.TaxonomicSpecies;
-import com.naturalist.textgeneration.TextGenerationService;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
@@ -148,15 +147,14 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     // Describes the rank an EOL page names, inline, and cites after the write the EOL facts its description states.
     private final ArachnidRankDescriber describer;
 
-    ArachnidIdentificationReceiver(TextGenerationService textGenerationService,
-                                   LibraryCommand libraryCommand,
+    ArachnidIdentificationReceiver(LibraryCommand libraryCommand,
                                    ArachnidQuery arachnidQuery,
                                    TreeOfLifeQuery treeOfLifeQuery,
                                    ArachnidCatalogIdentificationTransaction transaction,
                                    EolRankSource rankSource,
                                    DomainEvents events,
-                                   ArachnidRankDescriber describer) {
-        Objects.requireNonNull(textGenerationService, "textGenerationService");
+                                   ArachnidRankDescriber describer,
+                                   RankDescriptionWriter rankDescriptionWriter) {
         Objects.requireNonNull(libraryCommand, "libraryCommand");
         Objects.requireNonNull(arachnidQuery, "arachnidQuery");
         Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
@@ -164,7 +162,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         Objects.requireNonNull(rankSource, "rankSource");
         Objects.requireNonNull(events, "events");
         Objects.requireNonNull(describer, "describer");
-        this.rankDescriptionWriter = new RankDescriptionWriter(textGenerationService);
+        Objects.requireNonNull(rankDescriptionWriter, "rankDescriptionWriter");
+        this.rankDescriptionWriter = rankDescriptionWriter;
         this.libraryCommand = libraryCommand;
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
@@ -537,7 +536,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     /** The description written for a rung from its page; the placeholder for one not described here. */
     private static Description pageDescriptionOf(int rung, Map<Integer, RankDescription> written) {
         RankDescription description = written.get(rung);
-        return description != null ? description.description() : RankDescriptionWriter.FALLBACK_DESCRIPTION;
+        return description != null ? description.description() : Description.PLACEHOLDER;
     }
 
     // ----- the names -----
@@ -730,20 +729,20 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 ? arachnidQuery.genera().findByNameSet(Set.of(names.genusName())).stream().toList() : List.of();
         if (genera.stream()
                 .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedGenus")))
-                .anyMatch(row -> RankDescriptionWriter.isPlaceholder(row.description()))) {
+                .anyMatch(row -> row.description().isPlaceholderText())) {
             placeholders.add(GENUS);
         }
         List<ArachnidFamily> families = depth > FAMILY
                 ? arachnidQuery.families().findByNameSet(Set.of(names.familyName())).stream().toList() : List.of();
         if (families.stream()
                 .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedFamily")))
-                .anyMatch(row -> RankDescriptionWriter.isPlaceholder(row.description()))) {
+                .anyMatch(row -> row.description().isPlaceholderText())) {
             placeholders.add(FAMILY);
         }
         List<ArachnidOrder> orders = arachnidQuery.orders().findByNameSet(Set.of(names.orderName())).stream().toList();
         if (orders.stream()
                 .filter(methodObserver.validState(Level.WARN, (c, row) -> c.namedEntity(row, "storedOrder")))
-                .anyMatch(row -> RankDescriptionWriter.isPlaceholder(row.description()))) {
+                .anyMatch(row -> row.description().isPlaceholderText())) {
             placeholders.add(ORDER);
         }
         boolean genus = !genera.isEmpty();
@@ -854,7 +853,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
             return proposed.description();
         }
         RankDescription inline = written.get(rung);
-        return inline != null ? inline.description() : RankDescriptionWriter.FALLBACK_DESCRIPTION;
+        return inline != null ? inline.description() : Description.PLACEHOLDER;
     }
 
     private static Set<CommonName> commonNamesOf(int rung, int deepest, boolean modelDescribesDeepest,

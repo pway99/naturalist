@@ -13,6 +13,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescription;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtrasSchema;
@@ -23,7 +24,6 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.textgeneration.TextGenerationService;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
@@ -69,15 +69,15 @@ class ArachnidRankDescriber {
 
     ArachnidRankDescriber(EolHierarchyQuery hierarchy,
                           EolRankSource rankSource,
-                          TextGenerationService textGeneration,
-                          LibraryCommand libraryCommand) {
+                          LibraryCommand libraryCommand,
+                          RankDescriptionWriter rankDescriptionWriter) {
         Objects.requireNonNull(hierarchy, "hierarchy");
         Objects.requireNonNull(rankSource, "rankSource");
-        Objects.requireNonNull(textGeneration, "textGeneration");
         Objects.requireNonNull(libraryCommand, "libraryCommand");
+        Objects.requireNonNull(rankDescriptionWriter, "rankDescriptionWriter");
         this.hierarchy = hierarchy;
         this.rankSource = rankSource;
-        this.rankDescriptionWriter = new RankDescriptionWriter(textGeneration);
+        this.rankDescriptionWriter = rankDescriptionWriter;
         this.libraryCommand = libraryCommand;
     }
 
@@ -280,7 +280,7 @@ class ArachnidRankDescriber {
 
     private static DescribedRank placeholder() {
         return new DescribedRank(
-                new RankDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION, List.of(), null, Boolean.TRUE),
+                new RankDescription(Description.PLACEHOLDER, List.of(), null, Boolean.TRUE),
                 List.of(), null);
     }
 }

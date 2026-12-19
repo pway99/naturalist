@@ -1,7 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.identification.RankDescriptionWriter;
+import com.naturalist.fieldnotes.Description;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -167,7 +167,7 @@ class InsectRedescribeWebMvcTest {
         InsectSpeciesInfo species = InsectsControllerTestConfig.INSECTS.insectQuery().species().getByName(ANAX_JUNIUS)
                 .orElseThrow();
         InsectsControllerTestConfig.INSECTS.insectCommand().species()
-                .update(species.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+                .update(species.withDescription(Description.PLACEHOLDER));
     }
 
     @Test

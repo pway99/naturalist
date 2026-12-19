@@ -31,7 +31,6 @@ import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.identification.PagePlacement;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.library.CitationAssociation;
 import com.naturalist.library.CitationAssociationCollection;
@@ -489,10 +488,8 @@ class InsectIdentificationReceiverTest {
 
         keep(receiver(), placed(withRank(SAMPLE, "SPECIES", MANTIS)));
 
-        assertThat(RankDescriptionWriter.isPlaceholder(
-                query.families().getByName(InsectFamilyName.of("mantidae")).orElseThrow().description())).isTrue();
-        assertThat(RankDescriptionWriter.isPlaceholder(
-                query.genera().getByName(InsectGenusName.of("stagmomantis")).orElseThrow().description())).isTrue();
+        assertThat(query.families().getByName(InsectFamilyName.of("mantidae")).orElseThrow().description().isPlaceholderText()).isTrue();
+        assertThat(query.genera().getByName(InsectGenusName.of("stagmomantis")).orElseThrow().description().isPlaceholderText()).isTrue();
         assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactlyInAnyOrder(
                 InsectOrderName.of("mantodea"), InsectFamilyName.of("mantidae"), InsectGenusName.of("stagmomantis")));
         assertThat(model().userPrompts()).as("no text generation during the request").isEmpty();
@@ -545,8 +542,7 @@ class InsectIdentificationReceiverTest {
     void cataloguedPlaceholderParent_isQueuedAgain() {
         InsectIdentificationReceiver receiver = receiver();
         keep(receiver, placed(SAMPLE));
-        assertThat(RankDescriptionWriter.isPlaceholder(
-                query.genera().getByName(InsectGenusName.of("testus")).orElseThrow().description())).isTrue();
+        assertThat(query.genera().getByName(InsectGenusName.of("testus")).orElseThrow().description().isPlaceholderText()).isTrue();
         List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
 
@@ -562,7 +558,7 @@ class InsectIdentificationReceiverTest {
         // Syrphidae is catalogued; here it still holds the placeholder, as Vespidae did
         InsectFamilyInfo syrphidae = query.families().getByName(InsectFamilyName.of("syrphidae")).orElseThrow();
         nte.get(InsectCommand.class).families()
-                .update(syrphidae.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+                .update(syrphidae.withDescription(Description.PLACEHOLDER));
         List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
         ProposedAnswer family = withRank(SAMPLE, "FAMILY",
@@ -671,7 +667,7 @@ class InsectIdentificationReceiverTest {
         // Polistes is catalogued; here it still holds the placeholder, so the page's write queues it, and the event
         // is published: the species must be absent from a published event, not merely from one never sent
         InsectGenusInfo polistes = query.genera().getByName(InsectGenusName.of("polistes")).orElseThrow();
-        nte.get(InsectCommand.class).genera().update(polistes.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(InsectCommand.class).genera().update(polistes.withDescription(Description.PLACEHOLDER));
         List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
 
@@ -679,7 +675,7 @@ class InsectIdentificationReceiverTest {
         receiver.commit(prepared);
 
         Description description = query.species().getByName(AURIFER).orElseThrow().description();
-        assertThat(RankDescriptionWriter.isPlaceholder(description)).isFalse();
+        assertThat(description.isPlaceholderText()).isFalse();
         assertThat(description.preschool()).isEqualTo(TextGenerationServiceMock.written("Polistes aurifer", "descriptionPreschool"));
         assertThat(model().userPrompts()).as("one text-generation call, for the species").singleElement()
                 .satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Polistes aurifer"));

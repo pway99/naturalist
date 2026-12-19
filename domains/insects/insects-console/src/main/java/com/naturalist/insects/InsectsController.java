@@ -2,31 +2,30 @@ package com.naturalist.insects;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
+import com.naturalist.data.Page;
+import com.naturalist.data.PageRequest;
+import com.naturalist.data.Pages;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.journal.JournalQuery;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.identification.RankDescriptionWriter;
-import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.ddd.EntityName;
-import com.naturalist.ddd.ReadModel;
+import com.naturalist.fieldnotes.render.DescriptionRenderer;
 import com.naturalist.insects.InsectEntityCollections.ImageCollection;
 import com.naturalist.insects.lifestage.InsectLifeStageEntityCollections.LifeStageCollection;
+import com.naturalist.insects.render.InsectsParagraphCues;
+import com.naturalist.library.CladeRegion;
+import com.naturalist.library.CladeStep;
+import com.naturalist.library.CladeView;
+import com.naturalist.library.GlossaryLinker;
+import com.naturalist.library.TreeOfLifeQuery;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
-import com.naturalist.data.Page;
-import com.naturalist.data.PageRequest;
-import com.naturalist.data.Pages;
-import com.naturalist.fieldnotes.render.DescriptionRenderer;
-import com.naturalist.insects.render.InsectsParagraphCues;
-import com.naturalist.library.TreeOfLifeQuery;
-import com.naturalist.library.CladeStep;
-import com.naturalist.library.CladeRegion;
-import com.naturalist.library.CladeView;
-import com.naturalist.library.GlossaryLinker;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -1068,7 +1067,7 @@ public class InsectsController {
     private static void addRedescribe(Model model, HttpServletRequest request, Description description,
                                       String action) {
         boolean admin = Boolean.TRUE.equals(request.getAttribute("naturalistAdmin"));
-        model.addAttribute("canRedescribe", admin && RankDescriptionWriter.isPlaceholder(description));
+        model.addAttribute("canRedescribe", admin && description.isPlaceholderText());
         model.addAttribute("redescribeAction", action);
     }
 

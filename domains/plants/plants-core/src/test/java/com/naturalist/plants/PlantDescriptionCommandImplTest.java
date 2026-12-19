@@ -7,7 +7,6 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.library.CitationAssociation;
 import com.naturalist.library.CitationAssociationQuery;
 import com.naturalist.taxonomy.TaxonomicFamily;
@@ -66,7 +65,7 @@ class PlantDescriptionCommandImplTest {
     @Test
     void describe_writesAPlaceholderRank_fromEolsPage() {
         PlantCommand.DescriptionCommand command = command(true);
-        storeOrderDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeOrderDescription(Description.PLACEHOLDER);
 
         command.describe(Set.of(LAMIALES));
 
@@ -78,7 +77,7 @@ class PlantDescriptionCommandImplTest {
     void describe_writesThePagePlacementPutsTheRankOn() {
         PlantCommand.DescriptionCommand command = command(true);
         PlantOrder order = nte.get(PlantQuery.class).orders().getByName(LAMIALES).orElseThrow();
-        nte.get(PlantCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+        nte.get(PlantCommand.class).orders().update(order.withDescription(Description.PLACEHOLDER)
                 .withEolPage(null));
 
         command.describe(Set.of(LAMIALES));
@@ -91,7 +90,7 @@ class PlantDescriptionCommandImplTest {
     void describe_aPageAnotherRankHolds_isCountedAndLeftOff_andTheDescriptionStillLands() {
         PlantCommand.DescriptionCommand command = command(true);
         PlantOrder order = nte.get(PlantQuery.class).orders().getByName(LAMIALES).orElseThrow();
-        nte.get(PlantCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+        nte.get(PlantCommand.class).orders().update(order.withDescription(Description.PLACEHOLDER)
                 .withEolPage(null));
         PlantFamily family = nte.get(PlantQuery.class).families().getByName(LAMIACEAE).orElseThrow();
         nte.get(PlantCommand.class).families().update(family.withEolPage(EolPageId.of("4300")));
@@ -99,7 +98,7 @@ class PlantDescriptionCommandImplTest {
         command.describe(Set.of(LAMIALES));
 
         PlantOrder stored = nte.get(PlantQuery.class).orders().getByName(LAMIALES).orElseThrow();
-        assertThat(stored.description().preschool()).isNotEqualTo(RankDescriptionWriter.FALLBACK_DESCRIPTION.preschool());
+        assertThat(stored.description().preschool()).isNotEqualTo(Description.PLACEHOLDER.preschool());
         assertThat(stored.eolPage()).isNull();
         assertThat(nte.counts().violations("PlantDescriptionCommandImpl.describe.pageHeldByAnotherRank")).hasSize(1);
     }
@@ -107,20 +106,18 @@ class PlantDescriptionCommandImplTest {
     @Test
     void describe_ranksOfSeveralKinds_areReadPerKind_andOnlyThoseEolPlacesAreWritten() {
         PlantCommand.DescriptionCommand command = command(true);
-        storeOrderDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeOrderDescription(Description.PLACEHOLDER);
         PlantFamily family = nte.get(PlantQuery.class).families().getByName(LAMIACEAE).orElseThrow();
-        nte.get(PlantCommand.class).families().update(family.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(PlantCommand.class).families().update(family.withDescription(Description.PLACEHOLDER));
         PlantGenus genus = nte.get(PlantQuery.class).genera().getByName(THYMUS).orElseThrow();
-        nte.get(PlantCommand.class).genera().update(genus.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(PlantCommand.class).genera().update(genus.withDescription(Description.PLACEHOLDER));
 
         command.describe(Set.of(LAMIALES, LAMIACEAE, THYMUS));
 
         assertThat(storedOrderDescription().preschool()).isEqualTo(TextGenerationServiceMock.written("Lamiales", "descriptionPreschool"));
         assertThat(model().userPrompts()).as("EOL's test hierarchy places only the order").hasSize(1);
-        assertThat(RankDescriptionWriter.isPlaceholder(
-                nte.get(PlantQuery.class).families().getByName(LAMIACEAE).orElseThrow().description())).isTrue();
-        assertThat(RankDescriptionWriter.isPlaceholder(
-                nte.get(PlantQuery.class).genera().getByName(THYMUS).orElseThrow().description())).isTrue();
+        assertThat(nte.get(PlantQuery.class).families().getByName(LAMIACEAE).orElseThrow().description().isPlaceholderText()).isTrue();
+        assertThat(nte.get(PlantQuery.class).genera().getByName(THYMUS).orElseThrow().description().isPlaceholderText()).isTrue();
         assertThat(nte.counts().violations("PlantDescriptionCommandImpl.describe.familyDescriptionWritten")).hasSize(1);
         assertThat(nte.counts().violations("PlantDescriptionCommandImpl.describe.genusDescriptionWritten")).hasSize(1);
     }
@@ -129,7 +126,7 @@ class PlantDescriptionCommandImplTest {
     void describe_leavesARealDescription_andCountsTheSkip() {
         PlantCommand.DescriptionCommand command = command(true);
         Description before = storedOrderDescription();
-        assertThat(RankDescriptionWriter.isPlaceholder(before)).isFalse();
+        assertThat(before.isPlaceholderText()).isFalse();
 
         command.describe(Set.of(LAMIALES));
 
@@ -151,11 +148,11 @@ class PlantDescriptionCommandImplTest {
     @Test
     void describe_onFallback_keepsThePlaceholder() {
         PlantCommand.DescriptionCommand command = command(false);
-        storeOrderDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeOrderDescription(Description.PLACEHOLDER);
 
         command.describe(Set.of(LAMIALES));
 
-        assertThat(RankDescriptionWriter.isPlaceholder(storedOrderDescription())).isTrue();
+        assertThat(storedOrderDescription().isPlaceholderText()).isTrue();
         assertThat(nte.counts().violations("PlantDescriptionCommandImpl.describe.orderDescriptionWritten"))
                 .hasSize(1);
     }
@@ -174,7 +171,7 @@ class PlantDescriptionCommandImplTest {
         plants.genera().insert(new PlantGenus(PlantGenusName.of("quercus"), PlantFamilyName.of("fagaceae"),
                 TaxonomicFamily.of("Fagaceae"), TaxonomicGenus.of("Quercus"), real, Set.of(), null));
         plants.species().insert(new PlantSpecies(AGRIFOLIA, PlantGenusName.of("quercus"), TaxonomicSpecies.of("agrifolia"),
-                RankDescriptionWriter.FALLBACK_DESCRIPTION, GrowthHabit.TREE, LifeCycle.PERENNIAL, Set.of(), Set.of(), null));
+                Description.PLACEHOLDER, GrowthHabit.TREE, LifeCycle.PERENNIAL, Set.of(), Set.of(), null));
     }
 
     @Test

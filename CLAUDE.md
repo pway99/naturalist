@@ -73,12 +73,10 @@ kernels/
                         BehavioralCollection, Resilience facade
   framework-test/     — TestEntitySource, TestEntitySourceTest, EntityRepositoryTest,
                         NaturalistDatabase, NaturalistTestExtension, TestDataHelper
-  field-notes/        — Description (four-level Durrell description)
+  field-notes/        — Description (four-level Durrell description, and the placeholder a rank holds until it is written)
   taxonomy/           — TaxonomicClassification (organism domains only)
   catalog/            — cross-domain reference resolution (DomainId, Catalog)
   catalog-inmem/      — in-memory reference adapter for catalog
-  identification/     — IdentificationRefused (port-level refusal) and RankDescriptionWriter (a rank's
-                        Durrell descriptions and features, shared by the identification receivers)
   image-store-filesystem/ — ImageStore over a directory root (seed photos are copied in by the seeder)
   observation-test/   — ImageFixtures: synthetic JPEG/PNG/WebP bytes with and without metadata (test-scoped by consumers)
 domains/
@@ -97,9 +95,11 @@ domains/
                         whoever may see it (photos-api, -core, -repository-test, -repository-rdbms,
                         -test-context, -console)
   identification/     — identifying any photo and routing its name to the organism domain that keeps it
-                        (identification-api: IdentificationCommand, IdentificationReceiver;
-                        identification-console: the shared /identify page, which records into the
-                        journal; the aggregator's artifactId is identification-domain)
+                        (identification-api: IdentificationCommand, IdentificationReceiver, IdentificationRefused
+                        (the port-level refusal) and RankDescriptionWriter (a rank's Durrell descriptions and
+                        features, shared by the receivers); identification-core implements them;
+                        identification-test-context serves them to other domains' tests;
+                        identification-console: the shared /identify page, which records into the journal)
 external-authorities/
   eol/                — EOL: eol-api (the Dynamic Hierarchy model and EolHierarchyQuery; EolPageId lives in identifiers),
                         eol-core, eol-repository-test, eol-repository-rdbms, eol-client,
@@ -130,8 +130,8 @@ bootstrap                   →  application
                                the rule-1 allow-list below
 <organism>-api              →  the same, plus taxonomy
 <organism>-core             →  <organism>-api, identification-api; a core that receives identifications
-                               (insects, arachnids, plants) also identification, language-model-api,
-                               authority and library-api; any <domain>-core may depend on eol-api
+                               (insects, arachnids, plants) also language-model-api, authority and
+                               library-api; any <domain>-core may depend on eol-api
                                (Pat, 2026-12-16), and insects, plants and arachnids declare it
 identifiers                 →  framework
 field-notes                 →  framework
@@ -144,11 +144,11 @@ ecology-api                 →  framework, identifiers, catalog, observation, m
 ecology-repository-test     →  ecology-api, insects-api, plants-api, arachnids-api (its fixtures' and codec
                                mock's participant names), framework-test, identifiers-test
 ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog, taxonomy,
-                               identification-api (a sighting's identify row), identification and language-model-api (the
-                               identification worker answers their refusals), photos-api (PhotoCommand: a
+                               identification-api (a sighting's identify row; the identification worker answers its
+                               refusals) and language-model-api, photos-api (PhotoCommand: a
                                sighting photo is stored once in the photo store)
 ecology-console             →  ecology-api, ecology-core, catalog, zone-api, observation, taxonomy,
-                               identification-api and identification (IdentificationCommand.catalogue and the
+                               identification-api (IdentificationCommand.catalogue and the
                                IdentificationRefused it throws: a correction to an EOL page), photos-api
                                (PhotoQuery: the review queue's admin image route), spring-web, spring-webmvc (the
                                submitted notice's flash attribute), spring-context
@@ -163,13 +163,12 @@ eol-importer                →  eol-api, eol-repository-rdbms (for the schema f
 biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers, field-notes
 observation                 →  framework, identifiers, taxonomy
-identification              →  framework, field-notes, language-model-api (until this kernel moves into the
-                               identification domain)
-identification-api          →  framework, identifiers, field-notes, observation, catalog, identification,
-                               eol-api, language-model-api
+identification-api          →  framework, identifiers, field-notes, observation, catalog, eol-api,
+                               language-model-api
 identification-core         →  identification-api, language-model-api, usage-api, eol-api, library-api (LibraryCommand: a correction's
                                citations), observation, catalog, framework
-identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification,
+identification-test-context →  identification-api, identification-core, language-model-test-context, framework-test
+identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification-api,
                                observation, language-model-api, identifiers, framework, spring-web, spring-webmvc,
                                spring-context
 photos-api                  →  framework, identifiers, observation
@@ -195,14 +194,14 @@ Rules:
 
 1. api modules depend only on `framework`, `identifiers` and `field-notes`, plus — as
    the domain needs them — `taxonomy`, `observation`, `habitat`,
-   `biogeography`, `measurements`, `catalog`, `authority`, `eol-api`, `language-model-api` and
-   `identification`. Nothing else: never
+   `biogeography`, `measurements`, `catalog`, `authority`, `eol-api` and `language-model-api`.
+   Nothing else: never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
    `taxonomy` in arachnids, ecology, insects, library, microbes, plants and worms; `observation` in arachnids, ecology,
    identification, insects, photos, plants and zone; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
    sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology, identification, insects, library
    and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades, identification and
-   library; `language-model-api` and `identification` in identification. The organism apis (insects, plants, arachnids) never
+   library; `language-model-api` in identification. The organism apis (insects, plants, arachnids) never
    depend on `eol-api`: what they need of EOL is a shared named value in `identifiers` (`EolPageId`), used directly
    (Pat, 2026-12-17).
 2. core may import another domain's **api** only — never its core, repository-test, or

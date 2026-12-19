@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
+import com.naturalist.authority.Citation;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
@@ -29,10 +30,8 @@ import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.identification.PagePlacement;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.infrastructure.DomainService;
-import com.naturalist.authority.Citation;
 import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.CitationQuery;
 import com.naturalist.library.LibraryCommand;
@@ -372,7 +371,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
         // 4. THE IDENTIFIED RANK, DESCRIBED INLINE -- from its page's facts; the writer's features are not kept
         // the rank's own name rules are checked before the model is called; it is named as catalogued looks it up
-        buildIdentifiedEntity(rank, RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), null, taxonomy, Map.of());
+        buildIdentifiedEntity(rank, Description.PLACEHOLDER, Set.of(), null, taxonomy, Map.of());
         @Nullable InsectRankName rankName = identifiedName(rank, taxonomy);
         methodObserver.state(s -> s
                 .notNull(rankName, "identifiedName")
@@ -524,7 +523,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
      * one is when it still holds the placeholder.
      */
     private static boolean toDescribe(@Nullable Description stored) {
-        return stored == null || RankDescriptionWriter.isPlaceholder(stored);
+        return stored == null || stored.isPlaceholderText();
     }
 
     // ----- the model's names -----
@@ -574,7 +573,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     /** Each proposed value that has similar existing features, with them: one corpus pass for them all. */
     private Map<String, List<FeatureSearch.FeatureMatch<InsectFeatureId>>> similarFeatures(ProposedAnswer proposed) {
         Map<String, List<FeatureSearch.FeatureMatch<InsectFeatureId>>> similar =
-                new LinkedHashMap<String, List<FeatureSearch.FeatureMatch<InsectFeatureId>>>();
+                new LinkedHashMap<>();
         featureSearch.findSimilarToEach(normalizedFeatures(proposed), 5).forEach((value, matches) -> {
             if (!matches.isEmpty()) {
                 similar.put(value, matches);
@@ -743,7 +742,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                     NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT));
             Optional<Boolean> placeholder = insectQuery.genera().getByName(genusName)
                     .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "genusInfo")))
-                    .map(info -> RankDescriptionWriter.isPlaceholder(info.description()));
+                    .map(info -> info.description().isPlaceholderText());
             if (toDescribe(placeholder, genusName.equals(identified))) {
                 toDescribe.add(genusName);
             }
@@ -753,7 +752,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                     NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT));
             Optional<Boolean> placeholder = insectQuery.families().getByName(familyName)
                     .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "familyInfo")))
-                    .map(info -> RankDescriptionWriter.isPlaceholder(info.description()));
+                    .map(info -> info.description().isPlaceholderText());
             if (toDescribe(placeholder, familyName.equals(identified))) {
                 toDescribe.add(familyName);
             }
@@ -762,7 +761,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
         Optional<Boolean> placeholder = insectQuery.orders().getByName(orderName)
                 .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "orderInfo")))
-                .map(info -> RankDescriptionWriter.isPlaceholder(info.description()));
+                .map(info -> info.description().isPlaceholderText());
         if (toDescribe(placeholder, orderName.equals(identified))) {
             toDescribe.add(orderName);
         }

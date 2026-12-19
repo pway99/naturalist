@@ -3,7 +3,6 @@ package com.naturalist.arachnids;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.textgeneration.TextGenerationServiceMock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -23,7 +22,7 @@ class ArachnidDescriptionWorkerTest {
     @Test
     void anEvent_describesItsRanks() {
         ArachnidOrder order = nte.get(ArachnidQuery.class).orders().getByName(ORDER).orElseThrow();
-        nte.get(ArachnidCommand.class).orders().update(order.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(ArachnidCommand.class).orders().update(order.withDescription(Description.PLACEHOLDER));
         nte.get(ArachnidDescriptionWorker.class);
 
         nte.get(DomainEvents.class).publish(ArachnidRanksToDescribe.of(Set.of(ORDER)));

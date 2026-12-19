@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>com.naturalist</groupId>
-        <artifactId>identification-domain</artifactId>
+        <artifactId>identification</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
 
@@ -31,10 +31,6 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>catalog</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>identification</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>

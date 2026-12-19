@@ -40,10 +40,6 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>identification</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.naturalist</groupId>
             <artifactId>identification-api</artifactId>
         </dependency>
         <dependency>

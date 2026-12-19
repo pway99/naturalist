@@ -15,11 +15,10 @@ import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.library.CladeRegion;
-import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -613,7 +612,7 @@ public class ArachnidsController {
     private static void addRedescribe(Model model, HttpServletRequest request, Description description,
                                       String action) {
         boolean admin = Boolean.TRUE.equals(request.getAttribute("naturalistAdmin"));
-        model.addAttribute("canRedescribe", admin && RankDescriptionWriter.isPlaceholder(description));
+        model.addAttribute("canRedescribe", admin && description.isPlaceholderText());
         model.addAttribute("redescribeAction", action);
     }
 

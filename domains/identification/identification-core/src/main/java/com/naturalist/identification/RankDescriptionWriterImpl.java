@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -27,35 +28,8 @@ import java.util.Set;
  * <p>Never throws for a failed generation: a call or parse that fails is noticed as swallowed and
  * answers the placeholder description, marked {@link RankDescription#fallback()}.
  */
-public final class RankDescriptionWriter {
-
-    /** The placeholder description a rank keeps when its description could not be written. */
-    public static final Description FALLBACK_DESCRIPTION = new Description(
-            "Identified via vision -- description pending.",
-            "Identified via vision -- description pending.",
-            "Identified via vision -- description pending.",
-            "Identified via vision -- description pending.");
-
-    /** The spelling of the placeholder that rows written by older code hold. */
-    private static final String EM_DASH_PLACEHOLDER = "Identified via vision \u2014 description pending.";
-
-    /**
-     * Whether {@code description} is still a placeholder: all four levels read as the fallback's text, in
-     * either its {@code --} or its older em-dash spelling. A null description is not one.
-     */
-    public static boolean isPlaceholder(@Nullable Description description) {
-        if (observer.arguments("isPlaceholder", i -> i.valueObject(description, "description"))
-                .observe(Level.WARN).isNotValid()) {
-            return false;
-        }
-        return isPlaceholderText(description, FALLBACK_DESCRIPTION.preschool())
-                || isPlaceholderText(description, EM_DASH_PLACEHOLDER);
-    }
-
-    private static boolean isPlaceholderText(Description description, String text) {
-        return text.equals(description.preschool()) && text.equals(description.elementary())
-                && text.equals(description.secondary()) && text.equals(description.university());
-    }
+@DomainService
+class RankDescriptionWriterImpl implements RankDescriptionWriter {
 
     private static final String TOOL_NAME = "describe_taxon";
 
@@ -80,21 +54,18 @@ public final class RankDescriptionWriter {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    private static final Observer observer = Observer.forClass(RankDescriptionWriter.class);
+    private static final Observer observer = Observer.forClass(RankDescriptionWriterImpl.class);
 
     private final TextGenerationService textGeneration;
 
-    public RankDescriptionWriter(TextGenerationService textGeneration) {
+    RankDescriptionWriterImpl(TextGenerationService textGeneration) {
         observer.arguments("constructor", i -> i
                 .notNull(textGeneration, "textGeneration"))
                 .throwWhenInvalid();
         this.textGeneration = textGeneration;
     }
 
-    /**
-     * Describes {@code taxonName} as a {@code expertWord} would, grounded in {@code sourceText} when given
-     * (an authority's page for the taxon), and fills {@code extras}' fields when given.
-     */
+    @Override
     public RankDescription describe(String taxonName, String expertWord, @Nullable String sourceText,
                                     @Nullable ReceiverExtrasSchema extras) {
         MethodObserver methodObserver = observer.forMethod("describe");
@@ -141,7 +112,7 @@ public final class RankDescriptionWriter {
                     node.get("descriptionElementary").asText(),
                     node.get("descriptionSecondary").asText(),
                     node.get("descriptionUniversity").asText());
-            ArrayList<String> features = new ArrayList<String>();
+            ArrayList<String> features = new ArrayList<>();
             if (node.hasNonNull("features") && node.get("features").isArray()) {
                 for (JsonNode f : node.get("features")) {
                     if (f.isTextual() && !f.asText().isBlank()) {
@@ -157,7 +128,7 @@ public final class RankDescriptionWriter {
     }
 
     private static RankDescription fallback() {
-        return new RankDescription(FALLBACK_DESCRIPTION, List.of(), null, Boolean.TRUE);
+        return new RankDescription(Description.PLACEHOLDER, List.of(), null, Boolean.TRUE);
     }
 
     /** True when an extras property has the name of one of the base schema's properties. */

@@ -43,11 +43,6 @@
             <groupId>com.naturalist</groupId>
             <artifactId>eol-api</artifactId>
         </dependency>
-        <!-- RankDescriptionWriter.isPlaceholder: whether a rank page offers Redescribe. -->
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>identification</artifactId>
-        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>insects-api</artifactId>

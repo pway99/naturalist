@@ -4,7 +4,6 @@ import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.OrganismFeatureView;
 import com.naturalist.taxonomy.TaxonomicClassification;
@@ -207,7 +206,7 @@ class InsectCatalogIdentificationTransactionTest {
 
         Optional<InsectOrderInfo> order = query.orders().getByName(ORDER_NAME);
         assertThat(order).isPresent();
-        assertThat(RankDescriptionWriter.isPlaceholder(order.get().description())).isTrue();
+        assertThat(order.get().description().isPlaceholderText()).isTrue();
     }
 
     // ----- fixtures -----

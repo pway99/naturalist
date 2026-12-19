@@ -5,7 +5,6 @@ import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -190,7 +189,7 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
                 continue;
             }
             if (methodObserver.state(s -> s
-                    .isTrue(RankDescriptionWriter.isPlaceholder(found.description()), "isPlaceholder"))
+                    .isTrue(found.description().isPlaceholderText(), "isPlaceholder"))
                     .observe(Level.INFO)
                     .isNotValid()) {
                 continue;

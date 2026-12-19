@@ -7,11 +7,10 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.library.CitationAssociationQuery;
+import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.textgeneration.TextGenerationServiceMock;
-import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -82,8 +81,8 @@ class InsectDescriptionCommandImplTest {
     @Test
     void describe_writesEachPlaceholderRank_fromOnePlacementAndOneFactsRead() {
         InsectCommand.DescriptionCommand command = command(true);
-        storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
-        storeGenusDescription(GENUS, RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeDescription(Description.PLACEHOLDER);
+        storeGenusDescription(GENUS, Description.PLACEHOLDER);
 
         command.describe(Set.of(FAMILY, GENUS));
 
@@ -101,7 +100,7 @@ class InsectDescriptionCommandImplTest {
     void describe_writesThePagePlacementPutsTheRankOn() {
         InsectCommand.DescriptionCommand command = command(true);
         InsectFamilyInfo family = nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow();
-        nte.get(InsectCommand.class).families().update(family.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+        nte.get(InsectCommand.class).families().update(family.withDescription(Description.PLACEHOLDER)
                 .withEolPage(null));
 
         command.describe(Set.of(FAMILY));
@@ -114,7 +113,7 @@ class InsectDescriptionCommandImplTest {
     void describe_aPageAnotherRankHolds_isCountedAndLeftOff_andTheDescriptionStillLands() {
         InsectCommand.DescriptionCommand command = command(true);
         InsectFamilyInfo family = nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow();
-        nte.get(InsectCommand.class).families().update(family.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION)
+        nte.get(InsectCommand.class).families().update(family.withDescription(Description.PLACEHOLDER)
                 .withEolPage(null));
         InsectGenusInfo genus = nte.get(InsectQuery.class).genera().getByName(GENUS).orElseThrow();
         nte.get(InsectCommand.class).genera().update(genus.withEolPage(EolPageId.of("677")));
@@ -130,7 +129,7 @@ class InsectDescriptionCommandImplTest {
     @Test
     void describe_writesTheRanksFeatures() {
         InsectCommand.DescriptionCommand command = command(true);
-        storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeDescription(Description.PLACEHOLDER);
 
         command.describe(Set.of(FAMILY));
 
@@ -148,7 +147,7 @@ class InsectDescriptionCommandImplTest {
     @Test
     void describe_aFeatureTheRankAlreadyCarries_isNotWrittenAgain() {
         InsectCommand.DescriptionCommand command = command(true);
-        storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeDescription(Description.PLACEHOLDER);
         InsectFeature stings = InsectFeature.of(InsectFeatureId.create(), "stings");
         nte.getNamed(InsectFeatureTestEntitySource.class).insert(stings);
         InsectFeatureAssignmentId carried = InsectFeatureAssignmentId.create();
@@ -170,7 +169,7 @@ class InsectDescriptionCommandImplTest {
     void describe_leavesARealDescription_andCountsTheSkip() {
         InsectCommand.DescriptionCommand command = command(true);
         Description before = storedDescription();
-        assertThat(RankDescriptionWriter.isPlaceholder(before)).isFalse();
+        assertThat(before.isPlaceholderText()).isFalse();
 
         command.describe(Set.of(FAMILY));
 
@@ -193,12 +192,11 @@ class InsectDescriptionCommandImplTest {
     void describe_onFallback_keepsThePlaceholder_andCitesNothing() {
         InsectCommand.DescriptionCommand command = command(false);
         InsectOrderInfo info = nte.get(InsectQuery.class).orders().getByName(CITED_ORDER).orElseThrow();
-        nte.get(InsectCommand.class).orders().update(info.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(InsectCommand.class).orders().update(info.withDescription(Description.PLACEHOLDER));
 
         command.describe(Set.of(CITED_ORDER));
 
-        assertThat(RankDescriptionWriter.isPlaceholder(
-                nte.get(InsectQuery.class).orders().getByName(CITED_ORDER).orElseThrow().description())).isTrue();
+        assertThat(nte.get(InsectQuery.class).orders().getByName(CITED_ORDER).orElseThrow().description().isPlaceholderText()).isTrue();
         assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.orderDescriptionWritten"))
                 .hasSize(1);
         assertThat(lepidopteraCitations()).allSatisfy(citation -> assertThat(nte.get(CitationAssociationQuery.class)
@@ -217,13 +215,13 @@ class InsectDescriptionCommandImplTest {
         model().answer(WRITTEN)
                 .answerWhen(familyPrompt, WRITTEN.replace("\"stings\"", "\"" + TOO_LONG + "\""));
         InsectCommand.DescriptionCommand command = nte.get(InsectCommand.DescriptionCommand.class);
-        storeDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION);
-        storeGenusDescription(GENUS, RankDescriptionWriter.FALLBACK_DESCRIPTION);
+        storeDescription(Description.PLACEHOLDER);
+        storeGenusDescription(GENUS, Description.PLACEHOLDER);
 
         command.describe(Set.of(FAMILY, GENUS));
 
         assertThat(model().userPrompts()).hasSize(2);
-        assertThat(RankDescriptionWriter.isPlaceholder(storedDescription())).as("the family's write failed whole").isTrue();
+        assertThat(storedDescription().isPlaceholderText()).as("the family's write failed whole").isTrue();
         assertThat(nte.get(InsectQuery.class).genera().getByName(GENUS).orElseThrow().description().preschool())
                 .isEqualTo("A bee.");
         assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.sqlUpdateRank")).hasSize(1);
@@ -236,7 +234,7 @@ class InsectDescriptionCommandImplTest {
     void describe_writesASpecies_fromItsPagesFacts_andCitesThem() {
         InsectCommand.DescriptionCommand command = command(true);
         nte.get(InsectCommand.class).species().insert(new InsectSpeciesInfo(AURIFER, InsectGenusName.of("polistes"),
-                TaxonomicSpecies.of("aurifer"), RankDescriptionWriter.FALLBACK_DESCRIPTION, Set.of(), null, null,
+                TaxonomicSpecies.of("aurifer"), Description.PLACEHOLDER, Set.of(), null, null,
                 null, null, null, null, null, null, null, null));
 
         command.describe(Set.of(AURIFER));

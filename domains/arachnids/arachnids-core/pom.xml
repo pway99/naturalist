@@ -39,11 +39,6 @@
             <groupId>com.naturalist</groupId>
             <artifactId>identification-api</artifactId>
         </dependency>
-        <!-- RankDescriptionWriter: a new parent rank's Durrell descriptions and its hunting strategy. -->
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>identification</artifactId>
-        </dependency>
         <!-- LibraryCommand (citations) and TreeOfLifeQuery (a new order's clade). -->
         <dependency>
             <groupId>com.naturalist</groupId>
@@ -84,6 +79,11 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>library-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-test-context</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

@@ -81,7 +81,7 @@ class InsectRankDescriberTest {
 
     /** A describer whose model writes. */
     private InsectRankDescriber describer(EolRankSource rankSource) {
-        return new InsectRankDescriber(nte.get(EolHierarchyQuery.class), rankSource, model(),
+        return new InsectRankDescriber(nte.get(EolHierarchyQuery.class), rankSource, nte.get(RankDescriptionWriter.class),
                 recording(new ArrayList<>(), false));
     }
 
@@ -141,7 +141,7 @@ class InsectRankDescriberTest {
         InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class))
                 .describe(Map.of(aurifer, "Polistes aurifer"), lineage, placed).get(aurifer);
 
-        assertThat(RankDescriptionWriter.isPlaceholder(described.written().description())).isFalse();
+        assertThat(described.written().description().isPlaceholderText()).isFalse();
         assertThat(described.written().description().preschool()).isEqualTo(TextGenerationServiceMock.written("Polistes aurifer", "descriptionPreschool"));
         assertThat(described.citations()).as("the facts of the species' own page").isNotEmpty();
         assertThat(model().userPrompts()).singleElement()
@@ -166,7 +166,7 @@ class InsectRankDescriberTest {
                 .describe(Map.of(InsectFamilyName.of("syrphidae"), "Syrphidae"), hoverFly, null)
                 .get(InsectFamilyName.of("syrphidae"));
 
-        assertThat(RankDescriptionWriter.isPlaceholder(described.written().description())).isTrue();
+        assertThat(described.written().description().isPlaceholderText()).isTrue();
         assertThat(described.written().fallback()).isTrue();
         assertThat(described.citations()).isEmpty();
         assertThat(model().userPrompts()).isEmpty();
@@ -227,7 +227,7 @@ class InsectRankDescriberTest {
     void cite_attributesEachCitationToTheRankWithTheFactNote() {
         List<CitationAttribution> received = new ArrayList<CitationAttribution>();
         InsectRankDescriber describer = new InsectRankDescriber(nte.get(EolHierarchyQuery.class),
-                nte.get(EolRankSource.class), model(), recording(received, false));
+                nte.get(EolRankSource.class), nte.get(RankDescriptionWriter.class), recording(received, false));
         List<OnlineSource> cited = List.of(citation("fact-a"), citation("fact-b"));
 
         describer.cite(MANTIDAE, cited);
@@ -244,7 +244,7 @@ class InsectRankDescriberTest {
     void cite_oneFailingAttribution_stillAttributesTheOthers() {
         List<CitationAttribution> received = new ArrayList<CitationAttribution>();
         InsectRankDescriber describer = new InsectRankDescriber(nte.get(EolHierarchyQuery.class),
-                nte.get(EolRankSource.class), model(), recording(received, true));
+                nte.get(EolRankSource.class), nte.get(RankDescriptionWriter.class), recording(received, true));
 
         describer.cite(MANTIDAE, List.of(citation("fact-a"), citation("fact-b")));
 

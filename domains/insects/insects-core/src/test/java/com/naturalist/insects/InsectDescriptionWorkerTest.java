@@ -3,7 +3,6 @@ package com.naturalist.insects;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.fieldnotes.Description;
-import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.textgeneration.TextGenerationServiceMock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -23,7 +22,7 @@ class InsectDescriptionWorkerTest {
     @Test
     void anEvent_describesItsRanks() {
         InsectFamilyInfo family = nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow();
-        nte.get(InsectCommand.class).families().update(family.withDescription(RankDescriptionWriter.FALLBACK_DESCRIPTION));
+        nte.get(InsectCommand.class).families().update(family.withDescription(Description.PLACEHOLDER));
         nte.get(InsectDescriptionWorker.class);
 
         nte.get(DomainEvents.class).publish(InsectRanksToDescribe.of(Set.of(FAMILY)));
