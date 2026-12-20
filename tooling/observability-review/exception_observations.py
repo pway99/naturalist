@@ -15,6 +15,9 @@ Step 3  among the same catches, look at the names they record the failure under.
           RECORDED_UNDER_ANOTHER_METHOD  the method named is not the one that holds the catch
           SAME_NAME_FOR_ANOTHER_TRY      another try of the method, at alsoAt, records its failures under the name too
           NAME_UNLIKE_THE_CALL           the name and the code tried, given in tried, have no word in common
+Step 4  list every exception thrown outside a catch other than by an observation's own throwWhenInvalid(...).
+          THROW_NOT_OBSERVED  throws is the statement, or the line of an orElseThrow; checkedAt the lines before it in
+                              the method where an observation's result is used, one of which may rule the throw out
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards-next.md
@@ -26,7 +29,8 @@ import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from kaname import AT_ONCE, LEFT_OUT, METHOD_OBSERVER, OBSERVATION, OBSERVER, OBSERVING, run, test_classes, USES_RESULT
+from kaname import (AT_ONCE, LEFT_OUT, METHOD_OBSERVER, OBSERVATION, observation_calls, OBSERVER, OBSERVING, Refused, run,
+                    test_classes, USES_RESULT)
 
 RECORDS = [f'{owner}#{name}' for owner in (OBSERVER, METHOD_OBSERVER) for name in ('noticeError', 'refused')]
 MOST_HANDLERS = 5000
@@ -42,6 +46,10 @@ def handlers(engine, **narrowed):
     return answer['rows']
 
 
+def in_scope(module, unit, tests):
+    return module not in LEFT_OUT and (module, unit) not in tests and not f'{unit}.'.startswith(OBSERVING)
+
+
 def catches(engine):
     """Every catch in scope, with the calls that could record what it caught."""
     with ThreadPoolExecutor(AT_ONCE) as pool:
@@ -54,8 +62,7 @@ def catches(engine):
             for r in rows:
                 calls = {c['nodeId']: c for c in r['calls'] if c['target'] in RECORDS}
                 recording[r['catchNodeId']] = list(calls.values())
-    return [{**r, 'recording': recording[r['catchNodeId']]} for r in every if r['subprojectId'] not in LEFT_OUT
-            and (r['subprojectId'], r['unitFqn']) not in tests and not f'{r["unitFqn"]}.'.startswith(OBSERVING)]
+    return [{**r, 'recording': recording[r['catchNodeId']]} for r in every if in_scope(r['subprojectId'], r['unitFqn'], tests)]
 
 
 def records(call, catch):
@@ -135,14 +142,7 @@ class Names:
     def __init__(self, engine, unit, catches):
         self.engine, self.catches = engine, catches
         outline = engine.outline(path=f'{unit[0]}/src/main/java/{unit[1]}')
-        self.digest, self.members = outline['unitDigest'], []
-
-        def walk(types):
-            for t in types:
-                self.members += [{**m, 'owner': t['fqn']} for m in t.get('members', [])]
-                walk(t.get('nestedTypes', []))
-
-        walk(outline['types'])
+        self.digest, self.members = outline['unitDigest'], members_of(outline)
 
     def tried(self, catch):
         """The member that holds the catch, and the first and last line of what it guards."""
@@ -201,11 +201,65 @@ def names_of_failures(engine):
     return {'counts': dict(Counter(r['rule'] for r in found)), 'found': found}
 
 
+def members_of(outline):
+    """Every member a file declares, each with the type that holds it."""
+    def walk(types):
+        for t in types:
+            yield from ({**m, 'owner': t['fqn']} for m in t.get('members', []))
+            yield from walk(t.get('nestedTypes', []))
+    return list(walk(outline['types']))
+
+
+def thrown(engine, file):
+    """The throw statements of one file, and its members."""
+    outline, found = engine.outline(path=file), []
+    members = members_of(outline)
+    for m in members:
+        if m['kind'] == 'field':
+            continue
+        try:
+            body = engine.call('statement_outline', fqn=m['owner'], declarationId=m['nodeId'], unitDigest=outline['unitDigest'])
+        except Refused as e:
+            if e.cause != 'THE_OWNER_HAS_NO_BODY':
+                raise
+            continue
+        found += [(s['startLine'], s['text'], s['nodeId']) for s in body['statements'] if s['kind'] == 'ThrowTree']
+    return file, members, found
+
+
+def unobserved_throws(engine):
+    """Step 4."""
+    tests, used = test_classes(engine), defaultdict(list)
+    for (module, unit), calls in observation_calls(engine).items():
+        used[f'{module}/src/main/java/{unit.replace(".", "/")}.java'] = [c['at'][0] for c in calls if c['name'] in USES_RESULT]
+    in_catch = {x['nodeId'] for c in engine.catches for x in c['exits']}
+    files = sorted({f'{n["subprojectId"]}/src/main/java/{n["sourcePath"]}' for n in engine.graph()['nodes']
+                    if n.get('declaredInSource') and n.get('sourcePath') and in_scope(n['subprojectId'], n['sourcePath'][:-5].replace('/', '.'), tests)})
+    empty = defaultdict(list)
+    for path, module, line, context in engine.sites('jvm_find_method', ownerFqn='java.util.Optional', methodName='orElseThrow'):
+        if context.get('role') != 'declaration' and in_scope(module, path, tests):
+            empty[f'{module}/src/main/java/{path.replace(".", "/")}.java'].append((line, 'orElseThrow', None))
+    findings = []
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        for file, members, throws in pool.map(lambda f: thrown(engine, f), files):
+            for line, text, node in sorted(throws + empty[file], key=lambda x: x[:2]):
+                if node in in_catch:
+                    continue
+                held = min((m for m in members if m['startLine'] <= line <= m['endLine']), key=lambda m: m['endLine'] - m['startLine'])
+                findings.append({'rule': 'THROW_NOT_OBSERVED', 'module': file.split('/src/main/java/')[0], 'file': file,
+                                 'member': f'{held["owner"].rsplit(".", 1)[-1]}#{held["name"]}', 'line': line, 'throws': text,
+                                 'checkedAt': sorted({n for n in used[file] if held['startLine'] <= n < line})})
+    findings.sort(key=lambda r: (r['file'], r['line'], r['throws']))
+    return {'counts': {'files': len(files), 'THROW_NOT_OBSERVED': len(findings),
+                       'orElseThrow': sum(r['throws'] == 'orElseThrow' for r in findings)}, 'found': findings}
+
+
 def look(engine, step):
     found, handling = step('step 1', unobserved_catches), step('step 2', mismatched_handling)
     return {**found, 'handling': handling['found'], 'names': step('step 3', names_of_failures)['found'],
+            'throws': step('step 4', unobserved_throws)['found'],
             'cannotSee': {'handlingNotRead': handling['cannotSee']}}
 
 
 if __name__ == '__main__':
-    run(__doc__, look)
+    run(__doc__, look, ahead=(observation_calls,))

@@ -5,7 +5,7 @@ Draft, written one rule at a time alongside the scripts in `tooling/observabilit
 Until then the existing document still governs the code.
 
 Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 to 12,
-`exception_observations.py` rules 13 to 15.
+`exception_observations.py` rules 13 to 16.
 A script asserts that observing is applied the same way everywhere; the agent that runs it judges each finding.
 
 ## What the metrics are for
@@ -310,6 +310,25 @@ methodObserver.noticeError("photosHide", e, Handling.RETHROWN);
 methodObserver.noticeError("photosShow", e, Handling.SWALLOWED);
 ```
 
+### 16. An exception is thrown by the check that failed
+
+Outside a catch, a method throws through an observation: `throwWhenInvalid(...)`, with a supplier when the caller needs
+its own type of exception. The check and the throw are then one thing, and the failure is always counted. A `throw` or
+an `orElseThrow(...)` of its own is counted by nothing, or by a check beside it that can change without it.
+
+Script: `THROW_NOT_OBSERVED`. `checkedAt` gives the lines of the checks before it in the method: one of them may
+already rule the throw out, as for an `orElseThrow()` after `isPresent`. That is for the agent to judge.
+
+```java
+// wrong: the check only counts, and the throw beside it stands alone
+methodObserver.state(s -> s.isPresent(existing, "naturalistExists")).observe(Level.WARN);
+Naturalist naturalist = existing.orElseThrow(() -> new EntityNotFoundException(name));
+
+// right
+methodObserver.state(s -> s.isPresent(existing, "naturalistExists"))
+        .throwWhenInvalid(() -> new EntityNotFoundException(name));
+```
+
 ## Reviewing a change
 
 `--base <commit or branch>` reports only the findings in methods that changed since the checkout left that commit,
@@ -355,10 +374,13 @@ For rules 9 to 12:
 - the name of a check that reads an expression rather than a variable, or whose name is put together when it runs.
 - for a part, what its object was itself read from, when the object's declaration has its value on the next line.
 
-For rules 13 to 15:
+For rules 13 to 16:
 
 - an exception recorded inside a lambda the catch creates is not seen, so the catch is reported;
 - a catch with several ways out is compared as a whole: two paths that end alike, only one of them recorded, pass;
 - a cause handed on through a local variable or a helper is reported as dropped;
 - a catch that stops the app from starting is reported like any other.
 - a name that shares a word with the code tried passes, even when that word is not the call's.
+- an exception a called method throws is that method's to record when it is ours, and is not seen when it is a
+  library's (`Integer.parseInt`, `Objects.requireNonNull`), until something catches it;
+- a throw that stops the app from starting is reported like any other.
