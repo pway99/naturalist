@@ -16,28 +16,27 @@ import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.clades.CladeName;
-import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.Catalogued;
 import com.naturalist.identification.FollowUpTurn;
 import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.PagePlacement;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.RankCitation;
 import com.naturalist.identification.RankDescription;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.identification.ReceiverExtrasSchema;
 import com.naturalist.infrastructure.DomainService;
-import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
-import com.naturalist.library.LibraryCommand;
 import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -83,7 +82,8 @@ import java.util.stream.Collectors;
  * parent rank is saved with the placeholder and published to be described in the background
  * ({@link ArachnidRanksToDescribe}); the identified rank keeps the model's own description. A new
  * order is placed at the deepest clade on its EOL lineage, else at the Arachnida floor. Each new rank whose lineage
- * step has an EOL page id is cited to that page. {@link #commit} writes everything in one arachnids transaction.
+ * step has an EOL page id is cited to that page. {@link #commit} writes the ranks in one arachnids transaction. The
+ * receiver writes no citation: {@code commit} returns them, for the pipeline to write once the ranks are saved.
  *
  * <p>An EOL page a naturalist named takes the other entry point, {@link #prepare(PagePlacement, Runnable)}: no model answer, the
  * names are the page's lineage down to its own rank, ranks the catalogue holds win, and the identified rank is described
@@ -95,8 +95,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
     private static final String ANCHOR = "Arachnida";
 
-    /** The note on a citation attributed for a fact a rank's description uses. */
-    private static final String FACT_NOTE = "A TraitBank fact its description uses";
+    /** The note on the citation of each new rank's EOL page. */
+    private static final String PLACED_NOTE = "Placed by the Encyclopedia of Life";
 
     private static final String EXPERT_WORD = "arachnologist";
 
@@ -138,24 +138,21 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     private static final Observer observer = Observer.forClass(ArachnidIdentificationReceiver.class);
 
     private final RankDescriptionWriter rankDescriptionWriter;
-    private final LibraryCommand libraryCommand;
     private final ArachnidQuery arachnidQuery;
     private final TreeOfLifeQuery treeOfLifeQuery;
     private final EolRankSource rankSource;
     private final ArachnidCatalogIdentificationTransaction transaction;
     private final DomainEvents events;
-    // Describes the rank an EOL page names, inline, and cites after the write the EOL facts its description states.
+    // Describes inline the rank an EOL page names, and a new family above it.
     private final ArachnidRankDescriber describer;
 
-    ArachnidIdentificationReceiver(LibraryCommand libraryCommand,
-                                   ArachnidQuery arachnidQuery,
+    ArachnidIdentificationReceiver(ArachnidQuery arachnidQuery,
                                    TreeOfLifeQuery treeOfLifeQuery,
                                    ArachnidCatalogIdentificationTransaction transaction,
                                    EolRankSource rankSource,
                                    DomainEvents events,
                                    ArachnidRankDescriber describer,
                                    RankDescriptionWriter rankDescriptionWriter) {
-        Objects.requireNonNull(libraryCommand, "libraryCommand");
         Objects.requireNonNull(arachnidQuery, "arachnidQuery");
         Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         Objects.requireNonNull(transaction, "transaction");
@@ -164,7 +161,6 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         Objects.requireNonNull(describer, "describer");
         Objects.requireNonNull(rankDescriptionWriter, "rankDescriptionWriter");
         this.rankDescriptionWriter = rankDescriptionWriter;
-        this.libraryCommand = libraryCommand;
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.transaction = transaction;
@@ -215,7 +211,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
     /**
      * Names, existence, descriptions, the required hunting strategy, the new order's clade and the citations, outside
-     * any transaction; the catalogue write is {@link #commit}'s.
+     * any transaction; the catalogue write is {@link #commit}'s, which returns the citations. One that breaks its own
+     * rules is counted and left out.
      */
     @Override
     public ArachnidCatalogIdentification prepare(PlacedAnswer answer, @Nullable String followUpReplyJson) {
@@ -246,7 +243,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         observePageNames(methodObserver, names, rungs.size());
 
         // 2. WHICH RANKS ARE NEW -- one read per rank query (C1: the deepest catalogued rank is joined as it is)
-        Catalogued held = catalogued(names, rungs.size(), methodObserver);
+        HeldRanks held = catalogued(names, rungs.size(), methodObserver);
         int catalogued = held.deepest();
 
         // 3. THE REQUIRED HUNTING STRATEGY -- a new family takes the model's, else its description call's; with
@@ -330,13 +327,15 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                     sightingNotesOf(SPECIES, deepest, modelDescribesDeepest, proposed), pageOf(rungs.get(SPECIES)));
         }
 
-        // 6. CITATIONS -- EOL's page for each new rank whose lineage step has one; best-effort
-        if (lineage != null) {
-            writeCitations(rungs.subList(catalogued + 1, deepest + 1), names, cited);
-        }
+        // 6. CITATIONS -- EOL's page for each new rank whose lineage step has one, then the facts its description
+        // states, built here, best-effort, and returned by commit; an invalid one is counted and left out
+        List<RankCitation> citations = lineage == null ? List.of()
+                : validCitations(methodObserver,
+                rankCitations(rungs.subList(catalogued + 1, deepest + 1), names, cited));
 
         // 7. THE CATALOGUE WRITE, PREPARED -- names and ranks only: no photo and no observation
-        return new ArachnidCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified, toDescribe);
+        return new ArachnidCatalogIdentification(newOrder, newFamily, newGenus, newSpecies, identified, toDescribe,
+                citations);
     }
 
     /**
@@ -381,8 +380,9 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
      * above the identified rank, which keeps that description and is not queued; a family whose call names none is
      * refused, counted ({@code huntingStrategyNamed}), never cut to the order. The identified rank is never queued;
      * other new parent ranks are saved with the placeholder and queued, with the catalogued parents still holding it.
-     * No EOL page is cited here (there was no vision identification); the EOL facts the descriptions state travel with
-     * the prepared write and are cited by {@link #commit} after it, and the naturalist's own links are the caller's.
+     * No EOL page is cited here (there was no vision identification). The citations of the EOL facts the descriptions
+     * state travel with the prepared write and are returned by {@link #commit}; one that breaks its own rules is counted
+     * and left out. The naturalist's own links are the caller's to cite.
      */
     @Override
     public ArachnidCatalogIdentification prepare(PagePlacement page, Runnable beforeModelCall) {
@@ -410,7 +410,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         ArachnidRankName identified = identifiedName(rungs);
 
         // 2. WHICH RANKS ARE NEW -- one read per rank query: ranks the catalogue holds win
-        Catalogued held = catalogued(names, rungs.size(), methodObserver);
+        HeldRanks held = catalogued(names, rungs.size(), methodObserver);
         int catalogued = held.deepest();
 
         // 3. THE DESCRIPTIONS -- the identified rank's, and a new family's above it for its hunting strategy: one
@@ -429,16 +429,16 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
             described = describer.describe(toWrite, proposedLineageOf(rungs), placement, EXTRAS_FOR_DESCRIPTIONS);
         }
         Map<Integer, RankDescription> written = new HashMap<Integer, RankDescription>();
-        Map<ArachnidRankName, List<OnlineSource>> factCitations =
-                new LinkedHashMap<ArachnidRankName, List<OnlineSource>>();
+        List<RankCitation> factRankCitations = new ArrayList<RankCitation>();
         for (int i = ORDER; i <= deepest; i++) {
             ArachnidRankDescriber.DescribedRank rank = described.get(names.rankName(i));
             if (rank == null) {
                 continue;
             }
             written.put(i, rank.written());
-            if (!rank.citations().isEmpty()) {
-                factCitations.put(names.rankName(i), rank.citations());
+            EntityRef rankRef = new EntityRef(ARACHNIDS_DOMAIN, (EntityName) names.rankName(i));
+            for (OnlineSource fact : rank.citations()) {
+                factRankCitations.add(new RankCitation(rankRef, fact, ArachnidRankDescriber.FACT_NOTE));
             }
         }
         @Nullable HuntingStrategy strategy = null;
@@ -488,27 +488,30 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                     pageDescriptionOf(SPECIES, written), Set.of(), null, null, pageOf(rungs.get(SPECIES)));
         }
 
-        // 6. THE CATALOGUE WRITE, PREPARED -- names and ranks only; the facts the descriptions state are cited by
-        // commit, after the write
-        return new ArachnidCatalogIdentification(order, family, genus, species, identified, toDescribe,
-                factCitations);
+        // 6. CITATIONS -- of the facts the descriptions state, returned by commit; an invalid one is counted and left
+        // out
+        List<RankCitation> citations = validCitations(methodObserver, factRankCitations);
+
+        // 7. THE CATALOGUE WRITE, PREPARED -- names and ranks only: no photo and no observation
+        return new ArachnidCatalogIdentification(order, family, genus, species, identified, toDescribe, citations);
     }
 
-    /** Writes the prepared catalogue in one arachnids transaction; returns the identified rank. */
+    /**
+     * Writes the prepared catalogue in one arachnids transaction, then publishes the ranks to describe. Returns the
+     * identified rank and the prepared citations, which the caller writes now that the ranks are saved.
+     */
     @Override
-    public EntityRef commit(ArachnidCatalogIdentification prepared) {
+    public Catalogued commit(ArachnidCatalogIdentification prepared) {
         observer.arguments("commit", i -> i
                 .aggregate(prepared, "prepared"))
                 .throwWhenInvalid();
         transaction.execute(prepared);
-        // Cited after the ranks are saved, as the background description does: a citation never describes text that
-        // was not kept. Each failing attribution is noticed by the describer and the others go on; the ranks stand.
-        prepared.factCitations().forEach(describer::cite);
         // after the commit: a worker that reads the ranks finds them
         if (!prepared.toDescribe().isEmpty()) {
             events.publish(ArachnidRanksToDescribe.of(prepared.toDescribe()));
         }
-        return new EntityRef(ARACHNIDS_DOMAIN, (EntityName) prepared.identified());
+        return new Catalogued(new EntityRef(ARACHNIDS_DOMAIN, (EntityName) prepared.identified()),
+                prepared.citations());
     }
 
     // ----- an EOL page's names -----
@@ -714,14 +717,14 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
      * What the catalogue holds of a name chain: the index of the deepest rung already catalogued (-1 when none is), and
      * the catalogued order, family and genus rungs that still hold the placeholder.
      */
-    private record Catalogued(int deepest, Set<Integer> placeholders) {
+    private record HeldRanks(int deepest, Set<Integer> placeholders) {
     }
 
     /**
      * What the catalogue holds of the chain: one read per rank query, whatever the chain's length. A stored rank that
      * breaks its own rules is counted at WARN and not taken for a placeholder.
      */
-    private Catalogued catalogued(Names names, int depth, MethodObserver methodObserver) {
+    private HeldRanks catalogued(Names names, int depth, MethodObserver methodObserver) {
         Set<Integer> placeholders = new LinkedHashSet<Integer>();
         boolean species = depth > SPECIES
                 && !arachnidQuery.species().findByNameSet(Set.of(names.speciesName())).isEmpty();
@@ -748,7 +751,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         boolean genus = !genera.isEmpty();
         boolean family = !families.isEmpty();
         boolean order = !orders.isEmpty();
-        return new Catalogued(species ? SPECIES : genus ? GENUS : family ? FAMILY : order ? ORDER : -1, placeholders);
+        return new HeldRanks(species ? SPECIES : genus ? GENUS : family ? FAMILY : order ? ORDER : -1, placeholders);
     }
 
     // ----- descriptions and the hunting strategy -----
@@ -904,7 +907,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
     /**
      * EOL's page {@code pageId} as the citation of the rank {@code rankName}, named {@code eol-<rank slug>-<page id>}:
-     * the one scheme both the identification path and {@link #pageCitation} write, so they never drift.
+     * the one scheme both the identification path and {@link #pageCitation} use, so they never drift.
      */
     private static OnlineSource eolPageCitation(EntityName rankName, EolPageId pageId, String canonicalName) {
         return Eol.citation(
@@ -927,38 +930,42 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     }
 
     /**
-     * EOL's page as a citation for each new rank, attributed to it. A step without a page id is skipped and counted at
-     * INFO (outside data that is fine as it is). Best-effort: a failed attribution is noticed and the rest go on.
+     * The citations of each new rank, top-down: EOL's page, then the EOL facts {@code cited} holds for the rank. A step
+     * without a page id is skipped, its facts with it, and counted at INFO (outside data that is fine as it is).
+     * Best-effort: a page citation that cannot be built is noticed and left out.
      */
-    @SuppressRepeatedSelect(reason = "Each citation attributes in its own library transaction, so one failure leaves "
-            + "the others standing.")
-    private void writeCitations(List<Rung> newRungs, Names names, Map<LinealRank, List<OnlineSource>> cited) {
-        MethodObserver methodObserver = observer.forMethod("writeCitations");
+    private static List<RankCitation> rankCitations(List<Rung> newRungs, Names names,
+                                                    Map<LinealRank, List<OnlineSource>> cited) {
+        MethodObserver methodObserver = observer.forMethod("rankCitations");
+        List<RankCitation> citations = new ArrayList<RankCitation>();
         for (Rung rung : newRungs) {
             EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
             if (pageId == null) {
                 methodObserver.refused("noPageId").observe(Level.INFO);
                 continue;
             }
-            ArachnidRankName rankName = names.rankName(RUNGS.indexOf(rung.rank()));
+            EntityName rankName = (EntityName) names.rankName(RUNGS.indexOf(rung.rank()));
+            EntityRef rankRef = new EntityRef(ARACHNIDS_DOMAIN, rankName);
             try {
-                OnlineSource citation = eolPageCitation((EntityName) rankName, pageId, rung.name());
-                libraryCommand.attributeCitation(new CitationAttribution(citation,
-                        new EntityRef(ARACHNIDS_DOMAIN, (EntityName) rankName), "Placed by the Encyclopedia of Life"));
+                citations.add(new RankCitation(rankRef, eolPageCitation(rankName, pageId, rung.name()), PLACED_NOTE));
             } catch (Exception e) {
-                // degraded: attributeCitation is library's own transaction and the arachnids one has not started, so
-                // the identification goes on without this citation
-                methodObserver.noticeError("citationAttribute", e, Handling.SWALLOWED);
+                // degraded: the identification goes on without this citation
+                methodObserver.noticeError("citationBuild", e, Handling.SWALLOWED);
             }
             for (OnlineSource fact : cited.getOrDefault(rung.rank(), List.of())) {
-                try {
-                    libraryCommand.attributeCitation(new CitationAttribution(fact,
-                            new EntityRef(ARACHNIDS_DOMAIN, (EntityName) rankName), FACT_NOTE));
-                } catch (Exception e) {
-                    // degraded: its own library transaction, so the other citations and the description stand
-                    methodObserver.noticeError("factCitationAttribute", e, Handling.SWALLOWED);
-                }
+                citations.add(new RankCitation(rankRef, fact, ArachnidRankDescriber.FACT_NOTE));
             }
         }
+        return citations;
+    }
+
+    /**
+     * {@code citations} without those that break their own rules, each counted at WARN: the aggregate checks its
+     * citations, so one bad citation left in would refuse the whole write.
+     */
+    private static List<RankCitation> validCitations(MethodObserver methodObserver, List<RankCitation> citations) {
+        return citations.stream()
+                .filter(methodObserver.validState(Level.WARN, (s, c) -> s.valueObject(c, "citation")))
+                .toList();
     }
 }

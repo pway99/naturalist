@@ -98,8 +98,10 @@ transaction. It writes names and ranks only: no photo and no observation.
 - **Required-field cut.** A new family needs a hunting strategy (the model's `arachnid` block, else the family's
   description call). Only spiders carry one: without it the catalogue is cut to the order, counted at WARN for
   Araneae and at INFO for every other order (harvestmen, mites, scorpions have none, correctly).
-- **Citations** to each new rank's EOL page are best-effort: a step with no page id, or a failed write, is counted
-  and the identification still lands.
+- **Citations** to each new rank's EOL page are built in `prepare` and returned from `commit` with the identified
+  rank (a `Catalogued`); the identification pipeline writes them, each in its own library transaction, after the
+  ranks are saved. They are best-effort: a step with no page id, a citation that fails to build, or a failed write is
+  counted and the identification still lands.
 - **A new order is placed** in the deepest bookmarked clade above it on EOL's lineage, with Arachnida as the floor.
 
 **Your journal on rank pages.** Every arachnid rank page (order, family, genus, species) shows the signed-in naturalist

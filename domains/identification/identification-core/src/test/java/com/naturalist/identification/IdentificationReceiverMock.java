@@ -16,6 +16,7 @@ import com.naturalist.plants.PlantOrderName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -58,6 +59,9 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
     private boolean held;
     private boolean alwaysExplains;
     private boolean untitledPageCitation;
+    private @Nullable List<RankCitation> returnedCitations = List.of();
+    private boolean returnsNothing;
+    private boolean returnsNoRank;
     private @Nullable FollowUpTurn followUp;
     private Runnable whenPrompted = () -> {
     };
@@ -160,6 +164,33 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
     /** Cites a page without a title, which the library refuses to write. */
     IdentificationReceiverMock citePageWithoutTitle() {
         untitledPageCitation = true;
+        return this;
+    }
+
+    /** Returns {@code cited} from every commit, for the pipeline to write. They may be ones the library refuses. */
+    IdentificationReceiverMock returnCitations(RankCitation... cited) {
+        observer.arguments("returnCitations", i -> i
+                .notNull(cited, "cited"))
+                .throwWhenInvalid();
+        returnedCitations = Arrays.asList(cited);
+        return this;
+    }
+
+    /** Returns null for the citations from every commit, which breaks {@link Catalogued}'s rules. */
+    IdentificationReceiverMock returnNullCitations() {
+        returnedCitations = null;
+        return this;
+    }
+
+    /** Returns null from every commit, in place of a {@link Catalogued}. */
+    IdentificationReceiverMock returnNothing() {
+        returnsNothing = true;
+        return this;
+    }
+
+    /** Returns from every commit a {@link Catalogued} whose identified rank is null. */
+    IdentificationReceiverMock returnNoRank() {
+        returnsNoRank = true;
         return this;
     }
 
@@ -305,14 +336,17 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
     }
 
     @Override
-    public EntityRef commit(Prepared prepared) {
+    public Catalogued commit(Prepared prepared) {
         observer.arguments("commit", i -> i
                 .notNull(prepared, "prepared"))
                 .throwWhenInvalid();
         throwIfSet("commit", commitFailure);
         committed.add(prepared);
         held = true;
-        return ref();
+        if (returnsNothing) {
+            return null;
+        }
+        return new Catalogued(returnsNoRank ? null : ref(), returnedCitations);
     }
 
     /** Throws the failure a test set for this step, if it set one. */

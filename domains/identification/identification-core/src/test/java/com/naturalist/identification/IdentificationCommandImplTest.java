@@ -1,5 +1,6 @@
 package com.naturalist.identification;
 
+import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
@@ -625,6 +626,7 @@ class IdentificationCommandImplTest {
     @Test
     void identify_receiverCommitFails_deletesStagedPhoto() {
         IllegalStateException transactionFailed = new IllegalStateException("transaction failed");
+        arachnids.returnCitations(fact("eol-araneae-a", "A"));
         arachnids.failCommit(transactionFailed);
 
         assertThatThrownBy(this::identify)
@@ -634,6 +636,74 @@ class IdentificationCommandImplTest {
         assertThat(store.held("identification")).isEmpty();
         assertThat(store.calls()).containsExactly("requireStorable", "store identification", "delete identification");
         assertThat(charged()).as("the model replied: a commit failure keeps the charge").containsExactly(PAT);
+        assertThat(cited()).as("no rank was saved, so nothing is cited for it").isEmpty();
+        assertThat(attributions()).isZero();
+    }
+
+    @Test
+    void identify_returnedCitations_areWrittenForTheirRanks() {
+        arachnids.returnCitations(fact("eol-araneae-a", "A"), fact("eol-araneae-b", "B"));
+
+        identify();
+
+        assertThat(names(cited())).containsExactly("eol-araneae-a", "eol-araneae-b");
+        assertThat(cited()).allSatisfy(association -> {
+            assertThat(association.subject()).isEqualTo(arachnids.ref());
+            assertThat(association.note()).isEqualTo("a note");
+        });
+    }
+
+    @Test
+    void identify_aCitationTheLibraryRefuses_theOthersAreWritten_andTheRankStands() {
+        arachnids.returnCitations(fact("eol-araneae-a", ""), fact("eol-araneae-b", "B"));
+
+        assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
+
+        assertThat(names(cited())).containsExactly("eol-araneae-b");
+        assertThat(violations("handOff.citationAttribute", Level.ERROR)).hasSize(1);
+        assertThat(store.held("identification")).isEmpty();
+    }
+
+    @Test
+    void identify_aMissingCitation_theOthersAreWritten_andTheRankStands() {
+        arachnids.returnCitations(null, fact("eol-araneae-b", "B"));
+
+        assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
+
+        assertThat(names(cited())).containsExactly("eol-araneae-b");
+        assertThat(violations("handOff.catalogued.citations", Level.WARN)).hasSize(1);
+        assertThat(violations("handOff.citationAttribute", Level.ERROR)).hasSize(1);
+    }
+
+    @Test
+    void identify_nullCitations_countedAndTheRankStands() {
+        arachnids.returnNullCitations();
+
+        assertThat(identify()).isInstanceOfSatisfying(IdentificationOutcome.Received.class,
+                received -> assertThat(received.landing()).isEqualTo(arachnids.ref()));
+
+        assertThat(cited()).isEmpty();
+        assertThat(violations("handOff.catalogued.citations", Level.WARN)).hasSize(1);
+    }
+
+    @Test
+    void identify_nothingReturnedByCommit_countedAndNothingCited() {
+        arachnids.returnNothing();
+
+        assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
+
+        assertThat(cited()).isEmpty();
+        assertThat(violations("handOff.catalogued", Level.WARN)).hasSize(1);
+    }
+
+    @Test
+    void identify_noRankReturnedByCommit_countedAndNothingCited() {
+        arachnids.returnNoRank();
+
+        assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
+
+        assertThat(cited()).isEmpty();
+        assertThat(violations("handOff.catalogued.landed", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -1076,6 +1146,16 @@ class IdentificationCommandImplTest {
         return nte.getNamed(CitationTestEntitySource.class).reads();
     }
 
+    /** A citation for the rank the arachnids' receiver lands on; the library refuses a blank {@code title}. */
+    private RankCitation fact(String name, String title) {
+        return fact(arachnids, name, title);
+    }
+
+    private static RankCitation fact(IdentificationReceiverMock receiver, String name, String title) {
+        return new RankCitation(receiver.ref(), Eol.citation(CitationName.of(name), EolPageId.of("1253632"), title,
+                null, null, null), "a note");
+    }
+
     private static List<String> names(List<CitationAssociation> associations) {
         return associations.stream().map(a -> NamedValues.value(a.citationName())).toList();
     }
@@ -1144,6 +1224,51 @@ class IdentificationCommandImplTest {
         OnlineSource inaturalist = onlineSource(cited.get(2));
         assertThat(inaturalist.authorityReference().source().id()).isEqualTo("inaturalist-org");
         assertThat(inaturalist.authorityReference().source().displayName()).isEqualTo("inaturalist.org");
+    }
+
+    @Test
+    void newPage_returnedCitations_areWrittenBeforeThePageAndTheLinks() throws NoSuchAlgorithmException {
+        insects.returnCitations(fact(insects, "eol-fact-polistes-aurifer", "A fact"));
+
+        command().catalogue(PAT, links("985049"), true);
+
+        assertThat(names(cited())).containsExactly(
+                "eol-fact-polistes-aurifer",
+                "eol-polistes-aurifer",
+                "bugguide-net-polistes-aurifer-" + sha256Prefix(BUGGUIDE),
+                "inaturalist-org-polistes-aurifer-" + sha256Prefix(INATURALIST));
+    }
+
+    @Test
+    void newPage_nullCitations_countedAndTheLinksAreStillCited() {
+        insects.returnNullCitations();
+
+        assertThat(command().catalogue(PAT, links("985049"), true)).isEqualTo(insects.ref());
+
+        assertThat(cited()).hasSize(3);
+        assertThat(violations("catalogue.catalogued.citations", Level.WARN)).hasSize(1);
+    }
+
+    @Test
+    void newPage_nothingReturnedByCommit_countedAndNothingCitedNotEvenTheLinks() {
+        insects.returnNothing();
+
+        command().catalogue(PAT, links("985049"), true);
+
+        assertThat(cited()).isEmpty();
+        assertThat(violations("catalogue.catalogued", Level.WARN)).hasSize(1);
+        assertThat(violations("catalogue.landed", Level.WARN)).hasSize(1);
+    }
+
+    @Test
+    void newPage_noRankReturnedByCommit_countedAndNothingCited() {
+        insects.returnNoRank();
+
+        command().catalogue(PAT, links("985049"), true);
+
+        assertThat(cited()).isEmpty();
+        assertThat(violations("catalogue.catalogued.landed", Level.WARN)).hasSize(1);
+        assertThat(violations("catalogue.landed", Level.WARN)).hasSize(1);
     }
 
     @Test

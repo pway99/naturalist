@@ -28,7 +28,9 @@ each receiver brings its anchor and its writes. Design:
 7. **decide**: route to the receiver whose anchor EOL's lineage holds, or, when EOL could not decide, by the
    model's own class or kingdom against the receivers' anchor aliases (marked not checked against EOL);
 8. the receiver's optional **follow-up** turn on the open vision exchange, then **prepare** and **commit**: the receiver writes ranks only, new parent ranks with the placeholder description that a background worker replaces after commit. The staged photo is deleted when the hand-off
-   ends, kept or failed.
+   ends, kept or failed. `commit` returns a `Catalogued`: the identified rank and the citations the receiver built in
+   `prepare`. The pipeline then writes each citation in its own library transaction, `LibraryCommand.attributeCitation`;
+   one that fails is noticed and the rest proceed, and the identification still lands.
 
 ## Who calls it
 
@@ -48,12 +50,13 @@ identification" to an EOL page calls it): read the page and its lineage from the
 (`NEEDS_VISION`), and the receiver's `prepare(PagePlacement, beforeModelCall)` and `commit` create it (their page
 refusals propagate unchanged). The receiver runs `beforeModelCall` once, after its checks of the page and immediately
 before its description call: it reserves one budget unit (`BUDGET_EXHAUSTED`, with its usage event), so a page refused
-on its data is charged nothing. Every link, the EOL page
-included, is then cited for the landed rank through `LibraryCommand.attributeCitation`, note "Cited by a naturalist's
+on its data is charged nothing. After the commit the pipeline writes the citations
+the receiver returned (a correction's facts, for a page it described from EOL), then every link, the EOL page
+included, for the landed rank through `LibraryCommand.attributeCitation`, note "Cited by a naturalist's
 correction"; the EOL page as the landed receiver's own identifications cite it (`IdentificationReceiver.pageCitation`:
 insects `eol-<rank slug>`, or `eol-<rank slug>-<page id>` when that name already cites another page; plants and
 arachnids `eol-<rank slug>-<page id>`), every other link under its host's source and
-`<host slug>-<rank slug>-<8 hex of sha256(url)>`. A citation that fails is noticed and the rest proceed.
+`<host slug>-<rank slug>-<8 hex of sha256(url)>`. A citation that fails to build or to write is noticed and the rest proceed.
 
 ## Failure contract
 

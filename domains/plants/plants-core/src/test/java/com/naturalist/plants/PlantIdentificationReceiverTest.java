@@ -3,8 +3,10 @@ package com.naturalist.plants;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
+import com.naturalist.authority.eol.EolRankFacts;
 import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
@@ -21,16 +23,15 @@ import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.Catalogued;
 import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.PagePlacement;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.RankCitation;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
-import com.naturalist.library.CitationAssociation;
 import com.naturalist.library.CitationAssociationQuery;
-import com.naturalist.library.CitationQuery;
-import com.naturalist.library.LibraryCommand;
 import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
@@ -329,28 +330,59 @@ class PlantIdentificationReceiverTest {
     void pageCitation_isTheCitationTheIdentificationPathWrites() {
         PlantIdentificationReceiver receiver = receiver(null, null);
         EolPlacement oak = oakPlacement(null);
-        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oak), null);
+        PlantCatalogIdentification prepared = receiver.prepare(
+                placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oak), null);
 
         OnlineSource cited = receiver.pageCitation(
                 new EntityRef(new PlantsDomain(), PlantSpeciesName.of("quercus-agrifolia")), oak);
 
         assertThat(cited.name()).isEqualTo(CitationName.of("eol-quercus-agrifolia-1151806"));
-        assertThat(nte.get(CitationQuery.class).getByName(cited.name()))
-                .as("the identification path wrote the same citation").contains(cited);
+        assertThat(prepared.citations()).extracting(RankCitation::source)
+                .as("the identification path prepares the same citation").contains(cited);
     }
 
     @Test
     void prepare_stepWithoutPageId_noCitation_counted() {
         PlantIdentificationReceiver receiver = receiver(null, null);
 
-        receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement(null)), null);
+        PlantCatalogIdentification prepared = receiver.prepare(
+                placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement(null)), null);
 
-        CitationAssociationQuery associations = nte.get(CitationAssociationQuery.class);
-        assertThat(associations.findByCitationName(CitationName.of("eol-fagales-4072")).size()).isEqualTo(1);
-        assertThat(associations.findByCitationName(CitationName.of("eol-quercus-agrifolia-1151806")).size())
-                .isEqualTo(1);
-        assertThat(violations("writeCitations.noPageId", Level.INFO)).as("the genus step has no page id")
+        assertThat(prepared.citations()).extracting(citation -> citation.source().name())
+                .containsExactly(CitationName.of("eol-fagales-4072"), CitationName.of("eol-fagaceae-4197"),
+                        CitationName.of("eol-quercus-agrifolia-1151806"));
+        assertThat(violations("pageCitations.noPageId", Level.INFO)).as("the genus step has no page id")
                 .isEqualTo(1.0);
+    }
+
+    @Test
+    void commit_placedAnswer_returnsItsCitations_andWritesNone() {
+        PlantIdentificationReceiver receiver = receiver(null, null);
+
+        Catalogued kept = receiver.commit(receiver.prepare(placed(
+                proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("47119566")), null));
+
+        assertThat(kept.citations()).extracting(RankCitation::rank).as("each new rank, top-down")
+                .containsExactly(new EntityRef(new PlantsDomain(), PlantOrderName.of("fagales")),
+                        new EntityRef(new PlantsDomain(), PlantFamilyName.of("fagaceae")),
+                        new EntityRef(new PlantsDomain(), PlantGenusName.of("quercus")),
+                        new EntityRef(new PlantsDomain(), PlantSpeciesName.of("quercus-agrifolia")));
+        assertThat(kept.citations()).allSatisfy(citation -> {
+            assertThat(citation.note()).isEqualTo("Placed by the Encyclopedia of Life");
+            assertThat(nte.get(CitationAssociationQuery.class).findBySubject(citation.rank()).stream().toList())
+                    .as("the receiver writes none of them").isEmpty();
+        });
+    }
+
+    @Test
+    void prepare_notPlacedByEol_citesNothing() {
+        PlantIdentificationReceiver receiver = receiver(null, null);
+
+        PlantCatalogIdentification prepared = receiver.prepare(
+                placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), null), null);
+
+        assertThat(prepared.newSpecies()).as("new ranks, with no EOL page to cite").isNotNull();
+        assertThat(prepared.citations()).isEmpty();
     }
 
     // ----- the rank source -----
@@ -361,9 +393,7 @@ class PlantIdentificationReceiverTest {
             throw new IllegalStateException("EOL is down");
         };
         writing("TREE", "PERENNIAL");
-        PlantIdentificationReceiver receiver = new PlantIdentificationReceiver(nte.get(LibraryCommand.class), nte.get(PlantQuery.class), nte.get(TreeOfLifeQuery.class),
-                nte.get(PlantCatalogIdentificationTransaction.class), failing, nte.get(DomainEvents.class),
-                nte.get(PlantRankDescriber.class), nte.get(RankDescriptionWriter.class));
+        PlantIdentificationReceiver receiver = receiverReading(failing);
 
         receiver.prepare(placed(proposing(modelLineage(), Map.of()), oakPlacement("1151806", "47119566")), null);
 
@@ -381,9 +411,7 @@ class PlantIdentificationReceiverTest {
             return RankFactsCollection.empty();
         };
         writing(null, null);
-        PlantIdentificationReceiver receiver = new PlantIdentificationReceiver(nte.get(LibraryCommand.class), nte.get(PlantQuery.class), nte.get(TreeOfLifeQuery.class),
-                nte.get(PlantCatalogIdentificationTransaction.class), counting, nte.get(DomainEvents.class),
-                nte.get(PlantRankDescriber.class), nte.get(RankDescriptionWriter.class));
+        PlantIdentificationReceiver receiver = receiverReading(counting);
 
         receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("1151806", "47119566")), null);
 
@@ -427,26 +455,46 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.toDescribe()).as("the new parents, never the identified species")
                 .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
                         PlantGenusName.of("quercus"));
-        assertThat(prepared.factCitations()).as("page 1151806 has TraitBank facts").isNotEmpty();
         assertThat(associations.findBySubject(new EntityRef(new PlantsDomain(), species)).stream().toList())
                 .as("nothing is cited before the write").isEmpty();
 
-        EntityRef landing = receiver.commit(prepared);
+        Catalogued kept = receiver.commit(prepared);
 
-        assertThat(landing).isEqualTo(new EntityRef(new PlantsDomain(), species));
+        assertThat(kept.landed()).isEqualTo(new EntityRef(new PlantsDomain(), species));
         assertThat(query.species().getByName(species).orElseThrow().description().preschool())
                 .isEqualTo(TextGenerationServiceMock.written("Quercus agrifolia", "descriptionPreschool"));
         assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
                         PlantGenusName.of("quercus")));
-        List<CitationAssociation> cited = associations.findBySubject(new EntityRef(new PlantsDomain(), species))
-                .stream().toList();
-        assertThat(cited).extracting(CitationAssociation::citationName)
-                .containsExactlyInAnyOrderElementsOf(prepared.factCitations().stream().map(OnlineSource::name).toList());
-        assertThat(cited).allSatisfy(association ->
-                assertThat(association.note()).isEqualTo(PlantRankDescriber.FACT_NOTE));
-        assertThat(associations.findByCitationName(CitationName.of("eol-fagales-4072")).size())
-                .as("no vision citation of a new rank's page: there was no vision identification").isZero();
+        assertThat(kept.citations()).as("page 1151806 has TraitBank facts").isNotEmpty().allSatisfy(citation -> {
+            assertThat(citation.rank()).isEqualTo(new EntityRef(new PlantsDomain(), species));
+            assertThat(citation.note()).isEqualTo(PlantRankDescriber.FACT_NOTE);
+        });
+        assertThat(kept.citations()).extracting(citation -> citation.source().name())
+                .as("no vision citation of a new rank's page: there was no vision identification")
+                .doesNotContain(CitationName.of("eol-fagales-4072"));
+        assertThat(associations.findBySubject(new EntityRef(new PlantsDomain(), species)).stream().toList())
+                .as("the receiver writes none of them").isEmpty();
+    }
+
+    @Test
+    void pageSpecies_aFactCitationThatBreaksItsRules_isLeftOut_andTheRankIsSaved() {
+        EolPageId page = EolPageId.of("1151806");
+        OnlineSource untitled = factCitation("eol-fact-untitled", "");
+        OnlineSource valid = factCitation("eol-fact-valid", "A valid fact");
+        writing("TREE", "PERENNIAL");
+        PlantIdentificationReceiver receiver = receiverReading(pages -> RankFactsCollection.of(List.of(
+                new EolRankFacts(page, "Quercus agrifolia grows in woodland.", List.of(untitled, valid)))));
+
+        Catalogued kept = receiver.commit(receiver.prepare(byPat(oakPlacement("47119566")), NO_CHARGE));
+
+        assertThat(kept.citations()).extracting(RankCitation::source).containsExactly(valid);
+        assertThat(query.species().getByName(PlantSpeciesName.of("quercus-agrifolia"))).isPresent();
+        assertThat(violations("prepare.citation.source.title", Level.WARN)).isEqualTo(1.0);
+    }
+
+    private static OnlineSource factCitation(String name, String title) {
+        return Eol.citation(CitationName.of(name), EolPageId.of("1151806"), title, null, null, null);
     }
 
     @Test
@@ -487,7 +535,7 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.toDescribe()).as("the catalogued parents are described; the genus is never queued")
                 .isEmpty();
         assertThat(model().userPrompts()).singleElement().satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Quercus"));
-        assertThat(receiver.commit(prepared)).isEqualTo(new EntityRef(new PlantsDomain(), quercus));
+        assertThat(receiver.commit(prepared).landed()).isEqualTo(new EntityRef(new PlantsDomain(), quercus));
         assertThat(query.genera().getByName(quercus)).isPresent();
     }
 
@@ -594,7 +642,7 @@ class PlantIdentificationReceiverTest {
         EolPlacement subgenus = new EolPlacement(taxon(23, "Quercus (Quercus) agrifolia", "species", "1151806"),
                 oak.lineage(), List.of(), oak.release());
 
-        EntityRef landed = receiver.commit(receiver.prepare(byPat(subgenus), NO_CHARGE));
+        EntityRef landed = receiver.commit(receiver.prepare(byPat(subgenus), NO_CHARGE)).landed();
 
         assertThat(landed).isEqualTo(new EntityRef(new PlantsDomain(), PlantSpeciesName.of("quercus-agrifolia")));
         assertThat(receiver.catalogued(subgenus)).contains(landed);
@@ -608,7 +656,7 @@ class PlantIdentificationReceiverTest {
         PlantCatalogIdentification prepared = receiver.prepare(placed(
                 proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)), oakPlacement("47119566")), null);
 
-        EntityRef landing = receiver.commit(prepared);
+        EntityRef landing = receiver.commit(prepared).landed();
 
         PlantSpeciesName species = PlantSpeciesName.of("quercus-agrifolia");
         assertThat(landing).isEqualTo(new EntityRef(new PlantsDomain(), species));
@@ -625,7 +673,7 @@ class PlantIdentificationReceiverTest {
         PlantIdentificationReceiver receiver = receiver("TREE", "PERENNIAL");
 
         EntityRef landing = receiver.commit(receiver.prepare(placed(proposing(modelLineage(), Map.of()),
-                oakPlacement("47119566")), null));
+                oakPlacement("47119566")), null)).landed();
 
         assertThat(landing.name()).isEqualTo(PlantSpeciesName.of("quercus-agrifolia"));
         assertThat(query.species().getByName(PlantSpeciesName.of("quercus-agrifolia")).orElseThrow().lifeCycle())
@@ -727,6 +775,13 @@ class PlantIdentificationReceiverTest {
     private PlantIdentificationReceiver receiver(@Nullable String habit, @Nullable String cycle) {
         writing(habit, cycle);
         return nte.get(PlantIdentificationReceiver.class);
+    }
+
+    /** The graph's receiver, built by hand so that it reads EOL's facts from {@code rankSource}. */
+    private PlantIdentificationReceiver receiverReading(EolRankSource rankSource) {
+        return new PlantIdentificationReceiver(query, nte.get(TreeOfLifeQuery.class),
+                nte.get(PlantCatalogIdentificationTransaction.class), rankSource, nte.get(DomainEvents.class),
+                nte.get(RankDescriptionWriter.class));
     }
 
     private static List<String> constants(ReceiverExtras extras, String property) throws Exception {

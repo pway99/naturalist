@@ -166,8 +166,8 @@ biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers, field-notes
 observation                 →  framework, identifiers, taxonomy
 identification-api          →  framework, identifiers, field-notes, observation, catalog, eol-api
-identification-core         →  identification-api, language-model-api, usage-api, eol-api, library-api (LibraryCommand: a correction's
-                               citations), observation, catalog, framework; eol-test-context, library-test-context,
+identification-core         →  identification-api, language-model-api, usage-api, eol-api, library-api (LibraryCommand: every
+                               identification's citations, a correction's links included), observation, catalog, framework; eol-test-context, library-test-context,
                                usage-test-context and image-store-mock in its tests only
 identification-test-context →  identification-api, identification-core, language-model-test-context, framework-test
 identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification-api,

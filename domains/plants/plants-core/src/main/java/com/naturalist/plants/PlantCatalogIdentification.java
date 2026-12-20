@@ -1,8 +1,8 @@
 package com.naturalist.plants;
 
-import com.naturalist.authority.OnlineSource;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.identification.RankCitation;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
@@ -25,9 +25,10 @@ import java.util.function.Consumer;
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under
  * a new one cannot exist, so a new rank never sits above a gap.
  *
- * <p>{@code factCitations} are the EOL facts the identified rank's description states when that description was
- * written from its EOL page (a naturalist's correction to a page); they are attributed to the rank after the write.
- * A vision identification carries none.
+ * <p>{@code citations} are the sources to cite: EOL's page for each new rank of a vision identification EOL placed, or
+ * the EOL facts the identified rank's description states when it was written from its EOL page (a naturalist's
+ * correction to a page). The transaction does not write them: the receiver's {@code commit} returns them after the
+ * write, for the identification pipeline to write.
  */
 record PlantCatalogIdentification(
         @Nullable PlantOrder newOrder,
@@ -36,10 +37,10 @@ record PlantCatalogIdentification(
         @Nullable PlantSpecies newSpecies,
         PlantRankName identified,
         Set<PlantRankName> toDescribe,
-        List<OnlineSource> factCitations
+        List<RankCitation> citations
 ) implements Aggregate {
 
-    /** An identification whose description states no EOL facts: the vision identification. */
+    /** An identification that cites nothing. */
     PlantCatalogIdentification(
             @Nullable PlantOrder newOrder,
             @Nullable PlantFamily newFamily,
@@ -68,7 +69,7 @@ record PlantCatalogIdentification(
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")
                 .isTrue(newRanksUnbroken(), "newRanksUnbroken")
                 .isTrue(identifiedIsDeepestNewRank(), "identifiedIsDeepestNewRank")
-                .observableCollection(factCitations, "factCitations");
+                .observableCollection(citations, "citations");
     }
 
     private boolean newFamilyUnderNewOrder() {

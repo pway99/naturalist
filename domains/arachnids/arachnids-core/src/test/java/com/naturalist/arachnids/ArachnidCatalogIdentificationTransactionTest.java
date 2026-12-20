@@ -1,6 +1,5 @@
 package com.naturalist.arachnids;
 
-import com.naturalist.authority.OnlineSource;
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.fieldnotes.Description;
@@ -15,9 +14,6 @@ import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -113,17 +109,15 @@ class ArachnidCatalogIdentificationTransactionTest {
     }
 
     @Test
-    void aggregate_aRankWithNullCitations_isInvalid() {
-        MethodObserver methodObserver = observer.forMethod("aggregate_aRankWithNullCitations_isInvalid");
-        Map<ArachnidRankName, List<OnlineSource>> factCitations = new HashMap<ArachnidRankName, List<OnlineSource>>();
-        factCitations.put(MISUMESSUS, null);
+    void aggregate_nullCitations_isInvalid() {
+        MethodObserver methodObserver = observer.forMethod("aggregate_nullCitations_isInvalid");
         ArachnidCatalogIdentification identification = new ArachnidCatalogIdentification(
-                null, null, null, null, MISUMESSUS, Set.of(), factCitations);
+                null, null, null, null, MISUMESSUS, Set.of(), null);
 
         InvariantObservation result = methodObserver.observable(identification, "identification");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".identification.factCitationsListed");
+                .containsExactly(".identification.citations");
     }
 
     @Test

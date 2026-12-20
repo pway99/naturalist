@@ -81,18 +81,18 @@ The species page writes neither: its Observe and Add photo are links to
 `components/journalShortcuts.jte`, also on the plant and arachnid species pages), so a
 naturalist's own sighting is recorded privately in the ecology journal.
 
-**CatalogIdentification** — `Aggregate`. Write-side consistency boundary for insect
-catalog identification. Carries four entities the transaction persists (species,
-taxonomy, image, observation) with cross-entity FK invariants: image parent must
-match species, observation subject must match species, image observation ID must
-match observation. Each invariant is a named private method that returns true
-vacuously when null (Observer validates nullity separately via `namedEntity`/
-`valueObject`).
+**CatalogIdentification** — `Aggregate`, in `insects-core`. Write-side consistency
+boundary for insect catalog identification. Carries the identified rank entity
+(an order, family, genus or species), its taxonomy, the new features and their
+assignments, the ranks to describe in the background, the citations to write and
+the EOL pages of the parent ranks. It carries no image and no observation. Each
+invariant is a named private method that returns true vacuously when null
+(Observer validates nullity separately via `namedEntity`/`valueObject`).
 
 **InsectCatalogIdentificationTransaction** — `Transaction<CatalogIdentification>`
 in `insects-core`. Persists a `CatalogIdentification` atomically: resolves parent
-ranks (order → family → genus) idempotently, inserts species if new, then inserts
-the field observation, then the image that references it. A rank new to the catalogue takes its catalogue
+ranks (order → family → genus) idempotently, then inserts the identified rank if
+new, with its features. It writes no citation. A rank new to the catalogue takes its catalogue
 parent's `placedIn` (a new order, the `insecta` floor), counted at WARN as `lineagePlaced` (and
 `parentPlaced` at the floor), until identification places ranks from their EOL lineage (EOL
 identification design, step 3).
@@ -100,12 +100,14 @@ identification design, step 3).
 **InsectIdentificationReceiver** — in `insects-core`. The `IdentificationReceiver` the shared
 identification pipeline (`domains/identification`) hands an answer placed under Insecta to: anchor
 `Insecta`, space `insects`, extras block `insect` (`guilds`, `beneficial`). Its follow-up turn is the
-feature reuse; `prepare` does the feature resolution and the citations, and saves each new parent
-rank with the placeholder description. It cites the identified rank and each rank above it from the EOL page the
+feature reuse; `prepare` does the feature resolution and builds the citations, and saves each new parent
+rank with the placeholder description. It builds citations for the identified rank and each rank above it from the EOL page the
 answer's placement gave (`eol-<rank slug>`), reading nothing more: an answer EOL did not place, or a rank EOL holds
 under another name, cites no EOL page, and the identified rank then falls back to the model's suggested page
 (`ref-<rank slug>`); `commit` runs `InsectCatalogIdentificationTransaction`, publishes
-`InsectRanksToDescribe` after the transaction and returns the identified rank's `EntityRef`. The event names the new
+`InsectRanksToDescribe` after the transaction and returns the identified rank's `EntityRef` with those citations
+(a `Catalogued`). The receiver writes no citation: the identification pipeline writes them, each in its own library
+transaction, once the ranks are saved. The event names the new
 parent ranks and every catalogued rank of the lineage that still holds the placeholder, the identified rank included
 (one read per rank kind), so a placeholder heals on the next identification to it or under it. A new identified rank
 is saved with the model's own description and is never named. `InsectDescriptionWorker` subscribes to that event and

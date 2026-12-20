@@ -6,6 +6,9 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
+import com.naturalist.authority.eol.EolRankFacts;
+import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
@@ -22,15 +25,17 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.featuresearch.FeatureSearch;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.Catalogued;
 import com.naturalist.identification.FollowUpTurn;
 import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.identification.PagePlacement;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.RankCitation;
+import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
-import com.naturalist.library.CitationAssociation;
-import com.naturalist.library.CitationAssociationCollection;
 import com.naturalist.library.CitationAssociationQuery;
 import com.naturalist.library.CitationQuery;
 import com.naturalist.library.LibraryCommand;
@@ -110,10 +115,15 @@ class InsectIdentificationReceiverTest {
                                   @Nullable String followUpReply) {
         Optional<FollowUpTurn> turn = receiver.followUp(answer);
         String reply = turn.isPresent() ? followUpReply : null;
-        return receiver.commit(receiver.prepare(answer, reply));
+        return receiver.commit(receiver.prepare(answer, reply)).landed();
     }
 
     private static EntityRef keep(InsectIdentificationReceiver receiver, PlacedAnswer answer) {
+        return kept(receiver, answer).landed();
+    }
+
+    /** {@link #keep(InsectIdentificationReceiver, PlacedAnswer)}, with the citations the commit returns. */
+    private static Catalogued kept(InsectIdentificationReceiver receiver, PlacedAnswer answer) {
         Optional<FollowUpTurn> turn = receiver.followUp(answer);
         assertThat(turn).as("no follow-up turn expected in this test").isEmpty();
         return receiver.commit(receiver.prepare(answer, null));
@@ -393,15 +403,14 @@ class InsectIdentificationReceiverTest {
                 null, null, Instant.parse("2026-12-15T10:00:00Z"));
     }
 
-    /** The address of each citation attributed to {@code rank}, by the citation's name. */
-    private Map<String, WebAddress> citedFor(EntityName rank) {
-        Set<CitationName> names = nte.get(CitationAssociationQuery.class)
-                .findBySubject(new EntityRef(new InsectsDomain(), rank)).stream()
-                .map(CitationAssociation::citationName)
-                .collect(Collectors.toSet());
-        return nte.get(CitationQuery.class).findByNameSet(names).stream()
-                .collect(Collectors.toMap(citation -> NamedValues.value(citation.name()),
-                        citation -> citation.authorityReference().url()));
+    /** The address of each citation {@code kept} returns for {@code rank}, by the citation's name. */
+    private static Map<String, WebAddress> citedFor(Catalogued kept, EntityName rank) {
+        EntityRef subject = new EntityRef(new InsectsDomain(), rank);
+        return kept.citations().stream()
+                .filter(citation -> citation.rank().equals(subject))
+                .map(RankCitation::source)
+                .collect(Collectors.toMap(source -> NamedValues.value(source.name()),
+                        source -> source.authorityReference().url()));
     }
 
     private static WebAddress eolPage(String pageId) {
@@ -410,27 +419,27 @@ class InsectIdentificationReceiverTest {
 
     @Test
     void identify_placedByEol_citesEachRanksPage() {
-        keep(receiver(), placedByEol(MANTIS));
+        Catalogued kept = kept(receiver(), placedByEol(MANTIS));
 
-        assertThat(citedFor(InsectSpeciesName.of("stagmomantis-californica")))
+        assertThat(citedFor(kept, InsectSpeciesName.of("stagmomantis-californica")))
                 .as("the identified rank, cited from EOL and not from the model's suggested page")
                 .isEqualTo(Map.of("eol-stagmomantis-californica", eolPage("396549")));
-        assertThat(citedFor(InsectGenusName.of("stagmomantis")))
+        assertThat(citedFor(kept, InsectGenusName.of("stagmomantis")))
                 .isEqualTo(Map.of("eol-stagmomantis", eolPage("50565")));
-        assertThat(citedFor(InsectFamilyName.of("mantidae"))).isEqualTo(Map.of("eol-mantidae", eolPage("418")));
-        assertThat(citedFor(InsectOrderName.of("mantodea"))).isEqualTo(Map.of("eol-mantodea", eolPage("416")));
+        assertThat(citedFor(kept, InsectFamilyName.of("mantidae"))).isEqualTo(Map.of("eol-mantidae", eolPage("418")));
+        assertThat(citedFor(kept, InsectOrderName.of("mantodea"))).isEqualTo(Map.of("eol-mantodea", eolPage("416")));
     }
 
     /** With no placement there is no EOL page to cite: only the identified rank is cited, from the model's page. */
     @Test
     void identify_notPlacedByEol_citesOnlyTheSuggestedPage() {
-        keep(receiver(), placed(withRank(SAMPLE, "SPECIES", MANTIS)));
+        Catalogued kept = kept(receiver(), placed(withRank(SAMPLE, "SPECIES", MANTIS)));
 
-        assertThat(citedFor(InsectSpeciesName.of("stagmomantis-californica")))
+        assertThat(citedFor(kept, InsectSpeciesName.of("stagmomantis-californica")))
                 .isEqualTo(Map.of("ref-stagmomantis-californica", SAMPLE.referenceUrl()));
-        assertThat(citedFor(InsectGenusName.of("stagmomantis"))).isEmpty();
-        assertThat(citedFor(InsectFamilyName.of("mantidae"))).isEmpty();
-        assertThat(citedFor(InsectOrderName.of("mantodea"))).isEmpty();
+        assertThat(citedFor(kept, InsectGenusName.of("stagmomantis"))).isEmpty();
+        assertThat(citedFor(kept, InsectFamilyName.of("mantidae"))).isEmpty();
+        assertThat(citedFor(kept, InsectOrderName.of("mantodea"))).isEmpty();
     }
 
     /**
@@ -442,11 +451,11 @@ class InsectIdentificationReceiverTest {
         EolProposedLineage synonym = new EolProposedLineage("Animalia", "Insecta", "Hymenoptera", "Apidae", "Apis",
                 "Apis adansonii");
 
-        keep(receiver(), placedByEol(synonym));
+        Catalogued kept = kept(receiver(), placedByEol(synonym));
 
-        assertThat(citedFor(InsectSpeciesName.of("apis-adansonii")))
+        assertThat(citedFor(kept, InsectSpeciesName.of("apis-adansonii")))
                 .isEqualTo(Map.of("ref-apis-adansonii", SAMPLE.referenceUrl()));
-        assertThat(citedFor(InsectGenusName.of("apis"))).containsEntry("eol-apis", eolPage("104135"));
+        assertThat(citedFor(kept, InsectGenusName.of("apis"))).containsEntry("eol-apis", eolPage("104135"));
     }
 
     /** A genus name two taxa share is cited to the one on the answer's own lineage. */
@@ -458,9 +467,9 @@ class InsectIdentificationReceiverTest {
                 "Stagmomantis", null, EolRank.of("genus"), EolPageId.of("900000005"), null,
                 new EolProvenance("dh-3-2", "EOL", null)));
 
-        keep(receiver(), placedByEol(MANTIS));
+        Catalogued kept = kept(receiver(), placedByEol(MANTIS));
 
-        assertThat(citedFor(InsectGenusName.of("stagmomantis")))
+        assertThat(citedFor(kept, InsectGenusName.of("stagmomantis")))
                 .isEqualTo(Map.of("eol-stagmomantis", eolPage("50565")));
     }
 
@@ -471,45 +480,49 @@ class InsectIdentificationReceiverTest {
         PlacedAnswer toGenus = new PlacedAnswer(withRank(SAMPLE, "GENUS", MANTIS), toSpecies.placement(),
                 toSpecies.naturalist(), toSpecies.target(), null, null, null, toSpecies.observedOn());
 
-        keep(receiver(), toGenus);
+        Catalogued kept = kept(receiver(), toGenus);
 
-        assertThat(citedFor(InsectGenusName.of("stagmomantis")))
+        assertThat(citedFor(kept, InsectGenusName.of("stagmomantis")))
                 .isEqualTo(Map.of("eol-stagmomantis", eolPage("50565")));
-        assertThat(citedFor(InsectSpeciesName.of("stagmomantis-californica"))).isEmpty();
+        assertThat(citedFor(kept, InsectSpeciesName.of("stagmomantis-californica"))).isEmpty();
     }
 
     @Test
     void pageCitation_isTheCitationTheIdentificationPathWrites() {
         InsectIdentificationReceiver receiver = receiver();
-        EntityRef landed = keep(receiver, placedByEol(MANTIS));
+        Catalogued kept = kept(receiver, placedByEol(MANTIS));
 
-        OnlineSource cited = receiver.pageCitation(landed, page("396549"));
+        OnlineSource cited = receiver.pageCitation(kept.landed(), page("396549"));
 
         assertThat(cited.name()).isEqualTo(CitationName.of("eol-stagmomantis-californica"));
-        assertThat(nte.get(CitationQuery.class).getByName(cited.name()))
-                .as("the identification path wrote the same citation").contains(cited);
+        assertThat(kept.citations()).extracting(RankCitation::source)
+                .as("the identification path returns the same citation").contains(cited);
+    }
+
+    /** A rank's citation is returned whether or not the library holds it: keeping one copy is the library's. */
+    @Test
+    void identify_returnsACitationTheLibraryAlreadyHolds() {
+        CitationName citationName = CitationName.of("eol-stagmomantis-californica");
+        nte.get(LibraryCommand.class).citations().insert(new OnlineSource(
+                citationName, new AuthorityReference(Eol.SOURCE, eolPage("396549")),
+                "Pre-existing citation", null, null, null));
+
+        Catalogued kept = kept(receiver(), placedByEol(MANTIS));
+
+        assertThat(kept.citations()).extracting(citation -> citation.source().name())
+                .containsOnlyOnce(citationName);
     }
 
     @Test
-    void identify_persistsCitationAssociationWhenCitationAlreadyExists() {
-        InsectIdentificationReceiver receiver = receiver();
+    void identify_writesNoCitationItself() {
+        Catalogued kept = kept(receiver(), placedByEol(MANTIS));
 
-        // Pre-seed the deterministic citation slug the receiver derives for the
-        // identified species rank ("eol-stagmomantis-californica" = source id "eol" +
-        // rank slug) with no matching association yet -- this is the state a
-        // second identification of an already-cited rank produces: the citation
-        // already exists, but this call must still attribute (create the
-        // association for) the rank it identifies.
-        CitationName citationName = CitationName.of("eol-stagmomantis-californica");
-        OnlineSource preExisting = new OnlineSource(
-                citationName, new AuthorityReference(Eol.SOURCE, eolPage("396549")),
-                "Pre-existing citation", null, null, null);
-        nte.get(LibraryCommand.class).citations().insert(preExisting);
-
-        keep(receiver, placedByEol(MANTIS));
-
-        CitationAssociationCollection associations = nte.get(CitationAssociationQuery.class).findByCitationName(citationName);
-        assertThat(associations.size()).isEqualTo(1);
+        assertThat(kept.citations()).extracting(c -> NamedValues.value(c.source().name()))
+                .containsExactly("eol-mantodea", "eol-mantidae", "eol-stagmomantis", "eol-stagmomantis-californica");
+        assertThat(kept.citations()).allSatisfy(c -> {
+            assertThat(c.note()).isEqualTo("Identified via vision");
+            assertThat(nte.get(CitationAssociationQuery.class).findBySubject(c.rank()).stream().toList()).isEmpty();
+        });
     }
 
     // ----- new parent ranks: saved as placeholders, described in the background -----
@@ -658,7 +671,7 @@ class InsectIdentificationReceiverTest {
     void speciesUnderCataloguedGenus_createsNoEolFamily() {
         InsectIdentificationReceiver receiver = writingReceiver();
 
-        EntityRef landing = receiver.commit(receiver.prepare(byPat(page("985049")), NO_CHARGE));
+        EntityRef landing = receiver.commit(receiver.prepare(byPat(page("985049")), NO_CHARGE)).landed();
 
         assertThat(landing).isEqualTo(new EntityRef(new InsectsDomain(), AURIFER));
         assertThat(query.families().getByName(InsectFamilyName.of("eumenidae"))).isEmpty();
@@ -820,7 +833,7 @@ class InsectIdentificationReceiverTest {
                 "Polistes (Aphanilopterus) aurifer", taxon.authorship(), taxon.rank(), taxon.pageId(),
                 taxon.landmark(), taxon.provenance()), real.lineage(), real.findings(), real.release());
 
-        EntityRef landed = receiver.commit(receiver.prepare(byPat(subgenus), NO_CHARGE));
+        EntityRef landed = receiver.commit(receiver.prepare(byPat(subgenus), NO_CHARGE)).landed();
 
         assertThat(landed).isEqualTo(new EntityRef(new InsectsDomain(), AURIFER));
         assertThat(receiver.catalogued(subgenus)).contains(landed);
@@ -867,19 +880,46 @@ class InsectIdentificationReceiverTest {
     void pageSpecies_factsItsDescriptionStates_areCitedOnTheSpecies() {
         InsectIdentificationReceiver receiver = writingReceiver();
         EntityRef species = new EntityRef(new InsectsDomain(), AURIFER);
-        CitationAssociationQuery associations = nte.get(CitationAssociationQuery.class);
 
-        CatalogIdentification prepared = receiver.prepare(byPat(page("985049")), NO_CHARGE);
-        assertThat(associations.findBySubject(species).stream().toList())
-                .as("nothing is cited before the write").isEmpty();
-        receiver.commit(prepared);
+        Catalogued kept = receiver.commit(receiver.prepare(byPat(page("985049")), NO_CHARGE));
 
-        assertThat(prepared.factCitations()).as("page 985049 has TraitBank facts").isNotEmpty();
-        List<CitationAssociation> cited = associations.findBySubject(species).stream().toList();
-        assertThat(cited).extracting(CitationAssociation::citationName)
-                .containsExactlyInAnyOrderElementsOf(prepared.factCitations().stream().map(OnlineSource::name).toList());
-        assertThat(cited).allSatisfy(association ->
-                assertThat(association.note()).isEqualTo(InsectRankDescriber.FACT_NOTE));
+        assertThat(kept.citations()).as("page 985049 has TraitBank facts").isNotEmpty().allSatisfy(citation -> {
+            assertThat(citation.rank()).isEqualTo(species);
+            assertThat(citation.note()).isEqualTo(InsectRankDescriber.FACT_NOTE);
+        });
+        assertThat(nte.get(CitationAssociationQuery.class).findBySubject(species).stream().toList())
+                .as("the receiver writes none of them").isEmpty();
+    }
+
+    @Test
+    void pageSpecies_aFactCitationThatBreaksItsRules_isLeftOut_andTheRankIsSaved() {
+        EolPageId page = EolPageId.of("985049");
+        OnlineSource untitled = factCitation("eol-fact-untitled", "");
+        OnlineSource valid = factCitation("eol-fact-valid", "A valid fact");
+        InsectIdentificationReceiver receiver = receiverReading(pages -> RankFactsCollection.of(List.of(
+                new EolRankFacts(page, "Polistes aurifer nests in grassland.", List.of(untitled, valid)))));
+
+        Catalogued kept = receiver.commit(receiver.prepare(byPat(page("985049")), NO_CHARGE));
+
+        assertThat(kept.citations()).extracting(RankCitation::source).containsExactly(valid);
+        assertThat(query.species().getByName(AURIFER)).isPresent();
+        assertThat(nte.counts().violations("InsectIdentificationReceiver.prepare.citation.source.title"))
+                .singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo(Level.WARN.tagValue()));
+    }
+
+    private static OnlineSource factCitation(String name, String title) {
+        return new OnlineSource(CitationName.of(name), new AuthorityReference(Eol.SOURCE, eolPage("985049")), title,
+                null, null, null);
+    }
+
+    /** The graph's receiver, built by hand so that its describer reads EOL's facts from {@code rankSource}. */
+    @SuppressWarnings("unchecked")
+    private InsectIdentificationReceiver receiverReading(EolRankSource rankSource) {
+        InsectRankDescriber describer = new InsectRankDescriber(nte.get(EolHierarchyQuery.class), rankSource,
+                nte.get(RankDescriptionWriter.class), nte.get(LibraryCommand.class));
+        return new InsectIdentificationReceiver(nte.get(DomainEvents.class), nte.get(CitationQuery.class), query,
+                nte.get(FeatureSearch.class), nte.get(InsectCatalogIdentificationTransaction.class), describer);
     }
 
     @Test

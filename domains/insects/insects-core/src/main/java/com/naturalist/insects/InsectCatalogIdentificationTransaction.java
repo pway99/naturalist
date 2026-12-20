@@ -40,6 +40,9 @@ import java.util.Set;
  * is exact-string matching only, not semantic deduplication — see the
  * step-4 comment in {@link #doExecute} for what it does and does not cover.
  *
+ * <p>The aggregate's citations are not written here: {@link InsectIdentificationReceiver#commit} returns them once
+ * this transaction has saved the ranks.
+ *
  * <p>Writes through the {@link InsectEntityCommands} bundle, not
  * {@link InsectCommand}, so use cases composed into the command namespace can
  * depend on this transaction without a constructor cycle.

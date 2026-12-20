@@ -1,8 +1,10 @@
 package com.naturalist.insects;
 
 import com.naturalist.RandomValue;
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.RankCitation;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -68,6 +70,21 @@ class CatalogIdentificationTest {
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactly(".catalogIdentification.rankDescribable");
+    }
+
+    @Test
+    void anInvalidCitation_reportsViolation() {
+        MethodObserver methodObserver = observer.forMethod("anInvalidCitation_reportsViolation");
+        RankCitation unsourced = new RankCitation(new EntityRef(new InsectsDomain(), SPECIES_NAME), null, "a note");
+        CatalogIdentification id = new CatalogIdentification(
+                new IdentifiedRankEntity.Species(species()), taxonomy(),
+                List.of(), List.of(), Set.of(), List.of(unsourced));
+
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .isNotEmpty()
+                .allSatisfy(name -> assertThat(name).startsWith(".catalogIdentification.citations"));
     }
 
     // ----- fixtures -----

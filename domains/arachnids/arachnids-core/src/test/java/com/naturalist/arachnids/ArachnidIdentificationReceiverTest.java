@@ -24,14 +24,15 @@ import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.Catalogued;
 import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.identification.PagePlacement;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.RankCitation;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.library.CitationAssociationQuery;
-import com.naturalist.library.CitationQuery;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.naturalist.NaturalistName;
@@ -327,31 +328,99 @@ class ArachnidIdentificationReceiverTest {
     void pageCitation_isTheCitationTheIdentificationPathWrites() {
         ArachnidIdentificationReceiver receiver = receiver(null);
         EolPlacement misumena = misumenaPlacement("1153", null, "900000003");
-        receiver.prepare(placed(proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
-                misumena), null);
+        ArachnidCatalogIdentification prepared = receiver.prepare(placed(
+                proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")), misumena), null);
 
         OnlineSource cited = receiver.pageCitation(
                 new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("misumena-vatia")), misumena);
 
         assertThat(cited.name()).isEqualTo(CitationName.of("eol-misumena-vatia-900000003"));
-        assertThat(nte.get(CitationQuery.class).getByName(cited.name()))
-                .as("the identification path wrote the same citation").contains(cited);
+        assertThat(prepared.citations()).extracting(RankCitation::source)
+                .as("the identification path prepares the same citation").contains(cited);
     }
 
     @Test
     void prepare_stepWithoutPageId_noCitation_counted() {
         ArachnidIdentificationReceiver receiver = receiver(null);
 
-        receiver.prepare(placed(proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
+        ArachnidCatalogIdentification prepared = receiver.prepare(placed(
+                proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
                 misumenaPlacement("1153", null, "900000003")), null);
 
-        CitationAssociationQuery associations = nte.get(CitationAssociationQuery.class);
-        assertThat(associations.findByCitationName(CitationName.of("eol-testomisidae-900000001")).size())
-                .isEqualTo(1);
-        assertThat(associations.findByCitationName(CitationName.of("eol-misumena-vatia-900000003")).size())
-                .isEqualTo(1);
-        assertThat(violations("writeCitations.noPageId", Level.INFO)).as("the genus step has no page id")
+        assertThat(prepared.citations()).extracting(citation -> citation.source().name())
+                .containsExactly(CitationName.of("eol-testomisidae-900000001"),
+                        CitationName.of("eol-misumena-vatia-900000003"));
+        assertThat(violations("rankCitations.noPageId", Level.INFO)).as("the genus step has no page id")
                 .isEqualTo(1.0);
+    }
+
+    @Test
+    void commit_placedAnswer_returnsItsCitations_andWritesNone() {
+        ArachnidIdentificationReceiver receiver = receiver(null);
+
+        Catalogued kept = receiver.commit(receiver.prepare(placed(
+                proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
+                misumenaPlacement("1153", "900000002", "900000003")), null));
+
+        assertThat(kept.citations()).extracting(RankCitation::rank).as("each new rank, top-down")
+                .containsExactly(new EntityRef(new ArachnidsDomain(), ArachnidFamilyName.of("testomisidae")),
+                        new EntityRef(new ArachnidsDomain(), ArachnidGenusName.of("misumena")),
+                        new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("misumena-vatia")));
+        assertThat(kept.citations()).allSatisfy(citation -> {
+            assertThat(citation.note()).isEqualTo("Placed by the Encyclopedia of Life");
+            assertThat(nte.get(CitationAssociationQuery.class).findBySubject(citation.rank()).stream().toList())
+                    .as("the receiver writes none of them").isEmpty();
+        });
+    }
+
+    @Test
+    void prepare_notPlacedByEol_citesNothing() {
+        ArachnidIdentificationReceiver receiver = receiver(null);
+
+        ArachnidCatalogIdentification prepared = receiver.prepare(
+                placed(proposing(spiderLineage(), Map.of()), null), null);
+
+        assertThat(prepared.newSpecies()).as("new ranks, with no EOL page to cite").isNotNull();
+        assertThat(prepared.citations()).isEmpty();
+    }
+
+    @Test
+    void prepare_familyDescribedForItsStrategy_returnsItsPageThenItsFacts() {
+        OnlineSource fact = factCitation("eol-fact-testomisidae-test", "900000001", "Testomisidae -- a TraitBank fact");
+        writing("AMBUSH");
+        ArachnidIdentificationReceiver receiver = receiverReading(pages -> RankFactsCollection.of(List.of(
+                new EolRankFacts(EolPageId.of("900000001"), "Waits on flowers.", List.of(fact)))));
+
+        Catalogued kept = receiver.commit(receiver.prepare(placed(proposing(modelLineage(), Map.of()),
+                misumenaPlacement("1153", "900000002", "900000003")), null));
+
+        EntityRef family = new EntityRef(new ArachnidsDomain(), ArachnidFamilyName.of("testomisidae"));
+        assertThat(kept.citations()).extracting(citation -> citation.source().name())
+                .as("the family's page, its fact, then the ranks below it")
+                .containsExactly(CitationName.of("eol-testomisidae-900000001"), fact.name(),
+                        CitationName.of("eol-misumena-900000002"), CitationName.of("eol-misumena-vatia-900000003"));
+        assertThat(kept.citations().get(0).rank()).isEqualTo(family);
+        assertThat(kept.citations().get(0).note()).isEqualTo("Placed by the Encyclopedia of Life");
+        assertThat(kept.citations().get(1)).isEqualTo(new RankCitation(family, fact, ArachnidRankDescriber.FACT_NOTE));
+    }
+
+    @Test
+    void prepare_familyDescribedForItsStrategy_aFactCitationThatBreaksItsRules_isLeftOut_andTheFamilyIsSaved() {
+        OnlineSource untitled = factCitation("eol-fact-untitled", "900000001", "");
+        OnlineSource valid = factCitation("eol-fact-valid", "900000001", "A valid fact");
+        writing("AMBUSH");
+        ArachnidIdentificationReceiver receiver = receiverReading(pages -> RankFactsCollection.of(List.of(
+                new EolRankFacts(EolPageId.of("900000001"), "Waits on flowers.", List.of(untitled, valid)))));
+
+        Catalogued kept = receiver.commit(receiver.prepare(placed(proposing(modelLineage(), Map.of()),
+                misumenaPlacement("1153", "900000002", "900000003")), null));
+
+        assertThat(kept.citations()).extracting(citation -> citation.source().name())
+                .as("the untitled fact is left out, the rest stand")
+                .containsExactly(CitationName.of("eol-testomisidae-900000001"), valid.name(),
+                        CitationName.of("eol-misumena-900000002"), CitationName.of("eol-misumena-vatia-900000003"));
+        assertThat(query.families().getByName(ArachnidFamilyName.of("testomisidae"))).isPresent();
+        assertThat(violations("prepare.citation.source.title", Level.WARN)).isEqualTo(1.0);
     }
 
     // ----- the rank source -----
@@ -362,9 +431,7 @@ class ArachnidIdentificationReceiverTest {
             throw new IllegalStateException("EOL is down");
         };
         writing("AMBUSH");
-        ArachnidIdentificationReceiver receiver = new ArachnidIdentificationReceiver(nte.get(LibraryCommand.class), nte.get(ArachnidQuery.class), nte.get(TreeOfLifeQuery.class),
-                nte.get(ArachnidCatalogIdentificationTransaction.class), failing, nte.get(DomainEvents.class),
-                nte.get(ArachnidRankDescriber.class), nte.get(RankDescriptionWriter.class));
+        ArachnidIdentificationReceiver receiver = receiverReading(failing);
 
         receiver.prepare(placed(proposing(modelLineage(), Map.of()),
                 misumenaPlacement("1153", "900000002", "900000003")), null);
@@ -383,10 +450,7 @@ class ArachnidIdentificationReceiverTest {
             return RankFactsCollection.empty();
         };
         writing(null);
-        ArachnidIdentificationReceiver receiver = new ArachnidIdentificationReceiver(nte.get(LibraryCommand.class),
-                nte.get(ArachnidQuery.class), nte.get(TreeOfLifeQuery.class),
-                nte.get(ArachnidCatalogIdentificationTransaction.class), counting, nte.get(DomainEvents.class),
-                nte.get(ArachnidRankDescriber.class), nte.get(RankDescriptionWriter.class));
+        ArachnidIdentificationReceiver receiver = receiverReading(counting);
 
         receiver.prepare(placed(proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
                 misumenaPlacement("1153", "900000002", "900000003")), null);
@@ -403,7 +467,7 @@ class ArachnidIdentificationReceiverTest {
                 proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
                 misumenaPlacement("1153", "900000002", "900000003")), null);
 
-        EntityRef landing = receiver.commit(prepared);
+        EntityRef landing = receiver.commit(prepared).landed();
 
         ArachnidSpeciesName species = ArachnidSpeciesName.of("misumena-vatia");
         assertThat(landing).isEqualTo(new EntityRef(new ArachnidsDomain(), species));
@@ -425,7 +489,7 @@ class ArachnidIdentificationReceiverTest {
         ArachnidIdentificationReceiver receiver = receiver("WEB_BUILDER");
 
         EntityRef landing = receiver.commit(receiver.prepare(placed(proposing(modelLineage(), Map.of()),
-                misumenaPlacement("1153", "900000002", "900000003")), null));
+                misumenaPlacement("1153", "900000002", "900000003")), null)).landed();
 
         assertThat(landing.name()).isEqualTo(ArachnidSpeciesName.of("misumena-vatia"));
         assertThat(query.families().getByName(ArachnidFamilyName.of("testomisidae")).orElseThrow().huntingStrategy())
@@ -529,7 +593,7 @@ class ArachnidIdentificationReceiverTest {
                 "Testphalangiidae", "Testphalangium", "Testphalangium testum");
 
         EntityRef landing = receiver.commit(receiver.prepare(placed(proposing(model, Map.of()), placement(taxa)),
-                null));
+                null)).landed();
 
         ArachnidOrderName order = ArachnidOrderName.of("testopiliones");
         assertThat(landing.name()).isEqualTo(order);
@@ -621,18 +685,14 @@ class ArachnidIdentificationReceiverTest {
 
     @Test
     void pageSpecies_describedInline() {
-        OnlineSource fact = Eol.citation(CitationName.of("eol-fact-misumena-vatia-test"), EolPageId.of("1253632"),
-                "Misumena vatia -- a TraitBank fact", null, null, null);
+        OnlineSource fact = factCitation("eol-fact-misumena-vatia-test", "1253632",
+                "Misumena vatia -- a TraitBank fact");
         // the test hierarchy holds no TraitBank fact for the species' page: a source that has one
         EolRankSource withFacts = pages -> RankFactsCollection.of(pages.contains(EolPageId.of("1253632"))
                 ? List.of(new EolRankFacts(EolPageId.of("1253632"), "Lives on flowers.", List.of(fact)))
                 : List.of());
         writing(null);
-        ArachnidRankDescriber describer = new ArachnidRankDescriber(nte.get(EolHierarchyQuery.class), withFacts,
-                nte.get(LibraryCommand.class), nte.get(RankDescriptionWriter.class));
-        ArachnidIdentificationReceiver receiver = new ArachnidIdentificationReceiver(nte.get(LibraryCommand.class), nte.get(ArachnidQuery.class), nte.get(TreeOfLifeQuery.class),
-                nte.get(ArachnidCatalogIdentificationTransaction.class), withFacts, nte.get(DomainEvents.class),
-                describer, nte.get(RankDescriptionWriter.class));
+        ArachnidIdentificationReceiver receiver = receiverReading(withFacts);
         List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
 
@@ -653,26 +713,63 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.toDescribe()).as("the new genus, never the identified species").containsExactly(genus);
         assertThat(model().userPrompts()).as("one text call: the species").singleElement()
                 .satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Misumena vatia"));
-        assertThat(prepared.factCitations()).containsOnlyKeys(species);
-        assertThat(prepared.factCitations().get(species)).containsExactly(fact);
         CitationAssociationQuery associations = nte.get(CitationAssociationQuery.class);
         assertThat(associations.findByCitationName(fact.name()).size()).as("nothing is cited before the write")
                 .isZero();
 
-        EntityRef landing = receiver.commit(prepared);
+        Catalogued kept = receiver.commit(prepared);
 
-        assertThat(landing).isEqualTo(new EntityRef(new ArachnidsDomain(), species));
+        assertThat(kept.landed()).isEqualTo(new EntityRef(new ArachnidsDomain(), species));
         assertThat(query.species().getByName(species).orElseThrow().description().preschool())
                 .isEqualTo(TextGenerationServiceMock.written("Misumena vatia", "descriptionPreschool"));
         assertThat(query.species().getByName(species).orElseThrow().eolPage()).as("the page the naturalist named")
                 .isEqualTo(EolPageId.of("1253632"));
         assertThat(query.genera().getByName(genus).orElseThrow().eolPage()).as("the new genus, its step's page")
                 .isEqualTo(prepared.newGenus().eolPage()).isNotNull();
-        assertThat(associations.findByCitationName(fact.name()).size()).as("the fact, cited after the write")
-                .isEqualTo(1);
-        assertThat(associations.findByCitationName(CitationName.of("eol-misumena-vatia-1253632")).size())
-                .as("no vision citation on the page path").isZero();
+        EntityRef landed = new EntityRef(new ArachnidsDomain(), species);
+        assertThat(kept.citations()).as("the fact alone: no vision citation on the page path")
+                .containsExactly(new RankCitation(landed, fact, ArachnidRankDescriber.FACT_NOTE));
+        assertThat(associations.findBySubject(landed).stream().toList()).as("the receiver writes none of them")
+                .isEmpty();
         assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactly(genus));
+    }
+
+    @Test
+    void pageSpecies_aFactCitationThatBreaksItsRules_isLeftOut_andTheRankIsSaved() {
+        OnlineSource untitled = factCitation("eol-fact-untitled", "1253632", "");
+        OnlineSource valid = factCitation("eol-fact-valid", "1253632", "A valid fact");
+        writing(null);
+        ArachnidIdentificationReceiver receiver = receiverReading(pages -> RankFactsCollection.of(List.of(
+                new EolRankFacts(EolPageId.of("1253632"), "Lives on flowers.", List.of(untitled, valid)))));
+
+        Catalogued kept = receiver.commit(receiver.prepare(page("1253632"), NO_CHARGE));
+
+        assertThat(kept.citations()).extracting(RankCitation::source).containsExactly(valid);
+        assertThat(query.species().getByName(ArachnidSpeciesName.of("misumena-vatia"))).isPresent();
+        assertThat(violations("prepare.citation.source.title", Level.WARN)).isEqualTo(1.0);
+    }
+
+    @Test
+    void pageSpecies_underANewFamily_citesTheFamilysFactsThenItsOwn() {
+        OnlineSource familyFact = factCitation("eol-fact-family", "900000001", "A family fact");
+        OnlineSource speciesFact = factCitation("eol-fact-species", "900000003", "A species fact");
+        writing("AMBUSH");
+        ArachnidIdentificationReceiver receiver = receiverReading(pages -> RankFactsCollection.of(List.of(
+                new EolRankFacts(EolPageId.of("900000003"), "Lives on flowers.", List.of(speciesFact)),
+                new EolRankFacts(EolPageId.of("900000001"), "Waits on flowers.", List.of(familyFact)))));
+
+        ArachnidCatalogIdentification prepared = receiver.prepare(new PagePlacement(
+                misumenaPlacement("1153", "900000002", "900000003"), NaturalistName.of("pat")), NO_CHARGE);
+
+        assertThat(prepared.citations()).containsExactly(
+                new RankCitation(new EntityRef(new ArachnidsDomain(), ArachnidFamilyName.of("testomisidae")),
+                        familyFact, ArachnidRankDescriber.FACT_NOTE),
+                new RankCitation(new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("misumena-vatia")),
+                        speciesFact, ArachnidRankDescriber.FACT_NOTE));
+    }
+
+    private static OnlineSource factCitation(String name, String page, String title) {
+        return Eol.citation(CitationName.of(name), EolPageId.of(page), title, null, null, null);
     }
 
     @Test
@@ -772,7 +869,7 @@ class ArachnidIdentificationReceiverTest {
                 taxon.provenance()), real.lineage(), real.findings(), real.release());
 
         EntityRef landed = receiver.commit(receiver.prepare(new PagePlacement(subgenus, NaturalistName.of("pat")),
-                NO_CHARGE));
+                NO_CHARGE)).landed();
 
         assertThat(landed).isEqualTo(new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("misumena-vatia")));
         assertThat(receiver.catalogued(subgenus)).contains(landed);
@@ -812,6 +909,15 @@ class ArachnidIdentificationReceiverTest {
     private ArachnidIdentificationReceiver pageReceiver(@Nullable String strategy) {
         writing(strategy);
         return nte.get(ArachnidIdentificationReceiver.class);
+    }
+
+    /** The graph's receiver, built by hand so that it and its describer read EOL's facts from {@code rankSource}. */
+    private ArachnidIdentificationReceiver receiverReading(EolRankSource rankSource) {
+        ArachnidRankDescriber describer = new ArachnidRankDescriber(nte.get(EolHierarchyQuery.class), rankSource,
+                nte.get(LibraryCommand.class), nte.get(RankDescriptionWriter.class));
+        return new ArachnidIdentificationReceiver(query, nte.get(TreeOfLifeQuery.class),
+                nte.get(ArachnidCatalogIdentificationTransaction.class), rankSource, nte.get(DomainEvents.class),
+                describer, nte.get(RankDescriptionWriter.class));
     }
 
     /** The graph's model, writing the hunting strategy given, or leaving it out when that is null. */

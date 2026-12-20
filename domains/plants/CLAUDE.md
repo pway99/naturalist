@@ -602,8 +602,10 @@ inserted top-down in one transaction. It writes names and ranks only: no photo a
   writes from its own EOL page's facts and cites.
 - **Required-field cut.** A new species needs a growth habit and a life cycle (the model's `plant` block, else the
   species' own description call, run only to fill a missing one). Without both, the catalogue is cut to the genus.
-- **Citations** to each new rank's EOL page are best-effort: a step with no page id, or a failed write, is counted
-  and the identification still lands.
+- **Citations** to each new rank's EOL page are built in `prepare` and returned from `commit` with the identified
+  rank (a `Catalogued`); the identification pipeline writes them, each in its own library transaction, after the
+  ranks are saved. They are best-effort: a step with no page id, a citation that fails to build, or a failed write is
+  counted and the identification still lands.
 - **A new order is placed** in the deepest bookmarked clade above it on EOL's lineage, with Plantae as the floor.
 
 **Photos.** A plant image (`OrganismImage<PlantImageId, PlantObservationId, PlantRankName>`) holds `photo`, the

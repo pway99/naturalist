@@ -31,7 +31,7 @@ import java.util.Objects;
  * association by the {@code citationName + subject} unique constraint
  * declared on {@code CitationAssociationTestEntitySource} — even though a
  * fresh {@code CitationAssociationId} is minted at every call site that
- * builds one (see {@code InsectIdentificationReceiver}), because the
+ * builds one (this transaction does), because the
  * repository layer underneath {@code save()} resolves identity by declared
  * unique constraint, not just by primary key. This transaction does not need
  * to know that resolution happens, only that it does — that is what makes it

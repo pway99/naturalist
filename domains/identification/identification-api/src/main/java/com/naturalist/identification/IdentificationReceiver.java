@@ -81,6 +81,9 @@ public interface IdentificationReceiver<P> {
      */
     OnlineSource pageCitation(EntityRef landed, EolPlacement placement);
 
-    /** Writes the prepared catalogue in one domain transaction; returns the identified rank. */
-    EntityRef commit(P prepared);
+    /**
+     * Writes the prepared catalogue in one domain transaction. Returns the identified rank, and the citations left for
+     * the caller to write now that the ranks are saved: empty when there are none. A receiver never writes one itself.
+     */
+    Catalogued commit(P prepared);
 }

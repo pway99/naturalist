@@ -1,13 +1,12 @@
 package com.naturalist.arachnids;
 
-import com.naturalist.authority.OnlineSource;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.identification.RankCitation;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -26,9 +25,11 @@ import java.util.function.Consumer;
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under
  * a new one cannot exist, so a new rank never sits above a gap.
  *
- * <p>{@code factCitations} are, by new rank, the EOL facts its description states when that description was written
- * from an EOL page a naturalist named (a correction): the identified rank, and a new family above it described for its
- * hunting strategy. They are attributed to the ranks after the write. A vision identification carries none here.
+ * <p>{@code citations} are the sources to cite, the ranks top-down. A vision identification EOL placed cites EOL's page
+ * for each new rank, and after a new family's page the EOL facts its description states when it was described for its
+ * hunting strategy. A correction to an EOL page a naturalist named cites only the EOL facts its descriptions state: the
+ * identified rank's, and those of a new family above it. The transaction does not write them: the receiver's
+ * {@code commit} returns them after the write, for the identification pipeline to write.
  */
 record ArachnidCatalogIdentification(
         @Nullable ArachnidOrder newOrder,
@@ -37,10 +38,10 @@ record ArachnidCatalogIdentification(
         @Nullable ArachnidSpecies newSpecies,
         ArachnidRankName identified,
         Set<ArachnidRankName> toDescribe,
-        Map<ArachnidRankName, List<OnlineSource>> factCitations
+        List<RankCitation> citations
 ) implements Aggregate {
 
-    /** An identification whose citations, if any, the receiver wrote itself: the vision identification. */
+    /** An identification that cites nothing. */
     ArachnidCatalogIdentification(
             @Nullable ArachnidOrder newOrder,
             @Nullable ArachnidFamily newFamily,
@@ -48,7 +49,7 @@ record ArachnidCatalogIdentification(
             @Nullable ArachnidSpecies newSpecies,
             ArachnidRankName identified,
             Set<ArachnidRankName> toDescribe) {
-        this(newOrder, newFamily, newGenus, newSpecies, identified, toDescribe, Map.of());
+        this(newOrder, newFamily, newGenus, newSpecies, identified, toDescribe, List.of());
     }
 
     @Override
@@ -69,15 +70,7 @@ record ArachnidCatalogIdentification(
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")
                 .isTrue(newRanksUnbroken(), "newRanksUnbroken")
                 .isTrue(identifiedIsDeepestNewRank(), "identifiedIsDeepestNewRank")
-                .notNull(factCitations, "factCitations")
-                .whenNotNull(factCitations, c -> c
-                        .entityNameCollection(factCitations.keySet().stream().map(rank -> (EntityName) rank).toList(),
-                                "factCitations")
-                        .isTrue(factCitations.values().stream().noneMatch(Objects::isNull), "factCitationsListed")
-                        .observableCollection(factCitations.values().stream()
-                                .filter(Objects::nonNull)
-                                .flatMap(List::stream)
-                                .toList(), "factCitations"));
+                .observableCollection(citations, "citations");
     }
 
     private boolean newFamilyUnderNewOrder() {

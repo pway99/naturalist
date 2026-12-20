@@ -1,5 +1,9 @@
 package com.naturalist.identification;
 
+import com.naturalist.authority.CitationName;
+import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.Eol;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.DomainId;
@@ -13,11 +17,14 @@ import com.naturalist.observation.Identification;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class IdentificationTypesTest {
 
@@ -128,5 +135,42 @@ class IdentificationTypesTest {
         assertThat(identification.confidence()).isEqualTo(0.82);
         assertThat(identification.evidence()).isEqualTo("Iridescent green chelicerae and a white spot on the abdomen.");
         assertThat(identification.alternatives()).containsExactly(RUNNER_UP);
+    }
+
+    private static final EntityRef ARANEAE =
+            new EntityRef(new IdentificationTypesTestDomain(), EolTaxonName.of("araneae"));
+
+    private static RankCitation citation(String note) {
+        OnlineSource source = Eol.citation(CitationName.of("eol-araneae-166"), EolPageId.of("166"), "Araneae",
+                null, null, null);
+        return new RankCitation(ARANEAE, source, note);
+    }
+
+    @Test
+    void rankCitation_needsItsRankItsSourceAndANote() {
+        assertThat(violationsOf(citation("a note"))).isEmpty();
+        assertThat(violationsOf(citation(" "))).contains(".value.note");
+        assertThat(violationsOf(new RankCitation(null, null, "a note"))).contains(".value.rank", ".value.source");
+    }
+
+    @Test
+    void catalogued_needsItsRankAndItsCitations() {
+        assertThat(violationsOf(new Catalogued(ARANEAE, List.of()))).isEmpty();
+        assertThat(violationsOf(new Catalogued(ARANEAE, List.of(citation("a note"))))).isEmpty();
+        assertThat(violationsOf(new Catalogued(ARANEAE, null))).contains(".value.citations");
+        assertThat(violationsOf(new Catalogued(ARANEAE, Arrays.asList(citation("a note"), null))))
+                .contains(".value.citations");
+        assertThat(violationsOf(new Catalogued(null, List.of()))).contains(".value.landed");
+    }
+
+    @Test
+    void catalogued_keepsItsOwnCitations() {
+        List<RankCitation> given = new ArrayList<>(List.of(citation("a note")));
+        Catalogued catalogued = new Catalogued(ARANEAE, given);
+
+        given.clear();
+
+        assertThat(catalogued.citations()).containsExactly(citation("a note"));
+        assertThatThrownBy(() -> catalogued.citations().clear()).isInstanceOf(UnsupportedOperationException.class);
     }
 }

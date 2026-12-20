@@ -15,7 +15,6 @@ import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValue;
 import com.naturalist.ddd.NamedValues;
@@ -24,16 +23,16 @@ import com.naturalist.events.DomainEvents;
 import com.naturalist.featuresearch.FeatureSearch;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.Catalogued;
 import com.naturalist.identification.FollowUpTurn;
 import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.identification.PagePlacement;
 import com.naturalist.identification.PlacedAnswer;
 import com.naturalist.identification.ProposedAnswer;
+import com.naturalist.identification.RankCitation;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.infrastructure.DomainService;
-import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.CitationQuery;
-import com.naturalist.library.LibraryCommand;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -68,9 +67,10 @@ import java.util.stream.Collectors;
 /**
  * Keeps the identifications the shared pipeline routes to insects: the answers EOL places under Insecta (or, when
  * EOL cannot place, the ones the model called Insecta). It is the old insects identification command's catalogue,
- * moved: the pages to cite → new parent ranks → feature resolution → citation creation in
- * {@link #prepare}, then the transactional catalog write in {@link #commit}. Every external call finishes in
- * {@code prepare}; the transaction does pure DB writes.
+ * moved: the pages to cite → new parent ranks → feature resolution → citations in {@link #prepare}, then the
+ * transactional catalog write in {@link #commit}. Every external call finishes in {@code prepare}; the transaction
+ * does pure DB writes. The receiver writes no citation: {@code commit} returns them, for the pipeline to write once the
+ * ranks are saved.
  *
  * <p>The catalogue uses the model's names until the EOL identification design's step 3 places ranks from EOL's
  * lineage: the model's answer decides the identified rank. Each rank is cited to the EOL page the answer's placement
@@ -103,9 +103,11 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     private static final AuthoritySource VISION_SUGGESTED =
             new AuthoritySource("ref", "Suggested Reference");
 
+    /** The note on the citation of each rank a vision identification cites. */
+    private static final String VISION_NOTE = "Identified via vision";
+
     private static final Observer observer = Observer.forClass(InsectIdentificationReceiver.class);
 
-    private final LibraryCommand libraryCommand;
     // Reads whether a rank's EOL citation name already cites another page.
     private final CitationQuery citationQuery;
     private final InsectQuery insectQuery;
@@ -117,21 +119,18 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     private final InsectRankDescriber describer;
 
     InsectIdentificationReceiver(DomainEvents events,
-                                 LibraryCommand libraryCommand,
                                  CitationQuery citationQuery,
                                  InsectQuery insectQuery,
                                  FeatureSearch<InsectFeatureId> featureSearch,
                                  InsectCatalogIdentificationTransaction transaction,
                                  InsectRankDescriber describer) {
         Objects.requireNonNull(events, "events");
-        Objects.requireNonNull(libraryCommand, "libraryCommand");
         Objects.requireNonNull(citationQuery, "citationQuery");
         Objects.requireNonNull(insectQuery, "insectQuery");
         Objects.requireNonNull(featureSearch, "featureSearch");
         Objects.requireNonNull(transaction, "transaction");
         Objects.requireNonNull(describer, "describer");
         this.events = events;
-        this.libraryCommand = libraryCommand;
         this.citationQuery = citationQuery;
         this.insectQuery = insectQuery;
         this.featureSearch = featureSearch;
@@ -241,14 +240,14 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .throwWhenInvalid();
         FeatureResolution featureResolution = resolveFeatures(combined, reuse, candidateIds, carried);
 
-        // 5. CITATION PREPARATION + LIBRARY WRITES -- cross-domain, best-effort
-        writeCitations(authorityRefs);
+        // 5. CITATIONS -- built here, best-effort, and returned by commit; an invalid one is counted and left out
+        List<RankCitation> citations = validCitations(methodObserver, visionCitations(authorityRefs));
 
         // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no photo and no observation
         return new CatalogIdentification(
                 identifiedEntity, taxonomy,
                 featureResolution.newFeatures(), featureResolution.assignments(),
-                ranksToDescribe, List.of(), parentPages(pages, rankName));
+                ranksToDescribe, citations, parentPages(pages, rankName));
     }
 
     /**
@@ -294,9 +293,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
      * gives the taxonomy above it from its own records, and EOL's names are used only below it, so EOL's placement of
      * a catalogued genus elsewhere never adds a family. The identified rank has no common name, no features and no
      * sighting notes, and is described here from its page in one text-generation call; it is never queued. New parent
-     * ranks and catalogued placeholders above it are queued as for a vision identification. The EOL facts the
-     * description states travel with the prepared write and are cited by {@link #commit} after it; the naturalist's
-     * own links are the caller's to cite.
+     * ranks and catalogued placeholders above it are queued as for a vision identification. The citations of the
+     * EOL facts the description states travel with the prepared write and are returned by {@link #commit}; one that
+     * breaks its own rules is counted and left out. The naturalist's own links are the caller's to cite.
      */
     @Override
     public CatalogIdentification prepare(PagePlacement page, Runnable beforeModelCall) {
@@ -403,28 +402,33 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
             ranksToDescribe.add(slugs.orderName());
         }
 
-        // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation; the facts the
-        // description states are cited by commit, after the write
+        // 6. CITATIONS -- of the facts the description states, returned by commit; an invalid one is counted and left
+        // out
+        EntityRef identified = new EntityRef(INSECTS_DOMAIN, (EntityName) rankName);
+        List<RankCitation> citations = validCitations(methodObserver, written.citations().stream()
+                .map(fact -> new RankCitation(identified, fact, InsectRankDescriber.FACT_NOTE))
+                .toList());
+
+        // 7. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation
         return new CatalogIdentification(identifiedEntity, taxonomy, List.of(), List.of(), ranksToDescribe,
-                written.citations(), parentPages(pages, rankName));
+                citations, parentPages(pages, rankName));
     }
 
-    /** Writes the prepared catalogue in one insects transaction; returns the identified rank. */
+    /**
+     * Writes the prepared catalogue in one insects transaction, then publishes the ranks to describe. Returns the
+     * identified rank and the prepared citations, which the caller writes now that the ranks are saved.
+     */
     @Override
-    public EntityRef commit(CatalogIdentification prepared) {
+    public Catalogued commit(CatalogIdentification prepared) {
         observer.arguments("commit", i -> i
                 .aggregate(prepared, "prepared"))
                 .throwWhenInvalid();
         transaction.execute(prepared);
-        // Cited after the rank is saved, as the background description does: a citation never describes text that was
-        // not kept. Each failing attribution is noticed by the describer and the others go on; the rank stands.
-        if (!prepared.factCitations().isEmpty()) {
-            describer.cite(prepared.identifiedEntity().rankName(), prepared.factCitations());
-        }
         if (!prepared.ranksToDescribe().isEmpty()) {
             events.publish(InsectRanksToDescribe.of(prepared.ranksToDescribe()));
         }
-        return new EntityRef(INSECTS_DOMAIN, (EntityName) prepared.identifiedEntity().rankName());
+        return new Catalogued(new EntityRef(INSECTS_DOMAIN, (EntityName) prepared.identifiedEntity().rankName()),
+                prepared.citations());
     }
 
     // ----- an EOL page's names -----
@@ -801,7 +805,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     /**
      * {@code ref} as the citation of the rank {@code rankName}, named {@code <source id>-<rank slug>}: the one scheme
-     * both the identification path and {@link #pageCitation} write, so they never drift.
+     * both the identification path and {@link #pageCitation} use, so they never drift.
      */
     private static OnlineSource rankCitation(EntityName rankName, AuthorityReference ref) {
         String rankSlug = NamedValues.value(rankName);
@@ -845,34 +849,32 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 page, citation.title(), null, null, null);
     }
 
-    @SuppressRepeatedSelect(reason = "Each citation attributes in its own transaction, so one failure leaves the "
-            + "others standing.")
-    private void writeCitations(Map<InsectRankName, Set<AuthorityReference>> authorityRefs) {
+    /** Each rank's references as citations, in order. One that cannot be built is noticed and left out. */
+    private static List<RankCitation> visionCitations(Map<InsectRankName, Set<AuthorityReference>> authorityRefs) {
+        List<RankCitation> citations = new ArrayList<RankCitation>();
         for (Map.Entry<InsectRankName, Set<AuthorityReference>> entry : authorityRefs.entrySet()) {
-            InsectRankName rankName = entry.getKey();
+            EntityName rankName = (EntityName) entry.getKey();
             for (AuthorityReference ref : entry.getValue()) {
                 try {
-                    OnlineSource citation = rankCitation((EntityName) rankName, ref);
-                    CitationAttribution attribution = new CitationAttribution(
-                            citation,
-                            new EntityRef(INSECTS_DOMAIN, (EntityName) rankName),
-                            "Identified via vision");
-                    // Idempotency for both the citation and its association to the
-                    // rank is the library domain's own responsibility (see
-                    // CitationAttributionTransaction) -- no constraint exception is
-                    // expected here, so none is caught.
-                    libraryCommand.attributeCitation(attribution);
+                    citations.add(new RankCitation(new EntityRef(INSECTS_DOMAIN, rankName),
+                            rankCitation(rankName, ref), VISION_NOTE));
                 } catch (Exception e) {
-                    observer.noticeError("writeCitations", "citationAttribute", e, Handling.SWALLOWED);
-                    // Degraded -- deliberately swallowed: attributeCitation runs as its
-                    // own library-owned transaction that commits or rolls back
-                    // independently, and the insect transaction has not started yet.
-                    // A genuine failure in the library write leaves the identification
-                    // to proceed without this citation rather than aborting or
-                    // corrupting anything.
+                    // degraded: the identification goes on without this citation
+                    observer.noticeError("visionCitations", "citationBuild", e, Handling.SWALLOWED);
                 }
             }
         }
+        return citations;
+    }
+
+    /**
+     * {@code citations} without those that break their own rules, each counted at WARN: the aggregate checks its
+     * citations, so one bad citation left in would refuse the whole write.
+     */
+    private static List<RankCitation> validCitations(MethodObserver methodObserver, List<RankCitation> citations) {
+        return citations.stream()
+                .filter(methodObserver.validState(Level.WARN, (s, c) -> s.valueObject(c, "citation")))
+                .toList();
     }
 
     // ----- EOL's pages -----

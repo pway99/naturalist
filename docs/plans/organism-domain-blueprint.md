@@ -142,7 +142,7 @@ constructed entity, each exposing `rankName()` polymorphically.
 exhaustive dispatch, and gives the write-side aggregate a single typed handle for FK
 validation.
 
-*Source:* `insects-api/.../IdentifiedRankEntity.java`
+*Source:* `insects-core/.../IdentifiedRankEntity.java`
 
 ### B3 — Ancestors are materialised, not merely asserted
 
@@ -188,7 +188,7 @@ equal the observation's id.
 
 *Why:* these are exactly the constraints no single entity can check for itself.
 
-*Source:* `insects-api/.../CatalogIdentification.java`. Each invariant is a named
+*Source:* `insects-core/.../CatalogIdentification.java`. Each invariant is a named
 private method returning true vacuously when null — nullity is validated separately by
 `namedEntity`/`valueObject`, so a null component reports one violation, not two.
 

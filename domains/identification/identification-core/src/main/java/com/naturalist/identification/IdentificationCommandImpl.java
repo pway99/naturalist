@@ -61,6 +61,9 @@ import java.util.function.Supplier;
  * budget reservation → one vision call → EOL placement → routing → hand-off to the receiver whose anchor EOL's
  * lineage holds. Nothing here names a domain; each receiver brings its anchor, its space and its writes.
  *
+ * <p>After the receiver's commit, the pipeline writes the citations the receiver returned, each in its own library
+ * transaction; a citation that fails is counted and never fails the identification.
+ *
  * <p>The {@code vision.identification} rate limit is acquired here, one permit per identification (not per
  * vision turn), strictly before {@link IdentificationBudget#reserve}, so a rate-rejected call never burns budget.
  * The {@code vision.identification} bulkhead then caps how many identifications run at once; its permit is held
@@ -166,6 +169,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
         Optional<EntityRef> catalogued = receiver.catalogued(placement);
         methodObserver.state(s -> s.isTrue(catalogued.isEmpty(), "notYetCatalogued")).observe(Level.INFO);
         EntityRef landed;
+        List<RankCitation> citations = new ArrayList<RankCitation>();
         if (catalogued.isPresent()) {
             landed = catalogued.get();
         } else {
@@ -177,12 +181,15 @@ class IdentificationCommandImpl implements IdentificationCommand {
             // CREATE -- the budget unit is reserved by the receiver's call of it, after its checks of the page and
             // immediately before its description call: a page it refuses on its data costs nothing. A receiver's
             // refusal of the page (an InvariantViolationException) reaches the caller as it is
-            landed = create(receiver, new PagePlacement(placement, naturalist),
+            Catalogued created = create(methodObserver, receiver, new PagePlacement(placement, naturalist),
                     () -> reserve(methodObserver, naturalist));
+            landed = created.landed();
+            citations.addAll(created.citations());
         }
 
-        // CITE -- every link, the EOL page included, for the landed rank
-        cite(methodObserver, receiver, landed, placement, links);
+        // CITE -- what the receiver returned, then every link, the EOL page included, for the landed rank
+        citations.addAll(linkCitations(methodObserver, receiver, landed, placement, links));
+        attribute(methodObserver, citations);
         return landed;
     }
 
@@ -219,12 +226,26 @@ class IdentificationCommandImpl implements IdentificationCommand {
 
     /**
      * The receiver's page write: prepare outside any transaction (its one description call, before which it runs
-     * {@code beforeModelCall}), then commit.
+     * {@code beforeModelCall}), then commit. Returns what it saved, with the citations left to write.
      */
-    private static <P> EntityRef create(IdentificationReceiver<P> receiver, PagePlacement page,
-                                        Runnable beforeModelCall) {
+    private static <P> Catalogued create(MethodObserver methodObserver, IdentificationReceiver<P> receiver,
+                                         PagePlacement page, Runnable beforeModelCall) {
         P prepared = receiver.prepare(page, beforeModelCall);
-        return receiver.commit(prepared);
+        return observed(methodObserver, receiver.commit(prepared));
+    }
+
+    /**
+     * What a receiver's commit returned, safe to read. Its ranks are saved, so a broken rule is counted at WARN and
+     * never thrown: a missing list of citations is read as empty, and anything else is handed on as it is.
+     */
+    private static Catalogued observed(MethodObserver methodObserver, @Nullable Catalogued catalogued) {
+        methodObserver.state(s -> s
+                .valueObject(catalogued, "catalogued"))
+                .observe(Level.WARN);
+        if (catalogued == null) {
+            return new Catalogued(null, List.of());
+        }
+        return catalogued.citations() == null ? new Catalogued(catalogued.landed(), List.of()) : catalogued;
     }
 
     /**
@@ -242,36 +263,53 @@ class IdentificationCommandImpl implements IdentificationCommand {
     }
 
     /**
-     * Cites every link of the correction for {@code landed}, each in its own library transaction: the EOL page as the
-     * receiver's own identifications cite it ({@link IdentificationReceiver#pageCitation}), so it is never cited twice;
-     * every other link under a source named for its host. A citation that fails to build or to write is counted and the rest proceed: the
-     * rank is landed either way.
+     * Writes each citation for its rank, in its own library transaction. One that fails to write, or is missing, is
+     * counted and the rest proceed: the ranks are saved either way.
      */
     @SuppressRepeatedSelect(reason = "Each citation attributes in its own transaction, so one failure leaves the "
-            + "others standing; a correction carries at most CorrectionLinks.MAX_LINKS links.")
-    private void cite(MethodObserver methodObserver, IdentificationReceiver<?> receiver, EntityRef landed,
-                      EolPlacement placement, CorrectionLinks links) {
-        String rankSlug = NamedValues.value(landed.name());
-        String canonicalName = placement.placed() == null ? rankSlug : placement.placed().canonicalName();
-        List<Supplier<OnlineSource>> citations = new ArrayList<Supplier<OnlineSource>>();
-        citations.add(() -> receiver.pageCitation(landed, placement));
-        for (WebAddress link : links.citations()) {
-            citations.add(() -> linkCitation(link, rankSlug, canonicalName));
-        }
-        for (Supplier<OnlineSource> citation : citations) {
-            OnlineSource source;
+            + "others standing; a correction carries at most CorrectionLinks.MAX_LINKS links, and a receiver returns "
+            + "only those of one identification's few ranks and their facts.")
+    private void attribute(MethodObserver methodObserver, List<RankCitation> citations) {
+        for (RankCitation citation : citations) {
             try {
-                source = citation.get();
-            } catch (RuntimeException e) {
-                methodObserver.noticeError("citationBuild", e, Handling.SWALLOWED);
-                continue;
-            }
-            try {
-                libraryCommand.attributeCitation(new CitationAttribution(source, landed, CORRECTION_NOTE));
+                libraryCommand.attributeCitation(
+                        new CitationAttribution(citation.source(), citation.rank(), citation.note()));
             } catch (RuntimeException e) {
                 methodObserver.noticeError("citationAttribute", e, Handling.SWALLOWED);
             }
         }
+    }
+
+    /**
+     * Every link of the correction as a citation for {@code landed}, the EOL page first: the page as the receiver's own
+     * identifications cite it ({@link IdentificationReceiver#pageCitation}), so it is never cited twice; every other
+     * link under a source named for its host. A citation that fails to build is counted and left out. A broken
+     * {@code landed} is counted too, and has none: there is no rank to cite.
+     */
+    private static List<RankCitation> linkCitations(MethodObserver methodObserver, IdentificationReceiver<?> receiver,
+                                                    EntityRef landed, EolPlacement placement, CorrectionLinks links) {
+        if (methodObserver.state(s -> s
+                .valueObject(landed, "landed"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
+        String rankSlug = NamedValues.value(landed.name());
+        String canonicalName = placement.placed() == null ? rankSlug : placement.placed().canonicalName();
+        List<Supplier<OnlineSource>> sources = new ArrayList<Supplier<OnlineSource>>();
+        sources.add(() -> receiver.pageCitation(landed, placement));
+        for (WebAddress link : links.citations()) {
+            sources.add(() -> linkCitation(link, rankSlug, canonicalName));
+        }
+        List<RankCitation> citations = new ArrayList<RankCitation>();
+        for (Supplier<OnlineSource> source : sources) {
+            try {
+                citations.add(new RankCitation(landed, source.get(), CORRECTION_NOTE));
+            } catch (RuntimeException e) {
+                methodObserver.noticeError("citationBuild", e, Handling.SWALLOWED);
+            }
+        }
+        return citations;
     }
 
     /**
@@ -553,12 +591,13 @@ class IdentificationCommandImpl implements IdentificationCommand {
 
     /**
      * Runs the receiver's follow-up turn, {@code prepare} and {@code commit}. The staged photo is deleted when the
-     * hand-off ends, kept or failed: a failure propagates, and the photo is never moved.
+     * hand-off ends, kept or failed: a failure propagates, and the photo is never moved. The citations the commit
+     * returned are written last, and never fail the identification.
      */
     private <P> IdentificationOutcome handOff(IdentificationReceiver<P> receiver, Decision.Route route, Request request,
                                               FileName staged) {
         MethodObserver methodObserver = observer.forMethod("handOff");
-        EntityRef landing;
+        Catalogued returned;
         boolean inFollowUp = false;
         try {
             Instant capturedAt = request.metadata().capturedAt();
@@ -570,7 +609,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
             String followUpReply = followUp(methodObserver, receiver, placed, route.exchange());
             inFollowUp = false;
             P prepared = receiver.prepare(placed, followUpReply);
-            landing = receiver.commit(prepared);
+            returned = receiver.commit(prepared);
         } catch (RuntimeException e) {
             // a follow-up, prepare or commit failure: the staged photo goes, the failure propagates
             methodObserver.noticeError("receiverHandOff", e, Handling.RETHROWN);
@@ -583,11 +622,15 @@ class IdentificationCommandImpl implements IdentificationCommand {
         // the hand-off ended and the name is kept: the staged photo is never needed again
         discardStored(methodObserver, STAGING_SPACE, staged, null);
 
+        // CITE -- the ranks are saved: whatever the receiver returned, citing it never fails the identification
+        Catalogued catalogued = observed(methodObserver, returned);
+        attribute(methodObserver, catalogued.citations());
+
         boolean disagrees = ReceiverRouting.classDisagrees(route.placement());
         String routingNote = disagrees || receiver.alwaysExplainRouting()
                 ? route.answer().routingNote() : null;
-        return new IdentificationOutcome.Received(landing, routingNote, Boolean.valueOf(route.placement() != null),
-                route.answer().toIdentification());
+        return new IdentificationOutcome.Received(catalogued.landed(), routingNote,
+                Boolean.valueOf(route.placement() != null), route.answer().toIdentification());
     }
 
     /**
