@@ -365,8 +365,9 @@ an INFO signal such as `ImageMetadataSegments`); `noticeError` is always `ERROR`
 
 **One `MethodObserver` per method.** A method that observes more than once — its arguments, then a decision, then the
 entity it wrote — obtains `MethodObserver m = observer.forMethod("name")` once and routes every observation through it
-(`m.arguments(...)`, `m.state(...)`, `m.namedEntity(...)`, `m.observable(...)`); a helper is never handed the
-`MethodObserver` or the method name: it observes under its own name (rule 2 of `docs/observability-standards.md`). Spelling the name as a string at each site (`observer.arguments("x", …)` here,
+(`m.arguments(...)`, `m.state(...)`, `m.namedEntity(...)`, `m.observable(...)`); a private
+helper may be handed the `MethodObserver`, and then observes under its caller's name; any other observes under its own
+(rule 2 of `docs/observability-standards.md`). No helper is handed the method name. Spelling the name as a string at each site (`observer.arguments("x", …)` here,
 `observer.forMethod("x")` there, `helper("x", …)`) is an anti-pattern: the sites drift apart on rename and the metric
 ends up scoped to a method that no longer exists. Reference: `AccountCommandImpl`.
 

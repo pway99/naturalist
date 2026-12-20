@@ -35,8 +35,12 @@ checks or changing what its metrics mean.
 
 ### 1. A method observes its own arguments
 
-Every method that has arguments observes them, whatever its visibility. A private method does not rely on
-its callers to have checked or filtered what they pass: a later caller may not.
+Every method that has arguments observes them, unless it is private. A private method is called only from its own
+file, by code that has checked its own arguments and the values it read, so it may rely on them. A package-private or
+protected method may not, and nor may a constructor, whatever its visibility.
+
+A private method may still check its arguments. Then rules 3 and 5 to 8 apply to the checks it makes, and an argument
+it leaves unchecked is no finding. A check that is already there is not removed because of this.
 
 The observation is a call in the method's own body to `arguments(...)`, or to `validArguments(...)` for the
 elements of a collection or stream, on either:
@@ -46,24 +50,27 @@ elements of a collection or stream, on either:
 
 Script: `ARGUMENTS_NOT_OBSERVED`.
 
-### 2. A `MethodObserver` is never shared
+### 2. Only a private method takes a `MethodObserver`
 
 A `MethodObserver` keeps the class and method name it was created with, so a check made through a borrowed
-one is recorded under another method's name. A method that takes a `MethodObserver` as an argument is an
-error, and its arguments count as unobserved whatever it does with it. So do those of a method that observes
-them through a `MethodObserver` it did not create, such as one held in a field.
+one is recorded under another method's name. For a private method that name is its caller's, which says where the
+bad value came from, so it may take one. Two callers of the same name, such as overloads, still look alike.
+
+Any other method that takes a `MethodObserver` as an argument is an error, and its arguments count as unobserved
+whatever it does with it. So do those of a method, private or not, that observes them through a `MethodObserver` held
+in a field.
 
 Script: `TAKES_METHOD_OBSERVER`, `SHARED_METHOD_OBSERVER`.
 
 ```java
-// wrong: a bad page is recorded under the caller's name
-private static int pageOrFirst(MethodObserver methodObserver, Integer page) {
+// wrong: the method is not private, and a bad page is recorded under its caller's name
+static int pageOrFirst(MethodObserver methodObserver, Integer page) {
     return methodObserver.arguments(i -> i.atLeast(page, 0, "page"))
             .observe(Level.INFO).isNotValid() ? 0 : page;
 }
 
 // right: it is recorded under pageOrFirst
-private int pageOrFirst(Integer page) {
+static int pageOrFirst(Integer page) {
     return observer.arguments("pageOrFirst", i -> i.atLeast(page, 0, "page"))
             .observe(Level.INFO).isNotValid() ? 0 : page;
 }
@@ -100,7 +107,7 @@ this.elements = observer.arguments("constructor", i -> i.notNull(elements, "elem
 
 ### 4. Every argument is checked
 
-A method that observes its arguments observes all of them. An argument that may be null must be valid when it
+A method that observes its arguments observes all of them, unless it is private (rule 1). An argument that may be null must be valid when it
 is not null, so it is checked too, with an `...OrNull` constraint or `whenNotNull(...)`. `@Nullable` says only
 that null is allowed; it does not replace the check.
 
@@ -114,8 +121,8 @@ observer.arguments("describe", i -> i
 Ten exceptions, here and in rule 1. The first three are arguments a framework supplies:
 
 - **to an endpoint:** a `Model`, `HttpServletRequest`, `HttpServletResponse` or `RedirectAttributes` of a method
-  annotated with a request mapping or `@ExceptionHandler`. A helper the endpoint passes one to checks it like any
-  other argument.
+  annotated with a request mapping or `@ExceptionHandler`. A helper that is not private checks it like any other
+  argument.
 - **when the app starts:** the arguments of a `@Bean` method, of the constructor Spring calls on a class it registers
   (`@Component`, `@Service`, `@Controller`, `@Configuration` and our own `@DomainService`), and of the constructor of a
   class that only such code creates, such as a factory made in a query's constructor. The app does not start when one
@@ -305,7 +312,7 @@ A `catch` records its exception itself, in one of two ways:
 
 It does so even when the code that threw the exception has recorded it: the catch does not rely on that, and its own
 count says where the failure was handled. A helper that records it does so under another method's name, or through a
-`MethodObserver` it was handed (rule 2), so the catch counts as unobserved.
+`MethodObserver` it was handed, so the catch counts as unobserved.
 
 Script: `CATCH_NOT_OBSERVED`, and `CATCH_OBSERVED_ELSEWHERE` with the helper in `through`.
 
@@ -638,6 +645,5 @@ not records.
 | P1, P8 | Why we observe | M5 | 17 | P2, P5 | 13 |
 | P3, P7 | 24 | P4 | 22 | P6 | 25, 26 |
 
-Five things changed with the numbers. A private method no longer relies on its callers (1). A `MethodObserver` is never
-handed on (2). A check whose result is ignored is an error (3). A catch records what it caught even when the thrower did
+Four things changed with the numbers. Only a private method is handed a `MethodObserver` (2). A check whose result is ignored is an error (3). A catch records what it caught even when the thrower did
 (13). `Objects.requireNonNull` is gone from constructors (17).

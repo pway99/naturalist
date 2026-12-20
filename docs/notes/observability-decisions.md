@@ -182,4 +182,8 @@ of these are Pat's:
   `namedEntity` for a genus in `InsectsController`. Pat, 2026-12-20.
 - `whenValid(...).otherwise(...)` replaces the two-argument `whenValid`. A method that answers a value puts the valid
   answer first; an endpoint that refuses puts the refusal first, with `whenNotValid(...)` (3). Pat, 2026-12-20.
+- A private method no longer has to check its arguments, and may take its caller's `MethodObserver` (1, 2, 4). A count
+  under the private method's own name did not say which call site passed the bad value. The cost: a bad value a method
+  works out itself and passes to a private one may fail there uncounted. Checks already there stay. Supersedes "private
+  methods observe their own arguments" and, for private methods, "a `MethodObserver` is never shared". Pat, 2026-12-20.
 - The scripts ask the engine wherever it has an answer, and use Python only where it has none. Pat, 2026-12-20.

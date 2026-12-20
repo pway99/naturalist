@@ -2,15 +2,15 @@
 """Argument observations: whether every method observes its arguments, the first of the observability scripts.
 
 Step 0  refresh the engine's model of the checkout, when it is stale or missing.
-Step 1  list every non-JUnit method, private ones included, whose arguments are not observed under its
-        own name. Each finding carries one rule:
+Step 1  list every non-JUnit method whose arguments are not observed under its own name. A private method need not
+        observe them, and may be handed a MethodObserver. Each finding carries one rule:
           TAKES_METHOD_OBSERVER   it is handed a MethodObserver
           SHARED_METHOD_OBSERVER  it observes its arguments through a MethodObserver it did not create
           ARGUMENTS_NOT_OBSERVED  it has arguments and observes none of them
 Step 2  among the methods step 1 passes, list every argument check whose result is ignored: the failure
         is counted, and nothing throws, filters or branches on it.
           ARGUMENT_RESULT_IGNORED
-Step 3  among the same methods, list every argument that none of the method's checks reads.
+Step 3  among the same methods, list every argument that none of the method's checks reads, private methods aside.
           ARGUMENT_LEFT_OUT
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
@@ -81,6 +81,18 @@ def supplied_by_the_caller(engine, module, path):
 
     walk(engine.outline(path=f'{module}/src/main/java/{path}', withUsers=True)['types'])
     return callbacks, hooks, equality
+
+
+def private_methods(engine, module, path):
+    """The private methods a file declares, constructors aside."""
+    def walk(types):
+        for t in types:
+            for m in t.get('members', []):
+                if m['kind'] == 'method' and m['name'] != t['name'] and re.search(r'\bprivate\b', m['signature'].split(m['name'] + '(')[0]):
+                    yield module, t['fqn'], m['name'] + m['erasedDescriptor']
+            yield from walk(t.get('nestedTypes', []))
+
+    return set(walk(engine.outline(path=f'{module}/src/main/java/{path}')['types']))
 
 
 def only_passes_on(engine, row):
@@ -257,12 +269,17 @@ def unobserved_arguments(engine):
 
     direct, through, creates = callers(by_observer, True), callers(by_method_observer, True), callers(creating)
 
+    source = {n['fqn']: n['sourcePath'] for n in classes}
+    declaring = {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments'] and r['method'] != '<init>'}
+    hidden = set().union(*pool.map(lambda f: private_methods(engine, *f), sorted(declaring)))
+    private = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hidden}
+
     def rule(r):
         if f'L{METHOD_OBSERVER.replace(".", "/")};' in r['id'].split('#', 1)[1].split(')')[0]:
-            return 'TAKES_METHOD_OBSERVER'
+            return None if r['id'] in private else 'TAKES_METHOD_OBSERVER'
         if r['id'] in through and r['id'] not in creates:
             return 'SHARED_METHOD_OBSERVER'
-        return None if r['id'] in direct | through else 'ARGUMENTS_NOT_OBSERVED'
+        return None if r['id'] in direct | through | private else 'ARGUMENTS_NOT_OBSERVED'
 
     for path, module, line, c in serving.result():
         owner = c.get('enclosingClassFqn') or path
@@ -287,7 +304,6 @@ def unobserved_arguments(engine):
     records = {n['fqn'] for n in classes if n['kind'] == 'record'}
     copying = {i for i, r in methods.items() if r['owner'] in records and COPIES.match(r['method'])
                and re.split(r'[/$]', i.rsplit(')', 1)[1].rstrip(';'))[-1] == r['owner'].rsplit('.', 1)[-1]}
-    source = {n['fqn']: n['sourcePath'] for n in classes}
     overriding = {(f['subprojectId'], f'{f["path"].replace(".", "/")}.java') for f in
                   engine.call('jvm_find_type', fqn='java.lang.Override', sourceSet='main', mode='counts')['files']}
     in_question = overriding & {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments']}
@@ -313,11 +329,11 @@ def unobserved_arguments(engine):
     subject = [r for r in tested if not f'{r["owner"]}.'.startswith(OBSERVING)]
     findings = sorted(({'rule': rule(r), **r} for r in subject if rule(r)), key=lambda r: (r['module'], r['owner'], r['line'], r['id']))
     at_fault = {r['id'] for r in findings}
-    engine.flow = flow
+    engine.flow, engine.private = flow, private
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'onlyPassOn': len(passing_on), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'observed': len(subject) - len(findings), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'onlyPassOn': len(passing_on), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 
@@ -359,7 +375,7 @@ def arguments_left_out(engine):
                    if u['kind'] == 'CAPTURED' and any(first <= u['line'] <= last for first, last in spans)}
         row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
         left_out = [a for a in row['arguments'] if a not in checked]
-        if left_out:
+        if left_out and method not in engine.private:
             findings.append({'rule': 'ARGUMENT_LEFT_OUT', **row, 'leftOut': left_out})
         if row['unnamedArguments']:
             unnamed.append(f'{row["file"]}:{row["line"]}')
