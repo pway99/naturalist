@@ -13,11 +13,9 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.ImageStoreMock;
 import com.naturalist.observation.ImageUpload;
-import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.observation.test.ImageFixtures;
-import com.naturalist.resilience.Resilience;
-import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
@@ -25,7 +23,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -53,10 +50,8 @@ class EcologyPendingIdentificationCommandImplTest {
 
     @Fake
     Catalog catalog = EcologyTestCatalog.create();
-    EcologyRecordingImageStore store = new EcologyRecordingImageStore(
-            new FilesystemImageStore(newImageRoot(), Resilience.noOp()));
-    @Fake
-    ImageStore imageStore = store;
+    @Fake(ImageStore.class)
+    ImageStoreMock store = new ImageStoreMock();
     // unscripted: any identification fails the test, and calls() counts the attempts
     EcologyScriptedIdentificationCommand identification = new EcologyScriptedIdentificationCommand();
     @Fake
@@ -92,7 +87,7 @@ class EcologyPendingIdentificationCommandImplTest {
         assertThat(again.attemptedAt()).as("a new attempt, unclaimed").isNull();
         assertThat(again.photo()).isEqualTo(submitted.photo());
         assertThat(store.read(PENDING_SPACE, again.photo())).isPresent();
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
         assertThat(published).containsExactly(new IdentificationSubmitted(id));
         assertThat(identification.calls()).isZero();
     }
@@ -111,7 +106,7 @@ class EcologyPendingIdentificationCommandImplTest {
         assertThat(again.failure()).isNull();
         assertThat(again.photo()).isNotEqualTo(submitted.photo());
         assertThat(store.read(PENDING_SPACE, again.photo())).isPresent();
-        assertThat(store.deleted).containsExactly(submitted.photo());
+        assertThat(store.deleted()).containsExactly(submitted.photo());
     }
 
     @Test
@@ -151,7 +146,7 @@ class EcologyPendingIdentificationCommandImplTest {
     void retry_racedByAnotherRetry_deletesItsNewPhotoAndIsRefused() {
         PendingIdentification before = repository.getByName(FAILED).orElseThrow();
         PendingIdentification racing = before.withStatus(PendingIdentification.Status.WAITING).withFailure(null);
-        store.afterStore = () -> repository.update(racing);
+        store.afterStore(() -> repository.update(racing));
         events.subscribe(IdentificationSubmitted.class, published::add);
 
         assertThatThrownBy(() -> journalCommand.identifications().retry(PATRICK, FAILED, "the wasp", photo()))
@@ -159,10 +154,10 @@ class EcologyPendingIdentificationCommandImplTest {
 
         assertThat(nte.counts().violations("EcologyPendingIdentificationCommandImpl.retry.settled")).hasSize(1);
         assertThat(repository.getByName(FAILED)).contains(racing);
-        assertThat(store.stored).hasSize(1);
-        assertThat(store.deleted).as("the losing retry's new photo, not the stored one")
-                .containsExactly(store.stored.getFirst());
-        assertThat(store.read(PENDING_SPACE, store.stored.getFirst())).isEmpty();
+        assertThat(store.stored()).hasSize(1);
+        assertThat(store.deleted()).as("the losing retry's new photo, not the stored one")
+                .containsExactly(store.stored().getFirst());
+        assertThat(store.read(PENDING_SPACE, store.stored().getFirst())).isEmpty();
         assertThat(published).isEmpty();
     }
 
@@ -177,7 +172,7 @@ class EcologyPendingIdentificationCommandImplTest {
                 .isInstanceOf(InvariantViolationException.class);
 
         assertThat(repository.getByName(refused.id())).isEmpty();
-        assertThat(store.deleted).containsExactly(stored);
+        assertThat(store.deleted()).containsExactly(stored);
         assertThat(store.read(PENDING_SPACE, stored)).isEmpty();
     }
 
@@ -191,7 +186,7 @@ class EcologyPendingIdentificationCommandImplTest {
         assertThatThrownBy(() -> pendingIdentifications.resubmit(methodObserver, refused, true))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(store.deleted).containsExactly(stored);
+        assertThat(store.deleted()).containsExactly(stored);
         assertThat(store.read(PENDING_SPACE, stored)).isEmpty();
     }
 
@@ -206,7 +201,7 @@ class EcologyPendingIdentificationCommandImplTest {
 
         assertThat(repository.getByName(NOT_KEPT).orElseThrow().status())
                 .isEqualTo(PendingIdentification.Status.NOT_KEPT);
-        assertThat(store.stored).as("the refused retry stored no photo").hasSize(2);
+        assertThat(store.stored()).as("the refused retry stored no photo").hasSize(2);
     }
 
     @Test
@@ -217,7 +212,7 @@ class EcologyPendingIdentificationCommandImplTest {
         journalCommand.identifications().discard(PATRICK, id);
 
         assertThat(repository.getByName(id)).isEmpty();
-        assertThat(store.deleted).containsExactly(photo);
+        assertThat(store.deleted()).containsExactly(photo);
         assertThat(store.read(PENDING_SPACE, photo)).isEmpty();
     }
 
@@ -225,7 +220,7 @@ class EcologyPendingIdentificationCommandImplTest {
     void discard_photoThatCannotBeDeleted_isNoticedAndTheRowStillGoes() {
         PendingIdentificationId id = submit(PATRICK);
         FileName photo = repository.getByName(id).orElseThrow().photo();
-        store.deleteFailure = new UncheckedIOException(new IOException("The disk is read-only."));
+        store.failDeletes(new UncheckedIOException(new IOException("The disk is read-only.")));
 
         journalCommand.identifications().discard(PATRICK, id);
 
@@ -250,7 +245,7 @@ class EcologyPendingIdentificationCommandImplTest {
                 .isInstanceOf(EntryNotFoundException.class);
 
         assertThat(repository.getByName(NOT_KEPT)).contains(before);
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
         assertThat(query.identifications().forNaturalistAndId(DELIA, NOT_KEPT)).isEmpty();
     }
 
@@ -304,13 +299,13 @@ class EcologyPendingIdentificationCommandImplTest {
         PendingIdentification failed = repository.getByName(FAILED).orElseThrow();
         PendingIdentification retried = failed.withStatus(PendingIdentification.Status.WAITING).withFailure(null);
         // the purge reads both settled fixtures, deletes the older one, and the newer is retried as its photo goes
-        store.beforeDelete = () -> repository.update(retried);
+        store.beforeDelete(() -> repository.update(retried));
 
         journalCommand.identifications().purgeSettled(Instant.parse("2026-05-01T00:00:00Z"));
 
         assertThat(repository.getByName(NOT_KEPT)).isEmpty();
         assertThat(repository.getByName(FAILED)).contains(retried);
-        assertThat(store.deleted).as("the retried request keeps its photo").containsExactly(notKeptPhoto);
+        assertThat(store.deleted()).as("the retried request keeps its photo").containsExactly(notKeptPhoto);
         assertThat(nte.counts().violations("EcologyPendingIdentificationCommandImpl.purgeSettled.requestSettled"))
                 .hasSize(1)
                 .allSatisfy(count -> assertThat(count.level()).isEqualTo("info"));
@@ -329,13 +324,5 @@ class EcologyPendingIdentificationCommandImplTest {
 
     private static ImageUpload photo() {
         return ImageUpload.of(ImageFixtures.decodableJpeg());
-    }
-
-    private static Path newImageRoot() {
-        try {
-            return TestDirectories.create("ecology-pending-identification");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

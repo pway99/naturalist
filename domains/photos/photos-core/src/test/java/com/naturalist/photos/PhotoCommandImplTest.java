@@ -8,6 +8,7 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.ImageStoreMock;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.test.context.Fake;
@@ -15,15 +16,11 @@ import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.io.IOException;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,9 +33,8 @@ class PhotoCommandImplTest {
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
-    PhotoRecordingImageStore store = new PhotoRecordingImageStore("photo-command");
-    @Fake
-    ImageStore imageStore = store;
+    @Fake(ImageStore.class)
+    ImageStoreMock store = new ImageStoreMock();
     @Wired
     PhotoCommand command;
     @Wired
@@ -58,7 +54,7 @@ class PhotoCommandImplTest {
         assertThat(photo.owner()).isEqualTo(PATRICK);
         assertThat(photo.visibility()).isEqualTo(Visibility.PRIVATE);
         assertThat(photo.addedOn()).isNotNull();
-        assertThat(store.stored).containsExactly(photo.file());
+        assertThat(store.stored()).containsExactly(photo.file());
         assertThat(store.read(PhotoSettings.IMAGE_SPACE, photo.file())).isPresent();
     }
 
@@ -84,12 +80,12 @@ class PhotoCommandImplTest {
     }
 
     @Test
-    void store_aPrivatePhotoWithNoOwner_isRefused_andStoresNoFile() throws IOException {
+    void store_aPrivatePhotoWithNoOwner_isRefused_andStoresNoFile() {
         assertThatThrownBy(() -> command.store(null, ImageUpload.of(JPEG), Visibility.PRIVATE))
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("ownedOrPublic");
 
         assertThat(nte.counts().violations("PhotoCommandImpl.store.ownedOrPublic")).hasSize(1);
-        assertThat(filesUnder(store.root)).isEmpty();
+        assertThat(store.files()).isEmpty();
     }
 
     @Test
@@ -98,11 +94,11 @@ class PhotoCommandImplTest {
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("upload");
         assertThatThrownBy(() -> command.store(PATRICK, ImageUpload.of(JPEG), null))
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("visibility");
-        assertThat(store.stored).isEmpty();
+        assertThat(store.stored()).isEmpty();
     }
 
     @Test
-    void store_anUploadTheStoreRefuses_isRethrown_andLeavesNoRowAndNoFile() throws IOException {
+    void store_anUploadTheStoreRefuses_isRethrown_andLeavesNoRowAndNoFile() {
         long before = rowCount();
 
         assertThatThrownBy(() -> command.store(PATRICK, ImageUpload.of(ImageFixtures.corruptBodyPng()),
@@ -110,28 +106,28 @@ class PhotoCommandImplTest {
                 .isInstanceOf(ImageRefusedException.class);
 
         assertThat(rowCount()).isEqualTo(before);
-        assertThat(filesUnder(store.root)).isEmpty();
+        assertThat(store.files()).isEmpty();
     }
 
     @Test
-    void store_anUploadThatStripsToNoImage_isRefused_andLeavesNoFile() throws IOException {
+    void store_anUploadThatStripsToNoImage_isRefused_andLeavesNoFile() {
         assertThatThrownBy(() -> command.store(PATRICK, ImageUpload.of(ImageFixtures.jpeg()), Visibility.PRIVATE))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(filesUnder(store.root)).isEmpty();
+        assertThat(store.files()).isEmpty();
     }
 
     @Test
-    void store_whenTheRowInsertFails_deletesTheStoredFileAndRethrows() throws IOException {
+    void store_whenTheRowInsertFails_deletesTheStoredFileAndRethrows() {
         PhotoCommand failing = new PhotoCommandImpl(new ThrowingOnInsert(photoRepository), store);
         long before = rowCount();
 
         assertThatThrownBy(() -> failing.store(PATRICK, ImageUpload.of(JPEG), Visibility.PRIVATE))
                 .isInstanceOf(IllegalStateException.class).hasMessage("boom");
 
-        assertThat(store.stored).hasSize(1);
-        assertThat(store.deleted).isEqualTo(store.stored);
-        assertThat(filesUnder(store.root)).isEmpty();
+        assertThat(store.stored()).hasSize(1);
+        assertThat(store.deleted()).isEqualTo(store.stored());
+        assertThat(store.files()).isEmpty();
         assertThat(rowCount()).isEqualTo(before);
         assertThat(nte.counts().violations("PhotoCommandImpl.store.photoInsert")).hasSize(1);
     }
@@ -182,7 +178,7 @@ class PhotoCommandImplTest {
         command.release(id);
 
         assertThat(query.byId(id)).isEmpty();
-        assertThat(store.deleted).containsExactly(file);
+        assertThat(store.deleted()).containsExactly(file);
         assertThat(store.read(PhotoSettings.IMAGE_SPACE, file)).isEmpty();
     }
 
@@ -194,14 +190,14 @@ class PhotoCommandImplTest {
         assertThatThrownBy(() -> failing.release(id))
                 .isInstanceOf(IllegalStateException.class).hasMessage("boom");
 
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
         assertThat(query.byId(id)).isPresent();
     }
 
     @Test
     void release_whenTheFileDeleteFails_theRowIsGone_andTheFailureIsCountedNotThrown() {
         PhotoId id = TestPhotosIdentifiers.Photo.DeliasPond.id;
-        store.deleteFailure = new IllegalStateException("disk");
+        store.failDeletes(new IllegalStateException("disk"));
 
         command.release(id);
 
@@ -213,7 +209,7 @@ class PhotoCommandImplTest {
     void release_aMissingPhoto_isANoOp() {
         command.release(TestPhotosIdentifiers.Photo.NotFound.id);
 
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
     }
 
     @Test
@@ -230,7 +226,7 @@ class PhotoCommandImplTest {
         command.release(bad.id());
 
         assertThat(query.byId(bad.id())).isEmpty();
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
         assertThat(nte.counts().violations("PhotoCommandImpl.release.photo.ownedOrPublic")).isNotEmpty();
     }
 
@@ -254,7 +250,7 @@ class PhotoCommandImplTest {
         command.releaseAll(Set.of(first, second));
 
         assertThat(query.byIds(Set.of(first, second)).size()).isZero();
-        assertThat(store.deleted).containsExactlyInAnyOrderElementsOf(files);
+        assertThat(store.deleted()).containsExactlyInAnyOrderElementsOf(files);
     }
 
     @Test
@@ -262,7 +258,7 @@ class PhotoCommandImplTest {
         command.releaseAll(Set.of(TestPhotosIdentifiers.Photo.DeliasPond.id, TestPhotosIdentifiers.Photo.NotFound.id));
 
         assertThat(query.byId(TestPhotosIdentifiers.Photo.DeliasPond.id)).isEmpty();
-        assertThat(store.deleted).hasSize(1);
+        assertThat(store.deleted()).hasSize(1);
         assertThat(nte.counts().violations("PhotoCommandImpl.releaseAll.photosFound")).hasSize(1);
     }
 
@@ -270,7 +266,7 @@ class PhotoCommandImplTest {
     void releaseAll_whenAFileDeleteFails_theRowsAreGone_andTheOtherFilesAreStillDeleted() {
         PhotoId first = command.store(PATRICK, ImageUpload.of(JPEG), Visibility.PRIVATE);
         PhotoId second = command.store(PATRICK, ImageUpload.of(JPEG), Visibility.PRIVATE);
-        store.deleteFailure = new IllegalStateException("disk");
+        store.failDeletes(new IllegalStateException("disk"));
 
         command.releaseAll(Set.of(first, second));
 
@@ -288,7 +284,7 @@ class PhotoCommandImplTest {
         command.releaseAll(Set.of(bad.id(), other));
 
         assertThat(query.byIds(Set.of(bad.id(), other)).size()).isZero();
-        assertThat(store.deleted).containsExactly(otherFile);
+        assertThat(store.deleted()).containsExactly(otherFile);
         assertThat(nte.counts().violations("PhotoCommandImpl.releaseAll.photo.ownedOrPublic")).isNotEmpty();
     }
 
@@ -296,7 +292,7 @@ class PhotoCommandImplTest {
     void releaseAll_nothing_readsNothing() {
         command.releaseAll(Set.of());
 
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
     }
 
     @Test
@@ -369,12 +365,6 @@ class PhotoCommandImplTest {
 
     private long rowCount() {
         return photoRepository.getPage(PageRequest.of(0, 100)).content().size();
-    }
-
-    private static List<Path> filesUnder(Path root) throws IOException {
-        try (Stream<Path> walk = Files.walk(root)) {
-            return walk.filter(Files::isRegularFile).toList();
-        }
     }
 
     /** The photo repository, whose read of {@code bad}'s id returns {@code bad}: a stored row that is not valid. */

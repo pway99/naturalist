@@ -78,6 +78,8 @@ kernels/
   catalog/            — cross-domain reference resolution (DomainId, Catalog)
   catalog-inmem/      — in-memory reference adapter for catalog
   image-store-filesystem/ — ImageStore over a directory root (seed photos are copied in by the seeder)
+  image-store-mock/   — ImageStoreMock, the one ImageStore every test shares: a real filesystem store that records
+                        its calls and fails on request (test-scoped by consumers)
   observation-test/   — ImageFixtures: synthetic JPEG/PNG/WebP bytes with and without metadata (test-scoped by consumers)
 domains/
   identifiers/        — typed names (EntityName subclasses), typed ids (EntityId subclasses)
@@ -180,6 +182,8 @@ language-model-mock         →  language-model-api, identifiers (EolPageId), fr
 language-model-test-context →  language-model-api, language-model-mock, framework-test; eol-test-context in its
                                tests only
 image-store-filesystem      →  framework, observation
+image-store-mock            →  framework, observation, image-store-filesystem, framework-test; observation-test in
+                               its tests only
 insects-console, plants-console, arachnids-console
                             →  ecology-api (JournalQuery: a rank page's "Your journal" section), besides their own
                                api, core and the kernels and apis they read

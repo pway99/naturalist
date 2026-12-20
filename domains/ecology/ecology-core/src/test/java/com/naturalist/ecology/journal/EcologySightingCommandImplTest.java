@@ -10,14 +10,12 @@ import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
-import com.naturalist.observation.filesystem.FilesystemImageStore;
+import com.naturalist.observation.ImageStoreMock;
 import com.naturalist.photos.Photo;
 import com.naturalist.photos.PhotoCommand;
 import com.naturalist.photos.PhotoId;
 import com.naturalist.photos.PhotoQuery;
 import com.naturalist.photos.Visibility;
-import com.naturalist.resilience.Resilience;
-import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
 import com.naturalist.zone.TestZoneIdentifiers;
@@ -27,11 +25,8 @@ import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,10 +49,8 @@ class EcologySightingCommandImplTest {
 
     @Fake
     Catalog catalog = EcologyTestCatalog.create();
-    EcologyRecordingImageStore store = new EcologyRecordingImageStore(
-            new FilesystemImageStore(newImageRoot(), Resilience.noOp()));
-    @Fake
-    ImageStore imageStore = store;
+    @Fake(ImageStore.class)
+    ImageStoreMock store = new ImageStoreMock();
     @Wired
     JournalCommand.SightingCommand command;
     @Wired
@@ -185,7 +178,7 @@ class EcologySightingCommandImplTest {
 
         assertThat(nte.counts().violations("EcologySightingCommandImpl.delete.ownedByViewer")).hasSize(1);
         assertThat(query.sightings().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.id)).isPresent();
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
     }
 
     @Test
@@ -210,7 +203,7 @@ class EcologySightingCommandImplTest {
         assertThat(query.sightings().getByName(id)).isEmpty();
         assertThat(query.photos().forSightings(Set.of(id)).size()).isZero();
         assertThat(photoQuery.byIds(stored).size()).isZero();
-        assertThat(store.deleted).containsExactlyInAnyOrderElementsOf(files);
+        assertThat(store.deleted()).containsExactlyInAnyOrderElementsOf(files);
     }
 
     /**
@@ -372,14 +365,6 @@ class EcologySightingCommandImplTest {
                     }
                     return answer;
                 });
-    }
-
-    private static Path newImageRoot() {
-        try {
-            return TestDirectories.create("ecology-sighting-command");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     @Test

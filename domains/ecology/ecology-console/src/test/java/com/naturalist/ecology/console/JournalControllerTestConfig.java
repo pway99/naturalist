@@ -18,19 +18,15 @@ import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectGenusName;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
-import com.naturalist.observation.filesystem.FilesystemImageStore;
+import com.naturalist.observation.ImageStoreMock;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.spring.console.ConsoleSliceRenderConfiguration;
-import com.naturalist.test.TestDirectories;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -48,9 +44,8 @@ class JournalControllerTestConfig {
     /** The slice's one in-memory database, registered by the test class so it resets per test. */
     static final NaturalistTestExtension DATABASE = NaturalistTestExtension.create();
 
-    static final Path IMAGE_ROOT = createImageRoot();
-    static final JournalTestImageStore IMAGE_STORE =
-            new JournalTestImageStore(new FilesystemImageStore(IMAGE_ROOT, Resilience.noOp()));
+    /** The slice's one image store. A test that makes it fail calls {@code recover()} in a {@code finally}: it is shared. */
+    static final ImageStoreMock IMAGE_STORE = new ImageStoreMock();
 
     static final EntityRef PIPEVINE_SWALLOWTAIL =
             new EntityRef(new InsectsDomain(), InsectSpeciesName.of("battus-philenor"));
@@ -126,14 +121,6 @@ class JournalControllerTestConfig {
                 return summaries.stream().filter(s -> refs.contains(s.ref()));
             }
         };
-    }
-
-    private static Path createImageRoot() {
-        try {
-            return TestDirectories.create("ecology-images");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     private static CatalogContribution contribution(DomainId domain, EntityRef... refs) {

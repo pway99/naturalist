@@ -19,11 +19,6 @@
         <!-- TEST DEPENDENCIES -->
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>image-store-filesystem</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.naturalist</groupId>
             <artifactId>observation-test</artifactId>
             <scope>test</scope>
         </dependency>
@@ -40,6 +35,11 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>identifiers-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>image-store-mock</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

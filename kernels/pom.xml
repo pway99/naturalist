@@ -26,6 +26,7 @@
         <module>feature-search</module>
         <module>field-notes</module>
         <module>image-store-filesystem</module>
+        <module>image-store-mock</module>
         <module>taxonomy</module>
         <module>observation</module>
         <module>observation-test</module>

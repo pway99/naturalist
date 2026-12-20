@@ -7,6 +7,7 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.ImageStoreMock;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.photos.Photo;
@@ -24,13 +25,11 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -47,9 +46,8 @@ class ZonePhotoCommandImplTest {
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
-    ZoneRecordingImageStore store = new ZoneRecordingImageStore("zone-photo-command");
-    @Fake
-    ImageStore imageStore = store;
+    @Fake(ImageStore.class)
+    ImageStoreMock store = new ImageStoreMock();
     @Wired
     ZoneCommand.PhotoCommand command;
     @Wired
@@ -85,27 +83,27 @@ class ZonePhotoCommandImplTest {
         assertThat(stored.owner()).isEqualTo(PATRICK);
         assertThat(stored.visibility()).as("Backyard is shared with everyone").isEqualTo(Visibility.PUBLIC);
         assertThat(store.read(PhotoSettings.IMAGE_SPACE, stored.file())).isPresent();
-        assertThat(store.stored).hasSize(2);
+        assertThat(store.stored()).hasSize(2);
         assertThat(query.photos().forZone(BACKYARD).stream()).extracting(ZonePhoto::id).contains(ids.get(0), ids.get(1));
     }
 
     @Test
-    void addAll_byOther_isRefused_andStoresNoFile() throws IOException {
+    void addAll_byOther_isRefused_andStoresNoFile() {
         assertThatThrownBy(() -> command.addAll(DELIA, BACKYARD, TAKEN_ON, List.of(ImageUpload.of(JPEG))))
                 .isInstanceOf(NotZoneOwnerException.class);
 
         assertThat(nte.counts().violations("ZonePhotoCommandImpl.addAll.ownedByCaller")).hasSize(1);
-        assertThat(store.stored).isEmpty();
-        assertThat(filesUnder(store.root)).isEmpty();
+        assertThat(store.stored()).isEmpty();
+        assertThat(store.files()).isEmpty();
     }
 
     @Test
-    void addAll_toAMissingZone_isRefused_andStoresNoFile() throws IOException {
+    void addAll_toAMissingZone_isRefused_andStoresNoFile() {
         assertThatThrownBy(() -> command.addAll(PATRICK, ZoneId.create(), TAKEN_ON, List.of(ImageUpload.of(JPEG))))
                 .isInstanceOf(NotZoneOwnerException.class);
 
         assertThat(nte.counts().violations("ZonePhotoCommandImpl.addAll.zoneFound")).hasSize(1);
-        assertThat(filesUnder(store.root)).isEmpty();
+        assertThat(store.files()).isEmpty();
     }
 
     @Test
@@ -114,24 +112,24 @@ class ZonePhotoCommandImplTest {
                 List.of(ImageUpload.of(JPEG), ImageUpload.of(ImageFixtures.corruptBodyPng()), ImageUpload.of(JPEG)));
 
         assertThat(ids).hasSize(2);
-        assertThat(store.stored).hasSize(2);
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.stored()).hasSize(2);
+        assertThat(store.deleted()).isEmpty();
         assertThat(nte.counts().violations("ZonePhotoCommandImpl.addAll.photoStore")).hasSize(1);
     }
 
     @Test
-    void addAll_uploadThatStripsToNoImage_isSkipped_andLeavesNoFile() throws IOException {
+    void addAll_uploadThatStripsToNoImage_isSkipped_andLeavesNoFile() {
         List<ZonePhotoId> ids = command.addAll(PATRICK, BACKYARD, TAKEN_ON,
                 List.of(ImageUpload.of(JPEG), ImageUpload.of(ImageFixtures.jpeg()), ImageUpload.of(JPEG)));
 
         assertThat(ids).hasSize(2);
-        assertThat(store.stored).hasSize(2);
+        assertThat(store.stored()).hasSize(2);
         ids.forEach(id -> command.remove(PATRICK, BACKYARD, id));
-        assertThat(filesUnder(store.root)).as("no file was orphaned by the refused upload").isEmpty();
+        assertThat(store.files()).as("no file was orphaned by the refused upload").isEmpty();
     }
 
     @Test
-    void addAll_whenTheRepositoryInsertThrows_skipsThePhoto_releasesItAndLeavesNoRow() throws IOException {
+    void addAll_whenTheRepositoryInsertThrows_skipsThePhoto_releasesItAndLeavesNoRow() {
         ZoneCommand.PhotoCommand failing = new ZonePhotoCommandImpl(
                 nte.get(ZoneRepository.InfoRepository.class), new ThrowingOnInsert(photoRepository), photoStore);
         int before = query.photos().forZone(BACKYARD).size();
@@ -139,22 +137,22 @@ class ZonePhotoCommandImplTest {
         List<ZonePhotoId> ids = failing.addAll(PATRICK, BACKYARD, TAKEN_ON, List.of(ImageUpload.of(JPEG)));
 
         assertThat(ids).isEmpty();
-        assertThat(store.stored).hasSize(1);
-        assertThat(store.deleted).isEqualTo(store.stored);
-        assertThat(filesUnder(store.root)).isEmpty();
+        assertThat(store.stored()).hasSize(1);
+        assertThat(store.deleted()).isEqualTo(store.stored());
+        assertThat(store.files()).isEmpty();
         assertThat(query.photos().forZone(BACKYARD).size()).isEqualTo(before);
         assertThat(nte.counts().violations("ZonePhotoCommandImpl.addAll.photoStore")).hasSize(1);
     }
 
     @Test
     void addAll_whenTheStoreCannotWrite_skipsThatPhoto_othersStored() {
-        store.storeFailure = new UncheckedIOException(new IOException("disk full"));
+        store.failNextStore(new UncheckedIOException(new IOException("disk full")));
 
         List<ZonePhotoId> ids = command.addAll(PATRICK, BACKYARD, TAKEN_ON,
                 List.of(ImageUpload.of(JPEG), ImageUpload.of(JPEG)));
 
         assertThat(ids).hasSize(1);
-        assertThat(store.stored).hasSize(1);
+        assertThat(store.stored()).hasSize(1);
         assertThat(query.photos().getByName(ids.get(0))).isPresent();
         assertThat(nte.counts().violations("ZonePhotoCommandImpl.addAll.photoStore")).hasSize(1);
     }
@@ -178,14 +176,15 @@ class ZonePhotoCommandImplTest {
         PhotoId photo = query.photos().getByName(id).orElseThrow().photo();
         assertThat(photo).isEqualTo(TestPhotosIdentifiers.Photo.BackyardApril.id);
         FileName file = photoQuery.byId(photo).orElseThrow().file();
-        store.rowProbe = () -> query.photos().getByName(id).isPresent();
+        List<Boolean> rowPresentAtDelete = new ArrayList<>();
+        store.beforeDelete(() -> rowPresentAtDelete.add(query.photos().getByName(id).isPresent()));
 
         command.remove(PATRICK, BACKYARD, id);
 
         assertThat(query.photos().getByName(id)).isEmpty();
         assertThat(photoQuery.byId(photo)).isEmpty();
-        assertThat(store.deleted).containsExactly(file);
-        assertThat(store.rowPresentAtDelete).containsExactly(false);
+        assertThat(store.deleted()).containsExactly(file);
+        assertThat(rowPresentAtDelete).containsExactly(false);
     }
 
     @Test
@@ -198,7 +197,7 @@ class ZonePhotoCommandImplTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("boom");
 
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
         assertThat(query.photos().getByName(id)).isPresent();
         assertThat(photoQuery.byId(TestPhotosIdentifiers.Photo.BackyardApril.id)).isPresent();
     }
@@ -206,7 +205,7 @@ class ZonePhotoCommandImplTest {
     @Test
     void remove_whenTheFileDeleteFails_rowIsGoneAndThePhotosDomainCountsIt() {
         ZonePhotoId id = TestZoneIdentifiers.Photo.BackyardApril.id;
-        store.deleteFailure = new IllegalStateException("disk");
+        store.failDeletes(new IllegalStateException("disk"));
 
         command.remove(PATRICK, BACKYARD, id);
 
@@ -234,7 +233,7 @@ class ZonePhotoCommandImplTest {
 
         assertThat(nte.counts().violations("ZonePhotoCommandImpl.remove.ownedByCaller")).hasSize(1);
         assertThat(query.photos().getByName(id)).isPresent();
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
     }
 
     @Test
@@ -245,7 +244,7 @@ class ZonePhotoCommandImplTest {
 
         assertThat(nte.counts().violations("ZonePhotoCommandImpl.remove.photoOfZone")).hasSize(1);
         assertThat(query.photos().getByName(backyards)).isPresent();
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
     }
 
     @Test
@@ -382,12 +381,6 @@ class ZonePhotoCommandImplTest {
         @Override
         public void releaseAll(Set<PhotoId> ids) {
             throw new IllegalStateException("boom");
-        }
-    }
-
-    private static List<Path> filesUnder(Path root) throws IOException {
-        try (Stream<Path> walk = Files.walk(root)) {
-            return walk.filter(Files::isRegularFile).toList();
         }
     }
 }

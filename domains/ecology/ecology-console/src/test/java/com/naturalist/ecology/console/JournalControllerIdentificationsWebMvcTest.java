@@ -299,8 +299,8 @@ class JournalControllerIdentificationsWebMvcTest {
     @Test
     void retry_storeTimedOut_showsThePageBusy_unqueued() throws Exception {
         PendingIdentificationId notKept = TestEcologyIdentifiers.PendingIdentifications.NotKept.id;
-        JournalControllerTestConfig.IMAGE_STORE.storeFailure = new IllegalStateException(
-                "Timeout 'image.store.write' exceeded its configured duration", new TimeoutException());
+        JournalControllerTestConfig.IMAGE_STORE.failStores(new IllegalStateException(
+                "Timeout 'image.store.write' exceeded its configured duration", new TimeoutException()));
         try {
             mockMvc.perform(multipart("/journal/identifications/" + id(notKept) + "/retry")
                     .file(new MockMultipartFile("photo", "bee.jpg", "image/jpeg", ImageFixtures.decodableJpeg()))
@@ -308,7 +308,7 @@ class JournalControllerIdentificationsWebMvcTest {
                     .requestAttr(CURRENT_NATURALIST, PATRICK).requestAttr(HAS_VISION, true))
                     .andExpect(redirectedUrl("/journal/identifications/" + id(notKept) + "?error=busy"));
         } finally {
-            JournalControllerTestConfig.IMAGE_STORE.storeFailure = null;
+            JournalControllerTestConfig.IMAGE_STORE.recover();
         }
 
         assertThat(requestPage(notKept, "busy")).contains("The photo store is busy. Wait a moment and try again.");

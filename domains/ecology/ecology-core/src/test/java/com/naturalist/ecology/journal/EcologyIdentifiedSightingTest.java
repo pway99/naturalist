@@ -14,21 +14,16 @@ import com.naturalist.observation.GridCell;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.ImageStoreMock;
 import com.naturalist.observation.ImageUpload;
-import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.observation.test.ImageFixtures;
-import com.naturalist.resilience.Resilience;
-import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
 import com.naturalist.zone.TestZoneIdentifiers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.ByteOrder;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,10 +47,8 @@ class EcologyIdentifiedSightingTest {
 
     @Fake
     Catalog catalog = EcologyTestCatalog.create();
-    EcologyRecordingImageStore store = new EcologyRecordingImageStore(
-            new FilesystemImageStore(newImageRoot(), Resilience.noOp()));
-    @Fake
-    ImageStore imageStore = store;
+    @Fake(ImageStore.class)
+    ImageStoreMock store = new ImageStoreMock();
     // unscripted: any identification fails the test, and calls() counts the attempts
     EcologyScriptedIdentificationCommand identification = new EcologyScriptedIdentificationCommand();
     @Fake
@@ -125,13 +118,13 @@ class EcologyIdentifiedSightingTest {
         // Patrick's fixtures hold one waiting request: two more make three
         command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null, null, row(null, null));
         command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null, null, row(null, null));
-        List<?> storedBefore = List.copyOf(store.stored);
+        List<?> storedBefore = List.copyOf(store.stored());
 
         assertThatThrownBy(() -> command.recordIdentified(PATRICK, List.of(), List.of(), WHEN, null, null, null, null,
                 row(null, null)))
                 .isInstanceOf(TooManyPendingIdentificationsException.class);
 
-        assertThat(store.stored).as("nothing is stored for a refused submit").isEqualTo(storedBefore);
+        assertThat(store.stored()).as("nothing is stored for a refused submit").isEqualTo(storedBefore);
         assertThat(nte.counts().violations("EcologySightingCommandImpl.recordIdentified.fewerThanMaxWaiting"))
                 .hasSize(1);
         assertThat(query.identifications().forNaturalist(PATRICK, PageRequest.console(0)).stream()
@@ -162,7 +155,7 @@ class EcologyIdentifiedSightingTest {
                 WHEN, null, null, null, null, row(null, null)))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(store.stored).isEmpty();
+        assertThat(store.stored()).isEmpty();
         assertThat(nte.counts().violations("EcologySightingCommandImpl.recordIdentified.participantsCatalogued"))
                 .hasSize(1);
         assertThat(nte.counts().violations(
@@ -180,7 +173,7 @@ class EcologyIdentifiedSightingTest {
                 undecodable))
                 .isInstanceOf(ImageRefusedException.class);
 
-        assertThat(store.stored).isEmpty();
+        assertThat(store.stored()).isEmpty();
         assertThat(waitingCount(PATRICK)).isEqualTo(1);
     }
 
@@ -215,7 +208,7 @@ class EcologyIdentifiedSightingTest {
                 stored -> stored.withNotes("A second look."), row(null, null)))
                 .isInstanceOf(AlreadyIdentifiedException.class);
 
-        assertThat(store.stored).isEmpty();
+        assertThat(store.stored()).isEmpty();
         assertThat(waitingCount(PATRICK)).isEqualTo(1);
     }
 
@@ -231,7 +224,7 @@ class EcologyIdentifiedSightingTest {
 
         assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentified.shareSubjectKept"))
                 .hasSize(1);
-        assertThat(store.stored).isEmpty();
+        assertThat(store.stored()).isEmpty();
     }
 
     @Test
@@ -239,7 +232,7 @@ class EcologyIdentifiedSightingTest {
         assertThatThrownBy(() -> command.correctIdentified(DELIA, TestEcologyIdentifiers.Sightings.BeeOnBorage.id,
                 stored -> stored, row(null, null)))
                 .isInstanceOf(EntryNotFoundException.class);
-        assertThat(store.stored).isEmpty();
+        assertThat(store.stored()).isEmpty();
     }
 
     @Test
@@ -280,13 +273,5 @@ class EcologyIdentifiedSightingTest {
     private long waitingCount(NaturalistName naturalist) {
         return query.identifications().forNaturalist(naturalist, PageRequest.console(0)).stream()
                 .filter(PendingIdentification::waiting).count();
-    }
-
-    private static Path newImageRoot() {
-        try {
-            return TestDirectories.create("ecology-identified-sighting");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

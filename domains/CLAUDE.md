@@ -179,6 +179,12 @@ Design: [`docs/plans/2026-11-07-dynamic-test-context-design.md`](../docs/plans/2
   It answers from the request (text) or from a JSON catalogue keyed by EOL page (vision); set a reply only for a
   special case, and assert `requests()` is empty where no call is expected
   ([`language-model`](../external-services/language-model/README.md)).
+- **No test writes its own `ImageStore`.** A test that watches or breaks the store declares
+  `@Fake(ImageStore.class) ImageStoreMock store = new ImageStoreMock();` (`kernels/image-store-mock`). It is a real
+  `FilesystemImageStore` in a directory of its own, so uploads are stripped, scaled and refused as in production. Read
+  `stored()`, `deleted()`, `files()` and `calls()`; set `failStores`, `failNextStore`, `failDeletes`, `afterStore`
+  or `beforeDelete` for a special case. It has no test context: the port stays the test's own choice, as insects' context
+  already provides a store and a second provider would be refused.
 - **The graph is a DAG, and `TestGraph` enforces it.** Each type is built once and shared, so a dependency
   that two paths reach (a diamond) is one instance. A cycle is refused: requesting a type that is already being
   resolved fails with `cycle: A > B > A`, and building a class that is already under construction fails with

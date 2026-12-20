@@ -238,6 +238,12 @@ comments). It is a *main* source set so other modules can use it, and consumers 
 test scope only, never compile scope. Its own tests (`ImageUploadStripTest`, `ImageUploadGpsTest`)
 exercise the `observation` kernel's `ImageUpload`, which cannot host them without a cycle.
 
+### image-store-mock  (`com.naturalist.observation`)
+
+`ImageStoreMock`, the one `ImageStore` every test shares: a real `FilesystemImageStore` over a directory of its own that
+records its calls and fails on request. A *main* source set, consumed at test scope only. It is apart from
+`observation-test` because `image-store-filesystem`, which it wraps, tests itself with `observation-test`.
+
 ### catalog-rdbms  (`com.naturalist.catalog.rdbms`)
 
 Postgres/MyBatis adapter for `Catalog`: per-domain `<domain>_catalog_token`
@@ -449,7 +455,7 @@ constraint. Adding a kernel-level test would re-verify edges that
 
 **Scope of this convention.** Applies to all kernels: `framework`, `framework-test`,
 `field-notes`, `taxonomy`, `biogeography`, `catalog`, `catalog-inmem`,
-`catalog-rdbms`, `habitat`, `image-store-filesystem`, `measurements`, `observation`, `observation-test`. The `framework-test` kernel additionally carries the
+`catalog-rdbms`, `habitat`, `image-store-filesystem`, `image-store-mock`, `measurements`, `observation`, `observation-test`. The `framework-test` kernel additionally carries the
 "no test infra for test infra" rule — don't add unit tests for code that exists
 only to support other tests; rely on manual smoke + the consuming `*-repository-test`
 modules.

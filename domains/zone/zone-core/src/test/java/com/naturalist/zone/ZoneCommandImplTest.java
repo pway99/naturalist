@@ -7,6 +7,7 @@ import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.ImageStoreMock;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.photos.Photo;
 import com.naturalist.photos.PhotoCommand;
@@ -37,7 +38,7 @@ class ZoneCommandImplTest {
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
     @Fake
-    ImageStore imageStore = new ZoneRecordingImageStore("zone-command");
+    ImageStore imageStore = new ImageStoreMock();
 
     @Wired
     ZoneCommand command;

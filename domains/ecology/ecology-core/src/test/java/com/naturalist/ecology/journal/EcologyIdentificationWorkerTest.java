@@ -30,15 +30,13 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.ImageStoreMock;
 import com.naturalist.observation.ImageUpload;
-import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.photos.Photo;
 import com.naturalist.photos.PhotoQuery;
 import com.naturalist.photos.PhotoSettings;
 import com.naturalist.photos.Visibility;
-import com.naturalist.resilience.Resilience;
-import com.naturalist.test.TestDirectories;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
 import com.naturalist.zone.TestZoneIdentifiers;
@@ -47,9 +45,6 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
@@ -81,10 +76,8 @@ class EcologyIdentificationWorkerTest {
     FailingCatalog failingCatalog = new FailingCatalog(EcologyTestCatalog.create());
     @Fake
     Catalog catalog = failingCatalog;
-    EcologyRecordingImageStore store = new EcologyRecordingImageStore(
-            new FilesystemImageStore(newImageRoot(), Resilience.noOp()));
-    @Fake
-    ImageStore imageStore = store;
+    @Fake(ImageStore.class)
+    ImageStoreMock store = new ImageStoreMock();
     EcologyScriptedIdentificationCommand identification = new EcologyScriptedIdentificationCommand();
     @Fake
     IdentificationCommand identificationCommand = identification;
@@ -135,7 +128,7 @@ class EcologyIdentificationWorkerTest {
         assertThat(kept.owner()).isEqualTo(PATRICK);
         assertThat(kept.visibility()).isEqualTo(Visibility.PRIVATE);
         assertThat(store.read(PhotoSettings.IMAGE_SPACE, kept.file())).isPresent();
-        assertThat(store.deleted).as("the waiting photo goes once the sighting has its own").contains(request.photo());
+        assertThat(store.deleted()).as("the waiting photo goes once the sighting has its own").contains(request.photo());
         assertThat(store.read(PENDING_SPACE, request.photo())).isEmpty();
     }
 
@@ -175,7 +168,7 @@ class EcologyIdentificationWorkerTest {
         assertThat(failure(request.id()).reason()).isEqualTo(PendingIdentification.Failure.Reason.NOT_RECORDABLE);
         assertThat(sightingsShowing(EcologyFixtureRefs.HONEY_BEE)).isEqualTo(before);
         assertThat(store.read(PENDING_SPACE, request.photo())).as("kept for a retry").isPresent();
-        assertThat(store.deleted).isEmpty();
+        assertThat(store.deleted()).isEmpty();
     }
 
     @Test
@@ -258,7 +251,7 @@ class EcologyIdentificationWorkerTest {
         assertThat(settled.answer().reason()).isEqualTo(PendingIdentification.REVEALS_ADDRESS);
         assertThat(settled.answer().addressSeen()).isEqualTo("12 Garden Lane");
         assertThat(settled.photo()).isNull();
-        assertThat(store.deleted).containsExactly(request.photo());
+        assertThat(store.deleted()).containsExactly(request.photo());
         assertThat(store.read(PENDING_SPACE, request.photo())).isEmpty();
     }
 
@@ -424,7 +417,7 @@ class EcologyIdentificationWorkerTest {
         assertThat(nte.counts().violations(
                 "EcologyRecordKeptIdentificationTransaction.doExecute.requestStillPresent")).hasSize(1);
         assertThat(nte.counts().violations("EcologyIdentificationWorker.work.requestStillPresent")).hasSize(1);
-        assertThat(store.stored).as("no photo was added to a sighting").containsExactly(request.photo());
+        assertThat(store.stored()).as("no photo was added to a sighting").containsExactly(request.photo());
     }
 
     @Test
@@ -569,14 +562,6 @@ class EcologyIdentificationWorkerTest {
                 throw failure;
             }
             return delegate.findBySlug(slug);
-        }
-    }
-
-    private static Path newImageRoot() {
-        try {
-            return TestDirectories.create("ecology-identification-worker");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
     }
 }

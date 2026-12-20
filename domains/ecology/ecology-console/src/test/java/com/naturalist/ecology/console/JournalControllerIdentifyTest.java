@@ -306,7 +306,7 @@ class JournalControllerIdentifyTest {
     /** The new-sighting form with an identify row, its photo store failing with {@code busy}: the form again, unqueued. */
     private void assertRecordRefusedBusy(RuntimeException busy) throws Exception {
         int before = waiting().size();
-        JournalControllerTestConfig.IMAGE_STORE.storeFailure = busy;
+        JournalControllerTestConfig.IMAGE_STORE.failStores(busy);
         String html;
         try {
             html = mockMvc.perform(identifyingNewSighting(true)
@@ -314,7 +314,7 @@ class JournalControllerIdentifyTest {
                     .andExpect(status().isUnprocessableContent())
                     .andReturn().getResponse().getContentAsString();
         } finally {
-            JournalControllerTestConfig.IMAGE_STORE.storeFailure = null;
+            JournalControllerTestConfig.IMAGE_STORE.recover();
         }
 
         assertThat(html).contains(STORE_BUSY).contains("on the borage, mid-morning");
@@ -326,7 +326,7 @@ class JournalControllerIdentifyTest {
     /** The edit form with an identify row, its photo store failing with {@code busy}: the form again, unqueued. */
     private void assertCorrectionRefusedBusy(RuntimeException busy) throws Exception {
         int before = waiting().size();
-        JournalControllerTestConfig.IMAGE_STORE.storeFailure = busy;
+        JournalControllerTestConfig.IMAGE_STORE.failStores(busy);
         String html;
         try {
             html = mockMvc.perform(multipart("/journal/sightings/" + BEE_ON_BORAGE + "/edit")
@@ -341,7 +341,7 @@ class JournalControllerIdentifyTest {
                     .andExpect(status().isUnprocessableContent())
                     .andReturn().getResponse().getContentAsString();
         } finally {
-            JournalControllerTestConfig.IMAGE_STORE.storeFailure = null;
+            JournalControllerTestConfig.IMAGE_STORE.recover();
         }
 
         assertThat(html).contains(STORE_BUSY);
