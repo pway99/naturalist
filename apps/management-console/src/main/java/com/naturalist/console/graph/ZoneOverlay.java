@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * The home graph scoped to one zone: the viewer's own sightings there laid over the catalogue's neighbourhood of the
  * focus. Every node carries how many of the viewer's sightings in the zone it took part in (0 when none); every link
@@ -46,7 +48,7 @@ public final class ZoneOverlay {
     public static ZoneSightings usable(ZoneSightings seen) {
         MethodObserver methodObserver = observer.forMethod("usable");
         methodObserver.arguments(i -> i
-                .notNull(seen, "seen")
+                .readModel(seen, "seen", only(ZoneSightings::zone))
                 .whenNotNull(seen, s -> s
                         .notNull(seen.participants(), "participants")
                         .notNull(seen.pairs(), "pairs")))
@@ -142,10 +144,7 @@ public final class ZoneOverlay {
                         .notNull(view.focus(), "focus")
                         .notNull(view.nodes(), "nodes")
                         .notNull(view.links(), "links"))
-                .notNull(seen, "seen")
-                .whenNotNull(seen, s -> s
-                        .valueObjectCollection(seen.participants(), "participants")
-                        .valueObjectCollection(seen.pairs(), "pairs")))
+                .readModel(seen, "seen", only(ZoneSightings::participants, ZoneSightings::pairs)))
                 .throwWhenInvalid();
     }
 

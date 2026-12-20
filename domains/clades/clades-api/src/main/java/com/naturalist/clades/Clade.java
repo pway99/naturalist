@@ -11,6 +11,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * A clade with everything that recognises it: its {@link CladeInfo} and its {@link CladeReference}s. The consistency
  * boundary of the clades domain, read through {@link CladeQuery} and written whole through {@link CladeCommand#save}.
@@ -32,9 +34,9 @@ public record Clade(
 
     /** {@code info} recognised by {@code citations}, each as a new reference. */
     public static Clade citing(CladeInfo info, Set<CitationName> citations) {
-        // hands the clade on as given: its invariants() judge info and the citations
+        // only the name is read here; the clade's invariants() judge the rest of info and the citations
         observer.arguments("citing", i -> i
-                .notNull(info, "info")
+                .namedEntity(info, "info", only(CladeInfo::name))
                 .notNull(citations, "citations"))
                 .throwWhenInvalid();
         return new Clade(info, citations.stream()

@@ -7,6 +7,8 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * Pure window-math helper for {@link UsageCounter} rules — replaces the old
  * period-slug computation ({@code UsagePeriods}) now that usage is metered by
@@ -32,7 +34,7 @@ final class UsageWindows {
     /** The start of the rule's current window: UTC midnight for {@code CALENDAR_DAY}, {@code rule.since()} for {@code SINCE}. */
     static Instant windowStart(UsageCounter rule, Instant now) {
         observer.arguments("windowStart", i -> i
-                .observable(rule, "rule")
+                .namedEntity(rule, "rule", only(UsageCounter::windowKind, UsageCounter::sinceWindowHasStart))
                 .notNull(now, "now"))
                 .throwWhenInvalid();
         return switch (rule.windowKind()) {
@@ -48,7 +50,7 @@ final class UsageWindows {
      */
     static Instant resetAt(UsageCounter rule, Instant now) {
         observer.arguments("resetAt", i -> i
-                .observable(rule, "rule")
+                .namedEntity(rule, "rule", only(UsageCounter::windowKind))
                 .notNull(now, "now"))
                 .throwWhenInvalid();
         return switch (rule.windowKind()) {
@@ -58,7 +60,7 @@ final class UsageWindows {
     }
 
     static AlertScope alertScope(UsageCounter rule) {
-        observer.arguments("alertScope", i -> i.observable(rule, "rule")).throwWhenInvalid();
+        observer.arguments("alertScope", i -> i.namedEntity(rule, "rule", only(UsageCounter::windowKind))).throwWhenInvalid();
         return switch (rule.windowKind()) {
             case CALENDAR_DAY -> AlertScope.DAILY;
             case SINCE -> AlertScope.MONTHLY;
@@ -67,7 +69,7 @@ final class UsageWindows {
 
     static String alertPeriod(UsageCounter rule, Instant now) {
         observer.arguments("alertPeriod", i -> i
-                .observable(rule, "rule")
+                .namedEntity(rule, "rule", only(UsageCounter::windowKind))
                 .notNull(now, "now"))
                 .throwWhenInvalid();
         return switch (alertScope(rule)) {

@@ -14,13 +14,15 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.naturalist.observability.Rules.only;
+
 /** Namespace for the multi-result return types of {@link CladeQuery}'s entity queries (ADR-020). */
 public interface CladeEntityCollections {
 
     /**
      * Clade infos. Its placement checks answer for one clade against the others held here: the clade itself (any
      * element with its name) is never "another", so a save never collides with its own stored version, and an element
-     * that fails its own invariants is counted at WARN and left out.
+     * whose name or placement breaks its rules is counted at WARN and left out.
      */
     final class InfoCollection extends BehavioralCollection<CladeInfo> {
 
@@ -64,18 +66,21 @@ public interface CladeEntityCollections {
                     && lowerSetsUnder(methodObserver, info, mine).anyMatch(mine.lower()::equals);
         }
 
-        /** Refuses what would break the placement checks: no info, or an info whose placement breaks its rules. */
+        /** Refuses what would break the placement checks: no info, or one whose name or placement breaks its rules. */
         private static void checked(MethodObserver methodObserver, CladeInfo info) {
             methodObserver.arguments(i -> i
-                    .notNull(info, "info")
-                    .whenNotNull(info, c -> c.valueObject(info.placement(), "placement")))
+                    .namedEntity(info, "info", only(CladeInfo::name, CladeInfo::placement)))
                     .throwWhenInvalid();
         }
 
-        /** The valid elements here other than {@code info}'s own; each invalid one is counted and left out. */
+        /**
+         * The elements here other than {@code info}'s own; one whose name or placement breaks its rules is counted and
+         * left out. One broken elsewhere still holds its place on the tree.
+         */
         private Stream<CladeInfo> others(MethodObserver methodObserver, CladeInfo info) {
             return stream()
-                    .filter(methodObserver.validState(Level.WARN, (s, other) -> s.namedEntity(other, "other")))
+                    .filter(methodObserver.validState(Level.WARN, (s, other) -> s
+                            .namedEntity(other, "other", only(CladeInfo::name, CladeInfo::placement))))
                     .filter(other -> !Objects.equals(info.name(), other.name()));
         }
 

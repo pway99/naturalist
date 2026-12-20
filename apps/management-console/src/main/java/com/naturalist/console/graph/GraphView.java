@@ -21,6 +21,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * The JSON shape of a {@link Neighbourhood}: what {@code GET /graph} answers and what the home page
  * embeds, so the page and the endpoint draw from one shape. Jackson writes it; nothing is hand-built.
@@ -86,9 +88,8 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
         MethodObserver methodObserver = observer.forMethod("of");
         methodObserver.arguments(i -> i
                 .notNull(linker, "linker")
-                .notNull(neighbourhood, "neighbourhood")
+                .readModel(neighbourhood, "neighbourhood", only(Neighbourhood::focus))
                 .whenNotNull(neighbourhood, n -> n
-                        .valueObject(neighbourhood.focus(), "focus")
                         .notNull(neighbourhood.nodes(), "nodes")
                         .notNull(neighbourhood.relations(), "relations")))
                 .throwWhenInvalid();

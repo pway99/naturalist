@@ -37,6 +37,8 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
+import static com.naturalist.observability.Rules.only;
+
 @Service
 class DepictionRenderer {
 
@@ -120,7 +122,7 @@ class DepictionRenderer {
     String renderSvg(CompoundDepiction depiction) {
         MethodObserver methodObserver = observer.forMethod("renderSvg");
         methodObserver.arguments(i -> i
-                .observable(depiction, "depiction"))
+                .namedEntity(depiction, "depiction", only(CompoundDepiction::id, CompoundDepiction::smiles)))
                 .throwWhenInvalid();
         Optional<DepictionSvg> drawn = svgs.get(depiction.id(), key -> {
             try {
@@ -159,7 +161,7 @@ class DepictionRenderer {
     String renderMolfile(CompoundDepiction depiction) {
         MethodObserver methodObserver = observer.forMethod("renderMolfile");
         methodObserver.arguments(i -> i
-                .observable(depiction, "depiction"))
+                .namedEntity(depiction, "depiction", only(CompoundDepiction::id, CompoundDepiction::smiles)))
                 .throwWhenInvalid();
         @Nullable DepictionStructure structure = structures.get(depiction.id(), key -> {
             try {

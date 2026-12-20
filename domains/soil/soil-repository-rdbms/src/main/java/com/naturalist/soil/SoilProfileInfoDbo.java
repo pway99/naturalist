@@ -28,14 +28,14 @@ final class SoilProfileInfoDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(SoilProfileInfoDbo.class);
 
-    static SoilProfileInfoDbo from(SoilProfileInfo p) {
+    static SoilProfileInfoDbo from(SoilProfileInfo profile) {
         observer.arguments("from", i -> i
-                .namedEntity(p, "profile"))
+                .namedEntity(profile, "profile"))
                 .throwWhenInvalid();
         SoilProfileInfoDbo d = new SoilProfileInfoDbo();
-        d.name = NamedValues.value(p.name());
-        d.zoneId = NamedValues.value(p.zone()).toString();
-        d.subZoneName = p.subZoneName() == null ? null : NamedValues.value(p.subZoneName());
+        d.name = NamedValues.value(profile.name());
+        d.zoneId = NamedValues.value(profile.zone()).toString();
+        d.subZoneName = profile.subZoneName() == null ? null : NamedValues.value(profile.subZoneName());
         return d;
     }
 

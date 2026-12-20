@@ -37,17 +37,17 @@ final class EmailVerificationTokenDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(EmailVerificationTokenDbo.class);
 
-    static EmailVerificationTokenDbo from(EmailVerificationToken t) {
+    static EmailVerificationTokenDbo from(EmailVerificationToken token) {
         observer.arguments("from", i -> i
-                .namedEntity(t, "token"))
+                .namedEntity(token, "token"))
                 .throwWhenInvalid();
         EmailVerificationTokenDbo d = new EmailVerificationTokenDbo();
-        d.id = NamedValues.value(t.id()).toString();
-        d.account = NamedValues.value(t.account());
-        d.tokenHash = t.tokenHash();
-        d.purpose = t.purpose().name();
-        d.expiresAt = t.expiresAt();
-        d.consumedAt = t.consumedAt();
+        d.id = NamedValues.value(token.id()).toString();
+        d.account = NamedValues.value(token.account());
+        d.tokenHash = token.tokenHash();
+        d.purpose = token.purpose().name();
+        d.expiresAt = token.expiresAt();
+        d.consumedAt = token.consumedAt();
         return d;
     }
 

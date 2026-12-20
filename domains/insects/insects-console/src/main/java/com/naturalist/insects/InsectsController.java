@@ -897,13 +897,13 @@ public class InsectsController {
      * The lens marks species, so a sighting of a higher rank adds none. A stored reference that fails its rules is
      * counted at WARN and left out.
      */
-    private Set<InsectSpeciesName> journalledSpecies(NaturalistName me) {
+    private Set<InsectSpeciesName> journalledSpecies(NaturalistName naturalist) {
         // the caller observes what it passes on, though the journal read checks it too (Pat, 2026-12-15)
         MethodObserver methodObserver = observer.forMethod("journalledSpecies");
         methodObserver.arguments(i -> i
-                .entityName(me, "naturalist"))
+                .entityName(naturalist, "naturalist"))
                 .throwWhenInvalid();
-        return journalQuery.sightings().participantsOf(me, INSECTS).stream()
+        return journalQuery.sightings().participantsOf(naturalist, INSECTS).stream()
                 .filter(methodObserver.validState(Level.WARN, (c, ref) -> c.valueObject(ref, "participant")))
                 .map(EntityRef::name)
                 .filter(InsectSpeciesName.class::isInstance)
@@ -1285,25 +1285,25 @@ public class InsectsController {
                 .otherwise(() -> lifeStagesPage(name, insect.get(), response, model));
     }
 
-    private String lifeStagesPage(InsectSpeciesName name, Insect i, HttpServletResponse response, Model model) {
+    private String lifeStagesPage(InsectSpeciesName name, Insect insect, HttpServletResponse response, Model model) {
         if (observer.arguments("lifeStagesPage", c -> c
-                .readModel(i, "insect")
-                .isTrue(i, Insect::hasSpecies, "hasSpecies"))
+                .readModel(insect, "insect")
+                .isTrue(insect, Insect::hasSpecies, "hasSpecies"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             // the catalog holds it, but the read model is invalid: counted to fix, answered as not found
             return notFound(response, model, name, "/insects/species");
         }
         // Insect.invariants() requires the genus, family and order whenever the species is present
-        InsectSpeciesInfo s = i.species().info();
-        InsectGenusInfo genus = i.genus().info();
-        InsectFamilyInfo family = i.family().info();
-        InsectOrderInfo order = i.order().info();
+        InsectSpeciesInfo s = insect.species().info();
+        InsectGenusInfo genus = insect.genus().info();
+        InsectFamilyInfo family = insect.family().info();
+        InsectOrderInfo order = insect.order().info();
         model.addAttribute("species", s);
         model.addAttribute("genus", genus);
         model.addAttribute("family", family);
         model.addAttribute("order", order);
-        model.addAttribute("stages", i.lifeStages().stream().toList());
+        model.addAttribute("stages", insect.lifeStages().stream().toList());
         model.addAttribute("ancestorIntros", introsForLifeStages(order, family, genus, s));
         model.addAttribute("breadcrumb", breadcrumbToSpecies(s, genus, family, order));
         model.addAttribute("cladeTrail", cladeTrail(lineageToSpecies(s, genus, family, order)));

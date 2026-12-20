@@ -44,10 +44,10 @@ class EcologyStoryCommandImpl implements JournalCommand.StoryCommand {
                 .identifier(naturalist, "naturalist")
                 .notBlank(title, "title")
                 .notBlank(body, "body")
-                .notNull(linkedSightings, "sightings")
-                .identifierSet(idSet(linkedSightings), "sightings")
-                .notNull(linkedStakeouts, "stakeouts")
-                .identifierSet(idSet(linkedStakeouts), "stakeouts"))
+                .notNull(linkedSightings, "linkedSightings")
+                .identifierSet(idSet(linkedSightings), "linkedSightings")
+                .notNull(linkedStakeouts, "linkedStakeouts")
+                .identifierSet(idSet(linkedStakeouts), "linkedStakeouts"))
                 .throwWhenInvalid();
         Story story = new Story(StoryId.create(), naturalist, title, body, linkedSightings, linkedStakeouts,
                 Instant.now());

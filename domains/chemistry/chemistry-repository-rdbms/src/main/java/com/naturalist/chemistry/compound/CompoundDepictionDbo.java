@@ -33,7 +33,7 @@ final class CompoundDepictionDbo implements Dbo {
 
     static CompoundDepictionDbo from(CompoundDepiction depiction) {
         observer.arguments("from", i -> i
-                .observable(depiction, "depiction"))
+                .namedEntity(depiction, "depiction"))
                 .throwWhenInvalid();
         CompoundDepictionDbo d = new CompoundDepictionDbo();
         d.id = NamedValues.value(depiction.id()).toString();

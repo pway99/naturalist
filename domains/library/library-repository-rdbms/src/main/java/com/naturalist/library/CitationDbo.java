@@ -44,18 +44,18 @@ final class CitationDbo implements Dbo {
     String authoritySourceDisplayName;
     String authorityUrl;
 
-    static CitationDbo from(Citation c) {
+    static CitationDbo from(Citation citation) {
         observer.arguments("from", i -> i
-                .namedEntity(c, "citation"))
+                .namedEntity(citation, "citation"))
                 .throwWhenInvalid();
         CitationDbo d = new CitationDbo();
-        d.name = NamedValues.value(c.name());
-        d.title = c.title();
-        AuthorityReference ref = c.authorityReference();
+        d.name = NamedValues.value(citation.name());
+        d.title = citation.title();
+        AuthorityReference ref = citation.authorityReference();
         d.authoritySourceId = ref.source().id();
         d.authoritySourceDisplayName = ref.source().displayName();
         d.authorityUrl = ref.url() == null ? null : NamedValues.value(ref.url());
-        switch (c) {
+        switch (citation) {
             case OnlineSource os -> {
                 d.kind = ONLINE_SOURCE;
                 d.author = os.author();

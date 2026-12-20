@@ -24,13 +24,13 @@ final class UsageEventDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(UsageEventDbo.class);
 
-    static UsageEventDbo from(UsageEvent e) {
-        observer.arguments("from", i -> i.observable(e, "event")).throwWhenInvalid();
+    static UsageEventDbo from(UsageEvent event) {
+        observer.arguments("from", i -> i.namedEntity(event, "event")).throwWhenInvalid();
         UsageEventDbo d = new UsageEventDbo();
-        d.id = NamedValues.value(e.id()).toString();
-        d.counterName = NamedValues.value(e.counterName());
-        d.naturalist = NamedValues.value(e.naturalist());
-        d.instant = e.instant();
+        d.id = NamedValues.value(event.id()).toString();
+        d.counterName = NamedValues.value(event.counterName());
+        d.naturalist = NamedValues.value(event.naturalist());
+        d.instant = event.instant();
         return d;
     }
 

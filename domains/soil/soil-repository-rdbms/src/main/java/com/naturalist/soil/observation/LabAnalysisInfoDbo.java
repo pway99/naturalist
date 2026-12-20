@@ -43,20 +43,20 @@ final class LabAnalysisInfoDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(LabAnalysisInfoDbo.class);
 
-    static LabAnalysisInfoDbo from(LabAnalysisInfo a) {
+    static LabAnalysisInfoDbo from(LabAnalysisInfo analysis) {
         observer.arguments("from", i -> i
-                .namedEntity(a, "analysis"))
+                .namedEntity(analysis, "analysis"))
                 .throwWhenInvalid();
         LabAnalysisInfoDbo d = new LabAnalysisInfoDbo();
-        d.id = NamedValues.value(a.id()).toString();
-        d.soilProfileName = NamedValues.value(a.soilProfileName());
-        d.cropType = NamedValues.value(a.cropType());
-        d.sampleDate = a.sampleDate();
-        d.labId = a.labId();
-        d.labSampleId = a.labSampleId();
-        d.sampleDepthInches = a.sampleDepth() == null ? null : NamedValues.value(a.sampleDepth());
-        d.notes = a.notes();
-        SamplingProtocol sp = a.samplingProtocol();
+        d.id = NamedValues.value(analysis.id()).toString();
+        d.soilProfileName = NamedValues.value(analysis.soilProfileName());
+        d.cropType = NamedValues.value(analysis.cropType());
+        d.sampleDate = analysis.sampleDate();
+        d.labId = analysis.labId();
+        d.labSampleId = analysis.labSampleId();
+        d.sampleDepthInches = analysis.sampleDepth() == null ? null : NamedValues.value(analysis.sampleDepth());
+        d.notes = analysis.notes();
+        SamplingProtocol sp = analysis.samplingProtocol();
         if (sp != null) {
             d.samplingSubsampleCount = sp.subsampleCount();
             d.samplingTool = sp.tool().name();

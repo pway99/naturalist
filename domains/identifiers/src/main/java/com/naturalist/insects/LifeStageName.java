@@ -19,7 +19,7 @@ public final class LifeStageName extends EntityName {
 
     public static LifeStageName of(InsectSpeciesName species, LifeStageKind kind) {
         observer.arguments("of", i -> i
-                .notNull(species, "species")
+                .entityName(species, "species")
                 .notNull(kind, "kind"))
                 .throwWhenInvalid();
         return new LifeStageName(NamedValues.value(species) + "-" + kind.slug());
@@ -27,7 +27,7 @@ public final class LifeStageName extends EntityName {
 
     public static LifeStageName of(InsectGenusName genus, LifeStageKind kind) {
         observer.arguments("of", i -> i
-                .notNull(genus, "genus")
+                .entityName(genus, "genus")
                 .notNull(kind, "kind"))
                 .throwWhenInvalid();
         return new LifeStageName(NamedValues.value(genus) + "-" + kind.slug());
@@ -35,7 +35,7 @@ public final class LifeStageName extends EntityName {
 
     public static LifeStageName of(InsectFamilyName family, LifeStageKind kind) {
         observer.arguments("of", i -> i
-                .notNull(family, "family")
+                .entityName(family, "family")
                 .notNull(kind, "kind"))
                 .throwWhenInvalid();
         return new LifeStageName(NamedValues.value(family) + "-" + kind.slug());

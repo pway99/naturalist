@@ -105,6 +105,18 @@ class EolAttributionTest {
     }
 
     @Test
+    void attribution_ofARecordWithNoValue_isStillMade() {
+        EolTrait trait = new EolTrait(EolTraitName.fromTraitPk("R101-PK131217610"), APIS,
+                EolResourceName.forResourceId(54), PRESENT, null, null, null, null, null, null, null, null, null, null,
+                Set.of(), Set.of(), Set.of(), List.of());
+
+        EolAttribution attribution = EolAttribution.of(trait, resource(EolLicence.CC0_1_0, EolLicence.Origin.ZENODO),
+                Map.of());
+
+        assertThat(violations("attribution_noValue", attribution)).isEmpty();
+    }
+
+    @Test
     void attribution_recordLink_usesTraitPk() {
         EolAttribution eolPk = EolAttribution.of(trait("R101-PK131217610", APIS, null, List.of()),
                 resource(EolLicence.UNKNOWN, EolLicence.Origin.NONE), Map.of());

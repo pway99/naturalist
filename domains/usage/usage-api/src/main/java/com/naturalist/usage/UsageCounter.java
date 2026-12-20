@@ -31,6 +31,11 @@ public record UsageCounter(UsageCounterId id, UsageCounterName counterName, Usag
         return new UsageCounter(id, counterName, scope, windowKind, newSince, limit, active);
     }
 
+    /** Whether a {@code SINCE} rule says when its window starts; any other kind needs no start. */
+    boolean sinceWindowHasStart() {
+        return windowKind != WindowKind.SINCE || since != null;
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
@@ -40,6 +45,6 @@ public record UsageCounter(UsageCounterId id, UsageCounterName counterName, Usag
                 .notNull(windowKind, "windowKind")
                 .atLeast(limit, 0, "limit")
                 .notNull(active, "active")
-                .isTrue(windowKind != WindowKind.SINCE || since != null, "sinceWindowHasStart");
+                .isTrue(sinceWindowHasStart(), "sinceWindowHasStart");
     }
 }

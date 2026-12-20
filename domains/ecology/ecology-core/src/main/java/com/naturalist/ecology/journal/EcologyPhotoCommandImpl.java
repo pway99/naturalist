@@ -129,7 +129,7 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         MethodObserver methodObserver = observer.forMethod("remove");
         methodObserver.arguments(i -> i
                 .identifier(viewer, "viewer")
-                .entityId(photoId, "photo"))
+                .entityId(photoId, "photoId"))
                 .throwWhenInvalid();
         // a photo is its sighting's: it is the viewer's when its sighting is, and a missing one is the same answer
         SightingPhoto photo = EcologyEntries.found(methodObserver, photos.getByName(photoId));
@@ -154,8 +154,8 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         MethodObserver methodObserver = observer.forMethod("tag");
         methodObserver.arguments(i -> i
                 .identifier(viewer, "viewer")
-                .entityId(sightingId, "sighting")
-                .entityId(photoId, "photo")
+                .entityId(sightingId, "sightingId")
+                .entityId(photoId, "photoId")
                 .valueObjectCollection(shows, "shows"))
                 .throwWhenInvalid();
         SightingPhoto photo = EcologyEntries.found(methodObserver, photos.getByName(photoId));
@@ -186,7 +186,7 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         MethodObserver methodObserver = observer.forMethod("submit");
         methodObserver.arguments(i -> i
                 .identifier(viewer, "viewer")
-                .entityId(photoId, "photo")
+                .entityId(photoId, "photoId")
                 .valueObject(subject, "subject"))
                 .throwWhenInvalid();
         // a photo is its sighting's: it is the viewer's when its sighting is, and a missing one is the same answer

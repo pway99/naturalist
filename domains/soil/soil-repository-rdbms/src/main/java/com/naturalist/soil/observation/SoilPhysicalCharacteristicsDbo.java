@@ -44,20 +44,20 @@ final class SoilPhysicalCharacteristicsDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(SoilPhysicalCharacteristicsDbo.class);
 
-    static SoilPhysicalCharacteristicsDbo from(SoilPhysicalCharacteristics s) {
+    static SoilPhysicalCharacteristicsDbo from(SoilPhysicalCharacteristics characteristics) {
         observer.arguments("from", i -> i
-                .namedEntity(s, "characteristics"))
+                .namedEntity(characteristics, "characteristics"))
                 .throwWhenInvalid();
         SoilPhysicalCharacteristicsDbo d = new SoilPhysicalCharacteristicsDbo();
-        d.id = NamedValues.value(s.id()).toString();
-        d.labAnalysisId = NamedValues.value(s.labAnalysisId()).toString();
-        d.cecMeqPer100g = NamedValues.value(s.cecMeqPer100g());
-        d.ph = NamedValues.value(s.pH());
-        d.ecDsPerMeter = NamedValues.value(s.ecDsPerMeter());
-        d.sar = NamedValues.value(s.sar());
-        d.limestonePct = NamedValues.value(s.limestonePct());
-        d.saturationPct = NamedValues.value(s.saturationPct());
-        CationBaseSaturation cbs = s.cationBaseSaturation();
+        d.id = NamedValues.value(characteristics.id()).toString();
+        d.labAnalysisId = NamedValues.value(characteristics.labAnalysisId()).toString();
+        d.cecMeqPer100g = NamedValues.value(characteristics.cecMeqPer100g());
+        d.ph = NamedValues.value(characteristics.pH());
+        d.ecDsPerMeter = NamedValues.value(characteristics.ecDsPerMeter());
+        d.sar = NamedValues.value(characteristics.sar());
+        d.limestonePct = NamedValues.value(characteristics.limestonePct());
+        d.saturationPct = NamedValues.value(characteristics.saturationPct());
+        CationBaseSaturation cbs = characteristics.cationBaseSaturation();
         d.cbsCalciumPct = cbs.calciumPct();
         d.cbsMagnesiumPct = cbs.magnesiumPct();
         d.cbsPotassiumPct = cbs.potassiumPct();

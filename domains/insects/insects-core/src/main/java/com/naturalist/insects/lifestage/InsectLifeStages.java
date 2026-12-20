@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * Answers "which life-stage kinds does this organism have?" by reading the ancestry of the organism's
  * {@code placedIn} clade from the tree of life ({@link TreeOfLifeQuery#ancestry}) and taking, nearest clade
@@ -31,8 +33,8 @@ import java.util.Optional;
  *
  * <p>An unplaced organism, or one placed in a clade with no metaboly anywhere up its ancestry, resolves to
  * an empty list. There is no exception path: "no resolvable stages" is a legitimate state for in-progress
- * catalog entries. A null subject answers an empty list and is counted at WARN; so is a placement the tree
- * does not know, or that is no clade name, which is the catalog's data to fix.
+ * catalog entries. A null subject, or one whose placement is no clade name, answers an empty list and is counted at
+ * WARN; so is a placement the tree does not know, which is the catalog's data to fix.
  */
 @DomainService
 public class InsectLifeStages {
@@ -56,7 +58,10 @@ public class InsectLifeStages {
 
     public List<LifeStageKind> stagesOf(InsectSpeciesInfo species) {
         MethodObserver methodObserver = observer.forMethod("stagesOf");
-        if (methodObserver.arguments(i -> i.notNull(species, "species")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i
+                .namedEntity(species, "species", only(InsectSpeciesInfo::placedIn)))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return List.of();
         }
         return stagesFrom(methodObserver, species.placedIn());
@@ -64,7 +69,10 @@ public class InsectLifeStages {
 
     public List<LifeStageKind> stagesOf(InsectGenusInfo genus) {
         MethodObserver methodObserver = observer.forMethod("stagesOf");
-        if (methodObserver.arguments(i -> i.notNull(genus, "genus")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i
+                .namedEntity(genus, "genus", only(InsectGenusInfo::placedIn)))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return List.of();
         }
         return stagesFrom(methodObserver, genus.placedIn());
@@ -72,7 +80,10 @@ public class InsectLifeStages {
 
     public List<LifeStageKind> stagesOf(InsectFamilyInfo family) {
         MethodObserver methodObserver = observer.forMethod("stagesOf");
-        if (methodObserver.arguments(i -> i.notNull(family, "family")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i
+                .namedEntity(family, "family", only(InsectFamilyInfo::placedIn)))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return List.of();
         }
         return stagesFrom(methodObserver, family.placedIn());
@@ -83,9 +94,9 @@ public class InsectLifeStages {
      * non-null {@code placedIn} walking species → genus → family → order, then that clade's ancestry.
      *
      * <p>The {@code species} parameter is the subject of the query: a null one answers an empty list and is
-     * counted at WARN. The three parent ranks are nullable to accommodate partial inputs (a chain not fully
-     * assembled). When the entire chain has no placement, the answer is an empty list, the same "no exception
-     * path" contract the single-rank overloads honour.
+     * counted at WARN, and so does a rank whose placement is no clade name. The three parent ranks are nullable to
+     * accommodate partial inputs (a chain not fully assembled). When the entire chain has no placement, the answer is
+     * an empty list, the same "no exception path" contract the single-rank overloads honour.
      *
      * @see #stagesOf(InsectSpeciesInfo) for the narrow "this entity's own placement" semantics
      */
@@ -95,7 +106,13 @@ public class InsectLifeStages {
             @Nullable InsectFamilyInfo family,
             @Nullable InsectOrderInfo order) {
         MethodObserver methodObserver = observer.forMethod("stagesOf");
-        if (methodObserver.arguments(i -> i.notNull(species, "species")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i
+                .namedEntity(species, "species", only(InsectSpeciesInfo::placedIn))
+                .namedEntityOrNull(genus, "genus", only(InsectGenusInfo::placedIn))
+                .namedEntityOrNull(family, "family", only(InsectFamilyInfo::placedIn))
+                .namedEntityOrNull(order, "order", only(InsectOrderInfo::placedIn)))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return List.of();
         }
         CladeName placement = firstNonNull(

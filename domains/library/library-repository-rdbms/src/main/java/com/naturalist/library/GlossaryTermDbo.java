@@ -25,15 +25,15 @@ final class GlossaryTermDbo implements Dbo {
     String definition;
     String example;       // nullable — not every term carries a usage example
 
-    static GlossaryTermDbo from(GlossaryTerm t) {
+    static GlossaryTermDbo from(GlossaryTerm term) {
         observer.arguments("from", i -> i
-                .namedEntity(t, "term"))
+                .namedEntity(term, "term"))
                 .throwWhenInvalid();
         GlossaryTermDbo d = new GlossaryTermDbo();
-        d.name = NamedValues.value(t.name());
-        d.term = t.term();
-        d.definition = t.definition();
-        d.example = t.example();
+        d.name = NamedValues.value(term.name());
+        d.term = term.term();
+        d.definition = term.definition();
+        d.example = term.example();
         return d;
     }
 

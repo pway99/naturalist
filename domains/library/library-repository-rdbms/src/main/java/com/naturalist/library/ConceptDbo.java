@@ -29,14 +29,14 @@ final class ConceptDbo implements Dbo {
     String descriptionSecondary;
     String descriptionUniversity;
 
-    static ConceptDbo from(Concept c) {
+    static ConceptDbo from(Concept concept) {
         observer.arguments("from", i -> i
-                .namedEntity(c, "concept"))
+                .namedEntity(concept, "concept"))
                 .throwWhenInvalid();
         ConceptDbo d = new ConceptDbo();
-        d.name = NamedValues.value(c.name());
-        d.title = c.title();
-        Description desc = c.description();
+        d.name = NamedValues.value(concept.name());
+        d.title = concept.title();
+        Description desc = concept.description();
         d.descriptionPreschool = desc.preschool();
         d.descriptionElementary = desc.elementary();
         d.descriptionSecondary = desc.secondary();

@@ -85,11 +85,11 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
     public record Summary(int series, String value, long total, long peak, int peakBucket, long latest) {
     }
 
-    public static StackedTimeline of(List<MetricSeries> given, String by, Instant start, Duration step,
+    public static StackedTimeline of(List<MetricSeries> series, String by, Instant start, Duration step,
                                      Integer buckets, Integer width, Integer height) {
         MethodObserver methodObserver = observer.forMethod("of");
         boolean invalid = methodObserver.arguments(i -> i
-                .notNull(given, "series")
+                .notNull(series, "series")
                 .notNull(by, "by")
                 .notNull(start, "start")
                 .greaterThan(step, Duration.ZERO, "step")
@@ -102,25 +102,25 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
             return new StackedTimeline(List.of(), List.of(), List.of(), 0,
                     width == null ? 0 : width, height == null ? 0 : height);
         }
-        List<MetricSeries> series = given.stream()
+        List<MetricSeries> valid = series.stream()
                 .filter(methodObserver.validArguments(Level.WARN, (a, s) -> a.valueObject(s, "series")))
                 .toList();
-        double[][] bucketed = new double[series.size()][buckets];
-        for (int s = 0; s < series.size(); s++) {
-            for (TimedValue point : series.get(s).values()) {
+        double[][] bucketed = new double[valid.size()][buckets];
+        for (int s = 0; s < valid.size(); s++) {
+            for (TimedValue point : valid.get(s).values()) {
                 long bucket = Math.round((double) Duration.between(start, point.at()).toMillis() / step.toMillis()) - 1;
                 if (bucket >= 0 && bucket < buckets) {
                     bucketed[s][(int) bucket] = point.value();
                 }
             }
         }
-        List<Integer> shown = IntStream.range(0, series.size())
+        List<Integer> shown = IntStream.range(0, valid.size())
                 .filter(s -> sum(bucketed[s]) > 0)
                 .boxed()
                 .sorted(Comparator.comparingDouble((Integer s) -> sum(bucketed[s])).reversed())
                 .toList();
         double[][] values = shown.stream().map(s -> bucketed[s]).toArray(double[][]::new);
-        List<String> legend = shown.stream().map(s -> series.get(s).label(by)).toList();
+        List<String> legend = shown.stream().map(s -> valid.get(s).label(by)).toList();
         double tallest = 0;
         for (int b = 0; b < buckets; b++) {
             double total = 0;

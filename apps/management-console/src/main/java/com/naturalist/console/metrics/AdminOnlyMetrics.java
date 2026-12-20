@@ -53,14 +53,13 @@ final class AdminOnlyMetrics {
     }
 
     /**
-     * The question with the admin console's traffic left out of its source. A missing question or
-     * source is observed and handed back as it is: the store's adapter answers it unanswered, and
+     * The question with the admin console's traffic left out of its source. A missing or invalid
+     * question is observed and handed back as it is: the store's adapter answers it unanswered, and
      * the metrics path degrades rather than throws.
      */
     static MetricsQuery hide(MetricsQuery query) {
         boolean invalid = observer.arguments("hide", i -> i
-                .notNull(query, "query")
-                .notNull(query == null ? null : query.source(), "source"))
+                .valueObject(query, "query"))
                 .observe(Level.WARN)
                 .isNotValid();
         if (invalid) {

@@ -106,9 +106,9 @@ class CultivarEntityRepositoryRdbms
     }
 
     @Override
-    public List<Cultivar> getByPlantName(PlantSpeciesName plantSpeciesName) {
-        observer().arguments("getByPlantName", i -> i.entityName(plantSpeciesName, "plantName"))
+    public List<Cultivar> getByPlantName(PlantSpeciesName plantName) {
+        observer().arguments("getByPlantName", i -> i.entityName(plantName, "plantName"))
                 .throwWhenInvalid();
-        return mapper.selectByPlantName(NamedValues.value(plantSpeciesName)).stream().map(CultivarDbo::toEntity).toList();
+        return mapper.selectByPlantName(NamedValues.value(plantName)).stream().map(CultivarDbo::toEntity).toList();
     }
 }

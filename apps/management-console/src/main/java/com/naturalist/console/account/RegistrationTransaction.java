@@ -117,7 +117,7 @@ class RegistrationTransaction {
      * @return the minted handles, the login email, and the raw verification token to email.
      */
     @Transactional
-    Result register(String clientKey, EmailAddress email, String rawPassword, String publicHandle,
+    Result register(String clientKey, EmailAddress email, String password, String publicHandle,
                     String givenName, @Nullable String familyName) {
         MethodObserver methodObserver = observer.forMethod("register");
 
@@ -133,17 +133,17 @@ class RegistrationTransaction {
 
         methodObserver.arguments(i -> i
                 .emailAddress(email, "email")
-                .notBlank(rawPassword, "password")
-                .whenNotNull(rawPassword, c -> c
-                        .atLeast(rawPassword.length(), MIN_PASSWORD_LENGTH, "password.length")
-                        .atMost(rawPassword.getBytes(StandardCharsets.UTF_8).length,
+                .notBlank(password, "password")
+                .whenNotNull(password, c -> c
+                        .atLeast(password.length(), MIN_PASSWORD_LENGTH, "password.length")
+                        .atMost(password.getBytes(StandardCharsets.UTF_8).length,
                                 MAX_PASSWORD_BYTES, "password.bytes"))
                 .notBlank(publicHandle, "publicHandle")
                 .notBlank(givenName, "givenName"))
                 .throwWhenInvalid();
 
         AccountCommand.Registration registration =
-                accountCommand.register(NamedValues.value(email), passwordEncoder.encode(rawPassword));
+                accountCommand.register(NamedValues.value(email), passwordEncoder.encode(password));
         NaturalistName naturalist = naturalistCommand.create(
                 registration.account(), publicHandle, givenName, familyName,
                 SELF_REGISTERED_ROLE, SELF_REGISTERED_STAGE, null);

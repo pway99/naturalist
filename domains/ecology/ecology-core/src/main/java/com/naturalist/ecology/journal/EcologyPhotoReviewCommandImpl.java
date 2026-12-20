@@ -35,12 +35,12 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
     }
 
     @Override
-    public PhotoReview approve(SightingPhotoId id) {
+    public PhotoReview approve(SightingPhotoId photoId) {
         MethodObserver methodObserver = observer.forMethod("approve");
         methodObserver.arguments(i -> i
-                .entityId(id, "photo"))
+                .entityId(photoId, "photoId"))
                 .throwWhenInvalid();
-        SightingPhoto photo = submitted(methodObserver, id);
+        SightingPhoto photo = submitted(methodObserver, photoId);
         PhotoShare share = photo.share();
         Sighting sighting = EcologyEntries.found(methodObserver, sightings.getByName(photo.sightingId()));
         SharedPhotoReceiver receiver = receivers.forDomain(share.subject().domain());
@@ -74,14 +74,14 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
     }
 
     @Override
-    public PhotoReview returnWithNote(SightingPhotoId id, String note) {
+    public PhotoReview returnWithNote(SightingPhotoId photoId, String note) {
         MethodObserver methodObserver = observer.forMethod("returnWithNote");
         methodObserver.arguments(i -> i
-                .entityId(id, "photo")
+                .entityId(photoId, "photoId")
                 .notBlank(note, "note")
                 .maxLength(note, PhotoShare.MAX_NOTE_LENGTH, "note"))
                 .throwWhenInvalid();
-        SightingPhoto photo = submitted(methodObserver, id);
+        SightingPhoto photo = submitted(methodObserver, photoId);
         PhotoShare share = photo.share();
         SightingPhoto returned = photo.withShare(
                 new PhotoShare(share.subject(), ShareStatus.RETURNED, share.submittedOn(), Instant.now(), note.strip()));

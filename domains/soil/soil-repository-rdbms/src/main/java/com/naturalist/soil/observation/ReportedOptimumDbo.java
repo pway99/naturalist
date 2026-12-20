@@ -33,15 +33,15 @@ final class ReportedOptimumDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(ReportedOptimumDbo.class);
 
-    static ReportedOptimumDbo from(ReportedOptimum o) {
+    static ReportedOptimumDbo from(ReportedOptimum optimum) {
         observer.arguments("from", i -> i
-                .namedEntity(o, "optimum"))
+                .namedEntity(optimum, "optimum"))
                 .throwWhenInvalid();
         ReportedOptimumDbo d = new ReportedOptimumDbo();
-        d.id = NamedValues.value(o.id()).toString();
-        d.nutrientName = NamedValues.value(o.nutrientName());
-        d.labAnalysisId = NamedValues.value(o.labAnalysisId()).toString();
-        switch (o.range()) {
+        d.id = NamedValues.value(optimum.id()).toString();
+        d.nutrientName = NamedValues.value(optimum.nutrientName());
+        d.labAnalysisId = NamedValues.value(optimum.labAnalysisId()).toString();
+        switch (optimum.range()) {
             case OptimumRange.Closed c -> {
                 d.rangeShape = "CLOSED";
                 d.rangeMin = c.min();
@@ -57,7 +57,7 @@ final class ReportedOptimumDbo implements Dbo {
             }
             case OptimumRange.NotApplicable n -> d.rangeShape = "NOT_APPLICABLE";
         }
-        d.unit = o.unit().name();
+        d.unit = optimum.unit().name();
         return d;
     }
 

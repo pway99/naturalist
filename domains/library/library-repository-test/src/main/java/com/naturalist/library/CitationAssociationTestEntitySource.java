@@ -60,7 +60,7 @@ public class CitationAssociationTestEntitySource
     @Override
     protected CitationAssociation withKey(CitationAssociation association, CitationAssociationId key) {
         observer.arguments("withKey", i -> i
-                .observable(association, "association")
+                .namedEntity(association, "association")
                 .entityId(key, "key"))
                 .throwWhenInvalid();
         return new CitationAssociation(key, association.citationName(), association.subject(), association.note());

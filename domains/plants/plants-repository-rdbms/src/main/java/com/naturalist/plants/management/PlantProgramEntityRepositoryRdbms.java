@@ -101,10 +101,10 @@ class PlantProgramEntityRepositoryRdbms
     }
 
     @Override
-    public List<PlantProgram> getByPlantName(PlantRankName plantRankName) {
-        observer().arguments("getByPlantName", i -> i.identifier(plantRankName, "plantName"))
+    public List<PlantProgram> getByPlantName(PlantRankName plantName) {
+        observer().arguments("getByPlantName", i -> i.identifier(plantName, "plantName"))
                 .throwWhenInvalid();
-        return mapper.selectByPlantName(plantRankName.rank().name(), plantRankName.value())
+        return mapper.selectByPlantName(plantName.rank().name(), plantName.value())
                 .stream().map(PlantProgramDbo::toEntity).toList();
     }
 

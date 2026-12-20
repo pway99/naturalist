@@ -103,7 +103,7 @@ record CitationAssociationJson(
     static CitationAssociationJson fromEntity(CitationAssociation association,
                                               EntityRefResolver resolver) {
         observer.arguments("fromEntity", i -> i
-                .observable(association, "association")
+                .namedEntity(association, "association")
                 .notNull(resolver, "resolver"))
                 .throwWhenInvalid();
         EntityRef subject = association.subject();

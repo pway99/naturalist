@@ -14,6 +14,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * The private section of a rank page, "Your journal (only you see this)": one page of the signed-in naturalist's own
  * sightings with exactly this rank as a participant, newest first, and the photos of them tagged with it. Each sighting
@@ -29,37 +31,37 @@ public record PlantJournalSection(Page<Sighting> sightings, List<SightingPhoto> 
 
     /** The photos of the sighting that show this rank, in the order they were read. */
     public List<SightingPhoto> photosOf(Sighting sighting) {
-        observer.arguments("photosOf", i -> i.notNull(sighting, "sighting")).throwWhenInvalid();
+        observer.arguments("photosOf", i -> i.namedEntity(sighting, "sighting", only(Sighting::id))).throwWhenInvalid();
         return photos.stream().filter(photo -> photo.sightingId().equals(sighting.id())).toList();
     }
 
     /** The day the sighting was made, in the garden's time zone: {@code 14 Dec 2026}. */
     public String day(Sighting sighting) {
-        observer.arguments("day", i -> i.notNull(sighting, "sighting")).throwWhenInvalid();
+        observer.arguments("day", i -> i.namedEntity(sighting, "sighting", only(Sighting::observedOn))).throwWhenInvalid();
         return DAY.format(sighting.observedOn().atZone(JournalSettings.GARDEN));
     }
 
     /** The sighting's page in the journal. */
     public String href(Sighting sighting) {
-        observer.arguments("href", i -> i.notNull(sighting, "sighting")).throwWhenInvalid();
+        observer.arguments("href", i -> i.namedEntity(sighting, "sighting", only(Sighting::id))).throwWhenInvalid();
         return "/journal/sightings/" + NamedValues.value(sighting.id());
     }
 
     /** The photo itself, served by the photos domain to its owner alone. */
     public String photoHref(SightingPhoto photo) {
-        observer.arguments("photoHref", i -> i.notNull(photo, "photo")).throwWhenInvalid();
+        observer.arguments("photoHref", i -> i.namedEntity(photo, "photo", only(SightingPhoto::photo))).throwWhenInvalid();
         return "/photos/" + NamedValues.value(photo.photo());
     }
 
     /** The photo's tile, served by the photos domain to its owner alone. */
     public String tileHref(SightingPhoto photo) {
-        observer.arguments("tileHref", i -> i.notNull(photo, "photo")).throwWhenInvalid();
+        observer.arguments("tileHref", i -> i.namedEntity(photo, "photo", only(SightingPhoto::photo))).throwWhenInvalid();
         return photoHref(photo) + "/tile";
     }
 
     /** Where the share form posts: the journal's share of this photo. */
     public String shareAction(SightingPhoto photo) {
-        observer.arguments("shareAction", i -> i.notNull(photo, "photo")).throwWhenInvalid();
+        observer.arguments("shareAction", i -> i.namedEntity(photo, "photo", only(SightingPhoto::id))).throwWhenInvalid();
         return "/journal/photos/" + NamedValues.value(photo.id()) + "/share";
     }
 
@@ -75,7 +77,7 @@ public record PlantJournalSection(Page<Sighting> sightings, List<SightingPhoto> 
 
     /** Whether the photo may be shared on this page now: it is private, or a reviewer returned it. */
     public boolean canShare(SightingPhoto photo) {
-        observer.arguments("canShare", i -> i.notNull(photo, "photo")).throwWhenInvalid();
+        observer.arguments("canShare", i -> i.namedEntity(photo, "photo", only(SightingPhoto::share))).throwWhenInvalid();
         PhotoShare share = photo.share();
         return share == null || share.status() == ShareStatus.RETURNED;
     }
@@ -85,7 +87,7 @@ public record PlantJournalSection(Page<Sighting> sightings, List<SightingPhoto> 
      * it is for this rank, {@code Returned: <note>} whatever it was for; empty while private or shared for another.
      */
     public String shareStatus(SightingPhoto photo) {
-        observer.arguments("shareStatus", i -> i.notNull(photo, "photo")).throwWhenInvalid();
+        observer.arguments("shareStatus", i -> i.namedEntity(photo, "photo", only(SightingPhoto::share))).throwWhenInvalid();
         PhotoShare share = photo.share();
         if (share == null) {
             return "";

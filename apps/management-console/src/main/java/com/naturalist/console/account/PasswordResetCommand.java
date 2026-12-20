@@ -95,22 +95,22 @@ class PasswordResetCommand {
      * {@code InvariantViolationException} first for a blank token, a blank, too-short or
      * too-long password, or a mismatched confirmation; propagates {@code InvalidTokenException}.
      */
-    String reset(String clientKey, String rawToken, String rawPassword, String confirmation) {
+    String reset(String clientKey, String rawToken, String password, String confirmation) {
         MethodObserver methodObserver = observer.forMethod("reset");
         permit(methodObserver, clientKey, redeemsPerClient, REDEEM_CLIENT_RATE_STRATEGY, redeems,
                 REDEEM_RATE_STRATEGY);
 
         methodObserver.arguments(i -> i
                 .notBlank(rawToken, "rawToken")
-                .notBlank(rawPassword, "password")
-                .whenNotNull(rawPassword, c -> c
-                        .atLeast(rawPassword.length(), RegistrationTransaction.MIN_PASSWORD_LENGTH, "password.length")
-                        .atMost(rawPassword.getBytes(StandardCharsets.UTF_8).length,
+                .notBlank(password, "password")
+                .whenNotNull(password, c -> c
+                        .atLeast(password.length(), RegistrationTransaction.MIN_PASSWORD_LENGTH, "password.length")
+                        .atMost(password.getBytes(StandardCharsets.UTF_8).length,
                                 RegistrationTransaction.MAX_PASSWORD_BYTES, "password.bytes"))
-                .isTrue(rawPassword != null && rawPassword.equals(confirmation), "password.confirmation"))
+                .isTrue(password != null && password.equals(confirmation), "password.confirmation"))
                 .throwWhenInvalid();
 
-        return accountCommand.resetPassword(rawToken, passwordEncoder.encode(rawPassword));
+        return accountCommand.resetPassword(rawToken, passwordEncoder.encode(password));
     }
 
     private static void permit(MethodObserver methodObserver, String clientKey,

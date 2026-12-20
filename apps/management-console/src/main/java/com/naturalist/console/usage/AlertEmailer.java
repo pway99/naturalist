@@ -42,7 +42,7 @@ class AlertEmailer {
     /** Emails {@code alert}; {@code true} when the sender delivered it, {@code false} when it did not or could not. */
     boolean send(UsageAlert alert) {
         MethodObserver methodObserver = observer.forMethod("send");
-        if (methodObserver.arguments(i -> i.observable(alert, "alert"))
+        if (methodObserver.arguments(i -> i.namedEntity(alert, "alert"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return false;

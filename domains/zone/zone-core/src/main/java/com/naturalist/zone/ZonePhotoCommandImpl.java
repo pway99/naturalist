@@ -98,7 +98,7 @@ class ZonePhotoCommandImpl implements ZoneCommand.PhotoCommand {
         methodObserver.arguments(i -> i
                 .entityName(owner, "owner")
                 .entityId(zone, "zone")
-                .entityId(photoId, "photo"))
+                .entityId(photoId, "photoId"))
                 .throwWhenInvalid();
         ZoneOwnership.owned(methodObserver, infos.getByName(zone), owner);
         // a photo reached through another zone's address is no photo of that zone, and a missing one is the same answer

@@ -27,7 +27,7 @@ final class EolInheritedTraitKey {
     /** The parts of {@code name}; null when it has no page-and-slug form, so it names no stored link. */
     static @Nullable EolInheritedTraitKey of(EolInheritedTraitName name) {
         observer.arguments("of", i -> i
-                .notNull(name, "name"))
+                .entityName(name, "name"))
                 .throwWhenInvalid();
         String value = NamedValues.value(name);
         Matcher matcher = value == null ? null : NAME.matcher(value);

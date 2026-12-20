@@ -13,6 +13,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * The sentences the journal shows about identifying from a photo: the notice that a request was submitted, the
  * refusals at submit, and how a settled request (not kept, or failed) is worded on {@code /journal} and on its own
@@ -104,9 +106,9 @@ final class JournalIdentifyWords {
     /** A settled request's line on {@code /journal}: the target, and in a few words why nothing was recorded. */
     static String settledLine(PendingIdentification request) {
         observer.arguments("settledLine", i -> i
-                .notNull(request, "request")
+                .namedEntity(request, "request", only(PendingIdentification::target, PendingIdentification::answer,
+                        PendingIdentification::failure))
                 .whenNotNull(request, c -> c
-                        .notNull(request.target(), "target")
                         .isTrue(request.answer() != null || request.failure() != null, "settled"))).throwWhenInvalid();
         if (request.answer() != null) {
             return request.target() + ": " + notKeptInWords(request.answer());

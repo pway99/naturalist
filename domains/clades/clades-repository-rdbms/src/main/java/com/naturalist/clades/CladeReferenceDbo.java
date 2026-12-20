@@ -31,7 +31,7 @@ final class CladeReferenceDbo implements Dbo {
     private static final Observer observer = Observer.forClass(CladeReferenceDbo.class);
 
     static CladeReferenceDbo from(CladeReference reference) {
-        observer.arguments("from", i -> i.observable(reference, "reference")).throwWhenInvalid();
+        observer.arguments("from", i -> i.namedEntity(reference, "reference")).throwWhenInvalid();
         CladeReferenceDbo d = new CladeReferenceDbo();
         d.id = NamedValues.value(reference.id()).toString();
         d.clade = NamedValues.value(reference.clade());

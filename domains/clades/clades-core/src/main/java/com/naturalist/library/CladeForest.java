@@ -30,6 +30,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * The clades laid over EOL's tree: every clade's trail, parent and child clades, built from the clades and the lineages
  * of their anchor nodes, each read once by {@link TreeOfLifeQueryImpl}. Structure only: a view reads its references
@@ -107,8 +109,7 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
     /** The EOL node a clade hangs from: its bookmarked node, or a between-rungs clade's upper node. */
     static EolPageId anchorOf(CladeInfo info) {
         observer.arguments("anchorOf", i -> i
-                .notNull(info, "info")
-                .notNull(info, CladeInfo::placement, "placement"))
+                .namedEntity(info, "info", only(CladeInfo::placement)))
                 .throwWhenInvalid();
         return switch (info.placement()) {
             case CladeInfo.OnEol onEol -> onEol.node();
@@ -174,7 +175,7 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
     /** {@code step} as shown: with {@code description} and the citations its clade rests on. */
     static CladeStep dressed(CladeStep step, @Nullable Description description, List<Citation> cited) {
         observer.arguments("dressed", i -> i
-                .notNull(step, "step")
+                .valueObject(step, "step")
                 .valueObjectOrNull(description, "description")
                 .observableCollection(cited, "cited"))
                 .throwWhenInvalid();
@@ -301,7 +302,7 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
         /** The step a clade shows as its own: the last step of its trail. */
         CladeStep stepOf(CladeInfo info) {
             MethodObserver methodObserver = observer.forMethod("stepOf");
-            methodObserver.arguments(i -> i.notNull(info, "info")).throwWhenInvalid();
+            methodObserver.arguments(i -> i.namedEntity(info, "info", only(CladeInfo::name))).throwWhenInvalid();
             List<CladeStep> trail = trail(info.name());
             methodObserver.state(i -> i.notEmpty(trail, "knownClade")).throwWhenInvalid();
             return trail.getLast();

@@ -29,16 +29,16 @@ final class UsageCounterDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(UsageCounterDbo.class);
 
-    static UsageCounterDbo from(UsageCounter c) {
-        observer.arguments("from", i -> i.observable(c, "counter")).throwWhenInvalid();
+    static UsageCounterDbo from(UsageCounter counter) {
+        observer.arguments("from", i -> i.namedEntity(counter, "counter")).throwWhenInvalid();
         UsageCounterDbo d = new UsageCounterDbo();
-        d.id = NamedValues.value(c.id()).toString();
-        d.counterName = NamedValues.value(c.counterName());
-        d.scope = c.scope().name();
-        d.windowKind = c.windowKind().name();
-        d.since = c.since();
-        d.limitValue = c.limit();
-        d.active = c.active();
+        d.id = NamedValues.value(counter.id()).toString();
+        d.counterName = NamedValues.value(counter.counterName());
+        d.scope = counter.scope().name();
+        d.windowKind = counter.windowKind().name();
+        d.since = counter.since();
+        d.limitValue = counter.limit();
+        d.active = counter.active();
         return d;
     }
 

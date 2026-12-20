@@ -247,7 +247,24 @@ class InsectLifeStagesTest {
         InsectFamilyInfo family = familyWithPlacedIn(CladeName.of("Not A Slug"));
 
         assertThat(lifeStages.stagesOf(family)).isEmpty();
-        assertThat(nte.counts().violations("InsectLifeStages.stagesOf.placedIn")).hasSize(1);
+        assertThat(nte.counts().violations("InsectLifeStages.stagesOf.family.placedIn")).hasSize(1);
+    }
+
+    @Test
+    void stagesOf_aSpeciesBrokenOutsideItsPlacement_keepsItsStages() {
+        InsectSpeciesInfo undescribed = new InsectSpeciesInfo(
+                InsectSpeciesName.of("battus-philenor"),
+                InsectGenusName.of("battus"),
+                TaxonomicSpecies.of("philenor"),
+                null,
+                Set.of(),
+                null,
+                CladeName.of("papilionidae"),
+                null, null, null, null, null, null, null, null);
+
+        assertThat(lifeStages.stagesOf(undescribed)).containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
+        assertThat(lifeStages.stagesOf(undescribed, null, null, null))
+                .containsExactlyElementsOf(HOLOMETABOLOUS_STAGES);
     }
 
     @Test

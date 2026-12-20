@@ -31,16 +31,16 @@ final class NutrientReadingDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(NutrientReadingDbo.class);
 
-    static NutrientReadingDbo from(NutrientReading r) {
+    static NutrientReadingDbo from(NutrientReading reading) {
         observer.arguments("from", i -> i
-                .namedEntity(r, "reading"))
+                .namedEntity(reading, "reading"))
                 .throwWhenInvalid();
         NutrientReadingDbo d = new NutrientReadingDbo();
-        d.id = NamedValues.value(r.id()).toString();
-        d.nutrientName = NamedValues.value(r.nutrientName());
-        d.labAnalysisId = NamedValues.value(r.labAnalysisId()).toString();
-        d.value = r.value();
-        d.unit = r.unit().name();
+        d.id = NamedValues.value(reading.id()).toString();
+        d.nutrientName = NamedValues.value(reading.nutrientName());
+        d.labAnalysisId = NamedValues.value(reading.labAnalysisId()).toString();
+        d.value = reading.value();
+        d.unit = reading.unit().name();
         return d;
     }
 

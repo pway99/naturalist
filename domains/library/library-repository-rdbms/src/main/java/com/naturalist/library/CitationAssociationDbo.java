@@ -39,18 +39,18 @@ final class CitationAssociationDbo implements Dbo {
     String subjectName;
     String note;           // nullable
 
-    static CitationAssociationDbo from(CitationAssociation a, EntityRefResolver resolver) {
+    static CitationAssociationDbo from(CitationAssociation association, EntityRefResolver resolver) {
         observer.arguments("from", i -> i
-                .namedEntity(a, "association")
+                .namedEntity(association, "association")
                 .notNull(resolver, "resolver"))
                 .throwWhenInvalid();
         CitationAssociationDbo d = new CitationAssociationDbo();
-        d.id = NamedValues.value(a.id()).toString();
-        d.citationName = NamedValues.value(a.citationName());
-        d.subjectDomain = a.subject().domain().value();
-        d.subjectName = NamedValues.value(a.subject().name());
-        d.subjectRank = resolver.rankOf(a.subject());
-        d.note = a.note();
+        d.id = NamedValues.value(association.id()).toString();
+        d.citationName = NamedValues.value(association.citationName());
+        d.subjectDomain = association.subject().domain().value();
+        d.subjectName = NamedValues.value(association.subject().name());
+        d.subjectRank = resolver.rankOf(association.subject());
+        d.note = association.note();
         return d;
     }
 

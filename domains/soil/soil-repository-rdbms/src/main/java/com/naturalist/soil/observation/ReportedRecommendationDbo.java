@@ -35,15 +35,15 @@ final class ReportedRecommendationDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(ReportedRecommendationDbo.class);
 
-    static ReportedRecommendationDbo from(ReportedRecommendation r) {
+    static ReportedRecommendationDbo from(ReportedRecommendation recommendation) {
         observer.arguments("from", i -> i
-                .namedEntity(r, "recommendation"))
+                .namedEntity(recommendation, "recommendation"))
                 .throwWhenInvalid();
         ReportedRecommendationDbo d = new ReportedRecommendationDbo();
-        d.id = NamedValues.value(r.id()).toString();
-        d.inputName = NamedValues.value(r.inputName());
-        d.labAnalysisId = NamedValues.value(r.labAnalysisId()).toString();
-        switch (r.amount()) {
+        d.id = NamedValues.value(recommendation.id()).toString();
+        d.inputName = NamedValues.value(recommendation.inputName());
+        d.labAnalysisId = NamedValues.value(recommendation.labAnalysisId()).toString();
+        switch (recommendation.amount()) {
             case RecommendedAmount.Quantity q -> {
                 d.amountKind = "QUANTITY";
                 d.amountValue = q.value();
@@ -54,8 +54,8 @@ final class ReportedRecommendationDbo implements Dbo {
                 d.amountValue = b.limit();
             }
         }
-        d.unit = r.unit().name();
-        d.route = r.route() == null ? null : r.route().name();
+        d.unit = recommendation.unit().name();
+        d.route = recommendation.route() == null ? null : recommendation.route().name();
         return d;
     }
 

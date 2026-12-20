@@ -11,6 +11,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * The owner check every journal command makes before it acts on an entry. A missing entry and another naturalist's
  * entry are refused with one {@link EntryNotFoundException}, each counted under its own name in the calling
@@ -72,8 +74,7 @@ final class EcologyEntries {
     /** The subjects of the sighting's participants: what a photo of it may show. */
     static Set<EntityRef> participantSubjects(Sighting sighting) {
         observer.arguments("participantSubjects", i -> i
-                .notNull(sighting, "sighting")
-                .notNull(sighting, Sighting::participants, "participants"))
+                .namedEntity(sighting, "sighting", only(Sighting::participants)))
                 .throwWhenInvalid();
         Set<EntityRef> subjects = new LinkedHashSet<>();
         sighting.participants().forEach(participant -> subjects.add(participant.subject()));

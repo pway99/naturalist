@@ -30,18 +30,18 @@ final class UsageAlertDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(UsageAlertDbo.class);
 
-    static UsageAlertDbo from(UsageAlert a) {
-        observer.arguments("from", i -> i.observable(a, "alert")).throwWhenInvalid();
+    static UsageAlertDbo from(UsageAlert alert) {
+        observer.arguments("from", i -> i.namedEntity(alert, "alert")).throwWhenInvalid();
         UsageAlertDbo d = new UsageAlertDbo();
-        d.id = NamedValues.value(a.id()).toString();
-        d.counter = NamedValues.value(a.counter());
-        d.scope = a.scope().name();
-        d.kind = a.kind().name();
-        d.period = a.period();
-        d.message = a.message();
-        d.at = a.at();
-        d.emailed = a.emailed();
-        d.acknowledged = a.acknowledged();
+        d.id = NamedValues.value(alert.id()).toString();
+        d.counter = NamedValues.value(alert.counter());
+        d.scope = alert.scope().name();
+        d.kind = alert.kind().name();
+        d.period = alert.period();
+        d.message = alert.message();
+        d.at = alert.at();
+        d.emailed = alert.emailed();
+        d.acknowledged = alert.acknowledged();
         return d;
     }
 

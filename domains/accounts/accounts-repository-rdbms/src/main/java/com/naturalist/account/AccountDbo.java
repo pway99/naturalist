@@ -22,17 +22,17 @@ final class AccountDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(AccountDbo.class);
 
-    static AccountDbo from(Account a) {
+    static AccountDbo from(Account account) {
         observer.arguments("from", i -> i
-                .namedEntity(a, "account"))
+                .namedEntity(account, "account"))
                 .throwWhenInvalid();
         AccountDbo d = new AccountDbo();
-        d.name = NamedValues.value(a.name());
-        d.email = a.email();
-        d.passwordHash = a.passwordHash();
-        d.emailVerified = a.emailVerified();
-        d.access = a.access().name();
-        d.status = a.status().name();
+        d.name = NamedValues.value(account.name());
+        d.email = account.email();
+        d.passwordHash = account.passwordHash();
+        d.emailVerified = account.emailVerified();
+        d.access = account.access().name();
+        d.status = account.status().name();
         return d;
     }
 

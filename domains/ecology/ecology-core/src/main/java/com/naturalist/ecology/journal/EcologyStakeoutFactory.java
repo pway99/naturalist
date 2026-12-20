@@ -14,6 +14,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * Assembles whole {@link Stakeout}s from their roots: one batched read of the finds of every root in hand, keyed on
  * the id set, so a read of any number of stakeouts costs the infos' read plus one. A find without its stakeout's id is
@@ -55,9 +57,7 @@ class EcologyStakeoutFactory {
         // a find read without its stakeout's id is counted and left out
         Map<StakeoutId, List<StakeoutFind>> byStakeout = ids.isEmpty() ? Collections.<StakeoutId, List<StakeoutFind>>emptyMap() : finds.getByStakeouts(ids).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, find) -> s
-                        .notNull(find, "find")
-                        .whenNotNull(find, f -> f
-                                .entityId(find.stakeoutId(), "stakeoutId"))))
+                        .namedEntity(find, "find", only(StakeoutFind::stakeoutId))))
                 .collect(Collectors.groupingBy(StakeoutFind::stakeoutId));
         return roots.stream()
                 .map(info -> Stakeout.of(info, byStakeout.getOrDefault(info.id(), List.of())))
@@ -67,7 +67,7 @@ class EcologyStakeoutFactory {
     /** The page of roots as a page of stakeouts: the same position, one batched read of the finds. */
     Page<Stakeout> assemble(Page<StakeoutInfo> infos) {
         observer.arguments("assemble", i -> i
-                .notNull(infos, "infos"))
+                .valueObject(infos, "infos"))
                 .throwWhenInvalid();
         return new Page<>(assemble(infos.content()), infos.pageNumber(), infos.pageSize(), infos.pagesAheadKnown(),
                 infos.moreBeyondLookahead());

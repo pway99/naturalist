@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * What a page shows under one trait record: where the fact comes from and under which licence. The source dataset
  * (title and partner) and its licence, the source's own link when it is a web address, EOL's page for the record,
@@ -51,8 +53,8 @@ public record EolAttribution(
      */
     public static EolAttribution of(EolTrait trait, EolResource resource, Map<EolMetadataName, EolTraitMetadata> metadata) {
         observer.arguments("of", i -> i
-                .notNull(trait, "trait")
-                .notNull(resource, "resource")
+                .namedEntity(trait, "trait", only(EolTrait::name, EolTrait::metadata))
+                .namedEntity(resource, "resource", only(EolResource::name, EolResource::title, EolResource::licence))
                 .notNull(metadata, "metadata"))
                 .throwWhenInvalid();
         List<String> references = new ArrayList<>();
@@ -64,12 +66,7 @@ public record EolAttribution(
             }
         }
         return new EolAttribution(trait.name(), resource.name(), resource.title(), resource.partner(),
-                resource.licence(), sourceLink(trait.source()), recordLink(trait), references);
-    }
-
-    /** EOL's page for the record; null for a record with no valid name, which {@link #invariants()} then reports. */
-    private static @Nullable WebAddress recordLink(EolTrait trait) {
-        return trait.name() == null || !trait.name().isValid() ? null : Eol.recordLink(trait.traitPk());
+                resource.licence(), sourceLink(trait.source()), Eol.recordLink(trait.traitPk()), references);
     }
 
     /** The source as a link when it is a web address; free text (a citation, a note) gives none. */
