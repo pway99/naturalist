@@ -51,6 +51,13 @@ JUNIT = {'org.junit.jupiter.api.' + n for n in ('Test', 'RepeatedTest', 'TestFac
 # Build tooling, test tooling and operator tools. The *-repository-test, *-test-context and *-mock stand-ins stay in.
 LEFT_OUT = {'tooling/naturalist-rewrite', 'kernels/framework-test', 'kernels/persistence-test', 'kernels/observation-test',
             'adapters/spring-console-test', 'adapters/spring-test-data', 'apps/test-db-seeder', 'apps/eol-importer'}
+# The classes Spring constructs; @DomainService is ours, registered by DomainServiceScan. Spring binds the arguments of
+# a @ConfigurationProperties class from configuration, where a value may be missing, so it is not one of them.
+CONFIGURATION = ['org.springframework.context.annotation.Configuration',
+                 'org.springframework.boot.autoconfigure.SpringBootApplication']
+BEANS = CONFIGURATION + ['com.naturalist.infrastructure.DomainService'] + [
+         'org.springframework.stereotype.' + n for n in ('Component', 'Service', 'Controller', 'Repository')] + [
+         'org.springframework.web.bind.annotation.' + n for n in ('RestController', 'ControllerAdvice', 'RestControllerAdvice')]
 AT_ONCE = 6  # engine calls running together, whichever step asks
 # Each call starts a JVM that lives a quarter of a second, too short for the optimizing compiler to pay for itself.
 QUICK_START = {**os.environ, 'KECLI_OPTS': f'-XX:TieredStopAtLevel=1 {os.environ.get("KECLI_OPTS", "")}'.strip()}

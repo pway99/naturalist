@@ -31,7 +31,7 @@ The findings go to stdout as JSON, the same for the same code; timings go to std
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
+from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
                     innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
                     OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, statements)
 
@@ -39,12 +39,6 @@ ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping
             'PatchMapping', 'DeleteMapping', 'RequestMapping', 'ExceptionHandler')]
 SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/mvc/support/RedirectAttributes;',
             'Ljakarta/servlet/http/HttpServletRequest;', 'Ljakarta/servlet/http/HttpServletResponse;'}
-# The classes Spring constructs; @DomainService is ours, registered by DomainServiceScan. Spring binds the arguments of
-# a @ConfigurationProperties class from configuration, where a value may be missing, so those are still observed.
-BEANS = ['org.springframework.stereotype.' + n for n in ('Component', 'Service', 'Controller', 'Repository')] + [
-         'org.springframework.web.bind.annotation.' + n for n in ('RestController', 'ControllerAdvice', 'RestControllerAdvice')] + [
-         'org.springframework.context.annotation.Configuration', 'org.springframework.boot.autoconfigure.SpringBootApplication',
-         'com.naturalist.infrastructure.DomainService']
 INJECTED = ['org.springframework.context.annotation.Bean', 'org.springframework.beans.factory.annotation.Autowired']
 METRICS_CAP, PACKED, FLOW_BATCH = 500, 700, 2500
 

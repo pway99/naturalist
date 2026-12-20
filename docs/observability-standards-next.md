@@ -242,6 +242,11 @@ methodObserver.state(s -> s.namedEntity(verificationToken, "verificationToken"))
 The maintainer reads no logs: a failure that is not counted is never learned of. So the method where an exception is
 caught records it under its own name, as it does its arguments and its state.
 
+A failure that stops the app from starting is left out of rules 13 and 16. It fails loudly, and an app that does not
+start posts no metrics. That covers what leaves a method of a `@Configuration` class, or the constructor of a bean or
+of a `@ConfigurationProperties` class. A catch there that does not throw is not left out: the app starts, and nothing
+else would tell of the failure.
+
 ### 13. Every catch records what it caught
 
 A `catch` records its exception itself, in one of two ways:
@@ -379,8 +384,7 @@ For rules 13 to 16:
 - an exception recorded inside a lambda the catch creates is not seen, so the catch is reported;
 - a catch with several ways out is compared as a whole: two paths that end alike, only one of them recorded, pass;
 - a cause handed on through a local variable or a helper is reported as dropped;
-- a catch that stops the app from starting is reported like any other.
 - a name that shares a word with the code tried passes, even when that word is not the call's.
 - an exception a called method throws is that method's to record when it is ours, and is not seen when it is a
   library's (`Integer.parseInt`, `Objects.requireNonNull`), until something catches it;
-- a throw that stops the app from starting is reported like any other.
+- a lambda made in startup code runs later, but a failure in one is left out with the rest of that code.

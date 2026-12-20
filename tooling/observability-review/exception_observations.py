@@ -18,6 +18,9 @@ Step 3  among the same catches, look at the names they record the failure under.
 Step 4  list every exception thrown outside a catch other than by an observation's own throwWhenInvalid(...).
           THROW_NOT_OBSERVED  throws is the statement, or the line of an orElseThrow; checkedAt the lines before it in
                               the method where an observation's result is used, one of which may rule the throw out
+        Steps 1 and 4 leave out a failure that stops the app from starting, where no metric would ever be collected: one
+        that leaves a method of a @Configuration class, or the constructor of a bean or of a @ConfigurationProperties
+        class. A catch there that does not throw is still listed: the app starts, and nothing tells of the failure.
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards-next.md
@@ -29,11 +32,12 @@ import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from kaname import (AT_ONCE, LEFT_OUT, METHOD_OBSERVER, OBSERVATION, observation_calls, OBSERVER, OBSERVING, Refused, run,
-                    test_classes, USES_RESULT)
+from kaname import (annotation_sites, AT_ONCE, BEANS, CONFIGURATION, LEFT_OUT, METHOD_OBSERVER, OBSERVATION,
+                    observation_calls, OBSERVER, OBSERVING, Refused, run, test_classes, USES_RESULT)
 
 RECORDS = [f'{owner}#{name}' for owner in (OBSERVER, METHOD_OBSERVER) for name in ('noticeError', 'refused')]
 MOST_HANDLERS = 5000
+PROPERTIES = 'org.springframework.boot.context.properties.ConfigurationProperties'
 # What the engine calls each way out of a catch, as our Handling. A thrown call's result may be either.
 HANDLING = {'RETHROWS_CAUGHT': {'RETHROWN'}, 'THROWS_OTHER': {'WRAPPED'}, 'MAY_RETHROW_CAUGHT': {'RETHROWN', 'WRAPPED'},
             'RETURNS': {'SWALLOWED'}, 'LEAVES_LOOP': {'SWALLOWED'}, 'FALLS_THROUGH': {'SWALLOWED'}}
@@ -65,6 +69,27 @@ def catches(engine):
     return [{**r, 'recording': recording[r['catchNodeId']]} for r in every if in_scope(r['subprojectId'], r['unitFqn'], tests)]
 
 
+class Startup:
+    """The code that runs while the app starts: what leaves it stops the start."""
+
+    def __init__(self, engine):
+        def annotated(names):
+            return {(module, c.get('enclosingClassFqn') or path) for path, module, _, c in annotation_sites(engine, names)
+                    if c.get('position') == 'annotation'}
+        self.configuring, self.constructed = annotated(CONFIGURATION), annotated([*BEANS, PROPERTIES])
+
+    def runs(self, module, owner, member):
+        return (module, owner) in self.configuring or (
+            (module, owner) in self.constructed and member in ('<init>', owner.rsplit('.', 1)[-1]))
+
+    def stopped_by(self, catch):
+        """Whether every way out of the catch is a throw that leaves startup code."""
+        simple, member = catch['enclosingMember'].rsplit('#', 1)
+        owner = f'{catch["unitFqn"].rsplit(".", 1)[0]}.{simple}'
+        kinds = {x['kind'] for x in catch['exits']} | {catch['exit']}
+        return catch['exit'] != 'MIXED' and all('THROW' in k for k in kinds) and self.runs(catch['subprojectId'], owner, member)
+
+
 def records(call, catch):
     """noticeError records the exception it is handed; refused(...) counts once its result is asked for or observed."""
     if call['target'].endswith('#noticeError'):
@@ -79,16 +104,19 @@ def place(catch):
 
 def unobserved_catches(engine):
     """Step 1."""
-    engine.catches, findings = catches(engine), []
+    engine.catches, engine.startup, findings, stopping = catches(engine), Startup(engine), [], 0
     for c in engine.catches:
         recording = [r for r in c['recording'] if records(r, c)]
         if any('through' not in r for r in recording):
+            continue
+        if engine.startup.stopped_by(c):
+            stopping += 1
             continue
         findings.append({'rule': 'CATCH_OBSERVED_ELSEWHERE' if recording else 'CATCH_NOT_OBSERVED', **place(c), 'ends': c['exit'],
                          **({'through': sorted({r['through'] for r in recording})} if recording else {}),
                          'alsoCalls': sorted({t.split('.')[-1] for t in c['callTargets'] if t.replace('#', '.').startswith(OBSERVING)})})
     findings.sort(key=lambda r: (r['file'], r['line']))
-    return {'counts': {'catches': len(engine.catches), **Counter(r['rule'] for r in findings),
+    return {'counts': {'catches': len(engine.catches), 'stopTheStart': stopping, **Counter(r['rule'] for r in findings),
                        'ourOwnExceptions': sum(all(t.startswith('com.naturalist') for t in r['caught']) for r in findings)},
             'catches': findings}
 
@@ -239,18 +267,21 @@ def unobserved_throws(engine):
     for path, module, line, context in engine.sites('jvm_find_method', ownerFqn='java.util.Optional', methodName='orElseThrow'):
         if context.get('role') != 'declaration' and in_scope(module, path, tests):
             empty[f'{module}/src/main/java/{path.replace(".", "/")}.java'].append((line, 'orElseThrow', None))
-    findings = []
+    findings, stopping = [], 0
     with ThreadPoolExecutor(AT_ONCE) as pool:
         for file, members, throws in pool.map(lambda f: thrown(engine, f), files):
             for line, text, node in sorted(throws + empty[file], key=lambda x: x[:2]):
                 if node in in_catch:
                     continue
                 held = min((m for m in members if m['startLine'] <= line <= m['endLine']), key=lambda m: m['endLine'] - m['startLine'])
+                if engine.startup.runs(file.split('/src/main/java/')[0], held['owner'], held['name']):
+                    stopping += 1
+                    continue
                 findings.append({'rule': 'THROW_NOT_OBSERVED', 'module': file.split('/src/main/java/')[0], 'file': file,
                                  'member': f'{held["owner"].rsplit(".", 1)[-1]}#{held["name"]}', 'line': line, 'throws': text,
                                  'checkedAt': sorted({n for n in used[file] if held['startLine'] <= n < line})})
     findings.sort(key=lambda r: (r['file'], r['line'], r['throws']))
-    return {'counts': {'files': len(files), 'THROW_NOT_OBSERVED': len(findings),
+    return {'counts': {'files': len(files), 'stopTheStart': stopping, 'THROW_NOT_OBSERVED': len(findings),
                        'orElseThrow': sum(r['throws'] == 'orElseThrow' for r in findings)}, 'found': findings}
 
 
