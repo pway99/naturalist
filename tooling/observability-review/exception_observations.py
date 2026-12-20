@@ -7,6 +7,10 @@ Step 1  list every catch that does not itself record what it caught, with notice
           CATCH_NOT_OBSERVED       nothing records it
           CATCH_OBSERVED_ELSEWHERE only a helper the catch calls records it, named in through
         and says what was caught, how the catch ends, and what else it observes.
+Step 2  among the catches that call noticeError themselves, compare the Handling they give with how the catch ends.
+          HANDLING_DOES_NOT_MATCH  it gives a Handling no path through the catch has
+          ENDING_NOT_RECORDED      a path ends in a way that no Handling given, and no refused(...), covers
+          CAUSE_DROPPED            it gives WRAPPED, and the new exception is not handed the caught one
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards-next.md
@@ -21,6 +25,9 @@ from kaname import AT_ONCE, LEFT_OUT, METHOD_OBSERVER, OBSERVATION, OBSERVER, OB
 
 RECORDS = [f'{owner}#{name}' for owner in (OBSERVER, METHOD_OBSERVER) for name in ('noticeError', 'refused')]
 MOST_HANDLERS = 5000
+# What the engine calls each way out of a catch, as our Handling. A thrown call's result may be either.
+HANDLING = {'RETHROWS_CAUGHT': {'RETHROWN'}, 'THROWS_OTHER': {'WRAPPED'}, 'MAY_RETHROW_CAUGHT': {'RETHROWN', 'WRAPPED'},
+            'RETURNS': {'SWALLOWED'}, 'LEAVES_LOOP': {'SWALLOWED'}, 'FALLS_THROUGH': {'SWALLOWED'}}
 
 
 def handlers(engine, **narrowed):
@@ -53,6 +60,11 @@ def records(call, catch):
     return any(f'{OBSERVATION}#{n}' in catch['callTargets'] for n in USES_RESULT | {'observe'})
 
 
+def place(catch):
+    return {'module': catch['subprojectId'], 'member': catch['enclosingMember'], 'line': catch['line'],
+            'file': f'{catch["subprojectId"]}/src/main/java/{catch["sourcePath"]}', 'caught': catch['caughtTypes']}
+
+
 def unobserved_catches(engine):
     """Step 1."""
     engine.catches, findings = catches(engine), []
@@ -60,10 +72,7 @@ def unobserved_catches(engine):
         recording = [r for r in c['recording'] if records(r, c)]
         if any('through' not in r for r in recording):
             continue
-        findings.append({'rule': 'CATCH_OBSERVED_ELSEWHERE' if recording else 'CATCH_NOT_OBSERVED', 'module': c['subprojectId'],
-                         'member': c['enclosingMember'], 'line': c['line'],
-                         'file': f'{c["subprojectId"]}/src/main/java/{c["sourcePath"]}',
-                         'caught': c['caughtTypes'], 'ends': c['exit'],
+        findings.append({'rule': 'CATCH_OBSERVED_ELSEWHERE' if recording else 'CATCH_NOT_OBSERVED', **place(c), 'ends': c['exit'],
                          **({'through': sorted({r['through'] for r in recording})} if recording else {}),
                          'alsoCalls': sorted({t.split('.')[-1] for t in c['callTargets'] if t.replace('#', '.').startswith(OBSERVING)})})
     findings.sort(key=lambda r: (r['file'], r['line']))
@@ -72,8 +81,39 @@ def unobserved_catches(engine):
             'catches': findings}
 
 
+def mismatched_handling(engine):
+    """Step 2."""
+    findings, compared, unread = [], 0, []
+    for c in engine.catches:
+        notices = [r for r in c['recording'] if r['target'].endswith('#noticeError') and 'through' not in r and records(r, c)]
+        given = {v['value'].rsplit('.', 1)[-1] for r in notices for v in r['constants'] if v['kind'] == 'ENUM_CONSTANT'}
+        if not notices:
+            continue
+        if not given:
+            unread.append(f'{c["sourcePath"]}:{c["line"]}')
+            continue
+        compared += 1
+        kinds = {x['kind'] for x in c['exits']} | ({c['exit']} & set(HANDLING))
+        if c['exit'] == 'MIXED' and all('THROW' in k for k in kinds):
+            kinds.add('FALLS_THROUGH')  # the engine lists the throws, returns and jumps; running off the end is none of them
+        refuses = any(r['target'].endswith('#refused') and records(r, c) for r in c['recording'])
+        found = {**place(c), 'given': sorted(given), 'ends': sorted(kinds)}
+        possible = set().union(*(HANDLING[k] for k in kinds))
+        uncovered = sorted(k for k in kinds if not HANDLING[k] & given)
+        if given - possible:
+            findings.append({'rule': 'HANDLING_DOES_NOT_MATCH', **found})
+        elif uncovered and not refuses:
+            findings.append({'rule': 'ENDING_NOT_RECORDED', **found, 'notRecorded': uncovered})
+        dropped = [x for x in c['exits'] if x['kind'] == 'THROWS_OTHER' and not x['causeKept']]
+        if 'WRAPPED' in given and dropped:
+            findings.append({'rule': 'CAUSE_DROPPED', **found})
+    findings.sort(key=lambda r: (r['rule'], r['file'], r['line']))
+    return {'counts': {'compared': compared, **Counter(r['rule'] for r in findings)}, 'cannotSee': sorted(unread), 'found': findings}
+
+
 def look(engine, step):
-    return step('step 1', unobserved_catches)
+    found, handling = step('step 1', unobserved_catches), step('step 2', mismatched_handling)
+    return {**found, 'handling': handling['found'], 'cannotSee': {'handlingNotRead': handling['cannotSee']}}
 
 
 if __name__ == '__main__':

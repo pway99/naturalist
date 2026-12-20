@@ -5,7 +5,7 @@ Draft, written one rule at a time alongside the scripts in `tooling/observabilit
 Until then the existing document still governs the code.
 
 Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 to 12,
-`exception_observations.py` rule 13.
+`exception_observations.py` rules 13 and 14.
 A script asserts that observing is applied the same way everywhere; the agent that runs it judges each finding.
 
 ## What the metrics are for
@@ -268,6 +268,27 @@ Script: `CATCH_NOT_OBSERVED`, and `CATCH_OBSERVED_ELSEWHERE` with the helper in 
 }
 ```
 
+### 14. The handling says how the catch ends
+
+The `Handling` a catch gives is what it goes on to do: `SWALLOWED` when it carries on, `RETHROWN` when it throws the
+exception it caught, `WRAPPED` when it throws a new one. A catch that can end in more than one way records each, with
+its own `noticeError(...)` or, for a decision, `refused(...)`.
+
+A new exception is handed the caught one as its cause. The metric reads the database's error code from the chain of
+causes, so a catch further up that records an exception without its cause has lost it.
+
+Script: `HANDLING_DOES_NOT_MATCH`, `ENDING_NOT_RECORDED`, `CAUSE_DROPPED`.
+
+```java
+// wrong: the database's reason is lost to every catch that comes after
+methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+throw new PrimaryKeyConstraintException(entity);
+
+// right
+methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
+throw new PrimaryKeyConstraintException(entity, e);
+```
+
 ## Reviewing a change
 
 `--base <commit or branch>` reports only the findings in methods that changed since the checkout left that commit,
@@ -313,8 +334,9 @@ For rules 9 to 12:
 - the name of a check that reads an expression rather than a variable, or whose name is put together when it runs.
 - for a part, what its object was itself read from, when the object's declaration has its value on the next line.
 
-For rule 13:
+For rules 13 and 14:
 
 - an exception recorded inside a lambda the catch creates is not seen, so the catch is reported;
-- a catch that records its exception on some of its paths only is not reported;
+- a catch with several ways out is compared as a whole: two paths that end alike, only one of them recorded, pass;
+- a cause handed on through a local variable or a helper is reported as dropped;
 - a catch that stops the app from starting is reported like any other.
