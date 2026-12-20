@@ -1,13 +1,11 @@
 package com.naturalist.insects;
 
 import com.naturalist.test.context.TestGraph;
-import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
-import com.naturalist.resilience.Resilience;
 
 /**
  * Pre-wired, in-memory read and write surface for the insects bounded context, for other domains'
@@ -16,9 +14,8 @@ import com.naturalist.resilience.Resilience;
  * internal contexts) plus the graph's reflection over the {@code @DomainService} and
  * {@code @MockDomainService} classes. Each accessor returns what the graph builds, already traced.
  *
- * <p>Each {@code create} overload hands {@link InsectsTestContextInternal} only the outside-world ports
- * its caller passed ({@link ImageStore}, {@link Resilience}, {@link ExternalAuthority}) as fakes, which replace those types everywhere in the
- * graph; every port not passed is the internal context's default, which lives there alone.
+ * <p>An {@link ImageStore} passed to {@code create} replaces that type everywhere in the graph; every other
+ * outside-world port is {@link InsectsTestContextInternal}'s default, which lives there alone.
  *
  * <p>Bulk test-data seeding still goes through the supplied {@link NaturalistDatabase} and the domain's
  * {@code *TestEntitySource} classes — the command surface exists for exercising the public write port
@@ -53,31 +50,6 @@ public class InsectsTestContext {
         TestGraph graph = TestGraph.create(db);
         graph.context(InsectsTestContextInternal.class).fake(ImageStore.class, imageStore);
         return new InsectsTestContext(graph);
-    }
-
-    /**
-     * Full overload: the graph runs over the given {@link Resilience} and {@link ExternalAuthority}; the
-     * identification receiver enriches through {@code authority}.
-     */
-    public static InsectsTestContext create(NaturalistDatabase db, ImageStore imageStore, Resilience resilience,
-                                            ExternalAuthority authority) {
-        observer.arguments("create", i -> i
-                .notNull(db, "db")
-                .notNull(imageStore, "imageStore")
-                .notNull(resilience, "resilience")
-                .notNull(authority, "authority"))
-                .throwWhenInvalid();
-        TestGraph graph = TestGraph.create(db);
-        InsectsTestContextInternal context = graph.context(InsectsTestContextInternal.class);
-        context.fake(ImageStore.class, imageStore);
-        context.fake(Resilience.class, resilience);
-        context.fake(ExternalAuthority.class, authority);
-        return new InsectsTestContext(graph);
-    }
-
-    /** A no-op {@link ExternalAuthority}, for callers of the full overload that never reach enrichment. */
-    public static ExternalAuthority noOpAuthority() {
-        return new NoOpExternalAuthority();
     }
 
     public InsectQuery insectQuery() {

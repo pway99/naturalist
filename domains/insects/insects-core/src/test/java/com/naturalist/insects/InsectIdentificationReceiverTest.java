@@ -1,11 +1,8 @@
 package com.naturalist.insects;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.naturalist.authority.AuthorityContent;
 import com.naturalist.authority.AuthorityReference;
-import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.CitationName;
-import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
@@ -15,9 +12,9 @@ import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.authority.eol.hierarchy.EolProvenance;
 import com.naturalist.authority.eol.hierarchy.EolRank;
-import com.naturalist.authority.eol.hierarchy.EolReleaseName;
 import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.authority.eol.hierarchy.EolTaxonName;
+import com.naturalist.authority.eol.hierarchy.EolTaxonTestEntitySource;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.EntityName;
@@ -59,7 +56,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * The insects receiver: the catalogue, enrichment, feature and citation cases moved from the old insects
+ * The insects receiver: the catalogue, feature and citation cases moved from the old insects
  * identification command. The gates, the vision call, the alternatives and the location prompt are the shared
  * pipeline's, tested in identification-core.
  */
@@ -92,33 +89,7 @@ class InsectIdentificationReceiverTest {
     @Wired
     InsectQuery query;
 
-    /**
-     * Stub authority that confirms any entity name it is asked about.
-     */
-    private static final ExternalAuthority STUB_AUTHORITY = new ExternalAuthority() {
-        private static final AuthoritySource SOURCE =
-                new AuthoritySource("test", "Test Authority");
-
-        @Override
-        public AuthoritySource source() {
-            return SOURCE;
-        }
-
-        @Override
-        public Set<AuthorityReference> lookup(EntityName subject) {
-            return Set.of(new AuthorityReference(SOURCE,
-                    WebAddress.of("https://test.example.com/" + NamedValues.value(subject))));
-        }
-
-        @Override
-        public AuthorityContent fetchContent(AuthorityReference ref) {
-            return new AuthorityContent(ref, "Stub content for " + NamedValues.value(ref.url()));
-        }
-    };
-
-    /** The graph's receiver, after handing this test's stub authority to the insects context. */
     private InsectIdentificationReceiver receiver() {
-        nte.context(InsectsTestContextInternal.class).fake(ExternalAuthority.class, STUB_AUTHORITY);
         return nte.get(InsectIdentificationReceiver.class);
     }
 
@@ -415,38 +386,106 @@ class InsectIdentificationReceiverTest {
 
     // ----- citations -----
 
-    /** As production's EOL authority: every name it is asked about cites one EOL page, under {@link Eol#SOURCE}. */
-    private static final EolPageId TESTUS_PAGE = EolPageId.of("900000004");
+    /** {@code lineage} identified to its species, placed where EOL's hierarchy puts it. */
+    private PlacedAnswer placedByEol(EolProposedLineage lineage) {
+        return new PlacedAnswer(withRank(SAMPLE, "SPECIES", lineage),
+                nte.get(EolHierarchyQuery.class).taxa().place(lineage), NaturalistName.of("pat"), "the insect", null,
+                null, null, Instant.parse("2026-12-15T10:00:00Z"));
+    }
+
+    /** The address of each citation attributed to {@code rank}, by the citation's name. */
+    private Map<String, WebAddress> citedFor(EntityName rank) {
+        Set<CitationName> names = nte.get(CitationAssociationQuery.class)
+                .findBySubject(new EntityRef(new InsectsDomain(), rank)).stream()
+                .map(CitationAssociation::citationName)
+                .collect(Collectors.toSet());
+        return nte.get(CitationQuery.class).findByNameSet(names).stream()
+                .collect(Collectors.toMap(citation -> NamedValues.value(citation.name()),
+                        citation -> citation.authorityReference().url()));
+    }
+
+    private static WebAddress eolPage(String pageId) {
+        return Eol.deepLink(EolPageId.of(pageId));
+    }
+
+    @Test
+    void identify_placedByEol_citesEachRanksPage() {
+        keep(receiver(), placedByEol(MANTIS));
+
+        assertThat(citedFor(InsectSpeciesName.of("stagmomantis-californica")))
+                .as("the identified rank, cited from EOL and not from the model's suggested page")
+                .isEqualTo(Map.of("eol-stagmomantis-californica", eolPage("396549")));
+        assertThat(citedFor(InsectGenusName.of("stagmomantis")))
+                .isEqualTo(Map.of("eol-stagmomantis", eolPage("50565")));
+        assertThat(citedFor(InsectFamilyName.of("mantidae"))).isEqualTo(Map.of("eol-mantidae", eolPage("418")));
+        assertThat(citedFor(InsectOrderName.of("mantodea"))).isEqualTo(Map.of("eol-mantodea", eolPage("416")));
+    }
+
+    /** With no placement there is no EOL page to cite: only the identified rank is cited, from the model's page. */
+    @Test
+    void identify_notPlacedByEol_citesOnlyTheSuggestedPage() {
+        keep(receiver(), placed(withRank(SAMPLE, "SPECIES", MANTIS)));
+
+        assertThat(citedFor(InsectSpeciesName.of("stagmomantis-californica")))
+                .isEqualTo(Map.of("ref-stagmomantis-californica", SAMPLE.referenceUrl()));
+        assertThat(citedFor(InsectGenusName.of("stagmomantis"))).isEmpty();
+        assertThat(citedFor(InsectFamilyName.of("mantidae"))).isEmpty();
+        assertThat(citedFor(InsectOrderName.of("mantodea"))).isEmpty();
+    }
+
+    /**
+     * EOL keeps <i>Apis adansonii</i> as a synonym of <i>Apis mellifera</i>. The species is catalogued under the
+     * model's name, so the page of another name is not cited for it; the ranks above, named alike, are cited.
+     */
+    @Test
+    void identify_aRankEolPlacesUnderAnotherName_isNotCitedToThatPage() {
+        EolProposedLineage synonym = new EolProposedLineage("Animalia", "Insecta", "Hymenoptera", "Apidae", "Apis",
+                "Apis adansonii");
+
+        keep(receiver(), placedByEol(synonym));
+
+        assertThat(citedFor(InsectSpeciesName.of("apis-adansonii")))
+                .isEqualTo(Map.of("ref-apis-adansonii", SAMPLE.referenceUrl()));
+        assertThat(citedFor(InsectGenusName.of("apis"))).containsEntry("eol-apis", eolPage("104135"));
+    }
+
+    /** A genus name two taxa share is cited to the one on the answer's own lineage. */
+    @Test
+    void identify_aHomonym_citesThePageItsLineagePicks() {
+        // a made-up plant genus spelled as the mantis's, under the mulberry family
+        nte.getNamed(EolTaxonTestEntitySource.class).insert(new EolTaxon(
+                EolTaxonName.fromTaxonId("EOL-000900000005"), EolTaxonName.of("eol-000000438311"), "Stagmomantis",
+                "Stagmomantis", null, EolRank.of("genus"), EolPageId.of("900000005"), null,
+                new EolProvenance("dh-3-2", "EOL", null)));
+
+        keep(receiver(), placedByEol(MANTIS));
+
+        assertThat(citedFor(InsectGenusName.of("stagmomantis")))
+                .isEqualTo(Map.of("eol-stagmomantis", eolPage("50565")));
+    }
+
+    /** An answer identified to genus cites nothing below it, though its lineage names a species EOL can place. */
+    @Test
+    void identify_toGenus_citesNoSpeciesPage() {
+        PlacedAnswer toSpecies = placedByEol(MANTIS);
+        PlacedAnswer toGenus = new PlacedAnswer(withRank(SAMPLE, "GENUS", MANTIS), toSpecies.placement(),
+                toSpecies.naturalist(), toSpecies.target(), null, null, null, toSpecies.observedOn());
+
+        keep(receiver(), toGenus);
+
+        assertThat(citedFor(InsectGenusName.of("stagmomantis")))
+                .isEqualTo(Map.of("eol-stagmomantis", eolPage("50565")));
+        assertThat(citedFor(InsectSpeciesName.of("stagmomantis-californica"))).isEmpty();
+    }
 
     @Test
     void pageCitation_isTheCitationTheIdentificationPathWrites() {
-        nte.context(InsectsTestContextInternal.class).fake(ExternalAuthority.class, new ExternalAuthority() {
-            @Override
-            public AuthoritySource source() {
-                return Eol.SOURCE;
-            }
+        InsectIdentificationReceiver receiver = receiver();
+        EntityRef landed = keep(receiver, placedByEol(MANTIS));
 
-            @Override
-            public Set<AuthorityReference> lookup(EntityName subject) {
-                return Set.of(new AuthorityReference(Eol.SOURCE, Eol.deepLink(TESTUS_PAGE)));
-            }
+        OnlineSource cited = receiver.pageCitation(landed, page("396549"));
 
-            @Override
-            public AuthorityContent fetchContent(AuthorityReference ref) {
-                return new AuthorityContent(ref, "Stub content");
-            }
-        });
-        InsectIdentificationReceiver receiver = nte.get(InsectIdentificationReceiver.class);
-        EntityRef landed = keep(receiver, placed(SAMPLE));
-        EolTaxon testus = new EolTaxon(EolTaxonName.fromTaxonId("EOL-000900000004"), null, "Testus fabricatus",
-                "Testus fabricatus", null, EolRank.of("species"), TESTUS_PAGE, null,
-                new EolProvenance("dh-3-2", "EOL", null));
-        EolPlacement placement = new EolPlacement(testus, EolLineage.of(List.of(testus)), List.of(),
-                EolReleaseName.of("dh-3-2"));
-
-        OnlineSource cited = receiver.pageCitation(landed, placement);
-
-        assertThat(cited.name()).isEqualTo(CitationName.of("eol-testus-fabricatus"));
+        assertThat(cited.name()).isEqualTo(CitationName.of("eol-stagmomantis-californica"));
         assertThat(nte.get(CitationQuery.class).getByName(cited.name()))
                 .as("the identification path wrote the same citation").contains(cited);
     }
@@ -456,20 +495,18 @@ class InsectIdentificationReceiverTest {
         InsectIdentificationReceiver receiver = receiver();
 
         // Pre-seed the deterministic citation slug the receiver derives for the
-        // identified species rank ("test-testus-fabricatus" = source id "test" +
+        // identified species rank ("eol-stagmomantis-californica" = source id "eol" +
         // rank slug) with no matching association yet -- this is the state a
         // second identification of an already-cited rank produces: the citation
         // already exists, but this call must still attribute (create the
         // association for) the rank it identifies.
-        CitationName citationName = CitationName.of("test-testus-fabricatus");
+        CitationName citationName = CitationName.of("eol-stagmomantis-californica");
         OnlineSource preExisting = new OnlineSource(
-                citationName,
-                new AuthorityReference(new AuthoritySource("test", "Test Authority"),
-                        WebAddress.of("https://test.example.com/testus-fabricatus")),
+                citationName, new AuthorityReference(Eol.SOURCE, eolPage("396549")),
                 "Pre-existing citation", null, null, null);
         nte.get(LibraryCommand.class).citations().insert(preExisting);
 
-        keep(receiver, placed(SAMPLE));
+        keep(receiver, placedByEol(MANTIS));
 
         CitationAssociationCollection associations = nte.get(CitationAssociationQuery.class).findByCitationName(citationName);
         assertThat(associations.size()).isEqualTo(1);

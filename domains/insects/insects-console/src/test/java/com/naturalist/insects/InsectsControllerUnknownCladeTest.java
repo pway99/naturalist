@@ -72,7 +72,7 @@ class InsectsControllerUnknownCladeTest {
 
     private InsectsController controller(TreeOfLifeQuery treeOfLifeQuery) {
         FilesystemImageStore imageStore = new FilesystemImageStore(imageRoot, Resilience.noOp());
-        InsectsTestContext context = InsectsTestContext.create(nte, imageStore, Resilience.noOp(), InsectsTestContext.noOpAuthority());
+        InsectsTestContext context = InsectsTestContext.create(nte, imageStore);
         return new InsectsController(context.insectQuery(), context.insectViewQuery(), context.insectCommand(),
                 treeOfLifeQuery, libraryContext.glossaryTermQuery(),
                 new InsectsJournalQueryFake());

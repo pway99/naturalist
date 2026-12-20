@@ -13,10 +13,11 @@ import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.identification.RankDescriptionWriter;
-import com.naturalist.library.CitationAttribution;
+import com.naturalist.library.CitationAssociation;
+import com.naturalist.library.CitationAssociationQuery;
+import com.naturalist.library.CitationQuery;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.textgeneration.TextGenerationServiceMock;
 import org.junit.jupiter.api.Test;
@@ -51,29 +52,6 @@ class InsectRankDescriberTest {
         return new OnlineSource(CitationName.of(slug), REF, "Fact " + slug, null, null, null);
     }
 
-    private static LibraryCommand recording(List<CitationAttribution> received, boolean failFirst) {
-        return new LibraryCommand() {
-            @Override
-            public CitationCommand citations() {
-                throw new UnsupportedOperationException();
-            }
-
-            @Override
-            public CitationAssociationCommand citationAssociations() {
-                throw new UnsupportedOperationException();
-            }
-
-            @Override
-            public void attributeCitation(CitationAttribution attribution) {
-                boolean first = received.isEmpty();
-                received.add(attribution);
-                if (failFirst && first) {
-                    throw new IllegalStateException("library is down");
-                }
-            }
-        };
-    }
-
     /** The graph's language model: scripted before a call, read after it. */
     private TextGenerationServiceMock model() {
         return nte.get(TextGenerationServiceMock.class);
@@ -82,7 +60,7 @@ class InsectRankDescriberTest {
     /** A describer whose model writes. */
     private InsectRankDescriber describer(EolRankSource rankSource) {
         return new InsectRankDescriber(nte.get(EolHierarchyQuery.class), rankSource, nte.get(RankDescriptionWriter.class),
-                recording(new ArrayList<>(), false));
+                nte.get(LibraryCommand.class));
     }
 
     private static Map<InsectRankName, String> mantisRanks() {
@@ -225,29 +203,37 @@ class InsectRankDescriberTest {
 
     @Test
     void cite_attributesEachCitationToTheRankWithTheFactNote() {
-        List<CitationAttribution> received = new ArrayList<CitationAttribution>();
-        InsectRankDescriber describer = new InsectRankDescriber(nte.get(EolHierarchyQuery.class),
-                nte.get(EolRankSource.class), nte.get(RankDescriptionWriter.class), recording(received, false));
+        EntityRef mantidae = new EntityRef(new InsectsDomain(), MANTIDAE);
         List<OnlineSource> cited = List.of(citation("fact-a"), citation("fact-b"));
 
-        describer.cite(MANTIDAE, cited);
+        describer(nte.get(EolRankSource.class)).cite(MANTIDAE, cited);
 
-        assertThat(received).hasSize(2);
-        assertThat(received).extracting(CitationAttribution::citation).containsExactlyElementsOf(cited);
-        assertThat(received).allSatisfy(attribution -> {
-            assertThat(attribution.subject()).isEqualTo(new EntityRef(new InsectsDomain(), (EntityName) MANTIDAE));
-            assertThat(attribution.note()).isEqualTo(InsectRankDescriber.FACT_NOTE);
+        List<CitationAssociation> associations = nte.get(CitationAssociationQuery.class).findBySubject(mantidae).stream().toList();
+        assertThat(associations).hasSize(2);
+        assertThat(associations).extracting(CitationAssociation::citationName)
+                .containsExactlyInAnyOrderElementsOf(cited.stream().map(OnlineSource::name).toList());
+        assertThat(associations).allSatisfy(association -> {
+            assertThat(association.subject()).isEqualTo(mantidae);
+            assertThat(association.note()).isEqualTo(InsectRankDescriber.FACT_NOTE);
         });
+        CitationQuery citations = nte.get(CitationQuery.class);
+        assertThat(cited).as("the library holds each citation as it was given")
+                .allSatisfy(citation -> assertThat(citations.getByName(citation.name())).contains(citation));
     }
 
     @Test
     void cite_oneFailingAttribution_stillAttributesTheOthers() {
-        List<CitationAttribution> received = new ArrayList<CitationAttribution>();
-        InsectRankDescriber describer = new InsectRankDescriber(nte.get(EolHierarchyQuery.class),
-                nte.get(EolRankSource.class), nte.get(RankDescriptionWriter.class), recording(received, true));
+        EntityRef mantidae = new EntityRef(new InsectsDomain(), MANTIDAE);
+        // a citation with no title breaks its own rules, so the library refuses to attribute it
+        OnlineSource refused = new OnlineSource(CitationName.of("fact-a"), REF, "", null, null, null);
+        OnlineSource kept = citation("fact-b");
 
-        describer.cite(MANTIDAE, List.of(citation("fact-a"), citation("fact-b")));
+        describer(nte.get(EolRankSource.class)).cite(MANTIDAE, List.of(refused, kept));
 
-        assertThat(received).hasSize(2);
+        List<CitationAssociation> associations = nte.get(CitationAssociationQuery.class).findBySubject(mantidae).stream().toList();
+        assertThat(associations).extracting(CitationAssociation::citationName).containsExactly(kept.name());
+        assertThat(nte.get(CitationQuery.class).getByName(refused.name())).isEmpty();
+        assertThat(nte.counts().violations("InsectRankDescriber.cite.citationAttribute"))
+                .as("the first attribution was tried, and its failure noticed").hasSize(1);
     }
 }

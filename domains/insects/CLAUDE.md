@@ -100,8 +100,11 @@ identification design, step 3).
 **InsectIdentificationReceiver** — in `insects-core`. The `IdentificationReceiver` the shared
 identification pipeline (`domains/identification`) hands an answer placed under Insecta to: anchor
 `Insecta`, space `insects`, extras block `insect` (`guilds`, `beneficial`). Its follow-up turn is the
-feature reuse; `prepare` does the authority enrichment, feature resolution and citations, and saves each new parent
-rank with the placeholder description; `commit` runs `InsectCatalogIdentificationTransaction`, publishes
+feature reuse; `prepare` does the feature resolution and the citations, and saves each new parent
+rank with the placeholder description. It cites the identified rank and each rank above it from the EOL page the
+answer's placement gave (`eol-<rank slug>`), reading nothing more: an answer EOL did not place, or a rank EOL holds
+under another name, cites no EOL page, and the identified rank then falls back to the model's suggested page
+(`ref-<rank slug>`); `commit` runs `InsectCatalogIdentificationTransaction`, publishes
 `InsectRanksToDescribe` after the transaction and returns the identified rank's `EntityRef`. The event names the new
 parent ranks and every catalogued rank of the lineage that still holds the placeholder, the identified rank included
 (one read per rank kind), so a placeholder heals on the next identification to it or under it. A new identified rank

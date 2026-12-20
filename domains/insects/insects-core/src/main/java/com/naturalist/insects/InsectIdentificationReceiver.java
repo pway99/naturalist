@@ -6,7 +6,6 @@ import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.Citation;
 import com.naturalist.authority.CitationName;
-import com.naturalist.authority.ExternalAuthority;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
@@ -69,13 +68,13 @@ import java.util.stream.Collectors;
 /**
  * Keeps the identifications the shared pipeline routes to insects: the answers EOL places under Insecta (or, when
  * EOL cannot place, the ones the model called Insecta). It is the old insects identification command's catalogue,
- * moved: authority enrichment (best-effort) → new parent ranks → feature resolution → citation creation in
+ * moved: the pages to cite → new parent ranks → feature resolution → citation creation in
  * {@link #prepare}, then the transactional catalog write in {@link #commit}. Every external call finishes in
  * {@code prepare}; the transaction does pure DB writes.
  *
  * <p>The catalogue uses the model's names until the EOL identification design's step 3 places ranks from EOL's
- * lineage. Authority lookups enrich with citations and grounded descriptions but never gate: the model's answer
- * decides the identified rank.
+ * lineage: the model's answer decides the identified rank. Each rank is cited to the EOL page the answer's placement
+ * gave it, and a rank with none never gates the identification.
  *
  * <p>Its follow-up turn is the feature reuse: each proposed feature that resembles features already in the
  * catalogue goes back to the model with those candidates, and the model answers which to reuse.
@@ -106,7 +105,6 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     private static final Observer observer = Observer.forClass(InsectIdentificationReceiver.class);
 
-    private final ExternalAuthority externalAuthority;
     private final LibraryCommand libraryCommand;
     // Reads whether a rank's EOL citation name already cites another page.
     private final CitationQuery citationQuery;
@@ -119,7 +117,6 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     private final InsectRankDescriber describer;
 
     InsectIdentificationReceiver(DomainEvents events,
-                                 ExternalAuthority externalAuthority,
                                  LibraryCommand libraryCommand,
                                  CitationQuery citationQuery,
                                  InsectQuery insectQuery,
@@ -127,7 +124,6 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                                  InsectCatalogIdentificationTransaction transaction,
                                  InsectRankDescriber describer) {
         Objects.requireNonNull(events, "events");
-        Objects.requireNonNull(externalAuthority, "externalAuthority");
         Objects.requireNonNull(libraryCommand, "libraryCommand");
         Objects.requireNonNull(citationQuery, "citationQuery");
         Objects.requireNonNull(insectQuery, "insectQuery");
@@ -135,7 +131,6 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         Objects.requireNonNull(transaction, "transaction");
         Objects.requireNonNull(describer, "describer");
         this.events = events;
-        this.externalAuthority = externalAuthority;
         this.libraryCommand = libraryCommand;
         this.citationQuery = citationQuery;
         this.insectQuery = insectQuery;
@@ -188,7 +183,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     }
 
     /**
-     * Enrichment, parent rank descriptions, feature resolution and citations, outside any transaction; the catalog
+     * EOL's pages, the ranks to describe, feature resolution and citations, outside any transaction; the catalog
      * write is {@link #commit}'s.
      */
     @Override
@@ -213,8 +208,12 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 taxonomy, pages);
         InsectRankName rankName = identifiedEntity.rankName();
 
-        // 2. AUTHORITY ENRICHMENT -- best-effort, never gates
-        Map<InsectRankName, Set<AuthorityReference>> authorityRefs = collectAuthorityRefs(rankName, taxonomy);
+        // 2. EOL'S PAGES TO CITE -- those its placement gave; an answer it did not place, or a rank it has no page
+        // for under this name, cites none
+        Map<InsectRankName, Set<AuthorityReference>> authorityRefs = eolReferences(pages, rankName);
+        methodObserver.state(s -> s
+                .isTrue(authorityRefs.containsKey(rankName), "eolPageOfRank"))
+                .observe(Level.INFO);
         // the model's suggested page is best-effort: a malformed address is counted and left out
         WebAddress referenceUrl = proposed.referenceUrl();
         if (referenceUrl != null && !methodObserver.state(s -> s
@@ -687,45 +686,6 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         return reuse;
     }
 
-    // ----- authority enrichment (best-effort) -----
-
-    private Map<InsectRankName, Set<AuthorityReference>> collectAuthorityRefs(
-            InsectRankName identifiedRank, TaxonomicClassification taxonomy) {
-        Map<InsectRankName, Set<AuthorityReference>> refs = new LinkedHashMap<InsectRankName, Set<AuthorityReference>>();
-
-        tryCollectRef(identifiedRank, refs);
-
-        if (identifiedRank instanceof InsectSpeciesName && taxonomy.genus() != null) {
-            tryCollectRef(InsectGenusName.of(
-                    NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT)), refs);
-        }
-        if ((identifiedRank instanceof InsectSpeciesName
-                || identifiedRank instanceof InsectGenusName)
-                && taxonomy.family() != null) {
-            InsectFamilyName familyName = InsectFamilyName.of(
-                    NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT));
-            if (!refs.containsKey(familyName)) tryCollectRef(familyName, refs);
-        }
-        if (!(identifiedRank instanceof InsectOrderName)) {
-            InsectOrderName orderName = InsectOrderName.of(
-                    NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
-            if (!refs.containsKey(orderName)) tryCollectRef(orderName, refs);
-        }
-
-        return refs;
-    }
-
-    private void tryCollectRef(InsectRankName rankName,
-                               Map<InsectRankName, Set<AuthorityReference>> refs) {
-        try {
-            Set<AuthorityReference> found = externalAuthority.lookup((EntityName) rankName);
-            if (!found.isEmpty()) refs.put(rankName, found);
-        } catch (Exception e) {
-            observer.noticeError("tryCollectRef", "authorityLookup", e, Handling.SWALLOWED);
-            // best-effort — identification proceeds without this reference
-        }
-    }
-
     // ----- parent rank descriptions -----
 
     /**
@@ -947,6 +907,21 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         Map<InsectRankName, EolPageId> parents = new LinkedHashMap<InsectRankName, EolPageId>(pages);
         parents.remove(identified);
         return parents;
+    }
+
+    /**
+     * The page of {@code identified} and of each rank above it, from {@code pages}, as the reference each is cited by. A
+     * rank {@code pages} has no page for is cited from none.
+     */
+    private static Map<InsectRankName, Set<AuthorityReference>> eolReferences(
+            Map<InsectRankName, EolPageId> pages, InsectRankName identified) {
+        Map<InsectRankName, Set<AuthorityReference>> references = new LinkedHashMap<InsectRankName, Set<AuthorityReference>>();
+        pages.forEach((name, page) -> {
+            if (name.rank().compareTo(identified.rank()) <= 0) {
+                references.put(name, Set.of(new AuthorityReference(Eol.SOURCE, Eol.deepLink(page))));
+            }
+        });
+        return references;
     }
 
     // ----- the identified rank -----
