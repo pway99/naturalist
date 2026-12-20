@@ -36,6 +36,8 @@ CHECKED_BY = {
 # The constraints that check every element of a collection.
 CHECKS_ELEMENTS = {'identifierSet', 'entityNameCollection', 'entityNameSet', 'observableCollection', 'valueObjectCollection',
                    'behavioralCollection'}
+# Their names say what the condition is, not which value it reads.
+CONDITIONS = {'isTrue', 'isFalse', 'isPresent'}
 CONTAINERS = ['java.util.' + n for n in ('Set', 'List', 'Collection', 'Map', 'SequencedMap', 'SequencedSet',
               'SequencedCollection', 'SortedSet', 'Optional')] + ['java.util.stream.Stream', 'java.lang.Iterable']
 # The methods of InvariantObservation that use the result; observe(Level) only counts.

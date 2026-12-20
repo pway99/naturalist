@@ -4,7 +4,7 @@ Draft, written one rule at a time alongside the scripts in `tooling/observabilit
 `docs/observability-standards.md` when the scripts replace the `observability-reviewer` agent's procedure.
 Until then the existing document still governs the code.
 
-Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 to 11.
+Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 to 12.
 A script asserts that observing is applied the same way everywhere; the agent that runs it judges each finding.
 
 ## What the metrics are for
@@ -219,6 +219,23 @@ methodObserver.state(s -> s.entityId(request.correcting(), "correcting")).throwW
 sightings.getByName(request.correcting());
 ```
 
+### 12. A value is reported under its own name
+
+As for an argument (rule 6), the name given to the constraint is the name of the variable it reads, or starts with it
+and a dot for a part of it (`consumed.consumedAt`). When the reported name says more than the variable's, the variable
+is renamed. A condition is named for what it asserts.
+
+Script: `REPORTED_UNDER_ANOTHER_NAME`, with the variable in `reads` and the name in `reported`. It covers the checks of
+values passed to a command or a repository (rule 9).
+
+```java
+// wrong: the metric names something the method does not have
+methodObserver.state(s -> s.namedEntity(token, "verificationToken")).throwWhenInvalid();
+
+// right: the better name is the variable's too
+methodObserver.state(s -> s.namedEntity(verificationToken, "verificationToken")).throwWhenInvalid();
+```
+
 ## Reviewing a change
 
 `--base <commit or branch>` reports only the findings in methods that changed since the checkout left that commit,
@@ -252,7 +269,7 @@ is reported as left out.
 For rule 7: an element type that has type arguments or a wildcard of its own (`List<Assignment<?, ID>>`), and the
 collections listed under `cannotSee.elementsNotRead`, whose signatures the engine's answers did not line up with.
 
-For rules 9 to 11:
+For rules 9 to 12:
 
 - a part that may be null is found only on a record, by `@Nullable` on the component or an `...OrNull` constraint in
   its invariants, and not when it is passed inside a new object (`new ImageMetadata(request.location(), ...)`);
@@ -261,3 +278,5 @@ For rules 9 to 11:
   call, though the method that runs the lambda may check it;
 - values of plain types (`String`, `Instant`) are only counted, as `plainValues`;
 - the values listed under `cannotSee.valuesNotPlaced`, which the engine traced to another file or to no method.
+- the name of a check that reads an expression rather than a variable, or whose name is put together when it runs.
+- for a part, what its object was itself read from, when the object's declaration has its value on the next line.

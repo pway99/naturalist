@@ -18,6 +18,8 @@ Step 2  among the values step 1 passes, list the ones whose check does not ask t
 Step 3  list the parts an object allows to be null that are passed to a call that does not allow it, though the whole
         was checked: an object is valid without them.
           PART_MAY_BE_NULL  nullTests gives the if statements before the call that name the part
+Step 4  among the checks of the values step 1 passes, list the ones that report the value under another name.
+          REPORTED_UNDER_ANOTHER_NAME  reads is the variable the check reads, reported the name it gives
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards-next.md
@@ -29,8 +31,8 @@ import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from kaname import (annotation_sites, AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONSTRAINTS, CONTAINERS, JUNIT, kinds_and_constraints, LEFT_OUT,
-                    METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run)
+from kaname import (annotation_sites, AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONSTRAINTS, CONTAINERS,
+                    JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run)
 
 FILTERS = {'validState', 'validArguments'}
 SHORTCUTS = ('entityName', 'namedEntity', 'observable')  # MethodObserver's own checks of one value
@@ -113,14 +115,28 @@ def all_calls(engine):
     raise SystemExit(f'a call has more than {MOST_ARGUMENTS} arguments')
 
 
+def reported_names(engine):
+    """{(file, line, constraint): the names its calls there report, in order}; None for a name that is put together."""
+    names = defaultdict(list)
+    for methods, parameter in (([CONSTRAINTS + '#*'], 'name'), ([f'{METHOD_OBSERVER}#{n}' for n in SHORTCUTS], 'label')):
+        for s in engine.call('java_string_values', methods=methods, parameter=parameter, view='full', depth=0)['sites']:
+            file, line = s['at'].rsplit(':', 1)
+            given = {None if v.get('holes') else v['value'] for v in s['values']}
+            names[(file, int(line), s['method'].split('#')[1])].append(given.pop() if len(given) == 1 else None)
+    return names
+
+
 def all_checks(engine):
-    """Every value a check reads, by file: its origin, the check's line and constraint."""
-    checks = defaultdict(list)
+    """Every value a check reads, by file: its origin, the check's line and constraint, and the name it reports."""
+    checks, reported, met = defaultdict(list), reported_names(engine), Counter()
     for owner, names in ((CONSTRAINTS, ['*']), (METHOD_OBSERVER, SHORTCUTS)):
         for file, line, method, holes in origins(engine, [f'{owner}#{n}' for n in names], 0):
+            place = (file, line, method.split('#')[1])
+            name = reported[place][met[place]] if met[place] < len(reported[place]) else None
+            met[place] += 1
             for cause, _, at, expression in holes:
-                checks[file].append({'line': line, 'constraint': method.split('#')[1], 'cause': cause, 'at': at,
-                                     'expression': expression})
+                checks[file].append({'line': line, 'constraint': place[2], 'cause': cause, 'at': at,
+                                     'expression': expression, 'name': name})
     return checks
 
 
@@ -149,6 +165,14 @@ class Body:
                     or s['kind'] == 'EnhancedForLoopTree' and re.match(r'for \([^:]*\b' + name + r'\s*:', s['text'])):
                 found = s
         return found
+
+    def variable(self, check):
+        """The variable a check reads: the one its origin was put in, or the loop's or lambda's own."""
+        if re.fullmatch(r'[a-z]\w*', check['expression']):
+            return check['expression']
+        made = self.holding(check['at'])
+        given = made and not made['startLine'] <= check['line'] <= made['endLine'] and re.match(r'[^=(]*?(\w+)\s*=(?!=)', made['text'])
+        return given[1] if given else None
 
     def testing(self, whole, parts, line):
         """The if statements begun by the line that name the part."""
@@ -349,8 +373,8 @@ def unchecked_values(engine):
                         if not parts:
                             continue
                     how, whole, read_by = traced or ('PART', read_from(expression), [])
-                    read_by = sorted({(c['line'], c['constraint'], c['used']) for c in read_by})
-                    used = [c for _, c, used in read_by if used]
+                    read_by = sorted({(c['line'], c['constraint'], c['used'], c['name'] or '', body.variable(c) or '') for c in read_by})
+                    used = [c for _, c, used, _, _ in read_by if used]
                     tally['checked'] += bool(used) and traced is not None
                     member = body.member
                     found.append({'rule': None if used or traced is None else 'VALUE_CHECK_IGNORED' if read_by else 'VALUE_NOT_CHECKED', 'module': module,
@@ -358,7 +382,8 @@ def unchecked_values(engine):
                                   'file': f'{module}/src/main/java/{path}', 'call': method[len(ROOT_PACKAGE) + 1:], 'callLine': line,
                                   'parameter': declared[0][1].split()[-1], 'value': expression, 'valueLine': at, 'came': how,
                                   **({'partOf': whole} if whole else {}),
-                                  'checks': [{'line': n, 'constraint': c, 'used': u} for n, c, u in read_by],
+                                  'checks': [{'line': n, 'constraint': c, 'used': u, 'reported': name, 'reads': variable}
+                                             for n, c, u, name, variable in read_by],
                                   'mayBeNull': any('@Nullable' in p for _, p in declared),
                                   **({} if traced else {'argument': True}), **({'reads': {
                                       'parts': parts, 'lines': [at, (body.holding(at) or {'endLine': at})['endLine']],
@@ -441,10 +466,26 @@ def parts_that_may_be_null(engine):
                        'withANullTest': sum(bool(r['nullTests']) for r in findings)}, 'found': findings}
 
 
+def misnamed(engine):
+    """Step 4. Once for each check, however many calls rely on it."""
+    found, met, named = [], set(), 0
+    for r in engine.checked:
+        for c in r['checks']:
+            place = (r['file'], c['line'], c['reported'], c['reads'])
+            if place in met or c['constraint'] in CONDITIONS or not c['reported'] or not c['reads']:
+                continue
+            met.add(place)
+            named += 1
+            if c['reported'].split('.')[0] != c['reads']:
+                found.append({'rule': 'REPORTED_UNDER_ANOTHER_NAME', **{k: r[k] for k in ('module', 'owner', 'method', 'line', 'file')}, 'check': c})
+    return {'counts': {'checksNamed': named, 'REPORTED_UNDER_ANOTHER_NAME': len(found)}, 'found': found}
+
+
 def look(engine, step):
     found = step('step 1', unchecked_values)
     found['constraints'] = step('step 2', weakly_checked)['found']
     found['nullParts'] = step('step 3', parts_that_may_be_null)['found']
+    found['names'] = step('step 4', misnamed)['found']
     return found
 
 
