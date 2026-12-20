@@ -12,6 +12,9 @@ Step 2  among the methods step 1 passes, list every argument check whose result 
           ARGUMENT_RESULT_IGNORED
 Step 3  among the same methods, list every argument that none of the method's checks reads.
           ARGUMENT_LEFT_OUT
+Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
+          CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
+          REPORTED_UNDER_ANOTHER_NAME  the name given to the constraint is not the argument's
         An argument Spring itself supplies to an endpoint (Model, request, response, redirect attributes) is
         not an argument to observe in steps 1 and 3; in any other method it is.
         Rules: docs/observability-standards-next.md
@@ -33,6 +36,21 @@ OBSERVER = 'com.naturalist.observability.Observer'
 METHOD_OBSERVER = 'com.naturalist.observability.MethodObserver'
 ARGUMENT_CHECKS = ('arguments', 'validArguments')
 OBSERVATION = 'com.naturalist.observability.InvariantObservation'
+CONSTRAINTS = 'com.naturalist.observability.Constraints'
+# The constraints that check a value of each framework kind, an ...OrNull form counting as its plain one. A type is of
+# the first kind it belongs to.
+CHECKED_BY = {
+    'com.naturalist.ddd.EntityName': {'entityName', 'identifier'},
+    'com.naturalist.ddd.EntityId': {'entityId', 'identifier'},
+    'com.naturalist.ddd.NamedValue': {'namedValue', 'emailAddress', 'webAddress', 'valueObject', 'observable'},
+    'com.naturalist.ddd.BehavioralCollection': {'behavioralCollection', 'observable', 'observableCollection'},
+    'com.naturalist.ddd.Named': {'namedEntity', 'observable'},
+    'com.naturalist.ddd.ReadModel': {'readModel', 'observable'},
+    'com.naturalist.ddd.Aggregate': {'aggregate', 'namedEntity', 'observable'},
+    'com.naturalist.ddd.ValueObject': {'valueObject', 'observable'},
+    'com.naturalist.observability.Observable': {'observable', 'namedEntity', 'readModel', 'valueObject', 'aggregate', 'identifier'}}
+# Their names say what the condition is, not which argument it reads.
+CONDITIONS = {'isTrue', 'isFalse', 'isPresent'}
 # The methods of InvariantObservation that use the result; observe(Level) only counts.
 USES_RESULT = {'throwWhenInvalid', 'whenValid', 'whenNotValid', 'isNotValid', 'violations', 'violationNames',
                'violationNamesRemovingPrefix'}
@@ -49,6 +67,10 @@ JUNIT = {'org.junit.jupiter.api.' + n for n in ('Test', 'RepeatedTest', 'TestFac
 LEFT_OUT = {'tooling/naturalist-rewrite', 'kernels/framework-test', 'kernels/persistence-test', 'kernels/observation-test',
             'adapters/spring-console-test', 'adapters/spring-test-data', 'apps/test-db-seeder', 'apps/eol-importer'}
 METRICS_CAP, PACKED, FLOW_BATCH = 500, 700, 2500
+
+
+def parameter_types(signature):
+    return re.findall(r'\[*(?:L[^;]+;|[BCDFIJSZ])', signature.split('#', 1)[1].split(')')[0].split('(')[1])
 
 
 class Refused(Exception):
@@ -228,7 +250,7 @@ def unobserved_arguments(engine):
             name, line = m['method'].split('#')[1].rsplit(':', 1)
             row = {'module': module, 'owner': rest.split('#')[0].replace('/', '.'), 'method': name, 'line': int(line),
                    'arguments': [p['name'] for p in m['parameters']], 'unnamedArguments': m.get('parametersUnread', 0), 'id': m['signature']}
-            types = re.findall(r'\[*(?:L[^;]+;|[BCDFIJSZ])', row['id'].split('#', 1)[1].split(')')[0].split('(')[1])
+            types = parameter_types(row['id'])
             supplied[row['id']] = {p['name'] for p in m['parameters'] if types[p['index']] in SUPPLIED}
             methods[row['id']] = row
             at[(module, row['owner'], name)].append(row)
@@ -329,7 +351,7 @@ def arguments_left_out(engine):
     methods = defaultdict(list)
     for check in engine.checks:
         methods[check['id']].append(check)
-    flow = {m['signature']: m for m in engine.parameters(sorted({f'{c["owner"]}#{c["method"]}' for c in engine.checks}), 'full')}
+    engine.flow = flow = {m['signature']: m for m in engine.parameters(sorted({f'{c["owner"]}#{c["method"]}' for c in engine.checks}), 'full')}
     findings, unnamed = [], []
     for method, checks in methods.items():
         spans = [s for c in checks for s in c.get('spans', [])]
@@ -344,6 +366,67 @@ def arguments_left_out(engine):
     findings.sort(key=lambda r: (r['file'], r['line'], r['id']))
     return {'counts': {'methods': len(methods), 'withArgumentsLeftOut': len(findings), 'argumentsLeftOut': sum(len(f['leftOut']) for f in findings)},
             'cannotSee': sorted(unnamed), 'leftOut': findings}
+
+
+def constraints_and_names(engine):
+    """Step 4. Pairs each argument a check reads with the constraint that reads it, by the line its name string is on."""
+    def subtypes(kind):
+        d = engine.call('java_find_subtypes', fqn=kind, maxSubtypes=5000, view='full')
+        if d['truncated']:
+            raise SystemExit(f'{kind}: {d["returned"]} of {d["subtypeCount"]} subtypes')
+        return [kind] + [s['fqn'] for s in d['subtypes']]
+
+    with ThreadPoolExecutor(4) as pool:
+        naming = pool.submit(engine.call, 'java_string_values', methods=[CONSTRAINTS + '#*'], parameter='name', view='full', depth=0)
+        kind_of = {}
+        for kind, names in zip(CHECKED_BY, pool.map(subtypes, CHECKED_BY)):
+            for name in names:
+                kind_of.setdefault(name, kind)
+    constraints = defaultdict(list)
+    for site in naming.result()['sites']:
+        source = site['at'].rsplit(':', 1)[0]
+        for value in site['values']:
+            for place in value['from']:
+                at, line = place.rsplit(':', 1)
+                if at == source:
+                    constraints[source].append((int(line), site['method'].split('#')[1], None if value.get('holes') else value['value']))
+    methods = defaultdict(list)
+    for check in engine.checks:
+        methods[check['id']].append(check)
+    findings, unpaired, paired = [], [], 0
+    for method, checks in methods.items():
+        row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
+        types, spans = parameter_types(method), [s for c in checks for s in c.get('spans', [])]
+        here = constraints[row['file'].split('/src/main/java/')[1]]
+        for p in engine.flow[method]['parameters']:
+            argument = p['name']
+            if argument not in row['arguments']:
+                continue
+            reading, unclear = set(), False
+            for use in p['uses']:
+                end = next((last for first, last in spans if first <= use['line'] <= last), None)
+                if use['kind'] != 'CAPTURED' or end is None:
+                    continue
+                after = [c for c in here if use['line'] <= c[0] <= end]
+                nearest = [c for c in after if c[0] == min(a[0] for a in after)]
+                same = [c for c in nearest if c[2] and (c[2] == argument or c[2].startswith(argument + '.'))]
+                unclear |= not same and len(nearest) != 1
+                reading |= set(same or (nearest if len(nearest) == 1 else []))
+            if not reading:
+                if unclear:
+                    unpaired.append(f'{row["file"]}:{row["line"]} {argument}')
+                continue
+            paired += 1
+            found = {**row, 'argument': argument, 'checkedBy': sorted(f'{c[1]}:{c[2]}' for c in reading)}
+            declared = types[p['index']]
+            kind = kind_of.get(declared[1:-1].replace('/', '.').replace('$', '.')) if declared[0] == 'L' else None
+            if kind and not {c[1].removesuffix('OrNull') for c in reading} & CHECKED_BY[kind]:
+                findings.append({'rule': 'CONSTRAINT_TOO_WEAK', **found, 'kind': kind.split('.')[-1], 'expected': sorted(CHECKED_BY[kind])})
+            named = [c[2] for c in reading if c[1] not in CONDITIONS]
+            if named and None not in named and argument not in {n.split('.')[0] for n in named}:
+                findings.append({'rule': 'REPORTED_UNDER_ANOTHER_NAME', **found})
+    findings.sort(key=lambda r: (r['rule'], r['file'], r['line'], r['id'], r['argument']))
+    return {'counts': {'argumentsPaired': paired, **Counter(f['rule'] for f in findings)}, 'cannotSee': sorted(unpaired), 'found': findings}
 
 
 if __name__ == '__main__':
@@ -367,4 +450,8 @@ if __name__ == '__main__':
     found['counts'].update({k: v for k, v in left_out['counts'].items() if k != 'methods'})
     found['cannotSee']['compactConstructors'] = left_out['cannotSee']
     found['argumentsLeftOut'] = left_out['leftOut']
+    described = step(4, constraints_and_names, lambda r: r['counts'])
+    found['counts'].update(described['counts'])
+    found['cannotSee']['argumentsNotPaired'] = described['cannotSee']
+    found['constraintsAndNames'] = described['found']
     json.dump(found, sys.stdout, indent=1)

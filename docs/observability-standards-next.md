@@ -96,6 +96,31 @@ request mapping or `@ExceptionHandler`. A helper the endpoint passes one to chec
 Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
 whether the constraint is the right one.
 
+### 5. An argument is checked with its own kind's constraint
+
+A value of a framework kind knows whether it is valid, so its check asks it: `entityName`, `entityId`,
+`identifier`, `namedValue`, `namedEntity`, `valueObject`, `readModel`, `aggregate`, `behavioralCollection`,
+`observable`, or the `...OrNull` form when null is allowed. `notNull` alone lets an invalid value through.
+
+Script: `CONSTRAINT_TOO_WEAK`. It does not cover plain types such as `String`, nor what a collection holds.
+
+### 6. An argument is reported under its own name
+
+The name given to the constraint is the argument's name, or starts with it and a dot for a part of it
+(`password.length`). Otherwise the metric names something the method's signature does not. When the argument's
+own name is the poor one (`a` for an account), the argument is renamed. A condition (`isTrue`, `isFalse`,
+`isPresent`) is named for what it asserts.
+
+Script: `REPORTED_UNDER_ANOTHER_NAME`.
+
+```java
+// wrong: an entity checked only for null, and reported under another name
+observer.arguments("from", i -> i.notNull(a, "account")).throwWhenInvalid();
+
+// right
+observer.arguments("from", i -> i.namedEntity(account, "account")).throwWhenInvalid();
+```
+
 ## Scope
 
 Every class under `src/main`, the repository mocks, test contexts and `-mock` modules included. Left out:
