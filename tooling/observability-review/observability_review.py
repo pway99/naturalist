@@ -123,8 +123,9 @@ class Connection:
         message = {'jsonrpc': '2.0', 'method': method}
         if params is not None:
             message |= {'id': 1, 'params': params}
+        kept = hasattr(self.each, 'http')
         try:
-            if not hasattr(self.each, 'http'):
+            if not kept:
                 self.each.http = http.client.HTTPConnection('127.0.0.1', self.port)
             line = self.each.http
             line.timeout = timeout
@@ -135,11 +136,15 @@ class Connection:
             body = response.read()
             if response.status not in (200, 202):
                 raise Unanswered(f'{method}: HTTP {response.status}')
+            if 'event-stream' in (response.getheader('Content-Type') or ''):  # a long call: progress, then the answer
+                body = [line[5:] for line in body.decode().splitlines() if line.startswith('data:')][-1]
             answer = json.loads(body) if body else {}
-        except (OSError, http.client.HTTPException, ValueError) as e:
+        except (OSError, http.client.HTTPException, ValueError, IndexError) as e:
             if hasattr(self.each, 'http'):
                 self.each.http.close()
                 del self.each.http
+            if kept and isinstance(e, (ConnectionError, http.client.RemoteDisconnected)):
+                return self.post(method, params, timeout)  # the server had closed the idle line: once more on a new one
             raise Unanswered(f'{method}: {type(e).__name__}') from None
         if 'error' in answer:
             raise Unanswered(f'{method}: {answer["error"].get("message", "")[:300]}')
@@ -263,16 +268,30 @@ def refresh_model(engine):
     if before == 'FRESH':
         engine.envelope = found[0]
         return 'model fresh'
-    # kecli does not offer the engine's incremental refresh, so this is a full build
-    built = subprocess.run(['kaname', 'analyze', engine.root], capture_output=True, text=True, cwd=engine.root)
-    if built.returncode:
-        raise SystemExit(f'step 0: the model is {before} and could not be rebuilt.\n{(built.stderr or built.stdout).strip()[-1500:]}')
+    done = None
+    if engine.connection:
+        # re-reads the files that changed and those that depend on them; the engine builds in full when it must
+        try:
+            built = engine.connection.ask('envelope_build', 600, {'projectRoot': engine.root, 'incremental': True})
+        except Unanswered as e:
+            print(f'step 0: {e}; building through kaname', file=sys.stderr)
+        else:
+            if 'refusal' in built:  # a build is running, a session is open: not ours to work around
+                raise SystemExit(f'step 0: the model is {before} and could not be refreshed: {json.dumps(built["refusal"])[:1500]}')
+            part = built.get('incrementalRefresh') or {}
+            done = (f'{part["differing"]} changed files and {part["dependents"]} that depend on them re-read' if part.get('refreshed')
+                    else f'rebuilt in full ({part.get("cause", "no model to refresh")})')
+    if not done:  # kecli does not offer the refresh
+        built = subprocess.run(['kaname', 'analyze', engine.root], capture_output=True, text=True, cwd=engine.root)
+        if built.returncode:
+            raise SystemExit(f'step 0: the model is {before} and could not be rebuilt.\n{(built.stderr or built.stdout).strip()[-1500:]}')
+        done = 'rebuilt in full'
     found = recorded()
     after = verdict(found[0]) if len(found) == 1 else 'MISSING'
     if after != 'FRESH':
-        raise SystemExit(f'step 0: the model is still {after} after a rebuild')
+        raise SystemExit(f'step 0: the model is still {after} after it was {done}')
     engine.envelope = found[0]
-    return f'model was {before}, rebuilt'
+    return f'model was {before}: {done}'
 
 
 def annotation_sites(engine, annotations):
