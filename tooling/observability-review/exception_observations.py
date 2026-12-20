@@ -32,12 +32,11 @@ import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from kaname import (annotation_sites, AT_ONCE, BEANS, CONFIGURATION, LEFT_OUT, METHOD_OBSERVER, OBSERVATION,
-                    observation_calls, OBSERVER, OBSERVING, Refused, run, test_classes, USES_RESULT)
+from kaname import (AT_ONCE, in_scope, LEFT_OUT, METHOD_OBSERVER, OBSERVATION,
+                    observation_calls, OBSERVER, OBSERVING, Refused, run, Startup, test_classes, USES_RESULT)
 
 RECORDS = [f'{owner}#{name}' for owner in (OBSERVER, METHOD_OBSERVER) for name in ('noticeError', 'refused')]
 MOST_HANDLERS = 5000
-PROPERTIES = 'org.springframework.boot.context.properties.ConfigurationProperties'
 # What the engine calls each way out of a catch, as our Handling. A thrown call's result may be either.
 HANDLING = {'RETHROWS_CAUGHT': {'RETHROWN'}, 'THROWS_OTHER': {'WRAPPED'}, 'MAY_RETHROW_CAUGHT': {'RETHROWN', 'WRAPPED'},
             'RETURNS': {'SWALLOWED'}, 'LEAVES_LOOP': {'SWALLOWED'}, 'FALLS_THROUGH': {'SWALLOWED'}}
@@ -48,10 +47,6 @@ def handlers(engine, **narrowed):
     if answer['truncated'] or answer['unread']:
         raise SystemExit(f'the engine left handlers out: {answer["rowsListed"]} listed, unread {answer["unread"]}')
     return answer['rows']
-
-
-def in_scope(module, unit, tests):
-    return module not in LEFT_OUT and (module, unit) not in tests and not f'{unit}.'.startswith(OBSERVING)
 
 
 def catches(engine):
@@ -69,27 +64,6 @@ def catches(engine):
     return [{**r, 'recording': recording[r['catchNodeId']]} for r in every if in_scope(r['subprojectId'], r['unitFqn'], tests)]
 
 
-class Startup:
-    """The code that runs while the app starts: what leaves it stops the start."""
-
-    def __init__(self, engine):
-        def annotated(names):
-            return {(module, c.get('enclosingClassFqn') or path) for path, module, _, c in annotation_sites(engine, names)
-                    if c.get('position') == 'annotation'}
-        self.configuring, self.constructed = annotated(CONFIGURATION), annotated([*BEANS, PROPERTIES])
-
-    def runs(self, module, owner, member):
-        return (module, owner) in self.configuring or (
-            (module, owner) in self.constructed and member in ('<init>', owner.rsplit('.', 1)[-1]))
-
-    def stopped_by(self, catch):
-        """Whether every way out of the catch is a throw that leaves startup code."""
-        simple, member = catch['enclosingMember'].rsplit('#', 1)
-        owner = f'{catch["unitFqn"].rsplit(".", 1)[0]}.{simple}'
-        kinds = {x['kind'] for x in catch['exits']} | {catch['exit']}
-        return catch['exit'] != 'MIXED' and all('THROW' in k for k in kinds) and self.runs(catch['subprojectId'], owner, member)
-
-
 def records(call, catch):
     """noticeError records the exception it is handed; refused(...) counts once its result is asked for or observed."""
     if call['target'].endswith('#noticeError'):
@@ -102,6 +76,13 @@ def place(catch):
             'file': f'{catch["subprojectId"]}/src/main/java/{catch["sourcePath"]}', 'caught': catch['caughtTypes']}
 
 
+def stops_the_start(engine, catch):
+    """Whether every way out of the catch is a throw that leaves startup code."""
+    simple, member = catch['enclosingMember'].rsplit('#', 1)
+    owner, kinds = f'{catch["unitFqn"].rsplit(".", 1)[0]}.{simple}', {x['kind'] for x in catch['exits']} | {catch['exit']}
+    return catch['exit'] != 'MIXED' and all('THROW' in k for k in kinds) and engine.startup.runs(catch['subprojectId'], owner, member)
+
+
 def unobserved_catches(engine):
     """Step 1."""
     engine.catches, engine.startup, findings, stopping = catches(engine), Startup(engine), [], 0
@@ -109,7 +90,7 @@ def unobserved_catches(engine):
         recording = [r for r in c['recording'] if records(r, c)]
         if any('through' not in r for r in recording):
             continue
-        if engine.startup.stopped_by(c):
+        if stops_the_start(engine, c):
             stopping += 1
             continue
         findings.append({'rule': 'CATCH_OBSERVED_ELSEWHERE' if recording else 'CATCH_NOT_OBSERVED', **place(c), 'ends': c['exit'],

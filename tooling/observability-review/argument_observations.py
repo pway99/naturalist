@@ -21,7 +21,8 @@ Step 6  among the arguments those checks read, list the ones the method uses bef
           ARGUMENT_USED_BEFORE_CHECK
         An argument Spring itself supplies to an endpoint (Model, request, response, redirect attributes) is
         not an argument to observe in steps 1 and 3; in any other method it is. Nor are the arguments Spring
-        injects when the app starts: those of a bean class's constructor and of a @Bean method.
+        injects when the app starts: those of a @Bean method, and of the constructor of a bean class or of a class that
+        only such code creates.
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards-next.md
@@ -33,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
                     innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
-                    OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, statements)
+                    OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements)
 
 ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping', 'PostMapping', 'PutMapping',
             'PatchMapping', 'DeleteMapping', 'RequestMapping', 'ExceptionHandler')]
@@ -54,6 +55,7 @@ def unobserved_arguments(engine):
     testing = pool.submit(annotation_sites, engine, JUNIT)
     serving = pool.submit(annotation_sites, engine, ENDPOINT)
     beans, injected = pool.submit(annotation_sites, engine, BEANS), pool.submit(annotation_sites, engine, INJECTED)
+    starting = pool.submit(Startup, engine)
     every = [n for n in engine.graph()['nodes'] if n.get('declaredInSource') and n['language'] == 'java']
     classes = [n for n in every if n['subprojectId'] not in LEFT_OUT]
     in_file = defaultdict(list)
@@ -172,6 +174,10 @@ def unobserved_arguments(engine):
         constructors = at[(module, c.get('enclosingClassFqn') or path, '<init>')]
         if c.get('position') == 'annotation' and len(constructors) == 1:  # of several, Spring takes the @Autowired one
             at_startup.add(constructors[0]['id'])
+    startup = starting.result()
+    unchecked = {owner: constructors for (module, owner, name), constructors in at.items() if name == '<init>'
+                 and (module, owner) not in startup.constructed and any(rule(r) for r in constructors if r['arguments'])}
+    at_startup.update(r['id'] for owner in sorted(unchecked) if startup.only_wired(owner) for r in unchecked[owner])
     for i in at_startup:
         methods[i].update(arguments=[], unnamedArguments=0)
     source = {n['fqn']: n['sourcePath'] for n in classes}

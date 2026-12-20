@@ -5,7 +5,7 @@ Draft, written one rule at a time alongside the scripts in `tooling/observabilit
 Until then the existing document still governs the code.
 
 Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 to 12,
-`exception_observations.py` rules 13 to 16.
+`exception_observations.py` rules 13 to 16, `null_checks.py` rule 17.
 A script asserts that observing is applied the same way everywhere; the agent that runs it judges each finding.
 
 ## What the metrics are for
@@ -98,10 +98,11 @@ Two exceptions, here and in rule 1, for arguments Spring itself supplies:
 - **to an endpoint:** a `Model`, `HttpServletRequest`, `HttpServletResponse` or `RedirectAttributes` of a method
   annotated with a request mapping or `@ExceptionHandler`. A helper the endpoint passes one to checks it like any
   other argument.
-- **when the app starts:** the arguments of a `@Bean` method, and of the constructor Spring calls on a class it
-  registers (`@Component`, `@Service`, `@Controller`, `@Configuration` and our own `@DomainService`). The app does
-  not start when one is missing. Not excepted: a `@ConfigurationProperties` class, whose values may be missing from
-  the configuration, and any class our own code creates with `new`, such as a repository mock.
+- **when the app starts:** the arguments of a `@Bean` method, of the constructor Spring calls on a class it registers
+  (`@Component`, `@Service`, `@Controller`, `@Configuration` and our own `@DomainService`), and of the constructor of a
+  class that only such code creates, such as a factory made in a query's constructor. The app does not start when one
+  is missing. Not excepted: a `@ConfigurationProperties` class, whose values may be missing from the configuration, and
+  any class that other code creates too, such as a repository mock.
 
 Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
 whether the constraint is the right one.
@@ -334,6 +335,31 @@ methodObserver.state(s -> s.isPresent(existing, "naturalistExists"))
         .throwWhenInvalid(() -> new EntityNotFoundException(name));
 ```
 
+## Rules for null checks
+
+### 17. `Objects.requireNonNull` is not used
+
+It throws without recording anything. Where it is used says what replaces it:
+
+- **in a constructor that only startup code calls** (rule 4): nothing. Spring never injects a missing bean: it names the
+  bean on the console and the app does not start. The check repeats that for every dependency of every class.
+- **anywhere else:** an observation, `arguments(...)` for an argument and `state(...)` for a value the method obtained.
+  A record is not checked in its constructor; its `invariants()` declare that the part is there.
+
+Script: `NULL_CHECK_AT_STARTUP` and `NULL_CHECK_NOT_OBSERVED`, with the value in `checks`.
+
+```java
+// wrong: Spring has already made sure of it
+ZoneCommandImpl(ZoneInfoRepository zones) {
+    this.zones = Objects.requireNonNull(zones, "zones must not be null");
+}
+
+// right
+ZoneCommandImpl(ZoneInfoRepository zones) {
+    this.zones = zones;
+}
+```
+
 ## Reviewing a change
 
 `--base <commit or branch>` reports only the findings in methods that changed since the checkout left that commit,
@@ -388,3 +414,7 @@ For rules 13 to 16:
 - an exception a called method throws is that method's to record when it is ours, and is not seen when it is a
   library's (`Integer.parseInt`, `Objects.requireNonNull`), until something catches it;
 - a lambda made in startup code runs later, but a failure in one is left out with the rest of that code.
+
+For rules 4 and 17: a class is taken as created only at startup when every place that creates it, followed back, is
+startup code. One created more than 50 times in a file, in a field, or through a factory method of its own that nothing
+is seen to call, is taken as created at any time, so it is reported.

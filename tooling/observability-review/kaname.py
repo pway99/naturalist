@@ -58,6 +58,7 @@ CONFIGURATION = ['org.springframework.context.annotation.Configuration',
 BEANS = CONFIGURATION + ['com.naturalist.infrastructure.DomainService'] + [
          'org.springframework.stereotype.' + n for n in ('Component', 'Service', 'Controller', 'Repository')] + [
          'org.springframework.web.bind.annotation.' + n for n in ('RestController', 'ControllerAdvice', 'RestControllerAdvice')]
+PROPERTIES = 'org.springframework.boot.context.properties.ConfigurationProperties'
 AT_ONCE = 6  # engine calls running together, whichever step asks
 # Each call starts a JVM that lives a quarter of a second, too short for the optimizing compiler to pay for itself.
 QUICK_START = {**os.environ, 'KECLI_OPTS': f'-XX:TieredStopAtLevel=1 {os.environ.get("KECLI_OPTS", "")}'.strip()}
@@ -209,7 +210,8 @@ class Engine:
         return self.call('class_graph', view='full', edgeKinds=['extends', 'implements', 'type_arg'], sites=True,
                          includeTypes=True, basePackages=[ROOT_PACKAGE])
 
-    def sites(self, tool, **args):
+    def sites(self, tool, partly=None, **args):
+        """Every place, or, when the engine leaves some out (it lists 50 to a file), partly, if that is given."""
         found, total = [], None
         while True:
             d = self.call(tool, sourceSet='main', mode='sites', lines='window', **args)
@@ -219,6 +221,8 @@ class Engine:
                 break
             args['cursor'] = d['nextCursor']
         if len(found) != total:
+            if partly is not None:
+                return partly
             raise SystemExit(f'{tool} {args}: {len(found)} of {total} sites')
         return found
 
@@ -412,6 +416,47 @@ def only_changed(engine, found, changed):
     for k in lists:
         found[k] = [r for r in found[k] if r['file'] in changed and touched(r)]
     return {'filesChanged': len(changed), 'findings': sum(len(found[k]) for k in lists)}
+
+
+def in_scope(module, unit, tests):
+    return module not in LEFT_OUT and (module, unit) not in tests and not f'{unit}.'.startswith(OBSERVING)
+
+
+MANY = [('', '', 0, {'enclosingMemberSig': '?'})]  # used too often to be wiring: a place that is not startup code
+
+
+class Startup:
+    """The code that runs only while the app starts: what leaves it stops the start. That is the methods of a
+    @Configuration class, and the constructors of a bean, of a @ConfigurationProperties class and of a class that only
+    such code creates."""
+
+    def __init__(self, engine):
+        def annotated(names):
+            return {(module, c.get('enclosingClassFqn') or path) for path, module, _, c in annotation_sites(engine, names)
+                    if c.get('position') == 'annotation'}
+        self.engine, self.configuring, self.constructed, self.wired = engine, annotated(CONFIGURATION), annotated([*BEANS, PROPERTIES]), {}
+
+    def runs(self, module, owner, member):
+        return (module, owner) in self.configuring or (
+            member in ('<init>', owner.rsplit('.', 1)[-1]) and ((module, owner) in self.constructed or self.only_wired(owner)))
+
+    def uses(self, owner, method):
+        """Where a method or constructor is called or referred to: the module, class and member of each place."""
+        return [(module, c.get('enclosingClassFqn') or path, (c.get('enclosingMemberSig') or '').split('(')[0])
+                for path, module, _, c in self.engine.sites('jvm_find_method', partly=MANY, ownerFqn=owner, methodName=method)
+                if c.get('role') != 'declaration' and module not in LEFT_OUT]
+
+    def only_wired(self, owner):
+        if owner not in self.wired:
+            self.wired[owner] = False  # two classes that only create each other are created by nothing
+            places, simple = [], owner.rsplit('.', 1)[-1]
+            for module, creator, member in self.uses(owner, '<init>'):
+                if creator != owner or not member:  # one made in a field has no member, and may be made at any time
+                    places.append((module, creator, member))
+                elif member != simple:  # a factory method of its own; a constructor calling another is no creator
+                    places += self.uses(owner, member) or [('', '', '?')]  # called through an interface, perhaps
+            self.wired[owner] = bool(places) and all(self.runs(*p) for p in places)
+        return self.wired[owner]
 
 
 def run(description, look, ahead=()):
