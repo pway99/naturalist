@@ -31,8 +31,8 @@ import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from kaname import (annotation_sites, AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONSTRAINTS, CONTAINERS,
-                    JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run)
+from kaname import (AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONSTRAINTS, CONTAINERS, kinds_and_constraints,
+                    LEFT_OUT, METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run, test_classes)
 
 FILTERS = {'validState', 'validArguments'}
 SHORTCUTS = ('entityName', 'namedEntity', 'observable')  # MethodObserver's own checks of one value
@@ -330,9 +330,9 @@ def unchecked_values(engine):
     """Step 1."""
     with ThreadPoolExecutor(AT_ONCE) as pool:
         ahead = [pool.submit(f, engine) for f in (all_calls, all_checks, observation_calls, kinds_and_constraints)]
-        testing = pool.submit(annotation_sites, engine, JUNIT)
+        testing = pool.submit(test_classes, engine)
         calls, checks, observations, (kinds, _) = [f.result() for f in ahead]
-        tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
+        tests = testing.result()
     types = relied_on(engine)
     parameters, simple = parameters_of(engine, types), {k.rsplit('.', 1)[-1] for k in kinds}
     modules = defaultdict(set)

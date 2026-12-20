@@ -286,6 +286,11 @@ def annotation_sites(engine, annotations):
     return [s for a in sorted(used & annotations) for s in engine.sites('jvm_find_type', fqn=a)]
 
 
+def test_classes(engine):
+    """(module, file as a dotted name) of every class under src/main that contains JUnit tests."""
+    return {(module, path) for path, module, _, c in annotation_sites(engine, JUNIT) if c.get('position') != 'import'}
+
+
 def observation_calls(engine):
     """Every call that begins an observation or continues one, by file, in the order the source has them."""
     starts = set()

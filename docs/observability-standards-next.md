@@ -4,7 +4,8 @@ Draft, written one rule at a time alongside the scripts in `tooling/observabilit
 `docs/observability-standards.md` when the scripts replace the `observability-reviewer` agent's procedure.
 Until then the existing document still governs the code.
 
-Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 to 12.
+Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 to 12,
+`exception_observations.py` rule 13.
 A script asserts that observing is applied the same way everywhere; the agent that runs it judges each finding.
 
 ## What the metrics are for
@@ -236,6 +237,37 @@ methodObserver.state(s -> s.namedEntity(token, "verificationToken")).throwWhenIn
 methodObserver.state(s -> s.namedEntity(verificationToken, "verificationToken")).throwWhenInvalid();
 ```
 
+## Rules for exceptions
+
+The maintainer reads no logs: a failure that is not counted is never learned of. So the method where an exception is
+caught records it under its own name, as it does its arguments and its state.
+
+### 13. Every catch records what it caught
+
+A `catch` records its exception itself, in one of two ways:
+
+- `noticeError(name, e, Handling.X)`, with the exception it caught;
+- `refused(name)` with its result observed, when the catch turns the failure into a decision.
+
+It does so even when the code that threw the exception has recorded it: the catch does not rely on that, and its own
+count says where the failure was handled. A helper that records it does so under another method's name, or through a
+`MethodObserver` it was handed (rule 2), so the catch counts as unobserved.
+
+Script: `CATCH_NOT_OBSERVED`, and `CATCH_OBSERVED_ELSEWHERE` with the helper in `through`.
+
+```java
+// wrong: the page says no, and nothing says this page did
+} catch (DuplicateEmailException alreadyRegistered) {
+    return reRender(model, request, "That email is already registered", email);
+}
+
+// right
+} catch (DuplicateEmailException alreadyRegistered) {
+    methodObserver.refused("emailAvailable").observe(Level.WARN);
+    return reRender(model, request, "That email is already registered", email);
+}
+```
+
 ## Reviewing a change
 
 `--base <commit or branch>` reports only the findings in methods that changed since the checkout left that commit,
@@ -280,3 +312,9 @@ For rules 9 to 12:
 - the values listed under `cannotSee.valuesNotPlaced`, which the engine traced to another file or to no method.
 - the name of a check that reads an expression rather than a variable, or whose name is put together when it runs.
 - for a part, what its object was itself read from, when the object's declaration has its value on the next line.
+
+For rule 13:
+
+- an exception recorded inside a lambda the catch creates is not seen, so the catch is reported;
+- a catch that records its exception on some of its paths only is not reported;
+- a catch that stops the app from starting is reported like any other.
