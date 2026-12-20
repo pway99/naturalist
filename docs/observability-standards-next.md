@@ -5,7 +5,7 @@ Draft, written one rule at a time alongside the scripts in `tooling/observabilit
 Until then the existing document still governs the code.
 
 Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 to 12,
-`exception_observations.py` rules 13 and 14.
+`exception_observations.py` rules 13 to 15.
 A script asserts that observing is applied the same way everywhere; the agent that runs it judges each finding.
 
 ## What the metrics are for
@@ -289,6 +289,27 @@ methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
 throw new PrimaryKeyConstraintException(entity, e);
 ```
 
+### 15. The name says which call failed
+
+The name given to `noticeError(...)` is the call that failed: its kind, then what it does (`sqlInsert`, `fileRead`,
+`jsonParse`). It is recorded under the method that holds the catch, `constructor` for a constructor. Two failures of
+one method that need telling apart have two names. The catches of one `try` share theirs: the metric also carries the
+exception's type.
+
+Script: `RECORDED_UNDER_ANOTHER_METHOD`, `SAME_NAME_FOR_ANOTHER_TRY`, and `NAME_UNLIKE_THE_CALL` with the code in
+`tried`. The last only says that the two have no word in common: `jsonParse` for `readTree` is right, and the agent
+passes it.
+
+```java
+// wrong: one name, two different failures
+methodObserver.noticeError("photoVisibility", e, Handling.RETHROWN);   // nothing was changed
+methodObserver.noticeError("photoVisibility", e, Handling.SWALLOWED);  // shared, without its photos
+
+// right
+methodObserver.noticeError("photosHide", e, Handling.RETHROWN);
+methodObserver.noticeError("photosShow", e, Handling.SWALLOWED);
+```
+
 ## Reviewing a change
 
 `--base <commit or branch>` reports only the findings in methods that changed since the checkout left that commit,
@@ -334,9 +355,10 @@ For rules 9 to 12:
 - the name of a check that reads an expression rather than a variable, or whose name is put together when it runs.
 - for a part, what its object was itself read from, when the object's declaration has its value on the next line.
 
-For rules 13 and 14:
+For rules 13 to 15:
 
 - an exception recorded inside a lambda the catch creates is not seen, so the catch is reported;
 - a catch with several ways out is compared as a whole: two paths that end alike, only one of them recorded, pass;
 - a cause handed on through a local variable or a helper is reported as dropped;
 - a catch that stops the app from starting is reported like any other.
+- a name that shares a word with the code tried passes, even when that word is not the call's.

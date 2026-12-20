@@ -11,6 +11,10 @@ Step 2  among the catches that call noticeError themselves, compare the Handling
           HANDLING_DOES_NOT_MATCH  it gives a Handling no path through the catch has
           ENDING_NOT_RECORDED      a path ends in a way that no Handling given, and no refused(...), covers
           CAUSE_DROPPED            it gives WRAPPED, and the new exception is not handed the caught one
+Step 3  among the same catches, look at the names they record the failure under.
+          RECORDED_UNDER_ANOTHER_METHOD  the method named is not the one that holds the catch
+          SAME_NAME_FOR_ANOTHER_TRY      another try of the method, at alsoAt, records its failures under the name too
+          NAME_UNLIKE_THE_CALL           the name and the code tried, given in tried, have no word in common
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards-next.md
@@ -18,6 +22,7 @@ untracked files included.
 The agent that runs this judges each finding; the script only applies the rule the same way everywhere. The findings
 go to stdout as JSON, the same for the same code; timings go to stderr.
 """
+import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
@@ -111,9 +116,95 @@ def mismatched_handling(engine):
     return {'counts': {'compared': compared, **Counter(r['rule'] for r in findings)}, 'cannotSee': sorted(unread), 'found': findings}
 
 
+def words(text):
+    return {w.lower() for w in re.findall(r'[A-Z]?[a-z]+|[A-Z]+(?![a-z])', text)}
+
+
+def methods_named(engine):
+    """{(file, line): the method name given to forMethod there}; None for one that is put together."""
+    named = {}
+    for s in engine.call('java_string_values', methods=[f'{OBSERVER}#forMethod'], argument=0, view='full', depth=0)['sites']:
+        file, line = s['at'].rsplit(':', 1)
+        named[(file, int(line))] = None if len(s['values']) != 1 or s['values'][0].get('holes') else s['values'][0]['value']
+    return named
+
+
+class Names:
+    """The names one method's catches record their failures under."""
+
+    def __init__(self, engine, unit, catches):
+        self.engine, self.catches = engine, catches
+        outline = engine.outline(path=f'{unit[0]}/src/main/java/{unit[1]}')
+        self.digest, self.members = outline['unitDigest'], []
+
+        def walk(types):
+            for t in types:
+                self.members += [{**m, 'owner': t['fqn']} for m in t.get('members', [])]
+                walk(t.get('nestedTypes', []))
+
+        walk(outline['types'])
+
+    def tried(self, catch):
+        """The member that holds the catch, and the first and last line of what it guards."""
+        line = catch['line']
+        member = min((m for m in self.members if m['startLine'] <= line <= m['endLine']), key=lambda m: m['endLine'] - m['startLine'])
+        body = self.engine.call('statement_outline', fqn=member['owner'], declarationId=member['nodeId'],
+                                unitDigest=self.digest)['statements']
+        around = max((s for s in body if s['kind'] == 'TryTree' and s['startLine'] <= line <= s['endLine']), key=lambda s: s['depth'])
+        first = min([c['line'] for c in self.catches if around['startLine'] <= c['line'] <= line
+                     and not any(s['kind'] == 'TryTree' and around['startLine'] < s['startLine'] <= c['line'] <= s['endLine'] for s in body)])
+        return member, around['startLine'], first
+
+    def source(self, member, first, last):
+        text = self.engine.call('java_class_source', fqn=member['owner'], startLine=first, endLine=last)['source']
+        text = re.sub(r'//[^\n]*|/\*.*?\*/', ' ', text, flags=re.S)
+        return re.sub(r'\s+', ' ', re.sub(r'^\s*(\}\s*)?try\b|\}\s*catch\s*\(.*$', '', text, flags=re.S)).strip(' {')
+
+    def findings(self, named):
+        found, at = [], defaultdict(list)
+        for c in self.catches:
+            notices = [r for r in c['recording'] if r['target'].endswith('#noticeError') and 'through' not in r and records(r, c)]
+            if not notices:
+                continue
+            member, first, last = self.tried(c)
+            own = 'constructor' if member['name'] == member['owner'].rsplit('.', 1)[-1] else member['name']
+            given = {g for (f, line), g in named.items() if f == c['sourcePath'] and member['startLine'] <= line <= member['endLine']}
+            names = set()
+            for r in notices:
+                constants, direct = {v['at']: v['value'].strip('"') for v in r['constants']}, r['target'].startswith(f'{OBSERVER}#')
+                if direct:
+                    given.add(constants.get(0))
+                names.add(constants.get(1 if direct else 0))
+            if given - {own, None}:
+                found.append({'rule': 'RECORDED_UNDER_ANOTHER_METHOD', **place(c), 'given': sorted(given - {own, None})})
+            for name in names - {None}:
+                at[(member['nodeId'], name)].append((first, c))
+                source = self.source(member, first, last)
+                if not words(name) & words(source):
+                    found.append({'rule': 'NAME_UNLIKE_THE_CALL', **place(c), 'name': name, 'tried': source[:300]})
+        for (_, name), places in at.items():
+            for first, c in places:
+                others = sorted({x['line'] for other, x in places if other != first})
+                if others:
+                    found.append({'rule': 'SAME_NAME_FOR_ANOTHER_TRY', **place(c), 'name': name, 'alsoAt': others})
+        return found
+
+
+def names_of_failures(engine):
+    """Step 3."""
+    files, named = defaultdict(list), methods_named(engine)
+    for c in engine.catches:
+        files[(c['subprojectId'], c['sourcePath'])].append(c)
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        found = [f for fs in pool.map(lambda x: Names(engine, *x).findings(named), sorted(files.items())) for f in fs]
+    found.sort(key=lambda r: (r['rule'], r['file'], r['line'], r.get('name', '')))
+    return {'counts': dict(Counter(r['rule'] for r in found)), 'found': found}
+
+
 def look(engine, step):
     found, handling = step('step 1', unobserved_catches), step('step 2', mismatched_handling)
-    return {**found, 'handling': handling['found'], 'cannotSee': {'handlingNotRead': handling['cannotSee']}}
+    return {**found, 'handling': handling['found'], 'names': step('step 3', names_of_failures)['found'],
+            'cannotSee': {'handlingNotRead': handling['cannotSee']}}
 
 
 if __name__ == '__main__':
