@@ -4,7 +4,7 @@ Draft, written one rule at a time alongside the scripts in `tooling/observabilit
 `docs/observability-standards.md` when the scripts replace the `observability-reviewer` agent's procedure.
 Until then the existing document still governs the code.
 
-Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 and 10.
+Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 to 11.
 A script asserts that observing is applied the same way everywhere; the agent that runs it judges each finding.
 
 ## What the metrics are for
@@ -201,6 +201,24 @@ methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();
 photoStore.release(photo.photo());
 ```
 
+### 11. A part that may be null is checked before a call that needs it
+
+An object is valid without the parts its invariants allow to be null, so the check of the whole does not say such a
+part is there. Before it is passed to a command or a repository that does not allow null, the method makes sure it is
+present: with a check, or by making the call only when it is. This holds for the parts of an argument too.
+
+Script: `PART_MAY_BE_NULL`, with the part in `allowsNull` and the `if` statements before the call that name it in
+`nullTests`. It reports both cases; whether the test guards the call is for the agent to judge.
+
+```java
+// wrong: a valid request may correct nothing
+sightings.getByName(request.correcting());
+
+// right
+methodObserver.state(s -> s.entityId(request.correcting(), "correcting")).throwWhenInvalid();
+sightings.getByName(request.correcting());
+```
+
 ## Reviewing a change
 
 `--base <commit or branch>` reports only the findings in methods that changed since the checkout left that commit,
@@ -234,10 +252,10 @@ is reported as left out.
 For rule 7: an element type that has type arguments or a wildcard of its own (`List<Assignment<?, ID>>`), and the
 collections listed under `cannotSee.elementsNotRead`, whose signatures the engine's answers did not line up with.
 
-For rules 9 and 10:
+For rules 9 to 11:
 
-- a part its object allows to be null (an `...OrNull` invariant) counts as covered by the check of the whole, though
-  the call may need it present;
+- a part that may be null is found only on a record, by `@Nullable` on the component or an `...OrNull` constraint in
+  its invariants, and not when it is passed inside a new object (`new ImageMetadata(request.location(), ...)`);
 - a collection filled in a loop is reported even when each element was checked before it was added;
 - a value handed on through a lambda (`updated -> commands.update(updated)`) is reported where the lambda makes the
   call, though the method that runs the lambda may check it;

@@ -15,6 +15,9 @@ Step 1  for every call of a command or a repository, find where each value of a 
 Step 2  among the values step 1 passes, list the ones whose check does not ask the value whether it is valid.
           VALUE_CONSTRAINT_TOO_WEAK  only its presence or a condition is checked, or null is let through to a call
                                      that does not allow it
+Step 3  list the parts an object allows to be null that are passed to a call that does not allow it, though the whole
+        was checked: an object is valid without them.
+          PART_MAY_BE_NULL  nullTests gives the if statements before the call that name the part
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards-next.md
@@ -42,6 +45,30 @@ MAKES = re.compile(r'\bnew\s+[A-Z]|(\.|::)\s*(of|create)\b|::\s*new\b')  # a str
 def read_from(expression):
     read = READ_FROM.match(expression.strip())
     return read[1] if read and not MAKES.search(expression) else None
+
+
+def parts_read(expression):
+    """The accessors an expression reads its value through; none for one that leaves nulls out or makes a new value."""
+    if not read_from(expression) or re.search(r'nonNull|!= null', expression):
+        return []
+    outer, depth = '', 0
+    for ch in re.sub(r'\bmap\(\s*[\w.]+::(\w+)\s*\)', r'\1()', expression):  # what another call is given is not the value
+        depth -= ch == ')'
+        outer += ch if not depth else ''
+        depth += ch == '('
+    return re.findall(r'\.\s*(\w+)\(\)', outer)
+
+
+def listed(text):
+    """The entries of a declaration's list of parameters, split at its own commas."""
+    depth, parts = 0, ['']
+    for ch in text:
+        depth += (ch in '<(') - (ch in '>)')
+        if ch == ',' and not depth:
+            parts.append('')
+        else:
+            parts[-1] += ch
+    return [p.strip() for p in parts]
 
 
 def origins(engine, methods, position):
@@ -122,6 +149,11 @@ class Body:
                     or s['kind'] == 'EnhancedForLoopTree' and re.match(r'for \([^:]*\b' + name + r'\s*:', s['text'])):
                 found = s
         return found
+
+    def testing(self, whole, parts, line):
+        """The if statements begun by the line that name the part."""
+        part = re.compile(r'\b' + whole + r'\b.*?\.\s*' + parts[-1] + r'\(\)')
+        return [s['startLine'] for s in self.statements if s['kind'] == 'IfTree' and s['startLine'] <= line and part.search(s['text'])]
 
 
 def same(text, start):
@@ -249,15 +281,9 @@ def parameters_of(engine, types):
                 if m['kind'] != 'method':
                     continue
                 erased = re.findall(r'\[*(?:L[^;]+;|[BCDFIJSZ])', m['erasedDescriptor'].split(')')[0])
-                listed, depth, parts = m['signature'][m['signature'].index(m['name'] + '(') + len(m['name']) + 1:m['signature'].rindex(')')], 0, ['']
-                for ch in listed:
-                    depth += (ch in '<(') - (ch in '>)')
-                    if ch == ',' and not depth:
-                        parts.append('')
-                    else:
-                        parts[-1] += ch
+                parts = listed(m['signature'][m['signature'].index(m['name'] + '(') + len(m['name']) + 1:m['signature'].rindex(')')])
                 for i, (e, p) in enumerate(zip(erased, parts)):
-                    found[f'{t["fqn"]}#{m["name"]}'].setdefault(i, []).append((e, p.strip()))
+                    found[f'{t["fqn"]}#{m["name"]}'].setdefault(i, []).append((e, p))
             walk(t.get('nestedTypes', []))
 
     with ThreadPoolExecutor(AT_ONCE) as pool:
@@ -317,21 +343,27 @@ def unchecked_values(engine):
                         continue
                     tally['values'] += 1
                     traced = source.trace(body, (cause, at, expression), line)
+                    parts = parts_read(expression)
                     if traced is None:
                         tally['argumentsConstantsAndFields'] += 1
-                        continue
-                    how, whole, read_by = traced
+                        if not parts:
+                            continue
+                    how, whole, read_by = traced or ('PART', read_from(expression), [])
                     read_by = sorted({(c['line'], c['constraint'], c['used']) for c in read_by})
                     used = [c for _, c, used in read_by if used]
-                    tally['checked'] += bool(used)
+                    tally['checked'] += bool(used) and traced is not None
                     member = body.member
-                    found.append({'rule': None if used else 'VALUE_CHECK_IGNORED' if read_by else 'VALUE_NOT_CHECKED', 'module': module,
+                    found.append({'rule': None if used or traced is None else 'VALUE_CHECK_IGNORED' if read_by else 'VALUE_NOT_CHECKED', 'module': module,
                                   'owner': member['owner'], 'method': member['name'], 'line': member['nameLine'],
                                   'file': f'{module}/src/main/java/{path}', 'call': method[len(ROOT_PACKAGE) + 1:], 'callLine': line,
                                   'parameter': declared[0][1].split()[-1], 'value': expression, 'valueLine': at, 'came': how,
                                   **({'partOf': whole} if whole else {}),
                                   'checks': [{'line': n, 'constraint': c, 'used': u} for n, c, u in read_by],
-                                  'mayBeNull': any('@Nullable' in p for _, p in declared)})
+                                  'mayBeNull': any('@Nullable' in p for _, p in declared),
+                                  **({} if traced else {'argument': True}), **({'reads': {
+                                      'parts': parts, 'lines': [at, (body.holding(at) or {'endLine': at})['endLine']],
+                                      'checks': [c['constraint'] for c in source.reading(body, (cause, at, expression), line) if c['used']],
+                                      'tests': body.testing(read_from(expression), parts, line)}} if parts else {})})
         return found, tally, lost
 
     findings = []
@@ -341,8 +373,10 @@ def unchecked_values(engine):
             counts += tally
             unplaced += lost
     findings.sort(key=lambda r: (r['file'], r['callLine'], r['call'], r['parameter'], r['valueLine'], r['value']))
-    engine.checked = [r for r in findings if not r['rule']]
-    findings = [r for r in findings if r['rule']]
+    passed = [r for r in findings if not r['rule']]
+    engine.parts = [r for r in passed if 'reads' in r]
+    engine.checked = [{k: v for k, v in r.items() if k != 'reads'} for r in passed if 'argument' not in r]
+    findings = [{k: v for k, v in r.items() if k != 'reads'} for r in findings if r['rule']]
     return {'counts': {**counts, 'found': len(findings), **Counter(r['rule'] for r in findings), **Counter(r['came'] for r in findings)},
             'cannotSee': {'valuesNotPlaced': sorted(set(unplaced))}, 'values': findings}
 
@@ -359,9 +393,58 @@ def weakly_checked(engine):
     return {'counts': {'checked': len(engine.checked), 'VALUE_CONSTRAINT_TOO_WEAK': len(weak)}, 'found': weak}
 
 
+def nullable_parts(engine, names):
+    """{(record, part)} for the parts of those names that may be null: the record declares them so, or its invariants do."""
+    _, constraints = kinds_and_constraints(engine)
+    files = sorted({f'{n["subprojectId"]}/src/main/java/{n["sourcePath"]}' for n in engine.graph()['nodes']
+                    if n['kind'].lower() == 'record' and n.get('declaredInSource') and n.get('sourcePath')})
+    found = set()
+
+    def walk(file, types):
+        for t in types:
+            if t['kind'] == 'record':
+                declared = listed(t['signature'][t['signature'].index('(') + 1:t['signature'].rindex(')')])
+                found.update((t['fqn'], p.split()[-1]) for p in declared if '@Nullable' in p)
+                found.update((t['fqn'], name) for line, constraint, name in constraints[file.split('/src/main/java/')[1]]
+                             if constraint.endswith('OrNull') and t['startLine'] <= line <= t['endLine'])
+            walk(file, t.get('nestedTypes', []))
+
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        for file, outline in zip(files, pool.map(lambda f: engine.outline(path=f), files)):
+            walk(file, outline['types'])
+    return sorted(p for p in found if p[1] in names)
+
+
+def parts_that_may_be_null(engine):
+    """Step 3. The engine says which record each accessor belongs to, by the line that calls it."""
+    asked = [r for r in engine.parts if not r['mayBeNull'] and not any(
+        c.removesuffix('OrNull') == c and c in ASKS_THE_VALUE | {'notNull', 'isPresent'} for c in r['reads']['checks'])]
+    parts, read_at = nullable_parts(engine, {p for r in asked for p in r['reads']['parts']}), defaultdict(set)
+
+    def sites(part):
+        return engine.sites('jvm_find_method', ownerFqn=part[0], methodName=part[1])
+
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        for part, found in zip(parts, pool.map(sites, parts)):
+            for path, module, line, context in found:
+                if context.get('role') != 'declaration':
+                    read_at[(f'{module}/src/main/java/{path.replace(".", "/")}.java', line)].add(part)
+    findings = []
+    for r in asked:
+        first, last = r['reads']['lines']
+        null = sorted({f'{owner.rsplit(".", 1)[-1]}.{name}' for line in range(first, last + 1)
+                       for owner, name in read_at[(r['file'], line)] if name in r['reads']['parts']})
+        if null:
+            findings.append({**{k: v for k, v in r.items() if k not in ('reads', 'argument')}, 'rule': 'PART_MAY_BE_NULL',
+                             'allowsNull': null, 'nullTests': r['reads']['tests']})
+    return {'counts': {'partsPassed': len(asked), 'PART_MAY_BE_NULL': len(findings),
+                       'withANullTest': sum(bool(r['nullTests']) for r in findings)}, 'found': findings}
+
+
 def look(engine, step):
     found = step('step 1', unchecked_values)
     found['constraints'] = step('step 2', weakly_checked)['found']
+    found['nullParts'] = step('step 3', parts_that_may_be_null)['found']
     return found
 
 
