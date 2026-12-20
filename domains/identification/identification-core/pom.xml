@@ -59,15 +59,30 @@
             <artifactId>observation-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- The real store, for the strip, decode and write-bulkhead refusals -->
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>image-store-filesystem</artifactId>
+            <artifactId>language-model-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The shared image store, and the real EOL hierarchy, library and budget the pipeline is tested over -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>image-store-mock</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>language-model-test-context</artifactId>
+            <artifactId>eol-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>library-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>usage-test-context</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

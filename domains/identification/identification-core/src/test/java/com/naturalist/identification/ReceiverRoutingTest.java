@@ -3,7 +3,6 @@ package com.naturalist.identification;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolFinding;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
-import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.authority.eol.hierarchy.EolProvenance;
@@ -11,18 +10,13 @@ import com.naturalist.authority.eol.hierarchy.EolRank;
 import com.naturalist.authority.eol.hierarchy.EolReleaseName;
 import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.authority.eol.hierarchy.EolTaxonName;
-import com.naturalist.catalog.DomainId;
-import com.naturalist.catalog.EntityRef;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -31,63 +25,9 @@ class ReceiverRoutingTest {
 
     private static final EolProvenance PROVENANCE = new EolProvenance("dh-3-2", "EOL", null);
 
-    private record FakeDomain(String value) implements DomainId {
-    }
-
-    private record FakeReceiver(String domainSlug, String anchor, Set<String> anchorAliases)
-            implements IdentificationReceiver<Object> {
-
-        @Override
-        public DomainId domain() {
-            return new FakeDomain(domainSlug);
-        }
-
-        @Override
-        public String expertWord() {
-            return "expert";
-        }
-
-        @Override
-        public Optional<ReceiverExtras> extras() {
-            return Optional.empty();
-        }
-
-        @Override
-        public Optional<FollowUpTurn> followUp(PlacedAnswer answer) {
-            return Optional.empty();
-        }
-
-        @Override
-        public Object prepare(PlacedAnswer answer, @Nullable String followUpReplyJson) {
-            return new Object();
-        }
-
-        @Override
-        public Optional<EntityRef> catalogued(EolPlacement placement) {
-            return Optional.empty();
-        }
-
-        @Override
-        public Object prepare(PagePlacement page, Runnable beforeModelCall) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public EntityRef commit(Object prepared) {
-            throw new UnsupportedOperationException();
-        }
-    }
-
-    private static final IdentificationReceiver<?> INSECTS = new FakeReceiver("insects", "Insecta", Set.of("Insecta"));
-    private static final IdentificationReceiver<?> ARACHNIDS =
-            new FakeReceiver("arachnids", "Arachnida", Set.of("Arachnida"));
-    private static final IdentificationReceiver<?> PLANTS =
-            new FakeReceiver("plants", "Archaeplastida", Set.of("Plantae", "Archaeplastida"));
+    private static final IdentificationReceiver<?> INSECTS = IdentificationReceiverMock.insects();
+    private static final IdentificationReceiver<?> ARACHNIDS = IdentificationReceiverMock.arachnids();
+    private static final IdentificationReceiver<?> PLANTS = IdentificationReceiverMock.plants();
     private static final List<IdentificationReceiver<?>> RECEIVERS = List.of(INSECTS, ARACHNIDS, PLANTS);
 
     private static EolTaxon taxon(int id, String canonicalName) {
@@ -140,7 +80,7 @@ class ReceiverRoutingTest {
 
     @Test
     void route_twoReceiversSameAnchor_throws() {
-        IdentificationReceiver<?> twin = new FakeReceiver("insects-twin", "Insecta", Set.of("Insecta"));
+        IdentificationReceiver<?> twin = IdentificationReceiverMock.insects("insects-twin");
         EolPlacement placement = placementThrough("Animalia", "Insecta", "Hymenoptera");
 
         assertThatThrownBy(() -> ReceiverRouting.route(proposing("Animalia", "Insecta"), placement,

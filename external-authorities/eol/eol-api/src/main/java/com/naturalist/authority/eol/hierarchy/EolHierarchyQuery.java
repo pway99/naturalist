@@ -93,6 +93,16 @@ public interface EolHierarchyQuery {
         EolPlacement place(EolProposedLineage proposed);
 
         /**
+         * As {@link #place(EolProposedLineage)}, for a caller that has read the current release already, to check that
+         * there is one, say: the release is not read again. A caller with no use for the release itself asks
+         * {@link #place(EolProposedLineage)}.
+         *
+         * @param release the current release, as {@link ReleaseQuery#current} answered it; any other is not detected,
+         *                and the placement would name a release its taxa do not come from
+         */
+        EolPlacement place(EolProposedLineage proposed, EolHierarchyRelease release);
+
+        /**
          * Batched sibling of {@link #place}: where each proposed lineage lands, each told apart by its own higher
          * names exactly as {@link #place} tells it alone. Reads in the same fixed number of batched selects however
          * many lineages are proposed; writes nothing. Empty for none.

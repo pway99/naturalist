@@ -544,7 +544,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
                     .isNotValid()) {
                 return null;
             }
-            return eol.taxa().place(answer.lineage());
+            return eol.taxa().place(answer.lineage(), release.orElseThrow());
         } catch (RuntimeException e) {
             methodObserver.noticeError("eolPlace", e, Handling.SWALLOWED);
             return null;

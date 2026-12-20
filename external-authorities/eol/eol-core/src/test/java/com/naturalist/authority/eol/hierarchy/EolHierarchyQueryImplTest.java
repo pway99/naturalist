@@ -413,6 +413,33 @@ class EolHierarchyQueryImplTest {
     }
 
     @Test
+    void place_inAReleaseAlreadyRead_landsTheSame_andReadsNoRelease() {
+        EolProposedLineage bee = new EolProposedLineage(
+                "Animalia", "Insecta", "Hymenoptera", "Apidae", "Apis", "Apis mellifera");
+        EolPlacement expected = query.taxa().place(bee);
+        EolHierarchyRelease release = query.releases().current().orElseThrow();
+        int releaseReads = nte.getNamed(EolHierarchyReleaseTestEntitySource.class).reads();
+
+        EolPlacement placement = query.taxa().place(bee, release);
+
+        assertThat(placement).isEqualTo(expected);
+        assertThat(nte.getNamed(EolHierarchyReleaseTestEntitySource.class).reads()).isEqualTo(releaseReads);
+    }
+
+    @Test
+    void place_inAReleaseAlreadyRead_rejectsNull() {
+        EolProposedLineage danaus = new EolProposedLineage(null, null, null, null, "Danaus", null);
+        EolHierarchyRelease release = query.releases().current().orElseThrow();
+
+        assertThatThrownBy(() -> query.taxa().place(null, release))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("proposed");
+        assertThatThrownBy(() -> query.taxa().place(danaus, null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("release");
+    }
+
+    @Test
     void place_rejectsNull() {
         assertThatThrownBy(() -> query.taxa().place(null))
                 .isInstanceOf(InvariantViolationException.class)

@@ -243,12 +243,22 @@ class EolTaxonQueryImpl
         Optional<EolHierarchyRelease> current = releases.current();
         methodObserver.state(i -> i.isTrue(current.isPresent(), "currentRelease"))
                 .throwWhenInvalid(() -> new IllegalStateException("no EOL hierarchy release is imported"));
-        EolReleaseName release = current.orElseThrow().name();
+        return place(proposed, current.orElseThrow());
+    }
+
+    /** Five selects at most: those of {@link #place(EolProposedLineage)}, without the current release. */
+    @Override
+    public EolPlacement place(EolProposedLineage proposed, EolHierarchyRelease release) {
+        MethodObserver methodObserver = observer().forMethod("place");
+        methodObserver.arguments(i -> i
+                .valueObject(proposed, "proposed")
+                .namedEntity(release, "release"))
+                .throwWhenInvalid();
 
         List<Map.Entry<EolRank, String>> deepestFirst = proposed.deepestFirst();
         List<List<EolNameMatch>> matches = matchesOf(methodObserver, deepestFirst);
         Map<EolTaxonName, EolLineage> lineages = lineagesOf(methodObserver, matches);
-        return Rules.placement(methodObserver, deepestFirst, matches, lineages, release);
+        return Rules.placement(methodObserver, deepestFirst, matches, lineages, release.name());
     }
 
     /**

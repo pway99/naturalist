@@ -1,41 +1,36 @@
 package com.naturalist.identification;
 
-import com.naturalist.arachnids.ArachnidOrderName;
-import com.naturalist.authority.Citation;
-import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
-import com.naturalist.authority.eol.hierarchy.EolFinding;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
-import com.naturalist.authority.eol.hierarchy.EolHierarchyRelease;
-import com.naturalist.authority.eol.hierarchy.EolLineage;
+import com.naturalist.authority.eol.hierarchy.EolHierarchyReleaseTestEntitySource;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
-import com.naturalist.authority.eol.hierarchy.EolProvenance;
-import com.naturalist.authority.eol.hierarchy.EolRank;
+import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.authority.eol.hierarchy.EolReleaseName;
+import com.naturalist.authority.eol.hierarchy.EolSynonym;
+import com.naturalist.authority.eol.hierarchy.EolSynonymTestEntitySource;
 import com.naturalist.authority.eol.hierarchy.EolTaxon;
-import com.naturalist.authority.eol.hierarchy.EolTaxonName;
-import com.naturalist.catalog.DomainId;
+import com.naturalist.authority.eol.hierarchy.EolTaxonTestEntitySource;
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.data.FileName;
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectSpeciesName;
-import com.naturalist.library.CitationAttribution;
+import com.naturalist.library.CitationAssociation;
+import com.naturalist.library.CitationAssociationTestEntitySource;
+import com.naturalist.library.CitationTestEntitySource;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
-import com.naturalist.observability.MeterNames;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.Identification;
+import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
+import com.naturalist.observation.ImageStoreMock;
 import com.naturalist.observation.ImageUpload;
-import com.naturalist.observation.ImageVariant;
-import com.naturalist.observation.StoredImage;
+import com.naturalist.observation.OrganismObservation;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.resilience.Bulkhead;
 import com.naturalist.resilience.BulkheadFullException;
@@ -45,65 +40,103 @@ import com.naturalist.resilience.RateLimiter;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Retry;
 import com.naturalist.resilience.Timeout;
-import com.naturalist.usage.BudgetExceededException;
+import com.naturalist.test.context.Fake;
+import com.naturalist.test.context.Wired;
+import com.naturalist.test.observability.ObserverCount;
 import com.naturalist.usage.IdentificationBudget;
 import com.naturalist.usage.LimitKind;
+import com.naturalist.usage.UsageCounter;
+import com.naturalist.usage.UsageCounterName;
+import com.naturalist.usage.UsageCounterTestEntitySource;
+import com.naturalist.usage.UsageEvent;
+import com.naturalist.usage.UsageEventTestEntitySource;
+import com.naturalist.usage.UsageScope;
+import com.naturalist.usage.WindowKind;
 import com.naturalist.vision.UnreadableImageException;
-import com.naturalist.vision.VisionService;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.Metrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import com.naturalist.vision.VisionServiceMock;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
-import com.naturalist.observation.ImageRefusedException;
-import com.naturalist.observation.OrganismObservation;
-import com.naturalist.observation.filesystem.FilesystemImageStore;
-import com.naturalist.vision.VisionServiceMock;
-import org.junit.jupiter.api.io.TempDir;
 
-import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HexFormat;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * The pipeline over fakes of every port it calls. identification-core holds no repository, so there is no
- * traced read for the N+1 gate, and the test graph cannot inject the receivers' list: the command is built by
- * hand.
+ * The pipeline over the real services it calls, each from its own test context: EOL's hierarchy over the seed slice,
+ * the library and the usage budget. The test reads what they hold afterwards.
+ *
+ * <p>The rest is the outside world and what it needs: the shared language model and image store mocks, a fixed clock,
+ * and this module's one {@link IdentificationReceiverMock}, since the organism domains implement that port. What no
+ * shared piece can stage is staged here: {@link GateResilience}, {@link ReleaseFailingBudget} and
+ * {@link #commandPlacing}.
  */
 class IdentificationCommandImplTest {
 
     private static final NaturalistName PAT = NaturalistName.of("pat");
     private static final ImageMetadata METADATA = new ImageMetadata("backyard, Redding CA", null);
-    private static final EolProvenance PROVENANCE = new EolProvenance("dh-3-2", "EOL", null);
-    private static final EolReleaseName RELEASE = EolReleaseName.of("dh-3-2");
+    private static final Instant NEXT_MIDNIGHT = Instant.parse("2026-12-16T00:00:00Z");
+    private static final FollowUpTurn RESOLVE_FEATURES = new FollowUpTurn("{\"features\": []}",
+            new FollowUpTurn.ToolSchemaText("resolve_features", "Resolve features", "{\"type\": \"object\"}"));
 
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
+
+    @Fake
+    Clock clock = Clock.fixed(Instant.parse("2026-12-15T12:00:00Z"), ZoneOffset.UTC);
+
+    @Fake(Resilience.class)
+    GateResilience gates = new GateResilience();
+
+    @Fake(ImageStore.class)
+    ImageStoreMock store = new ImageStoreMock();
+
+    @Wired
+    VisionServiceMock vision;
+
+    @Wired
+    EolHierarchyQuery eol;
+
+    private final IdentificationReceiverMock insects = IdentificationReceiverMock.insects();
+    private final IdentificationReceiverMock arachnids = IdentificationReceiverMock.arachnids().alwaysExplain();
+    private final IdentificationReceiverMock plants = IdentificationReceiverMock.plants();
+    private final List<IdentificationReceiver<?>> receivers = List.of(insects, arachnids, plants);
+
+    @BeforeEach
+    void handOverReceivers() {
+        nte.context(IdentificationTestContextInternal.class).receivers(receivers);
+        vision.answer(SPIDER).answerFollowUp("{\"resolutions\": []}");
+    }
+
+    /** True of every test here: the pipeline keeps names and ranks only, and a photo is never a correction. */
+    @AfterEach
+    void noPhotoMoved_andNoReceiverAskedForBothAPhotoAndAPage() {
+        assertThat(store.calls()).as("the pipeline never moves a photo").noneMatch(call -> call.startsWith("move"));
+        for (IdentificationReceiverMock receiver : List.of(insects, arachnids, plants)) {
+            boolean photo = !receiver.followUpsAsked().isEmpty() || !receiver.answers().isEmpty();
+            boolean page = !receiver.asked().isEmpty() || !receiver.pages().isEmpty();
+            assertThat(photo && page).as("one flow asked for the other's steps").isFalse();
+        }
+    }
 
     // ----- replies -----
 
@@ -132,172 +165,31 @@ class IdentificationCommandImplTest {
     }
 
     private static final String SPIDER = identified("Animalia", "Arachnida", "Araneae", false);
-    private static final String SPIDER_CALLED_INSECT = identified("Animalia", "Insecta", "Araneae", false);
-    private static final String BIRD = identified("Animalia", "Aves", "Passeriformes", false);
+    private static final String BEE = identified("Animalia", "Insecta", "Hymenoptera", false);
+    private static final String BIRD = identified("Animalia", "Aves", "Suliformes", false);
     private static final String SPIDER_AT_HOUSE = identified("Animalia", "Arachnida", "Araneae", true);
     private static final String NOT_FOUND = """
             { "outcome": "NOT_FOUND", "revealsAddress": false, "replyNote": "I see a daisy, but no spider." }
             """;
 
-    // ----- placements -----
+    // ----- staging -----
 
-    private static EolTaxon taxon(int id, String canonicalName) {
-        return new EolTaxon(EolTaxonName.fromTaxonId("EOL-%012d".formatted(id)), null, canonicalName,
-                canonicalName, null, null, EolPageId.of(String.valueOf(id)), null, PROVENANCE);
+    /** The command over the test's graph; built on the first call, so after the receivers are handed over. */
+    private IdentificationCommand command() {
+        return nte.get(IdentificationCommand.class);
     }
 
-    private static EolPlacement placedThrough(List<EolFinding> findings, String... canonicalNames) {
-        List<EolTaxon> taxa = new ArrayList<EolTaxon>();
-        for (int i = 0; i < canonicalNames.length; i++) {
-            taxa.add(taxon(i + 1, canonicalNames[i]));
-        }
-        return new EolPlacement(taxa.getLast(), EolLineage.of(taxa), findings, RELEASE);
+    /** The command over the graph's other services with {@code budget} and {@code hierarchy}, which no graph lets a test replace. */
+    private IdentificationCommand command(IdentificationBudget budget, EolHierarchyQuery hierarchy) {
+        return new IdentificationCommandImpl(gates, budget, vision, hierarchy, store, receivers,
+                nte.get(LibraryCommand.class));
     }
 
-    private static final EolPlacement SPIDER_PLACED = placedThrough(List.of(), "Animalia", "Arachnida", "Araneae");
-    private static final EolPlacement BIRD_PLACED = placedThrough(List.of(), "Animalia", "Aves", "Passeriformes");
-    private static final EolPlacement NOT_PLACED = new EolPlacement(null, null,
-            List.of(new EolFinding(EolRank.of("order"), "Araneae", EolFinding.Kind.UNKNOWN, null)), RELEASE);
-
-    // ----- fakes -----
-
-    private record Domain(String value) implements DomainId {
-    }
-
-    /** A receiver that records what it was handed. */
-    private static final class FakeReceiver implements IdentificationReceiver<PlacedAnswer> {
-        private final String slug;
-        private final String anchor;
-        private final Set<String> aliases;
-        private @Nullable FollowUpTurn followUp;
-        private boolean alwaysExplain;
-        private @Nullable RuntimeException commitFailure;
-        private final List<PlacedAnswer> prepared = new ArrayList<PlacedAnswer>();
-        private final List<@Nullable String> followUpReplies = new ArrayList<@Nullable String>();
-        private final List<PlacedAnswer> committed = new ArrayList<PlacedAnswer>();
-
-        FakeReceiver(String slug, String anchor, Set<String> aliases) {
-            this.slug = slug;
-            this.anchor = anchor;
-            this.aliases = aliases;
-        }
-
-        @Override
-        public DomainId domain() {
-            return new Domain(slug);
-        }
-
-        @Override
-        public String anchor() {
-            return anchor;
-        }
-
-        @Override
-        public Set<String> anchorAliases() {
-            return aliases;
-        }
-
-        @Override
-        public boolean alwaysExplainRouting() {
-            return alwaysExplain;
-        }
-
-        @Override
-        public String expertWord() {
-            return slug + "-expert";
-        }
-
-        @Override
-        public Optional<ReceiverExtras> extras() {
-            return Optional.empty();
-        }
-
-        @Override
-        public Optional<FollowUpTurn> followUp(PlacedAnswer answer) {
-            return Optional.ofNullable(followUp);
-        }
-
-        @Override
-        public PlacedAnswer prepare(PlacedAnswer answer, @Nullable String followUpReplyJson) {
-            prepared.add(answer);
-            followUpReplies.add(followUpReplyJson);
-            return answer;
-        }
-
-        @Override
-        public Optional<EntityRef> catalogued(EolPlacement placement) {
-            return Optional.empty();
-        }
-
-        @Override
-        public PlacedAnswer prepare(PagePlacement page, Runnable beforeModelCall) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public EntityRef commit(PlacedAnswer answer) {
-            if (commitFailure != null) {
-                throw commitFailure;
-            }
-            committed.add(answer);
-            return new EntityRef(domain(), ArachnidOrderName.of("araneae"));
-        }
-    }
-
-    /** An image store in memory: which files each space holds, the bytes staged, and every call. */
-    private static final class MemoryStore implements ImageStore {
-        private final Map<String, List<FileName>> spaces = new LinkedHashMap<String, List<FileName>>();
-        private final List<String> calls = new ArrayList<String>();
-        private final List<ImageUpload> uploads = new ArrayList<ImageUpload>();
-        private int stored;
-
-        @Override
-        public FileName store(String space, ImageUpload upload) {
-            FileName name = FileName.of("photo-" + (++stored) + ".jpg");
-            spaces.computeIfAbsent(space, s -> new ArrayList<FileName>()).add(name);
-            calls.add("store " + space);
-            uploads.add(upload);
-            return name;
-        }
-
-        @Override
-        public Optional<StoredImage> read(String space, FileName name, ImageVariant variant) {
-            return Optional.empty();
-        }
-
-        @Override
-        public void requireStorable(ImageUpload upload) {
-            calls.add("requireStorable");
-        }
-
-        @Override
-        public void delete(String space, FileName name) {
-            calls.add("delete " + space);
-            spaces.getOrDefault(space, new ArrayList<FileName>()).remove(name);
-        }
-
-        @Override
-        public void move(String fromSpace, String toSpace, FileName name) {
-            throw new AssertionError("the pipeline never moves a photo: it keeps names and ranks only");
-        }
-
-        List<FileName> in(String space) {
-            return spaces.getOrDefault(space, List.of());
-        }
-    }
-
-    /** The language model answering {@code reply} about the photo, and resolving nothing on a follow-up turn. */
-    private VisionServiceMock answering(String reply) {
-        return new VisionServiceMock(nte).answer(reply).answerFollowUp("{\"resolutions\": []}");
-    }
-
-    /** The EOL hierarchy: a current release or none, and what {@code place} answers. */
-    private static EolHierarchyQuery eol(boolean released, Supplier<EolPlacement> place) {
+    /**
+     * The command over a hierarchy whose {@code place} answers {@code place}: how a failing or invalid placement is
+     * staged, since the real one gives neither. The releases stay real, and any other question of the taxa fails.
+     */
+    private IdentificationCommand commandPlacing(Supplier<EolPlacement> place) {
         EolHierarchyQuery.TaxonQuery taxa = (EolHierarchyQuery.TaxonQuery) Proxy.newProxyInstance(
                 EolHierarchyQuery.class.getClassLoader(), new Class<?>[]{EolHierarchyQuery.TaxonQuery.class},
                 (proxy, method, args) -> {
@@ -306,66 +198,119 @@ class IdentificationCommandImplTest {
                     }
                     throw new AssertionError("unexpected " + method.getName());
                 });
-        EolHierarchyQuery.ReleaseQuery releases = (EolHierarchyQuery.ReleaseQuery) Proxy.newProxyInstance(
-                EolHierarchyQuery.class.getClassLoader(), new Class<?>[]{EolHierarchyQuery.ReleaseQuery.class},
-                (proxy, method, args) -> {
-                    if (method.getName().equals("current")) {
-                        return released ? Optional.of(new EolHierarchyRelease(RELEASE, "3.2", "1", "md5",
-                                Instant.EPOCH, 1L, 0L)) : Optional.empty();
-                    }
-                    throw new AssertionError("unexpected " + method.getName());
-                });
-        return (EolHierarchyQuery) Proxy.newProxyInstance(EolHierarchyQuery.class.getClassLoader(),
-                new Class<?>[]{EolHierarchyQuery.class},
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "taxa" -> taxa;
-                    case "releases" -> releases;
-                    default -> throw new AssertionError("unexpected " + method.getName());
-                });
+        EolHierarchyQuery hierarchy = new EolHierarchyQuery() {
+            @Override
+            public TaxonQuery taxa() {
+                return taxa;
+            }
+
+            @Override
+            public SynonymQuery synonyms() {
+                return eol.synonyms();
+            }
+
+            @Override
+            public ReleaseQuery releases() {
+                return eol.releases();
+            }
+
+            @Override
+            public ReleaseStatusQuery releaseStatus() {
+                return eol.releaseStatus();
+            }
+        };
+        return command(nte.get(IdentificationBudget.class), hierarchy);
     }
 
-    private static EolHierarchyQuery placing(EolPlacement placement) {
-        return eol(true, () -> placement);
-    }
+    /** The graph's budget, except that a release fails: the one thing the usage domain's test data cannot stage. */
+    private static final class ReleaseFailingBudget implements IdentificationBudget {
+        private final IdentificationBudget delegate;
+        private final List<NaturalistName> released = new ArrayList<>();
 
-    /** A budget that counts reservations and refusals. */
-    private static final class CountingBudget implements IdentificationBudget {
-        private final AtomicInteger reserved = new AtomicInteger();
-        private final AtomicInteger refused = new AtomicInteger();
-        private final List<NaturalistName> releasedWho = new ArrayList<NaturalistName>();
-        private boolean releaseFails;
-        private final List<NaturalistName> refusedWho = new ArrayList<NaturalistName>();
-        private boolean exhausted;
+        ReleaseFailingBudget(IdentificationBudget delegate) {
+            this.delegate = delegate;
+        }
 
         @Override
         public void reserve(NaturalistName naturalist) {
-            if (exhausted) {
-                throw new BudgetExceededException(LimitKind.DAILY, Instant.EPOCH);
-            }
-            reserved.incrementAndGet();
+            delegate.reserve(naturalist);
         }
 
         @Override
         public void release(NaturalistName naturalist) {
-            releasedWho.add(naturalist);
-            if (releaseFails) {
-                throw new IllegalStateException("usage store down");
-            }
+            released.add(naturalist);
+            throw new IllegalStateException("usage store down");
         }
 
         @Override
         public void refused(NaturalistName naturalist) {
-            refused.incrementAndGet();
-            refusedWho.add(naturalist);
+            delegate.refused(naturalist);
         }
     }
 
-    /** {@link Resilience#noOp()}, with the given rate limiter and bulkhead. */
-    private record GateResilience(RateLimiter limiter, Bulkhead bulkhead) implements Resilience {
+    /**
+     * {@link Resilience#noOp()}, except that the pipeline's own rate limiter and bulkhead refuse while told to. Both
+     * stage a moment of load, which a real limiter reaches only by concurrent calls.
+     */
+    private static final class GateResilience implements Resilience {
+        private boolean rateExceeded;
+        private boolean full;
 
-        static GateResilience open() {
-            return new GateResilience(Resilience.noOp().rateLimiter(IdentificationCommandImpl.RATE_STRATEGY),
-                    Resilience.noOp().bulkhead(IdentificationCommandImpl.RATE_STRATEGY));
+        private void checkRate() {
+            if (rateExceeded) {
+                throw new RateLimitExceededException("rate", IdentificationCommandImpl.RATE_STRATEGY);
+            }
+        }
+
+        private void checkRoom() {
+            if (full) {
+                throw new BulkheadFullException("full", IdentificationCommandImpl.RATE_STRATEGY);
+            }
+        }
+
+        @Override
+        public RateLimiter rateLimiter(String name) {
+            if (!IdentificationCommandImpl.RATE_STRATEGY.equals(name)) {
+                return Resilience.noOp().rateLimiter(name);
+            }
+            return new RateLimiter() {
+                @Override
+                public <T> T execute(Supplier<T> supplier) {
+                    checkRate();
+                    return supplier.get();
+                }
+
+                @Override
+                public void execute(Runnable runnable) {
+                    checkRate();
+                    runnable.run();
+                }
+
+                @Override
+                public RateLimiter forKey(String key) {
+                    return this;
+                }
+            };
+        }
+
+        @Override
+        public Bulkhead bulkhead(String name) {
+            if (!IdentificationCommandImpl.RATE_STRATEGY.equals(name)) {
+                return Resilience.noOp().bulkhead(name);
+            }
+            return new Bulkhead() {
+                @Override
+                public <T> T execute(Supplier<T> supplier) {
+                    checkRoom();
+                    return supplier.get();
+                }
+
+                @Override
+                public void execute(Runnable runnable) {
+                    checkRoom();
+                    runnable.run();
+                }
+            };
         }
 
         @Override
@@ -381,16 +326,6 @@ class IdentificationCommandImplTest {
         @Override
         public CircuitBreaker circuitBreaker(String name) {
             return Resilience.noOp().circuitBreaker(name);
-        }
-
-        @Override
-        public Bulkhead bulkhead(String name) {
-            return bulkhead;
-        }
-
-        @Override
-        public RateLimiter rateLimiter(String name) {
-            return limiter;
         }
 
         @Override
@@ -419,86 +354,83 @@ class IdentificationCommandImplTest {
         }
     }
 
-    private static final RateLimiter REJECTING_LIMITER = new RateLimiter() {
-        @Override
-        public <T> T execute(Supplier<T> supplier) {
-            throw new RateLimitExceededException("rate", IdentificationCommandImpl.RATE_STRATEGY);
-        }
-
-        @Override
-        public void execute(Runnable runnable) {
-            throw new RateLimitExceededException("rate", IdentificationCommandImpl.RATE_STRATEGY);
-        }
-
-        @Override
-        public RateLimiter forKey(String key) {
-            return this;
-        }
-    };
-
-    private static final Bulkhead FULL_BULKHEAD = new Bulkhead() {
-        @Override
-        public <T> T execute(Supplier<T> supplier) {
-            throw new BulkheadFullException("full", IdentificationCommandImpl.RATE_STRATEGY);
-        }
-
-        @Override
-        public void execute(Runnable runnable) {
-            throw new BulkheadFullException("full", IdentificationCommandImpl.RATE_STRATEGY);
-        }
-    };
-
-    // ----- the fixture -----
-
-    private final FakeReceiver insects = new FakeReceiver("insects", "Insecta", Set.of("Insecta"));
-    private final FakeReceiver arachnids = new FakeReceiver("arachnids", "Arachnida", Set.of("Arachnida"));
-    private final FakeReceiver plants = new FakeReceiver("plants", "Archaeplastida", Set.of("Plantae", "Archaeplastida"));
-    private final MemoryStore store = new MemoryStore();
-    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-
-    {
-        arachnids.alwaysExplain = true;
+    /** As before the first import: EOL holds no release. */
+    private void noReleaseImported() {
+        assertThat(nte.getNamed(EolHierarchyReleaseTestEntitySource.class).delete(Set.of(EolReleaseName.of("dh-3-2"))))
+                .isEqualTo(1);
     }
 
-    @BeforeEach
-    void bindMeters() {
-        Metrics.addRegistry(meters);
+    /** A release that holds none of the model's names: no taxon and no synonym. */
+    private void noTaxaImported() {
+        EolSynonymTestEntitySource synonyms = nte.getNamed(EolSynonymTestEntitySource.class);
+        synonyms.delete(synonyms.entityStream().map(EolSynonym::name).collect(Collectors.toSet()));
+        EolTaxonTestEntitySource taxa = nte.getNamed(EolTaxonTestEntitySource.class);
+        taxa.delete(taxa.entityStream().map(EolTaxon::name).collect(Collectors.toSet()));
     }
 
-    @AfterEach
-    void unbindMeters() {
-        Metrics.removeRegistry(meters);
+    /** Leaves nothing of today's identifications for everyone. */
+    private void exhaustTheDailyBudget() {
+        UsageCounterTestEntitySource rules = nte.getNamed(UsageCounterTestEntitySource.class);
+        UsageCounter daily = rules.entityStream()
+                .filter(rule -> rule.scope() == UsageScope.GLOBAL && rule.windowKind() == WindowKind.CALENDAR_DAY)
+                .findFirst().orElseThrow();
+        rules.update(daily.withLimit(0));
     }
 
-    /** How often {@code IdentificationCommandImpl.<method>.<name>} was violated at {@code level}. */
-    private double violations(String methodAndName, Level level) {
-        return meters.find(MeterNames.CHECK)
-                .tag(MeterNames.NAME, "IdentificationCommandImpl." + methodAndName)
-                .tag(MeterNames.OUTCOME, MeterNames.VIOLATED)
-                .tag(MeterNames.LEVEL, level.tagValue())
-                .counters().stream()
-                .mapToDouble(Counter::count)
-                .sum();
-    }
-    private final CountingBudget budget = new CountingBudget();
-    private final RecordingLibrary library = new RecordingLibrary();
+    // ----- what the services hold -----
 
-    private IdentificationCommand command(Resilience resilience, VisionService vision, EolHierarchyQuery eol) {
-        return command(resilience, vision, eol, store);
+    /** Where EOL's hierarchy puts an animal of this class and order. */
+    private EolPlacement placed(String className, String order) {
+        EolPlacement placement = eol.taxa().place(
+                new EolProposedLineage("Animalia", className, order, null, null, null));
+        assertThat(placement.placed().canonicalName()).isEqualTo(order);
+        return placement;
     }
 
-    private IdentificationCommand command(Resilience resilience, VisionService vision, EolHierarchyQuery eol,
-                                          ImageStore imageStore) {
-        return new IdentificationCommandImpl(resilience, budget, vision, eol, imageStore,
-                List.of(insects, arachnids, plants), library);
+    /** Who was charged for an identification and not given it back. */
+    private List<NaturalistName> charged() {
+        return usageEvents("identification");
     }
 
-    private IdentificationCommand command(VisionService vision, EolHierarchyQuery eol) {
-        return command(GateResilience.open(), vision, eol);
+    /** Who was refused one. */
+    private List<NaturalistName> refusals() {
+        return usageEvents("identification-refused");
     }
 
-    private static IdentificationOutcome identify(IdentificationCommand command) {
-        return identify(command, "the spider");
+    private List<NaturalistName> usageEvents(String counter) {
+        return nte.getNamed(UsageEventTestEntitySource.class).entityStream()
+                .filter(event -> event.counterName().equals(UsageCounterName.of(counter)))
+                .map(UsageEvent::naturalist)
+                .toList();
+    }
+
+    private final List<NaturalistName> chargedWhenPrompted = new ArrayList<>();
+
+    /** Charges one earlier identification, and notes who is charged just before the model is asked. */
+    private void watchTheReservation() {
+        nte.get(IdentificationBudget.class).reserve(PAT);
+        arachnids.whenPrompted(() -> chargedWhenPrompted.addAll(charged()));
+    }
+
+    /** The identification was reserved before the model was asked, then given back, and only it: the earlier one stays. */
+    private void assertReservedThenReleasedOnce() {
+        assertThat(chargedWhenPrompted).as("the earlier identification and this one").containsExactly(PAT, PAT);
+        assertThat(charged()).as("the earlier identification").containsExactly(PAT);
+    }
+
+    /** The violations of {@code IdentificationCommandImpl.<method>.<name>} at {@code level}. */
+    private List<ObserverCount> violations(String methodAndName, Level level) {
+        return nte.counts().violations("IdentificationCommandImpl." + methodAndName).stream()
+                .filter(count -> level.tagValue().equals(count.level()))
+                .toList();
+    }
+
+    private IdentificationOutcome identify() {
+        return identify("the spider");
+    }
+
+    private IdentificationOutcome identify(String target) {
+        return identify(command(), target);
     }
 
     private static IdentificationOutcome identify(IdentificationCommand command, String target) {
@@ -509,7 +441,7 @@ class IdentificationCommandImplTest {
 
     @Test
     void identify_spider_routedToArachnidReceiver_stagedPhotoDeleted() {
-        IdentificationOutcome outcome = identify(command(answering(SPIDER), placing(SPIDER_PLACED)));
+        IdentificationOutcome outcome = identify();
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
             assertThat(received.landing().domain().value()).isEqualTo("arachnids");
@@ -517,21 +449,23 @@ class IdentificationCommandImplTest {
             // arachnids always carry the line: the common confusion
             assertThat(received.routingNote()).startsWith("Spiders are arachnids");
         });
-        assertThat(arachnids.committed).hasSize(1);
-        assertThat(arachnids.committed.getFirst().placement()).isEqualTo(SPIDER_PLACED);
-        assertThat(arachnids.committed.getFirst().target()).isEqualTo("the spider");
-        assertThat(insects.prepared).isEmpty();
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(store.in("arachnids")).isEmpty();
-        assertThat(store.calls).containsExactly("requireStorable", "store identification", "delete identification");
-        assertThat(budget.reserved).hasValue(1);
+        assertThat(arachnids.committed()).hasSize(1);
+        assertThat(arachnids.committed().getFirst().answer().placement()).isEqualTo(placed("Arachnida", "Araneae"));
+        assertThat(arachnids.committed().getFirst().answer().target()).isEqualTo("the spider");
+        assertThat(insects.answers()).isEmpty();
+        assertThat(store.held("identification")).isEmpty();
+        assertThat(store.held("arachnids")).isEmpty();
+        assertThat(store.calls()).containsExactly("requireStorable", "store identification", "delete identification");
+        assertThat(charged()).containsExactly(PAT);
     }
 
     @Test
     void identify_received_carriesTheModelsIdentification() {
         String withRunnerUp = SPIDER.replace("\"confidence\": 0.9,", "\"confidence\": 0.9, \"alternatives\": "
                 + "[{\"name\": \"Salticus scenicus\", \"commonName\": \"zebra jumper\", \"confidence\": 0.07}],");
-        IdentificationOutcome outcome = identify(command(answering(withRunnerUp), placing(SPIDER_PLACED)));
+        vision.answer(withRunnerUp);
+
+        IdentificationOutcome outcome = identify();
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
             assertThat(received.identification().confidence()).isEqualTo(0.9);
@@ -543,368 +477,366 @@ class IdentificationCommandImplTest {
 
     @Test
     void identify_insectRoutedQuietly_noRoutingNote() {
-        String bee = identified("Animalia", "Insecta", "Hymenoptera", false);
-        IdentificationOutcome outcome = identify(command(answering(bee),
-                placing(placedThrough(List.of(), "Animalia", "Insecta", "Hymenoptera"))));
+        vision.answer(BEE);
+
+        IdentificationOutcome outcome = identify();
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received ->
                 assertThat(received.routingNote()).isNull());
-        assertThat(insects.committed).hasSize(1);
+        assertThat(insects.committed()).hasSize(1);
     }
 
     @Test
     void identify_classDisagrees_routingNoteShown() {
-        EolPlacement disagreeing = placedThrough(
-                List.of(new EolFinding(EolRank.of("class"), "Insecta", EolFinding.Kind.DISAGREES, null)),
-                "Animalia", "Insecta", "Hymenoptera");
-        IdentificationOutcome outcome = identify(command(answering(SPIDER_CALLED_INSECT), placing(disagreeing)));
+        // EOL places the order among the insects, whose receiver shows the line only when the model and EOL disagree
+        vision.answer(identified("Animalia", "Arachnida", "Hymenoptera", false));
 
-        assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received ->
-                assertThat(received.routingNote()).startsWith("Spiders are arachnids"));
+        IdentificationOutcome outcome = identify();
+
+        assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
+            assertThat(received.landing().domain().value()).isEqualTo("insects");
+            assertThat(received.routingNote()).startsWith("Spiders are arachnids");
+        });
     }
 
     @Test
     void identify_revealsAddress_notKept_stagedPhotoDeleted_budgetSpent() {
-        IdentificationOutcome outcome = identify(command(answering(SPIDER_AT_HOUSE), placing(SPIDER_PLACED)));
+        vision.answer(SPIDER_AT_HOUSE);
+
+        IdentificationOutcome outcome = identify();
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.NotKept.class, notKept -> {
             assertThat(notKept.reason()).isEqualTo(IdentificationOutcome.Reason.REVEALS_ADDRESS);
             assertThat(notKept.addressSeen()).isEqualTo("house number on the porch post");
             assertThat(notKept.answer()).isNotNull();
             // the answer and EOL's placement are shown once, without the photo
-            assertThat(notKept.placement()).isEqualTo(SPIDER_PLACED);
+            assertThat(notKept.placement()).isEqualTo(placed("Arachnida", "Araneae"));
         });
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(store.calls).doesNotContain("move identification arachnids");
-        assertThat(arachnids.prepared).isEmpty();
-        assertThat(budget.reserved).hasValue(1);
+        assertThat(store.held("identification")).isEmpty();
+        assertThat(store.calls()).doesNotContain("move identification arachnids");
+        assertThat(arachnids.answers()).isEmpty();
+        assertThat(charged()).containsExactly(PAT);
     }
 
     @Test
     void identify_notFound_notKept_budgetSpent() {
-        IdentificationOutcome outcome = identify(command(answering(NOT_FOUND),
-                eol(true, () -> {
-                    throw new AssertionError("nothing to place");
-                })));
+        vision.answer(NOT_FOUND);
+
+        IdentificationOutcome outcome = identify();
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.NotKept.class, notKept -> {
             assertThat(notKept.reason()).isEqualTo(IdentificationOutcome.Reason.NOT_FOUND);
             assertThat(notKept.answer()).isNull();
             assertThat(notKept.modelNote()).isEqualTo("I see a daisy, but no spider.");
         });
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(budget.reserved).hasValue(1);
+        assertThat(store.held("identification")).isEmpty();
+        assertThat(nte.getNamed(EolTaxonTestEntitySource.class).reads()).as("nothing to place").isZero();
+        assertThat(charged()).containsExactly(PAT);
     }
 
     @Test
     void identify_bird_noReceiver_notKept() {
-        IdentificationOutcome outcome = identify(command(answering(BIRD), placing(BIRD_PLACED)), "the bird");
+        vision.answer(BIRD);
+
+        IdentificationOutcome outcome = identify("the bird");
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.NotKept.class, notKept -> {
             assertThat(notKept.reason()).isEqualTo(IdentificationOutcome.Reason.NO_RECEIVER);
-            assertThat(notKept.placement()).isEqualTo(BIRD_PLACED);
+            assertThat(notKept.placement()).isEqualTo(placed("Aves", "Suliformes"));
             assertThat(notKept.answer()).isNotNull();
         });
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(budget.reserved).hasValue(1);
-        assertThat(violations("identify.noReceiver", Level.INFO)).isEqualTo(1.0);
+        assertThat(store.held("identification")).isEmpty();
+        assertThat(charged()).containsExactly(PAT);
+        assertThat(violations("identify.noReceiver", Level.INFO)).hasSize(1);
     }
 
     @Test
     void identify_noCurrentRelease_routesByAlias_checkedAgainstEolFalse() {
-        // place must not be asked when no release is imported; an Error escapes every catch in the pipeline
-        IdentificationOutcome outcome = identify(command(answering(SPIDER), eol(false, () -> {
-            throw new AssertionError("place asked with no release imported");
-        })));
+        noReleaseImported();
+
+        IdentificationOutcome outcome = identify();
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
             assertThat(received.landing().domain().value()).isEqualTo("arachnids");
             assertThat(received.checkedAgainstEol()).isFalse();
         });
-        assertThat(arachnids.committed.getFirst().placement()).isNull();
-        assertThat(violations("place.releaseImported", Level.WARN)).isEqualTo(1.0);
+        assertThat(arachnids.committed().getFirst().answer().placement()).isNull();
+        assertThat(violations("place.releaseImported", Level.WARN)).hasSize(1);
+        assertThat(nte.getNamed(EolTaxonTestEntitySource.class).reads())
+                .as("place is not asked when no release is imported").isZero();
     }
 
     @Test
     void identify_placeFails_routesByAlias_checkedAgainstEolFalse() {
-        IdentificationOutcome outcome = identify(command(answering(SPIDER), eol(true, () -> {
+        IdentificationOutcome outcome = identify(commandPlacing(() -> {
             throw new IllegalStateException("database down");
-        })));
+        }), "the spider");
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received ->
                 assertThat(received.checkedAgainstEol()).isFalse());
-        assertThat(arachnids.committed).hasSize(1);
+        assertThat(arachnids.committed()).hasSize(1);
     }
 
     @Test
     void identify_eolCouldNotPlace_routesByAlias_checkedAgainstEolFalse() {
-        IdentificationOutcome outcome = identify(command(answering(SPIDER), placing(NOT_PLACED)));
+        noTaxaImported();
+
+        IdentificationOutcome outcome = identify();
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
             assertThat(received.landing().domain().value()).isEqualTo("arachnids");
             assertThat(received.checkedAgainstEol()).isFalse();
         });
-        assertThat(arachnids.committed.getFirst().placement()).isNull();
-        assertThat(violations("decide.eolPlaced", Level.INFO)).isEqualTo(1.0);
+        assertThat(arachnids.committed().getFirst().answer().placement()).isNull();
+        assertThat(violations("decide.eolPlaced", Level.INFO)).hasSize(1);
     }
 
     @Test
     void identify_invalidPlacement_counted_routesByAlias_checkedAgainstEolFalse() {
         // a taxon placed with no lineage breaks EolPlacement's placedIffLineage rule
-        EolPlacement broken = new EolPlacement(SPIDER_PLACED.placed(), null, List.of(), RELEASE);
-        IdentificationOutcome outcome = identify(command(answering(SPIDER), placing(broken)));
+        EolPlacement valid = placed("Arachnida", "Araneae");
+        EolPlacement broken = new EolPlacement(valid.placed(), null, List.of(), valid.release());
+
+        IdentificationOutcome outcome = identify(commandPlacing(() -> broken), "the spider");
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received -> {
             assertThat(received.landing().domain().value()).isEqualTo("arachnids");
             assertThat(received.checkedAgainstEol()).isFalse();
         });
-        assertThat(arachnids.committed.getFirst().placement()).isNull();
-        assertThat(violations("decide.placement.placedIffLineage", Level.WARN)).isEqualTo(1.0);
+        assertThat(arachnids.committed().getFirst().answer().placement()).isNull();
+        assertThat(violations("decide.placement.placedIffLineage", Level.WARN)).hasSize(1);
     }
 
     @Test
     void identify_unplaceableWithRelease_refused_photoDeleted() {
         // EOL places it among the birds, but the model called it an arachnid: they disagree on what it is
-        assertThatThrownBy(() -> identify(command(answering(SPIDER), placing(BIRD_PLACED))))
+        vision.answer(identified("Animalia", "Arachnida", "Suliformes", false));
+
+        assertThatThrownBy(this::identify)
                 .isInstanceOfSatisfying(IdentificationRefused.class, refused ->
                         assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.UNPLACEABLE));
 
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(arachnids.prepared).isEmpty();
-        assertThat(budget.reserved).hasValue(1);
-        assertThat(violations("identify.placeable", Level.ERROR)).isEqualTo(1.0);
+        assertThat(store.held("identification")).isEmpty();
+        assertThat(arachnids.answers()).isEmpty();
+        assertThat(charged()).containsExactly(PAT);
+        assertThat(violations("identify.placeable", Level.ERROR)).hasSize(1);
     }
 
     @Test
     void identify_receiverCommitFails_deletesStagedPhoto() {
-        arachnids.commitFailure = new IllegalStateException("transaction failed");
+        IllegalStateException transactionFailed = new IllegalStateException("transaction failed");
+        arachnids.failCommit(transactionFailed);
 
-        assertThatThrownBy(() -> identify(command(answering(SPIDER), placing(SPIDER_PLACED))))
-                .isSameAs(arachnids.commitFailure);
+        assertThatThrownBy(this::identify)
+                .isSameAs(transactionFailed);
 
-        assertThat(store.in("arachnids")).isEmpty();
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(store.calls).containsExactly("requireStorable", "store identification", "delete identification");
-        assertThat(budget.releasedWho).as("the model replied: a commit failure keeps the charge").isEmpty();
+        assertThat(store.held("arachnids")).isEmpty();
+        assertThat(store.held("identification")).isEmpty();
+        assertThat(store.calls()).containsExactly("requireStorable", "store identification", "delete identification");
+        assertThat(charged()).as("the model replied: a commit failure keeps the charge").containsExactly(PAT);
     }
 
     @Test
     void identify_followUpOffered_secondTurnSent_replyPassedToPrepare() {
-        arachnids.followUp = new FollowUpTurn("{\"features\": []}",
-                new FollowUpTurn.ToolSchemaText("resolve_features", "Resolve features", "{\"type\": \"object\"}"));
-        VisionServiceMock vision = answering(SPIDER);
+        arachnids.askFollowUp(RESOLVE_FEATURES);
         vision.answerFollowUp("{\"resolutions\": [\"reuse\"]}");
 
-        identify(command(vision, placing(SPIDER_PLACED)));
+        identify();
 
         assertThat(vision.followUps()).containsExactly("{\"features\": []}");
-        assertThat(arachnids.followUpReplies).containsExactly("{\"resolutions\": [\"reuse\"]}");
+        assertThat(arachnids.followUpReplies()).containsExactly("{\"resolutions\": [\"reuse\"]}");
     }
 
     @Test
     void identify_noFollowUp_prepareGetsNull() {
-        VisionServiceMock vision = answering(SPIDER);
-
-        identify(command(vision, placing(SPIDER_PLACED)));
+        identify();
 
         assertThat(vision.followUps()).isEmpty();
-        assertThat(arachnids.followUpReplies).containsExactly((String) null);
+        assertThat(arachnids.followUpReplies()).containsExactly((String) null);
     }
 
     @Test
     void identify_rateLimited_refusedBeforeStore_noReservation() {
-        VisionServiceMock vision = answering(SPIDER);
-        IdentificationCommand command = command(
-                new GateResilience(REJECTING_LIMITER, Resilience.noOp().bulkhead("x")), vision, placing(SPIDER_PLACED));
+        gates.rateExceeded = true;
 
-        assertThatThrownBy(() -> identify(command))
+        assertThatThrownBy(this::identify)
                 .isInstanceOfSatisfying(IdentificationRefused.class, refused ->
                         assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.RATE_LIMITED));
 
-        assertThat(store.calls).containsExactly("requireStorable");
-        assertThat(budget.reserved).hasValue(0);
-        assertThat(budget.refused).hasValue(1);
+        assertThat(store.calls()).containsExactly("requireStorable");
+        assertThat(charged()).isEmpty();
+        assertThat(refusals()).containsExactly(PAT);
         assertThat(vision.requests()).isEmpty();
-        assertThat(violations("identify.withinRate", Level.ERROR)).isEqualTo(1.0);
+        assertThat(violations("identify.withinRate", Level.ERROR)).hasSize(1);
     }
 
     @Test
     void identify_bulkheadFull_refusedBeforeStore() {
-        VisionServiceMock vision = answering(SPIDER);
-        IdentificationCommand command = command(
-                new GateResilience(Resilience.noOp().rateLimiter("x"), FULL_BULKHEAD), vision, placing(SPIDER_PLACED));
+        gates.full = true;
 
-        assertThatThrownBy(() -> identify(command))
+        assertThatThrownBy(this::identify)
                 .isInstanceOfSatisfying(IdentificationRefused.class, refused ->
                         assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.BUSY));
 
-        assertThat(store.calls).containsExactly("requireStorable");
-        assertThat(budget.reserved).hasValue(0);
-        assertThat(budget.refused).hasValue(1);
-        assertThat(violations("identify.notBusy", Level.ERROR)).isEqualTo(1.0);
+        assertThat(store.calls()).containsExactly("requireStorable");
+        assertThat(charged()).isEmpty();
+        assertThat(refusals()).containsExactly(PAT);
+        assertThat(violations("identify.notBusy", Level.ERROR)).hasSize(1);
     }
 
     @Test
     void identify_budgetRefused_stagedPhotoDeleted() {
-        budget.exhausted = true;
-        VisionServiceMock vision = answering(SPIDER);
+        exhaustTheDailyBudget();
 
-        assertThatThrownBy(() -> identify(command(vision, placing(SPIDER_PLACED))))
+        assertThatThrownBy(this::identify)
                 .isInstanceOfSatisfying(IdentificationRefused.class, refused -> {
                     assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.BUDGET_EXHAUSTED);
                     assertThat(refused.detail()).isEqualTo("DAILY");
                 });
 
-        assertThat(store.calls).containsExactly("requireStorable", "store identification", "delete identification");
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(budget.refused).hasValue(1);
+        assertThat(store.calls()).containsExactly("requireStorable", "store identification", "delete identification");
+        assertThat(store.held("identification")).isEmpty();
+        assertThat(charged()).isEmpty();
+        assertThat(refusals()).containsExactly(PAT);
         assertThat(vision.requests()).isEmpty();
-        assertThat(violations("identify.withinBudget", Level.ERROR)).isEqualTo(1.0);
+        assertThat(violations("identify.withinBudget", Level.ERROR)).hasSize(1);
     }
 
     @Test
     void identify_visionFails_stagedPhotoDeleted() {
-        VisionServiceMock failing = new VisionServiceMock(nte).unavailable();
+        vision.unavailable();
 
-        assertThatThrownBy(() -> identify(command(failing, placing(SPIDER_PLACED))))
+        assertThatThrownBy(this::identify)
                 .hasMessage(VisionServiceMock.UNAVAILABLE);
 
-        assertThat(store.in("identification")).isEmpty();
+        assertThat(store.held("identification")).isEmpty();
     }
 
     @Test
     void visionFailureReleasesTheReservation() {
-        VisionServiceMock failing = new VisionServiceMock(nte).unavailable();
+        vision.unavailable();
+        watchTheReservation();
 
-        assertThatThrownBy(() -> identify(command(failing, placing(SPIDER_PLACED))))
+        assertThatThrownBy(this::identify)
                 .hasMessage(VisionServiceMock.UNAVAILABLE);
 
-        assertThat(budget.reserved).hasValue(1);
-        assertThat(budget.releasedWho).containsExactly(PAT);
+        assertReservedThenReleasedOnce();
     }
 
     @Test
     void identify_aPhotoTheModelCannotRead_isRefusedInThisDomainsWords_andNothingIsKeptOrCharged() {
-        VisionServiceMock unreadable = new VisionServiceMock(nte).unreadable();
+        vision.unreadable();
+        watchTheReservation();
 
-        assertThatThrownBy(() -> identify(command(unreadable, placing(SPIDER_PLACED))))
+        assertThatThrownBy(this::identify)
                 .isExactlyInstanceOf(UnreadablePhotoException.class)
                 .hasCauseInstanceOf(UnreadableImageException.class);
 
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(budget.releasedWho).containsExactly(PAT);
+        assertThat(store.held("identification")).isEmpty();
+        assertReservedThenReleasedOnce();
     }
 
     @Test
     void aFailingReleaseIsSuppressedOnTheVisionFailure() {
-        budget.releaseFails = true;
-        VisionServiceMock failing = new VisionServiceMock(nte).unavailable();
+        ReleaseFailingBudget budget = new ReleaseFailingBudget(nte.get(IdentificationBudget.class));
+        vision.unavailable();
 
-        assertThatThrownBy(() -> identify(command(failing, placing(SPIDER_PLACED))))
+        assertThatThrownBy(() -> identify(command(budget, eol), "the spider"))
                 .hasMessage(VisionServiceMock.UNAVAILABLE)
                 .hasSuppressedException(new IllegalStateException("usage store down"));
 
-        assertThat(budget.releasedWho).containsExactly(PAT);
-        assertThat(store.in("identification")).isEmpty();
+        assertThat(budget.released).containsExactly(PAT);
+        assertThat(store.held("identification")).isEmpty();
     }
 
     @Test
     void followUpFailureReleasesTheReservation() {
-        arachnids.followUp = new FollowUpTurn("{\"features\": []}",
-                new FollowUpTurn.ToolSchemaText("resolve_features", "Resolve features", "{\"type\": \"object\"}"));
-        VisionServiceMock vision = answering(SPIDER);
+        arachnids.askFollowUp(RESOLVE_FEATURES);
         vision.followUpUnavailable();
+        watchTheReservation();
 
-        assertThatThrownBy(() -> identify(command(vision, placing(SPIDER_PLACED))))
+        assertThatThrownBy(this::identify)
                 .hasMessage(VisionServiceMock.FOLLOW_UP_UNAVAILABLE);
 
-        assertThat(budget.reserved).hasValue(1);
-        assertThat(budget.releasedWho).containsExactly(PAT);
-        assertThat(arachnids.prepared).isEmpty();
-        assertThat(store.in("identification")).isEmpty();
+        assertReservedThenReleasedOnce();
+        assertThat(arachnids.answers()).isEmpty();
+        assertThat(store.held("identification")).isEmpty();
     }
 
     @Test
     void aFailingReleaseIsSuppressedOnTheFollowUpFailure() {
-        arachnids.followUp = new FollowUpTurn("{\"features\": []}",
-                new FollowUpTurn.ToolSchemaText("resolve_features", "Resolve features", "{\"type\": \"object\"}"));
-        budget.releaseFails = true;
-        VisionServiceMock vision = answering(SPIDER);
+        arachnids.askFollowUp(RESOLVE_FEATURES);
+        ReleaseFailingBudget budget = new ReleaseFailingBudget(nte.get(IdentificationBudget.class));
         vision.followUpUnavailable();
 
-        assertThatThrownBy(() -> identify(command(vision, placing(SPIDER_PLACED))))
+        assertThatThrownBy(() -> identify(command(budget, eol), "the spider"))
                 .hasMessage(VisionServiceMock.FOLLOW_UP_UNAVAILABLE)
                 .hasSuppressedException(new IllegalStateException("usage store down"));
 
-        assertThat(budget.releasedWho).containsExactly(PAT);
-        assertThat(store.in("identification")).isEmpty();
+        assertThat(budget.released).containsExactly(PAT);
+        assertThat(store.held("identification")).isEmpty();
     }
 
     @Test
     void notKeptAnswerKeepsTheReservation() {
-        identify(command(answering(NOT_FOUND), placing(SPIDER_PLACED)));
+        vision.answer(NOT_FOUND);
 
-        assertThat(budget.reserved).hasValue(1);
-        assertThat(budget.releasedWho).isEmpty();
+        identify();
+
+        assertThat(charged()).containsExactly(PAT);
     }
 
     @Test
     void identify_replyWithUnknownOutcome_refused_stagedPhotoDeleted() {
-        String unknownOutcome = SPIDER.replace("\"outcome\": \"IDENTIFIED\"", "\"outcome\": \"MAYBE\"");
+        vision.answer(SPIDER.replace("\"outcome\": \"IDENTIFIED\"", "\"outcome\": \"MAYBE\""));
 
-        assertThatThrownBy(() -> identify(command(answering(unknownOutcome), placing(SPIDER_PLACED))))
+        assertThatThrownBy(this::identify)
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("outcome");
 
-        assertThat(violations("decide.reply.outcome", Level.ERROR)).isEqualTo(1.0);
-        assertThat(store.in("identification")).isEmpty();
-        assertThat(arachnids.prepared).isEmpty();
+        assertThat(violations("decide.reply.outcome", Level.ERROR)).hasSize(1);
+        assertThat(store.held("identification")).isEmpty();
+        assertThat(arachnids.answers()).isEmpty();
     }
 
     @Test
     void identify_oneVisionCallPerPhoto() {
-        VisionServiceMock vision = answering(SPIDER);
-
-        identify(command(vision, placing(SPIDER_PLACED)));
+        identify();
 
         assertThat(vision.requests()).hasSize(1);
     }
 
     @Test
     void identify_rejectsTargetOver200() {
-        VisionServiceMock vision = answering(SPIDER);
-
-        assertThatThrownBy(() -> identify(command(vision, placing(SPIDER_PLACED)), "x".repeat(201)))
+        assertThatThrownBy(() -> identify("x".repeat(201)))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("target");
 
-        assertThat(store.calls).isEmpty();
+        assertThat(store.calls()).isEmpty();
         assertThat(vision.requests()).isEmpty();
     }
 
     @Test
     void identify_targetOf200AfterTrimming_accepted() {
-        IdentificationOutcome outcome = identify(command(answering(SPIDER), placing(SPIDER_PLACED)),
-                "  " + "x".repeat(200) + "  ");
+        IdentificationOutcome outcome = identify("  " + "x".repeat(200) + "  ");
 
         assertThat(outcome).isInstanceOf(IdentificationOutcome.Received.class);
     }
 
     @Test
     void identify_rejectsBlankTarget() {
-        assertThatThrownBy(() -> identify(command(answering(SPIDER), placing(SPIDER_PLACED)), "   "))
+        assertThatThrownBy(() -> identify("   "))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(store.calls).isEmpty();
+        assertThat(store.calls()).isEmpty();
     }
 
     @Test
     void identify_receiverAlwaysExplains_routingLineShownWhenEolAgrees() {
-        insects.alwaysExplain = true;
-        String bee = identified("Animalia", "Insecta", "Hymenoptera", false);
+        insects.alwaysExplain();
+        vision.answer(BEE);
 
-        IdentificationOutcome outcome = identify(command(answering(bee),
-                placing(placedThrough(List.of(), "Animalia", "Insecta", "Hymenoptera"))));
+        IdentificationOutcome outcome = identify();
 
         assertThat(outcome).isInstanceOfSatisfying(IdentificationOutcome.Received.class, received ->
                 assertThat(received.routingNote()).startsWith("Spiders are arachnids"));
@@ -940,27 +872,25 @@ class IdentificationCommandImplTest {
                 ImageFixtures.app1Exif(ByteOrder.BIG_ENDIAN, 6, 45.52, -122.68)));
     }
 
-    private final VisionServiceMock capturing = answering(SPIDER);
-
     private IdentificationOutcome identifySpider(ImageUpload upload, ImageMetadata metadata, @Nullable String notes,
                                                  @Nullable GridCell area) {
-        return command(capturing, placing(SPIDER_PLACED)).identify(upload, metadata, PAT, "the spider", notes, area);
+        return command().identify(upload, metadata, PAT, "the spider", notes, area);
     }
 
     @Test
     void identify_sendsTheAreaSentence_andStrippedBytes_toVision() {
         identifySpider(portlandUpload(), new ImageMetadata("Sacramento Valley, CA", null), null, PORTLAND_CELL);
 
-        assertThat(capturing.requests().getLast().userPrompt())
+        assertThat(vision.requests().getLast().userPrompt())
                 .endsWith(" Location: " + "Sacramento Valley, CA " + PORTLAND_SENTENCE);
-        assertThat(ImageUpload.of(capturing.requests().getLast().image().bytes()).gps()).isEmpty();
+        assertThat(ImageUpload.of(vision.requests().getLast().image().bytes()).gps()).isEmpty();
     }
 
     @Test
     void identify_handsTheReceiverTheArea_andKeepsTypedLocationSeparate() {
         identifySpider(portlandUpload(), new ImageMetadata("Sacramento Valley, CA", null), null, PORTLAND_CELL);
 
-        PlacedAnswer placed = arachnids.prepared.getFirst();
+        PlacedAnswer placed = arachnids.answers().getFirst();
         assertThat(placed.area()).isEqualTo(PORTLAND_CELL);
         assertThat(placed.location()).isEqualTo("Sacramento Valley, CA");
     }
@@ -971,15 +901,15 @@ class IdentificationCommandImplTest {
 
         identifySpider(portlandUpload(), new ImageMetadata(null, null), null, claimed);
 
-        assertThat(arachnids.prepared.getFirst().area()).isEqualTo(claimed);
+        assertThat(arachnids.answers().getFirst().area()).isEqualTo(claimed);
     }
 
     @Test
     void identify_nullArea_derivesTheCellFromExif() {
         identifySpider(portlandUpload(), new ImageMetadata(null, null), null, null);
 
-        assertThat(arachnids.prepared.getFirst().area()).isEqualTo(PORTLAND_CELL);
-        assertThat(capturing.requests().getLast().userPrompt())
+        assertThat(arachnids.answers().getFirst().area()).isEqualTo(PORTLAND_CELL);
+        assertThat(vision.requests().getLast().userPrompt())
                 .endsWith(" Location: " + PORTLAND_SENTENCE);
     }
 
@@ -988,19 +918,18 @@ class IdentificationCommandImplTest {
         identifySpider(ImageUpload.of(ImageFixtures.decodableJpeg()), new ImageMetadata("Sacramento Valley, CA", null),
                 null, null);
 
-        PlacedAnswer placed = arachnids.prepared.getFirst();
+        PlacedAnswer placed = arachnids.answers().getFirst();
         assertThat(placed.area()).isNull();
         assertThat(placed.location()).isEqualTo("Sacramento Valley, CA");
-        assertThat(capturing.requests().getLast().userPrompt())
+        assertThat(vision.requests().getLast().userPrompt())
                 .endsWith(" Location: " + "Sacramento Valley, CA");
     }
 
     @Test
     void identify_stagedImageCarriesNoMetadata() {
-        command(GateResilience.open(), capturing, placing(SPIDER_PLACED), store)
-                .identify(portlandUpload(), new ImageMetadata(null, null), PAT, "the spider", null, null);
+        identifySpider(portlandUpload(), new ImageMetadata(null, null), null, null);
 
-        ImageUpload staged = store.uploads.getFirst();
+        ImageUpload staged = store.uploads().getFirst();
         assertThat(staged.gps()).isEmpty();
         assertThat(staged.bytes()).isEqualTo(portlandUpload().withoutMetadata().bytes());
     }
@@ -1018,8 +947,8 @@ class IdentificationCommandImplTest {
         assertThatThrownBy(() -> identifySpider(upload, new ImageMetadata("Sacramento Valley, CA", null), null, null))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(capturing.requests()).as("vision is never called").isEmpty();
-        assertThat(store.calls).as("nothing is stored").isEmpty();
+        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(store.calls()).as("nothing is stored").isEmpty();
     }
 
     @Test
@@ -1028,8 +957,8 @@ class IdentificationCommandImplTest {
                 GridCell.of(2160, 0)))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(capturing.requests()).as("vision is never called").isEmpty();
-        assertThat(store.calls).as("nothing is stored").isEmpty();
+        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(store.calls()).as("nothing is stored").isEmpty();
     }
 
     @Test
@@ -1040,24 +969,22 @@ class IdentificationCommandImplTest {
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("notes");
 
-        assertThat(capturing.requests()).as("vision is never called").isEmpty();
-        assertThat(store.calls).as("nothing is stored").isEmpty();
-        assertThat(budget.reserved).hasValue(0);
+        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(store.calls()).as("nothing is stored").isEmpty();
+        assertThat(charged()).isEmpty();
     }
 
     @Test
-    void identify_refusesAnUnstorablePhotoBeforeChargingTheBudget(@TempDir Path imageRoot) throws IOException {
+    void identify_refusesAnUnstorablePhotoBeforeChargingTheBudget() {
         // a PNG whose header declares 50000x50000: a valid ImageUpload the store cannot use
         ImageUpload bomb = ImageUpload.of(pngDeclaring(50_000, 50_000));
-        FilesystemImageStore real = new FilesystemImageStore(imageRoot, Resilience.noOp());
 
-        assertThatThrownBy(() -> command(GateResilience.open(), capturing, placing(SPIDER_PLACED), real)
-                .identify(bomb, METADATA, PAT, "the spider", null, null))
+        assertThatThrownBy(() -> identifySpider(bomb, METADATA, null, null))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(budget.reserved).as("the budget is never charged").hasValue(0);
-        assertThat(capturing.requests()).as("vision is never called").isEmpty();
-        assertThat(filesUnder(imageRoot)).as("nothing is stored").isEmpty();
+        assertThat(charged()).as("the budget is never charged").isEmpty();
+        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(store.files()).as("nothing is stored").isEmpty();
     }
 
     /**
@@ -1066,18 +993,16 @@ class IdentificationCommandImplTest {
      * reservation, no usage event, no vision call and no file left behind.
      */
     @Test
-    void identify_refusesAPhotoWhoseBodyDoesNotDecodeBeforeChargingTheBudget(@TempDir Path imageRoot) throws IOException {
+    void identify_refusesAPhotoWhoseBodyDoesNotDecodeBeforeChargingTheBudget() {
         ImageUpload corrupt = ImageUpload.of(ImageFixtures.corruptBodyPng());
-        FilesystemImageStore real = new FilesystemImageStore(imageRoot, Resilience.noOp());
 
-        assertThatThrownBy(() -> command(GateResilience.open(), capturing, placing(SPIDER_PLACED), real)
-                .identify(corrupt, METADATA, PAT, "the spider", null, null))
+        assertThatThrownBy(() -> identifySpider(corrupt, METADATA, null, null))
                 .isInstanceOf(ImageRefusedException.class);
 
-        assertThat(budget.reserved).as("the budget is never charged").hasValue(0);
-        assertThat(budget.refused).as("no usage event is written").hasValue(0);
-        assertThat(capturing.requests()).as("vision is never called").isEmpty();
-        assertThat(filesUnder(imageRoot)).as("nothing is stored").isEmpty();
+        assertThat(charged()).as("the budget is never charged").isEmpty();
+        assertThat(refusals()).as("no usage event is written").isEmpty();
+        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(store.files()).as("nothing is stored").isEmpty();
     }
 
     /**
@@ -1085,17 +1010,16 @@ class IdentificationCommandImplTest {
      * full vision bulkhead, and the budget is never charged, vision never runs and nothing is stored.
      */
     @Test
-    void identify_fullStoreWriteBulkhead_refusesBusyBeforeChargingTheBudget(@TempDir Path imageRoot) throws IOException {
-        FilesystemImageStore busy = new FilesystemImageStore(imageRoot, rejectingStoreWrites());
+    void identify_fullStoreWriteBulkhead_refusesBusyBeforeChargingTheBudget() {
+        store.failStores(new BulkheadFullException("full", "image.store.write"));
 
-        assertThatThrownBy(() -> command(GateResilience.open(), capturing, placing(SPIDER_PLACED), busy)
-                .identify(ImageUpload.of(ImageFixtures.decodableJpeg()), METADATA, PAT, "the spider", null, null))
+        assertThatThrownBy(this::identify)
                 .isInstanceOfSatisfying(IdentificationRefused.class, refused ->
                         assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.BUSY));
 
-        assertThat(budget.reserved).as("the budget is never charged").hasValue(0);
-        assertThat(capturing.requests()).as("vision is never called").isEmpty();
-        assertThat(filesUnder(imageRoot)).as("nothing is stored").isEmpty();
+        assertThat(charged()).as("the budget is never charged").isEmpty();
+        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(store.files()).as("nothing is stored").isEmpty();
     }
 
     /**
@@ -1105,24 +1029,21 @@ class IdentificationCommandImplTest {
      */
     @Test
     void identify_eachRefusal_recordsTheNaturalist() {
-        identify(command(answering(SPIDER), placing(SPIDER_PLACED)));
-        assertThat(budget.refusedWho).as("a permitted identification records no refusal").isEmpty();
+        identify();
+        assertThat(refusals()).as("a permitted identification records no refusal").isEmpty();
 
-        List<IdentificationCommand> refusing = List.of(
-                command(new GateResilience(REJECTING_LIMITER, Resilience.noOp().bulkhead("x")),
-                        answering(SPIDER), placing(SPIDER_PLACED)),
-                command(new GateResilience(Resilience.noOp().rateLimiter("x"), FULL_BULKHEAD),
-                        answering(SPIDER), placing(SPIDER_PLACED)));
-        for (IdentificationCommand command : refusing) {
-            assertThatThrownBy(() -> identify(command)).isInstanceOf(IdentificationRefused.class);
-        }
-        budget.exhausted = true;
-        assertThatThrownBy(() -> identify(command(answering(SPIDER), placing(SPIDER_PLACED))))
-                .isInstanceOf(IdentificationRefused.class);
+        gates.rateExceeded = true;
+        assertThatThrownBy(this::identify).isInstanceOf(IdentificationRefused.class);
+        gates.rateExceeded = false;
+        gates.full = true;
+        assertThatThrownBy(this::identify).isInstanceOf(IdentificationRefused.class);
+        gates.full = false;
+        exhaustTheDailyBudget();
+        assertThatThrownBy(this::identify).isInstanceOf(IdentificationRefused.class);
 
-        assertThat(budget.refusedWho).containsExactly(PAT, PAT, PAT);
+        assertThat(refusals()).containsExactly(PAT, PAT, PAT);
         for (String check : List.of("withinRate", "notBusy", "withinBudget")) {
-            assertThat(violations("identify." + check, Level.ERROR)).as(check).isEqualTo(1.0);
+            assertThat(violations("identify." + check, Level.ERROR)).as(check).hasSize(1);
         }
     }
 
@@ -1135,263 +1056,33 @@ class IdentificationCommandImplTest {
                 ImageFixtures.chunk("IEND", new byte[0]));
     }
 
-    /**
-     * {@link Resilience#noOp()} for every primitive except the store's {@code image.store.write} bulkhead, which always
-     * refuses with {@link BulkheadFullException}: an image store with no write permit free.
-     */
-    private static Resilience rejectingStoreWrites() {
-        Resilience noOp = Resilience.noOp();
-        String strategy = FilesystemImageStore.WRITE_STRATEGY;
-        Bulkhead refusing = new Bulkhead() {
-            @Override
-            public <T> T execute(Supplier<T> supplier) {
-                throw new BulkheadFullException("Bulkhead full for strategy '" + strategy + "'", strategy);
-            }
-
-            @Override
-            public void execute(Runnable runnable) {
-                throw new BulkheadFullException("Bulkhead full for strategy '" + strategy + "'", strategy);
-            }
-        };
-        return (Resilience) Proxy.newProxyInstance(Resilience.class.getClassLoader(), new Class<?>[]{Resilience.class},
-                (proxy, method, args) -> {
-                    if (method.getName().equals("bulkhead") && strategy.equals(args[0])) {
-                        return refusing;
-                    }
-                    try {
-                        return method.invoke(noOp, args);
-                    } catch (InvocationTargetException e) {
-                        throw e.getCause();
-                    }
-                });
-    }
-
-    private static List<Path> filesUnder(Path root) throws IOException {
-        try (Stream<Path> walk = Files.walk(root)) {
-            return walk.filter(Files::isRegularFile).toList();
-        }
-    }
-
     // ----- cataloguing from an EOL page -----
 
     private static final String CORRECTION_NOTE = "Cited by a naturalist's correction";
     private static final String BUGGUIDE = "https://bugguide.net/node/view/1838146";
     private static final String INATURALIST = "https://www.inaturalist.org/taxa/129513";
 
-    /** A rank of EOL's seed slice, with its real page id, rank and taxon id. */
-    private static EolTaxon page(String taxonId, @Nullable EolTaxon parent, String canonicalName,
-                                 @Nullable String rank, @Nullable String pageId) {
-        return new EolTaxon(EolTaxonName.of(taxonId), parent == null ? null : parent.name(), canonicalName,
-                canonicalName, null, rank == null ? null : EolRank.of(rank),
-                pageId == null ? null : EolPageId.of(pageId), null, PROVENANCE);
+    /** What the library holds for the ranks these receivers land on, or by a correction, in the order written. */
+    private List<CitationAssociation> cited() {
+        List<EntityRef> landings = List.of(insects.ref(), arachnids.ref(), plants.ref());
+        return nte.getNamed(CitationAssociationTestEntitySource.class).entityStream()
+                .filter(a -> landings.contains(a.subject()) || CORRECTION_NOTE.equals(a.note()))
+                .sorted(Comparator.comparing((CitationAssociation a) -> a.id().toString()))
+                .toList();
     }
 
-    private static final EolTaxon LIFE = page("eol-000000000001", null, "Life", null, "2913056");
-    private static final EolTaxon ARTHROPODA = page("eol-000000884395", LIFE, "Arthropoda", "phylum", "164");
-    private static final EolTaxon INSECTA = page("eol-000000976489", ARTHROPODA, "Insecta", "class", "344");
-    private static final EolTaxon HYMENOPTERA = page("eol-000000987355", INSECTA, "Hymenoptera", "order", "648");
-    private static final EolTaxon VESPOIDEA = page("eol-000002000001", HYMENOPTERA, "Vespoidea", "superfamily", "698");
-    private static final EolTaxon EUMENIDAE = page("eol-000002000002", VESPOIDEA, "Eumenidae", "family", "51384155");
-    private static final EolTaxon POLISTES = page("eol-000002000003", EUMENIDAE, "Polistes", "genus", "31072");
-    private static final EolTaxon POLISTES_AURIFER = page("eol-000002000004", POLISTES, "Polistes aurifer", "species",
-            "985049");
-    private static final EolTaxon ARACHNIDA = page("eol-000000890725", ARTHROPODA, "Arachnida", "class", "165");
-    private static final EolTaxon ARANEAE = page("eol-000000890726", ARACHNIDA, "Araneae", "order", "166");
-    private static final EolTaxon CHORDATA = page("eol-000000580649", LIFE, "Chordata", "phylum", "694");
-    private static final EolTaxon AVES = page("eol-000000660136", CHORDATA, "Aves", "class", "695");
-    private static final EolTaxon SULIFORMES = page("eol-000000690016", AVES, "Suliformes", "order", null);
-    private static final EolTaxon SULIDAE = page("eol-000000690045", SULIFORMES, "Sulidae", "family", "7984");
-    private static final EolTaxon MORUS_GANNET = page("eol-000000690046", SULIDAE, "Morus", "genus", "45509064");
-
-    private static final List<List<EolTaxon>> LINEAGES = List.of(
-            List.of(LIFE),
-            List.of(LIFE, ARTHROPODA, INSECTA, HYMENOPTERA, VESPOIDEA),
-            List.of(LIFE, ARTHROPODA, INSECTA, HYMENOPTERA, VESPOIDEA, EUMENIDAE, POLISTES),
-            List.of(LIFE, ARTHROPODA, INSECTA, HYMENOPTERA, VESPOIDEA, EUMENIDAE, POLISTES, POLISTES_AURIFER),
-            List.of(LIFE, CHORDATA, AVES, SULIFORMES, SULIDAE, MORUS_GANNET),
-            List.of(LIFE, ARTHROPODA, ARACHNIDA, ARANEAE));
-
-    /** The EOL import over {@link #LINEAGES}, each page found by id; no release at all when {@code released} is false. */
-    private static EolHierarchyQuery pages(boolean released) {
-        Map<EolPageId, List<EolTaxon>> byPage = new LinkedHashMap<EolPageId, List<EolTaxon>>();
-        for (List<EolTaxon> lineage : LINEAGES) {
-            byPage.put(lineage.getLast().pageId(), lineage);
-        }
-        EolHierarchyQuery.TaxonQuery taxa = (EolHierarchyQuery.TaxonQuery) Proxy.newProxyInstance(
-                EolHierarchyQuery.class.getClassLoader(), new Class<?>[]{EolHierarchyQuery.TaxonQuery.class},
-                (proxy, method, args) -> {
-                    if (method.getName().equals("byPageId")) {
-                        return Optional.ofNullable(byPage.get((EolPageId) args[0])).map(List::getLast);
-                    }
-                    if (method.getName().equals("lineage") && args[0] instanceof EolPageId pageId) {
-                        return Optional.ofNullable(byPage.get(pageId)).map(EolLineage::of);
-                    }
-                    throw new AssertionError("unexpected " + method.getName());
-                });
-        EolHierarchyQuery.ReleaseQuery releases = (EolHierarchyQuery.ReleaseQuery) Proxy.newProxyInstance(
-                EolHierarchyQuery.class.getClassLoader(), new Class<?>[]{EolHierarchyQuery.ReleaseQuery.class},
-                (proxy, method, args) -> {
-                    if (method.getName().equals("current")) {
-                        return released ? Optional.of(new EolHierarchyRelease(RELEASE, "3.2", "1",
-                                "0123456789abcdef0123456789abcdef", Instant.EPOCH, 1L, 0L)) : Optional.empty();
-                    }
-                    throw new AssertionError("unexpected " + method.getName());
-                });
-        return (EolHierarchyQuery) Proxy.newProxyInstance(EolHierarchyQuery.class.getClassLoader(),
-                new Class<?>[]{EolHierarchyQuery.class},
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "taxa" -> taxa;
-                    case "releases" -> releases;
-                    default -> throw new AssertionError("unexpected " + method.getName());
-                });
+    /** How many attributions the library was asked for: its transaction looks each citation up once. */
+    private int attributions() {
+        return nte.getNamed(CitationTestEntitySource.class).reads();
     }
 
-    /** A library that records each attribution, failing the first {@code failuresLeft}. */
-    private static final class RecordingLibrary implements LibraryCommand {
-        private final List<CitationAttribution> attributed = new ArrayList<CitationAttribution>();
-        private int failuresLeft;
-
-        @Override
-        public CitationCommand citations() {
-            throw new AssertionError("the correction attributes; it never writes a citation alone");
-        }
-
-        @Override
-        public CitationAssociationCommand citationAssociations() {
-            throw new AssertionError("the correction attributes; it never writes an association alone");
-        }
-
-        @Override
-        public void attributeCitation(CitationAttribution attribution) {
-            if (failuresLeft > 0) {
-                failuresLeft--;
-                throw new IllegalStateException("library unavailable");
-            }
-            attributed.add(attribution);
-        }
+    private static List<String> names(List<CitationAssociation> associations) {
+        return associations.stream().map(a -> NamedValues.value(a.citationName())).toList();
     }
 
-    /** A receiver of EOL pages: holds its rank once committed, and records what it prepared. */
-    private static final class PageReceiver implements IdentificationReceiver<PagePlacement> {
-        private final String slug;
-        private final String anchor;
-        private final EntityName lands;
-        private boolean held;
-        /** A refusal of the page while asking whether it is catalogued: a name it cannot slug, say. */
-        private @Nullable RuntimeException cataloguedRefusal;
-        /** A refusal of the page on its data, before the model call. */
-        private @Nullable RuntimeException dataRefusal;
-        /** A refusal after the model call (the species' growth habit, say). */
-        private @Nullable RuntimeException prepareFailure;
-        private @Nullable RuntimeException pageCitationFailure;
-        /** The description calls this receiver made: each after running the caller's {@code beforeModelCall}. */
-        private int modelCalls;
-        private final List<EolPlacement> asked = new ArrayList<EolPlacement>();
-        private final List<PagePlacement> prepared = new ArrayList<PagePlacement>();
-        private int commits;
-
-        private final boolean pageIdInSlug;
-
-        /**
-         * {@code pageIdInSlug}: the receiver names its EOL page citations {@code eol-<rank>-<page id>}, as plants and
-         * arachnids do, else {@code eol-<rank>}, as insects do.
-         */
-        PageReceiver(String slug, String anchor, EntityName lands, boolean pageIdInSlug) {
-            this.slug = slug;
-            this.anchor = anchor;
-            this.lands = lands;
-            this.pageIdInSlug = pageIdInSlug;
-        }
-
-        EntityRef ref() {
-            return new EntityRef(domain(), lands);
-        }
-
-        @Override
-        public DomainId domain() {
-            return new Domain(slug);
-        }
-
-        @Override
-        public String anchor() {
-            return anchor;
-        }
-
-        @Override
-        public Set<String> anchorAliases() {
-            return Set.of(anchor);
-        }
-
-        @Override
-        public String expertWord() {
-            return slug + "-expert";
-        }
-
-        @Override
-        public Optional<ReceiverExtras> extras() {
-            return Optional.empty();
-        }
-
-        @Override
-        public Optional<FollowUpTurn> followUp(PlacedAnswer answer) {
-            throw new AssertionError("a correction has no model answer");
-        }
-
-        @Override
-        public PagePlacement prepare(PlacedAnswer answer, @Nullable String followUpReplyJson) {
-            throw new AssertionError("a correction has no model answer");
-        }
-
-        @Override
-        public Optional<EntityRef> catalogued(EolPlacement placement) {
-            asked.add(placement);
-            if (cataloguedRefusal != null) {
-                throw cataloguedRefusal;
-            }
-            return held ? Optional.of(ref()) : Optional.empty();
-        }
-
-        @Override
-        public PagePlacement prepare(PagePlacement page, Runnable beforeModelCall) {
-            if (dataRefusal != null) {
-                throw dataRefusal;
-            }
-            beforeModelCall.run();
-            modelCalls++;
-            if (prepareFailure != null) {
-                throw prepareFailure;
-            }
-            prepared.add(page);
-            return page;
-        }
-
-        @Override
-        public OnlineSource pageCitation(EntityRef landed, EolPlacement placement) {
-            if (pageCitationFailure != null) {
-                throw pageCitationFailure;
-            }
-            EolPageId pageId = placement.placed().pageId();
-            String name = "eol-" + NamedValues.value(landed.name()) + (pageIdInSlug ? "-" + NamedValues.value(pageId) : "");
-            return Eol.citation(CitationName.of(name), pageId, slug + " page", null, null, null);
-        }
-
-        @Override
-        public EntityRef commit(PagePlacement page) {
-            commits++;
-            held = true;
-            return ref();
-        }
-    }
-
-    private final PageReceiver insectPages = new PageReceiver("insects", "Insecta",
-            InsectSpeciesName.of("polistes-aurifer"), false);
-    private final PageReceiver arachnidPages = new PageReceiver("arachnids", "Arachnida",
-            ArachnidOrderName.of("araneae"), true);
-    private final VisionServiceMock noVision = answering(SPIDER);
-
-    private IdentificationCommand pageCommand(EolHierarchyQuery eol) {
-        return new IdentificationCommandImpl(GateResilience.open(), budget, noVision, eol, store,
-                List.of(insectPages, arachnidPages), library);
+    private OnlineSource onlineSource(CitationAssociation association) {
+        return (OnlineSource) nte.getNamed(CitationTestEntitySource.class).getByName(association.citationName())
+                .orElseThrow();
     }
 
     private static CorrectionLinks links(String page) {
@@ -1414,100 +1105,108 @@ class IdentificationCommandImplTest {
 
     @Test
     void newPage_withVision_createsChargesOnceAndCites() throws NoSuchAlgorithmException {
-        EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("985049"), true);
+        EntityRef landed = command().catalogue(PAT, links("985049"), true);
 
-        assertThat(landed).isEqualTo(new EntityRef(new Domain("insects"), InsectSpeciesName.of("polistes-aurifer")));
-        assertThat(budget.reserved).as("charged exactly once, before the one description call").hasValue(1);
-        assertThat(insectPages.modelCalls).isEqualTo(1);
-        assertThat(insectPages.prepared).singleElement().satisfies(page -> {
+        assertThat(landed.domain().value()).isEqualTo("insects");
+        assertThat(landed.name()).isEqualTo(InsectSpeciesName.of("polistes-aurifer"));
+        assertThat(charged()).as("charged exactly once, before the one description call").containsExactly(PAT);
+        assertThat(insects.modelCalls()).isEqualTo(1);
+        EolPageId pageId = EolPageId.of("985049");
+        assertThat(insects.pages()).singleElement().satisfies(page -> {
             assertThat(page.naturalist()).isEqualTo(PAT);
-            assertThat(page.placement().placed()).isEqualTo(POLISTES_AURIFER);
-            assertThat(page.placement().lineage()).isEqualTo(EolLineage.of(LINEAGES.get(3)));
-            assertThat(page.placement().release()).isEqualTo(RELEASE);
+            assertThat(page.placement().placed()).isEqualTo(eol.taxa().byPageId(pageId).orElseThrow());
+            assertThat(page.placement().placed().canonicalName()).isEqualTo("Polistes aurifer");
+            assertThat(page.placement().lineage()).isEqualTo(eol.taxa().lineage(pageId).orElseThrow());
+            assertThat(page.placement().release()).isEqualTo(EolReleaseName.of("dh-3-2"));
         });
-        assertThat(insectPages.commits).isEqualTo(1);
-        assertThat(arachnidPages.asked).isEmpty();
-        assertThat(noVision.requests()).isEmpty();
-        assertThat(store.calls).isEmpty();
+        assertThat(insects.committed()).hasSize(1);
+        assertThat(arachnids.asked()).isEmpty();
+        assertThat(vision.requests()).isEmpty();
+        assertThat(store.calls()).isEmpty();
 
-        assertThat(library.attributed).hasSize(3).allSatisfy(attribution -> {
-            assertThat(attribution.subject()).isEqualTo(landed);
-            assertThat(attribution.note()).isEqualTo(CORRECTION_NOTE);
+        assertThat(attributions()).as("each link is attributed once").isEqualTo(3);
+        List<CitationAssociation> cited = cited();
+        assertThat(cited).hasSize(3).allSatisfy(association -> {
+            assertThat(association.subject()).isEqualTo(landed);
+            assertThat(association.note()).isEqualTo(CORRECTION_NOTE);
         });
-        List<Citation> citations = library.attributed.stream().map(CitationAttribution::citation).toList();
-        assertThat(citations).extracting(c -> NamedValues.value(c.name())).containsExactly(
+        assertThat(names(cited)).containsExactly(
                 "eol-polistes-aurifer",
                 "bugguide-net-polistes-aurifer-" + sha256Prefix(BUGGUIDE),
                 "inaturalist-org-polistes-aurifer-" + sha256Prefix(INATURALIST));
-        assertThat(citations).allSatisfy(c -> assertThat(c).isInstanceOf(OnlineSource.class));
-        OnlineSource eolPage = (OnlineSource) citations.get(0);
+        OnlineSource eolPage = onlineSource(cited.get(0));
         assertThat(eolPage.authorityReference().source()).isEqualTo(Eol.SOURCE);
-        assertThat(eolPage.authorityReference().url()).isEqualTo(Eol.deepLink(EolPageId.of("985049")));
-        OnlineSource bugguide = (OnlineSource) citations.get(1);
+        assertThat(eolPage.authorityReference().url()).isEqualTo(Eol.deepLink(pageId));
+        OnlineSource bugguide = onlineSource(cited.get(1));
         assertThat(bugguide.authorityReference().source().id()).isEqualTo("bugguide-net");
         assertThat(bugguide.authorityReference().source().displayName()).isEqualTo("bugguide.net");
         assertThat(bugguide.authorityReference().url()).isEqualTo(WebAddress.of(BUGGUIDE));
-        OnlineSource inaturalist = (OnlineSource) citations.get(2);
+        OnlineSource inaturalist = onlineSource(cited.get(2));
         assertThat(inaturalist.authorityReference().source().id()).isEqualTo("inaturalist-org");
         assertThat(inaturalist.authorityReference().source().displayName()).isEqualTo("inaturalist.org");
     }
 
     @Test
     void newPage_withoutVision_refusedNothingWritten() {
-        IdentificationCommand command = pageCommand(pages(true));
+        IdentificationCommand command = command();
 
         assertThat(refusal(() -> command.catalogue(PAT, links("985049"), false)))
                 .isEqualTo(IdentificationRefused.Reason.NEEDS_VISION);
-        assertThat(budget.reserved).hasValue(0);
-        assertThat(insectPages.prepared).isEmpty();
-        assertThat(insectPages.commits).isZero();
-        assertThat(library.attributed).isEmpty();
+        assertThat(charged()).isEmpty();
+        assertThat(insects.pages()).isEmpty();
+        assertThat(insects.committed()).isEmpty();
+        assertThat(cited()).isEmpty();
     }
 
     @Test
     void cataloguedPage_withoutVision_citesAndChargesNothing() {
-        insectPages.held = true;
+        insects.hold();
 
-        EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("985049"), false);
+        EntityRef landed = command().catalogue(PAT, links("985049"), false);
 
-        assertThat(landed).isEqualTo(insectPages.ref());
-        assertThat(budget.reserved).hasValue(0);
-        assertThat(insectPages.prepared).isEmpty();
-        assertThat(insectPages.commits).isZero();
-        assertThat(library.attributed).hasSize(3)
+        assertThat(landed).isEqualTo(insects.ref());
+        assertThat(charged()).isEmpty();
+        assertThat(insects.pages()).isEmpty();
+        assertThat(insects.committed()).isEmpty();
+        assertThat(cited()).hasSize(3)
                 .allSatisfy(attribution -> assertThat(attribution.subject()).isEqualTo(landed));
     }
 
     @Test
     void samePageTwice_chargesOnce() {
-        IdentificationCommand command = pageCommand(pages(true));
+        IdentificationCommand command = command();
 
         EntityRef first = command.catalogue(PAT, links("985049"), true);
+        // a note that only the second attribution puts back
+        CitationAssociationTestEntitySource associations = nte.getNamed(CitationAssociationTestEntitySource.class);
+        cited().forEach(association -> associations.update(association.withNote("edited since")));
         EntityRef second = command.catalogue(PAT, links("985049"), true);
 
         assertThat(second).isEqualTo(first);
-        assertThat(budget.reserved).hasValue(1);
-        assertThat(insectPages.prepared).hasSize(1);
-        assertThat(insectPages.commits).isEqualTo(1);
-        // the library keeps each citation once: re-attributing is its no-op
-        assertThat(library.attributed).hasSize(6);
+        assertThat(charged()).containsExactly(PAT);
+        assertThat(insects.pages()).hasSize(1);
+        assertThat(insects.committed()).hasSize(1);
+        assertThat(attributions()).as("the second correction attributes its links again").isEqualTo(6);
+        assertThat(cited()).as("the library keeps each citation once, its note refreshed").hasSize(3)
+                .allSatisfy(association -> assertThat(association.note()).isEqualTo(CORRECTION_NOTE));
     }
 
     @Test
     void unknownPage_refused() {
-        assertThat(refusal(() -> pageCommand(pages(true)).catalogue(PAT, links("999999999"), true)))
+        assertThat(refusal(() -> command().catalogue(PAT, links("999999999"), true)))
                 .isEqualTo(IdentificationRefused.Reason.UNKNOWN_PAGE);
-        assertThat(refusal(() -> pageCommand(pages(false)).catalogue(PAT, links("985049"), true)))
+        noReleaseImported();
+        assertThat(refusal(() -> command().catalogue(PAT, links("985049"), true)))
                 .as("no release imported: no page is known")
                 .isEqualTo(IdentificationRefused.Reason.UNKNOWN_PAGE);
-        assertThat(budget.reserved).hasValue(0);
-        assertThat(insectPages.asked).isEmpty();
-        assertThat(library.attributed).isEmpty();
+        assertThat(charged()).isEmpty();
+        assertThat(insects.asked()).isEmpty();
+        assertThat(cited()).isEmpty();
     }
 
     @Test
     void unrankedPage_refused() {
-        IdentificationCommand command = pageCommand(pages(true));
+        IdentificationCommand command = command();
 
         assertThat(refusal(() -> command.catalogue(PAT, links("698"), true)))
                 .as("Vespoidea is a superfamily")
@@ -1515,39 +1214,39 @@ class IdentificationCommandImplTest {
         assertThat(refusal(() -> command.catalogue(PAT, links("2913056"), true)))
                 .as("Life has no rank")
                 .isEqualTo(IdentificationRefused.Reason.RANK_NOT_IDENTIFIABLE);
-        assertThat(insectPages.asked).isEmpty();
-        assertThat(budget.reserved).hasValue(0);
-        assertThat(library.attributed).isEmpty();
+        assertThat(insects.asked()).isEmpty();
+        assertThat(charged()).isEmpty();
+        assertThat(cited()).isEmpty();
     }
 
     @Test
     void pageOutsideReceivers_refused() {
-        assertThat(refusal(() -> pageCommand(pages(true)).catalogue(PAT, links("45509064"), true)))
+        assertThat(refusal(() -> command().catalogue(PAT, links("45509064"), true)))
                 .as("Morus the gannet is a bird")
                 .isEqualTo(IdentificationRefused.Reason.NO_RECEIVER);
-        assertThat(insectPages.asked).isEmpty();
-        assertThat(arachnidPages.asked).isEmpty();
-        assertThat(budget.reserved).hasValue(0);
-        assertThat(library.attributed).isEmpty();
+        assertThat(insects.asked()).isEmpty();
+        assertThat(arachnids.asked()).isEmpty();
+        assertThat(charged()).isEmpty();
+        assertThat(cited()).isEmpty();
     }
 
     @Test
     void budgetExhausted_refusedBeforeTheModelCall() {
-        budget.exhausted = true;
+        exhaustTheDailyBudget();
 
-        IdentificationCommand command = pageCommand(pages(true));
+        IdentificationCommand command = command();
         assertThatThrownBy(() -> command.catalogue(PAT, links("31072"), true))
                 .isInstanceOfSatisfying(IdentificationRefused.class, refused -> {
                     assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.BUDGET_EXHAUSTED);
                     assertThat(refused.detail()).isEqualTo(LimitKind.DAILY.name());
-                    assertThat(refused.resetAt()).isEqualTo(Instant.EPOCH);
+                    assertThat(refused.resetAt()).isEqualTo(NEXT_MIDNIGHT);
                 });
-        assertThat(insectPages.modelCalls).as("no text-generation call").isZero();
-        assertThat(insectPages.prepared).isEmpty();
-        assertThat(insectPages.commits).isZero();
-        assertThat(library.attributed).isEmpty();
-        assertThat(budget.refusedWho).as("the refusal is recorded as a usage event").containsExactly(PAT);
-        assertThat(violations("catalogue.withinBudget", Level.ERROR)).isEqualTo(1.0);
+        assertThat(insects.modelCalls()).as("no text-generation call").isZero();
+        assertThat(insects.pages()).isEmpty();
+        assertThat(insects.committed()).isEmpty();
+        assertThat(cited()).isEmpty();
+        assertThat(refusals()).as("the refusal is recorded as a usage event").containsExactly(PAT);
+        assertThat(violations("catalogue.withinBudget", Level.ERROR)).hasSize(1);
     }
 
     /**
@@ -1558,88 +1257,81 @@ class IdentificationCommandImplTest {
     void pageNameRefusedByCatalogued_chargesNothingAndCallsNoModel() {
         InvariantViolationException pageName = new InvariantViolationException("insects.catalogued.pageName",
                 Set.of());
-        insectPages.cataloguedRefusal = pageName;
+        insects.refuseCatalogued(pageName);
 
-        assertThatThrownBy(() -> pageCommand(pages(true)).catalogue(PAT, links("985049"), true))
+        assertThatThrownBy(() -> command().catalogue(PAT, links("985049"), true))
                 .isSameAs(pageName);
-        assertThat(budget.reserved).as("nothing charged").hasValue(0);
-        assertThat(budget.refusedWho).as("no usage event").isEmpty();
-        assertThat(insectPages.modelCalls).as("no model call").isZero();
-        assertThat(insectPages.prepared).isEmpty();
-        assertThat(insectPages.commits).isZero();
-        assertThat(library.attributed).isEmpty();
+        assertThat(charged()).as("nothing charged").isEmpty();
+        assertThat(refusals()).as("no usage event").isEmpty();
+        assertThat(insects.modelCalls()).as("no model call").isZero();
+        assertThat(insects.pages()).isEmpty();
+        assertThat(insects.committed()).isEmpty();
+        assertThat(cited()).isEmpty();
     }
 
     @Test
     void receiverRefusalBeforeTheModelCall_chargesNothing() {
         InvariantViolationException refusedOnData = new InvariantViolationException("insects.prepare", Set.of());
-        insectPages.dataRefusal = refusedOnData;
+        insects.refusePage(refusedOnData);
 
-        assertThatThrownBy(() -> pageCommand(pages(true)).catalogue(PAT, links("985049"), true))
+        assertThatThrownBy(() -> command().catalogue(PAT, links("985049"), true))
                 .isSameAs(refusedOnData);
-        assertThat(budget.reserved).as("nothing charged").hasValue(0);
-        assertThat(budget.refusedWho).as("no usage event").isEmpty();
-        assertThat(insectPages.modelCalls).isZero();
-        assertThat(insectPages.commits).isZero();
-        assertThat(library.attributed).isEmpty();
+        assertThat(charged()).as("nothing charged").isEmpty();
+        assertThat(refusals()).as("no usage event").isEmpty();
+        assertThat(insects.modelCalls()).isZero();
+        assertThat(insects.committed()).isEmpty();
+        assertThat(cited()).isEmpty();
     }
 
     @Test
     void citationFailure_stillReturnsRank() {
-        library.failuresLeft = 1;
+        insects.citePageWithoutTitle();
 
-        EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("985049"), true);
+        EntityRef landed = command().catalogue(PAT, links("985049"), true);
 
-        assertThat(landed).isEqualTo(insectPages.ref());
-        assertThat(insectPages.commits).isEqualTo(1);
-        assertThat(library.attributed).as("the EOL page failed; the other two links are cited").hasSize(2);
+        assertThat(landed).isEqualTo(insects.ref());
+        assertThat(insects.committed()).hasSize(1);
+        assertThat(violations("catalogue.citationAttribute", Level.ERROR)).as("the library refused one").hasSize(1);
+        assertThat(cited()).as("the EOL page failed; the other two links are cited").hasSize(2);
     }
 
     @Test
     void citationNotBuilt_countedAsBuild_othersStillWritten() {
-        insectPages.pageCitationFailure = new IllegalStateException("no page citation");
+        insects.failPageCitation(new IllegalStateException("no page citation"));
 
-        EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("985049"), true);
+        EntityRef landed = command().catalogue(PAT, links("985049"), true);
 
-        assertThat(landed).isEqualTo(insectPages.ref());
-        assertThat(violations("catalogue.citationBuild", Level.ERROR)).isEqualTo(1.0);
-        assertThat(violations("catalogue.citationAttribute", Level.ERROR)).isZero();
-        assertThat(library.attributed).as("the EOL page was not built; the other two links are cited").hasSize(2);
+        assertThat(landed).isEqualTo(insects.ref());
+        assertThat(violations("catalogue.citationBuild", Level.ERROR)).hasSize(1);
+        assertThat(violations("catalogue.citationAttribute", Level.ERROR)).isEmpty();
+        assertThat(cited()).as("the EOL page was not built; the other two links are cited").hasSize(2);
     }
 
     @Test
     void receiverRefusal_propagatesUnchanged() {
         InvariantViolationException refusedByReceiver = new InvariantViolationException("plants.prepare", Set.of());
-        insectPages.prepareFailure = refusedByReceiver;
+        insects.failAfterModelCall(refusedByReceiver);
 
-        assertThatThrownBy(() -> pageCommand(pages(true)).catalogue(PAT, links("985049"), true))
+        assertThatThrownBy(() -> command().catalogue(PAT, links("985049"), true))
                 .isSameAs(refusedByReceiver);
-        assertThat(budget.reserved).as("refused after the model call: the unit is spent").hasValue(1);
-        assertThat(insectPages.commits).isZero();
-        assertThat(library.attributed).isEmpty();
+        assertThat(charged()).as("refused after the model call: the unit is spent").containsExactly(PAT);
+        assertThat(insects.committed()).isEmpty();
+        assertThat(cited()).isEmpty();
     }
 
     @Test
-    void pageCitation_isTheLandedReceiversOwnScheme() {
-        arachnidPages.held = true;
+    void pageCitation_isTheLandedReceiversOwnScheme() throws NoSuchAlgorithmException {
+        arachnids.hold();
 
-        EntityRef landed = pageCommand(pages(true)).catalogue(PAT, links("166"), false);
+        EntityRef landed = command().catalogue(PAT, links("166"), false);
 
-        assertThat(landed).isEqualTo(arachnidPages.ref());
-        assertThat(library.attributed).hasSize(3);
-        assertThat(NamedValues.value(library.attributed.getFirst().citation().name()))
+        assertThat(landed).isEqualTo(arachnids.ref());
+        List<CitationAssociation> cited = cited();
+        assertThat(cited).hasSize(3);
+        assertThat(names(cited).getFirst())
                 .as("plants and arachnids name an EOL page citation eol-<rank>-<page id>")
                 .isEqualTo("eol-araneae-166");
-        assertThat(NamedValues.value(library.attributed.get(1).citation().name()))
-                .isEqualTo("bugguide-net-araneae-" + sha256PrefixUnchecked(BUGGUIDE));
-        assertThat(insectPages.asked).isEmpty();
-    }
-
-    private static String sha256PrefixUnchecked(String url) {
-        try {
-            return sha256Prefix(url);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        assertThat(names(cited).get(1)).isEqualTo("bugguide-net-araneae-" + sha256Prefix(BUGGUIDE));
+        assertThat(insects.asked()).isEmpty();
     }
 }
