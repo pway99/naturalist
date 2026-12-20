@@ -339,8 +339,8 @@ the constraint on each element, counts each failure once under the caller's scop
 series a hand-written `filter(x -> !m.state(...).observe(level).isNotValid())` emits) and answers whether it held.
 `validState` is for acquired or computed elements; `validArguments` for the elements of a parameter, tagged
 `kind=argument` (`INFO` for a caller-sent list). A null element fails through the kind constraint itself; the null
-*collection* stays the caller's own check before the stream (M3), and the whole-collection kind check is skipped,
-since it would refuse every element for one bad one (M14). `Pages.validRows` is this predicate over a `Page`. The
+*collection* stays the caller's own check before the stream, and the whole-collection kind check is skipped,
+since it would refuse every element for one bad one. `Pages.validRows` is this predicate over a `Page`. The
 `ObserveAndFilter` recipe rewrites the hand-written one-constraint form and marks any other. `BehavioralCollection`
 does not use it: its constructor drops nulls and keeps invalid elements, so the consumer decides.
 
@@ -358,15 +358,15 @@ exception carrying `e` as the cause. It never throws, so the catch keeps its own
 `m.noticeError("jsonSerialize", e, Handling.WRAPPED); throw new IllegalStateException("...", e);`,
 `m.noticeError("sqlInsert", e, Handling.RETHROWN); throw e;` or
 `m.noticeError("httpGet", e, Handling.SWALLOWED); return FALLBACK;`. The name is the call that failed, never a
-past-tense result (`docs/observability-standards.md`, J3). Never record a caught failure with `refused(...)` at `ERROR` (or the old `state(s -> s.isTrue(false, "<name>"))`): it
+past-tense result (`docs/observability-standards.md`, rule 15). Never record a caught failure with `refused(...)` at `ERROR` (or the old `state(s -> s.isTrue(false, "<name>"))`): it
 reads as a check that can never hold, and `throwWhenInvalid()` there drops the caught exception (it takes no cause).
 `refused(...)` is right when the catch turns the failure into a *decision* observed below `ERROR` (a WARN refusal,
 an INFO signal such as `ImageMetadataSegments`); `noticeError` is always `ERROR`.
 
 **One `MethodObserver` per method.** A method that observes more than once — its arguments, then a decision, then the
 entity it wrote — obtains `MethodObserver m = observer.forMethod("name")` once and routes every observation through it
-(`m.arguments(...)`, `m.state(...)`, `m.namedEntity(...)`, `m.observable(...)`); helpers that observe on the caller's behalf take the
-`MethodObserver`, never the method name. Spelling the name as a string at each site (`observer.arguments("x", …)` here,
+(`m.arguments(...)`, `m.state(...)`, `m.namedEntity(...)`, `m.observable(...)`); a helper is never handed the
+`MethodObserver` or the method name: it observes under its own name (rule 2 of `docs/observability-standards.md`). Spelling the name as a string at each site (`observer.arguments("x", …)` here,
 `observer.forMethod("x")` there, `helper("x", …)`) is an anti-pattern: the sites drift apart on rename and the metric
 ends up scoped to a method that no longer exists. Reference: `AccountCommandImpl`.
 

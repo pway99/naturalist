@@ -1,0 +1,501 @@
+#!/usr/bin/env python3
+"""Argument observations: whether every method observes its arguments, the first of the observability scripts.
+
+Step 0  refresh the engine's model of the checkout, when it is stale or missing.
+Step 1  list every non-JUnit method, private ones included, whose arguments are not observed under its
+        own name. Each finding carries one rule:
+          TAKES_METHOD_OBSERVER   it is handed a MethodObserver
+          SHARED_METHOD_OBSERVER  it observes its arguments through a MethodObserver it did not create
+          ARGUMENTS_NOT_OBSERVED  it has arguments and observes none of them
+Step 2  among the methods step 1 passes, list every argument check whose result is ignored: the failure
+        is counted, and nothing throws, filters or branches on it.
+          ARGUMENT_RESULT_IGNORED
+Step 3  among the same methods, list every argument that none of the method's checks reads.
+          ARGUMENT_LEFT_OUT
+Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
+          CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
+          REPORTED_UNDER_ANOTHER_NAME  the name given to the constraint is not the argument's
+Step 5  among the same arguments, list the collections whose elements are not checked.
+          ELEMENTS_NOT_CHECKED
+Step 6  among the arguments those checks read, list the ones the method uses before it checks them.
+          ARGUMENT_USED_BEFORE_CHECK
+        An argument Spring itself supplies to an endpoint (Model, request, response, redirect attributes) is
+        not an argument to observe in steps 1 and 3; in any other method it is. Nor are the arguments Spring
+        injects when the app starts: those of a @Bean method, and of the constructor of a bean class or of a class that
+        only such code creates. Nor are those a framework passes to a method of ours that implements one of its own
+        (a filter, a converter, a serializer), nor those of a method withX(...) of a record that answers the same record:
+        whoever asks for the copy checks it.
+With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
+untracked files included.
+        Rules: docs/observability-standards.md
+
+The findings go to stdout as JSON, the same for the same code; timings go to stderr.
+"""
+import re
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+
+from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
+                    innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
+                    OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements)
+
+ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping', 'PostMapping', 'PutMapping',
+            'PatchMapping', 'DeleteMapping', 'RequestMapping', 'ExceptionHandler')]
+SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/mvc/support/RedirectAttributes;',
+            'Ljakarta/servlet/http/HttpServletRequest;', 'Ljakarta/servlet/http/HttpServletResponse;'}
+INJECTED = ['org.springframework.context.annotation.Bean', 'org.springframework.beans.factory.annotation.Autowired']
+COPIES = re.compile('with[A-Z]')
+METRICS_CAP, PACKED, FLOW_BATCH = 500, 700, 2500
+
+
+def framework_callbacks(engine, module, path):
+    """The methods of a file that implement one a framework declares, so that the framework supplies their arguments."""
+    found = set()
+
+    def walk(types):
+        for t in types:
+            for m in t.get('members', []):
+                family = (m.get('users') or {}).get('family') or {}
+                if any(not o['member'].startswith((ROOT_PACKAGE, 'java.')) for o in family.get('overrides', [])):
+                    found.add((module, t['fqn'], m['name'] + m['erasedDescriptor']))
+            walk(t.get('nestedTypes', []))
+
+    walk(engine.outline(path=f'{module}/src/main/java/{path}', withUsers=True)['types'])
+    return found
+
+
+def unobserved_arguments(engine):
+    """Step 1."""
+    pool = ThreadPoolExecutor(AT_ONCE)
+    def calls(owner, *names):
+        return [pool.submit(engine.sites, 'jvm_find_method', ownerFqn=owner, methodName=n) for n in names]
+
+    by_observer, by_method_observer = calls(OBSERVER, *ARGUMENT_CHECKS), calls(METHOD_OBSERVER, *ARGUMENT_CHECKS)
+    creating = calls(OBSERVER, 'forMethod')
+    testing = pool.submit(annotation_sites, engine, JUNIT)
+    serving = pool.submit(annotation_sites, engine, ENDPOINT)
+    beans, injected = pool.submit(annotation_sites, engine, BEANS), pool.submit(annotation_sites, engine, INJECTED)
+    starting = pool.submit(Startup, engine)
+    every = [n for n in engine.graph()['nodes'] if n.get('declaredInSource') and n['language'] == 'java']
+    classes = [n for n in every if n['subprojectId'] not in LEFT_OUT]
+    in_file = defaultdict(list)
+    for n in classes:
+        in_file[(n['subprojectId'], n['sourcePath'])].append(n['fqn'])
+    anonymous = []
+
+    def by_package(package):  # uncapped, constructors aside
+        try:
+            d = engine.call('java_failure_paths', entries={'package': package}, reporters=[METHOD_OBSERVER + '#noticeError'], sourceSet='main', maxRows=1)
+        except Refused as e:
+            if e.cause == 'THE_ENTRIES_SELECT_NO_METHOD':
+                return set()
+            raise
+        if len(d['entries']) != d['entryCount']:
+            raise SystemExit(f'{package}: {len(d["entries"])} of {d["entryCount"]} methods')
+        names = set()
+        for e in d['entries']:
+            module, source = e['file'].split('/src/main/java/')
+            if module in LEFT_OUT:
+                continue
+            owner, method = e['entry'].rsplit(':', 1)[0].split('#')
+            owners = [f for f in in_file[(module, source)] if f.endswith('.' + owner)]
+            if not owners:
+                anonymous.append(e['entry'])
+            names |= {f'{o}#{method}' for o in owners}
+        return names
+
+    def by_metrics(packages):  # cheaper, at most METRICS_CAP rows
+        d = engine.call('java_method_metrics', basePackages=packages, maxRows=METRICS_CAP)
+        if d['rowsOmitted']:
+            return set().union(*map(by_package, packages))
+        return {f'{r["owner"]}#{r["name"]}' for r in d['rows'] if r['subprojectId'] not in LEFT_OUT and r['name'] != r['owner'].split('.')[-1]}
+
+    def by_file(fqn):
+        d, names = engine.outline(fqn=fqn), set()
+        def walk(types):
+            for t in types:
+                names.update(f'{t["fqn"]}#{m["name"]}' for m in t['members'] if m['kind'] == 'method' and m['name'] != t['name'])
+                walk(t.get('nestedTypes', []))
+        walk(d['types'])
+        return names
+
+    size = Counter()
+    for n in every:
+        size['.'.join(n['packageName'].split('.')[:3])] += n['memberCount']
+    size.pop(ROOT_PACKAGE, None)
+    work, packed = [], []
+    for package, members in sorted(size.items(), key=lambda x: (-x[1], x[0])):
+        if members > 900:
+            work.append(pool.submit(by_package, package))
+            continue
+        home = next((b for b in packed if b[0] + members <= PACKED), None)
+        if home:
+            home[0] += members
+            home[1].append(package)
+        else:
+            packed.append([members, [package]])
+    work += [pool.submit(by_metrics, b[1]) for b in packed]
+    work += [pool.submit(by_file, n['fqn']) for n in classes if n['packageName'] == ROOT_PACKAGE and n['fqn'].count('.') == 2]
+    names = sorted(set().union({f'{n["fqn"]}#<init>' for n in classes}, *(w.result() for w in work)))
+    methods, supplied, at, flow = {}, {}, defaultdict(list), {}
+    for batch in pool.map(engine.parameters, [names[i:i + FLOW_BATCH] for i in range(0, len(names), FLOW_BATCH)]):
+        for m in batch:
+            _, _, module, _, rest = m['signature'].split(':', 4)
+            if module in LEFT_OUT:
+                continue
+            name, line = m['method'].split('#')[1].rsplit(':', 1)
+            row = {'module': module, 'owner': rest.split('#')[0].replace('/', '.'), 'method': name, 'line': int(line),
+                   'arguments': [p['name'] for p in m['parameters']], 'unnamedArguments': m.get('parametersUnread', 0), 'id': m['signature']}
+            types = parameter_types(row['id'])
+            supplied[row['id']] = {p['name'] for p in m['parameters'] if types[p['index']] in SUPPLIED}
+            methods[row['id']] = row
+            flow[row['id']] = m
+            at[(module, row['owner'], name)].append(row)
+    unplaced, checks = [], []
+
+    def callers(searches, keep=False):
+        found = set()
+        for path, module, line, c in (s for f in searches for s in f.result()):
+            if c.get('role') == 'declaration' or module in LEFT_OUT:
+                continue
+            owner, member = c.get('enclosingClassFqn') or path, c.get('enclosingMemberSig') or ''
+            rows = [r for n in {member, '<init>' if member == owner.split('.')[-1] else member}
+                    for r in at[(module, owner, n)] if r['line'] <= line]
+            if rows:
+                found.add(max(rows, key=lambda r: r['line'])['id'])
+                if keep:
+                    checks.append((max(rows, key=lambda r: r['line'])['id'], line))
+            else:
+                unplaced.append(f'{path}:{line}')
+        return found
+
+    direct, through, creates = callers(by_observer, True), callers(by_method_observer, True), callers(creating)
+
+    def rule(r):
+        if f'L{METHOD_OBSERVER.replace(".", "/")};' in r['id'].split('#', 1)[1].split(')')[0]:
+            return 'TAKES_METHOD_OBSERVER'
+        if r['id'] in through and r['id'] not in creates:
+            return 'SHARED_METHOD_OBSERVER'
+        return None if r['id'] in direct | through else 'ARGUMENTS_NOT_OBSERVED'
+
+    for path, module, line, c in serving.result():
+        owner = c.get('enclosingClassFqn') or path
+        declared = [r for r in at[(module, owner, c.get('enclosingMemberSig'))] if r['line'] >= line]
+        if c.get('position') == 'annotation' and declared:  # an annotation on the class serves no request itself
+            endpoint = min(declared, key=lambda r: r['line'])
+            endpoint['arguments'] = [a for a in endpoint['arguments'] if a not in supplied[endpoint['id']]]
+    at_startup = set()
+    for path, module, line, c in injected.result():
+        owner, member = c.get('enclosingClassFqn') or path, c.get('enclosingMemberSig')
+        declared = [r for r in at[(module, owner, '<init>' if member == owner.split('.')[-1] else member)] if r['line'] >= line]
+        if c.get('position') == 'annotation' and declared:
+            at_startup.add(min(declared, key=lambda r: r['line'])['id'])
+    for path, module, _, c in beans.result():
+        constructors = at[(module, c.get('enclosingClassFqn') or path, '<init>')]
+        if c.get('position') == 'annotation' and len(constructors) == 1:  # of several, Spring takes the @Autowired one
+            at_startup.add(constructors[0]['id'])
+    startup = starting.result()
+    unchecked = {owner: constructors for (module, owner, name), constructors in at.items() if name == '<init>'
+                 and (module, owner) not in startup.constructed and any(rule(r) for r in constructors if r['arguments'])}
+    at_startup.update(r['id'] for owner in sorted(unchecked) if startup.only_wired(owner) for r in unchecked[owner])
+    records = {n['fqn'] for n in classes if n['kind'] == 'record'}
+    copying = {i for i, r in methods.items() if r['owner'] in records and COPIES.match(r['method'])
+               and re.split(r'[/$]', i.rsplit(')', 1)[1].rstrip(';'))[-1] == r['owner'].rsplit('.', 1)[-1]}
+    source = {n['fqn']: n['sourcePath'] for n in classes}
+    overriding = {(f['subprojectId'], f'{f["path"].replace(".", "/")}.java') for f in
+                  engine.call('jvm_find_type', fqn='java.lang.Override', sourceSet='main', mode='counts')['files']}
+    in_question = overriding & {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments']}
+    callbacks = set().union(*pool.map(lambda f: framework_callbacks(engine, *f), sorted(in_question)))
+    called_back = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in callbacks}
+    for i in at_startup | copying | called_back:
+        methods[i].update(arguments=[], unnamedArguments=0)
+    tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
+    having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments'] or r['id'] in at_startup & (direct | through)]
+    tested = [r for r in having if (r['module'], source[r['owner']][:-5].replace('/', '.')) not in tests]
+    subject = [r for r in tested if not f'{r["owner"]}.'.startswith(OBSERVING)]
+    findings = sorted(({'rule': rule(r), **r} for r in subject if rule(r)), key=lambda r: (r['module'], r['owner'], r['line'], r['id']))
+    at_fault = {r['id'] for r in findings}
+    engine.flow = flow
+    passed = {r['id']: r for r in subject if r['id'] not in at_fault}
+    engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
+                     for i, line in checks if i in passed]
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'observed': len(subject) - len(findings), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+            'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
+            'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
+
+
+def ignored_results(engine):
+    """Step 2. A check's result is used when the next call after it, observe(Level) aside, is one that uses a result."""
+    calls, findings, unfound = observation_calls(engine), [], []
+    for check in engine.checks:
+        path = check['file'].split('/src/main/java/')[1][:-5].replace('/', '.')
+        here = calls[(check['module'], path)]
+        on_line = [i for i, c in enumerate(here) if c['at'][0] == check['checkLine'] and c['name'] in ARGUMENT_CHECKS and c['starts']]
+        if not on_line:
+            unfound.append(f'{check["file"]}:{check["checkLine"]}')
+            continue
+        check['spans'], ignored = [], False
+        for i in on_line:
+            after = [c for c in here[i + 1:i + 2] if c['method'] == here[i]['method']]
+            check['spans'].append((check['checkLine'], after[0]['at'][0] if after else check['checkLine']))
+            following = next((c for c in here[i + 1:] if c['name'] != 'observe'), None)
+            # a filter's predicate is the result itself
+            ignored |= here[i]['name'] == 'arguments' and not (
+                following and not following['starts'] and following['method'] == here[i]['method'])
+        if ignored:
+            findings.append({'rule': 'ARGUMENT_RESULT_IGNORED', **{k: v for k, v in check.items() if k != 'spans'}})
+    findings.sort(key=lambda r: (r['file'], r['checkLine'], r['id']))
+    return {'counts': {'checks': len(engine.checks), 'ignored': len(findings)}, 'cannotSee': sorted(unfound), 'ignored': findings}
+
+
+def arguments_left_out(engine):
+    """Step 3. A check reads an argument inside its lambda, so the engine calls that use CAPTURED."""
+    methods = defaultdict(list)
+    for check in engine.checks:
+        methods[check['id']].append(check)
+    flow = engine.flow
+    findings, unnamed = [], []
+    for method, checks in methods.items():
+        spans = [s for c in checks for s in c.get('spans', [])]
+        checked = {p['name'] for p in flow[method]['parameters'] for u in p['uses']
+                   if u['kind'] == 'CAPTURED' and any(first <= u['line'] <= last for first, last in spans)}
+        row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
+        left_out = [a for a in row['arguments'] if a not in checked]
+        if left_out:
+            findings.append({'rule': 'ARGUMENT_LEFT_OUT', **row, 'leftOut': left_out})
+        if row['unnamedArguments']:
+            unnamed.append(f'{row["file"]}:{row["line"]}')
+    findings.sort(key=lambda r: (r['file'], r['line'], r['id']))
+    return {'counts': {'methods': len(methods), 'withArgumentsLeftOut': len(findings), 'argumentsLeftOut': sum(len(f['leftOut']) for f in findings)},
+            'cannotSee': sorted(unnamed), 'leftOut': findings}
+
+
+def constraints_and_names(engine):
+    """Step 4. Pairs each argument a check reads with the constraint that reads it, by the line its name string is on."""
+    kind_of, constraints = kinds_and_constraints(engine)
+    engine.kind_of, engine.constraints, engine.reading = kind_of, constraints, {}
+    methods = defaultdict(list)
+    for check in engine.checks:
+        methods[check['id']].append(check)
+    findings, unpaired, paired = [], [], 0
+    for method, checks in methods.items():
+        row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
+        types, spans = parameter_types(method), [s for c in checks for s in c.get('spans', [])]
+        here = constraints[row['file'].split('/src/main/java/')[1]]
+        for p in engine.flow[method]['parameters']:
+            argument = p['name']
+            if argument not in row['arguments']:
+                continue
+            reading, unclear = set(), False
+            for use in p['uses']:
+                end = next((last for first, last in spans if first <= use['line'] <= last), None)
+                if use['kind'] != 'CAPTURED' or end is None:
+                    continue
+                after = [c for c in here if use['line'] <= c[0] <= end]
+                nearest = [c for c in after if c[0] == min(a[0] for a in after)]
+                same = [c for c in nearest if c[2] and (c[2] == argument or c[2].startswith(argument + '.'))]
+                unclear |= not same and len(nearest) != 1
+                reading |= set(same or (nearest if len(nearest) == 1 else []))
+            if not reading:
+                if unclear:
+                    unpaired.append(f'{row["file"]}:{row["line"]} {argument}')
+                continue
+            paired += 1
+            engine.reading[(method, argument)] = {c[1].removesuffix('OrNull') for c in reading}
+            found = {**row, 'argument': argument, 'checkedBy': sorted(f'{c[1]}:{c[2]}' for c in reading)}
+            declared = types[p['index']]
+            kind = kind_of.get(declared[1:-1].replace('/', '.').replace('$', '.')) if declared[0] == 'L' else None
+            if kind and not {c[1].removesuffix('OrNull') for c in reading} & CHECKED_BY[kind]:
+                findings.append({'rule': 'CONSTRAINT_TOO_WEAK', **found, 'kind': kind.split('.')[-1], 'expected': sorted(CHECKED_BY[kind])})
+            named = [c[2] for c in reading if c[1] not in CONDITIONS]
+            if named and None not in named and argument not in {n.split('.')[0] for n in named}:
+                findings.append({'rule': 'REPORTED_UNDER_ANOTHER_NAME', **found})
+    findings.sort(key=lambda r: (r['rule'], r['file'], r['line'], r['id'], r['argument']))
+    return {'counts': {'argumentsPaired': paired, **Counter(f['rule'] for f in findings)}, 'cannotSee': sorted(unpaired), 'found': findings}
+
+
+def node(uuid):
+    return uuid[:-13], int(uuid.split('-')[-1], 16)
+
+
+def declared(engine, fqn, **narrowed):
+    try:
+        return engine.call('jvm_find_type', fqn=fqn, sourceSet='main', siteKind='signature', mode='sites', lines='none', **narrowed)['files']
+    except Refused as e:
+        if e.cause == 'THE_TYPE_IS_NOT_IN_THE_REGISTRY':
+            return []
+        raise
+
+
+def type_arguments(engine):
+    """Every type argument in the project with its tree position, and the declarations naming each container."""
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        return engine.graph(), list(pool.map(lambda c: declared(engine, c), CONTAINERS))
+
+
+def held_types(engine, owners):
+    """For every method of engine.flow: {(signature, parameter index): [the types its collection holds]}.
+
+    The engine numbers a file's tree nodes in source order, so what a container holds follows it directly. The methods
+    whose containers do not line up with their descriptors are the second answer."""
+    containers, held, by_member = defaultdict(dict), defaultdict(dict), defaultdict(list)
+    graph, declarations = type_arguments(engine)
+    for container, files in zip(CONTAINERS, declarations):
+        for f in files:
+            for s in f['sites']:
+                unit, n = node(s['uuid'])
+                containers[unit][n] = container
+                by_member[(f['subprojectId'], s['context'].get('enclosingClassFqn') or f['path'], s['context'].get('enclosingMemberSig'))].append((unit, n))
+    source = {n['fqn']: n['sourcePath'][:-5].replace('/', '.') for n in graph['nodes'] if n.get('sourcePath')}
+    cut = defaultdict(set)
+    for edge in graph['edges']:
+        if edge['kind'] != 'type_arg':
+            continue
+        for s in edge['sites']:
+            unit, n = node(s['nodeId'])
+            held[unit][n] = edge['target']
+        if edge['sitesOmitted'] and edge['target'] in engine.kind_of and edge['source'] in owners:
+            cut[edge['target']].add(source[edge['source']])  # the graph lists ten sites an edge: ask for the rest
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        targets = sorted(cut)
+        for target, files in zip(targets, pool.map(lambda t: declared(engine, t, files=sorted(cut[t])), targets)):
+            for f in files:
+                for s in f['sites']:
+                    unit, n = node(s['uuid'])
+                    if n not in containers[unit]:
+                        held[unit].setdefault(n, target)
+
+    families = defaultdict(list)
+    for signature, m in engine.flow.items():
+        name, line = m['method'].split('#')[1].rsplit(':', 1)
+        _, _, module, _, rest = signature.split(':', 4)
+        families[(module, rest.split('#')[0].replace('/', '.'), name)].append((int(line), signature))
+    answer, apart = {}, set()
+    for (module, owner, name), overloads in families.items():
+        outer, last = [], None
+        for unit, n in sorted(by_member[(module, owner, owner.split('.')[-1] if name == '<init>' else name)]):
+            if last and last[0] == unit and n <= last[1]:
+                continue  # inside the container before it
+            holds, end, k = [], n, n + 1
+            while k - end <= 2:  # a nested container or a wildcard takes one position of its own
+                if k in containers[unit] or k in held[unit]:
+                    holds.append(held[unit].get(k) or containers[unit][k])
+                    end = k
+                k += 1
+            outer.append((containers[unit][n], holds))
+            last = unit, end
+        expected = []
+        for _, signature in sorted(overloads):
+            for i, t in [(None, signature.rsplit(')', 1)[1])] + list(enumerate(parameter_types(signature))):
+                if t[1:-1].replace('/', '.') in CONTAINERS:
+                    expected.append(((signature, i), t[1:-1].replace('/', '.')))
+        if [c for _, c in expected] != [c for c, _ in outer]:
+            apart |= {signature for _, signature in overloads}
+            continue
+        answer.update({key: holds for (key, _), (_, holds) in zip(expected, outer)})
+    return answer, apart
+
+
+def header_end(body, statement):
+    """The last line that works on what the statement reads: an if's condition says nothing about its branches."""
+    if statement['kind'] != 'IfTree':
+        return statement['endLine']
+    return min((s['startLine'] for s in body if s['parentId'] == statement['nodeId']), default=statement['endLine'])
+
+
+def unchecked_elements(engine):
+    """Step 5. A collection's elements are checked by a constraint on the whole of it, by a filter, or in a loop over it."""
+    methods = defaultdict(list)
+    for check in engine.checks:
+        methods[check['id']].append(check)
+    # only a collection that no constraint covers whole needs to be looked into
+    holds, apart = held_types(engine, {methods[m][0]['owner'] for (m, _), by in engine.reading.items() if not by & CHECKS_ELEMENTS
+                                       and any(t[1:-1].replace('/', '.') in CONTAINERS for t in parameter_types(m))})
+    open_questions, findings, unread, collections = defaultdict(list), [], [], 0
+    for method, checks in methods.items():
+        row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
+        types = parameter_types(method)
+        for p in engine.flow[method]['parameters']:
+            if p['name'] not in row['arguments'] or types[p['index']][1:-1].replace('/', '.') not in CONTAINERS:
+                continue
+            collections += 1
+            if method in apart:
+                unread.append(f'{row["file"]}:{row["line"]} {p["name"]}')
+                continue
+            kinds = {engine.kind_of[t] for t in holds[(method, p['index'])] if t in engine.kind_of}
+            constraints = engine.reading.get((method, p['name']))
+            fitting = set().union(*(CHECKED_BY[k] for k in kinds))
+            if not kinds or constraints is None or constraints & (CHECKS_ELEMENTS | fitting):
+                continue
+            found = {'rule': 'ELEMENTS_NOT_CHECKED', **row, 'argument': p['name'],
+                     'holds': [t for t in holds[(method, p['index'])] if t in engine.kind_of], 'checkedBy': sorted(constraints)}
+            reads = {u['line'] for u in p['uses'] if u['kind'] == 'READ'}
+            later = sorted({c['checkLine'] for c in checks if any(r <= c['checkLine'] for r in reads)})
+            if later:
+                open_questions[method].append((found, reads, later, fitting))
+            else:
+                findings.append(found)
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        asked = list(open_questions.values())
+        for questions, body in zip(asked, pool.map(lambda q: statements(engine, q[0][0]), asked)):
+            for found, reads, later, fitting in questions:
+                here = engine.constraints[found['file'].split('/src/main/java/')[1]]
+                elementwise = set()
+                # the statements that read the collection: a chain over it, or a loop whose header names it
+                reading = [innermost(body, r) for r in reads]
+                for line in later:
+                    if any(s and s['startLine'] <= line <= header_end(body, s) for s in reading):
+                        end = min([innermost(body, line)['endLine']] + [n - 1 for n in later if n > line])
+                        elementwise |= {c[1].removesuffix('OrNull') for c in here if line <= c[0] <= end}
+                if not elementwise & fitting:
+                    findings.append({**found, 'elementsCheckedBy': sorted(elementwise)})
+    findings.sort(key=lambda r: (r['file'], r['line'], r['id'], r['argument']))
+    return {'counts': {'collectionArguments': collections, 'ELEMENTS_NOT_CHECKED': len(findings)}, 'cannotSee': sorted(unread), 'found': findings}
+
+
+def used_before_check(engine):
+    """Step 6. A use inside any check of the method is not one: a check may read several arguments."""
+    methods, findings = defaultdict(list), []
+    for check in engine.checks:
+        methods[check['id']].append(check)
+    for method, checks in methods.items():
+        spans = [s for c in checks for s in c.get('spans', [])]
+        row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
+        for p in engine.flow[method]['parameters']:
+            if p['name'] not in row['arguments']:
+                continue
+            first = min((a for a, b in spans for u in p['uses'] if u['kind'] == 'CAPTURED' and a <= u['line'] <= b), default=None)
+            early = sorted({u['line'] for u in p['uses'] if first and row['line'] <= u['line'] < first
+                            and not any(a <= u['line'] <= b for a, b in spans)})
+            if early:
+                findings.append({'rule': 'ARGUMENT_USED_BEFORE_CHECK', **row, 'argument': p['name'], 'usedAt': early, 'checkLine': first})
+    findings.sort(key=lambda r: (r['file'], r['line'], r['id'], r['argument']))
+    return {'counts': {'ARGUMENT_USED_BEFORE_CHECK': len(findings)}, 'found': findings}
+
+
+def look(engine, step):
+    found = step('step 1', unobserved_arguments)
+    ignored = step('step 2', ignored_results)
+    found['counts'].update(ignoredResults=ignored['counts']['ignored'])
+    found['cannotSee']['checksNotFound'] = ignored['cannotSee']
+    found['ignoredResults'] = ignored['ignored']
+    left_out = step('step 3', arguments_left_out)
+    found['counts'].update({k: v for k, v in left_out['counts'].items() if k != 'methods'})
+    found['cannotSee']['compactConstructors'] = left_out['cannotSee']
+    found['argumentsLeftOut'] = left_out['leftOut']
+    described = step('step 4', constraints_and_names)
+    found['counts'].update(described['counts'])
+    found['cannotSee']['argumentsNotPaired'] = described['cannotSee']
+    found['constraintsAndNames'] = described['found']
+    elements = step('step 5', unchecked_elements)
+    found['counts'].update(elements['counts'])
+    found['cannotSee']['elementsNotRead'] = elements['cannotSee']
+    found['elementsNotChecked'] = elements['found']
+    early = step('step 6', used_before_check)
+    found['counts'].update(early['counts'])
+    found['usedBeforeCheck'] = early['found']
+    return found
+
+
+if __name__ == '__main__':
+    run(__doc__, look, ahead=(observation_calls, kinds_and_constraints, type_arguments))

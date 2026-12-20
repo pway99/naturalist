@@ -68,3 +68,4 @@ secrets/
 
 ### Runtime image store (naturalist.images.root); seed photos live on the classpath
 /data/
+__pycache__/

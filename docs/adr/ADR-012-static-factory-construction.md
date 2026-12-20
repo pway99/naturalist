@@ -16,7 +16,8 @@ Static factories are the public instantiation API. Constructors are not the inte
 
 - Canonical constructor is necessarily public (Java requirement for public records).
 - Enforcement by convention: call sites use `Foo.of(...)`, not `new Foo(...)`.
-- Compact constructor enforces invariants (`Objects.requireNonNull`, blank checks).
+- The compact constructor checks nothing: `invariants()` declares what is valid, and whoever is handed the record
+  checks it ([observability standards](../observability-standards.md), rules 17, 18 and 25).
 
 **Factory naming**
 

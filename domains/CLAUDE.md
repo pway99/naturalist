@@ -265,7 +265,7 @@ Quick-reference constraints:
   sub-context. No cross-sub-context repository access.
 - **A read checks its arguments and hands on what it read, unobserved and never thrown on.** A
   repository read is a producer (ADR-017): an invalid entity read from storage is handed to the
-  consumer, which observes it and decides whether the invalid aspects matter to it (J4 in
+  consumer, which observes it and decides whether the invalid aspects matter to it (rule 26 of
   `docs/observability-standards.md`). Each domain-specific read checks its arguments with
   `observer().arguments("getByX", ...).throwWhenInvalid()` and returns the result. Reference:
   `InsectLifeStageEntityRepositoryRdbms.getByParentName`. Decided 2026-11-27.

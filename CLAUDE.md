@@ -337,21 +337,13 @@ credential. Run the credential grep from the non-negotiables alongside it.
 changes nothing. Design:
 [`docs/plans/2026-08-23-naturalist-rewrite-enforcement-design.md`](docs/plans/2026-08-23-naturalist-rewrite-enforcement-design.md).
 
-Then the observability review. Before declaring complete any task that changed `src/main/java`,
-dispatch the `observability-reviewer` agent with `checkout: <this checkout's absolute path>`,
-`base: <ref>` and `pin:` the output of
-`git -C <checkout> diff <base> -- '*/src/main/java/*' | git hash-object --stdin`, so it reviews
-the code you meant rather than files still being edited (it answers `Moving target` when the diff
-no longer matches; no commit is needed) — after your builds have finished, never alongside a running `mvn` (the engine cannot build its
-index while Maven is writing `target/`); fix
-every finding it reports, and re-dispatch until it reports `No findings` or only findings you
-cannot settle (marked *uncertain*, or needing Pat's decision). When Pat rules on a finding,
-write the ruling into `docs/observability-standards.md` (and, if it changes how the reviewer
-works, `.claude/agents/observability-reviewer.md`) **before** re-dispatching: the reviewer knows
-only those files, so a ruling left in the conversation comes back as the same finding on the next
-run. Tell Pat only the findings you could not settle, plus every
-row of its "Existing code" section. Fix only the report's main section — lines you added or edited,
-and what your change broke. Never fix "Existing code" rows in the same task: Pat reviews existing
-code separately, in chunks, and a small change must stay a small diff. Rubric:
-[`docs/observability-standards.md`](docs/observability-standards.md). Pat runs the same review
-on any PR, branch, or path of existing code with `/observability-review [PR# | branch | path]`.
+Then the observability review. Before declaring complete any task that changed `src/main/java`, dispatch the
+`observability-reviewer` agent with `checkout: <this checkout's absolute path>` and `base: <ref>`, after your builds have
+finished and with no edit in progress: it runs `tooling/observability-review/review.py` on the working tree, uncommitted
+work included. Fix every finding under *This change*, and re-dispatch until it reports `No findings` or only findings you
+cannot settle (marked *uncertain*, or needing Pat's decision). When Pat rules on a finding, write the ruling into
+`docs/observability-standards.md` **before** re-dispatching: the agent knows only that file, so a ruling left in the
+conversation comes back as the same finding. Tell Pat only the findings you could not settle, and the *Existing code*
+counts. Never fix existing code in the same task: Pat reviews it separately, in chunks, and a small change must stay a
+small diff. Pat runs the same review on any PR, branch, or path of existing code with
+`/observability-review [PR# | branch | path]`.
