@@ -903,7 +903,7 @@ class InsectIdentificationReceiverTest {
 
         assertThat(kept.citations()).extracting(RankCitation::source).containsExactly(valid);
         assertThat(query.species().getByName(AURIFER)).isPresent();
-        assertThat(nte.counts().violations("InsectIdentificationReceiver.prepare.citation.source.title"))
+        assertThat(nte.counts().violations("InsectIdentificationReceiver.validCitations.citation.source.title"))
                 .singleElement()
                 .satisfies(count -> assertThat(count.level()).isEqualTo(Level.WARN.tagValue()));
     }

@@ -490,7 +490,7 @@ class PlantIdentificationReceiverTest {
 
         assertThat(kept.citations()).extracting(RankCitation::source).containsExactly(valid);
         assertThat(query.species().getByName(PlantSpeciesName.of("quercus-agrifolia"))).isPresent();
-        assertThat(violations("prepare.citation.source.title", Level.WARN)).isEqualTo(1.0);
+        assertThat(violations("validCitations.citation.source.title", Level.WARN)).isEqualTo(1.0);
     }
 
     private static OnlineSource factCitation(String name, String title) {

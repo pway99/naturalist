@@ -20,6 +20,7 @@ import com.naturalist.ddd.WebAddress;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.library.CitationAssociation;
+import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.CitationAssociationTestEntitySource;
 import com.naturalist.library.CitationTestEntitySource;
 import com.naturalist.library.LibraryCommand;
@@ -654,13 +655,13 @@ class IdentificationCommandImplTest {
     }
 
     @Test
-    void identify_aCitationTheLibraryRefuses_theOthersAreWritten_andTheRankStands() {
+    void identify_aCitationThatBreaksItsRules_theOthersAreWritten_andTheRankStands() {
         arachnids.returnCitations(fact("eol-araneae-a", ""), fact("eol-araneae-b", "B"));
 
         assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
 
         assertThat(names(cited())).containsExactly("eol-araneae-b");
-        assertThat(violations("handOff.citationAttribute", Level.ERROR)).hasSize(1);
+        assertThat(violations("attribute.citation.source.title", Level.WARN)).hasSize(1);
         assertThat(store.held("identification")).isEmpty();
     }
 
@@ -671,8 +672,8 @@ class IdentificationCommandImplTest {
         assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
 
         assertThat(names(cited())).containsExactly("eol-araneae-b");
-        assertThat(violations("handOff.catalogued.citations", Level.WARN)).hasSize(1);
-        assertThat(violations("handOff.citationAttribute", Level.ERROR)).hasSize(1);
+        assertThat(violations("observed.catalogued.citations", Level.WARN)).hasSize(1);
+        assertThat(violations("attribute.citation", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -683,7 +684,7 @@ class IdentificationCommandImplTest {
                 received -> assertThat(received.landing()).isEqualTo(arachnids.ref()));
 
         assertThat(cited()).isEmpty();
-        assertThat(violations("handOff.catalogued.citations", Level.WARN)).hasSize(1);
+        assertThat(violations("observed.catalogued.citations", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -693,7 +694,7 @@ class IdentificationCommandImplTest {
         assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
 
         assertThat(cited()).isEmpty();
-        assertThat(violations("handOff.catalogued", Level.WARN)).hasSize(1);
+        assertThat(violations("observed.catalogued", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -703,7 +704,7 @@ class IdentificationCommandImplTest {
         assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
 
         assertThat(cited()).isEmpty();
-        assertThat(violations("handOff.catalogued.landed", Level.WARN)).hasSize(1);
+        assertThat(violations("observed.catalogued.landed", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -1246,7 +1247,7 @@ class IdentificationCommandImplTest {
         assertThat(command().catalogue(PAT, links("985049"), true)).isEqualTo(insects.ref());
 
         assertThat(cited()).hasSize(3);
-        assertThat(violations("catalogue.catalogued.citations", Level.WARN)).hasSize(1);
+        assertThat(violations("observed.catalogued.citations", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -1256,8 +1257,8 @@ class IdentificationCommandImplTest {
         command().catalogue(PAT, links("985049"), true);
 
         assertThat(cited()).isEmpty();
-        assertThat(violations("catalogue.catalogued", Level.WARN)).hasSize(1);
-        assertThat(violations("catalogue.landed", Level.WARN)).hasSize(1);
+        assertThat(violations("observed.catalogued", Level.WARN)).hasSize(1);
+        assertThat(violations("linkCitations.landed", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -1267,8 +1268,8 @@ class IdentificationCommandImplTest {
         command().catalogue(PAT, links("985049"), true);
 
         assertThat(cited()).isEmpty();
-        assertThat(violations("catalogue.catalogued.landed", Level.WARN)).hasSize(1);
-        assertThat(violations("catalogue.landed", Level.WARN)).hasSize(1);
+        assertThat(violations("observed.catalogued.landed", Level.WARN)).hasSize(1);
+        assertThat(violations("linkCitations.landed", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -1416,8 +1417,54 @@ class IdentificationCommandImplTest {
 
         assertThat(landed).isEqualTo(insects.ref());
         assertThat(insects.committed()).hasSize(1);
-        assertThat(violations("catalogue.citationAttribute", Level.ERROR)).as("the library refused one").hasSize(1);
+        assertThat(violations("attribute.citation.source.title", Level.WARN)).as("never sent to the library").hasSize(1);
         assertThat(cited()).as("the EOL page failed; the other two links are cited").hasSize(2);
+    }
+
+    @Test
+    void citationTheLibraryRefuses_countedAndTheOthersAreStillWritten() {
+        RuntimeException refusal = new IllegalStateException("the library refused it");
+        IdentificationCommand command = new IdentificationCommandImpl(gates, nte.get(IdentificationBudget.class), vision,
+                nte.get(EolHierarchyQuery.class), store, receivers, new FirstCitationRefused(nte.get(LibraryCommand.class),
+                        refusal));
+
+        EntityRef landed = command.catalogue(PAT, links("985049"), true);
+
+        assertThat(landed).isEqualTo(insects.ref());
+        assertThat(violations("attribute.citationAttribute", Level.ERROR)).hasSize(1);
+        assertThat(cited()).as("the EOL page was refused; the other two links are cited").hasSize(2);
+    }
+
+    /** The real library, but for the first citation it is asked to attribute, which it refuses. */
+    private static final class FirstCitationRefused implements LibraryCommand {
+
+        private final LibraryCommand library;
+        private final RuntimeException refusal;
+        private boolean refused;
+
+        private FirstCitationRefused(LibraryCommand library, RuntimeException refusal) {
+            this.library = library;
+            this.refusal = refusal;
+        }
+
+        @Override
+        public CitationCommand citations() {
+            return library.citations();
+        }
+
+        @Override
+        public CitationAssociationCommand citationAssociations() {
+            return library.citationAssociations();
+        }
+
+        @Override
+        public void attributeCitation(CitationAttribution attribution) {
+            if (!refused) {
+                refused = true;
+                throw refusal;
+            }
+            library.attributeCitation(attribution);
+        }
     }
 
     @Test
@@ -1427,8 +1474,8 @@ class IdentificationCommandImplTest {
         EntityRef landed = command().catalogue(PAT, links("985049"), true);
 
         assertThat(landed).isEqualTo(insects.ref());
-        assertThat(violations("catalogue.citationBuild", Level.ERROR)).hasSize(1);
-        assertThat(violations("catalogue.citationAttribute", Level.ERROR)).isEmpty();
+        assertThat(violations("linkCitations.citationBuild", Level.ERROR)).hasSize(1);
+        assertThat(violations("attribute.citationAttribute", Level.ERROR)).isEmpty();
         assertThat(cited()).as("the EOL page was not built; the other two links are cited").hasSize(2);
     }
 

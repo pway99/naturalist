@@ -241,7 +241,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         FeatureResolution featureResolution = resolveFeatures(combined, reuse, candidateIds, carried);
 
         // 5. CITATIONS -- built here, best-effort, and returned by commit; an invalid one is counted and left out
-        List<RankCitation> citations = validCitations(methodObserver, visionCitations(authorityRefs));
+        List<RankCitation> citations = validCitations(visionCitations(authorityRefs));
 
         // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no photo and no observation
         return new CatalogIdentification(
@@ -405,7 +405,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         // 6. CITATIONS -- of the facts the description states, returned by commit; an invalid one is counted and left
         // out
         EntityRef identified = new EntityRef(INSECTS_DOMAIN, (EntityName) rankName);
-        List<RankCitation> citations = validCitations(methodObserver, written.citations().stream()
+        List<RankCitation> citations = validCitations(written.citations().stream()
                 .map(fact -> new RankCitation(identified, fact, InsectRankDescriber.FACT_NOTE))
                 .toList());
 
@@ -849,18 +849,32 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 page, citation.title(), null, null, null);
     }
 
-    /** Each rank's references as citations, in order. One that cannot be built is noticed and left out. */
+    /**
+     * Each rank's references as citations, in order. One that cannot be built is noticed and left out, and so is a
+     * reference that breaks its own rules; a missing argument is counted at WARN and nothing is cited.
+     */
     private static List<RankCitation> visionCitations(Map<InsectRankName, Set<AuthorityReference>> authorityRefs) {
+        MethodObserver methodObserver = observer.forMethod("visionCitations");
+        if (methodObserver.arguments(i -> i
+                .notNull(authorityRefs, "authorityRefs")
+                .whenNotNull(authorityRefs, c -> c.noNullElements(authorityRefs.values(), "authorityRefs")))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
         List<RankCitation> citations = new ArrayList<RankCitation>();
         for (Map.Entry<InsectRankName, Set<AuthorityReference>> entry : authorityRefs.entrySet()) {
             EntityName rankName = (EntityName) entry.getKey();
-            for (AuthorityReference ref : entry.getValue()) {
+            List<AuthorityReference> refs = entry.getValue().stream()
+                    .filter(methodObserver.validArguments(Level.WARN, (i, ref) -> i.valueObject(ref, "authorityRefs")))
+                    .toList();
+            for (AuthorityReference ref : refs) {
                 try {
                     citations.add(new RankCitation(new EntityRef(INSECTS_DOMAIN, rankName),
                             rankCitation(rankName, ref), VISION_NOTE));
                 } catch (Exception e) {
                     // degraded: the identification goes on without this citation
-                    observer.noticeError("visionCitations", "citationBuild", e, Handling.SWALLOWED);
+                    methodObserver.noticeError("citationBuild", e, Handling.SWALLOWED);
                 }
             }
         }
@@ -871,9 +885,16 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
      * {@code citations} without those that break their own rules, each counted at WARN: the aggregate checks its
      * citations, so one bad citation left in would refuse the whole write.
      */
-    private static List<RankCitation> validCitations(MethodObserver methodObserver, List<RankCitation> citations) {
+    private static List<RankCitation> validCitations(List<RankCitation> citations) {
+        MethodObserver methodObserver = observer.forMethod("validCitations");
+        if (methodObserver.arguments(i -> i
+                .notNull(citations, "citations"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
         return citations.stream()
-                .filter(methodObserver.validState(Level.WARN, (s, c) -> s.valueObject(c, "citation")))
+                .filter(methodObserver.validArguments(Level.WARN, (i, c) -> i.valueObject(c, "citation")))
                 .toList();
     }
 

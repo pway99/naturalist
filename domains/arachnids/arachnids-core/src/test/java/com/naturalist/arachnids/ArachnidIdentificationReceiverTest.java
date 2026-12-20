@@ -420,7 +420,7 @@ class ArachnidIdentificationReceiverTest {
                 .containsExactly(CitationName.of("eol-testomisidae-900000001"), valid.name(),
                         CitationName.of("eol-misumena-900000002"), CitationName.of("eol-misumena-vatia-900000003"));
         assertThat(query.families().getByName(ArachnidFamilyName.of("testomisidae"))).isPresent();
-        assertThat(violations("prepare.citation.source.title", Level.WARN)).isEqualTo(1.0);
+        assertThat(violations("rankCitations.cited.title", Level.WARN)).isEqualTo(1.0);
     }
 
     // ----- the rank source -----
@@ -746,7 +746,7 @@ class ArachnidIdentificationReceiverTest {
 
         assertThat(kept.citations()).extracting(RankCitation::source).containsExactly(valid);
         assertThat(query.species().getByName(ArachnidSpeciesName.of("misumena-vatia"))).isPresent();
-        assertThat(violations("prepare.citation.source.title", Level.WARN)).isEqualTo(1.0);
+        assertThat(violations("validCitations.citation.source.title", Level.WARN)).isEqualTo(1.0);
     }
 
     @Test

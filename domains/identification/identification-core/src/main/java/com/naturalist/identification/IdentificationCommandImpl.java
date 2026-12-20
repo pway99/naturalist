@@ -181,15 +181,15 @@ class IdentificationCommandImpl implements IdentificationCommand {
             // CREATE -- the budget unit is reserved by the receiver's call of it, after its checks of the page and
             // immediately before its description call: a page it refuses on its data costs nothing. A receiver's
             // refusal of the page (an InvariantViolationException) reaches the caller as it is
-            Catalogued created = create(methodObserver, receiver, new PagePlacement(placement, naturalist),
+            Catalogued created = create(receiver, new PagePlacement(placement, naturalist),
                     () -> reserve(methodObserver, naturalist));
             landed = created.landed();
             citations.addAll(created.citations());
         }
 
         // CITE -- what the receiver returned, then every link, the EOL page included, for the landed rank
-        citations.addAll(linkCitations(methodObserver, receiver, landed, placement, links));
-        attribute(methodObserver, citations);
+        citations.addAll(linkCitations(receiver, landed, placement, links));
+        attribute(citations);
         return landed;
     }
 
@@ -228,24 +228,28 @@ class IdentificationCommandImpl implements IdentificationCommand {
      * The receiver's page write: prepare outside any transaction (its one description call, before which it runs
      * {@code beforeModelCall}), then commit. Returns what it saved, with the citations left to write.
      */
-    private static <P> Catalogued create(MethodObserver methodObserver, IdentificationReceiver<P> receiver,
-                                         PagePlacement page, Runnable beforeModelCall) {
+    private static <P> Catalogued create(IdentificationReceiver<P> receiver, PagePlacement page,
+                                         Runnable beforeModelCall) {
+        observer.arguments("create", i -> i
+                .notNull(receiver, "receiver")
+                .valueObject(page, "page")
+                .notNull(beforeModelCall, "beforeModelCall"))
+                .throwWhenInvalid();
         P prepared = receiver.prepare(page, beforeModelCall);
-        return observed(methodObserver, receiver.commit(prepared));
+        return observed(receiver.commit(prepared));
     }
 
     /**
      * What a receiver's commit returned, safe to read. Its ranks are saved, so a broken rule is counted at WARN and
      * never thrown: a missing list of citations is read as empty, and anything else is handed on as it is.
      */
-    private static Catalogued observed(MethodObserver methodObserver, @Nullable Catalogued catalogued) {
-        methodObserver.state(s -> s
+    private static Catalogued observed(@Nullable Catalogued catalogued) {
+        return observer.arguments("observed", i -> i
                 .valueObject(catalogued, "catalogued"))
-                .observe(Level.WARN);
-        if (catalogued == null) {
-            return new Catalogued(null, List.of());
-        }
-        return catalogued.citations() == null ? new Catalogued(catalogued.landed(), List.of()) : catalogued;
+                .observe(Level.WARN)
+                .whenValid(() -> catalogued)
+                .otherwise(() -> catalogued == null ? new Catalogued(null, List.of())
+                        : catalogued.citations() == null ? new Catalogued(catalogued.landed(), List.of()) : catalogued);
     }
 
     /**
@@ -263,14 +267,25 @@ class IdentificationCommandImpl implements IdentificationCommand {
     }
 
     /**
-     * Writes each citation for its rank, in its own library transaction. One that fails to write, or is missing, is
-     * counted and the rest proceed: the ranks are saved either way.
+     * Writes each citation for its rank, in its own library transaction. One that is missing or breaks its own rules is
+     * counted at WARN and never sent; one that fails to write is counted too. The rest proceed: the ranks are saved
+     * either way.
      */
     @SuppressRepeatedSelect(reason = "Each citation attributes in its own transaction, so one failure leaves the "
             + "others standing; a correction carries at most CorrectionLinks.MAX_LINKS links, and a receiver returns "
             + "only those of one identification's few ranks and their facts.")
-    private void attribute(MethodObserver methodObserver, List<RankCitation> citations) {
-        for (RankCitation citation : citations) {
+    private void attribute(List<RankCitation> citations) {
+        MethodObserver methodObserver = observer.forMethod("attribute");
+        if (methodObserver.arguments(i -> i
+                .notNull(citations, "citations"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return;
+        }
+        List<RankCitation> valid = citations.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, citation) -> i.valueObject(citation, "citation")))
+                .toList();
+        for (RankCitation citation : valid) {
             try {
                 libraryCommand.attributeCitation(
                         new CitationAttribution(citation.source(), citation.rank(), citation.note()));
@@ -283,13 +298,17 @@ class IdentificationCommandImpl implements IdentificationCommand {
     /**
      * Every link of the correction as a citation for {@code landed}, the EOL page first: the page as the receiver's own
      * identifications cite it ({@link IdentificationReceiver#pageCitation}), so it is never cited twice; every other
-     * link under a source named for its host. A citation that fails to build is counted and left out. A broken
-     * {@code landed} is counted too, and has none: there is no rank to cite.
+     * link under a source named for its host. A citation that fails to build is counted and left out. A broken argument
+     * is counted at WARN and none is built: the rank is saved, so nothing here throws.
      */
-    private static List<RankCitation> linkCitations(MethodObserver methodObserver, IdentificationReceiver<?> receiver,
-                                                    EntityRef landed, EolPlacement placement, CorrectionLinks links) {
-        if (methodObserver.state(s -> s
-                .valueObject(landed, "landed"))
+    private static List<RankCitation> linkCitations(IdentificationReceiver<?> receiver, EntityRef landed,
+                                                    EolPlacement placement, CorrectionLinks links) {
+        MethodObserver methodObserver = observer.forMethod("linkCitations");
+        if (methodObserver.arguments(i -> i
+                .notNull(receiver, "receiver")
+                .valueObject(landed, "landed")
+                .readModel(placement, "placement")
+                .valueObject(links, "links"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return List.of();
@@ -623,8 +642,8 @@ class IdentificationCommandImpl implements IdentificationCommand {
         discardStored(methodObserver, STAGING_SPACE, staged, null);
 
         // CITE -- the ranks are saved: whatever the receiver returned, citing it never fails the identification
-        Catalogued catalogued = observed(methodObserver, returned);
-        attribute(methodObserver, catalogued.citations());
+        Catalogued catalogued = observed(returned);
+        attribute(catalogued.citations());
 
         boolean disagrees = ReceiverRouting.classDisagrees(route.placement());
         String routingNote = disagrees || receiver.alwaysExplainRouting()

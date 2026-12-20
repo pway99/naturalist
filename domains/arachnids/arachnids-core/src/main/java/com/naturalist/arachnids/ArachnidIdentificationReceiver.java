@@ -243,7 +243,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         observePageNames(methodObserver, names, rungs.size());
 
         // 2. WHICH RANKS ARE NEW -- one read per rank query (C1: the deepest catalogued rank is joined as it is)
-        HeldRanks held = catalogued(names, rungs.size(), methodObserver);
+        HeldRanks held = heldRanks(names, rungs.size());
         int catalogued = held.deepest();
 
         // 3. THE REQUIRED HUNTING STRATEGY -- a new family takes the model's, else its description call's; with
@@ -330,7 +330,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         // 6. CITATIONS -- EOL's page for each new rank whose lineage step has one, then the facts its description
         // states, built here, best-effort, and returned by commit; an invalid one is counted and left out
         List<RankCitation> citations = lineage == null ? List.of()
-                : validCitations(methodObserver,
+                : validCitations(
                 rankCitations(rungs.subList(catalogued + 1, deepest + 1), names, cited));
 
         // 7. THE CATALOGUE WRITE, PREPARED -- names and ranks only: no photo and no observation
@@ -410,7 +410,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         ArachnidRankName identified = identifiedName(rungs);
 
         // 2. WHICH RANKS ARE NEW -- one read per rank query: ranks the catalogue holds win
-        HeldRanks held = catalogued(names, rungs.size(), methodObserver);
+        HeldRanks held = heldRanks(names, rungs.size());
         int catalogued = held.deepest();
 
         // 3. THE DESCRIPTIONS -- the identified rank's, and a new family's above it for its hunting strategy: one
@@ -490,7 +490,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
         // 6. CITATIONS -- of the facts the descriptions state, returned by commit; an invalid one is counted and left
         // out
-        List<RankCitation> citations = validCitations(methodObserver, factRankCitations);
+        List<RankCitation> citations = validCitations(factRankCitations);
 
         // 7. THE CATALOGUE WRITE, PREPARED -- names and ranks only: no photo and no observation
         return new ArachnidCatalogIdentification(order, family, genus, species, identified, toDescribe, citations);
@@ -724,7 +724,12 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
      * What the catalogue holds of the chain: one read per rank query, whatever the chain's length. A stored rank that
      * breaks its own rules is counted at WARN and not taken for a placeholder.
      */
-    private HeldRanks catalogued(Names names, int depth, MethodObserver methodObserver) {
+    private HeldRanks heldRanks(Names names, int depth) {
+        MethodObserver methodObserver = observer.forMethod("heldRanks");
+        methodObserver.arguments(i -> i
+                .notNull(names, "names")
+                .inRange(depth, 1, RUNGS.size(), "depth"))
+                .throwWhenInvalid();
         Set<Integer> placeholders = new LinkedHashSet<Integer>();
         boolean species = depth > SPECIES
                 && !arachnidQuery.species().findByNameSet(Set.of(names.speciesName())).isEmpty();
@@ -932,11 +937,22 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     /**
      * The citations of each new rank, top-down: EOL's page, then the EOL facts {@code cited} holds for the rank. A step
      * without a page id is skipped, its facts with it, and counted at INFO (outside data that is fine as it is).
-     * Best-effort: a page citation that cannot be built is noticed and left out.
+     * Best-effort: a page citation that cannot be built is noticed and left out, and so is a fact that breaks its own
+     * rules; a missing argument is counted at WARN and nothing is cited.
      */
     private static List<RankCitation> rankCitations(List<Rung> newRungs, Names names,
                                                     Map<LinealRank, List<OnlineSource>> cited) {
         MethodObserver methodObserver = observer.forMethod("rankCitations");
+        if (methodObserver.arguments(i -> i
+                .notNull(newRungs, "newRungs")
+                .noNullElements(newRungs, "newRungs")
+                .notNull(names, "names")
+                .notNull(cited, "cited")
+                .whenNotNull(cited, c -> c.noNullElements(cited.values(), "cited")))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
         List<RankCitation> citations = new ArrayList<RankCitation>();
         for (Rung rung : newRungs) {
             EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
@@ -952,7 +968,10 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                 // degraded: the identification goes on without this citation
                 methodObserver.noticeError("citationBuild", e, Handling.SWALLOWED);
             }
-            for (OnlineSource fact : cited.getOrDefault(rung.rank(), List.of())) {
+            List<OnlineSource> facts = cited.getOrDefault(rung.rank(), List.of()).stream()
+                    .filter(methodObserver.validArguments(Level.WARN, (i, fact) -> i.namedEntity(fact, "cited")))
+                    .toList();
+            for (OnlineSource fact : facts) {
                 citations.add(new RankCitation(rankRef, fact, ArachnidRankDescriber.FACT_NOTE));
             }
         }
@@ -963,9 +982,16 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
      * {@code citations} without those that break their own rules, each counted at WARN: the aggregate checks its
      * citations, so one bad citation left in would refuse the whole write.
      */
-    private static List<RankCitation> validCitations(MethodObserver methodObserver, List<RankCitation> citations) {
+    private static List<RankCitation> validCitations(List<RankCitation> citations) {
+        MethodObserver methodObserver = observer.forMethod("validCitations");
+        if (methodObserver.arguments(i -> i
+                .notNull(citations, "citations"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
         return citations.stream()
-                .filter(methodObserver.validState(Level.WARN, (s, c) -> s.valueObject(c, "citation")))
+                .filter(methodObserver.validArguments(Level.WARN, (i, c) -> i.valueObject(c, "citation")))
                 .toList();
     }
 }
