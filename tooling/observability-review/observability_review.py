@@ -24,14 +24,17 @@ Step 5  among the same arguments, list the collections whose elements are not ch
 The findings go to stdout as JSON, the same for the same code; timings go to stderr.
 """
 import argparse
+import glob
+import http.client
 import json
 import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 
 ROOT_PACKAGE = 'com.naturalist'
 OBSERVER = 'com.naturalist.observability.Observer'
@@ -74,6 +77,9 @@ JUNIT = {'org.junit.jupiter.api.' + n for n in ('Test', 'RepeatedTest', 'TestFac
 LEFT_OUT = {'tooling/naturalist-rewrite', 'kernels/framework-test', 'kernels/persistence-test', 'kernels/observation-test',
             'adapters/spring-console-test', 'adapters/spring-test-data', 'apps/test-db-seeder', 'apps/eol-importer'}
 METRICS_CAP, PACKED, FLOW_BATCH = 500, 700, 2500
+AT_ONCE = 6  # engine calls running together, whichever step asks
+# Each call starts a JVM that lives a quarter of a second, too short for the optimizing compiler to pay for itself.
+QUICK_START = {**os.environ, 'KECLI_OPTS': f'-XX:TieredStopAtLevel=1 {os.environ.get("KECLI_OPTS", "")}'.strip()}
 
 
 def parameter_types(signature):
@@ -86,28 +92,131 @@ class Refused(Exception):
         self.cause, self.body = cause, body
 
 
+class Unanswered(Exception):
+    """The open connection gave no plain answer; kecli is asked instead."""
+
+
+class Connection:
+    """The engine server on this machine, asked over HTTP as the Kaname plugin asks it: no JVM to start for each call.
+
+    The plugin's own helper hands over the header the server admits a caller by, and only for the address the running
+    engine recorded as its own. It is held in memory: never printed, never written."""
+
+    def __init__(self):
+        self.port, self.each = int(os.environ.get('KANAME_SERVER_PORT') or 8765), threading.local()
+        helpers = glob.glob(os.path.expanduser('~/.claude/plugins/cache/kaname/kaname-engine/*/bin/token-header'))
+        if not helpers:
+            raise Unanswered('the Kaname plugin is not installed')
+        newest = max(helpers, key=lambda h: [int(n) for n in re.findall(r'\d+', h.split('/')[-3])])
+        r = subprocess.run(['sh', newest, '--dial', f'http://127.0.0.1:{self.port}'], capture_output=True, text=True, timeout=10)
+        if r.returncode:
+            raise Unanswered(r.stderr.strip()[:300])
+        self.headers = {**json.loads(r.stdout), 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream'}
+        opened, session = self.post('initialize', {'protocolVersion': '2025-06-18', 'capabilities': {},
+                                                   'clientInfo': {'name': 'observability-review', 'version': '1'}}, 10)
+        self.headers['MCP-Protocol-Version'] = opened['protocolVersion']
+        if session:
+            self.headers['Mcp-Session-Id'] = session
+        self.post('notifications/initialized', None, 10)
+
+    def post(self, method, params, timeout):
+        message = {'jsonrpc': '2.0', 'method': method}
+        if params is not None:
+            message |= {'id': 1, 'params': params}
+        try:
+            if not hasattr(self.each, 'http'):
+                self.each.http = http.client.HTTPConnection('127.0.0.1', self.port)
+            line = self.each.http
+            line.timeout = timeout
+            if line.sock:
+                line.sock.settimeout(timeout)
+            line.request('POST', '/mcp', json.dumps(message), self.headers)
+            response = line.getresponse()
+            body = response.read()
+            if response.status not in (200, 202):
+                raise Unanswered(f'{method}: HTTP {response.status}')
+            answer = json.loads(body) if body else {}
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            if hasattr(self.each, 'http'):
+                self.each.http.close()
+                del self.each.http
+            raise Unanswered(f'{method}: {type(e).__name__}') from None
+        if 'error' in answer:
+            raise Unanswered(f'{method}: {answer["error"].get("message", "")[:300]}')
+        return answer.get('result'), response.getheader('Mcp-Session-Id')
+
+    def ask(self, tool, timeout, args):
+        result, _ = self.post('tools/call', {'name': tool, 'arguments': args}, timeout)
+        answer = result.get('structuredContent')
+        if result.get('isError') or not isinstance(answer, dict):
+            raise Unanswered(f'{tool}: no structured answer')
+        whole = (answer.get('answerBudget') or {}).get('answerUri')
+        if not whole:
+            return answer
+        # past the server's limit the lists come folded; the whole answer is read page by page
+        pages, total = [], None
+        while whole:
+            page, _ = self.post('resources/read', {'uri': whole}, timeout)
+            pages.append(page['contents'][0]['text'])
+            total, whole = page['_meta']['total'], page['_meta'].get('nextUri')
+        text = ''.join(pages)
+        if len(text.encode('utf-16-le')) // 2 != total:  # the server counts as Java does
+            raise Unanswered(f'{tool}: the pages hold {len(text)} of {total} characters')
+        return json.loads(text)
+
+
 class Engine:
     def __init__(self, root):
+        self.connection, self.by_kecli = None, 0
+        try:
+            self.connection = Connection()
+        except (Unanswered, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as e:
+            print(f'asking through kecli, which is slower: {type(e).__name__} {e if isinstance(e, Unanswered) else ""}', file=sys.stderr)
         self.root, self.envelope, self.calls, self.unknown, self.asked = root, None, 0, [], {}
+        self.lock, self.running = threading.Lock(), threading.Semaphore(AT_ONCE)
 
     def call(self, tool, timeout=40, **args):
-        self.calls += 1
-        if self.envelope:  # never an answer about another checkout
-            args['envelope'] = self.envelope
-        r = subprocess.run(['kecli', tool, json.dumps(args), '--whole', '--timeout-seconds', str(timeout)],
-                           capture_output=True, text=True, cwd=self.root)
+        """The engine's answer. Once step 0 has fixed the model, a question asked twice is put to the engine once."""
+        if not self.envelope:
+            return self.ask(tool, timeout, args)
+        args['envelope'] = self.envelope  # never an answer about another checkout
+        question = json.dumps([tool, args], sort_keys=True)
+        with self.lock:
+            answer, first = self.asked.get(question), question not in self.asked
+            if first:
+                answer = self.asked[question] = Future()
+        if first:
+            try:
+                answer.set_result(self.ask(tool, timeout, args))
+            except BaseException as e:
+                answer.set_exception(e)
+        return answer.result()
+
+    def ask(self, tool, timeout, args):
+        with self.running:
+            self.calls += 1
+            if self.connection:
+                try:
+                    answer = self.connection.ask(tool, timeout, args)
+                    if 'refusal' not in answer:
+                        return answer
+                    raise Refused(tool, answer['refusal'].get('cause', ''), answer, json.dumps(answer['refusal']))
+                except (Unanswered, KeyError, ValueError) as e:
+                    print(f'asked again through kecli: {e}', file=sys.stderr)
+            self.by_kecli += 1
+            r = subprocess.run(['kecli', tool, json.dumps(args), '--whole', '--timeout-seconds', str(timeout)],
+                               capture_output=True, text=True, cwd=self.root, env=QUICK_START)
         if r.returncode:
             body = json.loads(r.stdout) if r.stdout.startswith('{') else {}
             raise Refused(tool, body.get('refusal', {}).get('cause', ''), body, r.stderr)
         return json.loads(r.stdout)
 
-    def sites(self, tool, **args):
-        asked = json.dumps([tool, args], sort_keys=True)
-        if asked not in self.asked:
-            self.asked[asked] = self.read_sites(tool, **args)
-        return self.asked[asked]
+    def graph(self):
+        """Every type, what it extends and implements, and every type argument with its tree position."""
+        return self.call('class_graph', view='full', edgeKinds=['extends', 'implements', 'type_arg'], sites=True,
+                         includeTypes=True, basePackages=[ROOT_PACKAGE])
 
-    def read_sites(self, tool, **args):
+    def sites(self, tool, **args):
         found, total = [], None
         while True:
             d = self.call(tool, sourceSet='main', mode='sites', lines='window', **args)
@@ -120,10 +229,10 @@ class Engine:
             raise SystemExit(f'{tool} {args}: {len(found)} of {total} sites')
         return found
 
-    def parameters(self, methods, view='summary'):
+    def parameters(self, methods):
         while methods:
             try:
-                return self.call('java_parameter_flow', methods=methods, sourceSet='main', view=view)['methods']
+                return self.call('java_parameter_flow', methods=methods, sourceSet='main', view='full')['methods']
             except Refused as e:  # one class the registry lacks refuses the batch: leave it out and say so
                 if e.cause != 'THE_TYPE_IS_NOT_IN_THE_REGISTRY':
                     raise
@@ -179,7 +288,7 @@ def annotation_sites(engine, annotations):
 
 def unobserved_arguments(engine):
     """Step 1."""
-    pool = ThreadPoolExecutor(4)
+    pool = ThreadPoolExecutor(AT_ONCE)
     def calls(owner, *names):
         return [pool.submit(engine.sites, 'jvm_find_method', ownerFqn=owner, methodName=n) for n in names]
 
@@ -187,7 +296,7 @@ def unobserved_arguments(engine):
     creating = calls(OBSERVER, 'forMethod')
     testing = pool.submit(annotation_sites, engine, JUNIT)
     serving = pool.submit(annotation_sites, engine, ENDPOINT)
-    every = [n for n in engine.call('class_graph', view='full', edgeKinds=[], basePackages=[ROOT_PACKAGE])['nodes'] if n['language'] == 'java']
+    every = [n for n in engine.graph()['nodes'] if n.get('declaredInSource') and n['language'] == 'java']
     classes = [n for n in every if n['subprojectId'] not in LEFT_OUT]
     in_file = defaultdict(list)
     for n in classes:
@@ -248,7 +357,7 @@ def unobserved_arguments(engine):
     work += [pool.submit(by_metrics, b[1]) for b in packed]
     work += [pool.submit(by_file, n['fqn']) for n in classes if n['packageName'] == ROOT_PACKAGE and n['fqn'].count('.') == 2]
     names = sorted(set().union({f'{n["fqn"]}#<init>' for n in classes}, *(w.result() for w in work)))
-    methods, supplied, at = {}, {}, defaultdict(list)
+    methods, supplied, at, flow = {}, {}, defaultdict(list), {}
     for batch in pool.map(engine.parameters, [names[i:i + FLOW_BATCH] for i in range(0, len(names), FLOW_BATCH)]):
         for m in batch:
             _, _, module, _, rest = m['signature'].split(':', 4)
@@ -260,6 +369,7 @@ def unobserved_arguments(engine):
             types = parameter_types(row['id'])
             supplied[row['id']] = {p['name'] for p in m['parameters'] if types[p['index']] in SUPPLIED}
             methods[row['id']] = row
+            flow[row['id']] = m
             at[(module, row['owner'], name)].append(row)
     unplaced, checks = [], []
 
@@ -301,6 +411,7 @@ def unobserved_arguments(engine):
     subject = [r for r in tested if not f'{r["owner"]}.'.startswith(OBSERVING)]
     findings = sorted(({'rule': rule(r), **r} for r in subject if rule(r)), key=lambda r: (r['module'], r['owner'], r['line'], r['id']))
     at_fault = {r['id'] for r in findings}
+    engine.flow = flow
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
@@ -314,11 +425,11 @@ def observation_calls(engine):
     starts = set()
     for observer in (OBSERVER, METHOD_OBSERVER):
         declared = next(t for t in engine.call('java_file_outline', fqn=observer)['types'] if t['fqn'] == observer)
-        starts |= {(observer, m['name']) for m in declared['members'] if m['kind'] == 'method'
+        starts |= {(observer, m['name']) for m in declared['members'] if m['kind'] == 'method' and 'private' not in m['signature'].split('(')[0]
                    and (OBSERVATION.split('.')[-1] in m['signature'].split('(')[0] or m['name'] in ARGUMENT_CHECKS)}
     names = sorted(starts | {(OBSERVATION, n) for n in USES_RESULT | {'observe'}})
     by_file = defaultdict(list)
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(AT_ONCE) as pool:
         for (owner, name), sites in zip(names, pool.map(lambda n: engine.sites('jvm_find_method', ownerFqn=n[0], methodName=n[1]), names)):
             for path, module, line, c in sites:
                 if c.get('role') != 'declaration':
@@ -358,7 +469,7 @@ def arguments_left_out(engine):
     methods = defaultdict(list)
     for check in engine.checks:
         methods[check['id']].append(check)
-    engine.flow = flow = {m['signature']: m for m in engine.parameters(sorted({f'{c["owner"]}#{c["method"]}' for c in engine.checks}), 'full')}
+    flow = engine.flow
     findings, unnamed = [], []
     for method, checks in methods.items():
         spans = [s for c in checks for s in c.get('spans', [])]
@@ -375,28 +486,34 @@ def arguments_left_out(engine):
             'cannotSee': sorted(unnamed), 'leftOut': findings}
 
 
-def constraints_and_names(engine):
-    """Step 4. Pairs each argument a check reads with the constraint that reads it, by the line its name string is on."""
-    def subtypes(kind):
-        d = engine.call('java_find_subtypes', fqn=kind, maxSubtypes=5000, view='full')
-        if d['truncated']:
-            raise SystemExit(f'{kind}: {d["returned"]} of {d["subtypeCount"]} subtypes')
-        return [kind] + [s['fqn'] for s in d['subtypes']]
-
-    with ThreadPoolExecutor(4) as pool:
-        naming = pool.submit(engine.call, 'java_string_values', methods=[CONSTRAINTS + '#*'], parameter='name', view='full', depth=0)
-        kind_of = {}
-        for kind, names in zip(CHECKED_BY, pool.map(subtypes, CHECKED_BY)):
-            for name in names:
-                kind_of.setdefault(name, kind)
+def kinds_and_constraints(engine):
+    """The framework kind of every type, and every constraint call by file: (line of its name string, constraint, name)."""
+    naming = engine.call('java_string_values', methods=[CONSTRAINTS + '#*'], parameter='name', view='full', depth=0)
+    below = defaultdict(set)
+    for edge in engine.graph()['edges']:
+        if edge['kind'] != 'type_arg':
+            below[edge['target']].add(edge['source'])
+    kind_of = {}
+    for kind in CHECKED_BY:
+        reached = [kind]
+        for name in reached:
+            reached += below[name] - set(reached)
+        for name in reached:
+            kind_of.setdefault(name, kind)
     constraints = defaultdict(list)
-    for site in naming.result()['sites']:
+    for site in naming['sites']:
         source = site['at'].rsplit(':', 1)[0]
         for value in site['values']:
             for place in value['from']:
                 at, line = place.rsplit(':', 1)
                 if at == source:
                     constraints[source].append((int(line), site['method'].split('#')[1], None if value.get('holes') else value['value']))
+    return kind_of, constraints
+
+
+def constraints_and_names(engine):
+    """Step 4. Pairs each argument a check reads with the constraint that reads it, by the line its name string is on."""
+    kind_of, constraints = kinds_and_constraints(engine)
     engine.kind_of, engine.constraints, engine.reading = kind_of, constraints, {}
     methods = defaultdict(list)
     for check in engine.checks:
@@ -438,41 +555,51 @@ def constraints_and_names(engine):
     return {'counts': {'argumentsPaired': paired, **Counter(f['rule'] for f in findings)}, 'cannotSee': sorted(unpaired), 'found': findings}
 
 
-def held_types(engine):
+def node(uuid):
+    return uuid[:-13], int(uuid.split('-')[-1], 16)
+
+
+def declared(engine, fqn, **narrowed):
+    try:
+        return engine.call('jvm_find_type', fqn=fqn, sourceSet='main', siteKind='signature', mode='sites', lines='none', **narrowed)['files']
+    except Refused as e:
+        if e.cause == 'THE_TYPE_IS_NOT_IN_THE_REGISTRY':
+            return []
+        raise
+
+
+def type_arguments(engine):
+    """Every type argument in the project with its tree position, and the declarations naming each container."""
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        return engine.graph(), list(pool.map(lambda c: declared(engine, c), CONTAINERS))
+
+
+def held_types(engine, owners):
     """For every method of engine.flow: {(signature, parameter index): [the types its collection holds]}.
 
     The engine numbers a file's tree nodes in source order, so what a container holds follows it directly. The methods
     whose containers do not line up with their descriptors are the second answer."""
-    def node(uuid):
-        return uuid[:-13], int(uuid.split('-')[-1], 16)
-
-    def declared(fqn, **narrowed):
-        try:
-            return engine.call('jvm_find_type', fqn=fqn, sourceSet='main', siteKind='signature', mode='sites', lines='none', **narrowed)['files']
-        except Refused as e:
-            if e.cause == 'THE_TYPE_IS_NOT_IN_THE_REGISTRY':
-                return []
-            raise
-
     containers, held, by_member = defaultdict(dict), defaultdict(dict), defaultdict(list)
-    with ThreadPoolExecutor(4) as pool:
-        graph = pool.submit(engine.call, 'class_graph', view='full', edgeKinds=['type_arg'], sites=True, includeTypes=True, basePackages=[ROOT_PACKAGE])
-        for container, files in zip(CONTAINERS, pool.map(declared, CONTAINERS)):
-            for f in files:
-                for s in f['sites']:
-                    unit, n = node(s['uuid'])
-                    containers[unit][n] = container
-                    by_member[(f['subprojectId'], s['context'].get('enclosingClassFqn') or f['path'], s['context'].get('enclosingMemberSig'))].append((unit, n))
-        source = {n['fqn']: n['sourcePath'][:-5].replace('/', '.') for n in graph.result()['nodes'] if n.get('sourcePath')}
-        owners, cut = {c['owner'] for c in engine.checks}, defaultdict(set)
-        for edge in graph.result()['edges']:
-            for s in edge['sites']:
-                unit, n = node(s['nodeId'])
-                held[unit][n] = edge['target']
-            if edge['sitesOmitted'] and edge['target'] in engine.kind_of and edge['source'] in owners:
-                cut[edge['target']].add(source[edge['source']])  # the graph lists ten sites an edge: ask for the rest
+    graph, declarations = type_arguments(engine)
+    for container, files in zip(CONTAINERS, declarations):
+        for f in files:
+            for s in f['sites']:
+                unit, n = node(s['uuid'])
+                containers[unit][n] = container
+                by_member[(f['subprojectId'], s['context'].get('enclosingClassFqn') or f['path'], s['context'].get('enclosingMemberSig'))].append((unit, n))
+    source = {n['fqn']: n['sourcePath'][:-5].replace('/', '.') for n in graph['nodes'] if n.get('sourcePath')}
+    cut = defaultdict(set)
+    for edge in graph['edges']:
+        if edge['kind'] != 'type_arg':
+            continue
+        for s in edge['sites']:
+            unit, n = node(s['nodeId'])
+            held[unit][n] = edge['target']
+        if edge['sitesOmitted'] and edge['target'] in engine.kind_of and edge['source'] in owners:
+            cut[edge['target']].add(source[edge['source']])  # the graph lists ten sites an edge: ask for the rest
+    with ThreadPoolExecutor(AT_ONCE) as pool:
         targets = sorted(cut)
-        for target, files in zip(targets, pool.map(lambda t: declared(t, files=sorted(cut[t])), targets)):
+        for target, files in zip(targets, pool.map(lambda t: declared(engine, t, files=sorted(cut[t])), targets)):
             for f in files:
                 for s in f['sites']:
                     unit, n = node(s['uuid'])
@@ -540,10 +667,12 @@ def header_end(body, statement):
 
 def unchecked_elements(engine):
     """Step 5. A collection's elements are checked by a constraint on the whole of it, by a filter, or in a loop over it."""
-    holds, apart = held_types(engine)
     methods = defaultdict(list)
     for check in engine.checks:
         methods[check['id']].append(check)
+    # only a collection that no constraint covers whole needs to be looked into
+    holds, apart = held_types(engine, {methods[m][0]['owner'] for (m, _), by in engine.reading.items() if not by & CHECKS_ELEMENTS
+                                       and any(t[1:-1].replace('/', '.') in CONTAINERS for t in parameter_types(m))})
     open_questions, findings, unread, collections = defaultdict(list), [], [], 0
     for method, checks in methods.items():
         row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
@@ -568,7 +697,7 @@ def unchecked_elements(engine):
                 open_questions[method].append((found, reads, later, fitting))
             else:
                 findings.append(found)
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(AT_ONCE) as pool:
         asked = list(open_questions.values())
         for questions, body in zip(asked, pool.map(lambda q: statements(engine, q[0][0]), asked)):
             for found, reads, later, fitting in questions:
@@ -591,13 +720,19 @@ if __name__ == '__main__':
     p.add_argument('checkout', help='path of the checkout to review')
     engine = Engine(os.path.realpath(p.parse_args().checkout))
 
+    began = time.time()
+
     def step(number, work, say):
-        start, calls = time.time(), engine.calls
+        start = time.time()
         result = work(engine)
-        print(f'step {number}: {say(result)} ({time.time() - start:.1f}s, {engine.calls - calls} engine calls)', file=sys.stderr)
+        print(f'step {number}: {say(result)} ({time.time() - start:.1f}s)', file=sys.stderr)
         return result
 
     step(0, refresh_model, str)
+    # what the later steps ask whatever step 1 finds; each step then finds its answers waiting
+    ahead = ThreadPoolExecutor(3)
+    for load in (observation_calls, kinds_and_constraints, type_arguments):
+        ahead.submit(load, engine)
     found = step(1, unobserved_arguments, lambda r: r['counts'])
     ignored = step(2, ignored_results, lambda r: r['counts'])
     found['counts'].update(ignoredResults=ignored['counts']['ignored'])
@@ -616,3 +751,4 @@ if __name__ == '__main__':
     found['cannotSee']['elementsNotRead'] = elements['cannotSee']
     found['elementsNotChecked'] = elements['found']
     json.dump(found, sys.stdout, indent=1)
+    print(f'done in {time.time() - began:.1f}s, {engine.calls} engine calls, {engine.by_kecli} through kecli', file=sys.stderr)
