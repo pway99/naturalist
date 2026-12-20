@@ -10,7 +10,6 @@ import com.naturalist.observability.Observer;
 
 import java.time.Instant;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -44,10 +43,8 @@ class EcologyStoryCommandImpl implements JournalCommand.StoryCommand {
                 .identifier(naturalist, "naturalist")
                 .notBlank(title, "title")
                 .notBlank(body, "body")
-                .notNull(linkedSightings, "linkedSightings")
-                .identifierSet(idSet(linkedSightings), "linkedSightings")
-                .notNull(linkedStakeouts, "linkedStakeouts")
-                .identifierSet(idSet(linkedStakeouts), "linkedStakeouts"))
+                .entityIdCollection(linkedSightings, "linkedSightings")
+                .entityIdCollection(linkedStakeouts, "linkedStakeouts"))
                 .throwWhenInvalid();
         Story story = new Story(StoryId.create(), naturalist, title, body, linkedSightings, linkedStakeouts,
                 Instant.now());
@@ -104,11 +101,6 @@ class EcologyStoryCommandImpl implements JournalCommand.StoryCommand {
                 .throwWhenInvalid();
         EcologyEntries.ownedBy(methodObserver, stories.getByName(id), Story::writtenBy, viewer);
         stories.delete(id);
-    }
-
-    /** The ids as a set for the identifier check; a missing list stays missing so the null check names it. */
-    private static <I> Set<I> idSet(List<I> ids) {
-        return ids == null ? null : new LinkedHashSet<>(ids);
     }
 
     /** Every linked sighting and stakeout exists and is the writer's, read once per kind. */

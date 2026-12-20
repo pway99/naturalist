@@ -300,6 +300,14 @@ public class Constraints {
     }
 
     /**
+     * Every element is a valid id. A null collection and a null element are invalid, so no {@link #notNull} is needed
+     * beside it; an empty collection is valid.
+     */
+    public <I extends EntityId> Constraints entityIdCollection(Collection<I> entityIds, String name) {
+        return add(new EntityIdConstraints.EntityIdCollectionConstraint<>(entityIds, name));
+    }
+
+    /**
      * Polymorphic identifier check — dispatches at runtime to
      * {@link #entityName}- or {@link #entityId}-equivalent validation based on the
      * concrete type of {@code value}. Use at boundaries where the identifier branch

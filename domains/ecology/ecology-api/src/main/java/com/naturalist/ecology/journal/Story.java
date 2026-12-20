@@ -10,9 +10,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
 import java.time.Instant;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -46,16 +44,9 @@ public record Story(
                 .whenNotNull(title, c -> c.maxLength(title, MAX_TITLE_LENGTH, "title"))
                 .notBlank(body, "body")
                 .whenNotNull(body, c -> c.maxLength(body, MAX_BODY_LENGTH, "body"))
-                .notNull(sightings, "sightings")
-                .identifierSet(idSet(sightings), "sightings")
-                .notNull(stakeouts, "stakeouts")
-                .identifierSet(idSet(stakeouts), "stakeouts")
+                .entityIdCollection(sightings, "sightings")
+                .entityIdCollection(stakeouts, "stakeouts")
                 .notNull(writtenOn, "writtenOn");
-    }
-
-    /** The ids as a set for the identifier check; a missing list stays missing so the null check names it. */
-    private static <I> Set<I> idSet(List<I> ids) {
-        return ids == null ? null : new LinkedHashSet<>(ids);
     }
 
     public Story withTitle(String title) {

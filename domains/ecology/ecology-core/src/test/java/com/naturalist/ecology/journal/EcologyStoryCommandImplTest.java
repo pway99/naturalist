@@ -78,6 +78,15 @@ class EcologyStoryCommandImplTest {
     }
 
     @Test
+    void write_withoutItsLists_isRefusedAndCountsEachOnce() {
+        assertThatThrownBy(() -> command.write(PATRICK, "No lists", "None given.", null, null))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologyStoryCommandImpl.write.linkedSightings")).hasSize(1);
+        assertThat(nte.counts().violations("EcologyStoryCommandImpl.write.linkedStakeouts")).hasSize(1);
+    }
+
+    @Test
     void revise_changesTheStoredStory() {
         Story original = query.stories().getByName(TestEcologyIdentifiers.Stories.BorageAfternoon.id).orElseThrow();
 

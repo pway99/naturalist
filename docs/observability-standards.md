@@ -215,8 +215,8 @@ observer.arguments("from", i -> i.namedEntity(account, "account")).throwWhenInva
 When a collection, stream, map or `Optional` holds values of a framework kind, checking it for null, or for null
 elements, is not enough. Each element is checked with its own kind's constraint (rule 5), in one of these ways:
 
-- a constraint on the whole collection: `identifierSet`, `entityNameCollection`, `valueObjectCollection`,
-  `observableCollection`;
+- a constraint on the whole collection: `identifierSet`, `entityNameCollection`, `entityIdCollection`,
+  `valueObjectCollection`, `observableCollection`. Each refuses a null collection, so it needs no `notNull` beside it;
 - a filter, when the rest is still useful without the bad element: `validArguments(...)`;
 - a loop over it that checks each element with `arguments(...)`.
 

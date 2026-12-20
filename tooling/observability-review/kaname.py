@@ -34,8 +34,8 @@ CHECKED_BY = {
     'com.naturalist.ddd.ValueObject': {'valueObject'},
     'com.naturalist.observability.Observable': {'observable', 'namedEntity', 'readModel', 'valueObject', 'aggregate', 'identifier'}}
 # The constraints that check every element of a collection.
-CHECKS_ELEMENTS = {'identifierSet', 'entityNameCollection', 'entityNameSet', 'observableCollection', 'valueObjectCollection',
-                   'behavioralCollection'}
+CHECKS_ELEMENTS = {'identifierSet', 'entityNameCollection', 'entityNameSet', 'entityIdCollection', 'observableCollection',
+                   'valueObjectCollection', 'behavioralCollection'}
 # Their names say what the condition is, not which value it reads.
 CONDITIONS = {'isTrue', 'isFalse', 'isPresent'}
 CONTAINERS = ['java.util.' + n for n in ('Set', 'List', 'Collection', 'Map', 'SequencedMap', 'SequencedSet',
