@@ -33,6 +33,9 @@ CHECKED_BY = {
     'com.naturalist.ddd.Aggregate': {'aggregate', 'namedEntity', 'observable'},
     'com.naturalist.ddd.ValueObject': {'valueObject', 'observable'},
     'com.naturalist.observability.Observable': {'observable', 'namedEntity', 'readModel', 'valueObject', 'aggregate', 'identifier'}}
+# The constraints that check every element of a collection.
+CHECKS_ELEMENTS = {'identifierSet', 'entityNameCollection', 'entityNameSet', 'observableCollection', 'valueObjectCollection',
+                   'behavioralCollection'}
 CONTAINERS = ['java.util.' + n for n in ('Set', 'List', 'Collection', 'Map', 'SequencedMap', 'SequencedSet',
               'SequencedCollection', 'SortedSet', 'Optional')] + ['java.util.stream.Stream', 'java.lang.Iterable']
 # The methods of InvariantObservation that use the result; observe(Level) only counts.

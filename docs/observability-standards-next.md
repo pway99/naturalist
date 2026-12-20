@@ -4,7 +4,7 @@ Draft, written one rule at a time alongside the scripts in `tooling/observabilit
 `docs/observability-standards.md` when the scripts replace the `observability-reviewer` agent's procedure.
 Until then the existing document still governs the code.
 
-Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rule 9.
+Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rules 9 and 10.
 A script asserts that observing is applied the same way everywhere; the agent that runs it judges each finding.
 
 ## What the metrics are for
@@ -181,6 +181,26 @@ methodObserver.state(s -> s.namedEntity(renamed, "renamed")).throwWhenInvalid();
 zones.update(renamed);
 ```
 
+### 10. The check asks the value whether it is valid
+
+As for an argument (rule 5), the constraint is the one of the value's own kind. `notNull`, `isPresent` and `isTrue`
+say that something is there, or that a condition holds, and let an invalid value through. An `...OrNull` constraint
+fits only when the call allows null there.
+
+Script: `VALUE_CONSTRAINT_TOO_WEAK`.
+
+```java
+// wrong: the photo is there, but nothing asked whether it is valid
+methodObserver.state(s -> s.isPresent(found, "photoFound")).throwWhenInvalid();
+photoStore.release(found.get().photo());
+
+// right: both are asked before the call
+methodObserver.state(s -> s.isPresent(found, "photoFound")).throwWhenInvalid();
+ZonePhoto photo = found.get();
+methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();
+photoStore.release(photo.photo());
+```
+
 ## Reviewing a change
 
 `--base <commit or branch>` reports only the findings in methods that changed since the checkout left that commit,
@@ -214,11 +234,10 @@ is reported as left out.
 For rule 7: an element type that has type arguments or a wildcard of its own (`List<Assignment<?, ID>>`), and the
 collections listed under `cannotSee.elementsNotRead`, whose signatures the engine's answers did not line up with.
 
-For rule 9:
+For rules 9 and 10:
 
 - a part its object allows to be null (an `...OrNull` invariant) counts as covered by the check of the whole, though
   the call may need it present;
-- any check that reads the value counts, whatever its constraint: `isPresent` passes as `namedEntity` does;
 - a collection filled in a loop is reported even when each element was checked before it was added;
 - a value handed on through a lambda (`updated -> commands.update(updated)`) is reported where the lambda makes the
   call, though the method that runs the lambda may check it;

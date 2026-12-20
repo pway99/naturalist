@@ -31,13 +31,10 @@ The findings go to stdout as JSON, the same for the same code; timings go to std
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, CHECKED_BY, CONTAINERS, innermost, JUNIT,
+from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONTAINERS, innermost, JUNIT,
                     kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER, OBSERVING,
                     parameter_types, Refused, ROOT_PACKAGE, run, statements)
 
-# The constraints that check every element of a collection.
-CHECKS_ELEMENTS = {'identifierSet', 'entityNameCollection', 'entityNameSet', 'observableCollection', 'valueObjectCollection',
-                   'behavioralCollection'}
 # Their names say what the condition is, not which argument it reads.
 CONDITIONS = {'isTrue', 'isFalse', 'isPresent'}
 ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping', 'PostMapping', 'PutMapping',

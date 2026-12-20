@@ -12,6 +12,9 @@ Step 1  for every call of a command or a repository, find where each value of a 
           PART      it was read from something else, named in partOf, by its accessors or a stream over it: a check of
                     the whole covers its parts
           ELEMENT   it is an element of a loop or a stream
+Step 2  among the values step 1 passes, list the ones whose check does not ask the value whether it is valid.
+          VALUE_CONSTRAINT_TOO_WEAK  only its presence or a condition is checked, or null is let through to a call
+                                     that does not allow it
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards-next.md
@@ -23,12 +26,13 @@ import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from kaname import (annotation_sites, AT_ONCE, CONSTRAINTS, CONTAINERS, JUNIT, kinds_and_constraints, LEFT_OUT,
+from kaname import (annotation_sites, AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONSTRAINTS, CONTAINERS, JUNIT, kinds_and_constraints, LEFT_OUT,
                     METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run)
 
 FILTERS = {'validState', 'validArguments'}
 SHORTCUTS = ('entityName', 'namedEntity', 'observable')  # MethodObserver's own checks of one value
 MOST_ARGUMENTS = 20
+ASKS_THE_VALUE = CHECKS_ELEMENTS.union(*CHECKED_BY.values())
 # A name, then accessors or a stream over it. The engine gives the reason LIBRARY_RETURN to a record's accessor, an
 # Optional and a stream; a method of ours that calculates something is DEPTH, and its answer is a value of its own.
 READ_FROM = re.compile(r'^([a-z]\w*)\s*\.\s*\w+\(')
@@ -318,16 +322,16 @@ def unchecked_values(engine):
                         continue
                     how, whole, read_by = traced
                     read_by = sorted({(c['line'], c['constraint'], c['used']) for c in read_by})
-                    if any(used for _, _, used in read_by):
-                        tally['checked'] += 1
-                        continue
+                    used = [c for _, c, used in read_by if used]
+                    tally['checked'] += bool(used)
                     member = body.member
-                    found.append({'rule': 'VALUE_CHECK_IGNORED' if read_by else 'VALUE_NOT_CHECKED', 'module': module,
+                    found.append({'rule': None if used else 'VALUE_CHECK_IGNORED' if read_by else 'VALUE_NOT_CHECKED', 'module': module,
                                   'owner': member['owner'], 'method': member['name'], 'line': member['nameLine'],
                                   'file': f'{module}/src/main/java/{path}', 'call': method[len(ROOT_PACKAGE) + 1:], 'callLine': line,
                                   'parameter': declared[0][1].split()[-1], 'value': expression, 'valueLine': at, 'came': how,
                                   **({'partOf': whole} if whole else {}),
-                                  'checks': [{'line': n, 'constraint': c} for n, c, _ in read_by]})
+                                  'checks': [{'line': n, 'constraint': c, 'used': u} for n, c, u in read_by],
+                                  'mayBeNull': any('@Nullable' in p for _, p in declared)})
         return found, tally, lost
 
     findings = []
@@ -337,12 +341,28 @@ def unchecked_values(engine):
             counts += tally
             unplaced += lost
     findings.sort(key=lambda r: (r['file'], r['callLine'], r['call'], r['parameter'], r['valueLine'], r['value']))
+    engine.checked = [r for r in findings if not r['rule']]
+    findings = [r for r in findings if r['rule']]
     return {'counts': {**counts, 'found': len(findings), **Counter(r['rule'] for r in findings), **Counter(r['came'] for r in findings)},
             'cannotSee': {'valuesNotPlaced': sorted(set(unplaced))}, 'values': findings}
 
 
+def weakly_checked(engine):
+    """Step 2. The compiler lets a constraint read only the kind it is for, so what is left to ask is whether it reads
+    the value's own invariants at all."""
+    def asks(check, may_be_null):
+        name = check['constraint']
+        return check['used'] and name.removesuffix('OrNull') in ASKS_THE_VALUE and (may_be_null or not name.endswith('OrNull'))
+
+    weak = [{**r, 'rule': 'VALUE_CONSTRAINT_TOO_WEAK'} for r in engine.checked
+            if not any(asks(c, r['mayBeNull']) for c in r['checks'])]
+    return {'counts': {'checked': len(engine.checked), 'VALUE_CONSTRAINT_TOO_WEAK': len(weak)}, 'found': weak}
+
+
 def look(engine, step):
-    return step('step 1', unchecked_values)
+    found = step('step 1', unchecked_values)
+    found['constraints'] = step('step 2', weakly_checked)['found']
+    return found
 
 
 if __name__ == '__main__':
