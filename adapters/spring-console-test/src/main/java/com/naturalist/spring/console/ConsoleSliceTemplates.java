@@ -28,13 +28,27 @@ import java.util.stream.Stream;
  *
  * <p>Replaces the per-console {@code TestTemplateEngine} copies: a console test
  * calls {@link #create()} instead of maintaining its own resolver.
+ *
+ * <p>All the tests of one JVM share one engine. Building an on-demand engine empties its class directory, so a second
+ * one would delete classes the first has compiled and not loaded yet: a page rendered by a cached Spring context then
+ * failed with {@code NoClassDefFoundError}, depending on the order the test classes ran in.
  */
 public final class ConsoleSliceTemplates {
 
     private ConsoleSliceTemplates() {
     }
 
+    /** The engine every test of this JVM shares, built by the first call. */
     public static TemplateEngine create() {
+        return Shared.ENGINE;
+    }
+
+    private static final class Shared {
+
+        private static final TemplateEngine ENGINE = build();
+    }
+
+    private static TemplateEngine build() {
         Path projectRoot = findProjectRoot();
         List<DirectoryCodeResolver> resolvers = new ArrayList<>();
         addJteRootsUnder(projectRoot.resolve("apps"), resolvers);
