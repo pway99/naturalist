@@ -171,7 +171,8 @@ identification-core         →  identification-api, language-model-api, usage-a
                                usage-test-context and image-store-mock in its tests only
 identification-test-context →  identification-api, identification-core, language-model-test-context, framework-test
 identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification-api,
-                               observation, identifiers, framework, spring-web, spring-webmvc, spring-context
+                               observation, identifiers, framework, spring-web, spring-webmvc, spring-context;
+                               ecology-test-context, catalog-inmem and image-store-mock in its tests only
 naturalists-test-context    →  naturalists-api, naturalists-core, naturalists-repository-test (zone-console's tests take
                                NaturalistQuery from it)
 photos-api                  →  framework, identifiers, observation
